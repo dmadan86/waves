@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
+import { useLocalSearchParams, usePathname } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
@@ -9,6 +10,7 @@ import { ListRow, PlainHeader, RowTile, SectionHeader, StandardCard } from '@/co
 import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { describeUpdate } from '@/lib/otaStatus';
+import { markOtaPending, restartIntoUpdate } from '@/lib/otaUpdate';
 import { loadUpdates } from '@/lib/restart';
 
 type Phase = 'idle' | 'checking' | 'downloading' | 'upToDate' | 'ready' | 'failed';
@@ -30,7 +32,20 @@ export default function AppUpdatesScreen() {
   const enabled = updates?.isEnabled === true;
   const canCheck = enabled && !!updates?.checkForUpdateAsync && !!updates.fetchUpdateAsync;
   const [phase, setPhase] = useState<Phase>(canCheck ? 'checking' : 'idle');
+  const [restarting, setRestarting] = useState(false);
   const busy = phase === 'checking' || phase === 'downloading';
+  const pathname = usePathname();
+  const params = useLocalSearchParams();
+
+  // The same restart the root banner uses: it notes this screen first, so the
+  // reloaded app opens back here instead of on Home.
+  const restart = () => {
+    if (restarting) return;
+    setRestarting(true);
+    void restartIntoUpdate(pathname, params).then((ok) => {
+      if (!ok) setRestarting(false);
+    });
+  };
 
   // Starts in 'checking' (set by the caller), so the on-open check sets no state before its first await.
   const look = async () => {
@@ -40,6 +55,7 @@ export default function AppUpdatesScreen() {
       if (!isAvailable) return setPhase('upToDate');
       setPhase('downloading');
       const { isNew } = await updates.fetchUpdateAsync();
+      if (isNew) markOtaPending();
       setPhase(isNew ? 'ready' : 'upToDate');
     } catch {
       setPhase('failed');
@@ -180,7 +196,8 @@ export default function AppUpdatesScreen() {
                 filled
                 icon="reload"
                 label={t.otaUpdates.restart}
-                onPress={() => void updates?.reloadAsync()}
+                disabled={restarting}
+                onPress={restart}
               />
             ) : (
               <ActionRow

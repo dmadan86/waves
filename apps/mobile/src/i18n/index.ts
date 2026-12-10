@@ -1176,6 +1176,12 @@ export interface UiStrings {
     restart: string;
     failed: string;
     unavailable: string;
+    /** The root banner once an update has downloaded in the background. */
+    bannerTitle: string;
+    bannerBody: string;
+    bannerRestart: string;
+    bannerRestartA11y: string;
+    bannerDismiss: string;
   };
   /** Settings > Pending changes: every queued change, with why it is waiting. */
   pendingChanges: {
@@ -11220,6 +11226,11 @@ const en: UiStrings = {
     restart: 'Restart now',
     failed: 'Could not check for updates. Try again later.',
     unavailable: 'Updates are not available in this build.',
+    bannerTitle: 'Latest update ready',
+    bannerBody: "Restart to use it. You'll come back right here.",
+    bannerRestart: 'Restart',
+    bannerRestartA11y: 'Restart Waves to use the latest update',
+    bannerDismiss: 'Not now',
   },
   pendingChanges: {
     row: 'Pending changes',
@@ -20581,6 +20592,11 @@ const ta: UiStrings = {
     restart: 'இப்போது மீண்டும் தொடங்கு',
     failed: 'புதுப்பிப்புகளைச் சரிபார்க்க முடியவில்லை. பிறகு முயற்சிக்கவும்.',
     unavailable: 'இந்த பதிப்பில் புதுப்பிப்புகள் கிடைக்காது.',
+    bannerTitle: 'புதிய புதுப்பிப்பு தயார்',
+    bannerBody: 'பயன்படுத்த மீண்டும் தொடங்கவும். இதே இடத்திற்குத் திரும்புவீர்கள்.',
+    bannerRestart: 'மீண்டும் தொடங்கு',
+    bannerRestartA11y: 'புதிய புதுப்பிப்பைப் பயன்படுத்த Waves-ஐ மீண்டும் தொடங்கு',
+    bannerDismiss: 'இப்போது வேண்டாம்',
   },
   pendingChanges: {
     row: 'நிலுவை மாற்றங்கள்',
@@ -29992,6 +30008,11 @@ const hi: UiStrings = {
     restart: 'अभी रीस्टार्ट करें',
     failed: 'अपडेट जाँचे नहीं जा सके। बाद में फिर कोशिश करें।',
     unavailable: 'इस बिल्ड में अपडेट उपलब्ध नहीं हैं।',
+    bannerTitle: 'नया अपडेट तैयार है',
+    bannerBody: 'इस्तेमाल के लिए रीस्टार्ट करें। आप यहीं वापस आएँगे।',
+    bannerRestart: 'रीस्टार्ट',
+    bannerRestartA11y: 'नया अपडेट इस्तेमाल करने के लिए Waves रीस्टार्ट करें',
+    bannerDismiss: 'अभी नहीं',
   },
   pendingChanges: {
     row: 'लंबित बदलाव',
@@ -39263,6 +39284,11 @@ const ar: UiStrings = {
     restart: 'إعادة التشغيل الآن',
     failed: 'تعذّر التحقق من التحديثات. حاول لاحقًا.',
     unavailable: 'التحديثات غير متاحة في هذا الإصدار.',
+    bannerTitle: 'أحدث تحديث جاهز',
+    bannerBody: 'أعد التشغيل لاستخدامه. ستعود إلى هنا مباشرةً.',
+    bannerRestart: 'إعادة التشغيل',
+    bannerRestartA11y: 'أعد تشغيل Waves لاستخدام أحدث تحديث',
+    bannerDismiss: 'ليس الآن',
   },
   pendingChanges: {
     row: 'التغييرات المعلّقة',

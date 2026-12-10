@@ -44,6 +44,20 @@ export interface UpdatesModule {
   runtimeVersion?: string | null;
   checkForUpdateAsync?: () => Promise<{ isAvailable: boolean }>;
   fetchUpdateAsync?: () => Promise<{ isNew: boolean }>;
+  /** The native updates state as last reported (`expo-updates`' `UpdatesEmitter`). */
+  latestContext?: UpdatesStateContext;
+  /** Hear every change of that state, e.g. a download started at launch finishing. */
+  addUpdatesStateChangeListener?: (listener: (event: { context: UpdatesStateContext }) => void) => {
+    remove: () => void;
+  };
+}
+
+/** The slice of `expo-updates`' native state machine context this app reads. */
+export interface UpdatesStateContext {
+  isUpdatePending?: boolean;
+  isChecking?: boolean;
+  isDownloading?: boolean;
+  isRestarting?: boolean;
 }
 
 /** The `expo-updates` module, or null where it is not linked (web, old binaries). */
