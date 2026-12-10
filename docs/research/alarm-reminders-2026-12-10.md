@@ -8,7 +8,8 @@ Written 10 December 2026. Code read at `006cdc557` (main). No code was changed.
 
 - Today every reminder in Waves is a quiet, fixed-time notification on one shared `default` channel. There is no reminder you can attach to anything, no time you choose, no snooze, and no "make noise" setting.
 - Everything the owner asked for, up to "rings like a calendar event", can ship with the library we already have (`expo-notifications`). It needs **one new native build** (new channels, sound files, an iOS entitlement, the exact-alarm permission) and the rest by OTA.
-- A **true alarm** (full-screen, rings until dismissed) is a different product category. On Google Play and the App Store it is reserved for alarm-clock and calling apps. Waves is a money app, so a full-screen alarm is a **critical store-policy risk**. Recommendation: "Loud" reminders (sound, vibration, heads-up, exact time). No full-screen alarm and no `USE_EXACT_ALARM`.
+- **Decided (owner, 10 Dec):** the user chooses, per reminder, how to be reminded: **Silent**, **Vibrate only**, **Normal** or **Loud**. A per-user default is set in Settings. See 3.2.
+- A **true alarm** (full-screen, rings until stopped) is offered **only where store policy allows it**: on iOS 26+ through AlarmKit, in a later phase. **On Android it is not offered.** Google Play reserves `USE_FULL_SCREEN_INTENT` and `USE_EXACT_ALARM` for alarm-clock, calendar and calling apps, and Waves is a money app, so declaring either is a **critical store-policy risk**.
 
 ---
 
@@ -135,7 +136,7 @@ Reminder {
   at               // first due moment: local date + time (wall clock, re-computed if the time zone changes)
   repeat           // none | daily | weekly(days) | monthly(day or last) | yearly | every N days
   leads            // e.g. [ {days: 3, time: '09:00'}, {days: 0, time: '09:00'} ]
-  urgency          // 'normal' | 'loud'
+  style?           // 'silent' | 'vibrate' | 'normal' | 'loud' (| 'alarm' on iOS 26+ later) — null = use my default
   snoozedUntil?, doneFor?   // per occurrence
   active
 }
@@ -146,14 +147,25 @@ Reminder {
 - **Done** marks that occurrence done and cancels its other leads. If the target is a bill, "Done" can offer "Mark as paid".
 - **Snooze** options: 10 min, 1 hour, tonight 8pm, tomorrow 9am. It schedules a one-off and records `snoozedUntil`.
 
-### 3.2 Two urgency levels the user picks
+### 3.2 "How to remind": the user picks, per reminder (decided)
 
-| Level      | Android channel                                                                                                                | iOS                                                      | Asks for                                  |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | ----------------------------------------- |
-| **Normal** | `reminders` — HIGH importance (heads-up), default sound, short vibration                                                       | `sound: 'default'`, `interruptionLevel: 'active'`        | Notifications only                        |
-| **Loud**   | `reminders_loud` — HIGH, bundled ~5–10 s chime, `audioAttributes.usage = ALARM`, long vibration pattern, public on lock screen | Custom ≤30 s sound, `interruptionLevel: 'timeSensitive'` | + exact alarms (Android), explained first |
+Every reminder sheet has a **How to remind** picker. It starts on the user's default, which is set in Settings → Notifications → "Remind me by" (proposed default: Normal). Changing the default does not rewrite reminders that already have their own choice.
 
-Keep `default` for pushes and recaps, so muting recaps never mutes rent. Channel ids cannot be changed after release, so name them carefully. Also set `shouldPlaySound: true` in the foreground handler for reminder notifications.
+| Style                                        | What the person gets                                                                      | Android channel (one per style)                                                                                                                                             | iOS                                                                                                                                            | Asks for                                   |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| **Silent**                                   | No sound, no buzz. Shows in the notification list and the app's reminder list, plus badge | `reminders_silent` — LOW importance, no sound, no vibration                                                                                                                 | no `sound`, `interruptionLevel: 'passive'`, badge                                                                                              | Notifications only                         |
+| **Vibrate only**                             | Buzz and pop-up, no sound                                                                 | `reminders_vibrate` — HIGH importance, `sound: null`, vibration pattern                                                                                                     | iOS cannot vibrate without sound: falls back to `passive` + badge, or Normal. Shown in the picker as "Vibrate (Android only)" or hidden on iOS | Notifications only                         |
+| **Normal**                                   | Pop-up with the default notification sound and a short buzz                               | `reminders` — HIGH importance, default sound, short vibration                                                                                                               | `sound: 'default'`, `interruptionLevel: 'active'`                                                                                              | Notifications only                         |
+| **Loud**                                     | Chime at alarm volume (rings even on vibrate), long buzz, exact time                      | `reminders_loud` — HIGH, bundled ~5–10 s chime, `audioAttributes.usage = ALARM`, long vibration pattern, public on lock screen; exact scheduling                            | custom ≤30 s sound, `interruptionLevel: 'timeSensitive'` (breaks through Focus)                                                                | + exact alarms on Android, explained first |
+| **Alarm** (rings until stopped, full screen) | A real alarm screen                                                                       | **Not offered on Android.** It needs `USE_FULL_SCREEN_INTENT` (and in practice `USE_EXACT_ALARM`), which Google Play allows only for alarm-clock, calendar and calling apps | **iOS 26+ only, later phase**, through AlarmKit with the user's alarm permission. Not shown on older iOS                                       | AlarmKit authorization                     |
+
+**Android channels.** One channel per style, because sound, vibration and importance belong to the channel and cannot be changed by the app once the channel exists. Consequences:
+
+- Changing a reminder's style means posting it on a different channel, never editing a channel.
+- Fixing a wrong channel setting after release means a new channel id (for example `reminders_loud_v2`) and deleting the old one. So pick the ids and settings carefully in phase 1.
+- The user can still open system settings and change any channel's sound, vibration or importance (for example, mute "Loud reminders"). The app cannot override that. The check-up screen (3.5) reads the channel back (`getNotificationChannelAsync`) and says "You turned off sound for Loud reminders in system settings" with a button to open the channel's settings page.
+
+Keep `default` for pushes and recaps, so muting recaps never mutes rent. Also set `shouldPlaySound` per style in the foreground handler, so Normal and Loud sound while the app is open too.
 
 ### 3.3 The scheduler
 
@@ -177,7 +189,7 @@ Settle-up reminders to myself are local too. The existing server nudge (someone 
 
 ### 3.6 Test plan (owner's vivo, local `assemblePreview` + adb)
 
-1. Normal and Loud reminder 2 min ahead, app in foreground, background, swiped away: sound, vibration and heads-up each time.
+1. One reminder of each style (Silent, Vibrate, Normal, Loud) 2 min ahead, app in foreground, background, swiped away: each behaves as in 3.2, every time. Change the Settings default and check new reminders pick it up while old ones keep their own style.
 2. Ringer on vibrate, then silent: Loud still sounds (alarm stream); Normal follows the ringer.
 3. Screen off for 30+ min (Doze: `adb shell dumpsys deviceidle force-idle`), reminder fires within 1 min with exact access, and note the delay without it.
 4. Battery "restricted" vs "allowed", autostart off vs on: record delivery and delay.
@@ -190,13 +202,13 @@ Settle-up reminders to myself are local too. The existing server nudge (someone 
 
 ### 3.7 Phases
 
-| Phase | What                                                                                                                                                                                                                                                           | Effort | Ships by                                |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------- |
-| 0     | Quick wins: `sound: 'default'` on all local reminders (iOS), foreground `shouldPlaySound` for reminders, re-plan vehicle/wealth from `_layout`                                                                                                                 | S      | **OTA**                                 |
-| 1     | Native groundwork: `reminders` + `reminders_loud` channels, bundled sound file(s) via the plugin `sounds`, `SCHEDULE_EXACT_ALARM` in the manifest, iOS time-sensitive entitlement, tiny module for exact-alarm check + settings intent (or the SDK 58 upgrade) | M      | **New native build** (and store update) |
-| 2     | Reminder model, shared "Remind me" sheet, standalone reminders, scheduler with rolling window, Snooze/Done actions, move existing modules onto the new channels                                                                                                | L      | OTA once phase 1's binary is out        |
-| 3     | Attach to every target: bills, loans, rent, fees, vehicles (migrate), Kids save-up, settle-up to self; reliability check-up screen; test button                                                                                                                | M      | OTA                                     |
-| 4     | Optional: iOS AlarmKit "Alarm" level for iOS 26+, Android `alarmClock` delivery for Loud                                                                                                                                                                       | M      | New native build                        |
+| Phase | What                                                                                                                                                                                                                                                                                                                    | Effort | Ships by                                |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------- |
+| 0     | Quick wins: `sound: 'default'` on all local reminders (iOS), foreground `shouldPlaySound` for reminders, re-plan vehicle/wealth from `_layout`                                                                                                                                                                          | S      | **OTA**                                 |
+| 1     | Native groundwork: the four style channels (`reminders_silent`, `reminders_vibrate`, `reminders`, `reminders_loud`), bundled sound file(s) via the plugin `sounds`, `SCHEDULE_EXACT_ALARM` in the manifest, iOS time-sensitive entitlement, tiny module for exact-alarm check + settings intent (or the SDK 58 upgrade) | M      | **New native build** (and store update) |
+| 2     | Reminder model, shared "Remind me" sheet with the How to remind picker, the Settings default, standalone reminders, scheduler with rolling window, Snooze/Done actions, move existing modules onto the new channels                                                                                                     | L      | OTA once phase 1's binary is out        |
+| 3     | Attach to every target: bills, loans, rent, fees, vehicles (migrate), Kids save-up, settle-up to self; reliability check-up screen; test button                                                                                                                                                                         | M      | OTA                                     |
+| 4     | iOS AlarmKit "Alarm" style for iOS 26+ (Android: never). Optional: Android `alarmClock` delivery for Loud                                                                                                                                                                                                               | M      | New native build                        |
 
 Phase 2 code must check at runtime that the channel, sound and permission exist (they won't on an older binary) and fall back to `default`, per the native-module rule: never a crash on an old build.
 
@@ -204,10 +216,10 @@ Phase 2 code must check at runtime that the channel, sound and permission exist 
 
 ## 4. Open questions for the owner
 
-1. **Is "Loud" enough, or must it be a real alarm (full screen, rings until stopped)?** Recommended: Loud (sound + vibration + pop-up at the exact time). A real alarm is not allowed on Android for a money app. On iOS it is possible later via AlarmKit.
+1. ~~**Is "Loud" enough, or must it be a real alarm?**~~ **Resolved (owner, 10 Dec):** the user chooses per reminder: Silent, Vibrate only, Normal or Loud, with a per-user default in Settings. A full-screen Alarm is offered only on iOS 26+ through AlarmKit, later, and never on Android because of Play policy. See 3.2.
 2. **Should Loud ring when the phone is on vibrate?** Recommended: yes for Loud (alarm stream), no for Normal. The person chose Loud for that reason.
 3. **Default time for new reminders?** Recommended: 09:00, changeable per reminder and as a default in Settings.
-4. **Do automatic reminders (vehicles, SIP, rent, bills) become editable reminders, default Normal?** Recommended: yes, Normal by default, one tap to make one Loud.
+4. **Do automatic reminders (vehicles, SIP, rent, bills) become editable reminders?** Recommended: yes. They use the person's Settings default, and each can be given its own style.
 5. **Shared space reminders (Couple/Family): just me, or everyone in the space?** Recommended: just me by default. "Remind everyone" is an option, and each phone still schedules its own copy locally.
 
 ---
