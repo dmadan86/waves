@@ -14,7 +14,7 @@ import * as Network from 'expo-network';
 import { authedRpc, backendConfigured } from '@/lib/backend';
 
 import type { MaskContext } from './mask';
-import { exchangeParams, feedbackParams, type AskExchange } from './params';
+import { exchangeParams, feedbackParams, legacyRetry, type AskExchange } from './params';
 import { askLogEnabled } from './setting';
 
 export type { AskExchange } from './params';
@@ -33,7 +33,12 @@ async function mayLog(): Promise<boolean> {
 async function send(name: string, args: Record<string, unknown>): Promise<void> {
   try {
     if (!(await mayLog())) return;
-    await authedRpc(name, args);
+    let current: Record<string, unknown> | null = args;
+    // At most two retries: one per older-server shape (no p_event_id, an unknown source).
+    for (let attempt = 0; current && attempt < 3; attempt++) {
+      const { error } = await authedRpc(name, current);
+      current = legacyRetry(current, error);
+    }
   } catch {
     // Best-effort: a missing RPC, no network or no session is "not logged".
   }

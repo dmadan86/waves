@@ -32,6 +32,7 @@ describe('parseAskAnswer', () => {
           lastDate: '2026-10-05',
         },
       ],
+      links: [],
     });
   });
   it('rejects a reply with no answer', () => {
@@ -63,7 +64,7 @@ describe('parseAskAnswer', () => {
         },
       ],
     });
-    expect(out).toEqual({ answer: 'x', facts: [], subscriptions: [] });
+    expect(out).toEqual({ answer: 'x', facts: [], subscriptions: [], links: [] });
   });
 });
 

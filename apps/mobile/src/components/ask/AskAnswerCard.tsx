@@ -14,6 +14,7 @@ import { Pressable, View, type ViewStyle } from 'react-native';
 
 import { Button, Chip, iconSize, ProgressBar, Row, Text, useTheme } from '@waves/ui';
 
+import { AnswerLinks, ExportBody, openAskRoute, TopupBody } from '@/components/ask/AskExtras';
 import { CategoryBadge } from '@/components/Category';
 import { Donut, RANK_COLORS, REST_COLOR } from '@/components/SpendingCharts';
 import { ListCard, ListItem } from '@/components/standard';
@@ -33,6 +34,12 @@ export interface AskAnswerCardProps {
   onFeedback: (value: 'up' | 'down') => void;
   /** Taps are ignored while an answer is being worked out. */
   busy: boolean;
+  /** A top-up card's "Watch an ad". */
+  onWatchAd?: () => void;
+  /** An export card's "Share again". */
+  onShareAgain?: () => void;
+  /** Whether this build has the Kids screens (kids links are dropped without them). */
+  kidsScreens?: boolean;
 }
 
 function useMoney() {
@@ -50,7 +57,7 @@ function LinkButton({ link }: { link: AskCardLink }) {
     <Pressable
       accessibilityRole="link"
       hitSlop={12}
-      onPress={() => router.push({ pathname: link.pathname, params: link.params } as never)}
+      onPress={() => openAskRoute(link.pathname, link.params)}
       style={{ alignSelf: 'flex-start' }}
     >
       <Text variant="caption" style={{ fontWeight: '700', color: theme.color.brand }}>
@@ -325,10 +332,14 @@ function DatedBody({ card }: { card: Extract<AskCard, { kind: 'dated' }> }) {
             divider={i > 0}
             title={row.title || shortDate(row.date, locale)}
             subtitle={`${when(row.inDays)} · ${shortDate(row.date, locale)}`}
-            amount={money(row.minor, row.currency)}
+            amount={row.minor !== null ? money(row.minor, row.currency) : undefined}
             captionTone={row.inDays < 0 ? 'negative' : undefined}
             chevron
-            onPress={() => router.push('/personal/upcoming')}
+            onPress={() =>
+              row.href
+                ? openAskRoute(row.href.pathname, row.href.params)
+                : router.push('/personal/upcoming')
+            }
           />
         ))}
       </ListCard>
@@ -336,7 +347,7 @@ function DatedBody({ card }: { card: Extract<AskCard, { kind: 'dated' }> }) {
   );
 }
 
-function AiBody({ card }: { card: Extract<AskCard, { kind: 'ai' }> }) {
+function AiBody({ card, kids }: { card: Extract<AskCard, { kind: 'ai' }>; kids: boolean }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
   const money = useMoney();
@@ -384,6 +395,7 @@ function AiBody({ card }: { card: Extract<AskCard, { kind: 'ai' }> }) {
           ))}
         </ListCard>
       ) : null}
+      <AnswerLinks links={card.answer.links} kids={kids} />
     </View>
   );
 }
@@ -465,10 +477,12 @@ function CardBody({
   card,
   onChip,
   busy,
+  extra,
 }: {
   card: AskCard;
   onChip: (chip: AskChipSpec) => void;
   busy: boolean;
+  extra: Pick<AskAnswerCardProps, 'onWatchAd' | 'onShareAgain' | 'kidsScreens'>;
 }) {
   switch (card.kind) {
     case 'total':
@@ -484,7 +498,7 @@ function CardBody({
     case 'dated':
       return <DatedBody card={card} />;
     case 'ai':
-      return <AiBody card={card} />;
+      return <AiBody card={card} kids={extra.kidsScreens ?? false} />;
     case 'upsell':
       return <UpsellBody card={card} onChip={onChip} busy={busy} />;
     case 'error':
@@ -493,6 +507,10 @@ function CardBody({
       return <Text>{card.text}</Text>;
     case 'action':
       return <ActionBody card={card} busy={busy} />;
+    case 'topup':
+      return <TopupBody card={card} busy={busy} onWatchAd={extra.onWatchAd} />;
+    case 'export':
+      return <ExportBody card={card} busy={busy} onShareAgain={extra.onShareAgain} />;
   }
 }
 
@@ -533,7 +551,7 @@ function FeedbackButton({
   );
 }
 
-export function AskAnswerCard({ message, onChip, onFeedback, busy }: AskAnswerCardProps) {
+export function AskAnswerCard({ message, onChip, onFeedback, busy, ...extra }: AskAnswerCardProps) {
   const theme = useTheme();
   const { t } = useStrings();
   const card = message.card;
@@ -560,9 +578,9 @@ export function AskAnswerCard({ message, onChip, onFeedback, busy }: AskAnswerCa
             </Text>
           </Row>
         ) : null}
-        <CardBody card={card} onChip={onChip} busy={busy} />
+        <CardBody card={card} onChip={onChip} busy={busy} extra={extra} />
         {link ? <LinkButton link={link} /> : null}
-        {card.kind !== 'upsell' && card.kind !== 'error' ? (
+        {card.kind !== 'upsell' && card.kind !== 'error' && card.kind !== 'topup' ? (
           <Row style={{ justifyContent: 'flex-end', gap: theme.spacing.xs }}>
             <FeedbackButton
               value="up"

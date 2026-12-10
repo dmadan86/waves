@@ -4,6 +4,7 @@
  * owns AsyncStorage and the random chat id.
  */
 
+import { parseStatementDigest, type StatementDigest } from './statementDigest';
 import type { AskChat, AskMessage } from './types';
 
 /** The newest messages kept; older ones fall off the top. */
@@ -42,7 +43,12 @@ export function parseChat(raw: string | null): AskChat | null {
     const parsed = JSON.parse(raw) as Partial<AskChat> | null;
     if (!parsed || typeof parsed.chatId !== 'string' || !Array.isArray(parsed.messages))
       return null;
-    return { chatId: parsed.chatId, messages: capMessages(parsed.messages.filter(isMessage)) };
+    const attachment = parseStatementDigest(parsed.attachment);
+    return {
+      chatId: parsed.chatId,
+      messages: capMessages(parsed.messages.filter(isMessage)),
+      ...(attachment ? { attachment } : {}),
+    };
   } catch {
     return null;
   }
@@ -74,5 +80,29 @@ export function mergeLoaded(loaded: AskChat, pending: AskChat | null): AskChat {
   if (fresh.length === 0) return loaded;
   const offset = nextTurn(loaded.messages) - 1;
   const renumbered = fresh.map((m) => (m.role === 'answer' ? { ...m, turn: m.turn + offset } : m));
-  return { chatId: loaded.chatId, messages: capMessages([...loaded.messages, ...renumbered]) };
+  return {
+    ...loaded,
+    attachment: loaded.attachment ?? pending.attachment ?? null,
+    messages: capMessages([...loaded.messages, ...renumbered]),
+  };
+}
+
+/** The chat with a statement attached (replacing any), or with none. */
+export function withAttachment(chat: AskChat, digest: StatementDigest | null): AskChat {
+  return { ...chat, attachment: digest };
+}
+
+/**
+ * The topup card of `messageId` marked done, so its button cannot re-run the
+ * question twice (a second tap, or a reload of the chat).
+ */
+export function markTopupDone(chat: AskChat, messageId: string): AskChat {
+  return {
+    ...chat,
+    messages: chat.messages.map((m) =>
+      m.id === messageId && m.role === 'answer' && m.card.kind === 'topup'
+        ? { ...m, card: { ...m.card, done: true } }
+        : m,
+    ),
+  };
 }

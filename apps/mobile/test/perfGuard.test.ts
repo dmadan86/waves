@@ -71,7 +71,8 @@ describe('cold-start import graph', () => {
     //      held touch can be lost when the voice screen opens over it).
     // 458: lib/permissionReminders.ts (pure): Home reminds about permissions that are off.
     // 460: lib/ask/history.ts and lib/askLog/setting.ts (sync/localWipe clears the Ask chat and its setting at sign-out).
-    expect(modules.size).toBeLessThanOrEqual(460);
+    // 462: i18n/askV2.ts (Ask v2 copy) and lib/ask/statementDigest.ts (history reads an attached statement).
+    expect(modules.size).toBeLessThanOrEqual(462);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {

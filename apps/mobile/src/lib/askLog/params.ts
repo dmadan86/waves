@@ -25,7 +25,15 @@ export interface AskExchange {
   plan: 'free' | 'pro';
   locale: string;
   appVersion: string;
+  /**
+   * The id the question was sent to `spending-ask` with, so the server can put
+   * what it charged on the same row. Null for a turn the phone answered.
+   */
+  eventId?: string | null;
 }
+
+/** The sources every server version accepts; a newer one is retried as `phone` on an old server. */
+export const LEGACY_SOURCES: readonly string[] = ['chip', 'phone', 'ai', 'pro_prompt', 'no_match'];
 
 /** Long enough for any real question; a paste is cut, not sent whole. */
 const MAX_TEXT = 500;
@@ -44,7 +52,39 @@ export function exchangeParams(e: AskExchange, mask: MaskContext): Record<string
     p_plan: e.plan,
     p_locale: e.locale,
     p_app_version: e.appVersion,
+    ...(e.eventId ? { p_event_id: e.eventId } : {}),
   };
+}
+
+type RpcError = { message?: string; code?: string } | null;
+
+/**
+ * The arguments to retry with when an older server refused these, or null to
+ * give up. Two shapes of "older": no `p_event_id` parameter (PostgREST cannot
+ * find the function with that signature, PGRST202), and a source it does not
+ * know yet ('action', 'export'), which it refuses as an invalid parameter.
+ */
+export function legacyRetry(
+  args: Record<string, unknown>,
+  error: RpcError,
+): Record<string, unknown> | null {
+  if (!error) return null;
+  const message = error.message ?? '';
+  if (
+    'p_event_id' in args &&
+    (error.code === 'PGRST202' ||
+      /p_event_id|schema cache|could not find the function/i.test(message))
+  ) {
+    const { p_event_id: _dropped, ...rest } = args;
+    return rest;
+  }
+  if (
+    typeof args.p_source === 'string' &&
+    !LEGACY_SOURCES.includes(args.p_source) &&
+    (error.code === '22023' || /unknown source|ask_log_source_known/i.test(message))
+  )
+    return { ...args, p_source: 'phone' };
+  return null;
 }
 
 export function feedbackParams(

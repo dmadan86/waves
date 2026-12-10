@@ -31,6 +31,7 @@ import {
 import { matchMemberNames } from '@/lib/voiceExpense';
 
 import type { AskChatStrings } from './chips';
+import { recordsCard, type AskRecords } from './records';
 import type {
   AskAction,
   AskCard,
@@ -77,6 +78,8 @@ export interface AskData {
   groupNames: readonly string[];
   bills: readonly AskBill[];
   strings: AskChatStrings;
+  /** Vehicles, licences, loans, subscriptions, dates and kids, for the record answers. */
+  records?: AskRecords;
 }
 
 /** How many rows a list card shows before "+n more". */
@@ -377,6 +380,13 @@ export function answerRequest(request: AskRequest, data: AskData): AskCard {
       return upcomingCard(data);
     case 'addExpense':
       return { kind: 'text', text: '' };
+    case 'renewals':
+    case 'licence':
+    case 'loans':
+    case 'subscriptions':
+    case 'dates':
+    case 'kids':
+      return recordsCard(request, data);
   }
 }
 

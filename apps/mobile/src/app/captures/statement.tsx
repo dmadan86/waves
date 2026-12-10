@@ -57,6 +57,8 @@ import { todayIso } from '@/lib/expenseForm';
 import { useAuth } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
 import { tableFromBytes, GroupImportFileError } from '@/lib/groupImport/file';
+import { offerAttachment } from '@/lib/ask/attachmentHandoff';
+import { buildStatementDigest } from '@/lib/ask/statementDigest';
 import { pickReceiptImage } from '@/lib/image';
 import { router } from '@/lib/navigation';
 import { smsCaptureId } from '@/lib/smsCaptureId';
@@ -171,7 +173,12 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   const region = useMemo(() => statementRegion(profile?.country_code), [profile?.country_code]);
   // Opened from a household (`?space=`): the same flow, duplicates checked against, and drafts
   // filed to, that group.
-  const { space } = useLocalSearchParams<{ space?: string }>();
+  // `for=ask`: opened from the Ask chat's attach button. The rows read go back to the
+  // chat as a digest (nothing is planned or saved as drafts), and on Free nothing the
+  // phone cannot read itself is sent to the reader.
+  const { space, for: openedFor } = useLocalSearchParams<{ space?: string; for?: string }>();
+  const forAsk = openedFor === 'ask';
+  const fileName = useRef('');
   const personal = usePersonalLedger();
   const shared = useHouseholdLedger(space);
   const ledger = space ? shared : personal;
@@ -225,6 +232,16 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
     setDateAmbiguous(false);
   }, []);
 
+  /** For the chat: the rows' digest goes back to it, and this screen closes. */
+  const handToChat = useCallback(
+    (rows: StatementRow[], rowsCurrency: string) => {
+      offerAttachment(buildStatementDigest(fileName.current, rows, rowsCurrency, region.country));
+      setStage({ name: 'pick' });
+      router.back();
+    },
+    [region.country, setStage],
+  );
+
   /** Rows to the review step: merge with what Review already holds, then show. */
   const showPlan = useCallback(
     async (rows: StatementRow[], rowsCurrency: string | null) => {
@@ -232,6 +249,10 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       if (rows.length === 0) {
         setError(s.errNothingFound);
         setStage({ name: 'pick' });
+        return;
+      }
+      if (forAsk) {
+        handToChat(rows, rowsCurrency ?? region.currency);
         return;
       }
       await smsDrafts.ensureLoaded(ownerId);
@@ -249,7 +270,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       setTicked(new Set(next.items.filter((i) => i.ticked).map((i) => i.key)));
       setStage({ name: 'review' });
     },
-    [setError, setStage, existing, ownerId, region.currency, s.errNothingFound],
+    [setError, setStage, existing, ownerId, region.currency, s.errNothingFound, forAsk, handToChat],
   );
 
   const changeCurrency = useCallback(
@@ -310,6 +331,26 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       failure: 'unknown_layout' | 'no_transactions' | null,
       aiPages: StatementPageInput[],
     ) => {
+      if (forAsk) {
+        // Read on the phone: straight to the chat, free on every plan.
+        if (read) {
+          if (read.rows.length === 0) {
+            setStage({ name: 'pick' });
+            setError(t.askV2.attachEmpty);
+            return;
+          }
+          handToChat(read.rows, read.currency);
+          return;
+        }
+        // Only the reader (Pro) can take it; Free is told so, and nothing is sent.
+        if (!paidPlan || aiPages.length === 0 || aiPages.length > STATEMENT_MAX_PAGES * 4) {
+          setStage({ name: 'pick' });
+          setError(paidPlan ? s.errNothingFound : t.askV2.attachNeedsPro);
+          return;
+        }
+        await readWithAi(aiPages);
+        return;
+      }
       // A file nothing can send to the reader (an OFX) cannot spend the free one: teaser.
       if (!isPaid || (!paidPlan && aiPages.length === 0)) {
         // Free: a teaser, read on this phone, never sent anywhere.
@@ -353,7 +394,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       }
       await readWithAi(aiPages);
     },
-    [setError, setStage, isPaid, paidPlan, readWithAi, s, showPlan],
+    [setError, setStage, isPaid, paidPlan, readWithAi, s, showPlan, forAsk, handToChat, t],
   );
 
   /** A PDF read (or not): to the password screen, an error, or the same road as any other file. */
@@ -406,7 +447,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
           aiPages.push({ kind: 'text', page: index + 1, text: masked[index]! });
         }
       });
-      if (!isPaid && scanned) {
+      if (!isPaid && scanned && !forAsk) {
         // A scan can only be read by the reader, which is Pro.
         setStage({ name: 'pick' });
         setError(s.errFreePhoto);
@@ -415,7 +456,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       }
       await finishRead(read, failure, aiPages);
     },
-    [setError, setStage, finishRead, isPaid, region.currency, region.dateOrder, s, today],
+    [setError, setStage, finishRead, isPaid, region.currency, region.dateOrder, s, today, forAsk],
   );
 
   /** The password the person typed, used once and gone. */
@@ -461,6 +502,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       if (picked.canceled) return;
       const asset = picked.assets[0];
       if (!asset) return;
+      fileName.current = asset.name.replace(/\.[^.]+$/, '');
 
       const kind = statementFileKind(asset.name, asset.mimeType);
       if (kind === 'pdf' && !PDF_READING_AVAILABLE) {
@@ -556,6 +598,11 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   const pickPhoto = useCallback(async () => {
     cancelled.current = false;
     setError(null);
+    fileName.current = '';
+    if (forAsk && !paidPlan) {
+      setError(t.askV2.attachNeedsPro);
+      return;
+    }
     if (!isPaid) {
       setError(s.errFreePhoto);
       router.push('/settings/upgrade');
@@ -573,7 +620,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       setStage({ name: 'pick' });
       setError(s.errGeneric);
     }
-  }, [setError, setStage, isPaid, readWithAi, s]);
+  }, [setError, setStage, isPaid, readWithAi, s, forAsk, paidPlan, t]);
 
   /** The person says the dates run the other way: read the same table again. */
   const switchOrder = useCallback(async () => {

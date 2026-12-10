@@ -1,19 +1,28 @@
 /**
  * The Ask Waves chat, bound to the phone: its history (AsyncStorage, this phone
- * only, never synced), the on-device answers, the Pro model call with its
- * consent sheet, and the masked log. The decisions are the pure modules beside
- * this one (`route`, `answer`, `chips`); this hook only gathers the data they
- * read and keeps the messages.
+ * only, never synced) with any attached statement, the on-device answers, the
+ * model call with its consent sheet and its price, the top-up when credits run
+ * out, exports, and the masked log. The decisions are the pure modules beside
+ * this one (`route`, `answer`, `records`, `credits`, `exportAsk`, `chips`);
+ * this hook only gathers the data they read and keeps the messages.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { randomUUID } from 'expo-crypto';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { loanOutstanding } from '@waves/core';
+import { isRtlLayout } from '@waves/ui';
 
 import { useGroups, useOwedByGroup, usePeopleBalances } from '@/data/hooks';
 import { todayIso, usePersonalLedger } from '@/data/personal';
+import { usePersonalDates } from '@/data/personalDates';
+import { useRentalStore } from '@/data/personalWealth';
+import { usePersonalVehicles } from '@/data/vehicles';
 import { fill, useStrings } from '@/i18n';
+import { queryCredits } from '@/lib/adCredits';
 import { ensureAiConsent } from '@/lib/aiConsent';
 import { chooseChatChips } from '@/lib/askChips';
 import { logAskExchange, logAskFeedback } from '@/lib/askLog/client';
@@ -21,22 +30,56 @@ import type { MaskContext } from '@/lib/askLog/mask';
 import { compactMoney, shortDate } from '@/lib/assistantAnswers';
 import { useViewerId } from '@/lib/auth';
 import { useDefaultCurrency } from '@/lib/currency';
+import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
 import { billRows } from '@/lib/personalUpcoming';
 import { callSpendingAsk } from '@/lib/spendingAsk/client';
 import { defaultAskRange } from '@/lib/spendingAsk/useSpendingAsk';
+import { subscriptionRows } from '@/lib/subscriptions';
+import { useToast } from '@/lib/toast';
+import { useAdGate } from '@/lib/useAdGate';
 import { useAssistantAnswerer } from '@/lib/useAssistantAnswerer';
 import { useEntitlement } from '@/lib/useEntitlement';
+import { watchCreditAd } from '@/lib/watchCreditAd';
 
 import { actionCard, answerRequest, type AskData } from './answer';
-import { followUpsFor, freeCatalog, topChips } from './chips';
-import { capMessages, historyKey, mergeLoaded, nextTurn, parseChat } from './history';
-import { intentOf, nearestChips, routeAsk } from './route';
+import { onAttachment, takeAttachment } from './attachmentHandoff';
+import { followUpsFor, topChips } from './chips';
+import {
+  costLine,
+  lowBalanceAfter,
+  shouldRerun,
+  topupCard,
+  usageFrom,
+  type PlanUsage,
+} from './credits';
+import {
+  exportFileName,
+  exportHtml,
+  exportRows,
+  exportWhen,
+  exportWorkbook,
+  previousExportable,
+} from './exportAsk';
+import { sharePdf, shareXlsx } from './exportShare';
+import {
+  capMessages,
+  historyKey,
+  markTopupDone,
+  mergeLoaded,
+  nextTurn,
+  parseChat,
+  withAttachment,
+} from './history';
+import { readChildRecord, type AskRecords } from './records';
+import { baseQuery, intentOf, routeAsk } from './route';
+import { sendableDigest, type StatementDigest } from './statementDigest';
 import type {
   AskAnswerMessage,
   AskCard,
   AskChat,
   AskChipSpec,
+  AskExportAsk,
   AskIntent,
   AskMessage,
   AskRequest,
@@ -45,11 +88,15 @@ import type {
 
 /** How far ahead "upcoming dues" looks. */
 const DUE_DAYS = 30;
+/** A repeating payment that is a loan instalment. */
+const EMI = /\bemi\b|\bloan\b|\bmortgage\b|ईएमआई|லோன்/iu;
+const NO_DISMISSED: ReadonlySet<string> = new Set();
 
 export function useAskChat(options: { space?: string; householdName?: string } = {}) {
   const { space } = options;
   const { t, locale } = useStrings();
   const s = t.askChat;
+  const v2 = t.askV2;
   const viewerId = useViewerId();
   const { isPaid } = useEntitlement();
   const currency = useDefaultCurrency();
@@ -59,10 +106,25 @@ export function useAskChat(options: { space?: string; householdName?: string } =
   const owed = useOwedByGroup(viewerId, 'owed');
   const owe = useOwedByGroup(viewerId, 'owe');
   const groups = useGroups();
+  const { vehicles, licences } = usePersonalVehicles();
+  const savedDates = usePersonalDates();
+  const store = useRentalStore();
+  const adGate = useAdGate();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const wallet = useQuery({
+    queryKey: ['credits', viewerId],
+    queryFn: queryCredits,
+    enabled: !!viewerId,
+    staleTime: 30_000,
+  });
 
   const [chat, setChat] = useState<AskChat | null>(null);
   const [thinking, setThinking] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
+  const [usage, setUsage] = useState<PlanUsage | null>(null);
+  const [lowBalance, setLowBalance] = useState<number | null>(null);
+  const [watching, setWatching] = useState(false);
   const consentAnswer = useRef<((yes: boolean) => void) | null>(null);
   const chatRef = useRef<AskChat | null>(null);
 
@@ -117,6 +179,25 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     [save],
   );
 
+  // A statement read by the statement screen (opened with `for=ask`) lands here.
+  const attach = useCallback(
+    (digest: StatementDigest | null) => {
+      const base = chatRef.current ?? { chatId: randomUUID(), messages: [] };
+      save(withAttachment(base, digest));
+    },
+    [save],
+  );
+  useEffect(() => {
+    const takeIt = (): void => {
+      const digest = takeAttachment();
+      if (!digest) return;
+      attach(digest);
+      toast.show(v2.attachSaved);
+    };
+    takeIt();
+    return onAttachment(takeIt);
+  }, [attach, toast, v2.attachSaved]);
+
   const groupNames = useMemo(() => {
     const names = new Set<string>();
     for (const g of groups.data ?? []) if (g.name?.trim()) names.add(g.name.trim());
@@ -147,6 +228,69 @@ export function useAskChat(options: { space?: string; householdName?: string } =
       (key) => t.categories[key as keyof typeof t.categories] ?? key,
     );
   }, [space, ledger.txns, ledger.recurrings, currency, someoneOwes, s, t]);
+
+  // The Kids screens ship with the Kids feature; its strings are the cheapest sign they are here.
+  const kidsScreens = 'kids' in t;
+
+  const records = useCallback((): AskRecords => {
+    const today = todayIso();
+    const children = store.records
+      .filter((r) => (r.record_kind as string) === 'child')
+      .flatMap((r) => {
+        const child = readChildRecord(r.id, r.data);
+        return child ? [child] : [];
+      });
+    const anyChildKind = store.records.some((r) => (r.record_kind as string) === 'child');
+    const categoryName = (key: string | null): string =>
+      key ? (t.categories[key as keyof typeof t.categories] ?? key) : '';
+    return {
+      vehicles,
+      licences,
+      loans: ledger.loans
+        .filter((l) => l.status === 'active')
+        .map((l) => ({
+          id: l.id,
+          direction: l.direction,
+          counterpart: l.counterpart,
+          outstanding: loanOutstanding(l, ledger.txns),
+          currency: l.currency,
+        })),
+      emis: ledger.recurrings
+        .filter(
+          (r) =>
+            r.active &&
+            r.txnKind === 'expense' &&
+            (EMI.test(r.note ?? '') || EMI.test(r.category ?? '')),
+        )
+        .map((r) => ({
+          key: r.id,
+          title: r.note?.trim() || categoryName(r.category),
+          date: r.nextDate,
+          amount: r.amount,
+          currency: r.currency,
+        })),
+      subscriptions: subscriptionRows(ledger.txns, { today, dismissed: NO_DISMISSED }).map(
+        (row) => ({
+          key: row.key,
+          title: row.name,
+          date: row.nextDate,
+          amount: row.amount,
+          currency: row.currency,
+          monthly: row.monthly,
+        }),
+      ),
+      dates: savedDates.map((d) => ({
+        id: d.id,
+        title: d.name ? `${d.name} · ${t.dates.kinds[d.label]}` : t.dates.kinds[d.label],
+        day: d.day,
+        month: d.month,
+      })),
+      children: anyChildKind ? children : null,
+      kidsScreens,
+      strings: v2,
+      renewalLabel: (kind) => t.vehicles.renewalKinds[kind] ?? kind,
+    };
+  }, [store.records, vehicles, licences, ledger, savedDates, t, v2, kidsScreens]);
 
   const data = useCallback((): AskData => {
     const answer = answerer.context();
@@ -183,8 +327,20 @@ export function useAskChat(options: { space?: string; householdName?: string } =
         amount: b.amount ?? 0n,
         currency: b.currency ?? currency,
       })),
+      records: records(),
     };
-  }, [answerer, s, groupNames, people.data, owed.data.rows, owe.data.rows, ledger, currency, t]);
+  }, [
+    answerer,
+    s,
+    groupNames,
+    people.data,
+    owed.data.rows,
+    owe.data.rows,
+    ledger,
+    currency,
+    t,
+    records,
+  ]);
 
   const mask = useCallback((): MaskContext => {
     const names = new Set<string>();
@@ -211,13 +367,19 @@ export function useAskChat(options: { space?: string; householdName?: string } =
       add(names, l.counterpart);
       add(notes, l.note);
     }
+    // Vehicles and licences: names and registrations are the person's own.
+    for (const v of vehicles) {
+      add(names, v.name);
+      add(notes, v.registration);
+    }
+    for (const l of licences) add(names, l.holderName);
     return {
       people: [...names],
       groups: groupNames,
       merchants: [...merchants],
       notes: [...notes],
     };
-  }, [answerer, people.data, groupNames, ledger]);
+  }, [answerer, people.data, groupNames, ledger, vehicles, licences]);
 
   const log = useCallback(
     (entry: {
@@ -227,6 +389,7 @@ export function useAskChat(options: { space?: string; householdName?: string } =
       intent: AskIntent | null;
       source: AskSource;
       card: AskCard;
+      eventId?: string | null;
     }) => {
       const current = chatRef.current;
       if (!current) return;
@@ -245,6 +408,7 @@ export function useAskChat(options: { space?: string; householdName?: string } =
           plan: isPaid ? 'pro' : 'free',
           locale,
           appVersion: Constants.expoConfig?.version ?? '',
+          eventId: entry.eventId ?? null,
         },
         mask(),
       );
@@ -271,13 +435,6 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     followUps,
   });
 
-  const upsell = (title: string, body: string, chipsFor: AskChipSpec[]): AskCard => ({
-    kind: 'upsell',
-    text: title,
-    body,
-    chips: chipsFor,
-  });
-
   // The consent question is a bottom sheet, handed to ensureAiConsent as its `confirm`.
   const confirm = (): Promise<boolean> =>
     new Promise((resolve) => {
@@ -290,6 +447,12 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     consentAnswer.current = null;
   };
 
+  const refreshCredits = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ['credits', viewerId] }),
+    [queryClient, viewerId],
+  );
+
+  /** The model, on every plan: the server takes the Pro allowance, else credits, else says 402. */
   const askModel = async (question: string, turn: number): Promise<void> => {
     const sp = t.spendingAsk;
     if (!(await ensureAiConsent(viewerId, confirm, t))) {
@@ -298,17 +461,30 @@ export function useAskChat(options: { space?: string; householdName?: string } =
       return;
     }
     setThinking(true);
+    // One id per question: a retry of the same call is charged once.
+    const eventId = randomUUID();
     const range = defaultAskRange(todayIso(), 'this');
+    const attachment = space ? null : sendableDigest(chatRef.current?.attachment);
     const result = await callSpendingAsk({
       question,
       ...range,
       ...(space ? { space } : { currency }),
+      eventId,
+      ...(attachment ? { attachment } : {}),
     });
     setThinking(false);
     let card: AskCard;
-    if (result.kind === 'ok') card = { kind: 'ai', answer: result.answer };
-    else if (result.kind === 'paid') card = upsell(s.proTitle, sp.paywallBody, []);
-    else
+    const topup = topupCard(result, question, wallet.data);
+    if (result.kind === 'ok') {
+      card = { kind: 'ai', answer: result.answer };
+      const plan = usageFrom(result.charge);
+      if (plan) setUsage(plan);
+      setLowBalance(lowBalanceAfter(result.charge));
+      if (result.charge?.source === 'credits') void refreshCredits();
+    } else if (topup) {
+      card = topup;
+      void refreshCredits();
+    } else
       card = {
         kind: 'error',
         text:
@@ -321,7 +497,57 @@ export function useAskChat(options: { space?: string; householdName?: string } =
                 : sp.failed,
       };
     append(answerMessage(turn, 'ai', null, null, card, []));
-    log({ turn, question, chip: null, intent: null, source: 'ai', card });
+    log({ turn, question, chip: null, intent: null, source: 'ai', card, eventId });
+  };
+
+  /** The rows behind an export: the question's own, or the previous answer's for "this". */
+  const exportRequest = (asked: AskExportAsk): AskRequest | null =>
+    asked.request ??
+    previousExportable(
+      (chatRef.current?.messages ?? []).map((m) => (m.role === 'answer' ? m.request : null)),
+    );
+
+  /**
+   * Make and share the file. The same gate as every export (`export_rewarded`:
+   * free pays with credits or an ad, Pro never sees it). Returns the card, or
+   * null when the gate was declined.
+   */
+  const makeExport = async (
+    format: AskExportAsk['format'],
+    request: AskRequest,
+  ): Promise<AskCard | null> => {
+    const d = data();
+    const when = exportWhen(request, d);
+    const rows = exportRows(request, d, v2.personal);
+    if (!rows.length) return { kind: 'text', text: fill(v2.exportNothing, { when }) };
+    if (!(await adGate.requireAd('export_rewarded'))) return null;
+    const today = todayIso();
+    const title = fill(v2.exportTitle, { when });
+    try {
+      if (format === 'xlsx') {
+        await shareXlsx(exportWorkbook(rows, v2), exportFileName('xlsx', today), title);
+      } else {
+        const html = exportHtml(rows, v2, {
+          title,
+          generatedOn: shortDate(today, locale),
+          dir: isRtlLayout() ? 'rtl' : 'ltr',
+          money: (minor, cur) => compactMoney(minor, cur, locale),
+        });
+        if (!(await sharePdf(html, title))) return { kind: 'error', text: v2.exportPdfMissing };
+      }
+    } catch (caught) {
+      return { kind: 'error', text: friendlyError(caught, v2.exportFailed, 'ask.export') };
+    }
+    return {
+      kind: 'export',
+      format,
+      rows: rows.length,
+      request,
+      text: fill(format === 'xlsx' ? v2.exportReadyXlsx : v2.exportReadyPdf, {
+        n: rows.length,
+        when,
+      }),
+    };
   };
 
   /** A typed (or spoken) question: phone first, the model last. */
@@ -332,17 +558,7 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     append({ id: randomUUID(), role: 'question', text: question, at: Date.now() });
     const today = todayIso();
     // A household's questions are about the group's shared spend, which only the server reads.
-    if (space) {
-      if (isPaid) return askModel(question, turn);
-      const card = upsell(
-        s.proTitle,
-        fill(s.householdNote, { name: options.householdName ?? '' }),
-        [],
-      );
-      append(answerMessage(turn, 'pro_prompt', null, null, card, []));
-      log({ turn, question, chip: null, intent: null, source: 'pro_prompt', card });
-      return;
-    }
+    if (space) return askModel(question, turn);
     const route = routeAsk(question, { today, isPro: isPaid, groupNames, currency });
     if (route.source === 'ai') return askModel(question, turn);
     // A command: what was understood, and a way into the voice screen's review. Never written here.
@@ -354,27 +570,26 @@ export function useAskChat(options: { space?: string; householdName?: string } =
         currency,
         (iso) => shortDate(iso, locale),
       );
-      append(answerMessage(turn, 'phone', route.intent, null, card, []));
-      log({ turn, question, chip: null, intent: route.intent, source: 'phone', card });
+      append(answerMessage(turn, 'action', route.intent, null, card, []));
+      log({ turn, question, chip: null, intent: route.intent, source: 'action', card });
       return;
     }
-    let card: AskCard;
-    let followUps: AskChipSpec[] = [];
-    let request: AskRequest | null = null;
-    let intent: AskIntent | null = null;
-    if (route.source === 'phone') {
-      request = route.request;
-      intent = route.intent;
-      card = answerRequest(request, data());
-      followUps = followUpsFor(request, today, s);
-    } else if (route.source === 'pro_prompt') {
-      intent = route.intent;
-      card = upsell(s.proTitle, s.proCompareBody, []);
-    } else {
-      card = upsell(s.noMatchTitle, s.noMatchBody, nearestChips(question, freeCatalog(today, s)));
+    if (route.source === 'export') {
+      // "Export this" with nothing before it: this month's expenses.
+      const request = exportRequest(route.ask) ?? { kind: 'list', query: baseQuery(today) };
+      setThinking(true);
+      const card = await makeExport(route.ask.format, request);
+      setThinking(false);
+      if (!card) return;
+      append(answerMessage(turn, 'export', 'export', null, card, []));
+      log({ turn, question, chip: null, intent: 'export', source: 'export', card });
+      return;
     }
-    append(answerMessage(turn, route.source, intent, request, card, followUps));
-    log({ turn, question, chip: null, intent, source: route.source, card });
+    const request = route.request;
+    const card = answerRequest(request, data());
+    const followUps = followUpsFor(request, today, s);
+    append(answerMessage(turn, 'phone', route.intent, request, card, followUps));
+    log({ turn, question, chip: null, intent: route.intent, source: 'phone', card });
   };
 
   /** A chip: its request is answered directly, no words parsed. */
@@ -395,6 +610,57 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     log({ turn, question: chip.label, chip: chip.id, intent, source: 'chip', card });
   };
 
+  /**
+   * Watch an ad for credits. From a top-up card (`messageId`): once the
+   * server says the credits landed, the pending question runs again, once.
+   * From the low-balance nudge: credits only.
+   */
+  const watchAd = async (messageId?: string): Promise<void> => {
+    if (!viewerId || watching || thinking) return;
+    const current = chatRef.current;
+    const message = messageId
+      ? current?.messages.find((m) => m.id === messageId && m.role === 'answer')
+      : undefined;
+    const card = message?.role === 'answer' && message.card.kind === 'topup' ? message.card : null;
+    if (messageId && (!card || card.done)) return;
+    setWatching(true);
+    let outcome: string;
+    try {
+      outcome = await watchCreditAd(viewerId, 'voluntary', 'credit_voluntary');
+    } catch {
+      outcome = 'failed';
+    }
+    setWatching(false);
+    void refreshCredits();
+    if (!shouldRerun(outcome)) {
+      toast.show(
+        outcome === 'unavailable'
+          ? v2.topupUnavailable
+          : outcome === 'pending'
+            ? v2.topupPending
+            : v2.topupNotCredited,
+        outcome === 'pending' ? 'positive' : 'negative',
+      );
+      return;
+    }
+    setLowBalance(null);
+    toast.show(v2.topupDone);
+    if (!card || !messageId || !chatRef.current) return;
+    // Mark first: a second tap, or the chat reloading, can never run it twice.
+    save(markTopupDone(chatRef.current, messageId));
+    await askModel(card.question, nextTurn(chatRef.current?.messages ?? []));
+  };
+
+  /** "Share again" on an export card: the same rows, through the same gate. */
+  const shareAgain = async (messageId: string): Promise<void> => {
+    const m = chatRef.current?.messages.find((x) => x.id === messageId);
+    if (!m || m.role !== 'answer' || m.card.kind !== 'export' || thinking) return;
+    setThinking(true);
+    const card = await makeExport(m.card.format, m.card.request);
+    setThinking(false);
+    if (card && (card.kind === 'text' || card.kind === 'error')) toast.show(card.text, 'negative');
+  };
+
   const feedback = (messageId: string, value: 'up' | 'down'): void => {
     const current = chatRef.current;
     if (!current) return;
@@ -410,19 +676,41 @@ export function useAskChat(options: { space?: string; householdName?: string } =
   };
 
   const newChat = (): void => {
-    save({ chatId: randomUUID(), messages: [] });
+    save({ chatId: randomUUID(), messages: [], attachment: null });
+    setLowBalance(null);
   };
+
+  /** The price line for what is typed now; null when the phone answers it for free. */
+  const costFor = useCallback(
+    (text: string): string | null => {
+      const said = text.trim();
+      if (!said) return null;
+      const willAskModel =
+        !!space || routeAsk(said, { today: todayIso(), groupNames, currency }).source === 'ai';
+      return costLine(willAskModel, { isPaid, usage, credits: wallet.data, strings: v2 });
+    },
+    [space, groupNames, currency, isPaid, usage, wallet.data, v2],
+  );
 
   return {
     ready: chat !== null,
     messages: chat?.messages ?? [],
+    attachment: chat?.attachment ?? null,
     chips,
-    thinking,
+    thinking: thinking || watching,
     isPaid,
+    kidsScreens,
     ask,
     askChip,
     feedback,
     newChat,
+    costFor,
+    lowBalance,
+    watchAd,
+    shareAgain,
+    attachStatement: () => router.push({ pathname: '/captures/statement', params: { for: 'ask' } }),
+    removeAttachment: () => attach(null),
+    adSheet: adGate.sheet,
     consent: {
       visible: consentOpen,
       onAllow: () => answerConsent(true),

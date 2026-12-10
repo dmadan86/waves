@@ -30,6 +30,7 @@
  */
 
 import { wealthAr, wealthEn, wealthHi, wealthTa, type WealthStrings } from './wealth';
+import { askV2Ar, askV2En, askV2Hi, askV2Ta, type AskV2Strings } from './askV2';
 import { vehiclesAr, vehiclesEn, vehiclesHi, vehiclesTa, type VehicleStrings } from './vehicles';
 import {
   personalToolsAr,
@@ -199,6 +200,7 @@ export function plural(locale: string, count: number, forms: PluralForms): strin
 export interface UiStrings {
   wealth: WealthStrings;
   vehicles: VehicleStrings;
+  askV2: AskV2Strings;
   personalTools: PersonalToolStrings;
   calendar: {
     title: string;
@@ -10478,6 +10480,7 @@ const askChatAr: UiStrings['askChat'] = {
 const en: UiStrings = {
   wealth: wealthEn,
   vehicles: vehiclesEn,
+  askV2: askV2En,
   personalTools: personalToolsEn,
   calendar: {
     title: 'Calendar',
@@ -19849,6 +19852,7 @@ const en: UiStrings = {
 const ta: UiStrings = {
   wealth: wealthTa,
   vehicles: vehiclesTa,
+  askV2: askV2Ta,
   personalTools: personalToolsTa,
   calendar: {
     title: 'நாட்காட்டி',
@@ -29289,6 +29293,7 @@ const ta: UiStrings = {
 const hi: UiStrings = {
   wealth: wealthHi,
   vehicles: vehiclesHi,
+  askV2: askV2Hi,
   personalTools: personalToolsHi,
   calendar: {
     title: 'कैलेंडर',
@@ -38529,6 +38534,7 @@ const hi: UiStrings = {
 const ar: UiStrings = {
   wealth: wealthAr,
   vehicles: vehiclesAr,
+  askV2: askV2Ar,
   personalTools: personalToolsAr,
   calendar: {
     title: 'التقويم',
