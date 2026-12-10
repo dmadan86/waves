@@ -13,6 +13,7 @@ import { FieldLabel } from '@/components/company/EntryForm';
 import { PlainHeader, StandardCard } from '@/components/standard';
 import { DateAnswer, RecordMissing, TextAnswer } from '@/components/wealth/parts';
 import { DocumentsCard } from '@/components/wealth/RentalExtras';
+import { keepPhotosOnPhone, PendingPhotos } from '@/components/wealth/PendingPhotos';
 import { useSpaceName } from '@/data/personalWealth';
 import { usePersonalVehicles, useVehicleWrites } from '@/data/vehicles';
 import { useStrings } from '@/i18n';
@@ -22,6 +23,7 @@ import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
 import { reportHandled } from '@/lib/observability';
+import type { PendingPhoto } from '@/lib/pendingPhotos';
 import { deleteAllDocs } from '@/lib/propertyDocs';
 import { useToast } from '@/lib/toast';
 import { regionOf } from '@/lib/wealthPlan';
@@ -45,6 +47,10 @@ function LicenceBody() {
   const [cls, setCls] = useState(existing?.licenceClass ?? '');
   const [expiry, setExpiry] = useState<string | null>(existing?.expiry ?? null);
   const [linked, setLinked] = useState<readonly string[]>(existing?.vehicleIds ?? []);
+  // A new licence's photos wait here until it is saved; an existing one has its Documents card.
+  const [photos, setPhotos] = useState<PendingPhoto[]>([]);
+  const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
   const active = vehicles.filter((x) => x.status === 'active');
   // The saved licence can arrive after the first render: fill the form once when it does.
   const filled = useRef(Boolean(existing));
@@ -59,6 +65,9 @@ function LicenceBody() {
   }, [existing]);
 
   const save = async (): Promise<void> => {
+    if (saving.current) return;
+    saving.current = true;
+    setBusy(true);
     try {
       await writes.saveLicence({
         id: existing?.id ?? newId,
@@ -72,8 +81,18 @@ function LicenceBody() {
       });
     } catch (caught) {
       toast.show(friendlyError(caught, t.couldNotSave, 'licence.save'), 'negative');
+      saving.current = false;
+      setBusy(false);
       return;
     }
+    if (!existing && photos.length > 0) {
+      const failed = await keepPhotosOnPhone(newId, photos, v.docLicence, 'licence.add.photos', {
+        id: 'licence',
+      });
+      if (failed > 0) toast.show(v.photosNotSaved, 'warning');
+    }
+    saving.current = false;
+    setBusy(false);
     router.back();
   };
 
@@ -180,7 +199,9 @@ function LicenceBody() {
             groupId={space}
             slotNames={{ licence: v.docLicence }}
           />
-        ) : null}
+        ) : (
+          <PendingPhotos photos={photos} onChange={setPhotos} disabled={busy} />
+        )}
       </ScrollView>
       <View
         style={{
@@ -200,7 +221,7 @@ function LicenceBody() {
         <Button
           fullWidth
           label={t.common.save}
-          disabled={!holder.trim()}
+          disabled={!holder.trim() || busy}
           onPress={() => void save()}
         />
       </View>

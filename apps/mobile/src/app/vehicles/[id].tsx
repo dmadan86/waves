@@ -512,13 +512,23 @@ function DetailBody() {
                 <ListItem
                   key={r.id}
                   divider={i > 0}
-                  accessibilityLabel={`${kindName(v, r.kind, region, r.label)} ${showDate(r.dueDate, locale)}`}
+                  accessibilityLabel={[
+                    kindName(v, r.kind, region, r.label),
+                    showDate(r.dueDate, locale),
+                    r.amount !== null ? fmt(BigInt(r.amount), cur) : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
                   onPress={() => setSheet({ k: 'renewal', r })}
                   title={kindName(v, r.kind, region, r.label)}
                   subtitle={
-                    r.provider || r.policyNumber
-                      ? [r.provider, r.policyNumber].filter(Boolean).join(' · ')
-                      : undefined
+                    [
+                      r.amount !== null ? fmt(BigInt(r.amount), cur) : null,
+                      r.provider,
+                      r.policyNumber,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || undefined
                   }
                   amount={showDate(r.dueDate, locale)}
                   chevron
@@ -595,6 +605,7 @@ function DetailBody() {
       {sheet?.k === 'renewal' ? (
         <RenewalSheet
           initial={sheet.r}
+          currency={cur}
           onClose={() => setSheet(null)}
           onSave={(r) => {
             setRenewals(
