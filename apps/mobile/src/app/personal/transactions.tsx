@@ -643,125 +643,6 @@ function PersonalTransactionsScreenBody() {
           }
         />
       )}
-      <View style={{ paddingHorizontal: theme.spacing.lg, gap: 10 }}>
-        <SummaryCard
-          title={monthEnabled ? monthLabel(browseMonth, locale) : t.group.allMonths}
-          titleHint={`${t.personal.chooseMonth}: ${monthEnabled ? monthLabel(browseMonth, locale) : t.group.allMonths}`}
-          onTitlePress={() => setMonthOpen(true)}
-          money={
-            summary
-              ? { label: t.personal.income, value: fmt(summary.income, summary.currency) }
-              : undefined
-          }
-          expense={
-            summary
-              ? { label: t.personal.expenses, value: fmt(summary.expense, summary.currency) }
-              : undefined
-          }
-          net={
-            summary
-              ? {
-                  label: t.personal.net,
-                  value: `${summary.net < 0n ? MINUS : ''}${fmt(summary.net, summary.currency)}`,
-                }
-              : undefined
-          }
-          negative={(summary?.net ?? 0n) < 0n}
-          footnote={summary && summary.otherCurrencies > 0 ? t.personal.otherCurrencies : undefined}
-        />
-
-        <Row style={{ alignItems: 'center', gap: 8 }}>
-          <ScrollView
-            horizontal
-            accessibilityRole="tablist"
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 6, alignItems: 'center' }}
-            style={{ flex: 1 }}
-          >
-            {tabs.map((item) => {
-              const on = item.value === tab;
-              return (
-                <Pressable
-                  hitSlop={{ top: 5, bottom: 5 }}
-                  key={item.value}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => setTab(item.value)}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 4,
-                    minHeight: 34,
-                    paddingHorizontal: 12,
-                    borderRadius: 17,
-                    backgroundColor: on ? accent : theme.color.surface,
-                    borderWidth: on ? 0 : 1,
-                    borderColor: theme.color.border,
-                  }}
-                >
-                  {item.icon ? (
-                    <Ionicons name={item.icon} size={14} color={on ? '#FFFFFF' : item.color} />
-                  ) : null}
-                  <Text
-                    style={{
-                      fontSize: 13,
-                      fontWeight: on ? '700' : '500',
-                      color: on ? '#FFFFFF' : ink,
-                    }}
-                    numberOfLines={1}
-                  >
-                    {item.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-          {filterChip}
-          <Pressable
-            hitSlop={2}
-            accessibilityRole="button"
-            accessibilityLabel={t.personalTools.exportTx.action}
-            onPress={() => setExportOpen(true)}
-            style={{
-              width: 40,
-              height: 40,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: 20,
-              backgroundColor: theme.color.surface,
-            }}
-          >
-            <Ionicons name="share-outline" size={18} color={ink} />
-          </Pressable>
-        </Row>
-
-        {creditOnly || uncategorizedOnly || loanId ? (
-          <Row style={{ gap: 6, flexWrap: 'wrap' }}>
-            {loanId ? (
-              <FilterChip
-                label={t.personal.loanPayments}
-                clearLabel={t.entry.clear}
-                onClear={() => setDropLoan(true)}
-              />
-            ) : null}
-            {creditOnly ? (
-              <FilterChip
-                label={t.personalHome.creditCard}
-                clearLabel={t.entry.clear}
-                onClear={() => setDropCredit(true)}
-              />
-            ) : null}
-            {uncategorizedOnly ? (
-              <FilterChip
-                label={t.personalHome.uncategorized}
-                clearLabel={t.entry.clear}
-                onClear={() => setDropUncategorized(true)}
-              />
-            ) : null}
-          </Row>
-        ) : null}
-      </View>
-
       <FlashList
         // Sort, filter and search swap rows under a scrolled list; FlashList v2's
         // default anchoring then chases a row and scrolls the screen away.
@@ -779,6 +660,130 @@ function PersonalTransactionsScreenBody() {
         }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        // The month card and the filter row scroll away with the rows, so a long
+        // ledger gets the whole screen (owner, 2026-12-09).
+        ListHeaderComponent={
+          <View style={{ gap: 10, paddingBottom: 10 }}>
+            <SummaryCard
+              title={monthEnabled ? monthLabel(browseMonth, locale) : t.group.allMonths}
+              titleHint={`${t.personal.chooseMonth}: ${monthEnabled ? monthLabel(browseMonth, locale) : t.group.allMonths}`}
+              onTitlePress={() => setMonthOpen(true)}
+              money={
+                summary
+                  ? { label: t.personal.income, value: fmt(summary.income, summary.currency) }
+                  : undefined
+              }
+              expense={
+                summary
+                  ? { label: t.personal.expenses, value: fmt(summary.expense, summary.currency) }
+                  : undefined
+              }
+              net={
+                summary
+                  ? {
+                      label: t.personal.net,
+                      value: `${summary.net < 0n ? MINUS : ''}${fmt(summary.net, summary.currency)}`,
+                    }
+                  : undefined
+              }
+              negative={(summary?.net ?? 0n) < 0n}
+              footnote={
+                summary && summary.otherCurrencies > 0 ? t.personal.otherCurrencies : undefined
+              }
+            />
+
+            <Row style={{ alignItems: 'center', gap: 8 }}>
+              <ScrollView
+                horizontal
+                accessibilityRole="tablist"
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 6, alignItems: 'center' }}
+                style={{ flex: 1 }}
+              >
+                {tabs.map((item) => {
+                  const on = item.value === tab;
+                  return (
+                    <Pressable
+                      hitSlop={{ top: 5, bottom: 5 }}
+                      key={item.value}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: on }}
+                      onPress={() => setTab(item.value)}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
+                        minHeight: 34,
+                        paddingHorizontal: 12,
+                        borderRadius: 17,
+                        backgroundColor: on ? accent : theme.color.surface,
+                        borderWidth: on ? 0 : 1,
+                        borderColor: theme.color.border,
+                      }}
+                    >
+                      {item.icon ? (
+                        <Ionicons name={item.icon} size={14} color={on ? '#FFFFFF' : item.color} />
+                      ) : null}
+                      <Text
+                        style={{
+                          fontSize: 13,
+                          fontWeight: on ? '700' : '500',
+                          color: on ? '#FFFFFF' : ink,
+                        }}
+                        numberOfLines={1}
+                      >
+                        {item.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+              {filterChip}
+              <Pressable
+                hitSlop={2}
+                accessibilityRole="button"
+                accessibilityLabel={t.personalTools.exportTx.action}
+                onPress={() => setExportOpen(true)}
+                style={{
+                  width: 40,
+                  height: 40,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: 20,
+                  backgroundColor: theme.color.surface,
+                }}
+              >
+                <Ionicons name="share-outline" size={18} color={ink} />
+              </Pressable>
+            </Row>
+
+            {creditOnly || uncategorizedOnly || loanId ? (
+              <Row style={{ gap: 6, flexWrap: 'wrap' }}>
+                {loanId ? (
+                  <FilterChip
+                    label={t.personal.loanPayments}
+                    clearLabel={t.entry.clear}
+                    onClear={() => setDropLoan(true)}
+                  />
+                ) : null}
+                {creditOnly ? (
+                  <FilterChip
+                    label={t.personalHome.creditCard}
+                    clearLabel={t.entry.clear}
+                    onClear={() => setDropCredit(true)}
+                  />
+                ) : null}
+                {uncategorizedOnly ? (
+                  <FilterChip
+                    label={t.personalHome.uncategorized}
+                    clearLabel={t.entry.clear}
+                    onClear={() => setDropUncategorized(true)}
+                  />
+                ) : null}
+              </Row>
+            ) : null}
+          </View>
+        }
         ListEmptyComponent={
           <View style={{ paddingTop: theme.spacing.xxxl }}>
             <PersonalEmpty
