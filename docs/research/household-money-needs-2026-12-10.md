@@ -14,7 +14,7 @@ How to read the numbers. Every figure has a source in the "Sources" list at the 
 2. Their year is **lumpy**. Roughly a quarter to a third of what they spend does not arrive monthly **[estimate]**: back-to-school and school terms, annual insurance and car costs, the holiday season or festival (Christmas, Diwali, Eid, Lunar New Year), the yearly trip, weddings and gifts, tax season. The month a lump lands is the month the budget "fails".
 3. The biggest pain everywhere is **knowing in advance**: "can we afford the trip in May?", "is the autumn term covered?". Most people answer it in their head or in a spreadsheet.
 4. What they want **automated**: recording card and bank payments, reminders for dated bills with last year's amount, splitting shared costs between partners, and setting a little aside each month for known lumps. What they want to stay **manual**: decisions, gifts, cash, and money for relatives.
-5. Couples want **shared visibility with a private corner**. Only about 4 in 10 combine everything; the rest keep some or all money separate [S20] [S21]. Research says pooling helps relationships [S22]; real couples still want a "mine" pot, and about 4 in 10 admit hiding some money from a partner [S23].
+5. Couples want **shared visibility with a private corner**. Only about 4 in 10 combine everything; the rest keep some or all money separate [S20] [S21]. Research says pooling helps relationships [S22]; real couples still want a "mine" pot, and about 4 in 10 of those who have ever combined money with a partner admit some financial deception, hiding money among the commonest forms [S23].
 6. **Care for others** is the biggest shock: childcare can take 10–30 % of net income [S11], and US family caregivers now spend about $11,500 a year out of pocket, around 31 % of their income [S15].
 7. Tools fail when they demand daily effort or break: bank links that stop syncing, nagging upsells, judgement. People keep tools that answer one question fast.
 8. The top need, in their words: **"Before the month ends, tell me what is coming next month and whether we are fine."**
@@ -56,7 +56,7 @@ Other facts that shape behaviour:
 
 - **Small surprises are fine, big ones are not.** 63 % of US adults would cover a $400 emergency with cash or its equivalent [S5]. But only 46 % have three months of expenses saved, and 24 % have no emergency savings at all [S6]. In the UK, 24 % of adults have low financial resilience and 21 % have less than £1,000 for emergencies [S7]. In India only 16 % of adults could cover about two months of expenses [S8].
 - **Recurring charges hide.** In a US survey, people guessed they spent $86 a month on subscriptions; when they listed them, the real figure was $219. 74 % said recurring charges are easy to forget [S9].
-- **Many have more than one income.** 27 % of US adults had a side hustle in 2025 (down from 36 % in 2024); 35 % of those use it for regular living costs [S10].
+- **Many have more than one income.** 27 % of US adults had a side hustle in 2025 (down from 36 % in 2024); 35 % of those use it for regular living costs [S10] **[weak source]** (non-probability online sample).
 
 ## 1. Personas
 
@@ -179,7 +179,7 @@ Seasonal sizes, side by side:
 
 What people want automated, in order (judgement from the evidence in sections 3–5):
 
-1. **Recording** of card and bank payments without typing. How depends on the country: Open Banking in the UK and EU (UK apps are limited to four refreshes a day by the rules [S31]), bank aggregators in the US and Canada, SMS reading on Android in India (impossible on iPhone [S44]). Bank links break often enough to be the top complaint about some apps [S32]. And a privacy-minded group refuses any link: "Every popular expense tracker … wants SMS access or a bank login" [R5]. So: automatic where allowed, fast manual entry always.
+1. **Recording** of card and bank payments without typing. How depends on the country: Open Banking in the UK and EU (UK rules limit background refreshes to four a day unless agreed otherwise; a refresh the user asks for is not capped [S31]), bank aggregators in the US and Canada, SMS reading on Android in India (impossible on iPhone [S44]). Bank links break often enough to be the top complaint about some apps [S32]. And a privacy-minded group refuses any link: "Every popular expense tracker … wants SMS access or a bank login" [R5]. So: automatic where allowed, fast manual entry always.
 2. **Reminders for dated bills**, with last year's amount. YNAB's second rule, "Embrace your true expenses", exists because non-monthly bills "derail budgets" [S29].
 3. **Splitting rules** between partners, so nobody has to calculate.
 4. **Setting aside** for known lumps, shown as "X a month gets you there".
@@ -197,7 +197,7 @@ Country notes that change the need:
 
 - **Pooling helps.** In a field experiment, 230 engaged or newly married US couples were randomly assigned to open a joint account, keep money separate, or do nothing. Over two years, pooled couples kept their relationship quality; the others declined [S22]. Earlier work by Gladstone and colleagues found the same link [S22].
 - **But most do not pool everything.** In US Census data, the share of married couples with no joint account rose from 15 % in 1996 to 23 % in 2023, and the share with all accounts joint fell from 53 % to 40 % [S20]. Among unmarried cohabiting couples, only 16 % had a joint account [S20]. Bankrate's 2026 poll: 38 % combine completely, 36 % mix joint and separate, 26 % keep everything separate [S21].
-- **Secrets are common.** 43 % of US adults admitted financial deception against a partner in a 2021 Harris poll for NEFE; hiding cash and hiding minor purchases were the most common forms [S23]. A gift is benign; hidden debt is not.
+- **Secrets are common.** 43 % of US adults who had ever combined finances with a partner admitted financial deception against them in a 2021 Harris poll for NEFE (deception of any kind, not only hiding money); hiding cash and hiding minor purchases were the most common forms [S23]. A gift is benign; hidden debt is not.
 - **The hybrid feels unfair to someone.** "On paper this works, but in reality it doesn't feel great … I hesitate to buy things for myself because it feels like I'm dipping into shared money" [R3].
 
 What couples want to share and keep (from couples and from the couples apps they praise):
@@ -238,7 +238,7 @@ Data is thin and mostly old **[weak source]**. Parents want a fixed weekly or mo
 
 ### 3.6 Review habits
 
-- Most people do not review monthly; two-thirds of Indian mobile-banking logins are just to check the balance [S45].
+- 67 % of Indian mobile-banking users surveyed said most of their own logins are just to check the balance [S45]. That suggests light, glance-style use; it does not measure how many people review their money monthly **[estimate]**.
 - Those who review do it around payday, monthly, plus a year-end look. Couples' advice recommends a weekly money talk at first, then monthly [S21].
 - Tools that judge drive people away: "Now I open the app and my own spending judges me before I've even had coffee" [R8].
 
@@ -459,7 +459,7 @@ Seasons, trips and gifts
 - **[S25]** NRF, "NRF expects holiday sales to surpass $1 trillion for the first time in 2025", https://nrf.com/media-center/press-releases/nrf-expects-holiday-sales-to-surpass-1-trillion-for-the-first-time-in-2025 ; Wharton Baker Retailing Center on LendingTree holiday-debt survey **[weak source]**, https://bakerretail.wharton.upenn.edu/news/holiday-debt-hits-1223-as-tariffs-push-45-of-americans-to-cut-back-on-gifts/ ; LendingTree, "36 % of Americans took on holiday debt", https://www.lendingtree.com/personal/holiday-debt-survey/
 - **[S26]** NimbleFins, "Average Christmas spending in the UK", https://www.nimblefins.co.uk/average-christmas-spending-uk ; MoneySuperMarket, "Christmas 2025 expected to cost UK families £1,626", https://www.moneysupermarket.com/news/get-organised-for-christmas-now/
 - **[S27]** Toluna study via Zawya, "UAE consumers head into Eid 2026 in a family-first mood", 15 March 2026. https://www.tradingview.com/news/reuters.com,2026-03-15:newsml_ZawYn1Vy:0-zawya-toluna-study-finds-uae-consumers-head-into-eid-2026-in-a-family-first-mood/
-- **[S28]** UOB Malaysia survey via Malaysian Business, 20 January 2026. https://malaysian-business.com/portal/2026/01/20/uob-survey-malaysians-plan-to-spend-more-to-usher-in-the-year-of-the-rooster/
+- **[S28]** UOB Malaysia survey (Year of the Rooster, so the survey dates from 2017; republished by Malaysian Business, 20 January 2026). https://malaysian-business.com/portal/2026/01/20/uob-survey-malaysians-plan-to-spend-more-to-usher-in-the-year-of-the-rooster/
 - **[S30]** The Knot, "Average wedding guest cost", https://www.theknot.com/content/wedding-guest-cost ; Money and Pensions Service, "UK adults spend £2,000 a year attending weddings", 2025, https://maps.org.uk/en/media-centre/press-releases/2025/uk-adults-spend-2000-a-year-attending-weddings-civil-partnerships
 
 Apps and methods
