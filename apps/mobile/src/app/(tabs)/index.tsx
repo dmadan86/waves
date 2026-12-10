@@ -10,13 +10,10 @@ import { useFlagEnabled } from '@/lib/flags';
 import { AdSlot } from '@/components/AdSlot';
 import { useAdPlan } from '@/lib/useAdPlan';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { InteractionManager, Pressable, RefreshControl, View } from 'react-native';
+import { InteractionManager, View } from 'react-native';
 
 import { fallbackCurrency } from '@waves/core';
-import { Row, Screen, Text, iconSize, useTheme } from '@waves/ui';
-
-import { measureAnchor } from '@/lib/measureAnchor';
+import { Text, useTheme } from '@waves/ui';
 
 import {
   useGroups,
@@ -47,7 +44,6 @@ import { ImportProgressBanner } from '@/components/ImportProgressBanner';
 import { LinkRequestsCard } from '@/components/LinkRequestsCard';
 import { SkeletonCover, SkeletonList } from '@/components/Skeletons';
 import { useImportedGroupId } from '@/lib/importProgress';
-import { useHomeHero } from '@/lib/useHomeHero';
 import { useReferralsLive } from '@/lib/useReferralsLive';
 import { THEME_HIDDEN } from '@/lib/theme';
 import { useDefaultCurrency } from '@/lib/currency';
@@ -59,8 +55,8 @@ import { COMPANIES_ENABLED } from '@/lib/companiesEnabled';
 import { DismissibleCallout } from '@/components/DismissibleCallout';
 import { profileCompletion } from '@/lib/profileCompletion';
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { TabIconButton } from '@/components/home/TabHeader';
-import { HomeHeroBackground } from '@/components/home/HomeHeroBackground';
+import { DashboardHeader, useDashboardSwitch } from '@/components/dashboard/DashboardHeader';
+import { DashboardScreen } from '@/components/dashboard/DashboardScreen';
 import { NewGroupMenu, type MenuAnchor } from '@/components/home/NewGroupMenu';
 import { HomeQuickActions } from '@/components/home/HomeQuickActions';
 import { HomeNeedsCard } from '@/components/home/HomeToday';
@@ -72,7 +68,6 @@ import { personalHomeIdentity } from '@/data/personalHomeIdentity';
 import { useProfileForDisplay } from '@/lib/profileCache';
 import { usePersonalAmountsHidden } from '@/lib/amountsHidden';
 import { DateReminderCard } from '@/components/dates/DateReminderCard';
-import { ScenicScreen } from '@/components/hero/ScenicScreen';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { useVoiceNewCount } from '@/lib/voiceSpaceStore';
@@ -80,21 +75,13 @@ import { preloadBalanceHidden, useBalanceHidden } from '@/lib/balanceHidden';
 import { SnapshotNeeds } from '@/components/home/HomeSnapshotView';
 import { serialiseSnapshot, type HomeSnapshot, type SnapRow } from '@/lib/homeSnapshot';
 import { clearHomeSnapshot, saveHomeSnapshot, useHomeSnapshot } from '@/lib/homeSnapshotStore';
-import { usePullRefresh } from '@/lib/pullRefresh';
 
 /** Dashboard route with duplicate-safe jumps to stable primary destinations. */
 // Read the eye preference at launch, in parallel with the mirror, not on first mount.
 preloadBalanceHidden();
 
-const shadow = {
-  textShadowColor: 'rgba(0,0,0,0.35)',
-  textShadowOffset: { width: 0, height: 1 },
-  textShadowRadius: 4,
-};
-
 function HomeScreen() {
   const theme = useTheme();
-  const pull = usePullRefresh();
   const { t, locale } = useStrings();
   const { session, profile, isGuest } = useAuth();
   // Name and currency survive an offline cold start (display only).
@@ -338,9 +325,8 @@ function HomeScreen() {
   // and this build can buy. A guest signs up first, so the row waits for that.
   const canUpgrade = useReferralsLive() && !isGuest;
   const proTrial = useProTrial();
-  const [switchOpen, setSwitchOpen] = useState(false);
-  const [switchAnchor, setSwitchAnchor] = useState<number | null>(null);
-  const nameRef = useRef<View>(null);
+  // The name in the header opens the space switcher (measured, so it drops from under the name).
+  const spaceSwitch = useDashboardSwitch();
   const menuItems: OverflowMenuItem[] = useMemo(
     () => [
       // No "Switch space" row: the space pill in the header already opens that
@@ -447,9 +433,6 @@ function HomeScreen() {
     [peopleRows, headline.currency],
   );
 
-  // Which photograph the hero wears: the clock's (and region's), or the one
-  // picked on the Background screen.
-  const hero = useHomeHero();
   // The bell's red dot: somebody else has done something since Activity was
   // last opened. Your own expenses are not news.
   const newestFromOthers = useNewestActivityFromOthers(viewerId);
@@ -590,270 +573,214 @@ function HomeScreen() {
   }, [showSkeleton]);
 
   return (
-    <Screen edges={[]}>
-      {/* While the first-run space is decided Home is the skeleton, never a blank frame; both stay
-          mounted so it dissolves into the content (180 ms) instead of cutting. */}
-      {coldStartHold ? null : (
-        <ScenicScreen
-          background={(g) => <HomeHeroBackground hero={hero} {...g} />}
-          refreshControl={
-            <RefreshControl
-              refreshing={pull.refreshing}
-              onRefresh={pull.onRefresh}
-              tintColor={theme.color.brand}
+    // While the first-run space is decided Home is the skeleton, never a blank frame; both stay
+    // mounted so it dissolves into the content (180 ms) instead of cutting.
+    <DashboardScreen
+      hidden={coldStartHold}
+      overlays={
+        <>
+          <SkeletonCover covering={coldStartHold} />
+          <OverflowMenu
+            visible={menuOpen}
+            onClose={() => setMenuOpen(false)}
+            items={menuItems}
+            anchor={menuAnchor.anchor}
+            header={{
+              name: displayName,
+              avatar: <PersonAvatar name={displayName} avatarUrl={profile?.avatar_url} size={40} />,
+              route: '/settings/account',
+            }}
+          />
+          <SpaceSwitchSheet
+            current="personal"
+            open={spaceSwitch.open}
+            anchorBottom={spaceSwitch.anchorBottom}
+            onClose={spaceSwitch.close}
+          />
+          <NewGroupMenu
+            open={newGroupOpen}
+            anchor={newGroupAnchor}
+            onClose={() => setNewGroupOpen(false)}
+            onCreate={() => openNewGroup()}
+          />
+
+          <QuickAddSheet
+            visible={quickAddOpen}
+            onClose={() => setQuickAddOpen(false)}
+            actions={quickAddActions}
+          />
+
+          <QuickExpenseSheet
+            visible={quickExpenseOpen}
+            onClose={() => setQuickExpenseOpen(false)}
+          />
+        </>
+      }
+      header={(ink, solid) => (
+        <DashboardHeader
+          ink={ink}
+          solid={solid}
+          leading={
+            <PersonAvatar
+              name={displayName}
+              avatarUrl={profile?.avatar_url}
+              size={44}
+              accessibilityLabel={t.profile}
+              onPress={() => router.navigate('/profile')}
             />
           }
-          header={(ink, solid) => (
-            <Row style={{ flex: 1, alignItems: 'center', gap: theme.spacing.sm }}>
-              <PersonAvatar
-                name={displayName}
-                avatarUrl={profile?.avatar_url}
-                size={44}
-                accessibilityLabel={t.profile}
-                onPress={() => router.navigate('/profile')}
-              />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Pressable
-                  ref={nameRef}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${firstName ?? ''}, ${t.spaces.pillLabel}`}
-                  accessibilityState={{ expanded: switchOpen }}
-                  disabled={!COMPANIES_ENABLED}
-                  onPress={() => {
-                    if (switchOpen) return setSwitchOpen(false);
-                    measureAnchor(nameRef, (a) => {
-                      setSwitchAnchor(a ? a.y + a.height : null);
-                      setSwitchOpen(true);
-                    });
-                  }}
-                  hitSlop={6}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 4,
-                    alignSelf: 'flex-start',
-                    maxWidth: '100%',
-                  }}
-                >
-                  <Text
-                    accessibilityRole="header"
-                    numberOfLines={1}
-                    style={{
-                      color: ink,
-                      fontSize: 18,
-                      lineHeight: 23,
-                      fontWeight: '700',
-                      flexShrink: 1,
-                      ...(solid ? null : shadow),
-                    }}
-                  >
-                    {firstName ?? ''}
-                  </Text>
-                  {COMPANIES_ENABLED ? (
-                    <Ionicons
-                      name={switchOpen ? 'chevron-up' : 'chevron-down'}
-                      size={iconSize.md}
-                      color={ink}
-                    />
-                  ) : null}
-                </Pressable>
-                <Row style={{ alignItems: 'center', gap: 4 }}>
-                  <Ionicons name="people-outline" size={iconSize.sm} color={ink} />
-                  <Text
-                    numberOfLines={1}
-                    style={{
-                      color: ink,
-                      fontSize: 12,
-                      lineHeight: 16,
-                      opacity: 0.85,
-                      flexShrink: 1,
-                      ...(solid ? null : shadow),
-                    }}
-                  >
-                    {t.homeDash.withPeople}
-                  </Text>
-                </Row>
-              </View>
-              <TabIconButton
-                icon="notifications-outline"
-                label={unseenActivity ? `${t.activity}, ${t.tagNew}` : t.activity}
-                onPress={() => router.navigate('/activity')}
-                dot={unseenActivity}
-              />
-              <TabIconButton
-                icon="ellipsis-vertical"
-                label={t.account.faceMore}
-                buttonRef={menuAnchor.ref}
-                onPress={() => menuAnchor.open(() => setMenuOpen(true))}
-              />
-            </Row>
-          )}
-          card={(sceneRef) => (
-            <TourTarget id="hero">
-              <HomeBalanceCard
-                net={headline.net}
-                owed={headline.owed}
-                owing={headline.owing}
-                owedGroups={owedGroups}
-                owingGroups={owingGroups}
-                hideFigure
-                sides={
-                  <CollectPayTiles
-                    data={tiles}
-                    currency={headline.currency}
-                    locale={locale}
-                    hidden={balanceHidden || !balanceReady}
-                    loading={showSkeleton || !balanceReady || showStale || !!catchUp || !peopleRows}
-                  />
-                }
+          title={firstName ?? ''}
+          titleRef={spaceSwitch.ref}
+          onTitlePress={spaceSwitch.toggle}
+          expanded={spaceSwitch.open}
+          switchable={COMPANIES_ENABLED}
+          subtitleIcon="people-outline"
+          subtitle={t.homeDash.withPeople}
+          actions={[
+            {
+              key: 'activity',
+              icon: 'notifications-outline',
+              label: t.activity,
+              dot: unseenActivity,
+              onPress: () => router.navigate('/activity'),
+            },
+            {
+              key: 'more',
+              icon: 'ellipsis-vertical',
+              label: t.account.faceMore,
+              buttonRef: menuAnchor.ref,
+              onPress: () => menuAnchor.open(() => setMenuOpen(true)),
+            },
+          ]}
+        />
+      )}
+      card={(sceneRef) => (
+        <TourTarget id="hero">
+          <HomeBalanceCard
+            net={headline.net}
+            owed={headline.owed}
+            owing={headline.owing}
+            owedGroups={owedGroups}
+            owingGroups={owingGroups}
+            hideFigure
+            sides={
+              <CollectPayTiles
+                data={tiles}
                 currency={headline.currency}
                 locale={locale}
                 hidden={balanceHidden || !balanceReady}
-                onToggleHide={toggleBalance}
-                settling={settling || showStale}
-                catchUp={catchUp}
-                loading={(showSkeleton && !showStale) || !balanceReady}
-                blurTarget={sceneRef}
-                // The actions sit inside the balance card (owner-picked design 8).
-                footer={
-                  <HomeQuickActions
-                    inline
-                    // The quick sheet, not the capture screen: most spends know
-                    // where they belong and need an amount and a place. The long
-                    // press raises type / scan / speak, unchanged.
-                    onAddExpense={whenLive(() => setQuickExpenseOpen(true))}
-                    onAddExpenseLong={whenLive(() => setQuickAddOpen(true))}
-                    onSettleUp={() => router.push('/settle-up')}
-                    onRemind={() => switchTab('/(tabs)/friends')}
-                    // The menu covers create, scan and join.
-                    onCreateGroup={() => {
-                      if (guard.blockAddGroup()) return;
-                      openNewGroupMenu(null);
-                    }}
-                    canSettle={canSettle}
-                    radius={theme.radius.xl}
-                  />
-                }
+                loading={showSkeleton || !balanceReady || showStale || !!catchUp || !peopleRows}
               />
-            </TourTarget>
-          )}
-        >
-          {/* A background import's progress lands here, just above the groups —
+            }
+            currency={headline.currency}
+            locale={locale}
+            hidden={balanceHidden || !balanceReady}
+            onToggleHide={toggleBalance}
+            settling={settling || showStale}
+            catchUp={catchUp}
+            loading={(showSkeleton && !showStale) || !balanceReady}
+            blurTarget={sceneRef}
+            // The actions sit inside the balance card (owner-picked design 8).
+            footer={
+              <HomeQuickActions
+                inline
+                // The quick sheet, not the capture screen: most spends know
+                // where they belong and need an amount and a place. The long
+                // press raises type / scan / speak, unchanged.
+                onAddExpense={whenLive(() => setQuickExpenseOpen(true))}
+                onAddExpenseLong={whenLive(() => setQuickAddOpen(true))}
+                onSettleUp={() => router.push('/settle-up')}
+                onRemind={() => switchTab('/(tabs)/friends')}
+                // The menu covers create, scan and join.
+                onCreateGroup={() => {
+                  if (guard.blockAddGroup()) return;
+                  openNewGroupMenu(null);
+                }}
+                canSettle={canSettle}
+                radius={theme.radius.xl}
+              />
+            }
+          />
+        </TourTarget>
+      )}
+    >
+      {/* A background import's progress lands here, just above the groups —
               the person tapped Import, came home, and watches it fill. */}
-          <ImportProgressBanner />
+      <ImportProgressBanner />
 
-          {/* One small, closable line instead of a ring on the avatar. */}
-          {incomplete ? (
-            <DismissibleCallout name="home.completeProfile" tone="info">
-              <Text
-                accessibilityRole="link"
-                onPress={() => router.navigate('/settings/account')}
-                style={{ fontSize: 13 }}
-              >
-                {`${h.completeProfile} · ${completion.percent}%`}
-              </Text>
-            </DismissibleCallout>
-          ) : null}
+      {/* One small, closable line instead of a ring on the avatar. */}
+      {incomplete ? (
+        <DismissibleCallout name="home.completeProfile" tone="info">
+          <Text
+            accessibilityRole="link"
+            onPress={() => router.navigate('/settings/account')}
+            style={{ fontSize: 13 }}
+          >
+            {`${h.completeProfile} · ${completion.percent}%`}
+          </Text>
+        </DismissibleCallout>
+      ) : null}
 
-          {/* "Madan says you are Renny in Goa trip": somebody has named this
+      {/* "Madan says you are Renny in Goa trip": somebody has named this
               person as a placeholder in their group, and only they can say
               yes. Drawn only while something is waiting. */}
-          <LinkRequestsCard enabled={session !== null && !isGuest} />
+      <LinkRequestsCard enabled={session !== null && !isGuest} />
 
-          {/* A friendly "From Waves" reminder for a date coming up: inline,
+      {/* A friendly "From Waves" reminder for a date coming up: inline,
               one at a time, never a pop-up. Drawn only while one is due. */}
-          <DateReminderCard />
+      <DateReminderCard />
 
-          {showSkeleton && !showStale ? (
-            <View style={{ paddingTop: theme.spacing.sm }}>
-              <SkeletonList rows={3} />
-            </View>
-          ) : (
-            <View style={{ paddingTop: theme.spacing.sm, gap: theme.spacing.lg }}>
-              <SpacesGrid
-                groups={list}
-                summary={summary}
-                viewerId={viewerId}
-                pool={figures.pool}
-                ledger={todayLedger}
-                hidden={amountsHidden}
-                personalHidden={personalHidden || (showStale && !personalReady)}
-                locale={locale}
-                newUser={newUser}
-                stored={showStale && stored ? stored : undefined}
-                middle={
-                  showStale && stored ? (
-                    <SnapshotNeeds snapshot={stored} hidden={amountsHidden} />
-                  ) : (
-                    <HomeNeedsCard
-                      ledger={todayLedger}
-                      viewerId={viewerId}
-                      hidden={amountsHidden}
-                      onSnapshot={(rows, total) => {
-                        parts.current.needs = rows;
-                        parts.current.needsTotal = total;
-                        scheduleSave();
-                      }}
-                    />
-                  )
-                }
-                unreadGroups={unreadSet}
-                onNewSpace={openNewGroupMenu}
-                onNewGroup={openNewGroup}
-                onSnapshot={(personal, groupRows) => {
-                  if (showStale) return; // the stored frame is on screen; never save it over itself
-                  parts.current.personal = personal;
-                  parts.current.groups = groupRows;
-                  scheduleSave();
-                }}
-              />
-              {/* One native card after the grid for a long roster (>= 10 groups),
-                  never while a fresh import is sliding in. */}
-              {homeAdSlot !== undefined && justAddedId == null ? (
-                <AdSlot
-                  handle={homeAds}
-                  format="native"
-                  slot={homeAdSlot}
-                  rowGap={theme.spacing.sm}
+      {showSkeleton && !showStale ? (
+        <View style={{ paddingTop: theme.spacing.sm }}>
+          <SkeletonList rows={3} />
+        </View>
+      ) : (
+        <View style={{ paddingTop: theme.spacing.sm, gap: theme.spacing.lg }}>
+          <SpacesGrid
+            groups={list}
+            summary={summary}
+            viewerId={viewerId}
+            pool={figures.pool}
+            ledger={todayLedger}
+            hidden={amountsHidden}
+            personalHidden={personalHidden || (showStale && !personalReady)}
+            locale={locale}
+            newUser={newUser}
+            stored={showStale && stored ? stored : undefined}
+            middle={
+              showStale && stored ? (
+                <SnapshotNeeds snapshot={stored} hidden={amountsHidden} />
+              ) : (
+                <HomeNeedsCard
+                  ledger={todayLedger}
+                  viewerId={viewerId}
+                  hidden={amountsHidden}
+                  onSnapshot={(rows, total) => {
+                    parts.current.needs = rows;
+                    parts.current.needsTotal = total;
+                    scheduleSave();
+                  }}
                 />
-              ) : null}
-            </View>
-          )}
-        </ScenicScreen>
+              )
+            }
+            unreadGroups={unreadSet}
+            onNewSpace={openNewGroupMenu}
+            onNewGroup={openNewGroup}
+            onSnapshot={(personal, groupRows) => {
+              if (showStale) return; // the stored frame is on screen; never save it over itself
+              parts.current.personal = personal;
+              parts.current.groups = groupRows;
+              scheduleSave();
+            }}
+          />
+          {/* One native card after the grid for a long roster (>= 10 groups),
+                  never while a fresh import is sliding in. */}
+          {homeAdSlot !== undefined && justAddedId == null ? (
+            <AdSlot handle={homeAds} format="native" slot={homeAdSlot} rowGap={theme.spacing.sm} />
+          ) : null}
+        </View>
       )}
-      <SkeletonCover covering={coldStartHold} />
-      <OverflowMenu
-        visible={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        items={menuItems}
-        anchor={menuAnchor.anchor}
-        header={{
-          name: displayName,
-          avatar: <PersonAvatar name={displayName} avatarUrl={profile?.avatar_url} size={40} />,
-          route: '/settings/account',
-        }}
-      />
-      <SpaceSwitchSheet
-        current="personal"
-        open={switchOpen}
-        anchorBottom={switchAnchor}
-        onClose={() => setSwitchOpen(false)}
-      />
-      <NewGroupMenu
-        open={newGroupOpen}
-        anchor={newGroupAnchor}
-        onClose={() => setNewGroupOpen(false)}
-        onCreate={() => openNewGroup()}
-      />
-
-      <QuickAddSheet
-        visible={quickAddOpen}
-        onClose={() => setQuickAddOpen(false)}
-        actions={quickAddActions}
-      />
-
-      <QuickExpenseSheet visible={quickExpenseOpen} onClose={() => setQuickExpenseOpen(false)} />
-    </Screen>
+    </DashboardScreen>
   );
 }
 

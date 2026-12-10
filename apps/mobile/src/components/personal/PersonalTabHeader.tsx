@@ -37,6 +37,31 @@ export function PersonalTabHeader({
   actions?: ReactNode;
 }) {
   const { t } = useStrings();
+  const { items, bell, mic } = usePersonalHeader();
+  return (
+    <TabHeaderBar
+      pill={<SpacePill current="money" label={t.spaces.personal} />}
+      bell={bell}
+      mic={mic}
+      items={items}
+      title={title}
+      subtitle={subtitle}
+      actions={actions}
+    />
+  );
+}
+
+/**
+ * What every Personal header carries, whichever way it is drawn (this bar on the tabs, the
+ * dashboard row on Personal's Home): the ⋮ menu, the bell (dotted while a bill is due) and
+ * the mic.
+ */
+export function usePersonalHeader(): {
+  items: OverflowMenuItem[];
+  bell: { label: string; dot: boolean; onPress: () => void };
+  mic: { label: string; onPress: () => void };
+} {
+  const { t } = useStrings();
   const ledger = usePersonalLedger();
   const deviceCurrency = useDefaultCurrency();
   const profile = useProfileForDisplay();
@@ -97,24 +122,18 @@ export function PersonalTabHeader({
     section,
   }));
 
-  return (
-    <TabHeaderBar
-      pill={<SpacePill current="money" label={t.spaces.personal} />}
-      bell={{
-        label: t.personalHome.reminders,
-        dot: hasDue(upcoming),
-        onPress: () => router.push('/personal/upcoming'),
-      }}
-      mic={{
-        label: t.personalHome.moreVoice,
-        onPress: () => router.push({ pathname: '/voice', params: { scope: 'personal' } }),
-      }}
-      items={items}
-      title={title}
-      subtitle={subtitle}
-      actions={actions}
-    />
-  );
+  return {
+    items,
+    bell: {
+      label: t.personalHome.reminders,
+      dot: hasDue(upcoming),
+      onPress: () => router.push('/personal/upcoming'),
+    },
+    mic: {
+      label: t.personalHome.moreVoice,
+      onPress: () => router.push({ pathname: '/voice', params: { scope: 'personal' } }),
+    },
+  };
 }
 
 /**

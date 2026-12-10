@@ -9509,6 +9509,16 @@ export interface UiStrings {
     thisYear: string;
     done: string;
   };
+  dashboard: {
+    personalSubtitle: string;
+    dueWeek: string;
+    dueCount: PluralForms;
+    history: string;
+    plan: string;
+    ask: string;
+    myDates: string;
+    leave: string;
+  };
   personalMenu: {
     reminders: string;
     settingsTitle: string;
@@ -18987,6 +18997,16 @@ const en: UiStrings = {
     thisYear: 'This year',
     done: 'Done',
   },
+  dashboard: {
+    personalSubtitle: 'Only you can see this',
+    dueWeek: 'Due this week',
+    dueCount: { one: '{n} bill', other: '{n} bills' },
+    history: 'History',
+    plan: 'Plan',
+    ask: 'Ask',
+    myDates: 'My dates',
+    leave: 'Leave',
+  },
   personalMenu: {
     reminders: 'Reminders',
     settingsTitle: 'Personal',
@@ -28421,6 +28441,16 @@ const ta: UiStrings = {
     thisYear: 'இந்த ஆண்டு',
     done: 'முடிந்தது',
   },
+  dashboard: {
+    personalSubtitle: 'உங்களுக்கு மட்டும் தெரியும்',
+    dueWeek: 'இந்த வாரம் செலுத்த வேண்டியவை',
+    dueCount: { one: '{n} பில்', other: '{n} பில்கள்' },
+    history: 'வரலாறு',
+    plan: 'திட்டம்',
+    ask: 'கேள்',
+    myDates: 'என் தேதிகள்',
+    leave: 'விடுப்பு',
+  },
   personalMenu: {
     reminders: 'நினைவூட்டல்கள்',
     settingsTitle: 'தனிப்பட்டது',
@@ -37652,6 +37682,16 @@ const hi: UiStrings = {
     thisMonth: 'इस माह',
     thisYear: 'इस वर्ष',
     done: 'हो गया',
+  },
+  dashboard: {
+    personalSubtitle: 'सिर्फ़ आपको दिखता है',
+    dueWeek: 'इस हफ़्ते देय',
+    dueCount: { one: '{n} बिल', other: '{n} बिल' },
+    history: 'इतिहास',
+    plan: 'योजना',
+    ask: 'पूछें',
+    myDates: 'मेरी तारीखें',
+    leave: 'छुट्टी',
   },
   personalMenu: {
     reminders: 'रिमाइंडर',
@@ -47897,6 +47937,23 @@ const ar: UiStrings = {
     thisMonth: 'هذا الشهر',
     thisYear: 'هذه السنة',
     done: 'تم',
+  },
+  dashboard: {
+    personalSubtitle: 'مرئي لك وحدك',
+    dueWeek: 'مستحق هذا الأسبوع',
+    dueCount: {
+      zero: 'لا فواتير',
+      one: 'فاتورة واحدة',
+      two: 'فاتورتان',
+      few: '{n} فواتير',
+      many: '{n} فاتورة',
+      other: '{n} فاتورة',
+    },
+    history: 'السجل',
+    plan: 'الخطة',
+    ask: 'اسأل',
+    myDates: 'تواريخي',
+    leave: 'إجازة',
   },
   personalMenu: {
     reminders: 'التذكيرات',

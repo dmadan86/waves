@@ -279,7 +279,8 @@ describe('scenic on the personal social screens, calm everywhere else', () => {
     wrapped('app/(tabs)/index.tsx', 'withScenic');
     wrapped('app/(tabs)/friends.tsx', 'withScenic');
     wrapped('app/friends/person/[key].tsx', 'withScenic');
-    expect(source('app/(tabs)/index.tsx')).toMatch(/HomeHeroBackground/);
+    expect(source('app/(tabs)/index.tsx')).toMatch(/<DashboardScreen/);
+    expect(source('components/dashboard/DashboardScreen.tsx')).toMatch(/HomeHeroBackground/);
   });
 
   it('group screens are scenic for trips and friends and calm for a company or a household', () => {
@@ -290,9 +291,20 @@ describe('scenic on the personal social screens, calm everywhere else', () => {
     );
   });
 
-  it('company screens, the Personal money tab and the shared header stay calm', () => {
+  it('Personal and company front screens wear the Home dashboard; the rest stays calm', () => {
+    // Owner, 2026-12-10: the front screen of Personal and of a company has Home's design.
+    // The dashboard brings its own scenic tokens, so the routes around it stay calm.
+    expect(source('components/dashboard/DashboardScreen.tsx')).toContain('<ScenicTheme>');
+    expect(source('app/(tabs)/me.tsx')).toMatch(/<DashboardScreen/);
+    expect(source('components/company/dashboard/CompanyDashboardScreen.tsx')).toMatch(
+      /<DashboardScreen/,
+    );
+    expect(source('components/company/bar/SectionShell.tsx')).toMatch(/<CompanyDashboardScreen/);
+    expect(source('components/company/dashboard/EmployeeHome.tsx')).toMatch(
+      /<CompanyDashboardScreen/,
+    );
     for (const path of ['app/(tabs)/me.tsx', 'components/company/CompanyHome.tsx']) {
-      expect(source(path)).not.toMatch(/withScenic|HomeHeroBackground|PhotoHeader/);
+      expect(source(path)).not.toMatch(/withScenic|PhotoHeader/);
     }
     // The plain bar is what ScenicHeader draws unless the scenic theme is on.
     expect(source('components/standard/ScenicHeader.tsx')).toMatch(/theme\.scenic \? <PhotoHeader/);

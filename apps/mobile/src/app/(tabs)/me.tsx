@@ -2,7 +2,10 @@
  * The "Me" tab — the private personal-finance ledger (A48).
  *
  * A person's own money, nothing shared, local-first from the mirror: every
- * figure is computed on the device. Before any entry, rule, loan or budget
+ * figure is computed on the device. It opens on Home's dashboard (owner, 2026-12-10):
+ * the same photo header, glass hero card and action row, with Personal's own figures
+ * (spent this month, income, what is left, bills due this week) and Personal's Today
+ * sections underneath. Before any entry, rule, loan or budget
  * exists the tab is a first run instead (`PersonalFirstRun`), because a
  * dashboard of zeroes asks for work without saying what the work is for.
  *
@@ -12,17 +15,27 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Screen, useTabBarClearance, useTheme } from '@waves/ui';
+import { useTheme } from '@waves/ui';
 
+import { DashboardActions } from '@/components/dashboard/DashboardActions';
+import { DashboardHeader, useDashboardSwitch } from '@/components/dashboard/DashboardHeader';
+import { DashboardScreen } from '@/components/dashboard/DashboardScreen';
+import { DashboardStats } from '@/components/dashboard/DashboardStats';
+import { HomeBalanceCard } from '@/components/home/ScenicBalanceCard';
+import { OverflowMenu } from '@/components/OverflowMenu';
+import { PersonAvatar } from '@/components/PersonAvatar';
+import { SpaceSwitchSheet } from '@/components/SpaceSwitcher';
 import { PersonalToday } from '@/components/personal/PersonalToday';
+import { MINUS } from '@/components/personal/TxnRow';
+import { useWealthMoney } from '@/components/wealth/parts';
 import { ResumeVehicleMoves } from '@/components/wealth/ResumeVehicleMoves';
 import { useVehicleReminders } from '@/lib/vehicleReminders';
 import { useWealthReminders } from '@/lib/wealthReminders';
 import { PersonalIntro } from '@/components/PersonalIntro';
 import { PrivacyPill } from '@/components/personal/PersonalHomeParts';
-import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
+import { usePersonalHeader } from '@/components/personal/PersonalTabHeader';
 import {
   onPersonalIntroDismissed,
   personalIntroSeen,
@@ -40,9 +53,15 @@ import { personalHomeIdentity } from '@/data/personalHomeIdentity';
 import { useProfileForDisplay } from '@/lib/profileCache';
 import { useDefaultCurrency } from '@/lib/currency';
 import { useAuth, useViewerId } from '@/lib/auth';
+import { usePersonalAmountsHidden } from '@/lib/amountsHidden';
+import { WEEK_START } from '@/lib/calendarGrid';
+import { DUE_HORIZON_DAYS, dueSummary, personalHeroFigures } from '@/lib/dashboardFigures';
 import { router } from '@/lib/navigation';
+import { openPlanning } from '@/lib/openPlanning';
+import { billRows } from '@/lib/personalUpcoming';
+import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { useSync } from '@/sync';
-import { useStrings } from '@/i18n';
+import { plural, useStrings } from '@/i18n';
 
 /**
  * The account wall stands outside the ledger, not inside it: a guest session
@@ -59,8 +78,8 @@ export default function MeScreen() {
 
 function MeLedger() {
   const theme = useTheme();
-  const clearance = useTabBarClearance();
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
+  const { profile } = useAuth();
   const deviceCurrency = useDefaultCurrency();
   const { hydrated } = useSync();
   // Name and currency survive an offline cold start (display only).
@@ -138,24 +157,191 @@ function MeLedger() {
   // the first sync turns a loading tab blank, unmounting a visible Modal on
   // Android left an orphaned window on screen that no tap could close.
   const intro = <PersonalIntro visible={introOpen} onDone={closeIntro} />;
+  // The dashboard: Home's header, hero and actions, with Personal's own figures.
+  const header = usePersonalHeader();
+  const menu = useOverflowAnchor();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const spaceSwitch = useDashboardSwitch();
+  const { hidden, ready: hiddenReady, toggle: toggleHidden } = usePersonalAmountsHidden();
+  const fmt = useWealthMoney();
+  const figures = personalHeroFigures({
+    txns: ledger.txns,
+    budgets: ledger.budgets,
+    currency: dc,
+    today,
+    weekStart: WEEK_START,
+  });
+  const dues = dueSummary(
+    billRows(ledger.txns, ledger.recurrings, dc, today, DUE_HORIZON_DAYS),
+    dc,
+  );
+  const net = figures.net;
+  const masked = hidden || !hiddenReady;
+
   return (
-    <>
-      <Screen edges={[]}>
-        <ResumeVehicleMoves />
-        <PersonalTabHeader />
-        <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={{ paddingBottom: clearance + 96, gap: theme.spacing.md }}
-          showsVerticalScrollIndicator={false}
-        >
-          <PersonalToday today={today} currency={dc} />
-          <View style={{ paddingHorizontal: theme.spacing.lg }}>
-            <PrivacyFooterPill />
-          </View>
-        </ScrollView>
-      </Screen>
-      {intro}
-    </>
+    <DashboardScreen
+      extraBottom={theme.spacing.lg}
+      overlays={
+        <>
+          <ResumeVehicleMoves />
+          <OverflowMenu
+            visible={menuOpen}
+            onClose={() => setMenuOpen(false)}
+            anchor={menu.anchor}
+            items={header.items}
+          />
+          <SpaceSwitchSheet
+            current="money"
+            open={spaceSwitch.open}
+            anchorBottom={spaceSwitch.anchorBottom}
+            onClose={spaceSwitch.close}
+          />
+          {intro}
+        </>
+      }
+      header={(ink, solid) => (
+        <DashboardHeader
+          ink={ink}
+          solid={solid}
+          leading={
+            <PersonAvatar
+              name={identity.name}
+              avatarUrl={profile?.avatar_url}
+              size={44}
+              accessibilityLabel={t.account.faceSettings}
+              onPress={() => router.navigate('/profile?space=personal')}
+            />
+          }
+          title={t.spaces.personal}
+          titleRef={spaceSwitch.ref}
+          onTitlePress={spaceSwitch.toggle}
+          expanded={spaceSwitch.open}
+          subtitleIcon="lock-closed-outline"
+          subtitle={t.dashboard.personalSubtitle}
+          actions={[
+            {
+              key: 'bell',
+              icon: 'notifications-outline',
+              label: header.bell.label,
+              dot: header.bell.dot,
+              onPress: header.bell.onPress,
+            },
+            {
+              key: 'mic',
+              icon: 'mic-outline',
+              label: header.mic.label,
+              onPress: header.mic.onPress,
+            },
+            {
+              key: 'more',
+              icon: 'ellipsis-vertical',
+              label: t.group.more,
+              buttonRef: menu.ref,
+              onPress: () => menu.open(() => setMenuOpen(true)),
+            },
+          ]}
+        />
+      )}
+      card={(sceneRef) => (
+        <HomeBalanceCard
+          net={0n}
+          owed={0n}
+          owing={0n}
+          owedGroups={0}
+          owingGroups={0}
+          label={t.period.spentMonth}
+          amountText={fmt(figures.spent, dc)}
+          currency={dc}
+          locale={locale}
+          hidden={masked}
+          onToggleHide={toggleHidden}
+          settling={false}
+          loading={!hydrated || !hiddenReady}
+          blurTarget={sceneRef}
+          sides={
+            <DashboardStats
+              hidden={masked}
+              loading={!hydrated}
+              items={[
+                {
+                  key: 'income',
+                  icon: 'arrow-down',
+                  tone: 'positive',
+                  label: t.period.income,
+                  value: fmt(figures.income, dc),
+                  onPress: () =>
+                    router.push({ pathname: '/personal/transactions', params: { kind: 'income' } }),
+                },
+                {
+                  key: 'net',
+                  icon: 'wallet-outline',
+                  tone: net !== null && net < 0n ? 'negative' : 'brand',
+                  label: t.period.saved,
+                  // No income recorded: no claim either way.
+                  value: net === null ? '—' : net < 0n ? `${MINUS}${fmt(-net, dc)}` : fmt(net, dc),
+                  negativeValue: net !== null && net < 0n,
+                  onPress: () => router.push('/personal/spending'),
+                },
+                {
+                  key: 'due',
+                  icon: 'calendar-outline',
+                  tone: dues.overdue ? 'negative' : 'warning',
+                  label: t.dashboard.dueWeek,
+                  value: fmt(dues.total, dc),
+                  detail: dues.count > 0 ? plural(locale, dues.count, t.dashboard.dueCount) : null,
+                  onPress: () => router.push('/personal/upcoming'),
+                },
+              ]}
+            />
+          }
+          footer={
+            <DashboardActions
+              items={[
+                {
+                  key: 'income',
+                  label: t.period.income,
+                  icon: 'trending-up-outline',
+                  onPress: () =>
+                    router.push({ pathname: '/personal/entry', params: { kind: 'income' } }),
+                },
+                {
+                  key: 'history',
+                  label: t.dashboard.history,
+                  icon: 'list-outline',
+                  onPress: () => router.push('/personal/transactions'),
+                },
+                {
+                  key: 'plan',
+                  label: t.dashboard.plan,
+                  icon: 'speedometer-outline',
+                  onPress: () => openPlanning('budgets'),
+                },
+                {
+                  key: 'ask',
+                  label: t.dashboard.ask,
+                  icon: 'chatbubble-ellipses-outline',
+                  onPress: () => router.push('/personal/ask'),
+                },
+                // Rightmost, under the thumb, filled: the one reached for most.
+                {
+                  key: 'add',
+                  label: t.personal.addExpense,
+                  icon: 'add',
+                  primary: true,
+                  onPress: () =>
+                    router.push({ pathname: '/personal/entry', params: { kind: 'expense' } }),
+                },
+              ]}
+            />
+          }
+        />
+      )}
+    >
+      <View style={{ paddingTop: theme.spacing.sm, gap: theme.spacing.md }}>
+        <PersonalToday today={today} currency={dc} bare />
+        <PrivacyFooterPill />
+      </View>
+    </DashboardScreen>
   );
 }
 

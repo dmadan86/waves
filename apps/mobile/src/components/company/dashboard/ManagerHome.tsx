@@ -11,7 +11,11 @@ import { dashboardStats, poolBalance } from '@waves/core';
 import { AmountField, Button, Row, Sheet, Text, useTheme } from '@waves/ui';
 import type { CurrencyCode } from '@waves/core';
 
-import { QuickActions, StatTriple, TitleRow, useMoney } from '@/components/company/dashboard/parts';
+import { StatTriple, TitleRow, useMoney } from '@/components/company/dashboard/parts';
+import { DashboardActions } from '@/components/dashboard/DashboardActions';
+import { DashboardStats } from '@/components/dashboard/DashboardStats';
+import { HomeBalanceCard } from '@/components/home/ScenicBalanceCard';
+import { useBalanceHidden } from '@/lib/balanceHidden';
 import { RecentCompanyActivity } from '@/components/company/CompanyActivityFeed';
 import { SectionShell } from '@/components/company/bar/SectionShell';
 import { LayoutEditor, OverviewCards } from '@/components/company/dashboard/OverviewGrid';
@@ -30,8 +34,9 @@ import { useOverviewLayout } from '@/lib/overviewLayoutStore';
 
 export function ManagerHome({ groupId }: { groupId: string }) {
   const theme = useTheme();
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
   const view = useCompanyEntries(groupId);
+  const eye = useBalanceHidden();
   const fmt = useMoney(view.currency);
   const ask = useAskBudget(groupId);
   const [asking, setAsking] = useState(false);
@@ -66,6 +71,75 @@ export function ManagerHome({ groupId }: { groupId: string }) {
       view={view}
       overview
       editing={editing}
+      // The dashboard hero: the manager's budget, what is given out and left, and their actions.
+      hero={(blurTarget) => (
+        <HomeBalanceCard
+          net={0n}
+          owed={0n}
+          owing={0n}
+          owedGroups={0}
+          owingGroups={0}
+          label={t.company.yourBudget}
+          amountText={fmt(budget)}
+          currency={view.currency}
+          locale={locale}
+          hidden={eye.hidden || !eye.ready}
+          onToggleHide={eye.toggle}
+          settling={false}
+          loading={!view.ready || !eye.ready}
+          blurTarget={blurTarget}
+          sides={
+            <DashboardStats
+              hidden={eye.hidden || !eye.ready}
+              loading={!view.ready}
+              items={[
+                {
+                  key: 'given',
+                  icon: 'arrow-up',
+                  tone: 'warning',
+                  label: t.company.givenOut,
+                  value: fmt(given),
+                },
+                {
+                  key: 'left',
+                  icon: 'wallet-outline',
+                  tone: (left ?? 0n) < 0n ? 'negative' : 'positive',
+                  label: t.company.budgetLeft,
+                  value: fmt(left ?? 0n),
+                  negativeValue: (left ?? 0n) < 0n,
+                },
+              ]}
+            />
+          }
+          footer={
+            view.suspended ? undefined : (
+              <DashboardActions
+                items={[
+                  {
+                    key: 'task',
+                    label: t.company.qaAddTask,
+                    icon: 'checkbox-outline',
+                    onPress: () => router.push(`/group/${groupId}/company-work`),
+                  },
+                  {
+                    key: 'advance',
+                    label: t.company.qaAdvance,
+                    icon: 'arrow-up-circle-outline',
+                    onPress: () => router.push(`/group/${groupId}/company-entry?kind=advance`),
+                  },
+                  {
+                    key: 'record',
+                    label: t.company.qaRecord,
+                    icon: 'paper-plane-outline',
+                    primary: true,
+                    onPress: () => router.push(`/group/${groupId}/company-wages`),
+                  },
+                ]}
+              />
+            )
+          }
+        />
+      )}
       menuItems={[
         { icon: 'grid-outline', label: t.company.ovEditLayout, onPress: () => setEditing(true) },
       ]}
@@ -149,28 +223,8 @@ export function ManagerHome({ groupId }: { groupId: string }) {
                       onOwes={() => router.replace(`/group/${groupId}/company-people`)}
                     />
                   ),
-                  quick: (
-                    <QuickActions
-                      actions={[
-                        {
-                          icon: 'paper-plane-outline',
-                          label: t.company.qaRecord,
-                          onPress: () => router.push(`/group/${groupId}/company-wages`),
-                        },
-                        {
-                          icon: 'add-circle-outline',
-                          label: t.company.qaAddTask,
-                          onPress: () => router.push(`/group/${groupId}/company-work`),
-                        },
-                        {
-                          icon: 'arrow-up-circle-outline',
-                          label: t.company.qaAdvance,
-                          onPress: () =>
-                            router.push(`/group/${groupId}/company-entry?kind=advance`),
-                        },
-                      ]}
-                    />
-                  ),
+                  // The quick actions ride along the hero's foot now.
+                  quick: null,
                   workday: <WorkdayTiles groupId={groupId} />,
                   team: (
                     <>
