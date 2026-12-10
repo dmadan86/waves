@@ -1522,6 +1522,9 @@ export default function VoiceScreen() {
     commandPath.current = 'fast';
     fileHeard(transcript);
     setAgentFollowUp(null);
+    // A fresh panel: after an agent fallback the old one is still mounted and
+    // reads its response only once, so it would never take this one.
+    setAgentRun((current) => current + 1);
     setAgentSession({ transcript, alternatives: [], local });
     setPhase('agent');
     return true;
@@ -1855,9 +1858,11 @@ export default function VoiceScreen() {
     // or an answer card), so there is nothing more to interpret here.
     if (
       mode !== 'append' &&
+      // Settle/remind before income, as Ask reads it: "settle 200 with Ravi from
+      // salary" is a settlement, not money that came in.
       (tryMoneyQuestion(transcript) ||
-        tryPersonalRecord(transcript) ||
         tryMoneyIntent(transcript) ||
+        tryPersonalRecord(transcript) ||
         tryAddMember(transcript) ||
         tryBalanceQuery(transcript))
     )
