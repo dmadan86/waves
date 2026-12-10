@@ -4,7 +4,9 @@
 // emitted by plugins/withWavesWidgets.js:
 //
 //   - Speak & Add: two equal tiles (Speak opens voice, Add opens quick add) and
-//     a small vertical "Waves" label.
+//     a small vertical "Waves" label. Medium only: a small widget is ONE tap
+//     target on iOS (its Links are ignored and every tap takes .widgetURL), so
+//     as a small widget the mic opened quick add instead of voice.
 //   - Speak: one mic circle that opens voice.
 //
 // Their labels are localised through Localizable.xcstrings (en, hi, ta, ar).
@@ -152,7 +154,6 @@ struct SpeakAddView: View {
             BrandColumn(fontSize: 11, width: 14)
         }
         .widgetBackground(hex(0x16162A))
-        .widgetURL(Links.manual)
     }
 }
 
@@ -163,7 +164,8 @@ struct WavesSpeakAddWidget: Widget {
         }
         .configurationDisplayName("Speak & Add")
         .description("Speak or add an expense in one tap.")
-        .supportedFamilies([.systemSmall])
+        // Not .systemSmall: there the two tiles cannot be told apart (see the top).
+        .supportedFamilies([.systemMedium])
     }
 }
 

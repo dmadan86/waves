@@ -350,6 +350,18 @@ describe('withWavesWidgets — iOS target', () => {
     expect(swift).toContain('.configurationDisplayName("Speak")');
   });
 
+  it('keeps Speak & Add out of systemSmall, where its two Links collapse into one tap', () => {
+    // A small widget is one tap target on iOS: inner Links are ignored and every
+    // tap takes .widgetURL, so the mic opened quick add instead of voice.
+    const speakAdd = swift.slice(
+      swift.indexOf('struct SpeakAddView'),
+      swift.indexOf('struct VoiceOnlyView'),
+    );
+    expect(speakAdd).toContain('.supportedFamilies([.systemMedium])');
+    expect(speakAdd).not.toContain('.systemSmall]');
+    expect(speakAdd).not.toContain('.widgetURL(');
+  });
+
   it('localises Speak and Add in en, hi, ta and ar', () => {
     for (const key of ['Speak', 'Add']) {
       expect(Object.keys(strings.strings[key].localizations).sort()).toEqual([
