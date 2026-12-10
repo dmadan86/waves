@@ -7549,7 +7549,7 @@ export interface UiStrings {
    * phone reads for itself — searched, narrowed by date, ticked in batches. The
    * two were one screen and should not have been.
    */
-  /** "Ask about my spending" (Me tab): a question, answered from a digest of your own ledger. */
+  /** "Ask Waves" (Me tab): a question, answered from a digest of your own ledger. */
   askCard: {
     shortSpent: string;
     shortPrevious: string;
@@ -10277,10 +10277,10 @@ const askChatEn: UiStrings['askChat'] = {
   pro: 'Pro',
   ai: 'AI',
   newChat: 'New chat',
-  emptyTitle: 'Ask about your money',
+  emptyTitle: 'Ask Waves anything',
   emptyBody:
     'Answers come from what is on this phone. Tap a question, type your own, or say what to add, like "Create group Goa trip with Ravi".',
-  placeholder: 'Ask about your money',
+  placeholder: 'Ask or tell Waves…',
   send: 'Send',
   thinking: 'Thinking…',
   chipsLabel: 'Suggested questions',
@@ -10362,10 +10362,10 @@ const askChatEn: UiStrings['askChat'] = {
 
 const askChatTa: UiStrings['askChat'] = {
   ...askChatEn,
-  emptyTitle: 'உங்கள் பணத்தைப் பற்றி கேளுங்கள்',
+  emptyTitle: 'Waves-இடம் எதையும் கேளுங்கள்',
   emptyBody:
     'பதில்கள் இந்த ஃபோனில் உள்ளவற்றிலிருந்து வருகின்றன. ஒரு கேள்வியைத் தட்டவும் அல்லது உங்கள் கேள்வியைத் தட்டச்சு செய்யவும்.',
-  placeholder: 'உங்கள் பணத்தைப் பற்றி கேளுங்கள்',
+  placeholder: 'Waves-இடம் கேளுங்கள் அல்லது சொல்லுங்கள்…',
   chipWhere: 'என் பணம் எங்கே போனது',
   followWhoIOwe: 'நான் யாருக்குத் தர வேண்டும்?',
   allSettled: 'எல்லோருடனும் கணக்கு தீர்ந்தது',
@@ -10397,9 +10397,9 @@ const askChatTa: UiStrings['askChat'] = {
 
 const askChatHi: UiStrings['askChat'] = {
   ...askChatEn,
-  emptyTitle: 'अपने पैसों के बारे में पूछें',
+  emptyTitle: 'Waves से कुछ भी पूछें',
   emptyBody: 'जवाब इसी फ़ोन पर मौजूद जानकारी से आते हैं। कोई सवाल चुनें या अपना सवाल लिखें।',
-  placeholder: 'अपने पैसों के बारे में पूछें',
+  placeholder: 'Waves से पूछें या कहें…',
   chipWhere: 'मेरा पैसा कहाँ गया',
   followWhoIOwe: 'मुझे किसे पैसे देने हैं?',
   allSettled: 'सबके साथ हिसाब बराबर है',
@@ -10429,9 +10429,9 @@ const askChatHi: UiStrings['askChat'] = {
 
 const askChatAr: UiStrings['askChat'] = {
   ...askChatEn,
-  emptyTitle: 'اسأل عن أموالك',
+  emptyTitle: 'اسأل Waves أي شيء',
   emptyBody: 'تأتي الإجابات مما هو موجود على هذا الهاتف. اضغط على سؤال أو اكتب سؤالك.',
-  placeholder: 'اسأل عن أموالك',
+  placeholder: 'اسأل Waves أو أخبره…',
   chipWhere: 'أين ذهبت أموالي',
   followWhoIOwe: 'لمن أنا مدين؟',
   allSettled: 'حساباتك مسوّاة مع الجميع',
@@ -17255,9 +17255,9 @@ const en: UiStrings = {
   askCard: {
     shortSpent: 'This period',
     shortPrevious: 'Before',
-    title: 'Ask about your spending',
+    title: 'Ask Waves',
     pro: 'PRO',
-    placeholder: 'Ask anything about your money…',
+    placeholder: 'Ask or tell Waves anything…',
     speak: 'Speak your question',
     chipUp: 'Why is {category} up {pct}%?',
     chipWhere: 'Where did most go this month?',
@@ -17269,7 +17269,7 @@ const en: UiStrings = {
     tryPro: 'Try Pro',
   },
   spendingAsk: {
-    title: 'Ask about my spending',
+    title: 'Ask Waves',
     tileSub: 'Ask in plain words',
     sub: 'Ask a question about your own money.',
     ledgerNote:
@@ -17281,7 +17281,7 @@ const en: UiStrings = {
     q1: 'Where did my money go this month?',
     q2: 'Which subscriptions am I paying for?',
     q3: 'Am I spending more on food than last month?',
-    placeholder: 'Ask about your spending',
+    placeholder: 'Ask Waves anything',
     send: 'Ask',
     asking: 'Looking at your ledger',
     counter: '{n} of {max}',
@@ -17308,7 +17308,7 @@ const en: UiStrings = {
     rate: 'Too many questions at once. Wait a moment and try again.',
     unavailable: 'Asking is not available right now.',
     quota: 'You have used all {limit} questions this month.',
-    paywallTitle: 'Ask about your spending',
+    paywallTitle: 'Ask Waves',
     paywallBody:
       'Waves Pro answers questions like where your money went and which subscriptions you pay for.',
     unlock: 'Unlock with Pro',
@@ -26659,9 +26659,9 @@ const ta: UiStrings = {
   askCard: {
     shortSpent: 'இந்தக் காலம்',
     shortPrevious: 'முன்பு',
-    title: 'உங்கள் செலவுகளைப் பற்றி கேளுங்கள்',
+    title: 'Waves-இடம் கேளுங்கள்',
     pro: 'PRO',
-    placeholder: 'உங்கள் பணத்தைப் பற்றி எதையும் கேளுங்கள்…',
+    placeholder: 'Waves-இடம் எதையும் கேளுங்கள் அல்லது சொல்லுங்கள்…',
     speak: 'கேள்வியைப் பேசுங்கள்',
     chipUp: '{category} ஏன் {pct}% உயர்ந்தது?',
     chipWhere: 'இந்த மாதம் அதிகம் எங்கே சென்றது?',
@@ -26673,7 +26673,7 @@ const ta: UiStrings = {
     tryPro: 'Pro முயற்சிக்கவும்',
   },
   spendingAsk: {
-    title: 'என் செலவைப் பற்றிக் கேளுங்கள்',
+    title: 'Waves-இடம் கேளுங்கள்',
     tileSub: 'எளிய வார்த்தைகளில் கேளுங்கள்',
     sub: 'உங்கள் பணத்தைப் பற்றிக் கேள்வி கேளுங்கள்.',
     ledgerNote: 'உங்கள் தனிப்பட்ட கணக்கை மட்டும் வைத்து. தொகைகளை செயலி கணக்கிடுகிறது, ஊகிப்பதில்லை.',
@@ -35955,9 +35955,9 @@ const hi: UiStrings = {
   askCard: {
     shortSpent: 'इस अवधि',
     shortPrevious: 'पहले',
-    title: 'अपने खर्च के बारे में पूछें',
+    title: 'Waves से पूछें',
     pro: 'PRO',
-    placeholder: 'अपने पैसों के बारे में कुछ भी पूछें…',
+    placeholder: 'Waves से कुछ भी पूछें या कहें…',
     speak: 'सवाल बोलकर पूछें',
     chipUp: '{category} {pct}% क्यों बढ़ा?',
     chipWhere: 'इस महीने ज़्यादातर पैसा कहाँ गया?',
@@ -35969,7 +35969,7 @@ const hi: UiStrings = {
     tryPro: 'Pro आज़माएँ',
   },
   spendingAsk: {
-    title: 'मेरे खर्च के बारे में पूछें',
+    title: 'Waves से पूछें',
     tileSub: 'सरल शब्दों में पूछें',
     sub: 'अपने पैसे के बारे में सवाल पूछें।',
     ledgerNote: 'सिर्फ़ आपके निजी खाते के आधार पर। रकम ऐप गिनता है, अंदाज़ा नहीं लगाता।',
@@ -45783,9 +45783,9 @@ const ar: UiStrings = {
   askCard: {
     shortSpent: 'هذه الفترة',
     shortPrevious: 'قبل',
-    title: 'اسأل عن إنفاقك',
+    title: 'اسأل Waves',
     pro: 'PRO',
-    placeholder: 'اسأل أي شيء عن أموالك…',
+    placeholder: 'اسأل Waves أو أخبره بأي شيء…',
     speak: 'انطق سؤالك',
     chipUp: 'لماذا ارتفع {category} بنسبة {pct}%؟',
     chipWhere: 'أين ذهب معظم المال هذا الشهر؟',
@@ -45797,7 +45797,7 @@ const ar: UiStrings = {
     tryPro: 'جرّب Pro',
   },
   spendingAsk: {
-    title: 'اسأل عن مصروفاتي',
+    title: 'اسأل Waves',
     tileSub: 'اسأل بكلمات بسيطة',
     sub: 'اطرح سؤالاً عن أموالك.',
     ledgerNote: 'بناءً على دفترك الشخصي فقط. التطبيق يحسب المبالغ ولا يخمّنها.',
