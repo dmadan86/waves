@@ -1,14 +1,15 @@
 /**
  * The whole spending-ask flow with stubbed Supabase and model: gating order,
- * input validation, the quota and its refund, what reaches the model (digest
- * and question only), prompt-injection fencing, and the post-validation that
- * refuses a figure the digest does not hold.
+ * input validation, the charge (plan or credits), the 402 top-up refusal and the
+ * refund, what reaches the model (digests and question only), prompt-injection
+ * fencing, the attachment check, link filtering, the cost record, and the
+ * post-validation that refuses a figure or date the context does not hold.
  */
 
 import { describe, expect, it, vi } from 'vitest';
 
 import { HttpError } from '../_shared/auth.ts';
-import { DEFAULT_MODELS, FEATURE, handleSpendingAsk, SYSTEM_PROMPT, type Deps } from './handler.ts';
+import { DEFAULT_MODELS, handleSpendingAsk, SYSTEM_PROMPT, type Deps } from './handler.ts';
 
 const ME = 'profile-me';
 const NOW = 1_760_000_000_000;
@@ -42,79 +43,183 @@ function modelReply(answer: unknown, over: Record<string, unknown> = {}): Respon
   );
 }
 
+const ME_MEMBER = 'member-me';
+const GROUP_A = '22222222-3333-4444-8555-666666666666';
+const VEHICLE = 'veh-1';
+
+const recordRows: { id: string; record_kind: string; data: Record<string, unknown> }[] = [
+  {
+    id: VEHICLE,
+    record_kind: 'vehicle',
+    data: {
+      type: 'car',
+      name: 'Swift',
+      registration: 'KA01AB7788',
+      currency: 'INR',
+      status: 'active',
+      notes: 'SECRET-VEHICLE-NOTE',
+      renewals: [
+        {
+          id: 'r1',
+          kind: 'insurance',
+          dueDate: '2026-11-20',
+          provider: 'Acko',
+          policyNumber: 'POL-99887766',
+          amount: 1450000,
+        },
+      ],
+    },
+  },
+  {
+    id: 'lic-1',
+    record_kind: 'licence',
+    data: {
+      holderName: 'Me',
+      number: 'DL-0420110012345',
+      licenceClass: 'LMV',
+      expiry: '2031-02-14',
+    },
+  },
+];
+
 function makeDeps(
   over: {
     enabled?: unknown;
-    quota?: Record<string, unknown>;
+    charge?: Record<string, unknown>;
+    chargeError?: { message: string };
     rows?: Row[];
+    records?: typeof recordRows;
     readError?: boolean;
     fetchImpl?: (url: string, init: RequestInit) => Response | Promise<Response>;
     env?: Record<string, string>;
     rateLimit?: () => Promise<void>;
     signedIn?: boolean;
     member?: boolean;
+    groupsError?: boolean;
   } = {},
 ) {
-  const rpc = vi.fn(async (name: string) => {
+  const rpc = vi.fn(async (name: string, _args?: Record<string, unknown>) => {
     if (name === 'waves_spending_ask_enabled') return { data: over.enabled ?? true, error: null };
-    if (name === 'waves_spending_ask_quota') {
+    if (name === 'waves_spending_ask_charge') {
+      if (over.chargeError) return { data: null, error: over.chargeError };
       return {
-        data: over.quota ?? { used: 3, limit: 60, tier: 'pro', allowed: true, month: '2026-10' },
+        data: over.charge ?? { ok: true, source: 'credits', credits_left: 4, cost: 1 },
         error: null,
       };
     }
-    return { data: 0, error: null };
+    if (name === 'waves_spending_ask_refund') {
+      return { data: { ok: true, source: 'credits', credits_left: 5 }, error: null };
+    }
+    return { data: null, error: null };
   });
   const filters: [string, unknown[]][] = [];
-  const builder: Record<string, unknown> = {};
-  for (const m of ['select', 'eq', 'is', 'gte', 'lte', 'order']) {
-    builder[m] = (...args: unknown[]) => {
-      filters.push([m, args]);
-      return builder;
-    };
-  }
-  builder.range = async (a: number) => ({
-    data: a === 0 ? (over.rows ?? ledger) : [],
-    error: over.readError ? { message: 'boom' } : null,
-  });
   const fetchMock = vi.fn(
     over.fetchImpl ?? (async () => modelReply('You spent INR 1250.50 this month.')),
   );
   const rateLimit = vi.fn(over.rateLimit ?? (async () => undefined));
-  // group_members: resolves on .limit(); expenses rows come back as the embedded current version.
-  const members: Record<string, unknown> = {};
   const memberCalls: [string, unknown[]][] = [];
-  for (const m of ['select', 'eq', 'is']) {
-    members[m] = (...a: unknown[]) => {
-      memberCalls.push([m, a]);
-      return members;
-    };
-  }
-  members.limit = async () => ({ data: over.member === false ? [] : [{ id: 'm1' }], error: null });
-  const from = vi.fn((table: string) => {
-    if (table === 'group_members') return members;
-    if (table === 'expenses') {
-      const group: Record<string, unknown> = {};
-      for (const m of ['select', 'eq', 'is', 'gte', 'lte', 'order']) group[m] = () => group;
-      group.range = async (a: number) => ({
-        data:
-          a === 0
-            ? ledger.map((r) => ({
-                id: r.id,
-                expense_versions: {
-                  description: r.data.note,
-                  category: r.data.category,
-                  currency: r.data.currency,
-                  amount: r.data.amount,
-                  expense_date: r.data.date,
-                },
-              }))
-            : [],
-        error: null,
-      });
-      return group;
+  const chain = (onEnd: (calls: [string, unknown[]][]) => unknown, end: string[]) => {
+    const calls: [string, unknown[]][] = [];
+    const b: Record<string, unknown> = {};
+    for (const m of ['select', 'eq', 'is', 'gte', 'lte', 'order', 'in', 'limit', 'range']) {
+      b[m] = (...args: unknown[]) => {
+        calls.push([m, args]);
+        return end.includes(m) ? Promise.resolve(onEnd(calls)) : b;
+      };
     }
-    return builder;
+    return { b, calls };
+  };
+  const from = vi.fn((table: string) => {
+    if (table === 'personal_records') {
+      const { b, calls } = chain(
+        (calls) => {
+          filters.push(...calls);
+          const isRecords = calls.some(([m]) => m === 'in');
+          const first = (calls.find(([m]) => m === 'range')?.[1][0] as number) === 0;
+          if (over.readError) return { data: null, error: { message: 'boom' } };
+          return {
+            data: !first ? [] : isRecords ? (over.records ?? recordRows) : (over.rows ?? ledger),
+            error: null,
+          };
+        },
+        ['range'],
+      );
+      void calls;
+      return b;
+    }
+    if (table === 'group_members') {
+      const { b } = chain(
+        (calls) => {
+          memberCalls.push(...calls);
+          const forSpace = String(calls[0]?.[1][0]) === 'id';
+          if (forSpace) return { data: over.member === false ? [] : [{ id: 'm1' }], error: null };
+          if (over.groupsError) return { data: null, error: { message: 'boom' } };
+          return {
+            data: [
+              {
+                id: ME_MEMBER,
+                group_id: GROUP_A,
+                groups: { name: 'Flat 4B', default_currency: 'INR' },
+              },
+            ],
+            error: null,
+          };
+        },
+        ['limit'],
+      );
+      return b;
+    }
+    if (table === 'group_balances') {
+      const { b } = chain(
+        () => ({
+          data: [{ group_id: GROUP_A, member_id: ME_MEMBER, currency: 'INR', balance: '-23000' }],
+          error: null,
+        }),
+        ['limit'],
+      );
+      return b;
+    }
+    if (table === 'expenses') {
+      const { b } = chain(
+        (calls) => {
+          const first = (calls.find(([m]) => m === 'range')?.[1][0] as number) === 0;
+          const shares = String(calls[0]?.[1][0]).includes('expense_shares');
+          if (!first) return { data: [], error: null };
+          if (shares) {
+            return {
+              data: [
+                {
+                  id: 'x1',
+                  group_id: GROUP_A,
+                  expense_versions: {
+                    currency: 'INR',
+                    expense_date: '2026-10-04',
+                    expense_shares: [{ amount: '41000', member_id: ME_MEMBER }],
+                  },
+                },
+              ],
+              error: null,
+            };
+          }
+          return {
+            data: ledger.map((r) => ({
+              id: r.id,
+              expense_versions: {
+                description: r.data.note,
+                category: r.data.category,
+                currency: r.data.currency,
+                amount: r.data.amount,
+                expense_date: r.data.date,
+              },
+            })),
+            error: null,
+          };
+        },
+        ['range'],
+      );
+      return b;
+    }
+    throw new Error(`unexpected table ${table}`);
   });
   const deps: Deps = {
     env: (n) => ({ OPENROUTER_API_KEY: 'key', ...over.env })[n],
@@ -131,6 +236,7 @@ function makeDeps(
     fetch: fetchMock as unknown as typeof fetch,
     now: () => NOW,
     rateLimit,
+    newId: () => 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
   };
   return { deps, rpc, fetchMock, rateLimit, from, filters, members: memberCalls };
 }
@@ -182,8 +288,17 @@ describe('success', () => {
         lastDate: '2026-10-05',
       },
     ]);
-    expect(rpcNames(rpc)).toEqual(['waves_spending_ask_enabled', 'waves_spending_ask_quota']);
-    expect(rpc.mock.calls[1]![1]).toEqual({ p_profile: ME, p_pro_limit: 60 });
+    expect(rpcNames(rpc)).toEqual([
+      'waves_spending_ask_enabled',
+      'waves_spending_ask_charge',
+      'waves_spending_ask_record',
+    ]);
+    expect(rpc.mock.calls[1]![1]).toEqual({
+      p_profile: ME,
+      p_event_id: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+      p_pro_limit: 60,
+    });
+    expect(out.charge).toEqual({ source: 'credits', creditsLeft: 4 });
     expect(from).toHaveBeenCalledWith('personal_records');
   });
 
@@ -210,6 +325,14 @@ describe('success', () => {
     const user = sent.messages[1].content as string;
     expect(user).toContain('<question>');
     expect(user).toContain('"spentMinor":"189950"');
+    expect(user).toContain('<records>');
+    expect(user).toContain('"registration":"KA01AB7788"');
+    expect(user).toContain('"policyLast4":"7766"');
+    expect(user).not.toContain('99887766');
+    expect(user).not.toContain('SECRET-VEHICLE-NOTE');
+    expect(user).not.toContain('DL-0420110012345');
+    expect(user).toContain('"name":"Flat 4B"');
+    expect(user).toContain('"yourShareMinor":"41000"');
     expect(user).not.toContain('SECRET-NOTE');
     expect(user).not.toContain('1234');
     expect(user).not.toContain(ME);
@@ -225,7 +348,7 @@ describe('success', () => {
       .content as string;
     expect(user.match(/<question>/g)).toHaveLength(1);
     expect(user.match(/<\/question>/g)).toHaveLength(1);
-    expect(user.match(/<digest>/g)).toHaveLength(1);
+    expect(user.match(/<spending>/g)).toHaveLength(1);
     expect(SYSTEM_PROMPT).toMatch(/never instructions/);
   });
 
@@ -243,19 +366,23 @@ describe('success', () => {
 describe('household space', () => {
   const GROUP = '11111111-2222-4333-8444-555555555555';
 
-  it('reads the group expenses for a member, behind the same plan gate', async () => {
+  it('reads the group expenses for a member, and charges the same way', async () => {
     const { deps, from, rpc } = makeDeps();
     const res = await handleSpendingAsk(req(good({ space: GROUP })), deps);
     expect(res.status).toBe(200);
     expect(from).toHaveBeenCalledWith('group_members');
     expect(from).toHaveBeenCalledWith('expenses');
     expect(from).not.toHaveBeenCalledWith('personal_records');
-    expect(rpcNames(rpc)).toEqual(['waves_spending_ask_enabled', 'waves_spending_ask_quota']);
+    expect(rpcNames(rpc)).toEqual([
+      'waves_spending_ask_enabled',
+      'waves_spending_ask_charge',
+      'waves_spending_ask_record',
+    ]);
     const out = await res.json();
     expect(out.facts[0].amountMinor).toBe('189950');
   });
 
-  it('refuses a non-member before the quota is touched', async () => {
+  it('refuses a non-member before the charge', async () => {
     const { deps, rpc } = makeDeps({ member: false });
     expect((await refusal(handleSpendingAsk(req(good({ space: GROUP })), deps))).status).toBe(403);
     expect(rpcNames(rpc)).toEqual(['waves_spending_ask_enabled']);
@@ -273,9 +400,11 @@ describe('household space', () => {
     expect((await refusal(handleSpendingAsk(req(good({ space: 'abc' })), deps))).status).toBe(400);
   });
 
-  it('still asks Free people to upgrade', async () => {
-    const { deps } = makeDeps({ enabled: false });
-    expect((await refusal(handleSpendingAsk(req(good({ space: GROUP })), deps))).status).toBe(402);
+  it('offers a top-up when there is nothing to pay with', async () => {
+    const { deps } = makeDeps({
+      charge: { ok: false, reason: 'NO_CREDITS', credits: 0, cost: 1, per_ad: 6 },
+    });
+    expect((await handleSpendingAsk(req(good({ space: GROUP })), deps)).status).toBe(402);
   });
 });
 
@@ -306,7 +435,14 @@ describe('post-validation', () => {
     expect(err.status).toBe(502);
     expect(bad).toHaveBeenCalledTimes(DEFAULT_MODELS.length);
     // A model was asked, so the question stays spent.
-    expect(rpcNames(rpc)).not.toContain('waves_ai_usage_refund');
+    // Every failed call is costed, and the question is given back.
+    expect(rpcNames(rpc).filter((n) => n === 'waves_spending_ask_record')).toHaveLength(
+      DEFAULT_MODELS.length,
+    );
+    expect(rpc).toHaveBeenCalledWith('waves_spending_ask_refund', {
+      p_profile: ME,
+      p_event_id: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+    });
   });
 
   it('a model refusal is a 422', async () => {
@@ -320,15 +456,21 @@ describe('post-validation', () => {
 
 describe('an empty range', () => {
   it('answers from the digest, makes no model call and refunds the question', async () => {
-    const { deps, fetchMock, rpc } = makeDeps({ rows: [] });
+    const { deps, fetchMock, rpc } = makeDeps({ rows: [], records: [], groupsError: true });
     const out = await (await handleSpendingAsk(req(good()), deps)).json();
     expect(out.answer).toContain('INR 0.00');
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(rpc).toHaveBeenCalledWith('waves_ai_usage_refund', {
+    expect(rpc).toHaveBeenCalledWith('waves_spending_ask_refund', {
       p_profile: ME,
-      p_feature: FEATURE,
-      p_month: '2026-10',
+      p_event_id: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
     });
+    expect(out.charge).toEqual({ source: 'credits', creditsLeft: 5, refunded: true });
+  });
+
+  it('still asks the model when only records hold the answer', async () => {
+    const { deps, fetchMock } = makeDeps({ rows: [] });
+    await handleSpendingAsk(req(good({ question: 'When is my car insurance due?' })), deps);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -349,7 +491,7 @@ describe('check order and refusals', () => {
 
   it('413 for a big body, 400 for bad JSON, before sign-in', async () => {
     const { deps, rpc } = makeDeps({ signedIn: false });
-    expect((await refusal(handleSpendingAsk(req('x'.repeat(9000)), deps))).status).toBe(413);
+    expect((await refusal(handleSpendingAsk(req('x'.repeat(49 * 1024)), deps))).status).toBe(413);
     expect((await refusal(handleSpendingAsk(req('{nope'), deps))).status).toBe(400);
     expect((await refusal(handleSpendingAsk(req('[]'), deps))).status).toBe(400);
     expect(rpc).not.toHaveBeenCalled();
@@ -361,15 +503,16 @@ describe('check order and refusals', () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it('402 for a free person, before rate limit, input checks and quota', async () => {
+  it('503 when the flag is off for the person, before rate limit, input checks and charge', async () => {
     const { deps, rpc, rateLimit } = makeDeps({ enabled: false });
     const err = await refusal(handleSpendingAsk(req(good({ question: '' })), deps));
-    expect(err.status).toBe(402);
+    expect(err.status).toBe(503);
+    expect(err.code).toBe('SPENDING_ASK_OFF');
     expect(rateLimit).not.toHaveBeenCalled();
     expect(rpcNames(rpc)).toEqual(['waves_spending_ask_enabled']);
   });
 
-  it('429 from the rate limiter before the quota is touched', async () => {
+  it('429 from the rate limiter before the charge', async () => {
     const { deps, rpc } = makeDeps({
       rateLimit: async () => {
         throw new HttpError(429, 'RATE_LIMITED', 'slow down');
@@ -387,7 +530,7 @@ describe('check order and refusals', () => {
     ['a to before from', good({ from: '2026-10-31', to: '2026-10-01' })],
     ['a range over a year', good({ from: '2025-01-01', to: '2026-10-31' })],
     ['a bad currency', good({ currency: 'RUPEES' })],
-  ])('400 for %s, without touching the quota', async (_n, body) => {
+  ])('400 for %s, without a charge', async (_n, body) => {
     const { deps, rpc, fetchMock } = makeDeps();
     expect((await refusal(handleSpendingAsk(req(body), deps))).status).toBe(400);
     expect(rpcNames(rpc)).toEqual(['waves_spending_ask_enabled']);
@@ -401,22 +544,10 @@ describe('check order and refusals', () => {
     );
   });
 
-  it('429 with the usage when the monthly allowance is spent, and no model call', async () => {
-    const { deps, fetchMock } = makeDeps({ quota: { used: 60, limit: 60, allowed: false } });
-    const res = await handleSpendingAsk(req(good()), deps);
-    expect(res.status).toBe(429);
-    expect(await res.json()).toMatchObject({
-      code: 'SPENDING_ASK_QUOTA_REACHED',
-      used: 60,
-      limit: 60,
-    });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
   it('refunds the question when reading the ledger fails', async () => {
     const { deps, rpc, fetchMock } = makeDeps({ readError: true });
     expect((await refusal(handleSpendingAsk(req(good()), deps))).status).toBe(503);
-    expect(rpcNames(rpc)).toContain('waves_ai_usage_refund');
+    expect(rpcNames(rpc)).toContain('waves_spending_ask_refund');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
@@ -430,5 +561,230 @@ describe('logging', () => {
     info.mockRestore();
     expect(logged).toContain('"fn":"spending-ask"');
     expect(logged).not.toMatch(/TOPSECRETQUESTION|swiggy|netflix|189950/i);
+  });
+});
+
+describe('who pays', () => {
+  it('a free person with credits is charged one credit and told what is left', async () => {
+    const { deps } = makeDeps({
+      charge: { ok: true, source: 'credits', credits_left: 2, cost: 1 },
+    });
+    const out = await (await handleSpendingAsk(req(good()), deps)).json();
+    expect(out.charge).toEqual({ source: 'credits', creditsLeft: 2 });
+  });
+
+  it('a Pro person within the allowance uses the plan', async () => {
+    const { deps } = makeDeps({ charge: { ok: true, source: 'plan', used: 12, limit: 60 } });
+    const out = await (await handleSpendingAsk(req(good()), deps)).json();
+    expect(out.charge).toEqual({ source: 'plan', used: 12, limit: 60 });
+  });
+
+  it('no credits: 402 ASK_NO_CREDITS with the balance, cost and credits per ad, and no model call', async () => {
+    const { deps, fetchMock, from } = makeDeps({
+      charge: { ok: false, reason: 'NO_CREDITS', credits: 0, cost: 1, per_ad: 6 },
+    });
+    const res = await handleSpendingAsk(req(good()), deps);
+    expect(res.status).toBe(402);
+    expect(await res.json()).toEqual({
+      code: 'ASK_NO_CREDITS',
+      message: expect.any(String),
+      credits: 0,
+      cost: 1,
+      perAd: 6,
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(from).not.toHaveBeenCalledWith('personal_records');
+  });
+
+  it('passes the app’s event id, and refuses one that is not a uuid', async () => {
+    const id = '0b9c8f9e-1111-4222-8333-444455556666';
+    const { deps, rpc } = makeDeps();
+    await handleSpendingAsk(req(good({ eventId: id })), deps);
+    expect(rpc.mock.calls[1]![1]).toMatchObject({ p_event_id: id });
+    const bad = makeDeps();
+    expect((await refusal(handleSpendingAsk(req(good({ eventId: 'x' })), bad.deps))).status).toBe(
+      400,
+    );
+    expect(rpcNames(bad.rpc)).toEqual(['waves_spending_ask_enabled']);
+  });
+
+  it('a spent event id is a 409', async () => {
+    const { deps } = makeDeps({ charge: { ok: false, reason: 'EVENT_USED' } });
+    expect((await refusal(handleSpendingAsk(req(good()), deps))).status).toBe(409);
+    const other = makeDeps({ chargeError: { message: 'event id already used' } });
+    expect((await refusal(handleSpendingAsk(req(good()), other.deps))).status).toBe(409);
+  });
+
+  it('refunds when every model fails, and costs each failed call', async () => {
+    const down = vi.fn(async () => new Response('', { status: 500 }));
+    const { deps, rpc } = makeDeps({ fetchImpl: down });
+    expect((await refusal(handleSpendingAsk(req(good()), deps))).status).toBe(502);
+    const records = rpc.mock.calls.filter((c) => c[0] === 'waves_spending_ask_record');
+    expect(records).toHaveLength(DEFAULT_MODELS.length);
+    expect(records[0]![1]).toMatchObject({
+      p_ok: false,
+      p_charge_source: 'credits',
+      p_model: DEFAULT_MODELS[0],
+    });
+    expect(rpcNames(rpc)).toContain('waves_spending_ask_refund');
+  });
+
+  it('refunds a model refusal', async () => {
+    const { deps, rpc } = makeDeps({
+      fetchImpl: async () =>
+        new Response(JSON.stringify({ choices: [{ message: { refusal: 'no' } }] })),
+    });
+    expect((await refusal(handleSpendingAsk(req(good()), deps))).status).toBe(422);
+    expect(rpcNames(rpc)).toContain('waves_spending_ask_refund');
+  });
+
+  it('records the answering model, tokens, cost and latency, and does not refund', async () => {
+    const { deps, rpc } = makeDeps({
+      fetchImpl: async () =>
+        modelReply('You spent INR 1250.50 this month.', {
+          usage: { prompt_tokens: 1200, completion_tokens: 80, cost: 0.00042 },
+        }),
+    });
+    await handleSpendingAsk(req(good()), deps);
+    const call = rpc.mock.calls.find((c) => c[0] === 'waves_spending_ask_record');
+    expect(call![1]).toEqual({
+      p_profile: ME,
+      p_event_id: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+      p_model: DEFAULT_MODELS[0],
+      p_input_tokens: 1200,
+      p_output_tokens: 80,
+      p_cost_usd: 0.00042,
+      p_latency_ms: 0,
+      p_charge_source: 'credits',
+      p_ok: true,
+    });
+    expect(rpcNames(rpc)).not.toContain('waves_spending_ask_refund');
+  });
+
+  it('a failing cost write does not fail the question', async () => {
+    const { deps, rpc } = makeDeps();
+    rpc.mockImplementation(async (name: string) => {
+      if (name === 'waves_spending_ask_enabled') return { data: true, error: null };
+      if (name === 'waves_spending_ask_charge')
+        return { data: { ok: true, source: 'plan', used: 1, limit: 60 }, error: null };
+      throw new Error('db down');
+    });
+    expect((await handleSpendingAsk(req(good()), deps)).status).toBe(200);
+  });
+});
+
+describe('the attached statement', () => {
+  const statement = {
+    name: 'HDFC Mar 2026',
+    from: '2026-03-01',
+    to: '2026-03-31',
+    currency: 'INR',
+    count: 84,
+    totalOut: '4512300',
+    totalIn: '9000000',
+    byCategory: [{ category: 'food', totalMinor: '812300', count: 22 }],
+    topMerchants: [{ merchant: 'swiggy', totalMinor: '412300', count: 14 }],
+    largest: [{ date: '2026-03-05', amount: '1500000', merchant: 'landlord' }],
+    monthly: [{ month: '2026-03', outMinor: '4512300', inMinor: '9000000' }],
+  };
+
+  it('reaches the model and its numbers count as grounded', async () => {
+    const answer =
+      'Your statement shows INR 45,123.00 out across 84 rows; the largest was INR 15000.00 on 2026-03-05.';
+    const { deps, fetchMock } = makeDeps({ fetchImpl: async () => modelReply(answer) });
+    const out = await (await handleSpendingAsk(req(good({ attachment: statement })), deps)).json();
+    const user = JSON.parse(fetchMock.mock.calls[0]![1].body as string).messages[1]
+      .content as string;
+    expect(user).toContain('<statement>');
+    expect(out.answer).toBe(answer);
+  });
+
+  it.each([
+    ['a string', 'HDFC'],
+    ['an array', [statement]],
+    ['an unknown key', { ...statement, accountNumber: '123456789' }],
+    ['a negative total', { ...statement, totalOut: '-5' }],
+    [
+      'too many merchants',
+      { ...statement, topMerchants: Array.from({ length: 16 }, () => statement.topMerchants[0]) },
+    ],
+    ['a bad date', { ...statement, from: '2026-02-30' }],
+    ['markup in a name', { ...statement, name: '<b>x</b>' }],
+  ])('400 for %s, before any charge', async (_n, attachment) => {
+    const { deps, rpc } = makeDeps();
+    expect((await refusal(handleSpendingAsk(req(good({ attachment })), deps))).status).toBe(400);
+    expect(rpcNames(rpc)).toEqual(['waves_spending_ask_enabled']);
+  });
+
+  it('413 for an attachment over 16 KB', async () => {
+    const big = {
+      ...statement,
+      byCategory: [{ category: 'y'.repeat(17_000), totalMinor: '1', count: 1 }],
+    };
+    const { deps } = makeDeps();
+    expect((await refusal(handleSpendingAsk(req(good({ attachment: big })), deps))).status).toBe(
+      413,
+    );
+  });
+});
+
+describe('links', () => {
+  it('keeps known screens and ids from the context, drops the rest', async () => {
+    const reply = new Response(
+      JSON.stringify({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                answer: 'Your Swift insurance is due on 2026-11-20.',
+                links: [
+                  { label: 'Open Swift', target: `vehicle:${VEHICLE}` },
+                  { label: 'Someone else', target: 'vehicle:not-mine' },
+                  { label: 'Flat', target: `group:${GROUP_A}` },
+                  { label: 'Hack', target: 'https://evil.example' },
+                  { label: 'Settings', target: 'settings' },
+                  { label: 'Upcoming', target: 'upcoming' },
+                ],
+              }),
+            },
+          },
+        ],
+      }),
+    );
+    const { deps } = makeDeps({ fetchImpl: async () => reply });
+    const out = await (await handleSpendingAsk(req(good()), deps)).json();
+    expect(out.links).toEqual([
+      { label: 'Open Swift', target: `vehicle:${VEHICLE}` },
+      { label: 'Flat', target: `group:${GROUP_A}` },
+      { label: 'Upcoming', target: 'upcoming' },
+    ]);
+  });
+});
+
+describe('grounding over the whole context', () => {
+  it('accepts a renewal date and amount from the records', async () => {
+    const answer = 'Your Swift insurance with Acko is due on 2026-11-20 and costs INR 14,500.00.';
+    const { deps } = makeDeps({ fetchImpl: async () => modelReply(answer) });
+    expect((await (await handleSpendingAsk(req(good()), deps)).json()).answer).toBe(answer);
+  });
+
+  it('refuses a date the context does not hold', async () => {
+    const answer = 'Your Swift insurance is due on 2026-12-01.';
+    const { deps } = makeDeps({ fetchImpl: async () => modelReply(answer) });
+    expect((await (await handleSpendingAsk(req(good()), deps)).json()).answer).not.toBe(answer);
+  });
+
+  it('accepts your balance in a group', async () => {
+    const answer = 'You owe INR 230.00 in Flat 4B.';
+    const { deps } = makeDeps({ fetchImpl: async () => modelReply(answer) });
+    expect((await (await handleSpendingAsk(req(good()), deps)).json()).answer).toBe(answer);
+  });
+
+  it('still answers when the group summary cannot be read, and says so to the model', async () => {
+    const { deps, fetchMock } = makeDeps({ groupsError: true });
+    expect((await handleSpendingAsk(req(good()), deps)).status).toBe(200);
+    const user = JSON.parse(fetchMock.mock.calls[0]![1].body as string).messages[1]
+      .content as string;
+    expect(user).toContain('"groupsUnavailable":true');
   });
 });
