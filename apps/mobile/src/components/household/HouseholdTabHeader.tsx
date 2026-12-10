@@ -55,6 +55,12 @@ export function HouseholdTabHeader({
             route: `/vehicles?space=${groupId}` as never,
           },
           {
+            icon: 'school-outline' as const,
+            label: t.kids.kids,
+            section: 'own',
+            route: `/kids?space=${groupId}` as never,
+          },
+          {
             icon: 'home-outline' as const,
             label: t.personalHome.accRentals,
             section: 'own',

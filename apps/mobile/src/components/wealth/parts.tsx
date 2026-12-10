@@ -255,6 +255,7 @@ export function TextAnswer({
   label,
   keyboardType,
   bordered = false,
+  disabled = false,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -263,12 +264,15 @@ export function TextAnswer({
   keyboardType?: 'default' | 'phone-pad' | 'numeric';
   /** Outlined like the form's select fields, for one-screen forms. */
   bordered?: boolean;
+  /** Locked while the form saves. */
+  disabled?: boolean;
 }) {
   const theme = useTheme();
   return (
     <TextInput
       value={value}
       onChangeText={onChange}
+      editable={!disabled}
       placeholder={placeholder}
       placeholderTextColor={theme.color.textFaint}
       accessibilityLabel={label}
@@ -300,11 +304,14 @@ export function DateAnswer({
   clearLabel,
   min,
   max,
+  disabled = false,
 }: {
   label: string;
   value: string | null;
   onChange: (iso: string | null) => void;
   clearLabel?: string;
+  /** Locked while the form saves. */
+  disabled?: boolean;
   /** The earliest and latest day the picker offers (YYYY-MM-DD). */
   min?: string;
   max?: string;
@@ -321,6 +328,8 @@ export function DateAnswer({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={label}
+          accessibilityState={{ disabled }}
+          disabled={disabled}
           onPress={() => setOpen(true)}
           style={{
             flex: 1,
@@ -336,6 +345,7 @@ export function DateAnswer({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={clearLabel}
+            disabled={disabled}
             onPress={() => onChange(null)}
           >
             <Ionicons

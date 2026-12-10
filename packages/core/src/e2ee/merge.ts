@@ -232,6 +232,7 @@ const FIELDS: Record<string, ReadonlySet<string>> = {
   // Every field of these kinds is read through the app's own tolerant decoders; none is trusted for authorization.
   vehicle: new Set<string>(),
   licence: new Set<string>(),
+  child: new Set<string>(),
   recurring: new Set([
     'txnKind',
     'amount',

@@ -1027,7 +1027,8 @@ export type PersonalRecordKind =
   | 'property'
   | 'tenancy'
   | 'vehicle'
-  | 'licence';
+  | 'licence'
+  | 'child';
 
 /**
  * An upsert of one personal-finance record (A48). `recordId` is client-chosen

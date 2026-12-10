@@ -11,6 +11,7 @@ import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 import { CategoryBadge } from '@/components/Category';
 import { RentalsRow } from '@/components/household/RentalsRow';
 import { VehiclesRow } from '@/components/household/VehiclesRow';
+import { KidsRow } from '@/components/household/KidsRow';
 import { StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
 import { getYouLabel } from '@/data/types';
@@ -209,6 +210,7 @@ export function HouseholdHome({
         />
       ) : null}
       {rentals ? <VehiclesRow groupId={groupId} /> : null}
+      {rentals ? <KidsRow groupId={groupId} /> : null}
     </View>
   );
 }

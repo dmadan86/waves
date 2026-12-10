@@ -67,6 +67,7 @@ vi.mock('@/lib/useEntitlement', () => ({ useEntitlement: () => ({ isPro: true })
 
 const wealth = await import('@/data/personalWealth');
 const vehicles = await import('@/data/vehicles');
+const kids = await import('@/data/kids');
 const personal = await import('@/data/personal');
 
 const TXN = encodeTxn({
@@ -226,6 +227,52 @@ describe('reused wealth writers', () => {
     await p.deleteRecord('v1');
     expect(h.del).not.toHaveBeenCalled();
   });
+
+  it('kids: a child, and a paid term with its tagged entry, follow the space', async () => {
+    const draft = {
+      name: 'Aarav',
+      birthYear: null,
+      birthDate: null,
+      school: null,
+      grade: null,
+      yearStartMonth: 4,
+      currency: 'INR',
+    };
+    const g = kids.useKidWrites(GROUP);
+    await g.createChild(draft);
+    expectOnly('group', 'child');
+
+    h.upsert.mockClear();
+    const term = {
+      id: 't',
+      name: null,
+      dueDate: '2027-04-01',
+      amount: null,
+      paidOn: null,
+      txnId: null,
+    };
+    const item = {
+      id: 'i',
+      name: 'Fee',
+      preset: null,
+      terms: [term],
+      remindDaysBefore: 15,
+      plan: null,
+    };
+    const child = { id: 'c', ...draft, notes: null, customFields: [], items: [item] };
+    await g.payTerm(child, item, term, { amount: 500n, date: '2027-04-01', itemName: 'Fee' });
+    const calls = h.upsert.mock.calls as unknown as unknown[][];
+    expect(calls.map((c) => [c[0], c[3]])).toEqual([
+      [GROUP, 'txn'],
+      [GROUP, 'child'],
+    ]);
+    expect(calls[0]?.[4]).toMatchObject({ childId: 'c', childName: 'Aarav', childFor: 'Fee' });
+    expect(h.mutate).not.toHaveBeenCalled();
+
+    h.upsert.mockClear();
+    await kids.useKidWrites().createChild(draft);
+    expectOnly('personal', 'child');
+  });
 });
 
 describe('screens keep the space on their writes (source pins)', () => {
@@ -256,6 +303,7 @@ describe('screens keep the space on their writes (source pins)', () => {
     expect(src('app/investments/add.tsx')).toContain('useWealthWrites(space)');
     expect(src('app/rentals/add.tsx')).toContain('useWealthWrites(space)');
     expect(src('app/vehicles/add.tsx')).toContain('useVehicleWrites(space)');
+    expect(src('app/kids/add.tsx')).toContain('useKidWrites(space)');
   });
 
   it('shared Personal screens start on the household currency and name the household', () => {

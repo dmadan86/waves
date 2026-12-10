@@ -12,6 +12,7 @@ import {
   rentDues,
   monthRange,
   type PersonalInvestment,
+  type PersonalChild,
   type PersonalLicence,
   type PersonalVehicle,
   type PersonalProperty,
@@ -29,6 +30,7 @@ import {
   type RaisePrompt,
 } from '@/lib/wealthPlan';
 import { dueSoon, licenceDue, type DueItem } from '@/lib/vehiclePlan';
+import { dueSoon as kidsDueSoon, type DueTerm } from '@/lib/kidsPlan';
 
 export type RowTone = 'brand' | 'positive' | 'negative' | 'warning';
 
@@ -183,6 +185,24 @@ export function vehicleRows(input: {
     if (d) row(d, l.holderName, '/vehicles');
   }
   return out;
+}
+
+/** Children's unpaid terms inside their reminder window (or overdue), as Upcoming rows. */
+export function kidRows(input: {
+  kids: readonly PersonalChild[];
+  today: string;
+  title: (item: DueTerm) => string;
+}): UpcomingRow[] {
+  return kidsDueSoon(input.kids, input.today).map((d) => ({
+    key: `kid:${d.key}:${d.date}`,
+    kind: 'bill' as const,
+    tone: d.inDays < 0 ? ('negative' as const) : ('warning' as const),
+    inDays: d.inDays,
+    date: d.date,
+    title: input.title(d),
+    href: `/kids/${d.childId}`,
+    ...(d.term.amount ? { amount: d.term.amount, currency: d.currency } : {}),
+  }));
 }
 
 /** Whole days from `from` to `to` (both YYYY-MM-DD). */

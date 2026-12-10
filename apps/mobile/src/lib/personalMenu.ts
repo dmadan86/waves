@@ -5,6 +5,7 @@
  */
 export type PersonalMenuKey =
   | 'vehicles'
+  | 'kids'
   | 'rentals'
   | 'investments'
   | 'budgets'
@@ -19,6 +20,7 @@ export type PersonalMenuKey =
 /** In display order; `section` is the divider group: own, plan, tools, settings. */
 export const PERSONAL_MENU: readonly { key: PersonalMenuKey; section: string }[] = [
   { key: 'vehicles', section: 'own' },
+  { key: 'kids', section: 'own' },
   { key: 'rentals', section: 'own' },
   { key: 'investments', section: 'own' },
   { key: 'budgets', section: 'plan' },

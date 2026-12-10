@@ -128,7 +128,8 @@ export function isPersonalMode(segments: readonly string[], space?: string): boo
     root === 'personal' ||
     root === 'investments' ||
     root === 'rentals' ||
-    root === 'vehicles'
+    root === 'vehicles' ||
+    root === 'kids'
   );
 }
 

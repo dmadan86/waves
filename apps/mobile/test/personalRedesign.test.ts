@@ -103,6 +103,7 @@ describe('Personal redesign 3: names, one empty state, insets', () => {
       'app/personal/spending.tsx',
       'app/investments/index.tsx',
       'app/vehicles/index.tsx',
+      'app/kids/index.tsx',
       'app/rentals/index.tsx',
     ]) {
       const src = read(f);
