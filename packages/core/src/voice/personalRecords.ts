@@ -106,15 +106,34 @@ const FILLER =
 
 const CURRENCY_TOKEN = /[₹$€£]|\b[a-z]{2,8}\b/gi;
 
-/** The currency the sentence names, and the text it was named in; null when none. */
-function currencyOf(text: string): { code: string; token: string } | null {
+/**
+ * Phrased as a question: a question word or verb first, or a question mark last.
+ * "Was 5000 credited yesterday?" asks; it never records. Shared with Ask Waves'
+ * router so both read a question the same way.
+ */
+export const QUESTION_PHRASE =
+  /^\s*(?:how|what|what's|whats|who|who's|whos|where|when|which|why|show|list|do|does|did|am|is|are|was|were|can|could|should|would|will|have|has|tell)\b|\?\s*$/iu;
+
+/** Whether `text` is phrased as a question (`QUESTION_PHRASE`). */
+export function isQuestionPhrase(text: string): boolean {
+  return QUESTION_PHRASE.test(text);
+}
+
+/**
+ * The currency a sentence names ("settle 200 USD with Ravi", "got 50 dollars"),
+ * the text it was named in and where; null when it names none. A bare ISO code
+ * counts only in capitals.
+ */
+export function spokenCurrencyOf(
+  text: string,
+): { code: string; token: string; index: number } | null {
   for (const match of text.matchAll(CURRENCY_TOKEN)) {
     const token = match[0];
     const word = spokenCurrencyWord(token);
-    if (word) return { code: word, token };
+    if (word) return { code: word, token, index: match.index ?? 0 };
     // A bare ISO code only when written in capitals: "try", "all", "top" are words.
     if (/^[A-Z]{3}$/.test(token) && token in KNOWN_MINOR_UNIT_EXPONENTS)
-      return { code: token, token };
+      return { code: token, token, index: match.index ?? 0 };
   }
   return null;
 }
@@ -152,21 +171,29 @@ const note = (text: string): string =>
     .trim();
 
 /**
- * Reads English "income" and "bill due" sentences. Anything else, or anything
- * that also says it was spent, paid or owed, is null and stays with the agent.
+ * Reads English "income" and "bill due" sentences. Anything else, anything
+ * phrased as a question, or anything that also says it was spent, paid or owed,
+ * is null and stays with the agent.
  */
 export function detectPersonalRecord(
   transcript: string,
   today: string,
 ): SpokenPersonalRecord | null {
   const text = transcript.trim();
+  // A question about money ("was 5000 credited yesterday?") is not a record of it.
+  if (isQuestionPhrase(text)) return null;
   const amountMajor = amountOf(text);
   if (amountMajor === null || SPEND_VERB.test(text)) return null;
 
-  const spoken = currencyOf(text);
+  const spoken = spokenCurrencyOf(text);
   const currency = spoken?.code ?? null;
-  // The currency is not part of what the money was for.
-  const words = note(spoken ? text.replace(spoken.token, ' ') : text);
+  // The currency is not part of what the money was for: its own span is cut out,
+  // never the first look-alike ("got 50 for audit aud" keeps "audit").
+  const words = note(
+    spoken
+      ? `${text.slice(0, spoken.index)} ${text.slice(spoken.index + spoken.token.length)}`
+      : text,
+  );
   const day = ORDINAL_DAY.exec(text);
   if (/\bdue\b/i.test(text) && day) {
     return words

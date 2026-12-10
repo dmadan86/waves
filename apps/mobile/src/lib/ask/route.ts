@@ -14,9 +14,9 @@
 
 import {
   detectPersonalRecord,
-  majorToMinor,
-  minorToDecimal,
+  isQuestionPhrase,
   parseSpendQuery,
+  spokenCurrencyOf,
   withPeriod,
   type SpendPeriodKey,
   type SpendQuery,
@@ -45,10 +45,6 @@ export type AskRoute =
   | { source: 'ai' }
   /** Nothing on the phone understood it, on the free plan. */
   | { source: 'no_match' };
-
-/** Phrased as a question: a question word or verb first, or a question mark last. */
-const QUESTION =
-  /^\s*(?:how|what|what's|whats|who|who's|whos|where|when|which|why|show|list|do|does|did|am|is|are|can|could|should|would|will|have|has|tell)\b|\?\s*$/iu;
 
 const UPCOMING = /\b(?:upcoming|dues?|due soon|coming up|next bills?|bills? due|to pay)\b/iu;
 const LIST =
@@ -169,7 +165,7 @@ export function readQuestion(
   if (
     UPCOMING.test(said) &&
     !/\bbudget\b/iu.test(said) &&
-    (QUESTION.test(said) || !detectPersonalRecord(said, today))
+    (isQuestionPhrase(said) || !detectPersonalRecord(said, today))
   )
     return { kind: 'upcoming' };
 
@@ -200,7 +196,7 @@ export function readAction(
   currency: string | null = null,
 ): AskAction | null {
   const said = text.trim();
-  if (!said || QUESTION.test(said)) return null;
+  if (!said || isQuestionPhrase(said)) return null;
   const base = { text: said, group: null, names: [], amount: null, note: null };
 
   const created = detectCreateGroup(said);
@@ -221,48 +217,51 @@ export function readAction(
   }
 
   const money = detectMoneyIntent(said);
-  if (money)
+  if (money) {
+    if (money.kind !== 'settle' || money.amount === null || money.amount <= 0)
+      return { ...base, kind: money.kind, names: [money.who] };
+    // "settle 200 USD with Ravi": the spoken currency, scaled by its own minor units.
+    const spoken = spokenCurrencyOf(said)?.code ?? null;
+    const minor = toVoiceMinorUnits(money.amount, spoken ?? currency);
+    // Too small for the currency to hold ("settle 0.1" in JPY): no amount to show.
     return {
       ...base,
       kind: money.kind,
       names: [money.who],
-      amount:
-        money.kind === 'settle' && money.amount !== null && money.amount > 0
-          ? { minor: toVoiceMinorUnits(money.amount, currency).toString(), currency: null }
-          : null,
+      amount: minor > 0n ? { minor: minor.toString(), currency: spoken } : null,
     };
+  }
 
   const record = detectPersonalRecord(said, today);
-  if (record)
+  if (record) {
+    const minor = toVoiceMinorUnits(record.amountMajor, record.currency ?? currency);
+    // "got 0.1 salary" in JPY is nothing to record (as `personalRecordResponse` refuses it).
+    if (minor <= 0n) return null;
     return {
       ...base,
       kind: record.kind,
-      amount: {
-        minor: toVoiceMinorUnits(record.amountMajor, record.currency ?? currency).toString(),
-        currency: record.currency,
-      },
+      amount: { minor: minor.toString(), currency: record.currency },
       note: record.note,
       ...(record.kind === 'bill' ? { due: record.dueDate } : {}),
     };
+  }
 
   const parsed = parseVoiceExpenses(
     said,
     groupNames.map((name) => ({ id: name, name })),
   );
   const item = parsed.items[0];
-  if (!item || item.amountMinor <= 0n) return null;
+  if (!item) return null;
+  // Read at two decimals when no currency was heard: convert the spoken amount
+  // with the default's own exponent instead, so KWD keeps "1.234" whole.
+  const minor =
+    item.currency || !currency ? item.amountMinor : toVoiceMinorUnits(item.amountMajor, currency);
+  if (minor <= 0n) return null;
   return {
     ...base,
     kind: 'addExpense',
     group: parsed.group?.kind === 'existing' ? parsed.group.groupId : null,
-    amount: {
-      // Read at two decimals when no currency was heard: rescale to the default's own.
-      minor: (item.currency || !currency
-        ? item.amountMinor
-        : majorToMinor(Number(minorToDecimal(item.amountMinor, null)), currency)
-      ).toString(),
-      currency: item.currency,
-    },
+    amount: { minor: minor.toString(), currency: item.currency },
     note: item.note.trim() || null,
   };
 }

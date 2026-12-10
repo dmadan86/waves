@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   detectPersonalRecord,
+  isQuestionPhrase,
   dueDateForDay,
   incomeCategoryFor,
   nextDueDate,
@@ -84,6 +85,26 @@ describe('detectPersonalRecord', () => {
     });
     expect(detectPersonalRecord('got 500 on the 25th', '2026-01-19')).toMatchObject({
       date: '2025-12-25',
+    });
+  });
+
+  it('reads a question as a question, never a record (#2559)', () => {
+    for (const text of [
+      'Was 5000 credited yesterday?',
+      'was 5000 credited yesterday',
+      'did I get 20000 salary',
+      'is electricity 2400 due on the 10th',
+      'salary 60000 came in?',
+    ])
+      expect(detectPersonalRecord(text, today), text).toBeNull();
+    expect(isQuestionPhrase('Was 5000 credited yesterday?')).toBe(true);
+    expect(isQuestionPhrase('got 5000 from Kumar')).toBe(false);
+  });
+
+  it('cuts the spoken currency out of the note by its own place (#2559)', () => {
+    expect(detectPersonalRecord('got 50 for audit aud', today)).toMatchObject({
+      currency: 'AUD',
+      note: 'for audit',
     });
   });
 

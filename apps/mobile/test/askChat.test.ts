@@ -16,7 +16,14 @@ import {
   percentChange,
   type AskData,
 } from '../src/lib/ask/answer';
-import { followUpsFor, freeCatalog, topChips } from '../src/lib/ask/chips';
+import {
+  followUpsFor,
+  freeCatalog,
+  homeChipParams,
+  homeChipRequest,
+  topChips,
+} from '../src/lib/ask/chips';
+import { personalRecordResponse } from '../src/lib/voiceAgentPlan';
 import {
   capMessages,
   MAX_MESSAGES,
@@ -301,6 +308,53 @@ describe('commands: read on the phone, never written from the chat', () => {
     expect(readAction('got 50 USD salary', TODAY, [], 'JPY')).toMatchObject({
       amount: { minor: '5000', currency: 'USD' },
     });
+  });
+
+  it('never turns a question about income into a record (#2559)', () => {
+    expect(readAction('Was 5000 credited yesterday?', TODAY)).toBeNull();
+    expect(readAction('was 5000 credited yesterday', TODAY)).toBeNull();
+    // The voice screen's reader answers the same way: no Income card for a question.
+    expect(personalRecordResponse('Was 5000 credited yesterday?', TODAY, 'INR')).toBeNull();
+  });
+
+  it('settles in the currency the sentence names, at its own scale (#2559)', () => {
+    expect(readAction('settle 200 USD with Ravi', TODAY, [], 'INR')).toMatchObject({
+      kind: 'settle',
+      amount: { minor: '20000', currency: 'USD' },
+    });
+    expect(readAction('settle 200 dollars with Ravi', TODAY, [], 'JPY')).toMatchObject({
+      amount: { minor: '20000', currency: 'USD' },
+    });
+    expect(readAction('settle 1.234 KWD with Ravi', TODAY, [], 'INR')).toMatchObject({
+      amount: { minor: '1234', currency: 'KWD' },
+    });
+  });
+
+  it('offers no card for an amount the currency cannot hold (#2559)', () => {
+    expect(readAction('got 0.1 salary', TODAY, [], 'JPY')).toBeNull();
+    expect(readAction('electricity 0.4 due on the 10th', TODAY, [], 'JPY')).toBeNull();
+    expect(readAction('add 0.1 petrol', TODAY, [], 'JPY')).toBeNull();
+  });
+
+  it("keeps a three-decimal default currency's last place (#2559)", () => {
+    expect(readAction('add 1.234 petrol', TODAY, [], 'KWD')).toMatchObject({
+      kind: 'addExpense',
+      amount: { minor: '1234', currency: null },
+    });
+    expect(readAction('got 1.234 salary', TODAY, [], 'KWD')).toMatchObject({
+      amount: { minor: '1234', currency: null },
+    });
+  });
+
+  it('a Home chip carries its request, not its translated words (#2559)', () => {
+    expect(homeChipRequest(homeChipParams({ kind: 'where' }), TODAY)).toMatchObject({
+      kind: 'where',
+    });
+    expect(homeChipRequest(homeChipParams({ kind: 'subs' }), TODAY)).toEqual({ kind: 'upcoming' });
+    expect(
+      homeChipRequest(homeChipParams({ kind: 'up', category: 'food', pct: 30 }), TODAY),
+    ).toMatchObject({ kind: 'spend', query: { category: 'food', periodKey: 'thisMonth' } });
+    expect(homeChipRequest({}, TODAY)).toBeNull();
   });
 
   it('reads income and a bill with their amount, source and due date', () => {

@@ -7,7 +7,7 @@
 
 import { withPeriod, type SpendPeriodKey } from '@waves/core';
 
-import type { ChatChip } from '@/lib/askChips';
+import type { AskChip, ChatChip } from '@/lib/askChips';
 import { fill, type UiStrings } from '@/i18n';
 
 import { baseQuery } from './route';
@@ -62,6 +62,36 @@ export function topChips(
     const hit = byId.get(chip.kind);
     return hit ? [hit] : [];
   });
+}
+
+/**
+ * A Home card chip as route params: its kind (and category), never its words,
+ * so a chip in Tamil or Arabic is answered as surely as one in English.
+ */
+export function homeChipParams(chip: AskChip): Record<string, string> {
+  return chip.kind === 'up' ? { chip: 'up', category: chip.category } : { chip: chip.kind };
+}
+
+/**
+ * The request a Home card chip carries, read back from `homeChipParams`; null
+ * for params no chip makes. "Which subscriptions do I pay?" is the dues list.
+ */
+export function homeChipRequest(
+  params: { chip?: string; category?: string },
+  today: string,
+): AskRequest | null {
+  switch (params.chip) {
+    case 'up':
+      return params.category
+        ? { kind: 'spend', query: { ...baseQuery(today), category: params.category } }
+        : null;
+    case 'where':
+      return { kind: 'where', query: baseQuery(today) };
+    case 'subs':
+      return { kind: 'upcoming' };
+    default:
+      return null;
+  }
 }
 
 /** The period a follow-up swaps to: this ↔ last, today ↔ yesterday. */

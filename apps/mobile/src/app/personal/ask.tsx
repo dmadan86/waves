@@ -35,8 +35,10 @@ import { AiConsentSheet } from '@/components/AiConsentSheet';
 import { DictateButton } from '@/components/DictateButton';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { PlainHeader } from '@/components/standard';
+import { todayIso } from '@/data/personal';
 import { useSpaceName } from '@/data/personalWealth';
 import { fill, useStrings } from '@/i18n';
+import { homeChipRequest } from '@/lib/ask/chips';
 import type { AskMessage } from '@/lib/ask/types';
 import { useAskChat } from '@/lib/ask/useAskChat';
 import { useBottomClearance } from '@/lib/clearance';
@@ -87,7 +89,13 @@ function AskScreenBody() {
   const { t, locale } = useStrings();
   const s = t.askChat;
   // Opened from a household (`?space=`): the same question over the group's shared spend.
-  const { space, q, go } = useLocalSearchParams<{ space?: string; q?: string; go?: string }>();
+  const { space, q, go, chip, category } = useLocalSearchParams<{
+    space?: string;
+    q?: string;
+    go?: string;
+    chip?: string;
+    category?: string;
+  }>();
   const spaceName = useSpaceName(space);
   const chat = useAskChat({ space, householdName: spaceName ?? undefined });
   // `q`: the Home card's question, carried over to continue here.
@@ -108,14 +116,18 @@ function AskScreenBody() {
   }, [count, chat.thinking]);
 
   // `go=1`: a chip on the Home card opened this screen to ask its question at once.
+  // The chip's own request is answered (its words may be Tamil or Arabic, which the
+  // readers do not parse); `q` is only the label shown as the question.
   const asked = useRef(false);
   useEffect(() => {
-    if (asked.current || go !== '1') return;
+    if (asked.current || go !== '1' || !chat.ready) return;
     const question = (q ?? '').trim().slice(0, MAX);
     if (!question) return;
     asked.current = true;
-    void chat.ask(question);
-  }, [go, q, chat]);
+    const request = homeChipRequest({ chip, category }, todayIso());
+    if (request) chat.askChip({ id: `home:${chip}`, label: question, request });
+    else void chat.ask(question);
+  }, [go, q, chip, category, chat]);
 
   const send = (): void => {
     const question = text.trim();

@@ -11,18 +11,24 @@ import { directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
 
 import { StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
+import { homeChipParams } from '@/lib/ask/chips';
 import type { AskChip } from '@/lib/askChips';
 import { router } from '@/lib/navigation';
 
-/** Where the card leads: the chat, in this space, optionally with a question to ask at once. */
+/**
+ * Where the card leads: the chat, in this space, optionally with a chip to ask at
+ * once. The chip travels as its kind (`homeChipParams`), answered without reading
+ * words; `label` is only what the chat shows as the question.
+ */
 export function askChatHref(
   space: string | undefined,
-  question?: string,
+  chip?: { chip: AskChip; label: string },
 ): { pathname: '/personal/ask'; params: Record<string, string> } {
   const params: Record<string, string> = {};
   if (space) params.space = space;
-  if (question) {
-    params.q = question;
+  if (chip) {
+    Object.assign(params, homeChipParams(chip.chip));
+    params.q = chip.label;
     params.go = '1';
   }
   return { pathname: '/personal/ask', params };
@@ -53,12 +59,14 @@ export function AskCard({
         ? c.chipWhere
         : c.chipSubs;
 
-  const openChat = (question?: string): void => {
-    router.push(askChatHref(space, question));
+  const openChat = (chip?: AskChip): void => {
+    router.push(askChatHref(space, chip ? { chip, label: chipText(chip) } : undefined));
   };
 
+  // The outer press is for touch only: a screen reader reaches the header, mic and
+  // chips as their own buttons, since controls nested in one button are hidden from it.
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={c.title} onPress={() => openChat()}>
+    <Pressable accessible={false} onPress={() => openChat()}>
       <StandardCard
         style={{
           gap: theme.spacing.sm,
@@ -66,32 +74,36 @@ export function AskCard({
           ...(tinted ? { backgroundColor: theme.color.brandSoft } : null),
         }}
       >
-        <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-          <View
-            style={{
-              width: tinted ? 34 : 30,
-              height: tinted ? 34 : 30,
-              borderRadius: tinted ? theme.radius.pill : theme.radius.md,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: tinted ? theme.color.surface : theme.color.brandSoft,
-            }}
-          >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={c.title}
+          onPress={() => openChat()}
+        >
+          <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+            <View
+              style={{
+                width: tinted ? 34 : 30,
+                height: tinted ? 34 : 30,
+                borderRadius: tinted ? theme.radius.pill : theme.radius.md,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: tinted ? theme.color.surface : theme.color.brandSoft,
+              }}
+            >
+              <Ionicons
+                name={tinted ? 'chatbubble-ellipses-outline' : 'sparkles'}
+                size={iconSize.sm}
+                color={theme.color.brand}
+              />
+            </View>
+            <Text style={{ flex: 1, fontSize: 15, fontWeight: '700' }}>{c.title}</Text>
             <Ionicons
-              name={tinted ? 'chatbubble-ellipses-outline' : 'sparkles'}
+              name={directionalIcon('chevron-forward')}
               size={iconSize.sm}
-              color={theme.color.brand}
+              color={theme.color.textFaint}
             />
-          </View>
-          <Text accessibilityRole="header" style={{ flex: 1, fontSize: 15, fontWeight: '700' }}>
-            {c.title}
-          </Text>
-          <Ionicons
-            name={directionalIcon('chevron-forward')}
-            size={iconSize.sm}
-            color={theme.color.textFaint}
-          />
-        </Row>
+          </Row>
+        </Pressable>
 
         <Row
           style={{
@@ -136,7 +148,7 @@ export function AskCard({
               <Pressable
                 key={i}
                 accessibilityRole="button"
-                onPress={() => openChat(chipText(chip))}
+                onPress={() => openChat(chip)}
                 style={{
                   borderRadius: theme.radius.pill,
                   borderWidth: 1,
