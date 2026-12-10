@@ -9723,9 +9723,7 @@ export interface UiStrings {
     replace: string;
     private: string;
     unavailable: string;
-    paidOnly: string;
-    storageFull: string;
-    waitingWifi: string;
+    onAnotherPhone: string;
     couldNotAdd: string;
   };
   personalSetup: {
@@ -19206,13 +19204,11 @@ const en: UiStrings = {
     library: 'Choose from library',
     remove: 'Remove',
     removeTitle: 'Remove this receipt?',
-    removeBody: 'The photo is deleted from Waves. The entry stays.',
+    removeBody: 'The photo is deleted from this phone. The entry stays.',
     replace: 'Replace photo',
-    private: 'Only you can see this',
+    private: 'Kept only on this phone',
     unavailable: 'Could not load the photo',
-    paidOnly: 'Keeping receipts on Waves needs Plus.',
-    storageFull: 'You have reached your storage limit.',
-    waitingWifi: 'Waiting for Wi‑Fi. Add the photo when you are on Wi‑Fi.',
+    onAnotherPhone: 'This photo is kept on another phone.',
     couldNotAdd: 'Could not add the receipt. Try again.',
   },
   personalSetup: {
@@ -28644,9 +28640,7 @@ const ta: UiStrings = {
     replace: 'புகைப்படத்தை மாற்று',
     private: 'இதை உங்களால் மட்டுமே பார்க்க முடியும்',
     unavailable: 'புகைப்படத்தை ஏற்ற முடியவில்லை',
-    paidOnly: 'ரசீதுகளை Waves-இல் சேமிக்க Plus தேவை.',
-    storageFull: 'உங்கள் சேமிப்பு வரம்பை அடைந்துவிட்டீர்கள்.',
-    waitingWifi: 'Wi‑Fi-க்காகக் காத்திருக்கிறது. Wi‑Fi-இல் இருக்கும்போது படத்தைச் சேர்க்கவும்.',
+    onAnotherPhone: 'இந்தப் புகைப்படம் வேறொரு ஃபோனில் உள்ளது.',
     couldNotAdd: 'ரசீதைச் சேர்க்க முடியவில்லை. மீண்டும் முயலவும்.',
   },
   personalSetup: {
@@ -37873,9 +37867,7 @@ const hi: UiStrings = {
     replace: 'फ़ोटो बदलें',
     private: 'इसे सिर्फ़ आप देख सकते हैं',
     unavailable: 'फ़ोटो लोड नहीं हो सकी',
-    paidOnly: 'Waves पर रसीदें रखने के लिए Plus चाहिए।',
-    storageFull: 'आपकी स्टोरेज सीमा पूरी हो गई है।',
-    waitingWifi: 'Wi‑Fi का इंतज़ार है। Wi‑Fi पर होने पर फ़ोटो जोड़ें।',
+    onAnotherPhone: 'यह फ़ोटो किसी दूसरे फ़ोन पर रखी है।',
     couldNotAdd: 'रसीद जोड़ी नहीं जा सकी। दोबारा कोशिश करें।',
   },
   personalSetup: {
@@ -48170,9 +48162,7 @@ const ar: UiStrings = {
     replace: 'استبدال الصورة',
     private: 'أنت وحدك من يراه',
     unavailable: 'تعذّر تحميل الصورة',
-    paidOnly: 'حفظ الإيصالات على Waves يتطلب Plus.',
-    storageFull: 'لقد بلغت حد التخزين.',
-    waitingWifi: 'في انتظار Wi‑Fi. أضف الصورة عندما تكون على Wi‑Fi.',
+    onAnotherPhone: 'هذه الصورة محفوظة على هاتف آخر.',
     couldNotAdd: 'تعذّرت إضافة الإيصال. حاول مرة أخرى.',
   },
   personalSetup: {

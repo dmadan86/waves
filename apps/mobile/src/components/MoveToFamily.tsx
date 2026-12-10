@@ -12,7 +12,13 @@ import { uploadExpenseReceipt } from '@/data/api';
 import { pickedFromUrl } from '@/data/moveSpace';
 import { useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
-import { personalReceiptUrl, removePersonalReceipt } from '@/lib/personalReceipt';
+import { readPersonalPhotoBase64 } from '@/lib/personalPhotos';
+import { mimeForLocalRef } from '@/lib/personalPhotosPure';
+import {
+  isLocalReceiptRef,
+  personalReceiptUrl,
+  removePersonalReceipt,
+} from '@/lib/personalReceipt';
 import {
   afterCarryFailure,
   moveStep,
@@ -63,9 +69,19 @@ export function PendingMoveCleanup(): null {
             await patchPendingMove(move.cmid, null);
           } else if (step === 'carry') {
             try {
-              const url = await personalReceiptUrl(move.receiptKey);
-              if (!url || !move.groupId || !move.expenseId) throw new Error('no photo url');
-              const picked = await pickedFromUrl(url);
+              if (!move.groupId || !move.expenseId) throw new Error('no target');
+              // A photo kept on this phone is read from here; an older one from the server.
+              // Moving it to the family is what shares it, so only then does it leave the phone.
+              let picked: { base64: string; mimeType: string };
+              if (isLocalReceiptRef(move.receiptKey)) {
+                const base64 = await readPersonalPhotoBase64(owner, move.receiptKey);
+                if (!base64) throw new Error('photo not on this phone');
+                picked = { base64, mimeType: mimeForLocalRef(move.receiptKey ?? '') };
+              } else {
+                const url = await personalReceiptUrl(move.receiptKey);
+                if (!url) throw new Error('no photo url');
+                picked = await pickedFromUrl(url);
+              }
               await uploadExpenseReceipt({
                 groupId: move.groupId,
                 expenseId: move.expenseId,
