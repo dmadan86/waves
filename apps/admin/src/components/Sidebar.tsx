@@ -71,6 +71,7 @@ export const NAV: NavSection[] = [
       { href: '/feedback', label: 'Feedback', icon: Icon.message },
       { href: '/voice-attempts', label: 'Voice attempts', icon: Icon.mic },
       { href: '/ask-log', label: 'Ask log', icon: Icon.lightbulb },
+      { href: '/ask-costs', label: 'Ask usage & cost', icon: Icon.gauge },
       { href: '/agent-writes', label: 'Agent writes', icon: Icon.robot },
     ],
   },
