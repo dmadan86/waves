@@ -1658,7 +1658,6 @@ export interface UiStrings {
     nothingToAdd: string;
     sectionAccount: string;
     sectionHelp: string;
-    introRow: string;
     sectionPreferences: string;
     sectionSecurity: string;
     sectionData: string;
@@ -11745,7 +11744,6 @@ const en: UiStrings = {
     nothingToAdd: 'Nothing to add — people will record what they paid you by hand.',
     sectionAccount: 'Account',
     sectionHelp: 'Help',
-    introRow: 'What Waves does',
     sectionPreferences: 'Preferences',
     sectionSecurity: 'Security',
     sectionData: 'Privacy & security',
@@ -15180,7 +15178,10 @@ const en: UiStrings = {
     moveEmpty: 'There is no other space to move to.',
     movedTo: 'Moved to {name}',
     moveRetry: 'Could not move it yet. Nothing changed. Try again.',
-    addedByVoice: { one: '{n} added by voice — review', other: '{n} added by voice — review' },
+    addedByVoice: {
+      one: '{n} added by voice — tap to check or change it',
+      other: '{n} added by voice — tap any one to check or change it',
+    },
   },
   dashHero: {
     scanTitle: 'Snap a receipt',
@@ -21081,7 +21082,6 @@ const ta: UiStrings = {
     nothingToAdd: 'சேர்க்க ஒன்றுமில்லை — கொடுத்ததை மற்றவர்கள் கையால் பதிவு செய்வார்கள்.',
     sectionAccount: 'கணக்கு',
     sectionHelp: 'உதவி',
-    introRow: 'Waves என்ன செய்கிறது',
     sectionPreferences: 'விருப்பங்கள்',
     sectionSecurity: 'பாதுகாப்பு',
     sectionData: 'தனியுரிமை & பாதுகாப்பு',
@@ -30470,7 +30470,6 @@ const hi: UiStrings = {
     nothingToAdd: 'जोड़ने को कुछ नहीं — लोग जो चुकाया है उसे खुद दर्ज करेंगे।',
     sectionAccount: 'खाता',
     sectionHelp: 'सहायता',
-    introRow: 'Waves क्या करता है',
     sectionPreferences: 'प्राथमिकताएँ',
     sectionSecurity: 'सुरक्षा',
     sectionData: 'गोपनीयता और सुरक्षा',
@@ -39817,7 +39816,6 @@ const ar: UiStrings = {
     nothingToAdd: 'لا شيء تضيفه — سيسجّل الناس ما دفعوه لك يدويًا.',
     sectionAccount: 'الحساب',
     sectionHelp: 'المساعدة',
-    introRow: 'ما الذي يفعله Waves',
     sectionPreferences: 'التفضيلات',
     sectionSecurity: 'الأمان',
     sectionData: 'الخصوصية والأمان',
