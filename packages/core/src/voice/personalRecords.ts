@@ -6,7 +6,9 @@
  * on-device reader so the phone never books such a sentence as a past expense.
  */
 
+import { KNOWN_MINOR_UNIT_EXPONENTS } from '../money/currency';
 import { IncomeSourceId } from '../personal/sources';
+import { spokenCurrencyWord } from './intent';
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 const lastDay = (year: number, month: number): number =>
@@ -59,9 +61,21 @@ export function incomeCategoryFor(word: string | null | undefined): string {
   return INCOME_SOURCE_WORDS.includes(key) ? `inc.${key}` : IncomeSourceId.Other;
 }
 
+/**
+ * `currency` is the one the sentence names ("got 50 USD salary"), null when it
+ * names none and the reader's default applies. `date` is the day income came in:
+ * the day the sentence names ("yesterday", "on the 5th"), else `today`.
+ */
 export type SpokenPersonalRecord =
-  | { kind: 'income'; amountMajor: number; note: string; category: string }
-  | { kind: 'bill'; amountMajor: number; note: string; dueDate: string };
+  | {
+      kind: 'income';
+      amountMajor: number;
+      currency: string | null;
+      note: string;
+      category: string;
+      date: string;
+    }
+  | { kind: 'bill'; amountMajor: number; currency: string | null; note: string; dueDate: string };
 
 const NUMBER = /(\d[\d,]*(?:\.\d+)?)\s*(k|lakhs?|crores?)?/i;
 const SCALE: Record<string, number> = { k: 1e3, lakh: 1e5, lakhs: 1e5, crore: 1e7, crores: 1e7 };
@@ -90,8 +104,66 @@ const SOURCE_WORDS: Array<[RegExp, IncomeSourceId]> = [
 const FILLER =
   /\b(?:got|received|came|come|coming|in|credited|earned|from|rupees?|rs|inr|is|was|of|my|due|on|the|by|a|an|k|lakhs?|crores?)\b/gi;
 
+const CURRENCY_TOKEN = /[₹$€£]|\b[a-z]{2,8}\b/gi;
+
+/**
+ * Phrased as a question: a question word or verb first, or a question mark last.
+ * "Was 5000 credited yesterday?" asks; it never records. Shared with Ask Waves'
+ * router so both read a question the same way.
+ */
+export const QUESTION_PHRASE =
+  /^\s*(?:how|what|what's|whats|who|who's|whos|where|when|which|why|show|list|do|does|did|am|is|are|was|were|can|could|should|would|will|have|has|tell)\b|\?\s*$/iu;
+
+/** Whether `text` is phrased as a question (`QUESTION_PHRASE`). */
+export function isQuestionPhrase(text: string): boolean {
+  return QUESTION_PHRASE.test(text);
+}
+
+/**
+ * The currency a sentence names ("settle 200 USD with Ravi", "got 50 dollars"),
+ * the text it was named in and where; null when it names none. A bare ISO code
+ * counts only in capitals.
+ */
+export function spokenCurrencyOf(
+  text: string,
+): { code: string; token: string; index: number } | null {
+  for (const match of text.matchAll(CURRENCY_TOKEN)) {
+    const token = match[0];
+    const word = spokenCurrencyWord(token);
+    if (word) return { code: word, token, index: match.index ?? 0 };
+    // A bare ISO code only when written in capitals: "try", "all", "top" are words.
+    if (/^[A-Z]{3}$/.test(token) && token in KNOWN_MINOR_UNIT_EXPONENTS)
+      return { code: token, token, index: match.index ?? 0 };
+  }
+  return null;
+}
+
+const DAY_MS = 86_400_000;
+const shift = (today: string, days: number): string =>
+  new Date(Date.parse(`${today}T00:00:00Z`) - days * DAY_MS).toISOString().slice(0, 10);
+
+/** The day income came in: "yesterday", "day before yesterday", or the latest past "5th". */
+function incomeDate(text: string, today: string): string {
+  if (/\bday\s+before\s+yesterday\b/i.test(text)) return shift(today, 2);
+  if (/\byesterday\b/i.test(text)) return shift(today, 1);
+  const day = ORDINAL_DAY.exec(text);
+  if (!day) return today;
+  const wanted = Number(day[1]);
+  let year = Number(today.slice(0, 4));
+  let month = Number(today.slice(5, 7));
+  if (wanted > Number(today.slice(8, 10))) {
+    month -= 1;
+    if (month < 1) {
+      month = 12;
+      year -= 1;
+    }
+  }
+  return `${year}-${pad(month)}-${pad(Math.min(Math.max(wanted, 1), lastDay(year, month)))}`;
+}
+
 const note = (text: string): string =>
   text
+    .replace(/\b(?:day\s+before\s+)?yesterday\b|\btoday\b/gi, ' ')
     .replace(/\b\d{1,2}(?:st|nd|rd|th)\b/gi, ' ')
     .replace(NUMBER, ' ')
     .replace(FILLER, ' ')
@@ -99,28 +171,52 @@ const note = (text: string): string =>
     .trim();
 
 /**
- * Reads English "income" and "bill due" sentences. Anything else, or anything
- * that also says it was spent, paid or owed, is null and stays with the agent.
+ * Reads English "income" and "bill due" sentences. Anything else, anything
+ * phrased as a question, or anything that also says it was spent, paid or owed,
+ * is null and stays with the agent.
  */
 export function detectPersonalRecord(
   transcript: string,
   today: string,
 ): SpokenPersonalRecord | null {
   const text = transcript.trim();
+  // A question about money ("was 5000 credited yesterday?") is not a record of it.
+  if (isQuestionPhrase(text)) return null;
   const amountMajor = amountOf(text);
   if (amountMajor === null || SPEND_VERB.test(text)) return null;
 
+  const spoken = spokenCurrencyOf(text);
+  const currency = spoken?.code ?? null;
+  // The currency is not part of what the money was for: its own span is cut out,
+  // never the first look-alike ("got 50 for audit aud" keeps "audit").
+  const words = note(
+    spoken
+      ? `${text.slice(0, spoken.index)} ${text.slice(spoken.index + spoken.token.length)}`
+      : text,
+  );
   const day = ORDINAL_DAY.exec(text);
   if (/\bdue\b/i.test(text) && day) {
-    const words = note(text);
     return words
-      ? { kind: 'bill', amountMajor, note: words, dueDate: dueDateForDay(today, Number(day[1])) }
+      ? {
+          kind: 'bill',
+          amountMajor,
+          currency,
+          note: words,
+          dueDate: dueDateForDay(today, Number(day[1])),
+        }
       : null;
   }
   if (INCOME_VERB.test(text)) {
     const category =
       SOURCE_WORDS.find(([pattern]) => pattern.test(text))?.[1] ?? IncomeSourceId.Other;
-    return { kind: 'income', amountMajor, note: note(text) || 'Income', category };
+    return {
+      kind: 'income',
+      amountMajor,
+      currency,
+      note: words || 'Income',
+      category,
+      date: incomeDate(text, today),
+    };
   }
   return null;
 }

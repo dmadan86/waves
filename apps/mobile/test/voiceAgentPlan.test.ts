@@ -5,6 +5,7 @@ import {
   billWriteFromAction,
   expenseWriteFromAction,
   incomeWriteFromAction,
+  personalRecordResponse,
   planVoiceAgentActions,
   quotaLeft,
   type AgentLocalData,
@@ -395,5 +396,67 @@ describe('personal income and bills', () => {
       active: true,
       category: 'home',
     });
+  });
+});
+
+describe('personalRecordResponse: income and bills read on the phone', () => {
+  it('income becomes the add_income card, dated today, in the default currency', () => {
+    const reply = personalRecordResponse('got 20000 salary', '2026-10-19', 'INR');
+    expect(reply?.actions).toEqual([
+      {
+        type: 'add_income',
+        description: 'salary',
+        amountMinor: '2000000',
+        currency: 'INR',
+        category: 'inc.salary',
+        date: '2026-10-19',
+      },
+    ]);
+    expect(reply?.transcript).toBe('got 20000 salary');
+    expect(reply?.schemaVersion).toBe(VOICE_AGENT_SCHEMA_VERSION);
+  });
+
+  it('a bill due later becomes the add_bill card with its next due date', () => {
+    const reply = personalRecordResponse('electricity 2400 due on the 10th', '2026-10-19', 'INR');
+    expect(reply?.actions).toEqual([
+      {
+        type: 'add_bill',
+        description: 'electricity',
+        amountMinor: '240000',
+        currency: 'INR',
+        dueDate: '2026-11-10',
+      },
+    ]);
+  });
+
+  it('a spoken currency and day win over the defaults', () => {
+    const reply = personalRecordResponse('got 50 USD salary yesterday', '2026-10-19', 'INR');
+    expect(reply?.actions[0]).toMatchObject({
+      type: 'add_income',
+      amountMinor: '5000',
+      currency: 'USD',
+      date: '2026-10-18',
+    });
+    expect(
+      personalRecordResponse('got 20000 salary', '2026-10-19', 'JPY')?.actions[0],
+    ).toMatchObject({ amountMinor: '20000', currency: 'JPY' });
+  });
+
+  it('plans like the agent would, and writes through the same helpers', () => {
+    const reply = personalRecordResponse('got 20000 salary', '2026-10-19', 'INR')!;
+    const plan = planVoiceAgentActions(reply, { groups: [] }, text);
+    expect(plan.cards).toHaveLength(1);
+    expect(plan.cards[0]!.problem).toBe(false);
+    const action = reply.actions[0]!;
+    if (action.type !== 'add_income') throw new Error('not income');
+    expect(incomeWriteFromAction(action, 'r1', '2026-10-19').data).toMatchObject({
+      kind: 'income',
+    });
+  });
+
+  it('a spend, a settle or a plain expense is not a personal record', () => {
+    for (const said of ['spent 500 on lunch', 'settle up with Ravi', 'lunch 500', 'hello']) {
+      expect(personalRecordResponse(said, '2026-10-19', 'INR'), said).toBeNull();
+    }
   });
 });

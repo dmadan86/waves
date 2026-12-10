@@ -199,6 +199,11 @@ const CURRENCY_WORDS = new Map<string, string>([
 
 const SYMBOLS = new Set(['₹', '$', '€', '£']);
 
+/** A spoken currency word or symbol ("dollars", "rs", "€") to its ISO code; null when it is none. */
+export function spokenCurrencyWord(word: string): string | null {
+  return CURRENCY_WORDS.get(word.toLowerCase()) ?? null;
+}
+
 const LEAD_WORDS = new Set([
   'add',
   'expense',

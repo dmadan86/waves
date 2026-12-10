@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   detectPersonalRecord,
+  isQuestionPhrase,
   dueDateForDay,
   incomeCategoryFor,
   nextDueDate,
@@ -29,8 +30,10 @@ describe('detectPersonalRecord', () => {
     expect(detectPersonalRecord('got 5000 from Kumar', today)).toEqual({
       kind: 'income',
       amountMajor: 5000,
+      currency: null,
       note: 'Kumar',
       category: 'inc.other',
+      date: today,
     });
     expect(detectPersonalRecord('salary 60000 came in', today)).toMatchObject({
       kind: 'income',
@@ -47,11 +50,61 @@ describe('detectPersonalRecord', () => {
     expect(detectPersonalRecord('electricity 2400 due on the 10th', today)).toEqual({
       kind: 'bill',
       amountMajor: 2400,
+      currency: null,
       note: 'electricity',
       dueDate: '2026-12-10',
     });
     expect(detectPersonalRecord('wifi 999 due 1st', '2026-12-02')).toMatchObject({
       dueDate: '2027-01-01',
+    });
+  });
+
+  it('keeps the currency the sentence names, out of the note', () => {
+    expect(detectPersonalRecord('got 50 USD salary', today)).toMatchObject({
+      currency: 'USD',
+      note: 'salary',
+    });
+    expect(detectPersonalRecord('got 50 dollars bonus', today)).toMatchObject({ currency: 'USD' });
+    expect(detectPersonalRecord('netflix €9 due on the 5th', today)).toMatchObject({
+      currency: 'EUR',
+    });
+    // Lower-case three-letter words are words, not codes.
+    expect(detectPersonalRecord('got 50 to try', today)).toMatchObject({ currency: null });
+  });
+
+  it('dates income on the day the sentence names', () => {
+    expect(detectPersonalRecord('got 500 salary yesterday', '2026-10-19')).toMatchObject({
+      date: '2026-10-18',
+      note: 'salary',
+    });
+    expect(detectPersonalRecord('got 500 day before yesterday', '2026-11-01')).toMatchObject({
+      date: '2026-10-30',
+    });
+    expect(detectPersonalRecord('salary 60000 came in on the 1st', '2026-10-19')).toMatchObject({
+      date: '2026-10-01',
+    });
+    expect(detectPersonalRecord('got 500 on the 25th', '2026-01-19')).toMatchObject({
+      date: '2025-12-25',
+    });
+  });
+
+  it('reads a question as a question, never a record (#2559)', () => {
+    for (const text of [
+      'Was 5000 credited yesterday?',
+      'was 5000 credited yesterday',
+      'did I get 20000 salary',
+      'is electricity 2400 due on the 10th',
+      'salary 60000 came in?',
+    ])
+      expect(detectPersonalRecord(text, today), text).toBeNull();
+    expect(isQuestionPhrase('Was 5000 credited yesterday?')).toBe(true);
+    expect(isQuestionPhrase('got 5000 from Kumar')).toBe(false);
+  });
+
+  it('cuts the spoken currency out of the note by its own place (#2559)', () => {
+    expect(detectPersonalRecord('got 50 for audit aud', today)).toMatchObject({
+      currency: 'AUD',
+      note: 'for audit',
     });
   });
 

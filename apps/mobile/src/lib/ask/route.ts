@@ -6,18 +6,39 @@
  * uses (`parseSpendQuery`, `detectBalanceQuery`, `detectOwedDirection`). Only
  * what none of them understands is a "no match", and only then does the plan
  * matter: Pro asks the model, free gets the nearest free chips and the upsell.
+ * A command ("create group Goa trip with Ravi", "lunch 500") is read the same
+ * way, by the voice screen's readers, once no question reader took the text.
  *
  * Pure: no React Native, no clock, no storage. The caller passes `today`.
  */
 
-import { parseSpendQuery, withPeriod, type SpendPeriodKey, type SpendQuery } from '@waves/core';
+import {
+  detectPersonalRecord,
+  isQuestionPhrase,
+  parseSpendQuery,
+  spokenCurrencyOf,
+  withPeriod,
+  type SpendPeriodKey,
+  type SpendQuery,
+} from '@waves/core';
 
-import { detectBalanceQuery, detectOwedDirection } from '@/lib/voiceExpense';
+import {
+  detectAddMember,
+  detectBalanceQuery,
+  detectCreateGroup,
+  detectMoneyIntent,
+  detectOwedDirection,
+  detectRelativeGroup,
+  parseVoiceExpenses,
+  toVoiceMinorUnits,
+} from '@/lib/voiceExpense';
 
-import type { AskChipSpec, AskIntent, AskRequest } from './types';
+import type { AskAction, AskChipSpec, AskIntent, AskRequest } from './types';
 
 export type AskRoute =
   | { source: 'phone'; request: AskRequest; intent: AskIntent }
+  /** A command, read on the phone on any plan: answered with a way to review it, never written. */
+  | { source: 'action'; action: AskAction; intent: AskIntent }
   /** A Pro intent asked on the free plan: shown the upsell, never answered. */
   | { source: 'pro_prompt'; intent: AskIntent }
   /** Nothing on the phone understood it, and this is Pro: ask the model. */
@@ -140,7 +161,13 @@ export function readQuestion(
     return group ? { kind: 'groupBalance', group } : { kind: 'owed', direction: 'all' };
   }
 
-  if (UPCOMING.test(said) && !/\bbudget\b/iu.test(said)) return { kind: 'upcoming' };
+  // "electricity 2400 due on the 10th" is a bill to add, not a question about dues.
+  if (
+    UPCOMING.test(said) &&
+    !/\bbudget\b/iu.test(said) &&
+    (isQuestionPhrase(said) || !detectPersonalRecord(said, today))
+  )
+    return { kind: 'upcoming' };
 
   const query = parseSpendQuery(said, today);
   if (query?.compare) return 'compare';
@@ -155,15 +182,105 @@ export function readQuestion(
   return query ? { kind: 'spend', query } : null;
 }
 
-/** Phone first; the plan only decides what happens when the phone has no answer. */
+/**
+ * A command typed into the chat, read by the voice screen's own on-device
+ * readers: make a group, add people to a known group, settle up, remind, money
+ * that came in, a bill due later, or an expense with an amount. Null for
+ * anything phrased as a question. An amount the sentence gives no currency for
+ * is scaled by `currency`, the reader's default (JPY has no minor units).
+ */
+export function readAction(
+  text: string,
+  today: string,
+  groupNames: readonly string[] = [],
+  currency: string | null = null,
+): AskAction | null {
+  const said = text.trim();
+  if (!said || isQuestionPhrase(said)) return null;
+  const base = { text: said, group: null, names: [], amount: null, note: null };
+
+  const created = detectCreateGroup(said);
+  if (created?.name.trim())
+    return {
+      ...base,
+      kind: 'createGroup',
+      group: created.name.trim(),
+      names: created.members ?? [],
+    };
+
+  const added = detectAddMember(said);
+  if (added) {
+    // Only a group the voice screen can find: a known one by name, or "the latest group".
+    const group = findGroupName(said, groupNames);
+    if (!group && !(groupNames.length > 0 && detectRelativeGroup(said))) return null;
+    return { ...base, kind: 'addMember', group, names: added.names };
+  }
+
+  const money = detectMoneyIntent(said);
+  if (money) {
+    if (money.kind !== 'settle' || money.amount === null || money.amount <= 0)
+      return { ...base, kind: money.kind, names: [money.who] };
+    // "settle 200 USD with Ravi": the spoken currency, scaled by its own minor units.
+    const spoken = spokenCurrencyOf(said)?.code ?? null;
+    const minor = toVoiceMinorUnits(money.amount, spoken ?? currency);
+    // Too small for the currency to hold ("settle 0.1" in JPY): no amount to show.
+    return {
+      ...base,
+      kind: money.kind,
+      names: [money.who],
+      amount: minor > 0n ? { minor: minor.toString(), currency: spoken } : null,
+    };
+  }
+
+  const record = detectPersonalRecord(said, today);
+  if (record) {
+    const minor = toVoiceMinorUnits(record.amountMajor, record.currency ?? currency);
+    // "got 0.1 salary" in JPY is nothing to record (as `personalRecordResponse` refuses it).
+    if (minor <= 0n) return null;
+    return {
+      ...base,
+      kind: record.kind,
+      amount: { minor: minor.toString(), currency: record.currency },
+      note: record.note,
+      ...(record.kind === 'bill' ? { due: record.dueDate } : {}),
+    };
+  }
+
+  const parsed = parseVoiceExpenses(
+    said,
+    groupNames.map((name) => ({ id: name, name })),
+  );
+  const item = parsed.items[0];
+  if (!item) return null;
+  // Read at two decimals when no currency was heard: convert the spoken amount
+  // with the default's own exponent instead, so KWD keeps "1.234" whole.
+  const minor =
+    item.currency || !currency ? item.amountMinor : toVoiceMinorUnits(item.amountMajor, currency);
+  if (minor <= 0n) return null;
+  return {
+    ...base,
+    kind: 'addExpense',
+    group: parsed.group?.kind === 'existing' ? parsed.group.groupId : null,
+    amount: { minor: minor.toString(), currency: item.currency },
+    note: item.note.trim() || null,
+  };
+}
+
+/**
+ * Phone first; the plan only decides what happens when the phone has no answer.
+ * Questions win: a command is looked for only once no question reader took the
+ * text, and commands cost nothing, so they work on the free plan too.
+ */
 export function routeAsk(
   text: string,
-  ctx: { today: string; isPro: boolean; groupNames?: readonly string[] },
+  ctx: { today: string; isPro: boolean; groupNames?: readonly string[]; currency?: string },
 ): AskRoute {
   const read = readQuestion(text, ctx.today, ctx.groupNames);
   if (read === 'compare')
     return ctx.isPro ? { source: 'ai' } : { source: 'pro_prompt', intent: 'compare' };
   if (read) return { source: 'phone', request: read, intent: intentOf(read) };
+  const action = readAction(text, ctx.today, ctx.groupNames, ctx.currency ?? null);
+  if (action) return { source: 'action', action, intent: `action:${action.kind}` };
   return ctx.isPro ? { source: 'ai' } : { source: 'no_match' };
 }
 
