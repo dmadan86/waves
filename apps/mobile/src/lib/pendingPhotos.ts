@@ -9,6 +9,13 @@ export interface PendingPhoto {
   readonly key: string;
   /** The picker's cache uri. */
   readonly uri: string;
+  /** What the picker saved: WebP where the phone can encode it, else JPEG. */
+  readonly mime?: string;
+}
+
+/** The file extension for a pending photo's bytes; they are copied as-is, so it follows the picker's format. */
+export function pendingPhotoExt(photo: Pick<PendingPhoto, 'mime'>): string {
+  return photo.mime === 'image/webp' ? 'webp' : 'jpg';
 }
 
 /**

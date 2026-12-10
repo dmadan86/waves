@@ -68,6 +68,7 @@ function AddBody() {
   const [service, setService] = useState<string | null>(null);
   const [odometer, setOdometer] = useState('');
   const [photos, setPhotos] = useState<PendingPhoto[]>([]);
+  const [picking, setPicking] = useState(false);
   const toast = useToast();
   const [sheet, setSheet] = useState<'type' | 'fuel' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +78,7 @@ function AddBody() {
   const loaded = writesReady(space, memberId);
 
   const save = async (): Promise<void> => {
-    if (saving.current) return;
+    if (saving.current || picking) return;
     saving.current = true;
     setBusy(true);
     setError(null);
@@ -281,7 +282,12 @@ function AddBody() {
             keyboardType="numeric"
             bordered
           />
-          <PendingPhotos photos={photos} onChange={setPhotos} disabled={busy} />
+          <PendingPhotos
+            photos={photos}
+            onChange={setPhotos}
+            disabled={busy}
+            onPickingChange={setPicking}
+          />
         </ScrollView>
         <View
           style={{
@@ -293,7 +299,7 @@ function AddBody() {
           {error ? <Callout tone="negative">{error}</Callout> : null}
           <Button
             label={loaded ? v.saveVehicle : t.common.loading}
-            disabled={!loaded || busy}
+            disabled={!loaded || busy || picking}
             fullWidth
             onPress={() => void save()}
           />

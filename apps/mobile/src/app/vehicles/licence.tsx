@@ -49,6 +49,7 @@ function LicenceBody() {
   const [linked, setLinked] = useState<readonly string[]>(existing?.vehicleIds ?? []);
   // A new licence's photos wait here until it is saved; an existing one has its Documents card.
   const [photos, setPhotos] = useState<PendingPhoto[]>([]);
+  const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const active = vehicles.filter((x) => x.status === 'active');
@@ -65,7 +66,7 @@ function LicenceBody() {
   }, [existing]);
 
   const save = async (): Promise<void> => {
-    if (saving.current) return;
+    if (saving.current || picking) return;
     saving.current = true;
     setBusy(true);
     try {
@@ -200,7 +201,12 @@ function LicenceBody() {
             slotNames={{ licence: v.docLicence }}
           />
         ) : (
-          <PendingPhotos photos={photos} onChange={setPhotos} disabled={busy} />
+          <PendingPhotos
+            photos={photos}
+            onChange={setPhotos}
+            disabled={busy}
+            onPickingChange={setPicking}
+          />
         )}
       </ScrollView>
       <View
@@ -221,7 +227,7 @@ function LicenceBody() {
         <Button
           fullWidth
           label={t.common.save}
-          disabled={!holder.trim() || busy}
+          disabled={!holder.trim() || busy || picking}
           onPress={() => void save()}
         />
       </View>

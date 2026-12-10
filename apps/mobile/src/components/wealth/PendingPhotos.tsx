@@ -2,7 +2,7 @@
  * "Photos & documents" on an add form (vehicle, licence). Picked photos wait in the form's state and are
  * copied into the phone-only document store after the record is saved: never uploaded, never synced.
  */
-import { useState } from 'react';
+import { type Dispatch, type SetStateAction, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { randomUUID } from 'expo-crypto';
 import * as FileSystem from 'expo-file-system';
@@ -16,7 +16,7 @@ import { localIsoDate } from '@/data/personal';
 import { fill, useStrings } from '@/i18n';
 import { pickReceiptImage, pickReceiptPhoto } from '@/lib/image';
 import { reportHandled } from '@/lib/observability';
-import { keepPendingPhotos, type PendingPhoto } from '@/lib/pendingPhotos';
+import { keepPendingPhotos, type PendingPhoto, pendingPhotoExt } from '@/lib/pendingPhotos';
 import { attachDoc } from '@/lib/propertyDocs';
 
 /** Enough for the papers of one vehicle; more can be added from its page. */
@@ -41,8 +41,8 @@ export function keepPhotosOnPhone(
         id,
         {
           uri: p.uri,
-          name: `${name} ${stamp}${photos.length > 1 ? ` ${n}` : ''}.jpg`,
-          mime: 'image/jpeg',
+          name: `${name} ${stamp}${photos.length > 1 ? ` ${n}` : ''}.${pendingPhotoExt(p)}`,
+          mime: p.mime ?? 'image/jpeg',
           size: new FileSystem.File(p.uri).size,
         },
         slot,
@@ -55,11 +55,15 @@ export function PendingPhotos({
   photos,
   onChange,
   disabled = false,
+  onPickingChange,
 }: {
   photos: readonly PendingPhoto[];
-  onChange: (next: PendingPhoto[]) => void;
+  /** A state setter: a pick that finishes after a removal must add to the list as it is then. */
+  onChange: Dispatch<SetStateAction<PendingPhoto[]>>;
   /** The form is saving: no picking or removing while it writes. */
   disabled?: boolean;
+  /** A photo is still being picked or shrunk: the form must not save without it. */
+  onPickingChange?: (picking: boolean) => void;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -71,13 +75,15 @@ export function PendingPhotos({
   const pick = async (way: 'camera' | 'library'): Promise<void> => {
     if (off) return;
     setPicking(true);
+    onPickingChange?.(true);
     try {
       const p = way === 'camera' ? await pickReceiptPhoto() : await pickReceiptImage();
-      if (p) onChange([...photos, { key: randomUUID(), uri: p.uri }]);
+      if (p) onChange((prev) => [...prev, { key: randomUUID(), uri: p.uri, mime: p.mimeType }]);
     } catch (caught) {
       reportHandled(caught, 'vehicles.add.pickPhoto');
     } finally {
       setPicking(false);
+      onPickingChange?.(false);
     }
   };
 
@@ -103,7 +109,7 @@ export function PendingPhotos({
                 accessibilityState={{ disabled }}
                 disabled={disabled}
                 hitSlop={8}
-                onPress={() => onChange(photos.filter((x) => x.key !== p.key))}
+                onPress={() => onChange((prev) => prev.filter((x) => x.key !== p.key))}
                 style={{
                   position: 'absolute',
                   top: theme.spacing.xs,

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { keepPendingPhotos } from '@/lib/pendingPhotos';
+import { keepPendingPhotos, pendingPhotoExt } from '@/lib/pendingPhotos';
 
 const two = [
   { key: 'a', uri: 'file:///a.jpg' },
@@ -27,5 +27,13 @@ describe('keepPendingPhotos', () => {
     expect(failed).toBe(1);
     expect(report).toHaveBeenCalledTimes(1);
     expect(attach).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('pendingPhotoExt', () => {
+  it('names a WebP photo .webp and anything else .jpg', () => {
+    expect(pendingPhotoExt({ mime: 'image/webp' })).toBe('webp');
+    expect(pendingPhotoExt({ mime: 'image/jpeg' })).toBe('jpg');
+    expect(pendingPhotoExt({})).toBe('jpg');
   });
 });
