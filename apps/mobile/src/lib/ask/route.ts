@@ -14,6 +14,8 @@
 
 import {
   detectPersonalRecord,
+  majorToMinor,
+  minorToDecimal,
   parseSpendQuery,
   withPeriod,
   type SpendPeriodKey,
@@ -188,12 +190,14 @@ export function readQuestion(
  * A command typed into the chat, read by the voice screen's own on-device
  * readers: make a group, add people to a known group, settle up, remind, money
  * that came in, a bill due later, or an expense with an amount. Null for
- * anything phrased as a question.
+ * anything phrased as a question. An amount the sentence gives no currency for
+ * is scaled by `currency`, the reader's default (JPY has no minor units).
  */
 export function readAction(
   text: string,
   today: string,
   groupNames: readonly string[] = [],
+  currency: string | null = null,
 ): AskAction | null {
   const said = text.trim();
   if (!said || QUESTION.test(said)) return null;
@@ -224,7 +228,7 @@ export function readAction(
       names: [money.who],
       amount:
         money.kind === 'settle' && money.amount !== null && money.amount > 0
-          ? { minor: toVoiceMinorUnits(money.amount, null).toString(), currency: null }
+          ? { minor: toVoiceMinorUnits(money.amount, currency).toString(), currency: null }
           : null,
     };
 
@@ -233,7 +237,10 @@ export function readAction(
     return {
       ...base,
       kind: record.kind,
-      amount: { minor: toVoiceMinorUnits(record.amountMajor, null).toString(), currency: null },
+      amount: {
+        minor: toVoiceMinorUnits(record.amountMajor, record.currency ?? currency).toString(),
+        currency: record.currency,
+      },
       note: record.note,
       ...(record.kind === 'bill' ? { due: record.dueDate } : {}),
     };
@@ -248,7 +255,14 @@ export function readAction(
     ...base,
     kind: 'addExpense',
     group: parsed.group?.kind === 'existing' ? parsed.group.groupId : null,
-    amount: { minor: item.amountMinor.toString(), currency: item.currency },
+    amount: {
+      // Read at two decimals when no currency was heard: rescale to the default's own.
+      minor: (item.currency || !currency
+        ? item.amountMinor
+        : majorToMinor(Number(minorToDecimal(item.amountMinor, null)), currency)
+      ).toString(),
+      currency: item.currency,
+    },
     note: item.note.trim() || null,
   };
 }
@@ -260,13 +274,13 @@ export function readAction(
  */
 export function routeAsk(
   text: string,
-  ctx: { today: string; isPro: boolean; groupNames?: readonly string[] },
+  ctx: { today: string; isPro: boolean; groupNames?: readonly string[]; currency?: string },
 ): AskRoute {
   const read = readQuestion(text, ctx.today, ctx.groupNames);
   if (read === 'compare')
     return ctx.isPro ? { source: 'ai' } : { source: 'pro_prompt', intent: 'compare' };
   if (read) return { source: 'phone', request: read, intent: intentOf(read) };
-  const action = readAction(text, ctx.today, ctx.groupNames);
+  const action = readAction(text, ctx.today, ctx.groupNames, ctx.currency ?? null);
   if (action) return { source: 'action', action, intent: `action:${action.kind}` };
   return ctx.isPro ? { source: 'ai' } : { source: 'no_match' };
 }

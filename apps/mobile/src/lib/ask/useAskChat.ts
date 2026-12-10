@@ -343,7 +343,7 @@ export function useAskChat(options: { space?: string; householdName?: string } =
       log({ turn, question, chip: null, intent: null, source: 'pro_prompt', card });
       return;
     }
-    const route = routeAsk(question, { today, isPro: isPaid, groupNames });
+    const route = routeAsk(question, { today, isPro: isPaid, groupNames, currency });
     if (route.source === 'ai') return askModel(question, turn);
     // A command: what was understood, and a way into the voice screen's review. Never written here.
     if (route.source === 'action') {

@@ -427,8 +427,9 @@ export function incomeWriteFromAction(
  * Income or a bill read on the phone (`detectPersonalRecord`), as the one card the
  * agent would have proposed for it (`add_income` / `add_bill`), so the screen shows
  * the same confirm and writes it the same way, with no network. Null when the
- * sentence is neither. The amount takes `currency`, the reader's default: the
- * reader names none. Nothing is metered: `quota` is empty.
+ * sentence is neither. The amount is in the currency the sentence names, else
+ * `currency`, the reader's default; income keeps the day the sentence names.
+ * Nothing is metered: `quota` is empty.
  */
 export function personalRecordResponse(
   transcript: string,
@@ -437,9 +438,10 @@ export function personalRecordResponse(
 ): VoiceAgentResponse | null {
   const record = detectPersonalRecord(transcript, today);
   if (!record) return null;
+  const spoken = record.currency ?? currency;
   const amountMinor = majorToMinor(
     record.amountMajor,
-    isCurrencyCode(currency) ? currency : null,
+    isCurrencyCode(spoken) ? spoken : null,
   ).toString();
   if (amountMinor === '0') return null;
   const action: VoiceAgentAction =
@@ -448,15 +450,15 @@ export function personalRecordResponse(
           type: 'add_income',
           description: record.note,
           amountMinor,
-          currency,
+          currency: spoken,
           category: record.category,
-          date: today,
+          date: record.date,
         }
       : {
           type: 'add_bill',
           description: record.note,
           amountMinor,
-          currency,
+          currency: spoken,
           dueDate: record.dueDate,
         };
   return {

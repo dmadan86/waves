@@ -429,6 +429,19 @@ describe('personalRecordResponse: income and bills read on the phone', () => {
     ]);
   });
 
+  it('a spoken currency and day win over the defaults', () => {
+    const reply = personalRecordResponse('got 50 USD salary yesterday', '2026-10-19', 'INR');
+    expect(reply?.actions[0]).toMatchObject({
+      type: 'add_income',
+      amountMinor: '5000',
+      currency: 'USD',
+      date: '2026-10-18',
+    });
+    expect(
+      personalRecordResponse('got 20000 salary', '2026-10-19', 'JPY')?.actions[0],
+    ).toMatchObject({ amountMinor: '20000', currency: 'JPY' });
+  });
+
   it('plans like the agent would, and writes through the same helpers', () => {
     const reply = personalRecordResponse('got 20000 salary', '2026-10-19', 'INR')!;
     const plan = planVoiceAgentActions(reply, { groups: [] }, text);

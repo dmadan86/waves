@@ -287,6 +287,22 @@ describe('commands: read on the phone, never written from the chat', () => {
     expect(readAction('add Priya to Bali', TODAY, ['Goa trip'])).toBeNull();
   });
 
+  it('scales an amount with no currency by the default one', () => {
+    expect(readAction('got 20000 salary', TODAY, [], 'JPY')).toMatchObject({
+      amount: { minor: '20000', currency: null },
+    });
+    expect(readAction('add 300 petrol', TODAY, [], 'JPY')).toMatchObject({
+      amount: { minor: '300', currency: null },
+    });
+    expect(readAction('settle 200 with Ravi', TODAY, [], 'JPY')).toMatchObject({
+      amount: { minor: '200', currency: null },
+    });
+    // A currency the sentence names keeps its own scale.
+    expect(readAction('got 50 USD salary', TODAY, [], 'JPY')).toMatchObject({
+      amount: { minor: '5000', currency: 'USD' },
+    });
+  });
+
   it('reads income and a bill with their amount, source and due date', () => {
     expect(readAction('got 20000 salary', TODAY)).toMatchObject({
       kind: 'income',
