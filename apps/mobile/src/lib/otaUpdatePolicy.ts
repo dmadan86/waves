@@ -269,7 +269,7 @@ export function resumeHref(record: unknown, now: number): string | null {
   if (pathname.startsWith('//')) return null;
   const kept = safeParams(params as Record<string, unknown> | undefined, pathname);
   const query = Object.keys(kept)
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
     .map((key) => `${encodeURIComponent(key)}=${encodeURIComponent(kept[key])}`)
     .join('&');
   return query ? `${pathname}?${query}` : pathname;
