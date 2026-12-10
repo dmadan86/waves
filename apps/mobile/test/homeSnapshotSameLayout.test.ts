@@ -14,14 +14,15 @@ describe('stored Home frame uses the live layout', () => {
     expect(home).not.toContain('<HomeSnapshotView');
   });
 
-  it('keeps the section order: needs, groups, then your month (spending, Ask)', () => {
+  it('keeps the section order: Ask under the hero, needs, groups, then your month', () => {
     const order = [
+      '<AskCard',
       'newUser ? null : middle',
       'sections.map',
       'title={h.thisMonthYou}',
       '<HomeSpendingCard',
-      '<AskCard',
     ];
+    expect(grid.match(/<AskCard/g)).toHaveLength(1);
     const idx = order.map((s) => grid.indexOf(s));
     expect(idx.every((i) => i >= 0)).toBe(true);
     expect([...idx].sort((a, b) => a - b)).toEqual(idx);

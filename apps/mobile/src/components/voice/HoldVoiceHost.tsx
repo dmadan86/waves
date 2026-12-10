@@ -29,6 +29,7 @@ import {
 import { Text, useTheme } from '@waves/ui';
 
 import { agentText, useAgentLocalData } from '@/components/VoiceAgentPanel';
+import { HeardWords } from '@/components/voice/HeardWords';
 import {
   useDeleteCapture,
   useCreateCapture,
@@ -627,6 +628,9 @@ export function HoldVoiceHost({ mode, groupId, personal, onFinished }: HoldVoice
             position: 'absolute',
             left: 0,
             right: 0,
+            // While listening the card sits in the middle of the screen, where a long
+            // sentence has room to wrap; the result toast stays just above the bar.
+            ...(recording ? { top: 0, justifyContent: 'center' as const } : null),
             bottom,
             paddingHorizontal: theme.spacing.xl,
           }}
@@ -636,25 +640,23 @@ export function HoldVoiceHost({ mode, groupId, personal, onFinished }: HoldVoice
               {formatVoiceDiag(diag)}
             </Text>
           ) : null}
-          <View
-            accessibilityLiveRegion="polite"
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: theme.spacing.sm,
-              minHeight: 48,
-              paddingHorizontal: theme.spacing.lg,
-              borderRadius: theme.radius.pill,
-              backgroundColor: theme.color.surface,
-              shadowColor: '#000',
-              shadowOpacity: 0.18,
-              shadowRadius: 12,
-              shadowOffset: { width: 0, height: 4 },
-              elevation: 8,
-            }}
-          >
-            {recording ? (
-              <>
+          {recording ? (
+            <View
+              accessibilityLiveRegion="polite"
+              style={{
+                gap: theme.spacing.md,
+                paddingHorizontal: theme.spacing.lg,
+                paddingVertical: theme.spacing.md,
+                borderRadius: theme.radius.xl,
+                backgroundColor: theme.color.surface,
+                shadowColor: '#000',
+                shadowOpacity: 0.18,
+                shadowRadius: 12,
+                shadowOffset: { width: 0, height: 4 },
+                elevation: 8,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
                 <View
                   style={{
                     width: 10,
@@ -666,48 +668,73 @@ export function HoldVoiceHost({ mode, groupId, personal, onFinished }: HoldVoice
                     transform: [{ scale: 1 + level * 1.2 }],
                   }}
                 />
-                <Text variant="micro" style={{ fontWeight: '700' }}>
+                <Text variant="micro" style={{ fontWeight: '700', flex: 1 }}>
                   {formatHoldTime(elapsed)}
-                </Text>
-                <Text variant="micro" numberOfLines={1} style={{ flex: 1 }}>
-                  {words}
                 </Text>
                 <Text variant="micro" tone="muted" numberOfLines={1}>
                   {`‹ ${t.voice.slideToCancel}`}
                 </Text>
-              </>
-            ) : toast?.kind === 'reading' ? (
-              <Text variant="micro" tone="muted" style={{ flex: 1 }}>
-                {toast.waiting > 1
-                  ? fill(t.voice.holdReadingMany, { count: String(toast.waiting) })
-                  : t.voice.holdReading}
-              </Text>
-            ) : toast ? (
-              <>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => open(toast)}
-                  style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}
-                >
-                  <Text variant="micro" numberOfLines={1}>
-                    {toast.kind === 'added' ? toast.line : t.voiceScreen.unclearTitle}
-                  </Text>
-                </Pressable>
-                {toast.kind === 'added' && toast.saved.length > 0 ? (
+              </View>
+              {words.trim() ? (
+                <HeardWords words={words} reduceMotion={reduceMotion} />
+              ) : (
+                <Text tone="muted" style={{ fontSize: 16, lineHeight: 22, textAlign: 'center' }}>
+                  …
+                </Text>
+              )}
+            </View>
+          ) : null}
+          {recording ? null : (
+            <View
+              accessibilityLiveRegion="polite"
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: theme.spacing.sm,
+                minHeight: 48,
+                paddingHorizontal: theme.spacing.lg,
+                borderRadius: theme.radius.pill,
+                backgroundColor: theme.color.surface,
+                shadowColor: '#000',
+                shadowOpacity: 0.18,
+                shadowRadius: 12,
+                shadowOffset: { width: 0, height: 4 },
+                elevation: 8,
+              }}
+            >
+              {toast?.kind === 'reading' ? (
+                <Text variant="micro" tone="muted" style={{ flex: 1 }}>
+                  {toast.waiting > 1
+                    ? fill(t.voice.holdReadingMany, { count: String(toast.waiting) })
+                    : t.voice.holdReading}
+                </Text>
+              ) : toast ? (
+                <>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={t.voice.autoUndo}
-                    onPress={() => void undo(toast.saved, toast.reviewDraftIds)}
-                    style={{ minHeight: 44, justifyContent: 'center' }}
+                    onPress={() => open(toast)}
+                    style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}
                   >
-                    <Text variant="micro" tone="brand" style={{ fontWeight: '700' }}>
-                      {t.voice.autoUndo}
+                    <Text variant="micro" numberOfLines={1}>
+                      {toast.kind === 'added' ? toast.line : t.voiceScreen.unclearTitle}
                     </Text>
                   </Pressable>
-                ) : null}
-              </>
-            ) : null}
-          </View>
+                  {toast.kind === 'added' && toast.saved.length > 0 ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t.voice.autoUndo}
+                      onPress={() => void undo(toast.saved, toast.reviewDraftIds)}
+                      style={{ minHeight: 44, justifyContent: 'center' }}
+                    >
+                      <Text variant="micro" tone="brand" style={{ fontWeight: '700' }}>
+                        {t.voice.autoUndo}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </>
+              ) : null}
+            </View>
+          )}
         </View>
       ) : null}
     </>
