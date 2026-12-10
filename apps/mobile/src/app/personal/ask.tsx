@@ -87,11 +87,11 @@ function AskScreenBody() {
   const { t, locale } = useStrings();
   const s = t.askChat;
   // Opened from a household (`?space=`): the same question over the group's shared spend.
-  const { space, q } = useLocalSearchParams<{ space?: string; q?: string }>();
+  const { space, q, go } = useLocalSearchParams<{ space?: string; q?: string; go?: string }>();
   const spaceName = useSpaceName(space);
   const chat = useAskChat({ space, householdName: spaceName ?? undefined });
   // `q`: the Home card's question, carried over to continue here.
-  const [text, setText] = useState((q ?? '').slice(0, MAX));
+  const [text, setText] = useState(go === '1' ? '' : (q ?? '').slice(0, MAX));
   const list = useRef<FlashListRef<AskMessage>>(null);
 
   const timeLabel = useMemo(() => {
@@ -106,6 +106,16 @@ function AskScreenBody() {
     const id = setTimeout(() => list.current?.scrollToEnd({ animated: true }), 80);
     return () => clearTimeout(id);
   }, [count, chat.thinking]);
+
+  // `go=1`: a chip on the Home card opened this screen to ask its question at once.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current || go !== '1') return;
+    const question = (q ?? '').trim().slice(0, MAX);
+    if (!question) return;
+    asked.current = true;
+    void chat.ask(question);
+  }, [go, q, chat]);
 
   const send = (): void => {
     const question = text.trim();
