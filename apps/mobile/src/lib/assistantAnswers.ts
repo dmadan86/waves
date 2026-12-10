@@ -323,7 +323,10 @@ function resolveGroup(wanted: string, groups: readonly AnswerGroupInput[]): stri
   return partial ? partial.name : null;
 }
 
-function catalogKeyFor(query: SpendQuery, catalog: readonly SpendCatalogEntry[]): string | null {
+export function catalogKeyFor(
+  query: SpendQuery,
+  catalog: readonly SpendCatalogEntry[],
+): string | null {
   if (!query.category) return null;
   const wanted = query.category.toLocaleLowerCase();
   const hit = catalog.find(

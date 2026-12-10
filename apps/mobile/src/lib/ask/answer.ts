@@ -22,6 +22,7 @@ import {
 import { fill } from '@/i18n';
 import {
   answerMoneyQuestion,
+  catalogKeyFor,
   compactMoney,
   groupExpensesForViewer,
   periodPhrase,
@@ -30,6 +31,7 @@ import {
 } from '@/lib/assistantAnswers';
 import { matchMemberNames } from '@/lib/voiceExpense';
 
+import { SUMMARY_THRESHOLD, summaryList } from './bigList';
 import type { AskChatStrings } from './chips';
 import type {
   AskAction,
@@ -245,10 +247,21 @@ function listCard(query: SpendQuery, data: AskData): AskCard {
   const rows = spendRows(query, ledgerOf(data), mirrorRows(data), catalogOf(data));
   const when = periodPhrase(query, data.answer);
   if (!rows.length) return { kind: 'text', text: fill(data.answer.strings.sqNothingAll, { when }) };
+  const text = fill(data.strings.listText, { n: rows.length, when });
+  // A long list is summed up, with "See all" into the full results screen.
+  if (rows.length > SUMMARY_THRESHOLD) {
+    return summaryList(rows, {
+      query,
+      text,
+      seeAllLabel: data.strings.followShowAll,
+      categoryKey: catalogKeyFor(query, data.answer.data.catalog),
+      labelFor: (category, snapshot) => categoryLabel(category, snapshot, data),
+    });
+  }
   const byDate = [...rows].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   return {
     kind: 'rows',
-    text: fill(data.strings.listText, { n: rows.length, when }),
+    text,
     rows: byDate.slice(0, LIST_LIMIT).map(expenseLine),
     more: Math.max(0, rows.length - LIST_LIMIT),
   };

@@ -196,9 +196,108 @@ export function plural(locale: string, count: number, forms: PluralForms): strin
   return (forms[rule] ?? forms.other).replaceAll('{n}', shown);
 }
 
+/**
+ * Copy for Ask Waves' big lists: the summary card in the chat and the full
+ * results screen behind its "See all". English first (2026-09-20 phase): Tamil,
+ * Hindi and Arabic translate the sentences; the headline words wait for the catch-up pass.
+ * Kept in this file, not its own module, to stay out of the cold-start budget.
+ */
+export interface AskResultsStrings {
+  /** The summary card's breakdown headings. */
+  byWhere: string;
+  byCategory: string;
+  latest: string;
+  /** {n}: every row the question matched. */
+  seeAll: string;
+  personal: string;
+  /** {n}: how many groups are folded together. */
+  otherGroups: string;
+  /** {n}: how many categories are folded together. */
+  otherCategories: string;
+  /** The bucket's chevron, read aloud: "Open Goa trip". {name} */
+  open: string;
+  /** {n} */
+  expenses: PluralForms;
+  /** {from} – {to} */
+  range: string;
+  title: string;
+  search: string;
+  all: string;
+  allCategories: string;
+  sources: string;
+  categories: string;
+  noMatchTitle: string;
+  noMatchBody: string;
+  clearFilters: string;
+  badTitle: string;
+  badBody: string;
+  emptyTitle: string;
+  emptyBody: string;
+  backToChat: string;
+}
+
+const askResultsEn: AskResultsStrings = {
+  byWhere: 'By where',
+  byCategory: 'By category',
+  latest: 'Latest',
+  seeAll: 'See all {n}',
+  personal: 'Personal',
+  otherGroups: 'Other groups ({n})',
+  otherCategories: 'Other categories ({n})',
+  open: 'Open {name}',
+  expenses: { one: '{n} expense', other: '{n} expenses' },
+  range: '{from} – {to}',
+  title: 'Results',
+  search: 'Search these expenses',
+  all: 'All',
+  allCategories: 'All categories',
+  sources: 'Where',
+  categories: 'Category',
+  noMatchTitle: 'Nothing matches',
+  noMatchBody: 'Try another filter, or clear the search.',
+  clearFilters: 'Clear filters',
+  badTitle: 'This list can’t be opened',
+  badBody: 'Ask again in the chat to see it.',
+  emptyTitle: 'No expenses here any more',
+  emptyBody: 'They may have been deleted or moved since you asked.',
+  backToChat: 'Back to the chat',
+};
+
+// English placeholders until the catch-up translation pass.
+// The headline words stay English until the catch-up pass; the sentences are translated
+// now because the hygiene test refuses a whole English sentence in another language.
+const askResultsTa: AskResultsStrings = {
+  ...askResultsEn,
+  noMatchBody: 'வேறு வடிகட்டியை முயலுங்கள், அல்லது தேடலை அழியுங்கள்.',
+  badTitle: 'இந்தப் பட்டியலைத் திறக்க முடியவில்லை',
+  badBody: 'இதைப் பார்க்க அரட்டையில் மீண்டும் கேளுங்கள்.',
+  emptyTitle: 'இங்கே செலவுகள் இல்லை',
+  emptyBody: 'நீங்கள் கேட்ட பிறகு அவை நீக்கப்பட்டிருக்கலாம் அல்லது நகர்த்தப்பட்டிருக்கலாம்.',
+  backToChat: 'அரட்டைக்குத் திரும்பு',
+};
+const askResultsHi: AskResultsStrings = {
+  ...askResultsEn,
+  noMatchBody: 'कोई दूसरा फ़िल्टर आज़माएँ, या खोज साफ़ करें।',
+  badTitle: 'यह सूची नहीं खुल सकी',
+  badBody: 'इसे देखने के लिए चैट में फिर से पूछें।',
+  emptyTitle: 'यहाँ अब कोई ख़र्च नहीं है',
+  emptyBody: 'आपके पूछने के बाद शायद इन्हें हटा दिया गया या कहीं और ले जाया गया।',
+  backToChat: 'चैट पर वापस जाएँ',
+};
+const askResultsAr: AskResultsStrings = {
+  ...askResultsEn,
+  noMatchBody: 'جرّب عامل تصفية آخر، أو امسح البحث.',
+  badTitle: 'تعذّر فتح هذه القائمة',
+  badBody: 'اسأل مرة أخرى في المحادثة لرؤيتها.',
+  emptyTitle: 'لم تعد هناك مصروفات هنا',
+  emptyBody: 'ربما حُذفت أو نُقلت بعد أن سألت.',
+  backToChat: 'العودة إلى المحادثة',
+};
+
 export interface UiStrings {
   wealth: WealthStrings;
   vehicles: VehicleStrings;
+  askResults: AskResultsStrings;
   personalTools: PersonalToolStrings;
   calendar: {
     title: string;
@@ -10478,6 +10577,7 @@ const askChatAr: UiStrings['askChat'] = {
 const en: UiStrings = {
   wealth: wealthEn,
   vehicles: vehiclesEn,
+  askResults: askResultsEn,
   personalTools: personalToolsEn,
   calendar: {
     title: 'Calendar',
@@ -19849,6 +19949,7 @@ const en: UiStrings = {
 const ta: UiStrings = {
   wealth: wealthTa,
   vehicles: vehiclesTa,
+  askResults: askResultsTa,
   personalTools: personalToolsTa,
   calendar: {
     title: 'நாட்காட்டி',
@@ -29289,6 +29390,7 @@ const ta: UiStrings = {
 const hi: UiStrings = {
   wealth: wealthHi,
   vehicles: vehiclesHi,
+  askResults: askResultsHi,
   personalTools: personalToolsHi,
   calendar: {
     title: 'कैलेंडर',
@@ -38529,6 +38631,7 @@ const hi: UiStrings = {
 const ar: UiStrings = {
   wealth: wealthAr,
   vehicles: vehiclesAr,
+  askResults: askResultsAr,
   personalTools: personalToolsAr,
   calendar: {
     title: 'التقويم',

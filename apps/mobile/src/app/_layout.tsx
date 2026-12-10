@@ -1135,6 +1135,7 @@ function AuthGate() {
           <Stack.Screen name="scan" options={slide} />
           <Stack.Screen name="personal/spending" options={{ animation: 'none' }} />
           <Stack.Screen name="personal/ask" options={slide} />
+          <Stack.Screen name="ask/results" options={slide} />
           <Stack.Screen name="personal/transactions" options={{ animation: 'none' }} />
           <Stack.Screen name="personal/entry" options={slide} />
           {/* Plan's three tabs (Recurring | Budgets | Loans) swap in place, no slide. */}
