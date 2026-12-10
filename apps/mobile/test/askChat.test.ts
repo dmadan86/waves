@@ -11,7 +11,13 @@ import type { PersonalBudget, PersonalTxn } from '@waves/core';
 import { STRINGS_BY_LANGUAGE } from '../src/i18n';
 import { answerRequest, peopleLines, percentChange, type AskData } from '../src/lib/ask/answer';
 import { followUpsFor, freeCatalog, topChips } from '../src/lib/ask/chips';
-import { capMessages, MAX_MESSAGES, nextTurn, parseChat } from '../src/lib/ask/history';
+import {
+  capMessages,
+  MAX_MESSAGES,
+  mergeLoaded,
+  nextTurn,
+  parseChat,
+} from '../src/lib/ask/history';
 import {
   baseQuery,
   findGroupName,
@@ -387,6 +393,30 @@ describe('history', () => {
     expect(capMessages(many)).toHaveLength(MAX_MESSAGES);
     expect(capMessages(many)[0]!.id).toBe('q5');
     expect(nextTurn([])).toBe(1);
+  });
+
+  it('keeps a question asked before the history loaded, after the stored ones', () => {
+    const a = (id: string, turn: number): AskMessage => ({
+      id,
+      role: 'answer',
+      at: turn,
+      turn,
+      source: 'phone',
+      intent: null,
+      request: null,
+      card: { kind: 'text', text: 'x' },
+      followUps: [],
+    });
+    const stored = { chatId: 'stored', messages: [q(1), a('a1', 1), q(2), a('a2', 2)] };
+    const pending = { chatId: 'pending', messages: [q(9), a('a9', 1)] };
+    const merged = mergeLoaded(stored, pending);
+    expect(merged.chatId).toBe('stored');
+    expect(merged.messages.map((m) => m.id)).toEqual(['q1', 'a1', 'q2', 'a2', 'q9', 'a9']);
+    expect(nextTurn(merged.messages)).toBe(4);
+    // Nothing pending, or the pending chat is the stored one: the stored chat as is.
+    expect(mergeLoaded(stored, null)).toBe(stored);
+    expect(mergeLoaded(stored, { chatId: 'p', messages: [] })).toBe(stored);
+    expect(mergeLoaded(stored, { ...stored })).toBe(stored);
   });
 });
 

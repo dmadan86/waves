@@ -29,7 +29,7 @@ import { useEntitlement } from '@/lib/useEntitlement';
 
 import { answerRequest, type AskData } from './answer';
 import { followUpsFor, freeCatalog, topChips } from './chips';
-import { capMessages, historyKey, nextTurn, parseChat } from './history';
+import { capMessages, historyKey, mergeLoaded, nextTurn, parseChat } from './history';
 import { intentOf, nearestChips, routeAsk } from './route';
 import type {
   AskAnswerMessage,
@@ -73,9 +73,22 @@ export function useAskChat(options: { space?: string; householdName?: string } =
       .catch(() => null)
       .then((raw) => {
         if (!live) return;
-        const loaded = parseChat(raw) ?? { chatId: randomUUID(), messages: [] };
-        chatRef.current = loaded;
-        setChat(loaded);
+        const stored = parseChat(raw);
+        const pending = chatRef.current;
+        // A question asked before the history finished loading is kept, after it.
+        if (!stored) {
+          const fresh = pending ?? { chatId: randomUUID(), messages: [] };
+          chatRef.current = fresh;
+          setChat(fresh);
+          return;
+        }
+        const merged = mergeLoaded(stored, pending);
+        chatRef.current = merged;
+        setChat(merged);
+        if (merged !== stored)
+          void AsyncStorage.setItem(historyKey(viewerId), JSON.stringify(merged)).catch(
+            () => undefined,
+          );
       });
     return () => {
       live = false;
@@ -173,15 +186,37 @@ export function useAskChat(options: { space?: string; householdName?: string } =
   }, [answerer, s, groupNames, people.data, owed.data.rows, owe.data.rows, ledger, currency, t]);
 
   const mask = useCallback((): MaskContext => {
-    const payees = new Set<string>();
-    for (const g of answerer.context().data.groups)
-      for (const e of g.expenses) if (e.payee?.trim()) payees.add(e.payee.trim());
-    return {
-      people: [...new Set((people.data ?? []).map((p) => p.display_name))],
-      groups: groupNames,
-      merchants: [...payees],
+    const names = new Set<string>();
+    const merchants = new Set<string>();
+    const notes = new Set<string>();
+    const add = (set: Set<string>, value: string | null | undefined): void => {
+      const v = value?.trim();
+      if (v) set.add(v);
     };
-  }, [answerer, people.data, groupNames]);
+    for (const p of people.data ?? []) add(names, p.display_name);
+    for (const g of answerer.context().data.groups)
+      for (const e of g.expenses) {
+        add(merchants, e.payee);
+        add(notes, e.notes);
+        for (const n of e.memberNames) add(names, n);
+      }
+    // The private ledger: where it was spent, who a loan is with, and the notes.
+    for (const txn of ledger.txns) {
+      add(merchants, txn.place);
+      add(notes, txn.note);
+    }
+    for (const r of ledger.recurrings) add(notes, r.note);
+    for (const l of ledger.loans) {
+      add(names, l.counterpart);
+      add(notes, l.note);
+    }
+    return {
+      people: [...names],
+      groups: groupNames,
+      merchants: [...merchants],
+      notes: [...notes],
+    };
+  }, [answerer, people.data, groupNames, ledger]);
 
   const log = useCallback(
     (entry: {
@@ -194,6 +229,8 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     }) => {
       const current = chatRef.current;
       if (!current) return;
+      // Names not loaded yet cannot be masked: skip this turn rather than send them.
+      if (people.data === undefined) return;
       logAskExchange(
         {
           chatId: current.chatId,
@@ -211,7 +248,7 @@ export function useAskChat(options: { space?: string; householdName?: string } =
         mask(),
       );
     },
-    [isPaid, locale, mask],
+    [isPaid, locale, mask, people.data],
   );
 
   const answerMessage = (

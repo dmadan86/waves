@@ -54,3 +54,19 @@ export function nextTurn(messages: readonly AskMessage[]): number {
   }
   return 1;
 }
+
+/**
+ * The stored chat with anything asked before it finished loading: stored
+ * messages first, then the pending ones, renumbered to follow on. The stored
+ * chat's id is kept. Pending messages already in the stored chat (it may have
+ * been written by the pending save itself) are not repeated.
+ */
+export function mergeLoaded(loaded: AskChat, pending: AskChat | null): AskChat {
+  if (!pending || pending.messages.length === 0 || pending.chatId === loaded.chatId) return loaded;
+  const seen = new Set(loaded.messages.map((m) => m.id));
+  const fresh = pending.messages.filter((m) => !seen.has(m.id));
+  if (fresh.length === 0) return loaded;
+  const offset = nextTurn(loaded.messages) - 1;
+  const renumbered = fresh.map((m) => (m.role === 'answer' ? { ...m, turn: m.turn + offset } : m));
+  return { chatId: loaded.chatId, messages: capMessages([...loaded.messages, ...renumbered]) };
+}

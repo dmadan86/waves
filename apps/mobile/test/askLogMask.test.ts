@@ -11,7 +11,8 @@ import { exchangeParams, feedbackParams } from '../src/lib/askLog/params';
 const ctx = {
   people: ['Ravi', 'Ravi Kumar', 'Anu'],
   groups: ['Goa trip'],
-  merchants: ['Swiggy'],
+  merchants: ['Swiggy', 'Phoenix Mall'],
+  notes: ['dentist for Meera'],
 };
 
 describe('maskAskText', () => {
@@ -29,6 +30,25 @@ describe('maskAskText', () => {
     expect(maskAskText('did Ravi pay Anu', ctx)).toBe('did [person] pay [person]');
     // Not inside another word.
     expect(maskAskText('Ravinder and Anuradha', ctx)).toBe('Ravinder and Anuradha');
+  });
+
+  it('masks spelled-out English amounts, but not every number word', () => {
+    expect(maskAskText('did I spend five hundred or two thousand and fifty', ctx)).toBe(
+      'did I spend [amount] or [amount]',
+    );
+    expect(maskAskText('half a lakh, twenty-five thousand, 1.5k, 5 lakh', ctx)).toBe(
+      '[amount], [amount], [amount], [amount]',
+    );
+    expect(maskAskText('paid fifty rupees, then rs one', ctx)).toBe('paid [amount], then [amount]');
+    expect(maskAskText('which one is my top five category', ctx)).toBe(
+      'which one is my top five category',
+    );
+  });
+
+  it('masks ledger places and notes', () => {
+    expect(maskAskText('what did I spend at phoenix mall on the Dentist for Meera', ctx)).toBe(
+      'what did I spend at [merchant] on the [note]',
+    );
   });
 
   it('masks emails and phone numbers', () => {
@@ -75,6 +95,29 @@ describe('exchangeParams', () => {
       p_locale: 'en-IN',
       p_app_version: '1.2.3',
     });
+  });
+
+  it('masks before it cuts, so a name across the cut is not left half-shown', () => {
+    // "Ravi Kumar" straddles character 500 of the raw question.
+    const question = `${'x'.repeat(495)} Ravi Kumar`;
+    const params = exchangeParams(
+      {
+        chatId: 'chat-1',
+        turn: 1,
+        question,
+        chip: null,
+        intent: null,
+        source: 'phone',
+        answerKind: 'total',
+        aiReply: null,
+        plan: 'free',
+        locale: 'en',
+        appVersion: '1',
+      },
+      ctx,
+    );
+    expect(params.p_question).toBe(`${'x'.repeat(495)} [per`);
+    expect(String(params.p_question)).not.toContain('Ravi');
   });
 
   it('builds feedback arguments', () => {

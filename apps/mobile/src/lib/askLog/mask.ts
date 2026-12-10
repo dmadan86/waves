@@ -4,8 +4,9 @@
  * phone, before the log call, so the server never sees the raw text.
  *
  * Order matters. Emails and phone numbers go first (a phone number is digits,
- * and an email can hold a name), then names (longest first, so "Ravi Kumar" is
- * one `[person]`, not `[person] Kumar`), then amounts.
+ * and an email can hold a name), then names and notes (longest first, so "Ravi
+ * Kumar" is one `[person]`, not `[person] Kumar`), then amounts: digits, then
+ * spelled-out English ones ("five hundred", "half a lakh").
  *
  * Pure: no React Native.
  */
@@ -14,6 +15,8 @@ export interface MaskContext {
   people: readonly string[];
   groups: readonly string[];
   merchants: readonly string[];
+  /** Notes written on expenses, ledger entries and loans. */
+  notes: readonly string[];
 }
 
 const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu;
@@ -26,6 +29,22 @@ const SCALE = '(?:k|K|thousand|lakhs?|lacs?|crores?|cr|mn|million|billion|bn)';
  */
 const AMOUNT = new RegExp(
   `(?:(?:[₹$€£¥]|\\b(?:rs\\.?|inr|usd|aed|eur|gbp|sar)\\s?)\\s*)?\\d(?:[\\d,]*\\d)?(?:\\.\\d+)?(?:\\s?${SCALE}\\b)?(?:\\s?(?:rupees|rs|inr|dollars|dirhams)\\b)?`,
+  'giu',
+);
+
+const NUMBER_WORD =
+  '(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|a|half|hundred|thousand|lakhs?|lacs?|crores?|million|billion)';
+/** A scale word: what makes a run of number words an amount, not "which one". */
+const WORD_SCALE = /\b(?:hundred|thousand|lakhs?|lacs?|crores?|million|billion)\b/iu;
+const MONEY_WORD = '(?:rupees?|rs\\.?|inr|dollars?|bucks|dirhams?)';
+/**
+ * "five hundred", "two thousand and fifty", "half a lakh", "fifty rupees", "rs
+ * one thousand": a run of English number words with a scale word in it, or one
+ * with a money word beside it. A run with neither ("which one", "top five") is
+ * left alone.
+ */
+const WORD_AMOUNT = new RegExp(
+  `(\\b${MONEY_WORD}\\s+)?\\b${NUMBER_WORD}(?:[\\s-]+(?:and[\\s-]+)?${NUMBER_WORD})*\\b(\\s+${MONEY_WORD}(?![\\p{L}\\p{N}]))?`,
   'giu',
 );
 
@@ -60,6 +79,12 @@ export function maskAskText(text: string, ctx: MaskContext): string {
     ...ctx.people.map((name) => ({ name, tag: '[person]' })),
     ...ctx.groups.map((name) => ({ name, tag: '[group]' })),
     ...ctx.merchants.map((name) => ({ name, tag: '[merchant]' })),
+    ...ctx.notes.map((name) => ({ name, tag: '[note]' })),
   ]);
-  return out.replace(AMOUNT, '[amount]');
+  // Digits first, so "2.5 lakh" is one amount, not "2.5 [amount]".
+  return out
+    .replace(AMOUNT, '[amount]')
+    .replace(WORD_AMOUNT, (m: string, before?: string, after?: string) =>
+      before || after || WORD_SCALE.test(m) ? '[amount]' : m,
+    );
 }

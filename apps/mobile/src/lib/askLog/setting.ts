@@ -8,7 +8,8 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const KEY = 'waves.askLog.enabled';
+export const ASK_LOG_SETTING_KEY = 'waves.askLog.enabled';
+const KEY = ASK_LOG_SETTING_KEY;
 
 let state: { enabled: boolean; ready: boolean } = { enabled: true, ready: false };
 const listeners = new Set<() => void>();
@@ -41,6 +42,17 @@ export function setAskLogEnabled(enabled: boolean): void {
   state = { ...state, enabled };
   emit();
   void AsyncStorage.setItem(KEY, enabled ? '1' : '0').catch(() => undefined);
+}
+
+/**
+ * Sign-out: the stored choice goes with the account, and the next person on
+ * this phone starts from the default.
+ */
+export async function forgetAskLogSetting(): Promise<void> {
+  state = { enabled: true, ready: true };
+  loading = Promise.resolve();
+  emit();
+  await AsyncStorage.removeItem(KEY);
 }
 
 function subscribe(listener: () => void): () => void {
