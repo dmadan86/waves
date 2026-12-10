@@ -1,0 +1,440 @@
+/**
+ * Ask Waves, the pure half: the routing rule (phone first, AI last), the
+ * cards each free intent draws from local data, the chips (top row, follow-ups,
+ * nearest-on-no-match) and the history kept on the phone.
+ */
+
+import { describe, expect, it, vi } from 'vitest';
+
+import type { PersonalBudget, PersonalTxn } from '@waves/core';
+
+import { STRINGS_BY_LANGUAGE } from '../src/i18n';
+import { answerRequest, peopleLines, percentChange, type AskData } from '../src/lib/ask/answer';
+import { followUpsFor, freeCatalog, topChips } from '../src/lib/ask/chips';
+import {
+  capMessages,
+  MAX_MESSAGES,
+  mergeLoaded,
+  nextTurn,
+  parseChat,
+} from '../src/lib/ask/history';
+import {
+  baseQuery,
+  findGroupName,
+  intentOf,
+  nearestChips,
+  readQuestion,
+  routeAsk,
+} from '../src/lib/ask/route';
+import type { AskMessage, AskRequest } from '../src/lib/ask/types';
+import { chooseChatChips } from '../src/lib/askChips';
+import type { AnswerGroupInput } from '../src/lib/assistantAnswers';
+
+vi.mock('react-native', () => ({}));
+vi.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'en' }] }));
+
+const TODAY = '2026-10-19';
+const t = STRINGS_BY_LANGUAGE.en;
+const s = t.askChat;
+
+function txn(over: Partial<PersonalTxn>): PersonalTxn {
+  return {
+    id: 't',
+    kind: 'expense',
+    amount: 10000n,
+    date: TODAY,
+    currency: 'INR',
+    category: 'food',
+    note: null,
+    loanId: null,
+    recurringId: null,
+    ...over,
+  };
+}
+
+const goa: AnswerGroupInput = {
+  id: 'g-goa',
+  name: 'Goa trip',
+  archived: false,
+  myMemberIds: ['m-me'],
+  expenses: [
+    {
+      id: 'e1',
+      deleted: false,
+      description: 'Cab to airport',
+      notes: null,
+      payee: null,
+      category: 'travel',
+      categoryLabel: null,
+      date: '2026-10-12',
+      currency: 'INR',
+      shares: [
+        { memberId: 'm-me', amount: '40000' },
+        { memberId: 'm-anu', amount: '40000' },
+      ],
+      memberNames: ['Me', 'Anu'],
+    },
+  ],
+};
+
+const budgets: PersonalBudget[] = [{ id: 'b1', category: 'food', limit: 500000n, currency: 'INR' }];
+
+function data(over: Partial<AskData> = {}): AskData {
+  return {
+    answer: {
+      today: TODAY,
+      locale: 'en-IN',
+      strings: t.voice,
+      categoryNames: t.categories,
+      data: {
+        txns: [
+          txn({ id: 't1', amount: 120000n, date: '2026-10-05' }),
+          txn({ id: 't2', amount: 80000n, date: '2026-10-19', note: 'Swiggy' }),
+          txn({ id: 't3', amount: 100000n, date: '2026-09-12' }),
+          txn({ id: 't4', amount: 30000n, date: '2026-10-10', category: 'shopping' }),
+        ],
+        budgets,
+        groups: [goa],
+        catalog: [],
+      },
+    },
+    people: [
+      { key: 'p-ravi', name: 'Ravi', currency: 'INR', net: 50000n },
+      { key: 'p-anu', name: 'Anu', currency: 'INR', net: -20000n },
+      { key: 'p-sam', name: 'Sam', currency: 'INR', net: 0n },
+    ],
+    groupNets: [
+      { groupName: 'Goa trip', currency: 'INR', net: 40000n },
+      { groupName: 'Goa trip', currency: 'INR', net: -10000n },
+    ],
+    groupNames: ['Goa trip', 'Flat'],
+    bills: [
+      {
+        key: 'r2',
+        title: 'Netflix',
+        date: '2026-10-25',
+        inDays: 6,
+        amount: 64900n,
+        currency: 'INR',
+      },
+      {
+        key: 'r1',
+        title: 'Rent',
+        date: '2026-10-20',
+        inDays: 1,
+        amount: 2000000n,
+        currency: 'INR',
+      },
+    ],
+    strings: s,
+    ...over,
+  };
+}
+
+describe('routeAsk: phone first, AI last', () => {
+  const free = { today: TODAY, isPro: false, groupNames: ['Goa trip'] };
+  const pro = { ...free, isPro: true };
+
+  it('answers the free catalog on the phone for free and Pro alike', () => {
+    const cases: [string, string][] = [
+      ['how much did I spend this month', 'total'],
+      ['how much did I spend on food this month', 'category'],
+      ['where did my money go this month', 'where'],
+      ['how much food budget is left', 'budgetLeft'],
+      ['what was my biggest expense this month', 'biggest'],
+      ['how many expenses this week', 'count'],
+      ['who owes me', 'whoOwesMe'],
+      ['do I owe Ravi', 'doIOwe'],
+      ["what's my balance in Goa trip", 'groupBalance'],
+      ['what bills are due', 'upcoming'],
+      ['how much did I spend yesterday', 'day'],
+      ['how much did I spend at Swiggy', 'merchant'],
+      ['how much did I spend with Anu', 'withPerson'],
+      ['how much did I spend in Goa trip', 'groupSpend'],
+    ];
+    for (const [question, intent] of cases) {
+      for (const ctx of [free, pro]) {
+        const route = routeAsk(question, ctx);
+        expect(route, question).toMatchObject({ source: 'phone', intent });
+      }
+    }
+  });
+
+  it('shows the Pro prompt for a compare on free, and asks the model on Pro', () => {
+    expect(routeAsk('how much did I spend this month vs last month', free)).toEqual({
+      source: 'pro_prompt',
+      intent: 'compare',
+    });
+    expect(routeAsk('how much did I spend this month vs last month', pro)).toEqual({
+      source: 'ai',
+    });
+  });
+
+  it('sends what the phone cannot read to the model on Pro only', () => {
+    expect(routeAsk('am I saving enough for a house', free)).toEqual({ source: 'no_match' });
+    expect(routeAsk('am I saving enough for a house', pro)).toEqual({ source: 'ai' });
+  });
+
+  it('never reads an expense being added as a question', () => {
+    expect(readQuestion('spent 500 on lunch', TODAY)).toBeNull();
+  });
+
+  it('finds a group name as a whole word, longest first', () => {
+    expect(findGroupName('balance in goa trip please', ['Goa', 'Goa trip'])).toBe('Goa trip');
+    expect(findGroupName('balance in goafest', ['Goa'])).toBeNull();
+  });
+
+  it('takes "show all" as a list over the period asked', () => {
+    const read = readQuestion('show all expenses last month', TODAY);
+    expect(read).toMatchObject({ kind: 'list', query: { periodKey: 'lastMonth' } });
+  });
+});
+
+describe('answerRequest: one card per intent, from local data', () => {
+  it('total: my personal spend plus my group share, with the change on last month', () => {
+    const card = answerRequest({ kind: 'spend', query: baseQuery(TODAY) }, data());
+    expect(card.kind).toBe('total');
+    if (card.kind !== 'total') return;
+    // 1200 + 800 + 300 personal, 400 my share of the cab.
+    expect(card.amounts).toEqual([{ minor: '270000', currency: 'INR' }]);
+    expect(card.change).toEqual({ pct: 170, period: t.voice.sqWhenLastMonth });
+  });
+
+  it('where: a donut by category, biggest first, no zero slices', () => {
+    const card = answerRequest({ kind: 'where', query: baseQuery(TODAY) }, data());
+    expect(card.kind).toBe('donut');
+    if (card.kind !== 'donut') return;
+    expect(card.total).toEqual({ minor: '270000', currency: 'INR' });
+    expect(card.slices.map((sl) => [sl.category, sl.minor])).toEqual([
+      ['food', '200000'],
+      ['travel', '40000'],
+      ['shopping', '30000'],
+    ]);
+    expect(card.slices[0]!.label).toBe(t.categories.food);
+  });
+
+  it('budget left: a progress card', () => {
+    const card = answerRequest(
+      { kind: 'spend', query: { ...baseQuery(TODAY), metric: 'budgetLeft', category: 'food' } },
+      data(),
+    );
+    expect(card).toMatchObject({
+      kind: 'progress',
+      lines: [{ currency: 'INR', limit: '500000', spent: '200000', remaining: '300000' }],
+    });
+  });
+
+  it('biggest: one row, tappable to its expense', () => {
+    const card = answerRequest(
+      { kind: 'spend', query: { ...baseQuery(TODAY), metric: 'max' } },
+      data(),
+    );
+    expect(card).toMatchObject({ kind: 'rows', rows: [{ id: 't1', groupId: null }] });
+  });
+
+  it('show all: every matching expense, newest first', () => {
+    const card = answerRequest({ kind: 'list', query: baseQuery(TODAY) }, data());
+    expect(card.kind).toBe('rows');
+    if (card.kind !== 'rows') return;
+    expect(card.rows.map((r) => r.id)).toEqual(['t2', 'e1', 't4', 't1']);
+    expect(card.rows[1]).toMatchObject({ groupId: 'g-goa', sub: 'Goa trip' });
+  });
+
+  it('who owes me / who I owe: people lists without settled people', () => {
+    expect(answerRequest({ kind: 'owed', direction: 'owed' }, data())).toMatchObject({
+      kind: 'people',
+      people: [{ key: 'p-ravi', net: '50000' }],
+    });
+    const all = answerRequest({ kind: 'owed', direction: 'all' }, data());
+    expect(all.kind === 'people' && all.people.map((p) => p.key)).toEqual(['p-ravi', 'p-anu']);
+    expect(answerRequest({ kind: 'owed', direction: 'owe' }, data({ people: [] }))).toEqual({
+      kind: 'text',
+      text: t.voice.youOweNobody,
+    });
+  });
+
+  it('do I owe X: the one person, or "couldn\'t find"', () => {
+    const card = answerRequest({ kind: 'person', who: 'anu' }, data());
+    expect(card).toMatchObject({ kind: 'people', people: [{ key: 'p-anu', net: '-20000' }] });
+    expect(card.kind === 'people' && card.text).toContain('You owe Anu');
+    expect(answerRequest({ kind: 'person', who: 'Zed' }, data())).toMatchObject({ kind: 'text' });
+  });
+
+  it('group balance: my net in the group, or settled', () => {
+    expect(answerRequest({ kind: 'groupBalance', group: 'goa trip' }, data())).toMatchObject({
+      kind: 'total',
+      amounts: [{ minor: '30000', currency: 'INR' }],
+    });
+    expect(answerRequest({ kind: 'groupBalance', group: 'Flat' }, data())).toMatchObject({
+      kind: 'text',
+      text: t.voice.ansGroupSettled.replace('{group}', 'Flat'),
+    });
+  });
+
+  it('upcoming dues: a dated list, soonest first', () => {
+    const card = answerRequest({ kind: 'upcoming' }, data());
+    expect(card.kind === 'dated' && card.rows.map((r) => r.key)).toEqual(['r1', 'r2']);
+    expect(answerRequest({ kind: 'upcoming' }, data({ bills: [] }))).toEqual({
+      kind: 'text',
+      text: s.noDues,
+    });
+  });
+
+  it('today: a total for the day', () => {
+    const card = answerRequest({ kind: 'spend', query: baseQuery(TODAY, 'today') }, data());
+    expect(card).toMatchObject({ kind: 'total', amounts: [{ minor: '80000' }] });
+  });
+
+  it('nothing spent reads as a sentence, not an empty chart', () => {
+    const empty = data();
+    const card = answerRequest(
+      { kind: 'where', query: baseQuery(TODAY, 'lastYear') },
+      { ...empty, answer: { ...empty.answer, data: { ...empty.answer.data, groups: [] } } },
+    );
+    expect(card.kind).toBe('text');
+  });
+});
+
+describe('chips', () => {
+  it('the top row: this month always, dues, owed and a category that went up', () => {
+    const txns = [
+      txn({ id: 'a', amount: 30000n, date: '2026-10-02' }),
+      txn({ id: 'b', amount: 30000n, date: '2026-10-03' }),
+      txn({ id: 'c', amount: 30000n, date: '2026-10-04' }),
+      txn({ id: 'd', amount: 30000n, date: '2026-09-04' }),
+    ];
+    const chips = chooseChatChips({
+      txns,
+      currency: 'INR',
+      today: TODAY,
+      hasRepeating: true,
+      someoneOwes: true,
+    });
+    expect(chips.map((c) => c.kind)).toEqual(['month', 'dues', 'owed', 'up', 'where']);
+    const specs = topChips(chips, TODAY, s, (key) => t.categories[key as 'food'] ?? key);
+    expect(specs[3]!.label).toBe(`${t.categories.food} up 200%`);
+    expect(specs[3]!.request).toMatchObject({ kind: 'spend', query: { category: 'food' } });
+    expect(
+      chooseChatChips({
+        txns: [],
+        currency: 'INR',
+        today: TODAY,
+        hasRepeating: false,
+        someoneOwes: false,
+      }),
+    ).toEqual([{ kind: 'month' }]);
+  });
+
+  it('follow-ups reuse the intent with the period changed', () => {
+    const request: AskRequest = { kind: 'spend', query: { ...baseQuery(TODAY), category: 'food' } };
+    const chips = followUpsFor(request, TODAY, s);
+    expect(chips.map((c) => c.label)).toEqual([
+      s.followLastMonth,
+      s.followShowAll,
+      s.followAddExpense,
+    ]);
+    expect(chips[0]!.request).toMatchObject({
+      kind: 'spend',
+      query: { category: 'food', periodKey: 'lastMonth', period: { from: '2026-09-01' } },
+    });
+    expect(chips[1]!.request).toMatchObject({ kind: 'list', query: { category: 'food' } });
+    expect(chips.length).toBeLessThanOrEqual(3);
+  });
+
+  it('follow-ups after a balance offer the other direction', () => {
+    const chips = followUpsFor({ kind: 'owed', direction: 'owed' }, TODAY, s);
+    expect(chips.map((c) => c.id)).toEqual(['owe', 'add']);
+  });
+
+  it('no match offers the two nearest free chips', () => {
+    const catalog = freeCatalog(TODAY, s);
+    expect(nearestChips('when is my rent bill', catalog).map((c) => c.id)).toEqual([
+      'dues',
+      'month',
+    ]);
+    expect(nearestChips('hello there', catalog).map((c) => c.id)).toEqual(['month', 'where']);
+  });
+
+  it('every catalog chip names a phone intent', () => {
+    for (const chip of freeCatalog(TODAY, s)) expect(intentOf(chip.request)).not.toBe('compare');
+  });
+});
+
+describe('history', () => {
+  const q = (i: number): AskMessage => ({ id: `q${i}`, role: 'question', text: 'hi', at: i });
+
+  it('reads a stored chat and drops what does not read', () => {
+    const raw = JSON.stringify({
+      chatId: 'c1',
+      messages: [
+        q(1),
+        { id: 'bad' },
+        {
+          id: 'a1',
+          role: 'answer',
+          at: 2,
+          turn: 1,
+          source: 'phone',
+          card: { kind: 'text', text: 'x' },
+          followUps: [],
+        },
+      ],
+    });
+    const chat = parseChat(raw);
+    expect(chat?.chatId).toBe('c1');
+    expect(chat?.messages.map((m) => m.id)).toEqual(['q1', 'a1']);
+    expect(nextTurn(chat!.messages)).toBe(2);
+    expect(parseChat('not json')).toBeNull();
+    expect(parseChat(null)).toBeNull();
+  });
+
+  it('keeps only the newest messages', () => {
+    const many = Array.from({ length: MAX_MESSAGES + 5 }, (_, i) => q(i));
+    expect(capMessages(many)).toHaveLength(MAX_MESSAGES);
+    expect(capMessages(many)[0]!.id).toBe('q5');
+    expect(nextTurn([])).toBe(1);
+  });
+
+  it('keeps a question asked before the history loaded, after the stored ones', () => {
+    const a = (id: string, turn: number): AskMessage => ({
+      id,
+      role: 'answer',
+      at: turn,
+      turn,
+      source: 'phone',
+      intent: null,
+      request: null,
+      card: { kind: 'text', text: 'x' },
+      followUps: [],
+    });
+    const stored = { chatId: 'stored', messages: [q(1), a('a1', 1), q(2), a('a2', 2)] };
+    const pending = { chatId: 'pending', messages: [q(9), a('a9', 1)] };
+    const merged = mergeLoaded(stored, pending);
+    expect(merged.chatId).toBe('stored');
+    expect(merged.messages.map((m) => m.id)).toEqual(['q1', 'a1', 'q2', 'a2', 'q9', 'a9']);
+    expect(nextTurn(merged.messages)).toBe(4);
+    // Nothing pending, or the pending chat is the stored one: the stored chat as is.
+    expect(mergeLoaded(stored, null)).toBe(stored);
+    expect(mergeLoaded(stored, { chatId: 'p', messages: [] })).toBe(stored);
+    expect(mergeLoaded(stored, { ...stored })).toBe(stored);
+  });
+});
+
+describe('helpers', () => {
+  it('percentChange needs a base', () => {
+    expect(percentChange(150n, 100n)).toBe(50);
+    expect(percentChange(50n, 0n)).toBeNull();
+  });
+  it('peopleLines sorts by size and drops zero', () => {
+    expect(
+      peopleLines(
+        [
+          { key: 'a', name: 'A', currency: 'INR', net: 10n },
+          { key: 'b', name: 'B', currency: 'INR', net: -30n },
+          { key: 'c', name: 'C', currency: 'INR', net: 0n },
+        ],
+        'all',
+      ).map((p) => p.key),
+    ).toEqual(['b', 'a']);
+  });
+});

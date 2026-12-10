@@ -1,0 +1,165 @@
+/**
+ * The Ask Waves chat's data shapes. Pure and JSON-safe: a chat is kept on the
+ * phone as JSON, so every amount here is a minor-unit string, never a bigint.
+ */
+
+import type { SpendQuery } from '@waves/core';
+
+import type { AskAnswer } from '@/lib/spendingAsk/client';
+
+/** What the phone can answer. Every kind is computed from local data only. */
+export type AskRequest =
+  /** Totals, a category, budget left, biggest, count, a day, a merchant, a person, a group. */
+  | { kind: 'spend'; query: SpendQuery }
+  /** Where the money went: the period grouped by category. */
+  | { kind: 'where'; query: SpendQuery }
+  /** Every expense the question matches ("show all"). */
+  | { kind: 'list'; query: SpendQuery }
+  /** Who owes me / who I owe / every open balance. */
+  | { kind: 'owed'; direction: 'owed' | 'owe' | 'all' }
+  /** "Do I owe Ravi", "how much does Ravi owe me". */
+  | { kind: 'person'; who: string }
+  /** "What's my balance in Goa trip". */
+  | { kind: 'groupBalance'; group: string }
+  /** Bills the recurring rules expect soon. */
+  | { kind: 'upcoming' }
+  /** Not a question: a chip that opens Add expense. */
+  | { kind: 'addExpense' };
+
+/** The free catalog's intents, plus the one Pro intent this screen recognises (compare). */
+export type AskIntent =
+  | 'total'
+  | 'category'
+  | 'where'
+  | 'budgetLeft'
+  | 'biggest'
+  | 'count'
+  | 'whoOwesMe'
+  | 'whoIOwe'
+  | 'balances'
+  | 'doIOwe'
+  | 'groupBalance'
+  | 'upcoming'
+  | 'day'
+  | 'merchant'
+  | 'withPerson'
+  | 'groupSpend'
+  | 'list'
+  | 'addExpense'
+  | 'compare';
+
+/** Where an answer came from. Logged as-is (`p_source`). */
+export type AskSource = 'chip' | 'phone' | 'ai' | 'pro_prompt' | 'no_match';
+
+export interface AskChipSpec {
+  /** Stable within one list; also the chip name that is logged. */
+  id: string;
+  label: string;
+  request: AskRequest;
+}
+
+export interface AskAmount {
+  minor: string;
+  currency: string;
+}
+
+export interface AskCardLink {
+  label: string;
+  pathname: string;
+  params: Record<string, string>;
+}
+
+export interface AskDonutSlice {
+  key: string;
+  label: string;
+  /** The category key, for the badge; null for uncategorised and the rest. */
+  category: string | null;
+  minor: string;
+  percent: number;
+}
+
+export interface AskPersonLine {
+  key: string;
+  name: string;
+  currency: string;
+  /** Positive: they owe me. Negative: I owe them. */
+  net: string;
+}
+
+export interface AskExpenseLine {
+  id: string;
+  /** Set for my share of a group expense; null for a personal entry. */
+  groupId: string | null;
+  title: string;
+  /** The group's name, for a group row. */
+  sub: string | null;
+  date: string;
+  minor: string;
+  currency: string;
+}
+
+export interface AskDueLine {
+  key: string;
+  title: string;
+  date: string;
+  inDays: number;
+  minor: string;
+  currency: string;
+}
+
+export interface AskBudgetLine {
+  currency: string;
+  limit: string;
+  spent: string;
+  remaining: string;
+}
+
+export type AskCard =
+  | { kind: 'text'; text: string; link?: AskCardLink }
+  | {
+      kind: 'total';
+      text: string;
+      amounts: AskAmount[];
+      /** Whole percent against the period before, and that period's label. */
+      change: { pct: number; period: string } | null;
+      link?: AskCardLink;
+    }
+  | { kind: 'donut'; text: string; total: AskAmount; slices: AskDonutSlice[] }
+  | { kind: 'progress'; text: string; lines: AskBudgetLine[]; link?: AskCardLink }
+  | { kind: 'people'; text: string; people: AskPersonLine[] }
+  | { kind: 'rows'; text: string; rows: AskExpenseLine[]; more: number; link?: AskCardLink }
+  | { kind: 'dated'; text: string; rows: AskDueLine[] }
+  | { kind: 'upsell'; text: string; body: string; chips: AskChipSpec[] }
+  | { kind: 'ai'; answer: AskAnswer }
+  | { kind: 'error'; text: string; declined?: boolean };
+
+export interface AskQuestionMessage {
+  id: string;
+  role: 'question';
+  text: string;
+  /** Epoch ms. */
+  at: number;
+}
+
+export interface AskAnswerMessage {
+  id: string;
+  role: 'answer';
+  at: number;
+  /** 1-based turn within the chat; the question and its answer share it. */
+  turn: number;
+  source: AskSource;
+  intent: AskIntent | null;
+  /** The request it answered, so a follow-up can reuse it with the period changed. */
+  request: AskRequest | null;
+  card: AskCard;
+  followUps: AskChipSpec[];
+  feedback?: 'up' | 'down';
+}
+
+export type AskMessage = AskQuestionMessage | AskAnswerMessage;
+
+export interface AskChat {
+  /** A random id per chat, never the profile id. */
+  chatId: string;
+  messages: AskMessage[];
+}

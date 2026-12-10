@@ -11,6 +11,7 @@ import { ListRow, SectionHeader, StandardCard } from '@/components/standard/part
 import { useBlockedUsers } from '@/data/blocked';
 import { useVoiceAgentEnabled } from '@/data/hooks';
 import { useStrings } from '@/i18n';
+import { useAskLogSetting } from '@/lib/askLog/setting';
 import { useAuth } from '@/lib/auth';
 import { useVoiceConsent } from '@/lib/voiceConsentStore';
 import { useVoiceLanguages } from '@/lib/voiceLanguages';
@@ -99,6 +100,7 @@ export default function PrivacyScreen() {
   const voiceAgentOn = useVoiceAgentEnabled();
   const voiceConsent = useVoiceConsent(session?.user?.id);
   const followUps = useFollowUpPrefs(session?.user?.id);
+  const askLog = useAskLogSetting();
   const [consentSheet, setConsentSheet] = useState(false);
   const [languagesSheet, setLanguagesSheet] = useState(false);
   const spoken = useVoiceLanguages();
@@ -221,7 +223,7 @@ export default function PrivacyScreen() {
                   leading={tile('person-remove-outline')}
                   title={t.blocked.row}
                   subtitle={t.blocked.rowHint}
-                  divider={adChoices || clarityConfigured || voiceAgentOn}
+                  divider
                   trailing={
                     <Text variant="caption" tone="muted">
                       {blocked.length > 0
@@ -230,6 +232,22 @@ export default function PrivacyScreen() {
                     </Text>
                   }
                   onPress={() => router.push('/settings/blocked')}
+                />
+                {/* Ask Waves questions, masked on the phone (amounts and names hidden)
+                    before they are kept; stored on this phone, on by default. */}
+                <ListRow
+                  leading={tile('chatbubbles-outline')}
+                  title={t.askChat.improveRow}
+                  subtitle={t.askChat.improveHint}
+                  divider={adChoices || clarityConfigured || voiceAgentOn}
+                  trailing={
+                    <Toggle
+                      value={askLog.enabled}
+                      disabled={!askLog.ready}
+                      onValueChange={askLog.setEnabled}
+                      accessibilityLabel={t.askChat.improveRow}
+                    />
+                  }
                 />
                 {/* Google's consent form for reward ads (EEA, UK, Switzerland). Only for
                     people who can be offered an ad; the SDK loads when it is tapped. */}

@@ -37,6 +37,8 @@ export interface AssistantAnswerer {
   parse: (text: string) => SpendQuery | null;
   answer: (query: SpendQuery) => AssistantAnswer;
   answerFor: (query: SpendQuery, period: SpendPeriodKey) => AssistantAnswer;
+  /** The phone's data as the answerers read it, built when called (Ask Waves reads more of it). */
+  context: () => AnswerContext;
 }
 
 export function useAssistantAnswerer(): AssistantAnswerer {
@@ -110,5 +112,8 @@ export function useAssistantAnswerer(): AssistantAnswerer {
     [context],
   );
 
-  return useMemo(() => ({ parse, answer, answerFor }), [parse, answer, answerFor]);
+  return useMemo(
+    () => ({ parse, answer, answerFor, context }),
+    [parse, answer, answerFor, context],
+  );
 }

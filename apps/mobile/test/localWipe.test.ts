@@ -1,10 +1,11 @@
 /**
  * The sign-out wipe does every step, even after one of them fails.
  *
- * `clearLocalPrivateData` runs six independent erasures: the sync mirror and
+ * `clearLocalPrivateData` runs eight independent erasures: the sync mirror and
  * queue, the receipt queue, the bank messages, the SMS drafts made from them
  * (which never synced, so the phone holds the only copy), the cloud-backup
- * credentials and the image cache. A wipe that stops at the first error leaves the rest of the
+ * credentials, the Ask Waves chat and its "Help improve Ask" choice, and the
+ * image cache. A wipe that stops at the first error leaves the rest of the
  * departing person's data on a phone somebody else is about to use — so each
  * step is attempted regardless, and only then is the first failure rethrown.
  */
@@ -19,6 +20,8 @@ const h = vi.hoisted(() => ({
   forgetSmsDrafts: vi.fn(),
   clearBackupState: vi.fn(),
   clearImageCache: vi.fn(),
+  removeItem: vi.fn(),
+  forgetAskLogSetting: vi.fn(),
 }));
 
 vi.mock('../src/sync/engine', () => ({ syncEngine: { clear: h.engineClear } }));
@@ -28,6 +31,10 @@ vi.mock('@/lib/smsDraftStore', () => ({ forgetSmsDraftsForOwner: h.forgetSmsDraf
 vi.mock('@/lib/homeSnapshotStore', () => ({ clearHomeSnapshot: vi.fn(async () => {}) }));
 vi.mock('@/lib/backup/engine', () => ({ clearBackupState: h.clearBackupState }));
 vi.mock('@/lib/storage/imageCache', () => ({ clearImageCache: h.clearImageCache }));
+vi.mock('@react-native-async-storage/async-storage', () => ({
+  default: { removeItem: h.removeItem },
+}));
+vi.mock('@/lib/askLog/setting', () => ({ forgetAskLogSetting: h.forgetAskLogSetting }));
 
 const { clearLocalPrivateData } = await import('../src/sync/localWipe');
 
@@ -47,6 +54,12 @@ beforeEach(() => {
     .mockReset()
     .mockImplementation(async (owner: string) => void h.calls.push(`clearBackupState:${owner}`));
   h.clearImageCache.mockReset().mockImplementation(() => void h.calls.push('clearImageCache'));
+  h.removeItem
+    .mockReset()
+    .mockImplementation(async (key: string) => void h.calls.push(`removeItem:${key}`));
+  h.forgetAskLogSetting
+    .mockReset()
+    .mockImplementation(async () => void h.calls.push('forgetAskLogSetting'));
 });
 
 describe('clearLocalPrivateData', () => {
@@ -59,8 +72,19 @@ describe('clearLocalPrivateData', () => {
       'forgetBankMessages:owner-1',
       'forgetSmsDrafts:owner-1',
       'clearBackupState:owner-1',
+      'removeItem:waves.askChat:owner-1',
+      'forgetAskLogSetting',
       'clearImageCache',
     ]);
+  });
+
+  it('forgets the Ask setting even when the Ask chat will not clear, then rethrows that', async () => {
+    const busy = new Error('storage busy');
+    h.removeItem.mockRejectedValue(busy);
+
+    await expect(clearLocalPrivateData('owner-5')).rejects.toBe(busy);
+    expect(h.forgetAskLogSetting).toHaveBeenCalledTimes(1);
+    expect(h.clearImageCache).toHaveBeenCalledTimes(1);
   });
 
   it('still runs every later step when the receipt queue fails, then rethrows that failure', async () => {

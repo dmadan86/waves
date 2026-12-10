@@ -446,12 +446,27 @@ function phrase(query: SpendQuery): string {
         : `in ${MONTHS[Number(query.period.from.slice(5, 7)) - 1]} ${query.period.from.slice(0, 4)}`)
   );
 }
-export function answerSpendQuery(
+/** One expense a question matched: a personal entry, or my share of a group expense. */
+export interface SpendRow extends SpendBiggest {
+  id: string;
+  /** The category key as stored (built-in id or custom tag key), or null. */
+  category: string | null;
+  /** A custom tag's label snapshot (group rows), when there is one. */
+  categoryLabel?: string | null;
+  groupId?: string;
+}
+
+interface CategoryMatch {
+  categoryLabel: string | null;
+  spokenCategory: string | undefined;
+  matchesCategory: (key: string | null, label?: string | null) => boolean;
+}
+
+function categoryMatch(
   query: SpendQuery,
-  ledger: SpendLedger,
   mirror: readonly SpendGroupExpense[],
-  options: SpendOptions = {},
-): SpendAnswer {
+  options: SpendOptions,
+): CategoryMatch {
   const catalog = [...(options.catalog ?? [])].sort(
     (a, b) => cmp(a.key, b.key) || cmp(a.label, b.label),
   );
@@ -475,7 +490,146 @@ export function answerSpendQuery(
   const categoryLabel = requested
     ? (entry?.label ?? builtin?.label ?? snapshot ?? query.category!)
     : null;
-  const spokenCategory = builtin?.id ?? categoryLabel?.toLowerCase();
+  return {
+    categoryLabel,
+    spokenCategory: builtin?.id ?? categoryLabel?.toLowerCase(),
+    matchesCategory,
+  };
+}
+
+function collectRows(
+  query: SpendQuery,
+  ledger: SpendLedger,
+  mirror: readonly SpendGroupExpense[],
+  matchesCategory: CategoryMatch['matchesCategory'],
+): SpendRow[] {
+  const rows: SpendRow[] = [];
+  const inPeriod = (date: string): boolean => date >= query.period.from && date <= query.period.to;
+  const merchantMatch = (text: string): boolean =>
+    !query.merchant || norm(text).includes(norm(query.merchant));
+  if (!query.group && !query.person)
+    for (const txn of ledger.txns) {
+      if (
+        txn.kind !== 'expense' ||
+        txn.loanId !== null ||
+        !inPeriod(txn.date) ||
+        !matchesCategory(txn.category) ||
+        !merchantMatch(txn.note ?? '')
+      )
+        continue;
+      rows.push({
+        id: txn.id,
+        currency: txn.currency,
+        minor: txn.amount,
+        description: txn.note ?? 'Expense',
+        date: txn.date,
+        source: 'personal',
+        category: txn.category,
+      });
+    }
+  for (const e of mirror) {
+    if (e.myShareMinor <= 0n || !inPeriod(e.date) || !matchesCategory(e.category, e.categoryLabel))
+      continue;
+    if (query.group && !norm(e.groupName).includes(norm(query.group))) continue;
+    if (query.person && !e.participantNames?.some((p) => norm(p).includes(norm(query.person!))))
+      continue;
+    if (!merchantMatch([e.description, e.note, e.payee].filter(Boolean).join(' '))) continue;
+    rows.push({
+      id: e.id,
+      currency: e.currency,
+      minor: e.myShareMinor,
+      description: e.description,
+      date: e.date,
+      source: 'group',
+      groupName: e.groupName,
+      groupId: e.groupId,
+      category: e.category,
+      categoryLabel: e.categoryLabel ?? null,
+    });
+  }
+  rows.sort((a, b) =>
+    a.minor > b.minor
+      ? -1
+      : a.minor < b.minor
+        ? 1
+        : cmp(a.currency, b.currency) ||
+          cmp(a.id, b.id) ||
+          cmp(a.source, b.source) ||
+          cmp(a.groupName ?? '', b.groupName ?? '') ||
+          cmp(a.date, b.date) ||
+          cmp(a.description, b.description),
+  );
+  return rows;
+}
+
+/**
+ * Every expense the question matches (the same rules {@link answerSpendQuery}
+ * sums), biggest first. The budget metric has no rows of its own.
+ */
+export function spendRows(
+  query: SpendQuery,
+  ledger: SpendLedger,
+  mirror: readonly SpendGroupExpense[],
+  options: SpendOptions = {},
+): SpendRow[] {
+  return collectRows(query, ledger, mirror, categoryMatch(query, mirror, options).matchesCategory);
+}
+
+export interface SpendCategorySlice {
+  /** The stored category key, or null for uncategorised. */
+  category: string | null;
+  /** A custom tag's label snapshot, when a group row carried one. */
+  label: string | null;
+  minor: bigint;
+  count: number;
+}
+export interface SpendByCategory {
+  currency: string;
+  total: bigint;
+  slices: SpendCategorySlice[];
+}
+
+/**
+ * "Where did my money go": the matched rows summed per category, one block per
+ * currency (amounts in different currencies never mix), the biggest currency
+ * first. A zero slice never appears; slices are biggest first.
+ */
+export function spendCategoryBlocks(rows: readonly SpendRow[]): SpendByCategory[] {
+  const byCurrency = new Map<string, Map<string, SpendCategorySlice>>();
+  for (const row of rows) {
+    if (row.minor <= 0n) continue;
+    const slices = byCurrency.get(row.currency) ?? new Map<string, SpendCategorySlice>();
+    const key = row.category ?? '';
+    const slice = slices.get(key) ?? {
+      category: row.category,
+      label: row.categoryLabel ?? null,
+      minor: 0n,
+      count: 0,
+    };
+    slice.minor += row.minor;
+    slice.count++;
+    slice.label ??= row.categoryLabel ?? null;
+    slices.set(key, slice);
+    byCurrency.set(row.currency, slices);
+  }
+  return [...byCurrency.entries()]
+    .map(([currency, slices]) => {
+      const list = [...slices.values()].sort((a, b) =>
+        a.minor > b.minor ? -1 : a.minor < b.minor ? 1 : cmp(a.category ?? '', b.category ?? ''),
+      );
+      return { currency, total: list.reduce((sum, s) => sum + s.minor, 0n), slices: list };
+    })
+    .sort((a, b) => (a.total > b.total ? -1 : a.total < b.total ? 1 : cmp(a.currency, b.currency)));
+}
+
+export function answerSpendQuery(
+  query: SpendQuery,
+  ledger: SpendLedger,
+  mirror: readonly SpendGroupExpense[],
+  options: SpendOptions = {},
+): SpendAnswer {
+  const { categoryLabel, spokenCategory, matchesCategory } = categoryMatch(query, mirror, options);
+  const requested = query.category ? norm(query.category) : null;
   const suffix = `${spokenCategory ? ` on ${spokenCategory}` : ''}${query.merchant ? ` at ${query.merchant}` : ''}${query.group ? ` in ${query.group}` : ''}${query.person ? ` with ${query.person}` : ''} ${phrase(query)}`;
   const answer: SpendAnswer = {
     metric: query.metric,
@@ -514,65 +668,19 @@ export function answerSpendQuery(
       : `No ${name} set · Set one`;
     return answer;
   }
-  type Row = SpendBiggest & { id: string };
-  const rows: Row[] = [];
-  const inPeriod = (date: string): boolean => date >= query.period.from && date <= query.period.to;
-  const merchantMatch = (text: string): boolean =>
-    !query.merchant || norm(text).includes(norm(query.merchant));
-  if (!query.group && !query.person)
-    for (const txn of ledger.txns) {
-      if (
-        txn.kind !== 'expense' ||
-        txn.loanId !== null ||
-        !inPeriod(txn.date) ||
-        !matchesCategory(txn.category) ||
-        !merchantMatch(txn.note ?? '')
-      )
-        continue;
-      rows.push({
-        id: txn.id,
-        currency: txn.currency,
-        minor: txn.amount,
-        description: txn.note ?? 'Expense',
-        date: txn.date,
-        source: 'personal',
-      });
-    }
-  for (const e of mirror) {
-    if (e.myShareMinor <= 0n || !inPeriod(e.date) || !matchesCategory(e.category, e.categoryLabel))
-      continue;
-    if (query.group && !norm(e.groupName).includes(norm(query.group))) continue;
-    if (query.person && !e.participantNames?.some((p) => norm(p).includes(norm(query.person!))))
-      continue;
-    if (!merchantMatch([e.description, e.note, e.payee].filter(Boolean).join(' '))) continue;
-    rows.push({
-      id: e.id,
-      currency: e.currency,
-      minor: e.myShareMinor,
-      description: e.description,
-      date: e.date,
-      source: 'group',
-      groupName: e.groupName,
-    });
-  }
-  rows.sort((a, b) =>
-    a.minor > b.minor
-      ? -1
-      : a.minor < b.minor
-        ? 1
-        : cmp(a.currency, b.currency) ||
-          cmp(a.id, b.id) ||
-          cmp(a.source, b.source) ||
-          cmp(a.groupName ?? '', b.groupName ?? '') ||
-          cmp(a.date, b.date) ||
-          cmp(a.description, b.description),
-  );
+  const rows = collectRows(query, ledger, mirror, matchesCategory);
   if (!rows.length) return answer;
   answer.status = 'ok';
   if (query.metric === 'max') {
     const first = rows[0]!;
-    const { id: _id, ...biggest } = first;
-    answer.biggest = biggest;
+    answer.biggest = {
+      currency: first.currency,
+      minor: first.minor,
+      description: first.description,
+      date: first.date,
+      source: first.source,
+      ...(first.groupName !== undefined ? { groupName: first.groupName } : {}),
+    };
     answer.text = `Biggest: ${amount(first.minor, first.currency)} ${first.description} on ${Number(first.date.slice(8, 10))} ${MONTHS[Number(first.date.slice(5, 7)) - 1]!.slice(0, 3)}`;
     return answer;
   }

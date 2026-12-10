@@ -7610,6 +7610,74 @@ export interface UiStrings {
     unlock: string;
     back: string;
   };
+  askChat: {
+    title: string;
+    pro: string;
+    ai: string;
+    newChat: string;
+    emptyTitle: string;
+    emptyBody: string;
+    placeholder: string;
+    send: string;
+    thinking: string;
+    chipsLabel: string;
+    chipMonth: string;
+    chipWhere: string;
+    chipOwed: string;
+    chipDues: string;
+    chipBudget: string;
+    chipBiggest: string;
+    chipToday: string;
+    chipUp: string;
+    followLastMonth: string;
+    followThisMonth: string;
+    followLastWeek: string;
+    followThisWeek: string;
+    followYesterday: string;
+    followToday: string;
+    followLastYear: string;
+    followThisYear: string;
+    followShowAll: string;
+    followAddExpense: string;
+    followWhoOwesMe: string;
+    followWhoIOwe: string;
+    higher: string;
+    lower: string;
+    same: string;
+    whereText: string;
+    restSlice: string;
+    uncategorised: string;
+    donutCaption: string;
+    budgetSpent: string;
+    budgetLeft: string;
+    budgetOver: string;
+    peopleOwed: string;
+    peopleOwe: string;
+    peopleAll: string;
+    allSettled: string;
+    owesYou: string;
+    youOwe: string;
+    settleUp: string;
+    remind: string;
+    listText: string;
+    more: string;
+    duesText: string;
+    noDues: string;
+    dueToday: string;
+    dueTomorrow: string;
+    dueIn: string;
+    overdue: string;
+    proTitle: string;
+    proCompareBody: string;
+    noMatchTitle: string;
+    noMatchBody: string;
+    seePro: string;
+    householdNote: string;
+    helpful: string;
+    notHelpful: string;
+    improveRow: string;
+    improveHint: string;
+  };
   allActions: {
     title: string;
     subtitle: string;
@@ -10187,6 +10255,128 @@ export interface UiStrings {
   };
 }
 
+/** Ask Waves chat. English-first: ta/hi/ar translate the sentences (the translation test needs them) and reuse the short labels until the catch-up pass. */
+const askChatEn: UiStrings['askChat'] = {
+  title: 'Ask Waves',
+  pro: 'Pro',
+  ai: 'AI',
+  newChat: 'New chat',
+  emptyTitle: 'Ask about your money',
+  emptyBody: 'Answers come from what is on this phone. Tap a question or type your own.',
+  placeholder: 'Ask about your money',
+  send: 'Send',
+  thinking: 'Thinking…',
+  chipsLabel: 'Suggested questions',
+  chipMonth: "This month's spending",
+  chipWhere: 'Where my money went',
+  chipOwed: 'Who owes me',
+  chipDues: 'Upcoming dues',
+  chipBudget: 'Budget left',
+  chipBiggest: 'Biggest expense',
+  chipToday: "Today's spending",
+  chipUp: '{category} up {n}%',
+  followLastMonth: 'And last month?',
+  followThisMonth: 'And this month?',
+  followLastWeek: 'And last week?',
+  followThisWeek: 'And this week?',
+  followYesterday: 'And yesterday?',
+  followToday: 'And today?',
+  followLastYear: 'And last year?',
+  followThisYear: 'And this year?',
+  followShowAll: 'Show all',
+  followAddExpense: 'Add an expense',
+  followWhoOwesMe: 'Who owes me?',
+  followWhoIOwe: 'Who do I owe?',
+  higher: '{n}% more than {period}',
+  lower: '{n}% less than {period}',
+  same: 'Same as {period}',
+  whereText: 'You spent {amount} {when}',
+  restSlice: 'Everything else',
+  uncategorised: 'Uncategorised',
+  donutCaption: 'spent',
+  budgetSpent: '{spent} of {limit} spent',
+  budgetLeft: '{amount} left',
+  budgetOver: '{amount} over',
+  peopleOwed: 'Who owes you',
+  peopleOwe: 'Who you owe',
+  peopleAll: 'Your open balances',
+  allSettled: "You're settled up with everyone",
+  owesYou: 'Owes you',
+  youOwe: 'You owe',
+  settleUp: 'Settle up',
+  remind: 'Remind',
+  listText: '{n} expenses {when}',
+  more: '+{n} more',
+  duesText: '{n} due in the next 30 days',
+  noDues: 'Nothing due in the next 30 days',
+  dueToday: 'Due today',
+  dueTomorrow: 'Due tomorrow',
+  dueIn: 'Due in {n} days',
+  overdue: 'Overdue',
+  proTitle: 'Pro can answer this',
+  proCompareBody:
+    'Comparing two periods is part of Pro. On the free plan, ask about one period at a time.',
+  noMatchTitle: "That one isn't answered on the phone yet",
+  noMatchBody: 'Try one of these, or ask with Pro.',
+  seePro: 'See Pro',
+  householdNote: 'Questions about {name} are answered by Pro.',
+  helpful: 'Helpful',
+  notHelpful: 'Not helpful',
+  improveRow: 'Help improve Ask',
+  improveHint:
+    'Keeps your Ask questions, with amounts and names hidden, so more can be answered on the phone.',
+};
+
+const askChatTa: UiStrings['askChat'] = {
+  ...askChatEn,
+  emptyTitle: 'உங்கள் பணத்தைப் பற்றி கேளுங்கள்',
+  emptyBody:
+    'பதில்கள் இந்த ஃபோனில் உள்ளவற்றிலிருந்து வருகின்றன. ஒரு கேள்வியைத் தட்டவும் அல்லது உங்கள் கேள்வியைத் தட்டச்சு செய்யவும்.',
+  placeholder: 'உங்கள் பணத்தைப் பற்றி கேளுங்கள்',
+  chipWhere: 'என் பணம் எங்கே போனது',
+  followWhoIOwe: 'நான் யாருக்குத் தர வேண்டும்?',
+  allSettled: 'எல்லோருடனும் கணக்கு தீர்ந்தது',
+  noDues: 'அடுத்த 30 நாட்களில் எதுவும் செலுத்த வேண்டியதில்லை',
+  proTitle: 'Pro இதற்குப் பதில் சொல்லும்',
+  proCompareBody:
+    'இரண்டு காலங்களை ஒப்பிடுவது Pro-வில் உள்ளது. இலவசத் திட்டத்தில், ஒரு நேரத்தில் ஒரு காலத்தைப் பற்றி கேளுங்கள்.',
+  noMatchTitle: 'இதற்கு இன்னும் ஃபோனில் பதில் இல்லை',
+  noMatchBody: 'இவற்றில் ஒன்றை முயற்சிக்கவும், அல்லது Pro-வில் கேளுங்கள்.',
+  improveHint:
+    'தொகைகளும் பெயர்களும் மறைக்கப்பட்ட நிலையில் உங்கள் கேள்விகளை வைத்திருக்கும், இதனால் அதிகமானவற்றுக்கு ஃபோனிலேயே பதில் கிடைக்கும்.',
+};
+
+const askChatHi: UiStrings['askChat'] = {
+  ...askChatEn,
+  emptyTitle: 'अपने पैसों के बारे में पूछें',
+  emptyBody: 'जवाब इसी फ़ोन पर मौजूद जानकारी से आते हैं। कोई सवाल चुनें या अपना सवाल लिखें।',
+  placeholder: 'अपने पैसों के बारे में पूछें',
+  chipWhere: 'मेरा पैसा कहाँ गया',
+  followWhoIOwe: 'मुझे किसे पैसे देने हैं?',
+  allSettled: 'सबके साथ हिसाब बराबर है',
+  noDues: 'अगले 30 दिनों में कुछ देय नहीं',
+  proTitle: 'Pro इसका जवाब दे सकता है',
+  proCompareBody: 'दो अवधियों की तुलना Pro में है। फ़्री प्लान में एक बार में एक अवधि के बारे में पूछें।',
+  noMatchTitle: 'इसका जवाब अभी फ़ोन पर नहीं मिलता',
+  noMatchBody: 'इनमें से कोई आज़माएँ, या Pro से पूछें।',
+  improveHint: 'आपके सवाल रखे जाते हैं, रकम और नाम छिपाकर, ताकि ज़्यादा सवालों के जवाब फ़ोन पर ही मिलें।',
+};
+
+const askChatAr: UiStrings['askChat'] = {
+  ...askChatEn,
+  emptyTitle: 'اسأل عن أموالك',
+  emptyBody: 'تأتي الإجابات مما هو موجود على هذا الهاتف. اضغط على سؤال أو اكتب سؤالك.',
+  placeholder: 'اسأل عن أموالك',
+  chipWhere: 'أين ذهبت أموالي',
+  followWhoIOwe: 'لمن أنا مدين؟',
+  allSettled: 'حساباتك مسوّاة مع الجميع',
+  noDues: 'لا شيء مستحق خلال الـ 30 يومًا القادمة',
+  proTitle: 'يمكن لـ Pro الإجابة عن هذا',
+  proCompareBody: 'مقارنة فترتين جزء من Pro. في الخطة المجانية، اسأل عن فترة واحدة في كل مرة.',
+  noMatchTitle: 'لا توجد إجابة لهذا على الهاتف بعد',
+  noMatchBody: 'جرّب أحد هذه، أو اسأل مع Pro.',
+  improveHint: 'يحتفظ بأسئلتك مع إخفاء المبالغ والأسماء، لتتم الإجابة عن المزيد على الهاتف.',
+};
 const en: UiStrings = {
   wealth: wealthEn,
   vehicles: vehiclesEn,
@@ -17043,6 +17233,7 @@ const en: UiStrings = {
     unlock: 'Unlock with Pro',
     back: 'Back',
   },
+  askChat: askChatEn,
   allActions: {
     title: 'Hi, {name}',
     subtitle: 'What do you want to do today?',
@@ -26445,6 +26636,8 @@ const ta: UiStrings = {
     unlock: 'Pro மூலம் திறக்கவும்',
     back: 'பின்செல்',
   },
+  // Sentences translated; short labels stay English until the catch-up pass.
+  askChat: askChatTa,
   allActions: {
     title: 'வணக்கம், {name}',
     subtitle: 'இன்று என்ன செய்ய வேண்டும்?',
@@ -35738,6 +35931,8 @@ const hi: UiStrings = {
     unlock: 'Pro से खोलें',
     back: 'वापस',
   },
+  // Sentences translated; short labels stay English until the catch-up pass.
+  askChat: askChatHi,
   allActions: {
     title: 'नमस्ते, {name}',
     subtitle: 'आज आप क्या करना चाहते हैं?',
@@ -45564,6 +45759,8 @@ const ar: UiStrings = {
     unlock: 'افتح مع Pro',
     back: 'رجوع',
   },
+  // Sentences translated; short labels stay English until the catch-up pass.
+  askChat: askChatAr,
   allActions: {
     title: 'مرحبًا، {name}',
     subtitle: 'ماذا تريد أن تفعل اليوم؟',
