@@ -69,8 +69,9 @@ describe('cold-start import graph', () => {
     // 457: voice/HeardWords.tsx (the hold strip's wrapped, animated words) and
     //      voice/SlideToCancel.tsx (a slide track that owns its touches; the bar's
     //      held touch can be lost when the voice screen opens over it).
-    // 459: lib/ask/history.ts and lib/askLog/setting.ts (sync/localWipe clears the Ask chat and its setting at sign-out).
-    expect(modules.size).toBeLessThanOrEqual(459);
+    // 458: lib/permissionReminders.ts (pure): Home reminds about permissions that are off.
+    // 460: lib/ask/history.ts and lib/askLog/setting.ts (sync/localWipe clears the Ask chat and its setting at sign-out).
+    expect(modules.size).toBeLessThanOrEqual(460);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {

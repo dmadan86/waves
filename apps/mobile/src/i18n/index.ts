@@ -1410,10 +1410,7 @@ export interface UiStrings {
     requireBiometrics: string;
     appLock: string;
     askTitle: string;
-    askBody: string;
     askYes: string;
-    rowTitle: string;
-    rowAction: string;
     askFingerprint: string;
     askFace: string;
     unlockPrompt: string;
@@ -1454,6 +1451,14 @@ export interface UiStrings {
     hideAmountsHint: string;
     deleteRow: string;
     deleteHint: string;
+  };
+  /** Home's reminder for a permission that is off and matters (`lib/permissionReminders`). */
+  permissionReminder: {
+    notifications: { title: string; body: string; missing: string };
+    location: { title: string; body: string; missing: string };
+    mic: { title: string; body: string; missing: string };
+    turnOn: string;
+    openSettings: string;
   };
   /** The page shown for a link the app has no screen for. */
   lostPage: {
@@ -11516,11 +11521,7 @@ const en: UiStrings = {
     requireBiometrics: 'Require biometrics or a passcode',
     appLock: 'App lock',
     askTitle: 'Lock Waves for privacy?',
-    askBody:
-      'Use your fingerprint, face or phone passcode to keep your money and data private. You can change this anytime in Settings.',
     askYes: 'Turn on App Lock',
-    rowTitle: 'Lock Waves',
-    rowAction: 'Turn on',
     askFingerprint: 'Fingerprint',
     askFace: 'Face ID',
     unlockPrompt: 'Unlock Waves',
@@ -11564,6 +11565,25 @@ const en: UiStrings = {
     hideAmountsHint: 'Hides the figures on your Personal dashboard',
     deleteRow: 'Delete account',
     deleteHint: 'Permanently delete your account and data',
+  },
+  permissionReminder: {
+    notifications: {
+      title: 'Notifications are off',
+      body: 'Turn on notifications so you know when someone adds an expense or settles up',
+      missing: "You'll miss settle-up requests and new expenses in your groups",
+    },
+    location: {
+      title: 'Location is off',
+      body: 'Turn location back on to keep tagging where you spend',
+      missing: "New expenses won't show where you spent, so your places stay empty",
+    },
+    mic: {
+      title: 'Microphone is off',
+      body: 'Turn on the microphone to add expenses by speaking',
+      missing: "You can't add expenses by voice until the microphone is on",
+    },
+    turnOn: 'Turn on',
+    openSettings: 'Open settings',
   },
   lostPage: {
     title: "This page isn't available",
@@ -20854,11 +20874,7 @@ const ta: UiStrings = {
     requireBiometrics: 'கைரேகை அல்லது கடவுக்குறியீடு கேட்கவும்',
     appLock: 'செயலி பூட்டு',
     askTitle: 'கைரேகையால் Waves-ஐப் பூட்டவா?',
-    askBody:
-      'Waves திறக்கும் ஒவ்வொரு முறையும் கைரேகை, முகம் அல்லது ஃபோன் கடவுக்குறியீடு கேட்கும், அதனால் உங்கள் ஃபோனை வைத்திருப்பவர் உங்கள் பணத்தைப் பார்க்க முடியாது. இதை அமைப்புகளில் மாற்றலாம்.',
     askYes: 'செயலி பூட்டை இயக்கு',
-    rowTitle: 'Waves-ஐ பூட்டு',
-    rowAction: 'இயக்கு',
     askFingerprint: 'கைரேகை',
     askFace: 'Face ID',
     unlockPrompt: 'Waves-ஐத் திற',
@@ -20903,6 +20919,25 @@ const ta: UiStrings = {
     hideAmountsHint: 'உங்கள் தனிப்பட்ட டாஷ்போர்டில் உள்ள தொகைகளை மறைக்கும்',
     deleteRow: 'கணக்கை நீக்கு',
     deleteHint: 'உங்கள் கணக்கையும் தரவையும் நிரந்தரமாக நீக்கவும்',
+  },
+  permissionReminder: {
+    notifications: {
+      title: 'அறிவிப்புகள் முடக்கப்பட்டுள்ளன',
+      body: 'யாராவது செலவைச் சேர்க்கும்போது அல்லது கணக்கைத் தீர்க்கும்போது தெரிந்துகொள்ள அறிவிப்புகளை இயக்கவும்',
+      missing: 'உங்கள் குழுக்களில் கணக்குத் தீர்ப்பு கோரிக்கைகளும் புதிய செலவுகளும் உங்களுக்குத் தெரியாமல் போகும்',
+    },
+    location: {
+      title: 'இருப்பிடம் முடக்கப்பட்டுள்ளது',
+      body: 'எங்கே செலவு செய்தீர்கள் என்பதைத் தொடர்ந்து குறிக்க இருப்பிடத்தை மீண்டும் இயக்கவும்',
+      missing: 'புதிய செலவுகளில் நீங்கள் செலவு செய்த இடம் காட்டப்படாது',
+    },
+    mic: {
+      title: 'மைக்ரோஃபோன் முடக்கப்பட்டுள்ளது',
+      body: 'பேசியே செலவுகளைச் சேர்க்க மைக்ரோஃபோனை இயக்கவும்',
+      missing: 'மைக்ரோஃபோன் இயங்கும் வரை குரல் மூலம் செலவுகளைச் சேர்க்க முடியாது',
+    },
+    turnOn: 'இயக்கு',
+    openSettings: 'அமைப்புகளைத் திற',
   },
   lostPage: {
     title: 'இந்தப் பக்கம் கிடைக்கவில்லை',
@@ -30244,11 +30279,7 @@ const hi: UiStrings = {
     requireBiometrics: 'बायोमेट्रिक या पासकोड माँगें',
     appLock: 'ऐप लॉक',
     askTitle: 'Waves को फ़िंगरप्रिंट से लॉक करें?',
-    askBody:
-      'Waves खुलने पर हर बार फ़िंगरप्रिंट, चेहरा या फ़ोन पासकोड माँगा जाएगा, ताकि आपका फ़ोन पकड़ने वाला आपका पैसा न देख सके। इसे सेटिंग्स में बदल सकते हैं।',
     askYes: 'ऐप लॉक चालू करें',
-    rowTitle: 'Waves को लॉक करें',
-    rowAction: 'चालू करें',
     askFingerprint: 'फ़िंगरप्रिंट',
     askFace: 'Face ID',
     unlockPrompt: 'Waves अनलॉक करें',
@@ -30291,6 +30322,25 @@ const hi: UiStrings = {
     hideAmountsHint: 'आपके पर्सनल डैशबोर्ड की राशियाँ छिपाता है',
     deleteRow: 'खाता मिटाएँ',
     deleteHint: 'अपना खाता और डेटा हमेशा के लिए मिटाएँ',
+  },
+  permissionReminder: {
+    notifications: {
+      title: 'सूचनाएँ बंद हैं',
+      body: 'सूचनाएँ चालू करें ताकि कोई खर्च जोड़े या हिसाब चुकाए तो आपको पता चले',
+      missing: 'आप अपने ग्रुप में हिसाब चुकाने के अनुरोध और नए खर्च नहीं देख पाएँगे',
+    },
+    location: {
+      title: 'लोकेशन बंद है',
+      body: 'आपने कहाँ खर्च किया, यह जोड़ते रहने के लिए लोकेशन फिर से चालू करें',
+      missing: 'नए खर्चों में यह नहीं दिखेगा कि आपने कहाँ खर्च किया',
+    },
+    mic: {
+      title: 'माइक्रोफ़ोन बंद है',
+      body: 'बोलकर खर्च जोड़ने के लिए माइक्रोफ़ोन चालू करें',
+      missing: 'माइक्रोफ़ोन चालू होने तक आप बोलकर खर्च नहीं जोड़ पाएँगे',
+    },
+    turnOn: 'चालू करें',
+    openSettings: 'सेटिंग्स खोलें',
   },
   lostPage: {
     title: 'यह पेज उपलब्ध नहीं है',
@@ -39548,11 +39598,7 @@ const ar: UiStrings = {
     requireBiometrics: 'اطلب البصمة أو رمز المرور',
     appLock: 'قفل التطبيق',
     askTitle: 'هل تريد قفل Waves ببصمتك؟',
-    askBody:
-      'سيطلب Waves بصمتك أو وجهك أو رمز مرور الهاتف في كل مرة يُفتح فيها، حتى لا يرى من يحمل هاتفك أموالك. يمكنك تغيير ذلك من الإعدادات.',
     askYes: 'تفعيل قفل التطبيق',
-    rowTitle: 'قفل Waves',
-    rowAction: 'تفعيل',
     askFingerprint: 'البصمة',
     askFace: 'Face ID',
     unlockPrompt: 'فتح Waves',
@@ -39609,6 +39655,25 @@ const ar: UiStrings = {
     hideAmountsHint: 'يخفي الأرقام في لوحة حسابك الشخصي',
     deleteRow: 'حذف الحساب',
     deleteHint: 'احذف حسابك وبياناتك نهائيًا',
+  },
+  permissionReminder: {
+    notifications: {
+      title: 'الإشعارات متوقفة',
+      body: 'فعّل الإشعارات لتعرف عندما يضيف أحد مصروفًا أو يسوّي حسابًا',
+      missing: 'ستفوتك طلبات التسوية والمصروفات الجديدة في مجموعاتك',
+    },
+    location: {
+      title: 'الموقع متوقف',
+      body: 'أعد تفعيل الموقع لتواصل تسجيل أماكن إنفاقك',
+      missing: 'لن تُظهر المصروفات الجديدة أين أنفقت',
+    },
+    mic: {
+      title: 'الميكروفون متوقف',
+      body: 'فعّل الميكروفون لإضافة المصروفات بالكلام',
+      missing: 'لا يمكنك إضافة مصروفات بالصوت حتى يتم تشغيل الميكروفون',
+    },
+    turnOn: 'تفعيل',
+    openSettings: 'فتح الإعدادات',
   },
   lostPage: {
     title: 'هذه الصفحة غير متاحة',

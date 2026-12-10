@@ -23,7 +23,8 @@
 
 import { Linking, Platform } from 'react-native';
 
-import { ensurePermission } from '@/lib/permissionFlow';
+import { ensurePermission, type PermissionState } from '@/lib/permissionFlow';
+import { markPermissionUse } from '@/lib/permissionUse';
 
 import type { ExpenseLocation } from '@waves/core';
 
@@ -121,6 +122,35 @@ export async function locationPermission(): Promise<LocationPermission> {
         : LocationPermission.Denied;
   } catch {
     return LocationPermission.Denied;
+  }
+}
+
+/**
+ * The permission with whether the system will still show its dialog, without
+ * asking. `null` when there is no location to read here at all.
+ */
+export async function locationPermissionDetail(): Promise<PermissionState | null> {
+  const Location = loadLocation();
+  if (!Location) return null;
+  try {
+    const r = await Location.getForegroundPermissionsAsync();
+    return { granted: r.status === 'granted', canAskAgain: r.canAskAgain !== false };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The system dialog, straight away: for a caller that already is the
+ * explanation (Home's reminder row). Never throws.
+ */
+export async function requestLocationPermission(): Promise<boolean> {
+  const Location = loadLocation();
+  if (!Location) return false;
+  try {
+    return (await Location.requestForegroundPermissionsAsync()).status === 'granted';
+  } catch {
+    return false;
   }
 }
 
@@ -243,6 +273,8 @@ async function readCoordsFast(
 export async function captureLocation(): Promise<LocationResult> {
   const Location = loadLocation();
   if (!Location) return { ok: false, why: LocationFailure.Unsupported };
+  // They asked for a place: Home may remind them if location is later off.
+  markPermissionUse('location');
 
   try {
     const toState = (r: { status: string; canAskAgain: boolean }) => ({
@@ -285,6 +317,7 @@ export async function captureLocationIfGranted(): Promise<ExpenseLocation | null
   try {
     const { status } = await Location.getForegroundPermissionsAsync();
     if (status !== 'granted') return null; // deliberately never requests here
+    markPermissionUse('location');
     const coords = await readCoordsFast(Location);
     if (!coords || !Number.isFinite(coords.latitude) || !Number.isFinite(coords.longitude)) {
       return null;
