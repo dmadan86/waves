@@ -29,11 +29,13 @@ export type AskRequest =
 /**
  * A command typed into the chat rather than a question: "create group Goa trip
  * with Ravi", "add Priya to Goa trip", "lunch 500 split with Ravi", "settle up
- * with Ravi", "remind Sam". Read on the phone with the voice screen's own
- * readers, and never written from the chat: the answer hands the sentence to
- * the voice screen's review, which saves only on a tap.
+ * with Ravi", "remind Sam", "got 20000 salary", "electricity 2400 due on the
+ * 10th". Read on the phone with the voice screen's own readers, and never
+ * written from the chat: the answer hands the sentence to the voice screen's
+ * review, which saves only on a tap.
  */
-export type AskActionKind = 'createGroup' | 'addMember' | 'addExpense' | 'settle' | 'remind';
+export type AskActionKind =
+  'createGroup' | 'addMember' | 'addExpense' | 'income' | 'bill' | 'settle' | 'remind';
 
 /** What the phone understood a command to be. JSON-safe: the amount is a minor-unit string. */
 export interface AskAction {
@@ -46,8 +48,10 @@ export interface AskAction {
   names: string[];
   /** The expense's amount, for `addExpense`. */
   amount: { minor: string; currency: string | null } | null;
-  /** What the expense was for, for `addExpense`. */
+  /** What the expense was for, or where income came from / what a bill is for. */
   note: string | null;
+  /** A bill's due date (YYYY-MM-DD). */
+  due?: string;
 }
 
 /** The free catalog's intents, plus the one Pro intent this screen recognises (compare). */

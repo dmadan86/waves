@@ -18,7 +18,7 @@ import { ensureAiConsent } from '@/lib/aiConsent';
 import { chooseChatChips } from '@/lib/askChips';
 import { logAskExchange, logAskFeedback } from '@/lib/askLog/client';
 import type { MaskContext } from '@/lib/askLog/mask';
-import { compactMoney } from '@/lib/assistantAnswers';
+import { compactMoney, shortDate } from '@/lib/assistantAnswers';
 import { useViewerId } from '@/lib/auth';
 import { useDefaultCurrency } from '@/lib/currency';
 import { router } from '@/lib/navigation';
@@ -352,6 +352,7 @@ export function useAskChat(options: { space?: string; householdName?: string } =
         s,
         (minor, cur) => compactMoney(minor, cur, locale),
         currency,
+        (iso) => shortDate(iso, locale),
       );
       append(answerMessage(turn, 'phone', route.intent, null, card, []));
       log({ turn, question, chip: null, intent: route.intent, source: 'phone', card });

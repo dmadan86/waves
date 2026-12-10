@@ -7687,6 +7687,9 @@ export interface UiStrings {
     actionSettle: string;
     actionSettleAmount: string;
     actionRemind: string;
+    actionIncome: string;
+    actionIncomeFrom: string;
+    actionBill: string;
     actionAnd: string;
     actionNote: string;
     actionReview: string;
@@ -10349,6 +10352,9 @@ const askChatEn: UiStrings['askChat'] = {
   actionSettle: 'Settle up with {name}',
   actionSettleAmount: 'Settle {amount} with {name}',
   actionRemind: 'Remind {name} to pay you back',
+  actionIncome: 'Add income {amount}',
+  actionIncomeFrom: 'Add income {amount} from {note}',
+  actionBill: 'Add a bill: {note} {amount} due {date}',
   actionAnd: 'and',
   actionNote: 'You can check and change it before it is added.',
   actionReview: 'Review and save',
@@ -10381,6 +10387,9 @@ const askChatTa: UiStrings['askChat'] = {
   actionSettle: '{name} உடன் கணக்கைத் தீர்',
   actionSettleAmount: '{name} உடன் {amount} தீர்',
   actionRemind: 'பணத்தைத் திருப்பித் தர {name} க்கு நினைவூட்டு',
+  actionIncome: '{amount} வருமானத்தைச் சேர்',
+  actionIncomeFrom: '{note} இலிருந்து {amount} வருமானத்தைச் சேர்',
+  actionBill: 'பில் சேர்: {note} {amount}, செலுத்த வேண்டிய நாள் {date}',
   actionAnd: 'மற்றும்',
   actionNote: 'சேர்க்கும் முன் இதைச் சரிபார்த்து மாற்றலாம்.',
   actionReview: 'சரிபார்த்து சேமி',
@@ -10410,6 +10419,9 @@ const askChatHi: UiStrings['askChat'] = {
   actionSettle: '{name} के साथ हिसाब बराबर करें',
   actionSettleAmount: '{name} के साथ {amount} चुकाएँ',
   actionRemind: '{name} को पैसे लौटाने की याद दिलाएँ',
+  actionIncome: '{amount} की आय जोड़ें',
+  actionIncomeFrom: '{note} से {amount} की आय जोड़ें',
+  actionBill: 'बिल जोड़ें: {note} {amount}, देय {date}',
   actionAnd: 'और',
   actionNote: 'जोड़ने से पहले आप इसे देख और बदल सकते हैं।',
   actionReview: 'देखें और सेव करें',
@@ -10439,6 +10451,9 @@ const askChatAr: UiStrings['askChat'] = {
   actionSettle: 'تسوية الحساب مع {name}',
   actionSettleAmount: 'تسوية {amount} مع {name}',
   actionRemind: 'تذكير {name} بإعادة المال',
+  actionIncome: 'إضافة دخل بقيمة {amount}',
+  actionIncomeFrom: 'إضافة دخل بقيمة {amount} من {note}',
+  actionBill: 'إضافة فاتورة: {note} {amount} مستحقة في {date}',
   actionAnd: 'و',
   actionNote: 'يمكنك مراجعته وتعديله قبل إضافته.',
   actionReview: 'مراجعة وحفظ',

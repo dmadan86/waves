@@ -213,6 +213,9 @@ describe('commands: read on the phone, never written from the chat', () => {
       ['settle up with Ravi', 'settle'],
       ['settle 200 with Ravi', 'settle'],
       ['remind Sam', 'remind'],
+      ['got 20000 salary', 'income'],
+      ['received 5000 from Kumar', 'income'],
+      ['electricity 2400 due on the 10th', 'bill'],
     ];
     for (const [text, kind] of cases) {
       for (const ctx of [free, pro]) {
@@ -284,10 +287,33 @@ describe('commands: read on the phone, never written from the chat', () => {
     expect(readAction('add Priya to Bali', TODAY, ['Goa trip'])).toBeNull();
   });
 
-  it('leaves income and bills alone: the voice review would book them as a spend', () => {
-    for (const text of ['got 20000 salary', 'electricity 2400 due on the 10th']) {
-      expect(readAction(text, TODAY), text).toBeNull();
-      expect(routeAsk(text, free).source, text).not.toBe('action');
+  it('reads income and a bill with their amount, source and due date', () => {
+    expect(readAction('got 20000 salary', TODAY)).toMatchObject({
+      kind: 'income',
+      amount: { minor: '2000000', currency: null },
+      note: 'salary',
+    });
+    expect(readAction('electricity 2400 due on the 10th', TODAY)).toMatchObject({
+      kind: 'bill',
+      amount: { minor: '240000', currency: null },
+      note: 'electricity',
+      // Said on the 19th: the next 10th.
+      due: '2026-11-10',
+    });
+  });
+
+  it('a question about dues stays the upcoming question', () => {
+    for (const question of [
+      "what's due",
+      'what bills are due',
+      'upcoming dues',
+      'what is due on the 10th',
+      'is electricity 2400 due on the 10th?',
+    ]) {
+      expect(routeAsk(question, free), question).toMatchObject({
+        source: 'phone',
+        intent: 'upcoming',
+      });
     }
   });
 
@@ -308,6 +334,23 @@ describe('commands: read on the phone, never written from the chat', () => {
     });
     expect(card('settle up with Ravi')).toMatchObject({ text: 'Settle up with Ravi' });
     expect(card('remind Sam')).toMatchObject({ text: 'Remind Sam to pay you back' });
+    expect(card('got 20000 salary')).toMatchObject({
+      action: 'income',
+      text: 'Add income INR 20000 from salary',
+      heard: 'got 20000 salary',
+    });
+    expect(
+      actionCard(
+        readAction('electricity 2400 due on the 10th', TODAY)!,
+        s,
+        money,
+        'INR',
+        (iso) => `on ${iso}`,
+      ),
+    ).toMatchObject({
+      action: 'bill',
+      text: 'Add a bill: electricity INR 2400 due on 2026-11-10',
+    });
   });
 });
 

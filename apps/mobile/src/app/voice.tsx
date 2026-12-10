@@ -65,6 +65,7 @@ import {
   type GroupUnits,
   type LearnedName,
   type SpendQuery,
+  type VoiceAgentResponse,
   type SplitParams,
   type VoiceAmountReading,
   type VoiceIntent,
@@ -200,7 +201,7 @@ import {
   voiceExpenseAmounts,
 } from '@/lib/voiceReviewRows';
 import type { UndoEntry } from '@/lib/assistantUndo';
-import type { AgentExpenseWrite } from '@/lib/voiceAgentPlan';
+import { personalRecordResponse, type AgentExpenseWrite } from '@/lib/voiceAgentPlan';
 import {
   batchPlanShape,
   draftSplitFor,
@@ -837,6 +838,8 @@ export default function VoiceScreen() {
   const [agentSession, setAgentSession] = useState<{
     transcript: string;
     alternatives: readonly string[];
+    /** Read on the phone (income, a bill): the panel shows it with no agent call. */
+    local?: VoiceAgentResponse;
   } | null>(null);
   // The agent's allowance was spent, so the basic path took over — said once.
   const [agentQuotaNote, setAgentQuotaNote] = useState(false);
@@ -1509,6 +1512,21 @@ export default function VoiceScreen() {
     return true;
   };
 
+  // Income ("got 20000 salary") or a bill due later ("electricity 2400 due on
+  // the 10th"), read on the phone. Never booked as a spend and never written
+  // unseen: it is shown as the same Income / Bill card the agent proposes, with
+  // its Add, and written the same way — only no agent is asked.
+  const tryPersonalRecord = (transcript: string): boolean => {
+    const local = personalRecordResponse(transcript, today(), dc);
+    if (!local) return false;
+    commandPath.current = 'fast';
+    fileHeard(transcript);
+    setAgentFollowUp(null);
+    setAgentSession({ transcript, alternatives: [], local });
+    setPhase('agent');
+    return true;
+  };
+
   // A spoken read-only question — "how much does Ravi owe me", "what's my
   // balance in Goa". Nothing is written: the number is looked up and shown on an
   // answer card. A person is resolved against the reader's 1:1 contacts; a group
@@ -1838,6 +1856,7 @@ export default function VoiceScreen() {
     if (
       mode !== 'append' &&
       (tryMoneyQuestion(transcript) ||
+        tryPersonalRecord(transcript) ||
         tryMoneyIntent(transcript) ||
         tryAddMember(transcript) ||
         tryBalanceQuery(transcript))
@@ -3847,6 +3866,7 @@ export default function VoiceScreen() {
               <VoiceAgentPanel
                 key={agentRun}
                 transcript={agentSession.transcript}
+                localResponse={agentSession.local ?? null}
                 groupId={launchGroupId}
                 personal={launchPersonal}
                 today={today()}
@@ -3868,7 +3888,7 @@ export default function VoiceScreen() {
                   }
                 }}
                 onResolved={(outcome, scope) => {
-                  reportCommand(outcome, scope, 'agent');
+                  reportCommand(outcome, scope, agentSession.local ? 'fast' : 'agent');
                   if (outcome === 'confirmed') {
                     hapticSuccess();
                     dropHeardDraft();

@@ -23,6 +23,7 @@ import {
   materialiseGroups,
   materialiseMembers,
   type VoiceAgentAction,
+  type VoiceAgentResponse,
 } from '@waves/core';
 import { sanitiseMinorInput } from '@waves/core';
 import { Card, Divider, IconButton, iconSize, Text, useTheme } from '@waves/ui';
@@ -107,6 +108,12 @@ export interface VoiceAgentPanelProps {
   transcript: string;
   /** The group the mic was opened from, if any. */
   groupId: string | null;
+  /**
+   * A reply worked out on the phone (income or a bill the on-device reader
+   * understood): shown and confirmed exactly like the agent's, and the agent is
+   * never called.
+   */
+  localResponse?: VoiceAgentResponse | null;
   personal?: boolean;
   today: string;
   /** The agent could not help; run the basic on-device path instead. */
@@ -212,6 +219,7 @@ const GROUP_TYPES: readonly string[] = Object.values(GroupType);
 export function VoiceAgentPanel({
   transcript,
   groupId,
+  localResponse,
   personal,
   today,
   onFallback,
@@ -238,7 +246,7 @@ export function VoiceAgentPanel({
   const text = useMemo(() => agentText(t), [t]);
 
   const [response, setResponse] = useState<Awaited<ReturnType<typeof sendVoiceTranscript>> | null>(
-    null,
+    () => (localResponse ? { kind: 'ok', response: localResponse } : null),
   );
   const asked = useRef(false);
   // Latest callbacks, so the one call below never re-fires on a new closure.
@@ -250,6 +258,8 @@ export function VoiceAgentPanel({
   useEffect(() => {
     if (asked.current) return;
     asked.current = true;
+    // Read on the phone already: nothing to ask.
+    if (localResponse) return;
     let live = true;
     void sendVoiceTranscript({
       transcript,

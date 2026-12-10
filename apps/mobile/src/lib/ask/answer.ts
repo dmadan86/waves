@@ -390,13 +390,15 @@ function namesPhrase(names: readonly string[], and: string): string {
  * The card for a command: one sentence saying what was understood, and the
  * sentence itself, which the card's button hands to the voice screen's review.
  * Nothing is written here or by the card. `money` formats a minor amount; a
- * currency the sentence did not name takes `currency`.
+ * currency the sentence did not name takes `currency`. `date` formats a bill's
+ * due date.
  */
 export function actionCard(
   action: AskAction,
   s: AskChatStrings,
   money: (minor: bigint, currency: string) => string,
   currency: string,
+  date: (iso: string) => string = (iso) => iso,
 ): AskCard {
   const people = namesPhrase(action.names, s.actionAnd);
   const amount = action.amount
@@ -421,6 +423,18 @@ export function actionCard(
       break;
     case 'remind':
       text = fill(s.actionRemind, { name: people });
+      break;
+    case 'income':
+      text = action.note
+        ? fill(s.actionIncomeFrom, { amount, note: action.note })
+        : fill(s.actionIncome, { amount });
+      break;
+    case 'bill':
+      text = fill(s.actionBill, {
+        note: action.note ?? '',
+        amount,
+        date: action.due ? date(action.due) : '',
+      });
       break;
     case 'addExpense': {
       const what = action.note

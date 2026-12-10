@@ -44,6 +44,10 @@ export type AskRoute =
   /** Nothing on the phone understood it, on the free plan. */
   | { source: 'no_match' };
 
+/** Phrased as a question: a question word or verb first, or a question mark last. */
+const QUESTION =
+  /^\s*(?:how|what|what's|whats|who|who's|whos|where|when|which|why|show|list|do|does|did|am|is|are|can|could|should|would|will|have|has|tell)\b|\?\s*$/iu;
+
 const UPCOMING = /\b(?:upcoming|dues?|due soon|coming up|next bills?|bills? due|to pay)\b/iu;
 const LIST =
   /\b(?:show (?:me )?(?:all|every)|list (?:all |my )?(?:expenses|spends?)|all (?:my )?expenses)\b/iu;
@@ -159,7 +163,13 @@ export function readQuestion(
     return group ? { kind: 'groupBalance', group } : { kind: 'owed', direction: 'all' };
   }
 
-  if (UPCOMING.test(said) && !/\bbudget\b/iu.test(said)) return { kind: 'upcoming' };
+  // "electricity 2400 due on the 10th" is a bill to add, not a question about dues.
+  if (
+    UPCOMING.test(said) &&
+    !/\bbudget\b/iu.test(said) &&
+    (QUESTION.test(said) || !detectPersonalRecord(said, today))
+  )
+    return { kind: 'upcoming' };
 
   const query = parseSpendQuery(said, today);
   if (query?.compare) return 'compare';
@@ -174,16 +184,11 @@ export function readQuestion(
   return query ? { kind: 'spend', query } : null;
 }
 
-/** Phrased as a question: a question word or verb first, or a question mark last. */
-const QUESTION =
-  /^\s*(?:how|what|what's|whats|who|who's|whos|where|when|which|why|show|list|do|does|did|am|is|are|can|could|should|would|will|have|has|tell)\b|\?\s*$/iu;
-
 /**
  * A command typed into the chat, read by the voice screen's own on-device
- * readers: make a group, add people to a known group, settle up, remind, or an
- * expense with an amount. Null for anything phrased as a question, and for
- * income or a bill due later (the voice screen's review reads those as a spend,
- * so the chat does not offer them).
+ * readers: make a group, add people to a known group, settle up, remind, money
+ * that came in, a bill due later, or an expense with an amount. Null for
+ * anything phrased as a question.
  */
 export function readAction(
   text: string,
@@ -223,7 +228,15 @@ export function readAction(
           : null,
     };
 
-  if (detectPersonalRecord(said, today)) return null;
+  const record = detectPersonalRecord(said, today);
+  if (record)
+    return {
+      ...base,
+      kind: record.kind,
+      amount: { minor: toVoiceMinorUnits(record.amountMajor, null).toString(), currency: null },
+      note: record.note,
+      ...(record.kind === 'bill' ? { due: record.dueDate } : {}),
+    };
 
   const parsed = parseVoiceExpenses(
     said,

@@ -12,10 +12,13 @@
 
 import {
   computeShares,
+  detectPersonalRecord,
   encodeRecurring,
   encodeTxn,
   format,
   guessCategory,
+  isCurrencyCode,
+  majorToMinor,
   marketForCurrency,
   money,
   unitsSplitParams,
@@ -24,6 +27,7 @@ import {
   type VoiceAgentAction,
   type VoiceAgentResponse,
   type VoiceClarifyOption,
+  VOICE_AGENT_SCHEMA_VERSION,
 } from '@waves/core';
 
 import { itemList, largest } from '@/lib/voiceItemList';
@@ -416,6 +420,50 @@ export function incomeWriteFromAction(
       loanId: null,
       recurringId: null,
     }),
+  };
+}
+
+/**
+ * Income or a bill read on the phone (`detectPersonalRecord`), as the one card the
+ * agent would have proposed for it (`add_income` / `add_bill`), so the screen shows
+ * the same confirm and writes it the same way, with no network. Null when the
+ * sentence is neither. The amount takes `currency`, the reader's default: the
+ * reader names none. Nothing is metered: `quota` is empty.
+ */
+export function personalRecordResponse(
+  transcript: string,
+  today: string,
+  currency: string,
+): VoiceAgentResponse | null {
+  const record = detectPersonalRecord(transcript, today);
+  if (!record) return null;
+  const amountMinor = majorToMinor(
+    record.amountMajor,
+    isCurrencyCode(currency) ? currency : null,
+  ).toString();
+  if (amountMinor === '0') return null;
+  const action: VoiceAgentAction =
+    record.kind === 'income'
+      ? {
+          type: 'add_income',
+          description: record.note,
+          amountMinor,
+          currency,
+          category: record.category,
+          date: today,
+        }
+      : {
+          type: 'add_bill',
+          description: record.note,
+          amountMinor,
+          currency,
+          dueDate: record.dueDate,
+        };
+  return {
+    schemaVersion: VOICE_AGENT_SCHEMA_VERSION,
+    transcript,
+    actions: [action],
+    quota: { used: 0, limit: 0, tier: 'free' },
   };
 }
 
