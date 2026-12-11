@@ -78,8 +78,8 @@ export type BackupOutcome =
       readonly kind: 'ok';
       readonly records: number;
       /** Photos and documents in the backup, and how many could not be sent this time. */
-      readonly files: number;
-      readonly filesFailed: number;
+      readonly files?: number;
+      readonly filesFailed?: number;
     }
   | {
       readonly kind: 'refused';
@@ -421,8 +421,8 @@ export function useBackup(): BackupState & BackupActions {
         const done: BackupOutcome = {
           kind: 'ok',
           records: result.last.records,
-          files: result.last.files ?? 0,
-          filesFailed: result.last.filesFailed ?? 0,
+          ...(result.last.files ? { files: result.last.files } : {}),
+          ...(result.last.filesFailed ? { filesFailed: result.last.filesFailed } : {}),
         };
         setOutcome(done);
         return done;
@@ -537,8 +537,6 @@ export function useBackup(): BackupState & BackupActions {
       const done: BackupOutcome = {
         kind: 'ok',
         records: result.last.records,
-        files: 0,
-        filesFailed: 0,
       };
       setOutcome(done);
       return done;

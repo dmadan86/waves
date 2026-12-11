@@ -351,8 +351,10 @@ export default function BackupSettingsScreen() {
       // "N records backed up, M photos and documents" plus a retry note when some did not go.
       return [
         plural(locale, outcome.records, t.backup.backedUp),
-        outcome.files > 0 ? plural(locale, outcome.files, t.backup.filesBackedUp) : '',
-        outcome.filesFailed > 0 ? plural(locale, outcome.filesFailed, t.backup.filesNotSent) : '',
+        (outcome.files ?? 0) > 0 ? plural(locale, outcome.files ?? 0, t.backup.filesBackedUp) : '',
+        (outcome.filesFailed ?? 0) > 0
+          ? plural(locale, outcome.filesFailed ?? 0, t.backup.filesNotSent)
+          : '',
       ]
         .filter(Boolean)
         .join(', ');
