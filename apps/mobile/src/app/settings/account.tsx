@@ -73,6 +73,7 @@ import { useIdentityTaken } from '@/lib/useIdentityTaken';
 import { router } from '@/lib/navigation';
 import { SPEC_ACCENT, SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
 import { PhoneSignInUnavailable, phoneErrorKind, phoneSignInAvailable } from '@/lib/phoneAuth';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export default function AccountScreen() {
   const { profile, profileSettled, reloadProfile } = useAuth();
@@ -248,7 +249,7 @@ function AccountForm() {
   const unlinkedAt = unlinks[channel];
   const relinkAt = unlinkedAt ? Date.parse(unlinkedAt) + WEEK : null;
   const shortDate = (at: number): string =>
-    new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(new Date(at));
+    dateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(new Date(at));
 
   const unlink = async (which: ContactChannel): Promise<void> => {
     const phoneRow = which === ContactChannel.Phone;

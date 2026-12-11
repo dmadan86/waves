@@ -26,6 +26,7 @@ import { formatShortDateRange } from '@/lib/tripDateRange';
 import { familiesHeadline, type FamiliesStrings } from '@/lib/familyChanges';
 
 import { actorName, type ActivityRow } from './types';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** Activity payloads without currency predate per-record currency and imply INR. */
 const LEGACY_CURRENCY = 'INR';
@@ -966,10 +967,10 @@ export function dayHeading(locale: string, iso: string, now: number = Date.now()
     return capitalize(locale, new RTF(locale, { numeric: 'auto' }).format(-days, 'day'));
   }
   if (days > 1 && days < 7) {
-    return capitalize(locale, new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(when));
+    return capitalize(locale, dateTimeFormat(locale, { weekday: 'long' }).format(when));
   }
   const sameYear = when.getFullYear() === new Date(now).getFullYear();
-  return new Intl.DateTimeFormat(locale, {
+  return dateTimeFormat(locale, {
     day: 'numeric',
     month: 'long',
     ...(sameYear ? {} : { year: 'numeric' }),
@@ -1104,7 +1105,7 @@ export function relativeTime(
 
   // Fallback: a short absolute stamp. Same-year events drop the year.
   const withinYear = abs < 31557600;
-  return new Intl.DateTimeFormat(locale, {
+  return dateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     ...(withinYear ? {} : { year: 'numeric' }),
@@ -1155,7 +1156,5 @@ export function activityTimestamp(
 
   // A day or more old, or no relative formatter: the clock time only. The day
   // sits in the section heading above, so the row must not repeat it.
-  return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(
-    new Date(parsed),
-  );
+  return dateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(new Date(parsed));
 }

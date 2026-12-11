@@ -15,6 +15,7 @@ import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
 import { useViewerId } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
+import { formatDateTime } from '@/lib/dates/format';
 
 interface Phone {
   id: string;
@@ -91,7 +92,7 @@ export default function PhonesScreen() {
                   }
                   title={mine ? t.wealth.thisPhone : fill(t.wealth.phoneNumbered, { n: index + 1 })}
                   subtitle={fill(t.wealth.phoneLastSeen, {
-                    when: new Date(p.last_seen_at).toLocaleString(locale),
+                    when: formatDateTime(new Date(p.last_seen_at), locale),
                   })}
                   trailing={
                     mine || !phones.data.mine ? undefined : (

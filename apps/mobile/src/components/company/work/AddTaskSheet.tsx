@@ -32,6 +32,7 @@ import { useSync } from '@/sync';
 import type { TaskPriority } from '@waves/core';
 import { PriorityPicker } from './PriorityPicker';
 import { HelpersPanel, helpersSummary } from './HelpersPanel';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 const TILE = 96;
 type Panel = 'form' | 'people' | 'helpers' | 'date';
@@ -78,13 +79,13 @@ export function AddTaskSheet({
 
   const allowed = people.map((p) => p.id);
   const picked = people.filter((p) => ids.includes(p.id));
-  const dayLabel = new Date(`${day}T00:00:00Z`).toLocaleDateString(locale, {
+  const dayLabel = dateTimeFormat(locale, {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
     year: 'numeric',
     timeZone: 'UTC',
-  });
+  }).format(new Date(`${day}T00:00:00Z`));
 
   const addPhoto = async () => {
     if (busy || photos.length >= MAX_TASK_PHOTOS) return;

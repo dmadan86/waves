@@ -12,6 +12,7 @@ import { StandardCard } from '@/components/standard';
 import { monthCounts } from '@/data/employeeDetail';
 import { useAttendance } from '@/data/companyWorkday';
 import { fill, plural, useStrings } from '@/i18n';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export type EmployeeTab = 'overview' | 'attendance' | 'tasks' | 'expenses' | 'details';
 
@@ -20,11 +21,11 @@ type Icon = keyof typeof Ionicons.glyphMap;
 /** Birthday shown as "12 Mar"; only when the person opted in (or it is their own). */
 export function birthdayText(dates: MirrorMemberDates | undefined, locale: string, own: boolean) {
   if (!dates?.birthDay || !dates.birthMonth || !(dates.showBirthday || own)) return null;
-  return new Date(Date.UTC(2000, dates.birthMonth - 1, dates.birthDay)).toLocaleDateString(locale, {
+  return dateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',
-  });
+  }).format(new Date(Date.UTC(2000, dates.birthMonth - 1, dates.birthDay)));
 }
 
 function IconDot({ icon, tint, color }: { icon: Icon; tint: string; color: string }) {
@@ -290,10 +291,10 @@ export function OverviewTab({
   const marks = useAttendance(groupId);
   const counts = monthCounts(marks, memberId, month);
   const days = counts.present + counts.half / 2;
-  const monthShort = new Date(`${month}-01T00:00:00Z`).toLocaleDateString(locale, {
+  const monthShort = dateTimeFormat(locale, {
     month: 'short',
     timeZone: 'UTC',
-  });
+  }).format(new Date(`${month}-01T00:00:00Z`));
   const amount = format(money(dueTotal, currency as CurrencyCode), { locale });
   const brand = theme.color.brand;
   // Three tiles in a row only where their labels fit: at phone widths (390-430dp)

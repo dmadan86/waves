@@ -18,6 +18,7 @@ import { ListCard, ListItem } from '@/components/standard/ListItem';
 import { fill, plural, useStrings } from '@/i18n';
 import type { PeriodChip, SpendingLink } from '@/lib/assistantAnswers';
 import { shortDate } from '@/lib/assistantAnswers';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 const FIRST_ROWS = 7;
 
@@ -78,10 +79,10 @@ export function VoiceSpendAnswer({
     for (const txn of shown) groups.set(monthOf(txn), [...(groups.get(monthOf(txn)) ?? []), txn]);
   const monthName = (key: string): string => {
     try {
-      return new Date(`${key}-01T00:00:00Z`).toLocaleDateString(locale, {
+      return dateTimeFormat(locale, {
         month: 'long',
         timeZone: 'UTC',
-      });
+      }).format(new Date(`${key}-01T00:00:00Z`));
     } catch {
       return key;
     }

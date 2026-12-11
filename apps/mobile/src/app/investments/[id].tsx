@@ -26,6 +26,7 @@ import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { useToast } from '@/lib/toast';
 import { router } from '@/lib/navigation';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 type Sheet = 'in' | 'out' | 'value' | null;
 
@@ -60,7 +61,7 @@ function DetailBody() {
   );
   const so = investedSoFar({ ...inv, currency: cur }, ledger.txns);
   const day = (iso: string): string =>
-    new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+    dateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(`${iso}T12:00:00`));
   const closed = inv.status === 'closed';
   // A write that fails says so; nothing here may look saved when it was not.
   const attempt = (work: Promise<unknown>): void =>

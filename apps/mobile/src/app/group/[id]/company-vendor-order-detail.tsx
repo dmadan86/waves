@@ -22,6 +22,7 @@ import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
 import { renderOrderHtml, shareHtmlAsPdf } from '@/lib/vendorPdf';
 import { StatusScrollView } from '@/components/standard/StatusScrollView';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export default function CompanyVendorOrderDetailScreen() {
   const { id = '', orderId = '' } = useLocalSearchParams<{ id: string; orderId?: string }>();
@@ -129,7 +130,7 @@ export default function CompanyVendorOrderDetailScreen() {
           <StandardCard style={{ gap: theme.spacing.sm }}>
             {order.events.map((e, index) => (
               <Text key={index} variant="caption">
-                {`${labels.status[e.status]} · ${new Date(e.at).toLocaleDateString(locale)}`}
+                {`${labels.status[e.status]} · ${dateTimeFormat(locale).format(new Date(e.at))}`}
               </Text>
             ))}
           </StandardCard>

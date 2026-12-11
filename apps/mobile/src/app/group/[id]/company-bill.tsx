@@ -54,6 +54,7 @@ import { closingStamp, docTimeline } from '@/lib/docTimeline';
 import { dateFrom, isoDate, showDate, showTime } from '@/lib/expenseDay';
 import { router, useGoBack } from '@/lib/navigation';
 import { printAvailable, printHtml, printHtmlToFile } from '@/lib/print';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export async function shareCompanyDocPdf(
   doc: MirrorCompanyDoc,
@@ -271,7 +272,7 @@ export default function CompanyBillScreen() {
   const stamp = (at: string, dayOnly?: boolean) =>
     dayOnly
       ? showDate(at, locale)
-      : `${dateFrom(at.slice(0, 10)).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })} · ${showTime(Date.parse(at), locale)}`;
+      : `${dateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(dateFrom(at.slice(0, 10)))} · ${showTime(Date.parse(at), locale)}`;
   const editHref = `/group/${id}/company-bill-form?docId=${doc.id}` as const;
   const tone = pillTone(theme, doc.status);
   const closed = closingStamp(doc);

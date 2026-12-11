@@ -8,6 +8,8 @@
  * ago" without a round trip.
  */
 
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
+
 /** Proofs one payment can carry. The same number lives in the attach RPC. */
 export const MAX_PROOFS = 2;
 
@@ -103,7 +105,7 @@ export function formatPaidDay(day: string, locale: string, now: Date = new Date(
   if (Number.isNaN(date.getTime())) return '';
   const sameYear = date.getFullYear() === now.getFullYear();
   try {
-    return new Intl.DateTimeFormat(locale, {
+    return dateTimeFormat(locale, {
       day: 'numeric',
       month: 'short',
       ...(sameYear ? {} : { year: 'numeric' }),

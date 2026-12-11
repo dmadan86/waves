@@ -12,6 +12,7 @@ import { StandardCard } from '@/components/standard';
 import { plural, useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
 import { useSync } from '@/sync';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 const short = (id: string) => id.slice(0, 8);
 
@@ -89,13 +90,13 @@ export default function PendingChangesScreen() {
   const red = theme.color.negative;
   const brand = theme.color.brand;
   const when = (iso: string) =>
-    new Date(iso).toLocaleString(locale, {
+    dateTimeFormat(locale, {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
       hour: 'numeric',
       minute: '2-digit',
-    });
+    }).format(new Date(iso));
   const detail = (
     icon: keyof typeof Ionicons.glyphMap,
     label: string,

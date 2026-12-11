@@ -160,6 +160,7 @@ import { friendlyError } from '@/lib/errors';
 import {} from '@/lib/navigation';
 import { SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
 import { SyncNetworkPreference } from '@/lib/syncNetwork';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** A found backup, held while the person decides whether to take it. */
 type FoundBackup = Extract<RestoreScan, { ok: true }>;
@@ -326,9 +327,7 @@ export default function BackupSettingsScreen() {
 
   const dateTime = useCallback(
     (at: number): string =>
-      new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
-        new Date(at),
-      ),
+      dateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(at)),
     [locale],
   );
 

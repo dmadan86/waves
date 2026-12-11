@@ -3,6 +3,7 @@
  */
 
 import { minorUnitExponent, type CurrencyCode } from '@waves/core';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /**
  * A `YYYY-MM-DD` as "1 Oct" (or "1 Oct 2026"). Read as a calendar day, not a
@@ -14,7 +15,7 @@ export function formatIsoDate(iso: string, locale: string, withYear = false): st
   if (!day) return iso;
   const date = new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3])));
   try {
-    return new Intl.DateTimeFormat(locale, {
+    return dateTimeFormat(locale, {
       day: 'numeric',
       month: 'short',
       ...(withYear ? { year: 'numeric' } : {}),

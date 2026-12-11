@@ -83,7 +83,8 @@ describe('cold-start import graph', () => {
     // 460: lib/ask/history.ts and lib/askLog/setting.ts (sync/localWipe clears the Ask chat and its setting at sign-out).
     // 462: i18n/askV2.ts (Ask v2 copy) and lib/ask/statementDigest.ts (history reads an attached statement).
     // 463: i18n/kids.ts (the Kids strings; i18n/index registers every locale's table at start).
-    expect(modules.size).toBeLessThanOrEqual(463);
+    // 464: lib/dates/clock.ts (expo-localization only): dateTimeFormat follows the phone's 12/24-hour setting.
+    expect(modules.size).toBeLessThanOrEqual(464);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {

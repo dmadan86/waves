@@ -30,6 +30,7 @@ import { useAuth } from '@/lib/auth';
 import { router } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
 import { useSync } from '@/sync/provider';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 const ARCHIVED_ART = require('../../../assets/images/archived-empty-art.webp') as number;
 
@@ -134,7 +135,7 @@ export default function ArchivedGroupsScreen() {
                         style={{ flexShrink: 1 }}
                       >
                         {fill(t.group.archivedOn, {
-                          date: new Intl.DateTimeFormat(locale, {
+                          date: dateTimeFormat(locale, {
                             day: 'numeric',
                             month: 'short',
                             year: 'numeric',

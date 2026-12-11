@@ -21,6 +21,7 @@ import { useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { setFestivalOn, useDatePrefs } from '@/lib/dateReminders/store';
 import { router } from '@/lib/navigation';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 const FESTIVAL_EMOJI: Record<
   string,
@@ -88,10 +89,10 @@ export default function DatesScreen() {
               <ListItem
                 key={d.id}
                 title={label(d)}
-                subtitle={new Date(2024, d.month - 1, d.day, 12).toLocaleDateString(locale, {
+                subtitle={dateTimeFormat(locale, {
                   day: 'numeric',
                   month: 'long',
-                })}
+                }).format(new Date(2024, d.month - 1, d.day, 12))}
                 chevron
                 onPress={() => router.push({ pathname: '/dates/edit', params: { id: d.id } })}
                 divider={i > 0}

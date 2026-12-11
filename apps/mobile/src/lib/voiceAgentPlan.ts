@@ -16,6 +16,7 @@ import {
   encodeRecurring,
   encodeTxn,
   format,
+  getDefaultLocale,
   guessCategory,
   isCurrencyCode,
   majorToMinor,
@@ -30,6 +31,7 @@ import {
   VOICE_AGENT_SCHEMA_VERSION,
 } from '@waves/core';
 
+import { formatDay } from '@/lib/dates/format';
 import { itemList, largest } from '@/lib/voiceItemList';
 
 export interface AgentLocalMember {
@@ -313,17 +315,9 @@ export function planVoiceAgentActions(
   };
 }
 
-/** "10 Dec 2026", in the device's language; the ISO date itself when it will not format. */
+/** "10 Dec 2026", in the phone's locale; the ISO date itself when it will not format. */
 function dueLabel(iso: string): string {
-  const at = new Date(`${iso}T00:00:00Z`);
-  return Number.isNaN(at.getTime())
-    ? iso
-    : at.toLocaleDateString(undefined, {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'UTC',
-      });
+  return formatDay(iso, getDefaultLocale());
 }
 
 function splitPhrase(

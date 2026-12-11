@@ -99,6 +99,7 @@ import { usePreventCapture } from '@/lib/secretScreen';
 import { useToast } from '@/lib/toast';
 import { type CategoryChoice, useSmsRowPlacement } from '@/lib/useSmsRowPlacement';
 import { PersonAvatar } from '@/components/PersonAvatar';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export default function SmsMessageScreen(): React.JSX.Element | null {
   const theme = useTheme();
@@ -210,7 +211,7 @@ export default function SmsMessageScreen(): React.JSX.Element | null {
   // beside the plain date for whoever opens this a week from now and would
   // rather not do the arithmetic from "last Tuesday".
   const relativeLabel = dayHeading(locale, row.at, now);
-  const fullDate = new Intl.DateTimeFormat(locale, {
+  const fullDate = dateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

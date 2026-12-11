@@ -49,6 +49,7 @@ import { useTwoStepAvailable } from '@/lib/useTwoStep';
 import { settingsRoute } from '@/lib/settingsRoute';
 
 import { deviceGlyph } from './devices';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export default function LockSettingsScreen() {
   const theme = useTheme();
@@ -95,7 +96,9 @@ export default function LockSettingsScreen() {
   );
 
   const day = (ms: number) =>
-    new Date(ms).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+    dateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(
+      new Date(ms),
+    );
 
   const tile = (
     name: keyof typeof Ionicons.glyphMap,
