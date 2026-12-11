@@ -32,7 +32,8 @@ function load(viewerId: string): Promise<void> {
     } catch {
       // Unreadable storage reads as the defaults.
     }
-    if (current?.viewerId !== viewerId) publish(viewerId, prefs);
+    // Follow-up questions are off for everyone (owner, 2026-12-11); the setting is gone.
+    if (current?.viewerId !== viewerId) publish(viewerId, { ...prefs, enabled: false });
   })().finally(() => loading.delete(viewerId));
   loading.set(viewerId, next);
   return next;

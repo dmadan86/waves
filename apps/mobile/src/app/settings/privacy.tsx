@@ -16,8 +16,6 @@ import { useAuth } from '@/lib/auth';
 import { useVoiceConsent } from '@/lib/voiceConsentStore';
 import { useVoiceLanguages } from '@/lib/voiceLanguages';
 import { SPOKEN_LANGUAGES } from '@/lib/voiceStreamPure';
-import { useFollowUpPrefs } from '@/lib/followUpPrefs';
-import { setEnabled as setFollowUpsEnabled } from '@waves/core';
 import { clarityConfigured } from '@/lib/clarity';
 import { openAdPrivacyOptions } from '@/lib/adsSdk';
 import { router } from '@/lib/navigation';
@@ -100,7 +98,6 @@ export default function PrivacyScreen() {
   const { blocked } = useBlockedUsers();
   const voiceAgentOn = useVoiceAgentEnabled();
   const voiceConsent = useVoiceConsent(session?.user?.id);
-  const followUps = useFollowUpPrefs(session?.user?.id);
   const askLog = useAskLogSetting();
   const [consentSheet, setConsentSheet] = useState(false);
   const [languagesSheet, setLanguagesSheet] = useState(false);
@@ -300,25 +297,6 @@ export default function PrivacyScreen() {
                           else voiceConsent.revoke();
                         }}
                         accessibilityLabel={t.voiceConsent.row}
-                      />
-                    }
-                  />
-                ) : null}
-                {/* The assistant's short questions after adding an expense (stored on this phone). */}
-                {voiceAgentOn ? (
-                  <ListRow
-                    leading={tile('chatbubble-ellipses-outline')}
-                    title={t.followUps.settingsRow}
-                    subtitle={t.followUps.settingsHint}
-                    divider
-                    trailing={
-                      <Toggle
-                        value={followUps.prefs.enabled}
-                        disabled={!followUps.ready}
-                        onValueChange={(on: boolean) =>
-                          followUps.update((p) => setFollowUpsEnabled(p, on))
-                        }
-                        accessibilityLabel={t.followUps.settingsRow}
                       />
                     }
                   />
