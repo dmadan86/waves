@@ -19,7 +19,6 @@ import { StatusBar } from 'expo-status-bar';
 import {
   AppState,
   I18nManager,
-  InteractionManager,
   Platform,
   Text as RNText,
   useWindowDimensions,
@@ -39,6 +38,7 @@ import {
 } from '@waves/ui';
 
 import { PermissionHost } from '@/components/PermissionHost';
+import { InteractionManager } from '@/lib/afterInteractions';
 import { firstRunGateUp, setOverlayBusy } from '@/lib/firstRun';
 import { askFirstRunPermissions } from '@/lib/firstRunPermissions';
 import {

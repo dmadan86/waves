@@ -10,7 +10,9 @@ import { useFlagEnabled } from '@/lib/flags';
 import { AdSlot } from '@/components/AdSlot';
 import { useAdPlan } from '@/lib/useAdPlan';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { InteractionManager, View } from 'react-native';
+import { View } from 'react-native';
+
+import { InteractionManager } from '@/lib/afterInteractions';
 
 import { fallbackCurrency } from '@waves/core';
 import { Text, useTheme } from '@waves/ui';
