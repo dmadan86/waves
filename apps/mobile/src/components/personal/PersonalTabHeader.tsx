@@ -105,6 +105,11 @@ export function usePersonalHeader(): {
       label: t.statementImport.title,
       route: '/captures/statement',
     },
+    moneyManager: {
+      icon: 'cloud-upload-outline',
+      label: t.personalTools.mmImport.menu,
+      route: '/personal/import-money-manager',
+    },
     categories: {
       icon: 'pricetags-outline',
       label: t.personal.dash.toolCategories,

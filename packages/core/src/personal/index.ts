@@ -14,3 +14,4 @@ export * from './dates';
 export * from './plan';
 export * from './wealth';
 export * from './verdict';
+export * from './moneyManager';

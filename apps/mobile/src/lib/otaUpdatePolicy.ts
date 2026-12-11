@@ -127,6 +127,7 @@ const BUSY_ROUTES: readonly string[] = [
   '/settings/lock',
   '/settings/phones',
   '/settings/import',
+  '/personal/import-money-manager',
   '/dev/*',
 ];
 

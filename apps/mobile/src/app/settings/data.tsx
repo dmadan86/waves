@@ -71,6 +71,18 @@ export default function DataScreen() {
               subtitle={t.yourData.importHint}
               subtitleLines={3}
               onPress={() => router.push('/settings/import')}
+              divider
+            />
+            <ListRow
+              leading={
+                <RowTile tint={theme.color.brandSoft}>
+                  <Ionicons name="wallet-outline" size={iconSize.lg} color={theme.color.brand} />
+                </RowTile>
+              }
+              title={t.personalTools.mmImport.menu}
+              subtitle={t.personalTools.mmImport.menuHint}
+              subtitleLines={3}
+              onPress={() => router.push('/personal/import-money-manager')}
             />
           </StandardCard>
         </View>
