@@ -37,9 +37,10 @@ export function LedgerModeCards({
             onPress={() => onChange(option.id)}
             style={({ pressed }) => ({
               backgroundColor: lit ? theme.color.brandSoft : theme.color.surface,
+              // Home's card edge: the same corner and hairline, brand when chosen.
               borderRadius: theme.radius.lg,
-              borderWidth: 2,
-              borderColor: lit ? theme.color.brand : 'transparent',
+              borderWidth: 1,
+              borderColor: lit ? theme.color.brand : theme.color.border,
               paddingHorizontal: theme.spacing.lg,
               paddingVertical: theme.spacing.md,
               gap: 4,

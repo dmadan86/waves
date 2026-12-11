@@ -11,13 +11,17 @@
  * Friends' own quick actions use — brand-tinted here, lilac there.
  */
 
+import { useRef } from 'react';
+import type { View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from '@waves/ui';
 
 import { DashboardActions, type DashboardAction } from '@/components/dashboard/DashboardActions';
 import { QuickActionsRow, type QuickAction } from '@/components/home/QuickActionsRow';
 import { useStrings } from '@/i18n';
+import { measureAnchor } from '@/lib/measureAnchor';
 import { router } from '@/lib/navigation';
+import type { AnchorRect } from '@/lib/overflowMenuPlacement';
 
 export function HomeQuickActions({
   onAddExpense,
@@ -40,8 +44,9 @@ export function HomeQuickActions({
   onRemind: () => void;
   /** All groups: Join group takes Remind's place (join by code or QR). */
   onJoin?: () => void;
-  /** Home: Create group takes slot 2 (opens the new-group menu). */
-  onCreateGroup?: () => void;
+  /** Home: Create group takes slot 2. Handed the button's window rectangle (null
+   *  if it could not be measured) so the new-group menu drops from it. */
+  onCreateGroup?: (anchor: AnchorRect | null) => void;
   /** Groups page: Friends takes slot 1 in place of All actions. */
   leadWithFriends?: boolean;
   /** False when you owe nobody: Settle up would open an empty list. */
@@ -55,61 +60,67 @@ export function HomeQuickActions({
 }) {
   const theme = useTheme();
   const { t } = useStrings();
-  const actions = (
-    [
-      leadWithFriends
+  // The "New group" button, measured at press time so its menu opens beside it.
+  const createRef = useRef<View>(null);
+  const pressCreate = (): void => {
+    if (onCreateGroup) measureAnchor(createRef, onCreateGroup);
+  };
+  const actions: QuickAction[] = [
+    leadWithFriends
+      ? {
+          key: 'friends',
+          label: t.friends,
+          glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
+          onPress: onRemind,
+        }
+      : {
+          key: 'all',
+          label: t.allActions.open,
+          glyph: (color) => <Ionicons name="grid-outline" size={28} color={color} />,
+          onPress: () => router.push('/actions'),
+        },
+    onCreateGroup
+      ? {
+          key: 'create',
+          label: t.newGroup,
+          glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
+          onPress: pressCreate,
+          ref: createRef,
+        }
+      : onJoin
         ? {
+            key: 'join',
+            label: t.homeToday.joinGroupShort,
+            glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
+            onPress: onJoin,
+          }
+        : {
             key: 'friends',
             label: t.friends,
             glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
             onPress: onRemind,
-          }
-        : {
-            key: 'all',
-            label: t.allActions.open,
-            glyph: (color) => <Ionicons name="grid-outline" size={28} color={color} />,
-            onPress: () => router.push('/actions'),
           },
-      onCreateGroup
-        ? {
-            key: 'create',
-            label: t.newGroup,
-            glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
-            onPress: onCreateGroup,
-          }
-        : onJoin
-          ? {
-              key: 'join',
-              label: t.homeToday.joinGroupShort,
-              glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
-              onPress: onJoin,
-            }
-          : {
-              key: 'friends',
-              label: t.friends,
-              glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
-              onPress: onRemind,
-            },
-      // Review lives in the bottom bar for everyone; the hero never takes it (owner's call).
-      canSettle
-        ? {
+    // Review lives in the bottom bar for everyone; the hero never takes it (owner's call).
+    ...(canSettle
+      ? [
+          {
             key: 'settle',
             label: t.homeDash.settleUp,
-            glyph: (color) => <Ionicons name="cash-outline" size={28} color={color} />,
+            glyph: (color: string) => <Ionicons name="cash-outline" size={28} color={color} />,
             onPress: onSettleUp,
-          }
-        : null,
-      // Last, at the right-hand end: the one reached for most, under the thumb.
-      {
-        key: 'expense',
-        label: t.homeDash.addExpense,
-        glyph: (color) => <Ionicons name="add-circle-outline" size={28} color={color} />,
-        onPress: onAddExpense,
-        onLongPress: onAddExpenseLong,
-        tourId: 'addExpense',
-      },
-    ] as (QuickAction | null)[]
-  ).filter((a): a is QuickAction => a !== null);
+          },
+        ]
+      : []),
+    // Last, at the right-hand end: the one reached for most, under the thumb.
+    {
+      key: 'expense',
+      label: t.homeDash.addExpense,
+      glyph: (color) => <Ionicons name="add-circle-outline" size={28} color={color} />,
+      onPress: onAddExpense,
+      onLongPress: onAddExpenseLong,
+      tourId: 'addExpense',
+    },
+  ];
 
   if (inline) {
     const items: DashboardAction[] = [
@@ -125,7 +136,8 @@ export function HomeQuickActions({
               key: 'create',
               label: t.newGroup,
               icon: 'people-outline' as const,
-              onPress: onCreateGroup,
+              onPress: pressCreate,
+              ref: createRef,
             },
           ]
         : []),
