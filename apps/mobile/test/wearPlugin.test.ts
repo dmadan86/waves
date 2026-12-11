@@ -62,6 +62,18 @@ describe('withWavesWear — Compose compiler classpath', () => {
     // Exactly one insertion.
     expect(once.match(/compose-compiler-gradle-plugin/g)).toHaveLength(1);
   });
+
+  it('also matches the SDK 58 ternary form of the Kotlin classpath line', () => {
+    const sdk58 = `buildscript {
+  dependencies {
+    def kotlinVersion = findProperty('android.kotlinVersion')
+    classpath(kotlinVersion ? "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion" : 'org.jetbrains.kotlin:kotlin-gradle-plugin')
+  }
+}`;
+    const out = buildscriptWithCompose(sdk58);
+    expect(out.match(/compose-compiler-gradle-plugin/g)).toHaveLength(1);
+    expect(out).toContain("    classpath('org.jetbrains.kotlin:compose-compiler-gradle-plugin:");
+  });
 });
 
 describe('withWavesWear — emitted :wear module', () => {

@@ -69,8 +69,9 @@ function includeWearModule(config) {
 function buildscriptWithCompose(contents, kotlinVersion = FALLBACK_KOTLIN_VERSION) {
   if (contents.includes('compose-compiler-gradle-plugin')) return contents;
   return contents.replace(
-    /classpath\((['"])org\.jetbrains\.kotlin:kotlin-gradle-plugin\1\)/,
-    `$&\n        classpath('org.jetbrains.kotlin:compose-compiler-gradle-plugin:${kotlinVersion}')`,
+    // SDK 58's template picks the plugin with a ternary on android.kotlinVersion, so match the whole line.
+    /^([ \t]*)classpath\(.*kotlin-gradle-plugin.*\)$/m,
+    `$&\n$1classpath('org.jetbrains.kotlin:compose-compiler-gradle-plugin:${kotlinVersion}')`,
   );
 }
 
@@ -158,7 +159,8 @@ def copyPhoneIcons = tasks.register("copyPhoneIcons", Copy) {
     from("../app/src/main/res") { include "mipmap-*/ic_launcher*" }
     into(phoneIconsDir)
 }
-android.sourceSets.main.res.srcDir(phoneIconsDir)
+// AGP 9 rejects a Provider here, so pass the resolved File; preBuild.dependsOn keeps the task ordering.
+android.sourceSets.main.res.srcDir(phoneIconsDir.get().asFile)
 preBuild.dependsOn(copyPhoneIcons)
 
 dependencies {
