@@ -1843,7 +1843,12 @@ model AdRewardSettings {
   exportCost               Int     @default(6) @map("export_cost")
   groupCost                Int     @default(6) @map("group_cost")
   askCost                  Int     @default(1) @map("ask_cost")
-  walletCap                Int     @default(30) @map("wallet_cap")
+  /// Switcher bonus (20270330090000): Ask questions granted once for importing another app's
+  /// history (0 = off), and how much synced imported history earns it.
+  switcherBonusQuestions   Int     @default(20) @map("switcher_bonus_questions")
+  switcherBonusMinEntries  Int     @default(20) @map("switcher_bonus_min_entries")
+  switcherBonusMinDays     Int     @default(5) @map("switcher_bonus_min_days")
+  walletCap               Int     @default(30) @map("wallet_cap")
   rewardedDailyCap         Int     @default(5) @map("rewarded_daily_cap")
   rewardedHourlyCap        Int     @default(2) @map("rewarded_hourly_cap")
   rewardedGapSeconds       Int     @default(60) @map("rewarded_gap_seconds")
@@ -1913,6 +1918,23 @@ model CreditLedger {
 
   @@index([profileId, createdAt], map: "credit_ledger_profile_created_idx")
   @@map("credit_ledger")
+  @@schema("public")
+}
+
+/// One row per switcher bonus ever paid, written by `waves_switcher_bonus_claim` (service_role).
+/// Deliberately NO foreign key to profiles: the hashed identity keys must outlive a deleted
+/// account so signing up again earns nothing.
+model SwitcherBonusGrant {
+  profileId    String   @id @map("profile_id") @db.Uuid
+  source       String
+  entries      Int
+  credits      Int
+  identityKeys String[] @default([]) @map("identity_keys")
+  grantedAt    DateTime @default(now()) @map("granted_at") @db.Timestamptz(6)
+
+  @@index([identityKeys], map: "switcher_bonus_grants_identity_idx", type: Gin)
+  @@index([grantedAt], map: "switcher_bonus_grants_granted_idx")
+  @@map("switcher_bonus_grants")
   @@schema("public")
 }
 

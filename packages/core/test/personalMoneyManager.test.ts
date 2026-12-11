@@ -11,6 +11,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   decodeTxn,
+  encodeTxn,
+  importSourceOf,
   MM_MAX_ROWS,
   mmCategoryGroups,
   mmEntryType,
@@ -592,5 +594,8 @@ describe('notes and payment methods', () => {
       paymentMethod: 'card',
       note: 'Pets · Bruno checkup · Vet · annual · HDFC Credit Card',
     });
+    // Tagged as imported, and the tag survives a decode/encode round trip (an edit).
+    expect(importSourceOf(records[0]!.data)).toBe('money_manager');
+    expect(importSourceOf(encodeTxn(txn))).toBe('money_manager');
   });
 });

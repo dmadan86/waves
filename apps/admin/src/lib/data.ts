@@ -2466,6 +2466,15 @@ export async function askLogSummary(days: number): Promise<AskLogSummary> {
 export const askCosts = (days: number, includeTest = false) =>
   call<AskCostDay>('waves_admin_ask_costs', { p_days: days, p_include_test: includeTest });
 
+/** Switcher bonuses (free Ask questions for importing another app's history): the period and ever. */
+export const switcherBonusStats = (days: number, includeTest = false) =>
+  call<{
+    grants: number | string;
+    credits: number | string;
+    grants_ever: number | string;
+    credits_ever: number | string;
+  }>('waves_admin_switcher_bonus_stats', { p_days: days, p_include_test: includeTest });
+
 /** The people whose Ask questions cost the most in the period. */
 export const askTopUsers = (days: number, includeTest = false, limit = 50) =>
   call<AskTopUser>('waves_admin_ask_top_users', {

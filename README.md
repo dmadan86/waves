@@ -192,6 +192,7 @@ passes every test and delivers nothing.
 | `storage-recount`    | Re-reads an object's true size after the image worker transcoded it            |
 | `account-delete`     | The half of erasure a database role cannot do — removes the `auth.users` row   |
 | `contact-unlink`     | Takes a phone or email off an account — not within 7 days, never the last one  |
+| `switcher-bonus`     | Once-ever free Ask questions for importing another app's history               |
 | `campaign-broadcast` | Mails a campaign to its cohort, holdout excluded (TDR A21)                     |
 
 Eighteen in all; `supabase/functions/` is the list, and the table names the ones a

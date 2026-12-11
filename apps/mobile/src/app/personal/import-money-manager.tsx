@@ -53,11 +53,17 @@ import { CategoryBadge, useLabelledCategoryCatalog } from '@/components/Category
 import { ChoiceRow, SheetOverlay } from '@/components/expense/SheetOverlay';
 import { SourceGlyph, useSourceLabel } from '@/components/IncomeSource';
 import { PersonalGuard } from '@/components/PersonalGuard';
+import {
+  SwitcherBenefitsCard,
+  SwitcherBonusGranted,
+  SwitcherSummary,
+  useSwitcherBonusRetry,
+} from '@/components/personal/SwitcherBenefits';
 import { PlainHeader, SectionHeader, StandardCard } from '@/components/standard';
 import { useCategoryTags, useUpsertTag } from '@/data/hooks';
 import { todayIso, usePersonalRecordIds } from '@/data/personal';
 import { deviceCountry, fill, plural, useStrings } from '@/i18n';
-import { useViewerId } from '@/lib/auth';
+import { useAuth, useViewerId } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDefaultCurrency } from '@/lib/currency';
 import { formatDay } from '@/lib/dates/format';
@@ -126,6 +132,9 @@ function MoneyManagerImportBody() {
   const s = t.personalTools.mmImport;
   const clearance = useBottomClearance() + theme.spacing.xl;
   const ownerId = useViewerId() ?? '';
+  const { isGuest } = useAuth();
+  // A bonus an earlier import left pending (offline, or still syncing): asked again quietly.
+  const bonusFromRetry = useSwitcherBonusRetry(ownerId, isGuest);
   const currency = useDefaultCurrency();
   const { mutate, flush } = useSync();
   const { confirm } = useDialog();
@@ -442,6 +451,8 @@ function MoneyManagerImportBody() {
               <Text variant="body" style={{ color: theme.color.text }}>
                 {s.intro}
               </Text>
+              {bonusFromRetry ? <SwitcherBonusGranted questions={bonusFromRetry} /> : null}
+              <SwitcherBenefitsCard ownerId={ownerId} isGuest={isGuest} />
               <StandardCard style={{ gap: theme.spacing.sm }}>
                 <Text variant="subheading">{s.howTitle}</Text>
                 <Text variant="body" style={{ color: theme.color.textMuted }}>
@@ -600,6 +611,14 @@ function MoneyManagerImportBody() {
                   </Text>
                 ) : null}
               </StandardCard>
+              {!step.failed ? (
+                <SwitcherSummary
+                  ownerId={ownerId}
+                  isGuest={isGuest}
+                  imported={step.added + step.already}
+                  flush={() => flush([personalScope(ownerId)])}
+                />
+              ) : null}
               <Button
                 label={s.openLedger}
                 fullWidth

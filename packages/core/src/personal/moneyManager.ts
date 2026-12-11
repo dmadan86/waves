@@ -34,6 +34,7 @@ import { deterministicId } from '../ids';
 import { parseLooseAmount } from '../import/amount';
 import { excelSerialToIso, resolveDates, type ImportDateOrder } from '../import/date';
 import { isCurrencyCode, minorUnitExponent, type CurrencyCode } from '../money/currency';
+import { importSourceCarried, MM_IMPORT_SOURCE } from './importSource';
 import { INSTANT_TRANSFER } from './paymentMethod';
 import { IncomeSourceId } from './sources';
 import { encodeTxn, type TxnKind } from './types';
@@ -733,6 +734,8 @@ export function mmRecords(
         loanId: null,
         recurringId: null,
         paymentMethod: method?.method ?? null,
+        // Marks the entry as imported: the server counts these for the switcher bonus.
+        carried: importSourceCarried(MM_IMPORT_SOURCE),
       }),
     });
   }
