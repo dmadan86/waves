@@ -19,6 +19,7 @@
 
 import {
   answerSpendQuery,
+  CATEGORIES,
   format,
   formatParts,
   money,
@@ -323,17 +324,43 @@ function resolveGroup(wanted: string, groups: readonly AnswerGroupInput[]): stri
   return partial ? partial.name : null;
 }
 
-export function catalogKeyFor(
+/** Category text as core's spend matcher compares it (case, apostrophes and punctuation folded). */
+const normCategory = (text: string): string =>
+  text
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/[^\p{L}\p{M}\p{N}&-]+/gu, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+
+/**
+ * The category key the ledger stores for the question's category, resolved the
+ * way core's `spendRows` matches it: a catalog entry by key, label or built-in
+ * id (its key), else a built-in by id or label (its id). Null when the question
+ * names no category or one that resolves to nothing stored.
+ */
+export function storedCategoryKey(
   query: SpendQuery,
   catalog: readonly SpendCatalogEntry[],
 ): string | null {
   if (!query.category) return null;
-  const wanted = query.category.toLocaleLowerCase();
-  const hit = catalog.find(
-    (entry) =>
-      entry.key.toLocaleLowerCase() === wanted || entry.label.toLocaleLowerCase() === wanted,
-  );
-  return hit?.key ?? query.category;
+  const wanted = normCategory(query.category);
+  const entry = [...catalog]
+    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+    .find((c) =>
+      [c.key, c.label, c.builtinId].some((v) => v !== null && normCategory(v) === wanted),
+    );
+  if (entry) return entry.key;
+  const builtin = CATEGORIES.find((c) => c.id === wanted || normCategory(c.label) === wanted);
+  return builtin?.id ?? null;
+}
+
+/** The key for a "Show in Spending" link: the stored key, else the words as asked. */
+export function catalogKeyFor(
+  query: SpendQuery,
+  catalog: readonly SpendCatalogEntry[],
+): string | null {
+  return storedCategoryKey(query, catalog) ?? query.category ?? null;
 }
 
 /** Answer one parsed question, in words, with its chips and its link. */

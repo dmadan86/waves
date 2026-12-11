@@ -28,12 +28,13 @@ import { ListItem, PlainHeader } from '@/components/standard';
 import { plural, useStrings } from '@/i18n';
 import {
   categoryOptions,
-  decodeListRequest,
+  decodeResultsRequest,
   filterResults,
   resultItems,
   resultTotals,
   sourceOptions,
   toResultRows,
+  viewerShareKeys,
   type AskResultItem,
   type AskResultRow,
 } from '@/lib/ask/bigList';
@@ -55,11 +56,13 @@ const ResultRowView = memo(function ResultRowView({
   first,
   money,
   personal,
+  yourShare,
 }: {
   row: AskResultRow;
   first: boolean;
   money: Money;
   personal: string;
+  yourShare: string;
 }) {
   const onPress = useCallback(() => openRow(row), [row]);
   const where = row.groupName ?? personal;
@@ -69,6 +72,8 @@ const ResultRowView = memo(function ResultRowView({
       title={row.title}
       subtitle={`${where} · ${row.categoryName}`}
       amount={money(row.minor, row.currency)}
+      // The row is my share; the expense it opens shows the whole bill.
+      caption={row.share ? yourShare : undefined}
       chevron
       onPress={onPress}
     />
@@ -97,13 +102,14 @@ const DayHeading = memo(function DayHeading({ label, total }: { label: string; t
   );
 });
 
-function ResultsBody() {
+function ResultsBody({ req }: { req: string | undefined }) {
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
   const r = t.askResults;
-  const { req } = useLocalSearchParams<{ req?: string }>();
-  const query = useMemo(() => decodeListRequest(req), [req]);
+  // The question, and the bucket a "Go" opened it at (a source, a category).
+  const decoded = useMemo(() => decodeResultsRequest(req), [req]);
+  const query = decoded?.query ?? null;
   const answerer = useAssistantAnswerer();
 
   // The category name as the chat words it: built-in, custom tag, snapshot, key.
@@ -117,11 +123,11 @@ function ResultsBody() {
         ? (ctx.categoryNames[key] ?? custom.get(key) ?? snapshot ?? key)
         : (snapshot ?? t.askChat.uncategorised);
     const rows = spendRows(query, { txns, budgets }, groupExpensesForViewer(groups), { catalog });
-    return toResultRows(rows, labelFor);
+    return toResultRows(rows, labelFor, viewerShareKeys(groups));
   }, [query, answerer, t.askChat.uncategorised]);
 
-  const [source, setSource] = useState('all');
-  const [category, setCategory] = useState<string | null>(null);
+  const [source, setSource] = useState(decoded?.source ?? 'all');
+  const [category, setCategory] = useState<string | null>(decoded?.category ?? null);
   const [search, setSearch] = useState('');
   const needle = useDeferredValue(search);
 
@@ -168,9 +174,15 @@ function ResultsBody() {
           total={item.amounts.map((a) => money(BigInt(a.minor), a.currency)).join(' + ')}
         />
       ) : (
-        <ResultRowView row={item.row} first={item.first} money={money} personal={r.personal} />
+        <ResultRowView
+          row={item.row}
+          first={item.first}
+          money={money}
+          personal={r.personal}
+          yourShare={r.yourShare}
+        />
       ),
-    [dayLabel, money, r.personal],
+    [dayLabel, money, r.personal, r.yourShare],
   );
 
   const filtered = source !== 'all' || category !== null || needle.trim() !== '';
@@ -201,9 +213,24 @@ function ResultsBody() {
     paddingHorizontal: theme.spacing.lg,
   } as const;
 
+  // Filtered to one group: the way into that group stays one tap away.
+  const groupId = source !== 'all' && source !== 'personal' ? source : null;
+  const openGroup = groupId ? (
+    <Pressable
+      accessibilityRole="link"
+      hitSlop={12}
+      onPress={() => router.push({ pathname: '/group/[id]', params: { id: groupId } })}
+      style={{ padding: theme.spacing.xs }}
+    >
+      <Text variant="caption" style={{ fontWeight: '700', color: theme.color.brand }}>
+        {r.openGroup}
+      </Text>
+    </Pressable>
+  ) : undefined;
+
   return (
     <Screen edges={[]}>
-      <PlainHeader title={r.title} />
+      <PlainHeader title={r.title} trailing={openGroup} />
       {/* Fixed above the list: what the filtered set adds up to, and the filters. */}
       <View style={{ gap: theme.spacing.sm, paddingBottom: theme.spacing.sm }}>
         <View
@@ -355,9 +382,11 @@ function ResultsBody() {
 }
 
 export default function AskResultsScreen() {
+  const { req } = useLocalSearchParams<{ req?: string }>();
+  // A new link starts fresh: its own source and category, not the last one's.
   return (
     <PersonalGuard>
-      <ResultsBody />
+      <ResultsBody key={req ?? ''} req={req} />
     </PersonalGuard>
   );
 }

@@ -14,6 +14,7 @@ import {
   BUCKET_LIMIT,
   categoryOptions,
   decodeListRequest,
+  decodeResultsRequest,
   encodeListRequest,
   filterResults,
   LATEST_LIMIT,
@@ -25,10 +26,16 @@ import {
   SUMMARY_THRESHOLD,
   summaryList,
   toResultRows,
+  viewerShareKeys,
   type SummaryListCard,
 } from '../src/lib/ask/bigList';
 import { baseQuery } from '../src/lib/ask/route';
-import { compactMoney } from '../src/lib/assistantAnswers';
+import {
+  catalogKeyFor,
+  compactMoney,
+  storedCategoryKey,
+  type AnswerGroupInput,
+} from '../src/lib/assistantAnswers';
 
 vi.mock('react-native', () => ({}));
 vi.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'en' }] }));
@@ -82,10 +89,18 @@ describe('summaryList: the big-list card', () => {
       ['personal', '12000', 2],
       ['g:g2', '1000', 1],
     ]);
-    expect(card.buckets[0]!.link).toMatchObject({ pathname: '/group/[id]', params: { id: 'g1' } });
-    expect(card.buckets[1]!.link).toMatchObject({
+    // A group's ledger cannot hold to the question's dates: Go opens the results at that group.
+    expect(card.buckets[0]!.link.pathname).toBe('/ask/results');
+    expect(decodeResultsRequest(card.buckets[0]!.link.params.req)).toMatchObject({
+      query: { period: query.period },
+      source: 'g1',
+      category: null,
+    });
+    // Personal with only dates: the ledger shows exactly these rows.
+    expect(card.buckets[1]!.link).toEqual({
+      label: '',
       pathname: '/personal/transactions',
-      params: { kind: 'expense', from: '2026-10-01', to: '2026-10-31' },
+      params: { kind: 'expense', loans: 'none', from: '2026-10-01', to: '2026-10-31' },
     });
     expect(card.buckets[1]!.label).toBeNull();
     expect(card.buckets[0]!.label).toBe('Group g1');
@@ -110,7 +125,7 @@ describe('summaryList: the big-list card', () => {
     expect(build(rows).buckets.every((b) => b.kind === 'group')).toBe(true);
   });
 
-  it('one source and no category named: buckets by category instead, Go narrows the ledger', () => {
+  it('one source and no category named: buckets by category, Go opens that slice', () => {
     const rows = [
       groupRow('e1', 'g1', 500n, { category: 'food' }),
       groupRow('e2', 'g1', 900n, { category: 'travel' }),
@@ -119,13 +134,122 @@ describe('summaryList: the big-list card', () => {
     const card = build(rows);
     expect(card.mode).toBe('category');
     expect(card.buckets.map((b) => b.key)).toEqual(['c:travel', 'c:food', 'c:']);
-    expect(card.buckets[0]!.link).toMatchObject({
-      pathname: '/group/[id]',
-      params: { id: 'g1', category: 'travel', from: '2026-10-01', to: '2026-10-31' },
+    expect(card.buckets[0]!.link.pathname).toBe('/ask/results');
+    expect(decodeResultsRequest(card.buckets[0]!.link.params.req)).toMatchObject({
+      source: 'g1',
+      category: 'travel',
     });
-    expect(card.buckets[2]!.link.params).toMatchObject({ uncategorized: '1' });
+    expect(decodeResultsRequest(card.buckets[2]!.link.params.req)).toMatchObject({
+      source: 'g1',
+      category: '',
+    });
+    // Personal only: the ledger, narrowed to the stored category (or uncategorised).
+    const mine = build([
+      row({ id: 'p1', category: 'food' }),
+      row({ id: 'p2', category: null, minor: 1n }),
+    ]);
+    expect(mine.buckets[0]!.link).toMatchObject({
+      pathname: '/personal/transactions',
+      params: { category: 'food', loans: 'none' },
+    });
+    expect(mine.buckets[1]!.link.params).toMatchObject({ uncategorized: '1' });
     // A category was named: stay by source.
     expect(build(rows, { ...query, category: 'food' }).mode).toBe('source');
+  });
+
+  it('a filter the ledger cannot apply sends Go to the results at that bucket', () => {
+    const rows = [row({ id: 'p1' }), groupRow('e1', 'g1', 500n)];
+    for (const extra of [{ merchant: 'Swiggy' }, { person: 'Ravi' }] as const) {
+      const card = build(rows, { ...query, ...extra });
+      const personal = card.buckets.find((b) => b.kind === 'personal')!;
+      expect(personal.link.pathname).toBe('/ask/results');
+      expect(decodeResultsRequest(personal.link.params.req)).toMatchObject({
+        query: extra,
+        source: 'personal',
+      });
+    }
+    // A category the ledger does not store (unresolved): results, not a wrong ledger filter.
+    const unresolved = summaryList(rows, {
+      query: { ...query, category: 'gizmos' },
+      text: 'x',
+      seeAllLabel: 'See',
+      categoryKey: null,
+      labelFor,
+    });
+    expect(unresolved.buckets.find((b) => b.kind === 'personal')!.link.pathname).toBe(
+      '/ask/results',
+    );
+    // A resolved one: the ledger, with the stored key.
+    const resolved = summaryList(rows, {
+      query: { ...query, category: 'Food & drink' },
+      text: 'x',
+      seeAllLabel: 'See',
+      categoryKey: 'food',
+      labelFor,
+    });
+    expect(resolved.buckets.find((b) => b.kind === 'personal')!.link).toMatchObject({
+      pathname: '/personal/transactions',
+      params: { category: 'food' },
+    });
+  });
+
+  it('marks group rows that are my share of a bigger bill', () => {
+    const groups: AnswerGroupInput[] = [
+      {
+        id: 'g1',
+        name: 'Goa',
+        archived: false,
+        myMemberIds: ['me'],
+        expenses: [
+          {
+            id: 'split',
+            deleted: false,
+            description: 'Dinner',
+            notes: null,
+            payee: null,
+            category: 'food',
+            categoryLabel: null,
+            date: '2026-10-10',
+            currency: 'INR',
+            shares: [
+              { memberId: 'me', amount: '500' },
+              { memberId: 'ann', amount: '500' },
+            ],
+            memberNames: [],
+          },
+          {
+            id: 'solo',
+            deleted: false,
+            description: 'Taxi',
+            notes: null,
+            payee: null,
+            category: 'travel',
+            categoryLabel: null,
+            date: '2026-10-11',
+            currency: 'INR',
+            shares: [{ memberId: 'me', amount: '300' }],
+            memberNames: [],
+          },
+        ],
+      },
+    ];
+    const shares = viewerShareKeys(groups);
+    expect([...shares]).toEqual(['g1:split']);
+    const rows = [groupRow('split', 'g1', 500n), groupRow('solo', 'g1', 300n), row({ id: 'p' })];
+    const card = summaryList(rows, {
+      query,
+      text: 'x',
+      seeAllLabel: 'See',
+      categoryKey: null,
+      labelFor,
+      shares,
+    });
+    const byId = new Map(card.latest.map((l) => [l.id, l]));
+    expect(byId.get('split')!.share).toBe(true);
+    expect(byId.get('solo')!.share).toBeUndefined();
+    expect(byId.get('p')!.share).toBeUndefined();
+    const results = toResultRows(rows, labelFor, shares);
+    expect(results.filter((r) => r.share).map((r) => r.id)).toEqual(['split']);
   });
 
   it('never adds across currencies; each currency keeps its own exponent', () => {
@@ -269,6 +393,23 @@ describe('the "See all" request', () => {
     for (const raw of bad) expect(decodeListRequest(raw), String(raw)).toBeNull();
   });
 
+  it('carries the view a Go opens at, and rejects a bad one', () => {
+    const raw = encodeListRequest(query, { source: 'g1', category: '' });
+    expect(decodeResultsRequest(raw)).toEqual({ query, source: 'g1', category: '' });
+    expect(decodeResultsRequest(encodeListRequest(query))).toEqual({
+      query,
+      source: null,
+      category: null,
+    });
+    const good = JSON.parse(raw) as Record<string, unknown>;
+    for (const bad of [{ src: 5 }, { src: '' }, { src: 'x'.repeat(81) }, { cat: 3 }]) {
+      expect(
+        decodeResultsRequest(JSON.stringify({ ...good, ...bad })),
+        JSON.stringify(bad),
+      ).toBeNull();
+    }
+  });
+
   it('ignores unknown keys and never trusts a metric from the link', () => {
     const raw = JSON.stringify({ ...JSON.parse(encodeListRequest(query)), metric: 'max', x: 1 });
     expect(decodeListRequest(raw)).toEqual(query);
@@ -362,5 +503,23 @@ describe('the results screen at 10,000 rows', () => {
     expect(sumOf(card, 'INR')).toBe(BigInt(card.totals.find((a) => a.currency === 'INR')!.minor));
     expect(card.latest).toHaveLength(LATEST_LIMIT);
     expect(elapsed).toBeLessThan(200);
+  });
+});
+
+describe('the category the ledger stores', () => {
+  const custom = [{ key: 'tag-pets', label: 'Pets', builtinId: null }];
+
+  it('resolves a built-in by id or by label, and a custom tag by label', () => {
+    expect(storedCategoryKey({ ...query, category: 'food' }, [])).toBe('food');
+    expect(storedCategoryKey({ ...query, category: 'Food & drink' }, [])).toBe('food');
+    expect(storedCategoryKey({ ...query, category: 'food & DRINK' }, [])).toBe('food');
+    expect(storedCategoryKey({ ...query, category: 'pets' }, custom)).toBe('tag-pets');
+    expect(storedCategoryKey(query, [])).toBeNull();
+  });
+
+  it('is null for words that match nothing stored; the Spending link keeps the words', () => {
+    expect(storedCategoryKey({ ...query, category: 'gizmos' }, custom)).toBeNull();
+    expect(catalogKeyFor({ ...query, category: 'gizmos' }, custom)).toBe('gizmos');
+    expect(catalogKeyFor({ ...query, category: 'Food & drink' }, [])).toBe('food');
   });
 });

@@ -234,6 +234,10 @@ export interface AskResultsStrings {
   emptyTitle: string;
   emptyBody: string;
   backToChat: string;
+  /** Under a group row's amount when it is my share of a bigger bill. */
+  yourShare: string;
+  /** The results screen's way into the group it is filtered to. */
+  openGroup: string;
 }
 
 const askResultsEn: AskResultsStrings = {
@@ -261,6 +265,8 @@ const askResultsEn: AskResultsStrings = {
   emptyTitle: 'No expenses here any more',
   emptyBody: 'They may have been deleted or moved since you asked.',
   backToChat: 'Back to the chat',
+  yourShare: 'Your share',
+  openGroup: 'Open group',
 };
 
 // English placeholders until the catch-up translation pass.

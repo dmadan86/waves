@@ -284,6 +284,7 @@ function RowsBody({ card }: { card: Extract<AskCard, { kind: 'rows' }> }) {
             title={row.title}
             subtitle={[row.sub, shortDate(row.date, locale)].filter(Boolean).join(' · ')}
             amount={money(row.minor, row.currency)}
+            caption={row.share ? t.askResults.yourShare : undefined}
             chevron
             onPress={() =>
               row.groupId
@@ -421,6 +422,7 @@ function SummaryListBody({ card }: { card: Extract<AskCard, { kind: 'summaryList
                 title={row.title}
                 subtitle={[row.sub, shortDate(row.date, locale)].filter(Boolean).join(' · ')}
                 amount={money(row.minor, row.currency)}
+                caption={row.share ? r.yourShare : undefined}
                 chevron
                 onPress={() =>
                   row.groupId

@@ -12,6 +12,8 @@
 
 import type { SpendPeriodKey, SpendQuery, SpendRow } from '@waves/core';
 
+import type { AnswerGroupInput } from '@/lib/assistantAnswers';
+
 import type { AskAmount, AskBucket, AskCard, AskCardLink, AskExpenseLine } from './types';
 
 /** A list longer than this is summed up; a shorter one is shown row by row. */
@@ -29,7 +31,43 @@ function newer(a: SpendRow, b: SpendRow): boolean {
   return a.date > b.date || (a.date === b.date && a.id > b.id);
 }
 
-export function expenseLineOf(row: SpendRow): AskExpenseLine {
+/** A group row's key in {@link viewerShareKeys}. */
+export const shareKey = (groupId: string, id: string): string => `${groupId}:${id}`;
+
+/**
+ * The group expenses where the viewer's share is not the whole bill: a list
+ * row shows the share, the expense it opens shows the bill, so those rows say
+ * "Your share". One pass over the shares.
+ */
+export function viewerShareKeys(groups: readonly AnswerGroupInput[]): Set<string> {
+  const keys = new Set<string>();
+  for (const group of groups) {
+    const mine = new Set(group.myMemberIds);
+    if (mine.size === 0) continue;
+    for (const expense of group.expenses) {
+      if (expense.deleted) continue;
+      let total = 0n;
+      let share = 0n;
+      for (const s of expense.shares) {
+        let amount: bigint;
+        try {
+          amount = BigInt(s.amount);
+        } catch {
+          continue;
+        }
+        total += amount;
+        if (mine.has(s.memberId)) share += amount;
+      }
+      if (share > 0n && share !== total) keys.add(shareKey(group.id, expense.id));
+    }
+  }
+  return keys;
+}
+
+const isShareOf = (row: SpendRow, shares: ReadonlySet<string> | undefined): boolean =>
+  !!shares && !!row.groupId && shares.has(shareKey(row.groupId, row.id));
+
+export function expenseLineOf(row: SpendRow, shares?: ReadonlySet<string>): AskExpenseLine {
   return {
     id: row.id,
     groupId: row.groupId ?? null,
@@ -38,6 +76,7 @@ export function expenseLineOf(row: SpendRow): AskExpenseLine {
     date: row.date,
     minor: row.minor.toString(),
     currency: row.currency,
+    ...(isShareOf(row, shares) ? { share: true } : null),
   };
 }
 
@@ -88,8 +127,17 @@ function cleanText(value: unknown): string | undefined | null {
   return v;
 }
 
-/** The list question as a short, JSON link param. */
-export function encodeListRequest(query: SpendQuery): string {
+/**
+ * Where the results screen opens: a source ('personal' or a group id) and a
+ * category ('' for uncategorised) already picked. Null for none.
+ */
+export interface ResultsView {
+  source: string | null;
+  category: string | null;
+}
+
+/** The list question (and the view to open it at) as a short, JSON link param. */
+export function encodeListRequest(query: SpendQuery, view?: Partial<ResultsView>): string {
   return JSON.stringify({
     v: 1,
     kind: 'list',
@@ -100,6 +148,8 @@ export function encodeListRequest(query: SpendQuery): string {
     ...(query.group ? { group: query.group } : null),
     ...(query.merchant ? { merchant: query.merchant } : null),
     ...(query.person ? { person: query.person } : null),
+    ...(view?.source ? { src: view.source } : null),
+    ...(view?.category != null ? { cat: view.category } : null),
   });
 }
 
@@ -109,6 +159,11 @@ export function encodeListRequest(query: SpendQuery): string {
  * period that runs backwards, an unknown period key, an over-long filter.
  */
 export function decodeListRequest(raw: unknown): SpendQuery | null {
+  return decodeResultsRequest(raw)?.query ?? null;
+}
+
+/** {@link decodeListRequest}, with the view the link opens at (a bad view rejects the whole link). */
+export function decodeResultsRequest(raw: unknown): ({ query: SpendQuery } & ResultsView) | null {
   if (typeof raw !== 'string' || !raw || raw.length > MAX_REQUEST_LENGTH) return null;
   let parsed: unknown;
   try {
@@ -126,7 +181,12 @@ export function decodeListRequest(raw: unknown): SpendQuery | null {
   const merchant = cleanText(o.merchant);
   const person = cleanText(o.person);
   if (category === null || group === null || merchant === null || person === null) return null;
-  return {
+  const source = cleanText(o.src);
+  if (source === null) return null;
+  // '' is a real category filter (uncategorised); anything else is checked like text.
+  const cat = o.cat === '' ? '' : cleanText(o.cat);
+  if (cat === null) return null;
+  const query: SpendQuery = {
     metric: 'sum',
     period: { from: o.from, to: o.to },
     periodKey: o.periodKey as SpendPeriodKey,
@@ -136,10 +196,15 @@ export function decodeListRequest(raw: unknown): SpendQuery | null {
     ...(merchant ? { merchant } : null),
     ...(person ? { person } : null),
   };
+  return { query, source: source ?? null, category: cat ?? null };
 }
 
-export function seeAllLink(query: SpendQuery, label: string): AskCardLink {
-  return { label, pathname: RESULTS_PATH, params: { req: encodeListRequest(query) } };
+export function seeAllLink(
+  query: SpendQuery,
+  label: string,
+  view?: Partial<ResultsView>,
+): AskCardLink {
+  return { label, pathname: RESULTS_PATH, params: { req: encodeListRequest(query, view) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -152,8 +217,13 @@ export interface SummaryListOptions {
   text: string;
   /** The "See all" label; the card words it again with the count. */
   seeAllLabel: string;
-  /** The question's category as the ledger stores it, for the Go links. */
+  /**
+   * The question's category as the ledger stores it (`storedCategoryKey`), or
+   * null when it names none or one that resolves to nothing stored.
+   */
   categoryKey: string | null;
+  /** {@link viewerShareKeys}: group rows that are a share, not the whole bill. */
+  shares?: ReadonlySet<string>;
   /** A category's display name (built-in, custom tag or snapshot). */
   labelFor: (category: string | null, snapshot: string | null) => string;
 }
@@ -181,6 +251,8 @@ function personalLink(
     pathname: '/personal/transactions',
     params: {
       kind: 'expense',
+      // The question's rows never include loan repayments; the ledger hides them too.
+      loans: 'none',
       from: query.period.from,
       to: query.period.to,
       ...(category ? { category } : uncategorised ? { uncategorized: '1' } : null),
@@ -188,21 +260,13 @@ function personalLink(
   };
 }
 
-function groupLink(
-  query: SpendQuery,
-  groupId: string,
-  category: string | null,
-  uncategorised = false,
-): AskCardLink {
-  // The ledger narrows to a category and range only when one is named.
-  const params: Record<string, string> = { id: groupId };
-  if (category || uncategorised) {
-    if (category) params.category = category;
-    else params.uncategorized = '1';
-    params.from = query.period.from;
-    params.to = query.period.to;
-  }
-  return { label: '', pathname: '/group/[id]', params };
+/**
+ * True when the Personal ledger can show exactly the question's personal rows:
+ * it filters by dates and a stored category, but not by a merchant or a person
+ * (and a group question has no personal rows).
+ */
+export function personalLedgerFits(query: SpendQuery, categoryKey: string | null): boolean {
+  return !query.merchant && !query.person && !query.group && (!query.category || !!categoryKey);
 }
 
 /**
@@ -280,14 +344,22 @@ export function summaryList(rows: readonly SpendRow[], opts: SummaryListOptions)
   });
 
   const seeAll = seeAllLink(query, opts.seeAllLabel);
+  // Go opens a ledger only where it shows exactly the bucket's rows. A group's
+  // ledger cannot hold to the question's dates (only a household's can), and the
+  // Personal one cannot filter a merchant or a person: those open the results
+  // screen at that bucket instead, where "Open group" still leads into the group.
+  const ledgerFits = personalLedgerFits(query, opts.categoryKey);
   const linkFor = (acc: Acc): AskCardLink => {
-    if (acc.kind === 'personal') return personalLink(query, opts.categoryKey);
-    if (acc.kind === 'group') return groupLink(query, acc.groupId ?? '', opts.categoryKey);
+    if (acc.kind === 'personal')
+      return ledgerFits
+        ? personalLink(query, opts.categoryKey)
+        : seeAllLink(query, '', { source: 'personal' });
+    if (acc.kind === 'group') return seeAllLink(query, '', { source: acc.groupId ?? '' });
     // A category bucket: the one source, narrowed to that category.
-    const uncategorised = acc.category === null;
-    return single?.kind === 'group' && single.groupId
-      ? groupLink(query, single.groupId, acc.category, uncategorised)
-      : personalLink(query, acc.category, uncategorised);
+    const source = single?.kind === 'group' ? (single.groupId ?? '') : 'personal';
+    if (source === 'personal' && ledgerFits)
+      return personalLink(query, acc.category, acc.category === null);
+    return seeAllLink(query, '', { source, category: acc.category ?? '' });
   };
   const bucketOf = (acc: Acc): AskBucket => ({
     key: acc.key,
@@ -332,7 +404,7 @@ export function summaryList(rows: readonly SpendRow[], opts: SummaryListOptions)
     last,
     mode,
     buckets,
-    latest: latest.map(expenseLineOf),
+    latest: latest.map((row) => expenseLineOf(row, opts.shares)),
     seeAll,
   };
 }
@@ -354,6 +426,8 @@ export interface AskResultRow {
   date: string;
   minor: bigint;
   currency: string;
+  /** The viewer's share of a bigger group bill (the expense it opens shows the bill). */
+  share: boolean;
   /** Lower-cased title, group and category: what the search box matches. */
   haystack: string;
 }
@@ -362,6 +436,7 @@ export interface AskResultRow {
 export function toResultRows(
   rows: readonly SpendRow[],
   labelFor: (category: string | null, snapshot: string | null) => string,
+  shares?: ReadonlySet<string>,
 ): AskResultRow[] {
   const names = new Map<string, string>();
   const out: AskResultRow[] = new Array(rows.length);
@@ -385,6 +460,7 @@ export function toResultRows(
       date: row.date,
       minor: row.minor,
       currency: row.currency,
+      share: isShareOf(row, shares),
       haystack: `${row.description}\n${groupName ?? ''}\n${categoryName}`.toLocaleLowerCase(),
     };
   }

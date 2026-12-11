@@ -126,6 +126,8 @@ export interface AskExpenseLine {
   date: string;
   minor: string;
   currency: string;
+  /** A group row whose amount is my share of a bigger bill: the card says "Your share". */
+  share?: boolean;
 }
 
 export interface AskDueLine {
