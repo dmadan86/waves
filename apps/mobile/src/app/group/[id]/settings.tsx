@@ -2,20 +2,13 @@ import { Fragment, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
-import {
-  ActivityIndicator,
-  Keyboard,
-  Platform,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Keyboard, Platform, Pressable, TextInput, View } from 'react-native';
 
 import {
   Button,
   Callout,
   directionalIcon,
+  Divider,
   iconSize,
   ListRow as PlainListRow,
   MoneyText,
@@ -83,6 +76,7 @@ import { DatesSheetBody } from '@/components/DatesSheetBody';
 import { gregorianFormatter } from '@/lib/calendarGrid';
 import { tripDateFromIso } from '@/lib/tripDateRange';
 import { normaliseGroupTag } from '@/lib/groupTypeTag';
+import { groupSettingsRows } from '@/lib/groupSettingsRows';
 import { MissingRatesCard } from '@/components/MissingRates';
 import { OtherCurrenciesSheetBody } from '@/components/OtherCurrenciesSheetBody';
 import { useGroupTripRateStore } from '@/components/TripRates';
@@ -1144,9 +1138,7 @@ function GroupSettingsScreen() {
     return actions;
   };
 
-  const divider = (
-    <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.color.border }} />
-  );
+  const divider = <Divider />;
   const chevron = (
     <Ionicons
       name={directionalIcon('chevron-forward')}
@@ -1168,6 +1160,7 @@ function GroupSettingsScreen() {
   // same default so the current kind always shows.
   const groupType = group.data.type ?? GroupType.Other;
   const isCompany = groupType === GroupType.Company;
+  const shows = groupSettingsRows(group.data);
   const currentType = typeOptions.find((option) => option.value === groupType) ?? typeOptions[5]!;
   const hasDates = groupType === GroupType.Trip || groupType === GroupType.Event;
   const datesSummary = (() => {
@@ -1359,57 +1352,44 @@ function GroupSettingsScreen() {
                       />
                     </Pressable>
                   </Row>
-                  <Text variant="caption" tone="muted" numberOfLines={2}>
-                    {/* Non-breaking spaces keep each part whole, so a narrow
-                      screen wraps between them rather than inside "4 members". */}
-                    {[countLabel, createdLabel]
-                      .filter((part): part is string => Boolean(part))
-                      .map((part) => part.replace(/ /g, '\u00A0'))
-                      .join(' • ')}
-                  </Text>
-                </View>
-              </Row>
-              {!isCompany ? (
-                <>
-                  {divider}
-                  {/* The kind of group. Only changes the label, cover default and trip
-              affordances: nothing already recorded moves. */}
-                  <PlainListRow
-                    leading={
-                      <RowTile tint={theme.color.brandSoft}>
-                        <Ionicons
-                          name="people-outline"
-                          size={iconSize.lg}
-                          color={theme.color.brand}
-                        />
-                      </RowTile>
-                    }
-                    title={t.extras.groupTypeTitle}
-                    trailing={
-                      <Row
-                        style={{
-                          alignItems: 'center',
-                          gap: theme.spacing.sm,
-                          paddingHorizontal: theme.spacing.md,
-                          height: 40,
-                          borderRadius: theme.radius.pill,
-                          backgroundColor: theme.color.brandSoft,
-                        }}
+                  <Row style={{ alignItems: 'center', gap: theme.spacing.xs, flexWrap: 'wrap' }}>
+                    {/* The kind of group, tappable: it only changes the label, cover
+                        default and trip affordances; nothing already recorded moves. */}
+                    {!isCompany ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t.extras.groupTypeTitle}: ${currentType.label}`}
+                        hitSlop={8}
+                        onPress={() => setTypeOpen(true)}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
                       >
                         <Ionicons
                           name={currentType.icon}
-                          size={iconSize.base}
+                          size={iconSize.sm}
                           color={theme.color.brand}
                         />
-                        <Text style={{ color: theme.color.text, fontWeight: '700' }}>
+                        <Text
+                          variant="caption"
+                          style={{ color: theme.color.brand, fontWeight: '600' }}
+                        >
                           {currentType.label}
                         </Text>
-                      </Row>
-                    }
-                    onPress={() => setTypeOpen(true)}
-                  />
-                </>
-              ) : null}
+                        <Text variant="caption" tone="muted">
+                          {'\u2022'}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                    <Text variant="caption" tone="muted" numberOfLines={2}>
+                      {/* Non-breaking spaces keep each part whole, so a narrow
+                        screen wraps between them rather than inside "4 members". */}
+                      {[countLabel, createdLabel]
+                        .filter((part): part is string => Boolean(part))
+                        .map((part) => part.replace(/ /g, '\u00A0'))
+                        .join(' \u2022 ')}
+                    </Text>
+                  </Row>
+                </View>
+              </Row>
               {/* Trip and event dates appear for a trip or an event and go when the
               type changes. */}
               {hasDates ? (
@@ -1451,7 +1431,7 @@ function GroupSettingsScreen() {
                 trailing={chevron}
                 onPress={() => setRatesOpen(true)}
               />
-              {familiesOn && !isCompany ? (
+              {familiesOn && shows.families ? (
                 <>
                   {divider}
                   <PlainListRow
@@ -1479,7 +1459,7 @@ function GroupSettingsScreen() {
                   />
                 </>
               ) : null}
-              {!isCompany ? (
+              {shows.tag ? (
                 <>
                   {divider}
                   {/* The member's own short tag, shown instead of the automatic type tag
@@ -1520,6 +1500,7 @@ function GroupSettingsScreen() {
                       </RowTile>
                     }
                     title={t.groupImport.menu}
+                    divider
                     onPress={() => router.push(`/group/${groupId}/import`)}
                   />
                 ) : null}
@@ -1642,7 +1623,7 @@ function GroupSettingsScreen() {
                 the members screen. A row opens the person; ⋮ lists what can be
                 done to them. */}
               <StandardCard>
-                {(members.data ?? []).map((member) => {
+                {(members.data ?? []).map((member, memberIndex, roster) => {
                   const isMe = isViewer(member, viewerId);
                   const ghost = isGhost(member) || isBlockedMember(member, blockedIds);
                   return (
@@ -1675,7 +1656,7 @@ function GroupSettingsScreen() {
                         />
                       }
                       onPress={() => router.push(`/group/${groupId}/member/${member.id}`)}
-                      divider={!isMe}
+                      divider={memberIndex < roster.length - 1}
                       trailing={
                         <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
                           {familiesOn && familyOf(group.data?.units, member.id) ? (
@@ -1760,7 +1741,7 @@ function GroupSettingsScreen() {
                     has a way back to tracking who owes whom. New groups are never
                     asked; they start on the split ledger. Open balances stay until
                     settled, so the switch is allowed with a note. */}
-                {!isCompany && isPoolGroup(group.data) ? (
+                {shows.sharedPot && isPoolGroup(group.data) ? (
                   <ListRow
                     leading={chip('people-outline', null)}
                     title={t.household.settingsTitle}
@@ -1775,7 +1756,7 @@ function GroupSettingsScreen() {
                   />
                 ) : null}
                 {/* A company records, never splits: nothing to simplify. */}
-                {!isCompany ? (
+                {shows.simplify ? (
                   <ListRow
                     leading={chip('swap-horizontal', null)}
                     title={t.group.simplifyDebts}
@@ -1832,7 +1813,7 @@ function GroupSettingsScreen() {
                   />
                 ) : (
                   <>
-                    {!isCompany ? (
+                    {shows.duplicate ? (
                       <ListRow
                         leading={chip('copy-outline', theme.color.brand)}
                         title={t.clone.duplicateTitle}

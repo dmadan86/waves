@@ -56,7 +56,7 @@ import { ChoiceRow, SheetOverlay } from '@/components/expense/SheetOverlay';
 import { ImportReportButton } from '@/components/ImportReportButton';
 import type { HeldFile } from '@/lib/importReport/prepare';
 import { PlainHeader } from '@/components/standard/PlainHeader';
-import { ListCard, StandardCard } from '@/components/standard';
+import { ListCard, SectionHeader, StandardCard } from '@/components/standard';
 import { createGroup, fetchMembers, importLedger, type ImportPerson } from '@/data/api';
 import { beginImport } from '@/lib/importProgress';
 import { friendlyError } from '@/lib/errors';
@@ -665,7 +665,7 @@ export default function ImportScreen() {
           {/* A file holding several groups: one at a time, chosen here. */}
           {fileGroups.length > 1 && !done ? (
             <View style={{ gap: 8 }}>
-              <SectionTitle>{t.importLedger.whichGroup}</SectionTitle>
+              <SectionHeader title={t.importLedger.whichGroup} />
               <ChipRow<string>
                 // Keyed by position, not by name: two groups in one export can
                 // share a name, and matching on the name loads the first of them
@@ -766,7 +766,7 @@ export default function ImportScreen() {
 
               {parsed.expenses.length > 0 ? (
                 <View style={{ gap: 8 }}>
-                  <SectionTitle>{t.importLedger.whereItGoes}</SectionTitle>
+                  <SectionHeader title={t.importLedger.whereItGoes} />
                   {/* Two choices, not a list of every group: a new group is the
                     usual answer, and the rest wait behind one tap in a sheet. */}
                   <ListCard>
@@ -861,7 +861,7 @@ export default function ImportScreen() {
                     youSectionY.current = event.nativeEvent.layout.y;
                   }}
                 >
-                  <SectionTitle>{t.importLedger.whichOneIsYou}</SectionTitle>
+                  <SectionHeader title={t.importLedger.whichOneIsYou} />
                   <Text
                     style={{
                       fontSize: theme.typography.caption.fontSize,
@@ -1270,19 +1270,6 @@ const DISC_TINTS = [undefined, 'sky', 'peach', 'mint', 'pink'] as const;
 /** The import screen's plain card: a standard card with its content spaced out. */
 function SoftCard({ children }: { children: ReactNode }) {
   return <StandardCard style={{ gap: 10 }}>{children}</StandardCard>;
-}
-
-function SectionTitle({ children }: { children: string }) {
-  const theme = useTheme();
-  const { ink } = useImportInks();
-  return (
-    <Text
-      accessibilityRole="header"
-      style={{ fontSize: theme.typography.heading.fontSize, fontWeight: '800', color: ink }}
-    >
-      {children}
-    </Text>
-  );
 }
 
 /** A full-width pill: deep violet for the way forward, lavender for the other

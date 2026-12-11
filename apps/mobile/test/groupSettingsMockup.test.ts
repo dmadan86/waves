@@ -52,19 +52,17 @@ describe('settings page layout', () => {
     expect(card).toContain('setCoverOpen(true)');
     expect(card).toContain('setEditOpen(true)');
     expect(card.indexOf('t.memberCount')).toBeLessThan(card.indexOf('createdLabel'));
-    expect(card).toContain("' • '");
+    expect(card).toContain("' \\u2022 '");
     expect(SCREEN).not.toContain('t.group.changePill');
   });
 
-  it('has group type as a pill row opening a sheet of the six kinds, and no inline chips', () => {
+  it('shows group type in the header subtitle, opening a sheet of the six kinds, and no inline chips', () => {
     const card = between(
       SCREEN,
-      't.extras.groupTypeTitle}\n                    trailing',
+      'accessibilityLabel={`${t.extras.groupTypeTitle}',
       'setTypeOpen(true)',
     );
     expect(card).toContain('currentType.label');
-    // The pill is a label, not a navigation hint: no chevron.
-    expect(card).not.toContain('chevron');
     expect(SCREEN).not.toContain('<ChipRow');
     const sheet = between(SCREEN, 'visible={typeOpen}', '</Sheet>');
     expect(sheet).toContain('typeOptions.map');
