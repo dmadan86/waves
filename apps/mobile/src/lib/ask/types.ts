@@ -46,8 +46,13 @@ export type AskExportFormat = 'xlsx' | 'pdf';
 /** "Give me this in Excel": what to export, read on the phone. */
 export interface AskExportAsk {
   format: AskExportFormat;
-  /** The rows behind it; null means "the previous answer's". */
+  /**
+   * The rows behind it. Null with `deictic` means "the previous answer's"
+   * ("this", "that", nothing named); null without it means the sentence names
+   * something that has no rows to export (a balance, a person).
+   */
   request: AskRequest | null;
+  deictic: boolean;
 }
 
 /**
@@ -203,11 +208,24 @@ export type AskCard =
   | { kind: 'action'; action: AskActionKind; text: string; heard: string }
   | { kind: 'error'; text: string; declined?: boolean }
   /**
-   * Out of credits for an advanced answer: watch an ad (credits land, the
-   * question runs again once) or get Pro. `question` is the one to re-run;
-   * `perAd` what one ad gives; `done` once it was re-run or dropped.
+   * Out of credits for an advanced answer (402 ASK_NO_CREDITS): watch an ad
+   * (credits land, the question runs again once) or get Pro. `question` is the
+   * one to re-run; `perAd` what one ad gives; `eventId` the question it was
+   * first asked as, so the re-run happens at most once per question however
+   * many cards it takes; `rerun` when this card is the answer to that re-run
+   * (an ad then only adds credits); `retry` the re-run's own id when the
+   * credits landed but the re-run did not come back (the button then says
+   * "Try again" and needs no ad); `done` once it was re-run.
    */
-  | { kind: 'topup'; question: string; perAd: number; done?: boolean }
+  | {
+      kind: 'topup';
+      question: string;
+      perAd: number;
+      eventId?: string;
+      rerun?: boolean;
+      retry?: string;
+      done?: boolean;
+    }
   /** A file made from the chat on the phone: share it again from here. */
   | {
       kind: 'export';
@@ -215,8 +233,12 @@ export type AskCard =
       text: string;
       rows: number;
       /** The rows it holds, so "share again" rebuilds the same file. */
-      request: AskRequest;
+      target: AskExportTarget;
     };
+
+/** What an export holds: the rows a request reads, or the figures a model answer gave. */
+export type AskExportTarget =
+  { kind: 'request'; request: AskRequest } | { kind: 'facts'; facts: AskAnswer['facts'] };
 
 export interface AskQuestionMessage {
   id: string;

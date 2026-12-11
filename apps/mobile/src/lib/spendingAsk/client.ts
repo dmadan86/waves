@@ -40,8 +40,17 @@ export type AskResult =
   | { kind: 'paid' }
   | { kind: 'quota'; used: number; limit: number }
   | { kind: 'rate' }
+  /** 503: down, or the feature is off for this account (SPENDING_ASK_OFF). Never an ad or upsell. */
   | { kind: 'unavailable' }
+  /**
+   * 409 EVENT_USED: this question's id was already spent. Ask again with a new
+   * id, and only when the person asks again (never automatically).
+   */
+  | { kind: 'eventUsed' }
   | { kind: 'error' };
+
+/** Internal: a 503 the server reconciled; the same call is retried once with the same id. */
+type Refusal = AskResult | { kind: 'retrySameEvent' };
 
 const MINOR = /^-?\d{1,18}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -110,7 +119,7 @@ export function parseAskCharge(raw: unknown): AskCharge | null {
 }
 
 /** Reads a refusal by its status and code only; the body is never logged. */
-export async function askRefusal(error: unknown): Promise<AskResult> {
+export async function askRefusal(error: unknown): Promise<Refusal> {
   // Duck-typed, not `instanceof Response`: on React Native the functions client's
   // response is not the global Response class, so the check failed and every
   // refusal (Pro, quota, rate) fell through to the generic error.
@@ -130,6 +139,7 @@ export async function askRefusal(error: unknown): Promise<AskResult> {
       credits?: unknown;
       cost?: unknown;
       perAd?: unknown;
+      retryWithSameEventId?: unknown;
     } | null;
     const code = typeof body?.code === 'string' ? body.code : '';
     if (code === 'ASK_NO_CREDITS') {
@@ -145,7 +155,13 @@ export async function askRefusal(error: unknown): Promise<AskResult> {
       return { kind: 'quota', used: Number(body?.used ?? 0), limit: Number(body?.limit ?? 0) };
     }
     if (response.status === 429) return { kind: 'rate' };
-    if (response.status === 503) return { kind: 'unavailable' };
+    if (response.status === 409 || code === 'EVENT_USED') return { kind: 'eventUsed' };
+    if (response.status === 503) {
+      // The charge call failed and was reconciled: the same id again is charged at most once.
+      if (body?.retryWithSameEventId === true && code !== 'SPENDING_ASK_OFF')
+        return { kind: 'retrySameEvent' };
+      return { kind: 'unavailable' };
+    }
   }
   return { kind: 'error' };
 }
@@ -162,17 +178,26 @@ export async function callSpendingAsk(request: {
   /** The statement attached to the chat, as its digest. */
   attachment?: StatementDigest;
 }): Promise<AskResult> {
-  try {
-    const { data, error } = await backend.functions.invoke('spending-ask', {
-      body: request,
-      timeout: 60_000,
-    });
-    if (error) return await askRefusal(error);
-    const answer = parseAskAnswer(data);
-    return answer
-      ? { kind: 'ok', answer, charge: parseAskCharge((data as { charge?: unknown }).charge) }
-      : { kind: 'error' };
-  } catch {
-    return { kind: 'error' };
+  // A reconciled 503 is retried once with the very same request (same eventId), never more.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const { data, error } = await backend.functions.invoke('spending-ask', {
+        body: request,
+        timeout: 60_000,
+      });
+      if (error) {
+        const refusal = await askRefusal(error);
+        if (refusal.kind !== 'retrySameEvent') return refusal;
+        if (!request.eventId) return { kind: 'unavailable' };
+        continue;
+      }
+      const answer = parseAskAnswer(data);
+      return answer
+        ? { kind: 'ok', answer, charge: parseAskCharge((data as { charge?: unknown }).charge) }
+        : { kind: 'error' };
+    } catch {
+      return { kind: 'error' };
+    }
   }
+  return { kind: 'unavailable' };
 }

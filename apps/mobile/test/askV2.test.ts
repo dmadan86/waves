@@ -21,17 +21,21 @@ import { answerRequest, type AskData } from '../src/lib/ask/answer';
 import {
   costLine,
   lowBalanceAfter,
+  rerunSettled,
+  rerunUsed,
   shouldRerun,
   topupCard,
+  topupNext,
   usageFrom,
 } from '../src/lib/ask/credits';
+import { exportRows, exportWorkbook, previousExport, readExport } from '../src/lib/ask/exportAsk';
 import {
-  exportRows,
-  exportWorkbook,
-  previousExportable,
-  readExport,
-} from '../src/lib/ask/exportAsk';
-import { markTopupDone, mergeLoaded, parseChat, withAttachment } from '../src/lib/ask/history';
+  markTopupDone,
+  mergeLoaded,
+  parseChat,
+  updateTopup,
+  withAttachment,
+} from '../src/lib/ask/history';
 import { isLinkTarget, linkButtons, linkRoute, parseAskLinks } from '../src/lib/ask/links';
 import {
   daysBetween,
@@ -46,10 +50,16 @@ import {
   parseStatementDigest,
   sendableDigest,
 } from '../src/lib/ask/statementDigest';
-import type { AskChat, AskRequest } from '../src/lib/ask/types';
+import type { AskAnswerMessage, AskCard, AskRequest } from '../src/lib/ask/types';
 import { exchangeParams, legacyRetry } from '../src/lib/askLog/params';
 import { parseCredits, type CreditsStatus } from '../src/lib/adCreditsPure';
-import { askRefusal, parseAskAnswer, parseAskCharge } from '../src/lib/spendingAsk/client';
+import { backend } from '@/lib/backend';
+import {
+  askRefusal,
+  callSpendingAsk,
+  parseAskAnswer,
+  parseAskCharge,
+} from '../src/lib/spendingAsk/client';
 import { groupExpensesForViewer } from '../src/lib/assistantAnswers';
 
 vi.mock('react-native', () => ({}));
@@ -292,6 +302,51 @@ describe('spending-ask client: credits', () => {
   it('still reads the old paid refusal', async () => {
     expect(await askRefusal(failure(402, { code: 'SPENDING_ASK_PAID' }))).toEqual({ kind: 'paid' });
   });
+  it('reads the off switch, a spent event id and a reconciled 503', async () => {
+    // Off (or a guest): the "not available" text, no ad and no upsell.
+    expect(await askRefusal(failure(503, { code: 'SPENDING_ASK_OFF' }))).toEqual({
+      kind: 'unavailable',
+    });
+    expect(
+      await askRefusal(failure(503, { code: 'SPENDING_ASK_OFF', retryWithSameEventId: true })),
+    ).toEqual({ kind: 'unavailable' });
+    expect(await askRefusal(failure(409, { code: 'EVENT_USED' }))).toEqual({ kind: 'eventUsed' });
+    expect(await askRefusal(failure(503, { retryWithSameEventId: true }))).toEqual({
+      kind: 'retrySameEvent',
+    });
+    expect(topupCard({ kind: 'unavailable' }, 'q', { credits: wallet(), strings: v2 })).toBeNull();
+    expect(topupCard({ kind: 'eventUsed' }, 'q', { credits: wallet(), strings: v2 })).toBeNull();
+  });
+  it('retries a reconciled 503 once, with the same event id', async () => {
+    const invoke = vi.mocked(backend.functions.invoke);
+    invoke.mockReset();
+    const reconciled = {
+      data: null,
+      error: failure(503, { code: 'SPENDING_ASK_CHARGE_FAILED', retryWithSameEventId: true }),
+    };
+    invoke
+      .mockResolvedValueOnce(reconciled as never)
+      .mockResolvedValueOnce({ data: { answer: 'Fine.', facts: [] }, error: null } as never);
+    const ok = await callSpendingAsk({ question: 'q', from: TODAY, to: TODAY, eventId: 'e-7' });
+    expect(ok.kind).toBe('ok');
+    expect(invoke).toHaveBeenCalledTimes(2);
+    for (const call of invoke.mock.calls)
+      expect((call[1] as { body: { eventId: string } }).body.eventId).toBe('e-7');
+    // Twice reconciled: not a third call, "not available".
+    invoke.mockReset();
+    invoke.mockResolvedValue(reconciled as never);
+    expect(
+      (await callSpendingAsk({ question: 'q', from: TODAY, to: TODAY, eventId: 'e-8' })).kind,
+    ).toBe('unavailable');
+    expect(invoke).toHaveBeenCalledTimes(2);
+    // A spent id is not retried by itself.
+    invoke.mockReset();
+    invoke.mockResolvedValue({ data: null, error: failure(409, { code: 'EVENT_USED' }) } as never);
+    expect(
+      (await callSpendingAsk({ question: 'q', from: TODAY, to: TODAY, eventId: 'e-9' })).kind,
+    ).toBe('eventUsed');
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
   it('reads the charge on a success', () => {
     expect(parseAskCharge({ source: 'plan', used: 12, limit: 60 })).toEqual({
       source: 'plan',
@@ -317,44 +372,86 @@ describe('spending-ask client: credits', () => {
 });
 
 describe('top-up: 402 → card, re-run once after the credits land', () => {
-  it('turns no credits into a top-up card carrying the question', () => {
-    expect(
-      topupCard({ kind: 'noCredits', credits: 0, cost: 1, perAd: 6 }, 'am I saving enough', null),
-    ).toEqual({ kind: 'topup', question: 'am I saving enough', perAd: 6 });
+  const ctx = { credits: null, strings: v2 };
+  const topupMsg = (
+    id: string,
+    card: Partial<Extract<AskCard, { kind: 'topup' }>> = {},
+  ): AskAnswerMessage => ({
+    id,
+    role: 'answer',
+    at: 1,
+    turn: 1,
+    source: 'ai',
+    intent: null,
+    request: null,
+    card: { kind: 'topup', question: 'q', perAd: 6, eventId: 'e1', ...card },
+    followUps: [],
   });
-  it('treats the old server paid refusal the same, with the wallet price', () => {
-    expect(topupCard({ kind: 'paid' }, 'q', wallet({ perAd: 8 }))).toEqual({
-      kind: 'topup',
-      question: 'q',
-      perAd: 8,
+  it('turns no credits into a top-up card carrying the question and its event id', () => {
+    expect(
+      topupCard({ kind: 'noCredits', credits: 0, cost: 1, perAd: 6 }, 'am I saving enough', {
+        ...ctx,
+        eventId: 'e1',
+      }),
+    ).toEqual({ kind: 'topup', question: 'am I saving enough', perAd: 6, eventId: 'e1' });
+  });
+  it('maps the old Pro-only refusal to the Pro upsell, never an ad', () => {
+    const card = topupCard({ kind: 'paid' }, 'q', { credits: wallet({ perAd: 8 }), strings: v2 });
+    expect(card).toEqual({
+      kind: 'upsell',
+      text: v2.proOnlyTitle,
+      body: v2.proOnlyBody,
+      chips: [],
     });
+    // Even as the answer to a re-run: the upsell, no second ad.
+    expect(topupCard({ kind: 'paid' }, 'q', { ...ctx, eventId: 'e1', rerun: true })?.kind).toBe(
+      'upsell',
+    );
   });
   it('is no card for other refusals', () => {
-    expect(topupCard({ kind: 'rate' }, 'q', wallet())).toBeNull();
+    expect(topupCard({ kind: 'rate' }, 'q', { credits: wallet(), strings: v2 })).toBeNull();
   });
   it('re-runs only when credits were credited', () => {
     expect(shouldRerun('credited')).toBe(true);
     for (const o of ['pending', 'closed-early', 'failed', 'unavailable'])
       expect(shouldRerun(o)).toBe(false);
   });
+  it('re-runs at most once per question, across cards', () => {
+    const first = topupMsg('a1');
+    // Fresh card: watch an ad, then run it again.
+    expect(topupNext(first.card as never, [first])).toBe('rerun');
+    // The re-run came back out of credits again: its card (same event id) only adds credits.
+    const again = topupCard({ kind: 'noCredits', credits: 0, cost: 1, perAd: 6 }, 'q', {
+      ...ctx,
+      eventId: 'e1',
+      rerun: true,
+    }) as Extract<AskCard, { kind: 'topup' }>;
+    expect(again).toMatchObject({ eventId: 'e1', rerun: true });
+    const chat = markTopupDone({ chatId: 'c', messages: [first] }, 'a1');
+    const second = topupMsg('a2', again);
+    expect(topupNext(again, [...chat.messages, second])).toBe('credits');
+    // Even a card without the flag: the question already had its re-run.
+    expect(topupNext(topupMsg('a3').card as never, [...chat.messages])).toBe('credits');
+    expect(rerunUsed(chat.messages, 'e1')).toBe(true);
+    expect(rerunUsed(chat.messages, 'other')).toBe(false);
+    // In flight (a second tap before the first finished): credits only.
+    expect(topupNext(first.card as never, [first], new Set(['e1']))).toBe('credits');
+    expect(topupNext((chat.messages[0] as AskAnswerMessage).card as never, chat.messages)).toBe(
+      'none',
+    );
+  });
+  it('keeps "Try again" without an ad when the re-run failed on the network', () => {
+    const chat = updateTopup({ chatId: 'c', messages: [topupMsg('a1')] }, 'a1', { retry: 'r1' });
+    const card = (chat.messages[0] as AskAnswerMessage).card as Extract<AskCard, { kind: 'topup' }>;
+    expect(card).toMatchObject({ retry: 'r1' });
+    expect(card.done).toBeUndefined();
+    expect(topupNext(card, chat.messages)).toBe('retry');
+    for (const kind of ['error', 'rate', 'unavailable', 'quota', 'declined', 'eventUsed'] as const)
+      expect(rerunSettled(kind)).toBe(false);
+    for (const kind of ['ok', 'noCredits', 'paid'] as const) expect(rerunSettled(kind)).toBe(true);
+  });
   it('marks the card done so it cannot run twice', () => {
-    const chat: AskChat = {
-      chatId: 'c',
-      messages: [
-        {
-          id: 'a1',
-          role: 'answer',
-          at: 1,
-          turn: 1,
-          source: 'ai',
-          intent: null,
-          request: null,
-          card: { kind: 'topup', question: 'q', perAd: 6 },
-          followUps: [],
-        },
-      ],
-    };
-    const done = markTopupDone(chat, 'a1');
+    const done = markTopupDone({ chatId: 'c', messages: [topupMsg('a1')] }, 'a1');
     expect(done.messages[0]).toMatchObject({ card: { kind: 'topup', done: true } });
     // Survives a reload.
     expect(parseChat(JSON.stringify(done))?.messages[0]).toMatchObject({ card: { done: true } });
@@ -687,18 +784,58 @@ describe('export from the chat', () => {
     const r = readQuestion(rest, TODAY);
     return r === 'compare' ? null : r;
   };
+  const answer = (
+    id: string,
+    request: AskRequest | null,
+    card: AskCard = { kind: 'text', text: '' },
+  ): AskAnswerMessage => ({
+    id,
+    role: 'answer',
+    at: 1,
+    turn: 1,
+    source: request ? 'phone' : 'ai',
+    intent: null,
+    request,
+    card,
+    followUps: [],
+  });
   it('reads the format and the scope', () => {
-    expect(readExport('give me this in Excel', read)).toEqual({ format: 'xlsx', request: null });
-    expect(readExport('send as PDF', read)).toEqual({ format: 'pdf', request: null });
+    expect(readExport('give me this in Excel', read)).toEqual({
+      format: 'xlsx',
+      request: null,
+      deictic: true,
+    });
+    expect(readExport('send as PDF', read)).toEqual({
+      format: 'pdf',
+      request: null,
+      deictic: true,
+    });
     expect(readExport('export my kid expenses to excel', read)).toEqual({
       format: 'xlsx',
       request: { kind: 'kids', spend: true },
+      deictic: false,
     });
     expect(readExport('download all expenses this year as pdf', read)).toMatchObject({
       format: 'pdf',
       request: { kind: 'list', query: { periodKey: 'thisYear', metric: 'sum' } },
     });
+    expect(readExport('this month in a spreadsheet', read)).toMatchObject({ format: 'xlsx' });
+    expect(readExport('share the excel file of this', read)).toMatchObject({ format: 'xlsx' });
     expect(readExport('how much did I spend this month', read)).toBeNull();
+  });
+  it('is not an export when the format word is a thing bought', () => {
+    for (const q of [
+      'how much did I spend in March on Excel courses',
+      'how much is my PDF editor subscription',
+      'what did I spend on Sheets',
+      'what did I spend on Excel this year',
+      'did I pay for the pdf converter',
+      'show my Excel courses',
+      'send money to Ravi for the excel course',
+    ]) {
+      expect(readExport(q, read), q).toBeNull();
+      expect(routeAsk(q, { today: TODAY }).source, q).not.toBe('export');
+    }
   });
   it('routes before the question readers, on every plan', () => {
     expect(routeAsk('download all expenses this year as pdf', { today: TODAY })).toMatchObject({
@@ -706,18 +843,78 @@ describe('export from the chat', () => {
       intent: 'export',
     });
   });
-  it('"this" is the previous answer with rows', () => {
-    const month = readQuestion('how much did I spend on food this month', TODAY) as AskRequest;
-    expect(previousExportable([month, { kind: 'owed', direction: 'owed' }, null])).toEqual({
-      kind: 'list',
-      query: { ...(month as { query: object }).query, metric: 'sum' },
+  it('exports record answers as their own table, and says when something has no rows', () => {
+    expect(readExport('export my vehicle renewals to excel', read)).toMatchObject({
+      request: { kind: 'renewals' },
+      deictic: false,
     });
-    expect(previousExportable([{ kind: 'licence' }])).toBeNull();
+    expect(readExport('download my loans as pdf', read)).toMatchObject({
+      request: { kind: 'loans' },
+    });
+    // A balance has no rows: not this month's spending in its place.
+    expect(readExport('export who owes me to excel', read)).toEqual({
+      format: 'xlsx',
+      request: null,
+      deictic: false,
+    });
+    const d = data();
+    const renewals = exportRows(
+      { kind: 'request', request: { kind: 'renewals', renewal: null } },
+      d,
+      'Personal',
+    );
+    expect(renewals.map((r) => r.date)).toEqual(['2026-10-25', '2026-11-02', '2027-03-01']);
+    expect(renewals.map((r) => r.minor)).toEqual([null, 1250000n, null]);
+    const loans = exportRows({ kind: 'request', request: { kind: 'loans' } }, d, 'Personal');
+    expect(loans.map((r) => [r.description, r.minor])).toEqual([
+      ['HDFC', -50000000n],
+      ['Ravi', 200000n],
+    ]);
+    const dates = exportRows({ kind: 'request', request: { kind: 'dates' } }, d, 'Personal');
+    expect(dates).toHaveLength(1);
+    const sheet = exportWorkbook(renewals, v2).Sheets[v2.sheetName]!;
+    expect(sheet.E2?.v).toBe('');
+    expect(sheet.E3?.v).toBe(12500);
+  });
+  it('"this" is the immediately previous answer, a model answer included', () => {
+    const month = readQuestion('how much did I spend on food this month', TODAY) as AskRequest;
+    const listOf = {
+      kind: 'request',
+      request: { kind: 'list', query: { ...(month as { query: object }).query, metric: 'sum' } },
+    };
+    expect(previousExport([answer('a', month)])).toEqual(listOf);
+    // A balance just before: can't, never an older list.
+    expect(
+      previousExport([answer('a', month), answer('b', { kind: 'owed', direction: 'owed' })]),
+    ).toBe('cant');
+    // A model answer with figures: its figures.
+    const facts = [{ label: 'Food', amountMinor: '120000', currency: 'INR' }];
+    const ai: AskCard = { kind: 'ai', answer: { answer: 'You spent…', facts, subscriptions: [] } };
+    expect(previousExport([answer('a', month), answer('b', null, ai)])).toEqual({
+      kind: 'facts',
+      facts,
+    });
+    // A model answer in words only: can't.
+    const words: AskCard = {
+      kind: 'ai',
+      answer: { answer: 'Fine.', facts: [], subscriptions: [] },
+    };
+    expect(previousExport([answer('a', month), answer('b', null, words)])).toBe('cant');
+    // A record answer: its own table.
+    expect(previousExport([answer('a', { kind: 'licence' })])).toEqual({
+      kind: 'request',
+      request: { kind: 'licence' },
+    });
+    expect(previousExport([])).toBe('none');
+    const figures = exportRows({ kind: 'facts', facts }, data(), 'Personal');
+    expect(figures).toEqual([
+      { date: '', description: 'Food', where: '', category: '', minor: 120000n, currency: 'INR' },
+    ]);
   });
   it('exports exactly the rows the question reads', () => {
     const d = data();
     const request = readExport('download all expenses this year as excel', read)!.request!;
-    const rows = exportRows(request, d, 'Personal');
+    const rows = exportRows({ kind: 'request', request }, d, 'Personal');
     const expected = spendRows(
       { ...(request as Extract<AskRequest, { kind: 'list' }>).query, metric: 'sum' },
       { txns: d.answer.data.txns, budgets: [] },
@@ -727,7 +924,11 @@ describe('export from the chat', () => {
     expect(rows.map((r) => r.minor).sort()).toEqual(expected.map((r) => r.minor).sort());
     expect(rows).toHaveLength(4);
     expect(rows[0]!.date >= rows[rows.length - 1]!.date).toBe(true);
-    const kids = exportRows({ kind: 'kids', spend: true }, d, 'Personal');
+    const kids = exportRows(
+      { kind: 'request', request: { kind: 'kids', spend: true } },
+      d,
+      'Personal',
+    );
     expect(kids.map((r) => r.minor)).toEqual([70000n, 500000n]);
     const sheet = exportWorkbook(rows, v2).Sheets[v2.sheetName]!;
     expect(sheet.A1?.v).toBe('Date');

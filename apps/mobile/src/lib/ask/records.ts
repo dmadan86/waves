@@ -228,7 +228,12 @@ function sortRows(rows: AskDueLine[]): AskDueLine[] {
   return rows.sort((a, b) => a.inDays - b.inDays || (a.key < b.key ? -1 : 1));
 }
 
-function renewalsCard(renewal: RenewalKind | null, data: AskData, r: AskRecords): AskCard {
+function renewalsCard(
+  renewal: RenewalKind | null,
+  data: AskData,
+  r: AskRecords,
+  limit: number,
+): AskCard {
   const s = r.strings;
   const today = data.answer.today;
   const active = r.vehicles.filter((v) => v.status === 'active');
@@ -260,7 +265,7 @@ function renewalsCard(renewal: RenewalKind | null, data: AskData, r: AskRecords)
           date: shortDate(first.date, data.answer.locale),
         })
       : fill(s.renewalsText, { n: rows.length });
-  return { kind: 'dated', text, rows: rows.slice(0, DATED_LIMIT), link };
+  return { kind: 'dated', text, rows: rows.slice(0, limit), link };
 }
 
 function licenceCard(data: AskData, r: AskRecords): AskCard {
@@ -302,7 +307,7 @@ function sums(lines: readonly { amount: bigint; currency: string }[]): [string, 
     .sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : 0));
 }
 
-function loansCard(data: AskData, r: AskRecords): AskCard {
+function loansCard(data: AskData, r: AskRecords, limit: number): AskCard {
   const s = r.strings;
   const locale = data.answer.locale;
   const today = data.answer.today;
@@ -339,7 +344,7 @@ function loansCard(data: AskData, r: AskRecords): AskCard {
   if (!open.length && !emis.length) return { kind: 'text', text: s.loansNone, link };
   if (emis.length) {
     const text = [...parts, fill(s.emisText, { n: emis.length })].join(' ');
-    return { kind: 'dated', text, rows: emis.slice(0, DATED_LIMIT), link };
+    return { kind: 'dated', text, rows: emis.slice(0, limit), link };
   }
   return {
     kind: 'total',
@@ -354,7 +359,7 @@ function loansCard(data: AskData, r: AskRecords): AskCard {
   };
 }
 
-function subscriptionsCard(data: AskData, r: AskRecords): AskCard {
+function subscriptionsCard(data: AskData, r: AskRecords, limit: number): AskCard {
   const s = r.strings;
   const today = data.answer.today;
   const link = { label: s.openSubs, pathname: '/personal/subscriptions', params: {} };
@@ -377,12 +382,12 @@ function subscriptionsCard(data: AskData, r: AskRecords): AskCard {
   return {
     kind: 'dated',
     text: fill(s.subsText, { n: r.subscriptions.length, amount }),
-    rows: rows.slice(0, DATED_LIMIT),
+    rows: rows.slice(0, limit),
     link,
   };
 }
 
-function datesCard(data: AskData, r: AskRecords): AskCard {
+function datesCard(data: AskData, r: AskRecords, limit: number): AskCard {
   const s = r.strings;
   const today = data.answer.today;
   const link = { label: s.openDates, pathname: '/dates', params: {} };
@@ -404,7 +409,7 @@ function datesCard(data: AskData, r: AskRecords): AskCard {
   return {
     kind: 'dated',
     text: fill(s.datesText, { n: rows.length }),
-    rows: rows.slice(0, DATED_LIMIT),
+    rows: rows.slice(0, limit),
     link,
   };
 }
@@ -464,7 +469,7 @@ function kidsSpendCard(data: AskData, r: AskRecords): AskCard {
   };
 }
 
-function kidsCard(spend: boolean, data: AskData, r: AskRecords): AskCard {
+function kidsCard(spend: boolean, data: AskData, r: AskRecords, limit: number): AskCard {
   const s = r.strings;
   const today = data.answer.today;
   const children = r.children ?? [];
@@ -492,28 +497,35 @@ function kidsCard(spend: boolean, data: AskData, r: AskRecords): AskCard {
   return {
     kind: 'dated',
     text: fill(s.kidsText, { n: rows.length }),
-    rows: rows.slice(0, DATED_LIMIT),
+    rows: rows.slice(0, limit),
     ...(link ? { link } : {}),
   };
 }
 
-/** The card for a record question; a plain line when the records were not handed in. */
-export function recordsCard(request: AskRequest, data: AskData): AskCard {
+/**
+ * The card for a record question; a plain line when the records were not
+ * handed in. `limit` caps a dated list (an export asks for every row).
+ */
+export function recordsCard(
+  request: AskRequest,
+  data: AskData,
+  limit: number = DATED_LIMIT,
+): AskCard {
   const r = data.records;
   if (!r) return { kind: 'text', text: data.strings.noMatchBody };
   switch (request.kind) {
     case 'renewals':
-      return renewalsCard(request.renewal, data, r);
+      return renewalsCard(request.renewal, data, r, limit);
     case 'licence':
       return licenceCard(data, r);
     case 'loans':
-      return loansCard(data, r);
+      return loansCard(data, r, limit);
     case 'subscriptions':
-      return subscriptionsCard(data, r);
+      return subscriptionsCard(data, r, limit);
     case 'dates':
-      return datesCard(data, r);
+      return datesCard(data, r, limit);
     case 'kids':
-      return kidsCard(request.spend === true, data, r);
+      return kidsCard(request.spend === true, data, r, limit);
     default:
       return { kind: 'text', text: data.strings.noMatchBody };
   }

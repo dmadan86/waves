@@ -48,8 +48,19 @@ export function TopupBody({
         <Ionicons name="flash-outline" size={iconSize.md} color={theme.color.brand} />
         <Text style={{ fontWeight: '700', flex: 1 }}>{s.topupTitle}</Text>
       </Row>
-      <Text tone="muted">{card.done ? s.topupDone : s.topupBody}</Text>
-      {card.done ? null : (
+      <Text tone="muted">
+        {card.done
+          ? s.topupDone
+          : card.retry
+            ? s.topupRetryBody
+            : card.rerun
+              ? s.topupMoreBody
+              : s.topupBody}
+      </Text>
+      {card.done ? null : card.retry ? (
+        // Credits already landed: run it again, no second ad.
+        <Button label={s.topupRetry} size="sm" disabled={busy || !onWatchAd} onPress={onWatchAd} />
+      ) : (
         <>
           <Button
             label={card.perAd > 0 ? fill(s.topupWatch, { n: card.perAd }) : s.topupWatchPlain}

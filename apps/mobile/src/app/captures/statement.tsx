@@ -46,6 +46,7 @@ import {
   type StatementRow,
   fallbackCurrency,
 } from '@waves/core';
+import { AiConsentSheet } from '@/components/AiConsentSheet';
 import { CurrencySheet } from '@/components/expense/CurrencySheet';
 import { Button, Callout, Card, iconSize, MoneyText, Row, Screen, Text, useTheme } from '@waves/ui';
 
@@ -57,6 +58,7 @@ import { todayIso } from '@/lib/expenseForm';
 import { useAuth } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
 import { tableFromBytes, GroupImportFileError } from '@/lib/groupImport/file';
+import { ensureAiConsent } from '@/lib/aiConsent';
 import { offerAttachment } from '@/lib/ask/attachmentHandoff';
 import { buildStatementDigest } from '@/lib/ask/statementDigest';
 import { pickReceiptImage } from '@/lib/image';
@@ -179,6 +181,22 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   const { space, for: openedFor } = useLocalSearchParams<{ space?: string; for?: string }>();
   const forAsk = openedFor === 'ask';
   const fileName = useRef('');
+  // The chat's AI consent, asked before a statement goes to the server reader for the chat.
+  const [consentOpen, setConsentOpen] = useState(false);
+  const consentAnswer = useRef<((yes: boolean) => void) | null>(null);
+  const askConsent = useCallback(
+    () =>
+      new Promise<boolean>((resolve) => {
+        consentAnswer.current = resolve;
+        setConsentOpen(true);
+      }),
+    [],
+  );
+  const answerConsent = (yes: boolean): void => {
+    setConsentOpen(false);
+    consentAnswer.current?.(yes);
+    consentAnswer.current = null;
+  };
   const personal = usePersonalLedger();
   const shared = useHouseholdLedger(space);
   const ledger = space ? shared : personal;
@@ -348,6 +366,12 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
           setError(paidPlan ? s.errNothingFound : t.askV2.attachNeedsPro);
           return;
         }
+        // The pages leave the phone for the chat: the chat's AI consent first.
+        if (!(await ensureAiConsent(ownerId, askConsent, t))) {
+          setStage({ name: 'pick' });
+          setError(t.spacePrivacy.aiDeclined);
+          return;
+        }
         await readWithAi(aiPages);
         return;
       }
@@ -394,7 +418,20 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       }
       await readWithAi(aiPages);
     },
-    [setError, setStage, isPaid, paidPlan, readWithAi, s, showPlan, forAsk, handToChat, t],
+    [
+      setError,
+      setStage,
+      isPaid,
+      paidPlan,
+      readWithAi,
+      s,
+      showPlan,
+      forAsk,
+      handToChat,
+      t,
+      ownerId,
+      askConsent,
+    ],
   );
 
   /** A PDF read (or not): to the password screen, an error, or the same road as any other file. */
@@ -611,6 +648,10 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
     try {
       const image = await pickReceiptImage();
       if (!image) return;
+      if (forAsk && !(await ensureAiConsent(ownerId, askConsent, t))) {
+        setError(t.spacePrivacy.aiDeclined);
+        return;
+      }
       const mimeType =
         image.mimeType === 'image/png' || image.mimeType === 'image/webp'
           ? image.mimeType
@@ -620,7 +661,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       setStage({ name: 'pick' });
       setError(s.errGeneric);
     }
-  }, [setError, setStage, isPaid, readWithAi, s, forAsk, paidPlan, t]);
+  }, [setError, setStage, isPaid, readWithAi, s, forAsk, paidPlan, t, ownerId, askConsent]);
 
   /** The person says the dates run the other way: read the same table again. */
   const switchOrder = useCallback(async () => {
@@ -1057,6 +1098,13 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
           value={currency}
           onPick={changeCurrency}
           onClose={() => setPickingCurrency(false)}
+        />
+      ) : null}
+      {forAsk ? (
+        <AiConsentSheet
+          visible={consentOpen}
+          onAllow={() => answerConsent(true)}
+          onNotNow={() => answerConsent(false)}
         />
       ) : null}
     </Screen>

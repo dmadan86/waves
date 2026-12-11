@@ -10,7 +10,7 @@ import type { AskV2Strings } from '@/i18n/askV2';
 import { askCost, type CreditsStatus } from '@/lib/adCreditsPure';
 import type { AskCharge, AskResult } from '@/lib/spendingAsk/client';
 
-import type { AskCard } from './types';
+import type { AskCard, AskMessage } from './types';
 
 /** A balance at or under this after a credits-paid answer earns the nudge. */
 export const LOW_BALANCE = 1;
@@ -66,21 +66,85 @@ export function usageFrom(charge: AskCharge | null): PlanUsage | null {
 }
 
 /**
- * A refusal that means "nothing to pay with": the new 402 ASK_NO_CREDITS, or
- * the old server's Pro-only refusal (same card, so a phone ahead of its server
- * still offers the way forward). The card carries the question to re-run.
+ * The card for a refusal, or null when it is not one of these two:
+ * - 402 ASK_NO_CREDITS: the top-up card (watch an ad, or get Pro). It carries
+ *   the question and the event id it was first asked as, so the re-run after
+ *   an ad happens once per question; `rerun` marks the card that answers the
+ *   re-run itself (an ad there only adds credits).
+ * - the old server's Pro-only refusal (402 SPENDING_ASK_PAID): the Pro upsell,
+ *   no ad. An ad cannot buy what the server only sells to Pro, so offering one
+ *   would loop: ad, re-run, refused, ad.
  */
 export function topupCard(
   result: AskResult,
   question: string,
-  credits: CreditsStatus | null | undefined,
+  ctx: {
+    credits: CreditsStatus | null | undefined;
+    strings: AskV2Strings;
+    eventId?: string;
+    rerun?: boolean;
+  },
 ): AskCard | null {
-  if (result.kind !== 'noCredits' && result.kind !== 'paid') return null;
-  const perAd = (result.kind === 'noCredits' ? result.perAd : null) ?? credits?.perAd ?? 0;
-  return { kind: 'topup', question, perAd };
+  if (result.kind === 'paid')
+    return {
+      kind: 'upsell',
+      text: ctx.strings.proOnlyTitle,
+      body: ctx.strings.proOnlyBody,
+      chips: [],
+    };
+  if (result.kind !== 'noCredits') return null;
+  return {
+    kind: 'topup',
+    question,
+    perAd: result.perAd ?? ctx.credits?.perAd ?? 0,
+    ...(ctx.eventId ? { eventId: ctx.eventId } : {}),
+    ...(ctx.rerun ? { rerun: true } : {}),
+  };
 }
 
 /** After an ad: run the pending question again only when credits actually landed. */
 export function shouldRerun(outcome: string): boolean {
   return outcome === 'credited';
+}
+
+type TopupCard = Extract<AskCard, { kind: 'topup' }>;
+
+/** Whether the question this card was asked as has had its one re-run already. */
+export function rerunUsed(messages: readonly AskMessage[], eventId: string | undefined): boolean {
+  if (!eventId) return false;
+  return messages.some(
+    (m) =>
+      m.role === 'answer' &&
+      m.card.kind === 'topup' &&
+      m.card.eventId === eventId &&
+      (m.card.done === true || m.card.rerun === true || m.card.retry !== undefined),
+  );
+}
+
+/**
+ * What the card's button does now:
+ * - `retry`: credits landed but the re-run did not come back; run it again, no ad.
+ * - `rerun`: watch an ad, then run the question again (once per question).
+ * - `credits`: watch an ad for credits only; this question had its re-run.
+ * - `none`: the card is finished.
+ */
+export function topupNext(
+  card: TopupCard,
+  messages: readonly AskMessage[],
+  inFlight: ReadonlySet<string> = new Set(),
+): 'retry' | 'rerun' | 'credits' | 'none' {
+  if (card.done) return 'none';
+  if (card.retry) return 'retry';
+  if (card.rerun) return 'credits';
+  if (card.eventId && (inFlight.has(card.eventId) || rerunUsed(messages, card.eventId)))
+    return 'credits';
+  return 'rerun';
+}
+
+/**
+ * Whether a re-run settled the card: an answer, or a refusal (which brings its
+ * own card). A network error or a declined consent leaves it at "Try again".
+ */
+export function rerunSettled(kind: AskResult['kind'] | 'declined'): boolean {
+  return kind === 'ok' || kind === 'noCredits' || kind === 'paid';
 }

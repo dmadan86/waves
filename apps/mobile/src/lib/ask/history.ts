@@ -93,16 +93,26 @@ export function withAttachment(chat: AskChat, digest: StatementDigest | null): A
 }
 
 /**
- * The topup card of `messageId` marked done, so its button cannot re-run the
- * question twice (a second tap, or a reload of the chat).
+ * The top-up card of `messageId` with `patch` applied: `retry` once its
+ * re-run is claimed, `done` once it settled. Kept with the chat, so a second
+ * tap or a reload can never run the question twice.
  */
-export function markTopupDone(chat: AskChat, messageId: string): AskChat {
+export function updateTopup(
+  chat: AskChat,
+  messageId: string,
+  patch: { done?: true; retry?: string },
+): AskChat {
   return {
     ...chat,
     messages: chat.messages.map((m) =>
       m.id === messageId && m.role === 'answer' && m.card.kind === 'topup'
-        ? { ...m, card: { ...m.card, done: true } }
+        ? { ...m, card: { ...m.card, ...patch } }
         : m,
     ),
   };
+}
+
+/** The top-up card of `messageId` marked done. */
+export function markTopupDone(chat: AskChat, messageId: string): AskChat {
+  return updateTopup(chat, messageId, { done: true });
 }

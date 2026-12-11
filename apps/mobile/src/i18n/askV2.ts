@@ -25,6 +25,11 @@ export interface AskV2Strings {
   topupUnavailable: string;
   topupNotCredited: string;
   topupPending: string;
+  proOnlyTitle: string;
+  proOnlyBody: string;
+  topupRetry: string;
+  topupRetryBody: string;
+  topupMoreBody: string;
   /** {n}. */
   lowBalance: string;
   lowBalanceAction: string;
@@ -85,6 +90,15 @@ export interface AskV2Strings {
   exportNothing: string;
   exportFailed: string;
   exportPdfMissing: string;
+  /** {n}: rows, for a table with no period (records, a model's figures). */
+  exportReadyXlsxAll: string;
+  /** {n}. */
+  exportReadyPdfAll: string;
+  exportNothingAll: string;
+  exportCant: string;
+  exportTitleAll: string;
+  /** 409 EVENT_USED: the question's id was spent; ask again. */
+  askAgain: string;
   /** {when}. */
   exportTitle: string;
   colDate: string;
@@ -115,6 +129,14 @@ export const askV2En: AskV2Strings = {
   topupUnavailable: 'No ad is available right now. Try again later, or get Pro.',
   topupNotCredited: "The ad didn't finish, so no credits were added.",
   topupPending: 'Your credits are on their way. Ask again in a moment.',
+  proOnlyTitle: 'Advanced answers need Pro',
+  proOnlyBody:
+    'This question needs an advanced answer, which comes with Pro. Questions about your own entries stay free.',
+  topupRetry: 'Try again',
+  topupRetryBody:
+    "Your credits were added, but the answer didn't come through. Try again, no ad needed.",
+  topupMoreBody:
+    'Still not enough credits for this answer. Watch another ad to add credits, then ask again.',
   lowBalance: 'Credits running low · {n} left',
   lowBalanceAction: 'Top up',
   renewalsText: '{n} renewals coming up',
@@ -158,6 +180,13 @@ export const askV2En: AskV2Strings = {
   exportNothing: 'Nothing to export {when}.',
   exportFailed: "Couldn't make the file. Try again.",
   exportPdfMissing: 'PDF needs an app update. Try Excel instead.',
+  exportReadyXlsxAll: 'Your Excel is ready · {n} rows',
+  exportReadyPdfAll: 'Your PDF is ready · {n} rows',
+  exportNothingAll: 'Nothing to export.',
+  exportCant:
+    "That answer has nothing to put in a file. You can export expenses, kids' spending, renewals, loans, subscriptions and dates.",
+  exportTitleAll: 'Waves',
+  askAgain: 'That question was already answered. Ask it again for a fresh answer.',
   exportTitle: 'Waves · {when}',
   colDate: 'Date',
   colDescription: 'Description',
@@ -187,6 +216,13 @@ export const askV2Ta: AskV2Strings = {
   topupUnavailable: 'இப்போது விளம்பரம் இல்லை. பிறகு முயலுங்கள், அல்லது Pro பெறுங்கள்.',
   topupNotCredited: 'விளம்பரம் முடியவில்லை, அதனால் கிரெடிட் சேர்க்கப்படவில்லை.',
   topupPending: 'உங்கள் கிரெடிட்கள் வந்துகொண்டிருக்கின்றன. சிறிது நேரத்தில் மீண்டும் கேளுங்கள்.',
+  proOnlyTitle: 'மேம்பட்ட பதில்களுக்கு Pro தேவை',
+  proOnlyBody:
+    'இந்தக் கேள்விக்கு மேம்பட்ட பதில் தேவை, அது Pro-வுடன் வரும். உங்கள் சொந்தப் பதிவுகள் பற்றிய கேள்விகள் இலவசம்.',
+  topupRetry: 'மீண்டும் முயலுங்கள்',
+  topupRetryBody: 'கிரெடிட்கள் சேர்க்கப்பட்டன, ஆனால் பதில் வரவில்லை. மீண்டும் முயலுங்கள், விளம்பரம் தேவையில்லை.',
+  topupMoreBody:
+    'இந்தப் பதிலுக்கு இன்னும் போதுமான கிரெடிட் இல்லை. இன்னொரு விளம்பரம் பார்த்து கிரெடிட் சேர்த்து, மீண்டும் கேளுங்கள்.',
   lowBalance: 'கிரெடிட்கள் குறைவு · {n} மீதம்',
   lowBalanceAction: 'நிரப்பு',
   renewalsText: '{n} புதுப்பித்தல்கள் வருகின்றன',
@@ -230,6 +266,13 @@ export const askV2Ta: AskV2Strings = {
   exportNothing: '{when} ஏற்றுமதி செய்ய எதுவும் இல்லை.',
   exportFailed: 'கோப்பை உருவாக்க முடியவில்லை. மீண்டும் முயலுங்கள்.',
   exportPdfMissing: 'PDF-க்கு ஆப் புதுப்பிப்பு தேவை. Excel முயலுங்கள்.',
+  exportReadyXlsxAll: 'உங்கள் Excel தயார் · {n} வரிசைகள்',
+  exportReadyPdfAll: 'உங்கள் PDF தயார் · {n} வரிசைகள்',
+  exportNothingAll: 'ஏற்றுமதி செய்ய எதுவும் இல்லை.',
+  exportCant:
+    'அந்தப் பதிலில் கோப்பில் வைக்க எதுவும் இல்லை. செலவுகள், குழந்தைகள் செலவு, புதுப்பித்தல்கள், கடன்கள், சந்தாக்கள், தேதிகளை ஏற்றுமதி செய்யலாம்.',
+  exportTitleAll: 'Waves',
+  askAgain: 'அந்தக் கேள்விக்கு ஏற்கனவே பதில் தரப்பட்டது. புதிய பதிலுக்கு மீண்டும் கேளுங்கள்.',
   exportTitle: 'Waves · {when}',
   colDate: 'தேதி',
   colDescription: 'விவரம்',
@@ -258,6 +301,13 @@ export const askV2Hi: AskV2Strings = {
   topupUnavailable: 'अभी कोई विज्ञापन उपलब्ध नहीं है। बाद में कोशिश करें, या Pro लें।',
   topupNotCredited: 'विज्ञापन पूरा नहीं हुआ, इसलिए क्रेडिट नहीं जुड़े।',
   topupPending: 'आपके क्रेडिट आ रहे हैं। थोड़ी देर में फिर पूछें।',
+  proOnlyTitle: 'एडवांस्ड जवाबों के लिए Pro चाहिए',
+  proOnlyBody:
+    'इस सवाल के लिए एडवांस्ड जवाब चाहिए, जो Pro के साथ आता है। आपकी अपनी एंट्री के सवाल मुफ़्त रहते हैं।',
+  topupRetry: 'फिर कोशिश करें',
+  topupRetryBody: 'आपके क्रेडिट जुड़ गए, पर जवाब नहीं आया। फिर कोशिश करें, विज्ञापन की ज़रूरत नहीं।',
+  topupMoreBody:
+    'इस जवाब के लिए अभी भी काफ़ी क्रेडिट नहीं हैं। क्रेडिट जोड़ने के लिए एक और विज्ञापन देखें, फिर दोबारा पूछें।',
   lowBalance: 'क्रेडिट कम हैं · {n} बाकी',
   lowBalanceAction: 'टॉप अप',
   renewalsText: '{n} रिन्यूअल आने वाले हैं',
@@ -301,6 +351,13 @@ export const askV2Hi: AskV2Strings = {
   exportNothing: '{when} एक्सपोर्ट करने को कुछ नहीं।',
   exportFailed: 'फ़ाइल नहीं बन सकी। फिर से कोशिश करें।',
   exportPdfMissing: 'PDF के लिए ऐप अपडेट चाहिए। Excel आज़माएं।',
+  exportReadyXlsxAll: 'आपकी Excel तैयार है · {n} पंक्तियाँ',
+  exportReadyPdfAll: 'आपकी PDF तैयार है · {n} पंक्तियाँ',
+  exportNothingAll: 'एक्सपोर्ट करने को कुछ नहीं है।',
+  exportCant:
+    'उस जवाब में फ़ाइल में रखने लायक कुछ नहीं है। आप खर्च, बच्चों का खर्च, रिन्यूअल, लोन, सब्सक्रिप्शन और तारीख़ें एक्सपोर्ट कर सकते हैं।',
+  exportTitleAll: 'Waves',
+  askAgain: 'उस सवाल का जवाब पहले ही दिया जा चुका है। नए जवाब के लिए फिर से पूछें।',
   exportTitle: 'Waves · {when}',
   colDate: 'तारीख',
   colDescription: 'विवरण',
@@ -330,6 +387,13 @@ export const askV2Ar: AskV2Strings = {
   topupUnavailable: 'لا يتوفر إعلان الآن. حاول لاحقًا، أو احصل على Pro.',
   topupNotCredited: 'لم يكتمل الإعلان، لذا لم تُضف أرصدة.',
   topupPending: 'أرصدتك في الطريق. اسأل مرة أخرى بعد قليل.',
+  proOnlyTitle: 'الإجابات المتقدمة تحتاج Pro',
+  proOnlyBody:
+    'يحتاج هذا السؤال إلى إجابة متقدمة، وهي ضمن Pro. الأسئلة عن قيودك الخاصة تبقى مجانية.',
+  topupRetry: 'حاول مرة أخرى',
+  topupRetryBody: 'أُضيفت أرصدتك، لكن الإجابة لم تصل. حاول مرة أخرى، دون إعلان.',
+  topupMoreBody:
+    'لا تزال الأرصدة غير كافية لهذه الإجابة. شاهد إعلانًا آخر لإضافة أرصدة، ثم اسأل مرة أخرى.',
   lowBalance: 'الرصيد منخفض · المتبقي {n}',
   lowBalanceAction: 'إعادة الشحن',
   renewalsText: '{n} تجديدات قادمة',
@@ -372,6 +436,13 @@ export const askV2Ar: AskV2Strings = {
   exportNothing: 'لا شيء للتصدير {when}.',
   exportFailed: 'تعذّر إنشاء الملف. حاول مرة أخرى.',
   exportPdfMissing: 'يحتاج PDF إلى تحديث التطبيق. جرّب Excel.',
+  exportReadyXlsxAll: 'ملف Excel جاهز · {n} صفوف',
+  exportReadyPdfAll: 'ملف PDF جاهز · {n} صفوف',
+  exportNothingAll: 'لا شيء للتصدير.',
+  exportCant:
+    'لا يوجد في تلك الإجابة ما يوضع في ملف. يمكنك تصدير المصروفات وإنفاق الأطفال والتجديدات والقروض والاشتراكات والتواريخ.',
+  exportTitleAll: 'Waves',
+  askAgain: 'تمت الإجابة عن هذا السؤال من قبل. اسأله مرة أخرى للحصول على إجابة جديدة.',
   exportTitle: 'Waves · {when}',
   colDate: 'التاريخ',
   colDescription: 'الوصف',
