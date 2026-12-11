@@ -49,6 +49,7 @@ import {
   fallbackCurrency,
 } from '@waves/core';
 import { AiConsentSheet } from '@/components/AiConsentSheet';
+import { trackFeature } from '@/lib/events';
 import { CurrencySheet } from '@/components/expense/CurrencySheet';
 import { Button, Callout, Card, iconSize, MoneyText, Row, Screen, Text, useTheme } from '@waves/ui';
 
@@ -385,6 +386,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   const readWithAi = useCallback(
     async (pages: StatementPageInput[]) => {
       reportStage.current = 'reader';
+      trackFeature('statement_import');
       setStage({ name: 'working', label: s.reading });
       const outcome = await readStatementPages({
         pages,

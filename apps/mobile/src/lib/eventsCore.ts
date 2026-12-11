@@ -34,9 +34,30 @@ export const EVENT_NAMES = [
   // fixed afterwards. Words and numbers about the engine, never the transcript.
   'voice_clip',
   'voice_fix',
+  // Which screen (a route template, never a real id) and which key action.
+  'screen_viewed',
+  'feature_used',
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];
+
+/** The fixed words `feature_used` may carry in `what`: a key action, never its content. */
+export const FEATURES = [
+  'group_created',
+  'expense_group',
+  'expense_personal',
+  'expense_voice',
+  'expense_sms',
+  'receipt_scan',
+  'settle_up',
+  'statement_import',
+  'ask_question',
+  'export',
+  'budget_set',
+  'space_switched',
+] as const;
+
+export type FeatureName = (typeof FEATURES)[number];
 
 /** The keys a prop may use, and no others. */
 export const PROP_KEYS = [
@@ -64,6 +85,8 @@ export const PROP_KEYS = [
   'make',
   'error',
   'ms',
+  // The previous screen's route template, on `screen_viewed`.
+  'from',
 ] as const;
 
 export type EventProps = Partial<Record<(typeof PROP_KEYS)[number], string>>;
@@ -77,7 +100,32 @@ const SAFE_VALUE = /^[a-z0-9_-]{1,32}$/;
 const TAG_VALUE = /^[a-z0-9_-]{1,40}$/;
 const TAG_KEYS: readonly string[] = ['source', 'medium', 'campaign'];
 
+/** `screen` and `from` carry a route template such as `group/[id]/settings`. */
+const ROUTE_KEYS: readonly string[] = ['screen', 'from'];
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * A route template: `/`-joined segments, each a fixed lowercase file name or a
+ * `[param]` placeholder. A real id (uuid, number, token) never fits: no digit runs.
+ */
+const ROUTE_SEGMENT = /^(?:\[\.{0,3}[a-zA-Z]{1,16}\]|[a-z0-9_+-]{1,32})$/;
+
+export function isRouteTemplate(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 64) return false;
+  return value.split('/').every((part) => ROUTE_SEGMENT.test(part) && !/\d{3,}/.test(part));
+}
+
+/**
+ * The template for the screen on show, from expo-router `useSegments()` (which
+ * already holds `[id]`, not the value). `(group)` segments are dropped; null
+ * when nothing is showing or a segment looks like real data.
+ */
+export function screenTemplate(segments: readonly string[]): string | null {
+  const parts = segments.filter((part) => !/^\(.*\)$/.test(part));
+  const template = parts.length === 0 ? 'index' : parts.join('/');
+  return isRouteTemplate(template) ? template : null;
+}
 
 export function isEventName(value: unknown): value is EventName {
   return typeof value === 'string' && (EVENT_NAMES as readonly string[]).includes(value);
@@ -97,8 +145,11 @@ export function sanitizeProps(props: unknown): EventProps {
   const clean: EventProps = {};
   for (const key of PROP_KEYS) {
     const value = source[key];
-    const rule = TAG_KEYS.includes(key) ? TAG_VALUE : SAFE_VALUE;
-    if (typeof value === 'string' && rule.test(value)) clean[key] = value;
+    if (typeof value !== 'string') continue;
+    const ok = ROUTE_KEYS.includes(key)
+      ? isRouteTemplate(value)
+      : (TAG_KEYS.includes(key) ? TAG_VALUE : SAFE_VALUE).test(value);
+    if (ok) clean[key] = value;
   }
   return clean;
 }
@@ -135,5 +186,27 @@ export function buildPayload(input: {
     p_platform: normalizePlatform(input.platform),
     p_app_version: normalizeVersion(input.version),
     p_props: sanitizeProps(input.props),
+  };
+}
+
+/** A screen shown for less than this is a pass-through (a redirect), not a view. */
+export const MIN_VIEW_MS = 1000;
+
+/**
+ * The `screen_viewed` rules, apart from React: a screen counts once it has been
+ * on show for `MIN_VIEW_MS`, a repeat of the last counted screen is skipped, and
+ * each view names the screen counted before it as `from`.
+ */
+export function screenViewTracker(
+  emit: (props: { screen: string; from?: string }) => void,
+  schedule: (fn: () => void, ms: number) => () => void,
+): (screen: string | null) => () => void {
+  let last: string | null = null;
+  return (screen) => {
+    if (!screen || screen === last) return () => {};
+    return schedule(() => {
+      emit(last ? { screen, from: last } : { screen });
+      last = screen;
+    }, MIN_VIEW_MS);
   };
 }

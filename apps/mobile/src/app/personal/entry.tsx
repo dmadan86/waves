@@ -33,6 +33,7 @@
 import { useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { DatePickerBlock } from '@/components/personal/DatePickerBlock';
+import { trackFeature } from '@/lib/events';
 import { useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
@@ -322,6 +323,7 @@ function EntryForm({
       { txn: editingTxn, rule: editingRule },
     );
     const onSuccess = (): void => {
+      if (!editingTxn && !editingRule) trackFeature('expense_personal');
       // The photo the entry no longer points at goes with the save.
       for (const stale of staleReceiptKeys(ownerId, savedReceipt, receiptKey)) {
         void removePersonalReceipt(ownerId, stale);

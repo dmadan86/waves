@@ -1,0 +1,38 @@
+# Usage analytics: opens a few screens and does one tracked action, so the app
+# sends `screen_viewed` for each screen it dwells on and `feature_used` for the
+# saved expense. e2e/run-maestro.sh then runs e2e/usage-events.mjs, which reads
+# the staging `app_events` table and asserts those rows exist, carry route
+# templates and fixed words only, and hold no id, name or amount.
+# Fixture: e2e/seed-e2e.mjs (Goa trip).
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+- assertVisible: 'Your groups'
+# A screen only counts once it has been on show for about a second.
+- extendedWaitUntil:
+    visible: 'no-such-text-dwell'
+    timeout: 2500
+    optional: true
+
+# Group: the screen `group/[id]`, then its Balances tab.
+- tapOn: 'Goa trip'
+- assertVisible: 'Beach shack dinner'
+- extendedWaitUntil:
+    visible: 'no-such-text-dwell'
+    timeout: 2500
+    optional: true
+
+# A tracked action: a saved group expense (`feature_used`, what=expense_group).
+- tapOn: 'Add expense'
+- assertVisible: 'What was it for?'
+- tapOn: 'Amount 0 INR'
+- inputText: '1200'
+- hideKeyboard
+- tapOn: 'Save expense'
+- extendedWaitUntil:
+    visible: 'Beach shack dinner'
+    timeout: 20000
+- extendedWaitUntil:
+    visible: 'no-such-text-dwell'
+    timeout: 2500
+    optional: true

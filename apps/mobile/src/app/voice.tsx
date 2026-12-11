@@ -1,4 +1,5 @@
 import { AdSlot } from '@/components/AdSlot';
+import { trackFeature } from '@/lib/events';
 import { todayIso } from '@/lib/expenseForm';
 import { useAdPlan } from '@/lib/useAdPlan';
 import { OwedCard } from '@/components/OwedCard';
@@ -2854,6 +2855,7 @@ export default function VoiceScreen() {
           fx: fx?.from === currency && fx.to === groupCurrency ? fx : null,
         });
         voiceAdded.mark(dest.groupId, [expenseId]);
+        trackFeature('expense_voice');
         const saved: { state: SavedState; write: AgentExpenseWrite } = {
           write,
           state: {

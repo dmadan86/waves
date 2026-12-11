@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import { Badge, Card, Empty, Lede, PageHeader, Stat, TableScroll } from '@/components/ui';
 import { countryLabel } from '@/lib/country';
-import { userHistory, type UserHistoryCost } from '@/lib/data';
+import { userHistory, userUsage, type UserHistoryCost } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +13,7 @@ const PERIODS = [7, 30, 90] as const;
 const DEFAULT_PERIOD = 30;
 /** The migration that adds waves_admin_user_history. */
 const MIGRATION = '20270330090000_admin_cost_by_person';
+const USAGE_MIGRATION = '20270401090000_usage_events';
 
 const num = (value: number | string) => Number(value).toLocaleString('en-IN');
 
@@ -48,7 +49,7 @@ export default async function PersonPage({
   const { id } = await params;
   const asked = Number((await searchParams).days);
   const days = (PERIODS as readonly number[]).includes(asked) ? asked : DEFAULT_PERIOD;
-  const history = await userHistory(id, days);
+  const [history, usage] = await Promise.all([userHistory(id, days), userUsage(id, days)]);
   const person = history?.person ?? null;
 
   if (!person) {
@@ -115,6 +116,70 @@ export default async function PersonPage({
           icon={Icon.plus}
         />
         <Stat label="AI cost" value={totalCost} sub="scans and Ask" icon={Icon.calendar} />
+      </div>
+
+      <h2 className="section">Usage</h2>
+      <div className="cols-2">
+        <Card bare title="Top screens" eyebrow={`Last ${days} days`}>
+          {!usage || usage.screens.length === 0 ? (
+            <Empty title="No screen views" migration={USAGE_MIGRATION}>
+              Nothing from this person yet. Older app versions send none.
+            </Empty>
+          ) : (
+            <TableScroll>
+              <table>
+                <caption className="sr-only">Screens {name} opened</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Screen</th>
+                    <th scope="col" className="n">
+                      Views
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {usage.screens.map((r) => (
+                    <tr key={r.screen}>
+                      <th scope="row">
+                        <code>{r.screen}</code>
+                      </th>
+                      <td className="n">{num(r.views)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableScroll>
+          )}
+        </Card>
+        <Card bare title="Top features" eyebrow={`Last ${days} days`}>
+          {!usage || usage.features.length === 0 ? (
+            <Empty title="No feature use" migration={USAGE_MIGRATION}>
+              Nothing from this person yet.
+            </Empty>
+          ) : (
+            <TableScroll>
+              <table>
+                <caption className="sr-only">Features {name} used</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Feature</th>
+                    <th scope="col" className="n">
+                      Uses
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {usage.features.map((r) => (
+                    <tr key={r.what}>
+                      <th scope="row">{r.what.replace(/_/g, ' ')}</th>
+                      <td className="n">{num(r.uses)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableScroll>
+          )}
+        </Card>
       </div>
 
       <h2 className="section">Day by day</h2>

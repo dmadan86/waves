@@ -52,6 +52,7 @@ import {
 } from '@waves/ui';
 
 import { CategoryBadge, CategoryPicker } from '@/components/Category';
+import { trackFeature } from '@/lib/events';
 import {
   todayIso,
   usePersonalLedger,
@@ -463,7 +464,13 @@ function BudgetEditor({
           currency: budgetCurrency,
         }),
       },
-      { onSuccess: onClose, onError: () => toast.show(t.couldNotSave, 'negative') },
+      {
+        onSuccess: () => {
+          trackFeature('budget_set');
+          onClose();
+        },
+        onError: () => toast.show(t.couldNotSave, 'negative'),
+      },
     );
   };
 
