@@ -127,7 +127,7 @@ export default function SettleUpScreen() {
         ) : sameCurrency ? (
           [
             { label: t.youAreOwed, amount: owedTotal, color: theme.color.positive },
-            { label: t.youOwe, amount: oweTotal, color: theme.color.negative },
+            { label: t.youOwe, amount: oweTotal, color: theme.color.oweText },
           ]
             .filter((x) => x.amount > 0n)
             .map((x) => (

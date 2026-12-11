@@ -12,12 +12,13 @@
  * like a pill. Pills are for things you tap.
  *
  * Money colour is semantic and global, never decorative: owed-to-you is always
- * the periwinkle/blue pair, you-owe is always the pink/red pair. Nothing else in
- * the app is allowed to use those two colours.
+ * the periwinkle/blue pair, you-owe is always the calm amber pair (`owe*`, never
+ * red: owing a friend is normal, not an error). Red (`negative*`) is only for errors, failed sync,
+ * overdue and delete.
  *
  * The palette is deliberately green-free (and free of blue-green/teal): the
  * brand wears a 2025 neon-indigo/violet, the paired accent a warm sunset coral,
- * owed-money a calm blue, and owed-by-you the raspberry red. "Good" money reads
+ * owed-money a calm blue, and owed-by-you a calm amber. "Good" money reads
  * blue rather than green, so nothing on any surface — dashboard included — needs
  * a green.
  */
@@ -114,15 +115,16 @@ export const gradients = {
   accentLight: ['#C2410C', '#EA580C', '#F97316'],
   accentDark: ['#7C2D12', '#B4471C', '#EA580C'],
   // The balance card wears its verdict: a blue wash when the net is in your
-  // favour, a red one when you owe. Both are the money hues (positive/negative)
+  // favour, an amber one when you owe. Both are the money hues (positive/negative)
   // deepened across three stops so the white balance and its small labels stay
   // legible on every corner — the same rule the brand wash follows above. The
   // neutral, all-settled state keeps the brand wash, so colour only ever
   // appears when there is a debt to point at. Blue, not teal — no blue-green.
   positiveLight: ['#1E3A8A', '#1D4ED8', '#2563EB'],
   positiveDark: ['#13275E', '#1E40AF', '#2563EB'],
-  negativeLight: ['#8C1D3F', '#B01D50', '#D22C63'],
-  negativeDark: ['#611228', '#8C1D3F', '#A81F4C'],
+  // What you owe is a calm warm amber, not an alarm: white holds on every stop.
+  oweLight: ['#78350F', '#92400E', '#B45309'],
+  oweDark: ['#3F1D0A', '#6B2F0C', '#8F4410'],
 } as const;
 
 /** The pastel family, in the order groups cycle through it. */

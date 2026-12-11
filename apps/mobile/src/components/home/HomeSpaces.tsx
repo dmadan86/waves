@@ -432,7 +432,7 @@ export function buildGroupRow({
       statusLabel: balance === 0n ? t.allSettled : balance > 0n ? t.youAreOwed : t.youOwe,
       directionLabel,
       amountText,
-      tone: figure ? 'ink' : balance > 0n ? 'positive' : balance < 0n ? 'negative' : 'muted',
+      tone: figure ? 'ink' : balance > 0n ? 'positive' : balance < 0n ? 'owe' : 'muted',
       pendingLabel: summary.hasPending(group.id) ? t.pendingConfirmation : null,
       tag,
       tagTone: group.isDemo ? 'warning' : 'brand',

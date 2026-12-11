@@ -106,7 +106,7 @@ export function BalanceSide({
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor:
-              color === theme.color.positive ? theme.color.positiveSoft : theme.color.negativeSoft,
+              color === theme.color.positive ? theme.color.positiveSoft : theme.color.oweSoft,
           }}
         >
           <Ionicons name={icon} size={24} color={color} />

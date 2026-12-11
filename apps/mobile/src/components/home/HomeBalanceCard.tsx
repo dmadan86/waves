@@ -135,7 +135,7 @@ export function HomeBalanceCard({
       </View>
       <Row style={{ gap: theme.spacing.lg }}>
         {side(t.homeDash.youLent, owed, theme.color.positive)}
-        {side(t.homeDash.youOwe, owing, theme.color.negative)}
+        {side(t.homeDash.youOwe, owing, theme.color.oweText)}
       </Row>
       {footer ?? null}
     </View>

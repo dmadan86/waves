@@ -144,7 +144,7 @@ export function Badge({
   icon,
 }: {
   label: string;
-  tone?: 'neutral' | 'positive' | 'negative' | 'brand';
+  tone?: 'neutral' | 'positive' | 'negative' | 'owe' | 'brand';
   /** A small glyph before the label; receives the tone colour. */
   icon?: (color: string) => ReactNode;
 }) {
@@ -152,19 +152,23 @@ export function Badge({
   const background =
     tone === 'positive'
       ? theme.color.positiveSoft
-      : tone === 'negative'
-        ? theme.color.negativeSoft
-        : tone === 'brand'
-          ? theme.color.brandSoft
-          : theme.color.surfaceMuted;
+      : tone === 'owe'
+        ? theme.color.oweSoft
+        : tone === 'negative'
+          ? theme.color.negativeSoft
+          : tone === 'brand'
+            ? theme.color.brandSoft
+            : theme.color.surfaceMuted;
   const color =
     tone === 'positive'
       ? theme.color.positive
-      : tone === 'negative'
-        ? theme.color.negative
-        : tone === 'brand'
-          ? theme.color.brand
-          : theme.color.textMuted;
+      : tone === 'owe'
+        ? theme.color.oweText
+        : tone === 'negative'
+          ? theme.color.negative
+          : tone === 'brand'
+            ? theme.color.brand
+            : theme.color.textMuted;
 
   return (
     <View
