@@ -55,6 +55,7 @@ const FUNCTIONS = [
   'auth-email-send',
   'phone-verify',
   'contact-unlink',
+  'switcher-bonus',
   'voice-agent',
   'voice-stream',
   'voice-stream-token',

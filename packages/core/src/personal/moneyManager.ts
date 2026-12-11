@@ -46,6 +46,7 @@ import {
   type LedgerParseFailure,
   type LedgerRow,
 } from './ledgerImport';
+import { importSourceCarried, MM_IMPORT_SOURCE } from './importSource';
 import { INSTANT_TRANSFER } from './paymentMethod';
 import { IncomeSourceId } from './sources';
 import { encodeTxn, type TxnKind } from './types';
@@ -486,6 +487,8 @@ export interface MmRecord {
 export function mmRecords(
   rows: readonly MmRow[],
   targets: Readonly<Record<string, MmCategoryTarget>>,
+  /** The `importSource` tag each entry carries (see `importSourceFor`); null for none. */
+  source: string | null = MM_IMPORT_SOURCE,
 ): { readonly records: MmRecord[]; readonly skipped: number } {
   const records: MmRecord[] = [];
   let skipped = 0;
@@ -510,6 +513,9 @@ export function mmRecords(
         recurringId: null,
         paymentMethod: method?.method ?? null,
         reimbursable: row.reimbursable ?? false,
+        // Marks the entry as imported (the server counts these for the switcher
+        // bonus). None for a file that is not another app's history.
+        ...(source ? { carried: importSourceCarried(source) } : {}),
       }),
     });
   }

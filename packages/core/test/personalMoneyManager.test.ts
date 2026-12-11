@@ -11,6 +11,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   decodeTxn,
+  encodeTxn,
+  importSourceFor,
+  importSourceOf,
   MM_MAX_ROWS,
   mmCategoryGroups,
   mmEntryType,
@@ -592,5 +595,20 @@ describe('notes and payment methods', () => {
       paymentMethod: 'card',
       note: 'Pets · Bruno checkup · Vet · annual · HDFC Credit Card',
     });
+    // Tagged as imported, and the tag survives a decode/encode round trip (an edit).
+    expect(importSourceOf(records[0]!.data)).toBe('money_manager');
+    expect(importSourceOf(encodeTxn(txn))).toBe('money_manager');
+    // A spreadsheet import carries its own tag; Waves' own export carries none.
+    const sheet = mmRecords(rows, { 'expense:Pets': { kind: 'category', id: 'other' } }, 'ynab');
+    expect(importSourceOf(sheet.records[0]!.data)).toBe('ynab');
+    const own = mmRecords(rows, { 'expense:Pets': { kind: 'category', id: 'other' } }, null);
+    expect(importSourceOf(own.records[0]!.data)).toBeNull();
+  });
+
+  it('names the import source for each kind of import', () => {
+    expect(importSourceFor('mm', null)).toBe('money_manager');
+    expect(importSourceFor('any', 'wallet')).toBe('wallet');
+    expect(importSourceFor('any', null)).toBe('spreadsheet');
+    expect(importSourceFor('any', 'waves')).toBeNull();
   });
 });

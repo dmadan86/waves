@@ -38,6 +38,7 @@ import {
   ledgerMappingGaps,
   MM_MAX_ROWS,
   mmCategoryGroups,
+  importSourceFor,
   mmRecords,
   money,
   MutationKind,
@@ -70,11 +71,17 @@ import { LedgerColumnsStep } from '@/components/import/LedgerColumnsStep';
 import { ImportReportButton } from '@/components/ImportReportButton';
 import { SourceGlyph, useSourceLabel } from '@/components/IncomeSource';
 import { PersonalGuard } from '@/components/PersonalGuard';
+import {
+  SwitcherBenefitsCard,
+  SwitcherBonusGranted,
+  SwitcherSummary,
+  useSwitcherBonusRetry,
+} from '@/components/personal/SwitcherBenefits';
 import { PlainHeader, SectionHeader, StandardCard } from '@/components/standard';
 import { useCategoryTags, useUpsertTag } from '@/data/hooks';
 import { todayIso, usePersonalRecordIds } from '@/data/personal';
 import { deviceCountry, fill, plural, STRINGS_BY_LANGUAGE, useStrings } from '@/i18n';
-import { useViewerId } from '@/lib/auth';
+import { useAuth, useViewerId } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDefaultCurrency } from '@/lib/currency';
 import { formatDay } from '@/lib/dates/format';
@@ -179,6 +186,9 @@ export function MoneyManagerImportBody({ mode = 'mm' }: { mode?: ImportMode }) {
   const l = t.ledgerImport;
   const clearance = useBottomClearance() + theme.spacing.xl;
   const ownerId = useViewerId() ?? '';
+  const { isGuest } = useAuth();
+  // A bonus an earlier import left pending (offline, or still syncing): asked again quietly.
+  const bonusFromRetry = useSwitcherBonusRetry(ownerId, isGuest);
   const currency = useDefaultCurrency();
   const { mutate, flush } = useSync();
   const { confirm } = useDialog();
@@ -451,7 +461,11 @@ export function MoneyManagerImportBody({ mode = 'mm' }: { mode?: ImportMode }) {
     busy.current = true;
     cancelled.current = false;
     const scope = personalScope(ownerId);
-    const { records } = mmRecords(parsed.rows, targets);
+    const { records } = mmRecords(
+      parsed.rows,
+      targets,
+      importSourceFor(mode, detection?.preset ?? null),
+    );
     // A snapshot: the import's own writes must not count as "already there".
     const existing = new Set(knownIds);
     const written: string[] = [];
@@ -657,6 +671,12 @@ export function MoneyManagerImportBody({ mode = 'mm' }: { mode?: ImportMode }) {
               <Text variant="body" style={{ color: theme.color.text }}>
                 {s.intro}
               </Text>
+              {bonusFromRetry ? <SwitcherBonusGranted questions={bonusFromRetry} /> : null}
+              <SwitcherBenefitsCard
+                ownerId={ownerId}
+                isGuest={isGuest}
+                granted={bonusFromRetry !== null}
+              />
               <StandardCard style={{ gap: theme.spacing.sm }}>
                 <Text variant="subheading">{s.howTitle}</Text>
                 <Text variant="body" style={{ color: theme.color.textMuted }}>
@@ -875,6 +895,14 @@ export function MoneyManagerImportBody({ mode = 'mm' }: { mode?: ImportMode }) {
                   </Text>
                 ) : null}
               </StandardCard>
+              {!step.failed ? (
+                <SwitcherSummary
+                  ownerId={ownerId}
+                  isGuest={isGuest}
+                  imported={step.added + step.already}
+                  flush={() => flush([personalScope(ownerId)])}
+                />
+              ) : null}
               <Button
                 label={s.openLedger}
                 fullWidth

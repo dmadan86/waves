@@ -99,6 +99,12 @@ export const LIMITS = {
    */
   'contact-unlink': { limit: 10, windowSeconds: 3600 },
   /**
+   * Claiming the once-ever switcher bonus. The app asks after an import and
+   * retries quietly while the entries sync; a few an hour is plenty, and the
+   * database pays at most once per identity whatever this lets through.
+   */
+  'switcher-bonus': { limit: 12, windowSeconds: 3600 },
+  /**
    * Sign-in codes, three to a number a day.
    *
    * Not enforced here any more, and the entry stays only so this file remains

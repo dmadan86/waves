@@ -38,11 +38,13 @@ import { ChatHeaderAction } from '@/components/chat/ChatCard';
 import { AiConsentSheet } from '@/components/AiConsentSheet';
 import { DictateButton } from '@/components/DictateButton';
 import { PersonalGuard } from '@/components/PersonalGuard';
+import { useSwitcherBonusRetry } from '@/components/personal/SwitcherBenefits';
 import { PlainHeader } from '@/components/standard';
 import { todayIso } from '@/data/personal';
 import { useSpaceName } from '@/data/personalWealth';
 import { fill, useStrings } from '@/i18n';
 import { homeChipRequest } from '@/lib/ask/chips';
+import { useAuth, useViewerId } from '@/lib/auth';
 import type { AskMessage } from '@/lib/ask/types';
 import { useAskChat } from '@/lib/ask/useAskChat';
 import { useBottomClearance } from '@/lib/clearance';
@@ -92,6 +94,10 @@ function AskScreenBody() {
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
   const s = t.askChat;
+  // A switcher bonus an import left pending is asked for again here, quietly: the
+  // credits line updates when it lands.
+  const { isGuest } = useAuth();
+  useSwitcherBonusRetry(useViewerId(), isGuest);
   // Opened from a household (`?space=`): the same question over the group's shared spend.
   const { space, q, go, chip, category } = useLocalSearchParams<{
     space?: string;

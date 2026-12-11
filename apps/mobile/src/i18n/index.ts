@@ -47,6 +47,7 @@ import {
   personalToolsTa,
   type PersonalToolStrings,
 } from './personalTools';
+import { switcherAr, switcherEn, switcherHi, switcherTa, type SwitcherStrings } from './switcher';
 import {
   ledgerImportAr,
   ledgerImportEn,
@@ -324,6 +325,8 @@ export interface UiStrings {
   askV2: AskV2Strings;
   askResults: AskResultsStrings;
   personalTools: PersonalToolStrings;
+  /** Bringing history from another app: benefits and the switcher bonus. */
+  switcher: SwitcherStrings;
   ledgerImport: LedgerImportStrings;
   calendar: {
     title: string;
@@ -10610,6 +10613,7 @@ const en: UiStrings = {
   askV2: askV2En,
   askResults: askResultsEn,
   personalTools: personalToolsEn,
+  switcher: switcherEn,
   ledgerImport: ledgerImportEn,
   calendar: {
     title: 'Calendar',
@@ -19989,6 +19993,7 @@ const ta: UiStrings = {
   askV2: askV2Ta,
   askResults: askResultsTa,
   personalTools: personalToolsTa,
+  switcher: switcherTa,
   ledgerImport: ledgerImportTa,
   calendar: {
     title: 'நாட்காட்டி',
@@ -29438,6 +29443,7 @@ const hi: UiStrings = {
   askV2: askV2Hi,
   askResults: askResultsHi,
   personalTools: personalToolsHi,
+  switcher: switcherHi,
   ledgerImport: ledgerImportHi,
   calendar: {
     title: 'कैलेंडर',
@@ -38685,6 +38691,7 @@ const ar: UiStrings = {
   askV2: askV2Ar,
   askResults: askResultsAr,
   personalTools: personalToolsAr,
+  switcher: switcherAr,
   ledgerImport: ledgerImportAr,
   calendar: {
     title: 'التقويم',

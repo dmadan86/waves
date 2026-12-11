@@ -9,6 +9,7 @@ import {
   askAdsWatched,
   askCostSeries,
   askCostTotals,
+  count,
   formatCost,
   ratio,
   toMajor,
@@ -20,7 +21,7 @@ import {
   savingScale,
   summarizeLocalizable,
 } from '@/lib/askLocalizable';
-import { adPlacements, askCosts, askLog, askTopUsers } from '@/lib/data';
+import { adPlacements, askCosts, askLog, askTopUsers, switcherBonusStats } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,12 +57,19 @@ export default async function AskCostsPage({
   const show = showTest(sp.test);
   const today = new Date().toISOString().slice(0, 10);
 
-  const [dayRows, topRaw, aiPage, placements] = await Promise.all([
+  const [dayRows, topRaw, aiPage, placements, switcherRows] = await Promise.all([
     askCosts(days, show),
     askTopUsers(days, show, TOP_LIMIT),
     askLog({ days, source: 'ai', limit: AI_ROWS, offset: 0, includeTest: show }),
     adPlacements(days, show).catch(() => []),
+    // null: the RPC failed (permissions, timeout); [] from call(): the migration is not applied.
+    switcherBonusStats(days, show).catch((error: unknown) => {
+      console.error(error);
+      return null;
+    }),
   ]);
+  // Free Ask questions granted once for importing another app's history.
+  const switcher = switcherRows?.[0] ?? null;
 
   const totals = askCostTotals(dayRows);
   const currency = totals.currency;
@@ -182,6 +190,17 @@ export default async function AskCostsPage({
           label="Ads watched for Ask"
           value={adsWatched === null ? '—' : num(adsWatched)}
           sub={adsWatched === null ? 'no Ask placement logged yet' : 'rewarded, finished'}
+        />
+        <Tile
+          label="Switcher bonuses"
+          value={switcher ? num(count(switcher.grants)) : '—'}
+          sub={
+            switcher
+              ? `${num(count(switcher.credits))} credits · ${num(count(switcher.grants_ever))} ever`
+              : switcherRows === null
+                ? 'could not load'
+                : 'needs 20270330090000_switcher_bonus'
+          }
         />
       </div>
 
