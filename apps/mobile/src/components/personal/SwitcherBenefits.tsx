@@ -25,6 +25,7 @@ import { Button, iconSize, Row, Text, useTheme } from '@waves/ui';
 import { ListCard, ListItem, StandardCard } from '@/components/standard';
 import { plural, useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
+import { openPlanning } from '@/lib/openPlanning';
 import { useSync } from '@/sync';
 import {
   claimSwitcherBonus,
@@ -261,11 +262,13 @@ export function SwitcherSummary({
   const s = t.switcher;
   const outcome = useSwitcherBonusClaim(ownerId, isGuest, imported, flush);
 
-  const next: (readonly [IconName, string, Href])[] = [
-    ['chatbubble-ellipses-outline', s.nextAsk, '/personal/ask'],
-    ['bar-chart-outline', s.nextSpending, '/personal/spending'],
-    ['repeat-outline', s.nextSubscriptions, '/personal/subscriptions'],
-    ['pie-chart-outline', s.nextBudgets, '/personal/budgets'],
+  const push = (href: Href) => () => router.push(href);
+  // Budgets is a Planning segment: it goes through openPlanning, like every other link to it.
+  const next: (readonly [IconName, string, () => void])[] = [
+    ['chatbubble-ellipses-outline', s.nextAsk, push('/personal/ask')],
+    ['bar-chart-outline', s.nextSpending, push('/personal/spending')],
+    ['repeat-outline', s.nextSubscriptions, push('/personal/subscriptions')],
+    ['pie-chart-outline', s.nextBudgets, () => openPlanning('budgets')],
   ];
 
   return (
@@ -282,7 +285,7 @@ export function SwitcherSummary({
             {s.nextTitle}
           </Text>
           <ListCard>
-            {next.map(([icon, title, href], index) => (
+            {next.map(([icon, title, go], index) => (
               <ListItem
                 key={title}
                 divider={index > 0}
@@ -290,7 +293,7 @@ export function SwitcherSummary({
                 title={title}
                 chevron
                 accessibilityRole="button"
-                onPress={() => router.push(href)}
+                onPress={go}
               />
             ))}
           </ListCard>

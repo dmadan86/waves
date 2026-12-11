@@ -85,7 +85,8 @@ describe('cold-start import graph', () => {
     // 463: i18n/kids.ts (the Kids strings; i18n/index registers every locale's table at start).
     // 464: lib/dates/clock.ts (expo-localization only): dateTimeFormat follows the phone's 12/24-hour setting.
     // 465: i18n/ledgerImport.ts (the import chooser and spreadsheet-import strings).
-    expect(modules.size).toBeLessThanOrEqual(465);
+    // 466: i18n/switcher.ts (the switcher-bonus and import-benefits strings).
+    expect(modules.size).toBeLessThanOrEqual(466);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {
