@@ -78,6 +78,11 @@ export interface CloudProvider {
     existingId: string | null,
     control?: UploadControl,
   ): Promise<CloudFile>;
+  /**
+   * Every file in app storage whose name starts with `prefix` (the backup's file
+   * blobs). Optional: a provider without it simply backs up no files.
+   */
+  list?(tokens: CloudTokens, prefix: string): Promise<CloudFile[]>;
   /** Atomically publish a verified staging file by renaming it. */
   commit?(tokens: CloudTokens, remoteId: string, name: string): Promise<CloudFile>;
   /** Read a file's whole text back. */

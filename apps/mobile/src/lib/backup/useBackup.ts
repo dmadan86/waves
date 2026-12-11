@@ -27,6 +27,7 @@ import { usePersonalRecordIds, usePersonalRecords } from '@/data/personal';
 import { useAuth } from '@/lib/auth';
 import { useSync } from '@/sync';
 
+import { localFilesPort } from './localFiles';
 import { backupSnapshot, subscribeBackup, recoverBackground, cancelBackup } from './background';
 import { active } from './progress';
 import { providerFor } from '../cloud/providers';
@@ -37,8 +38,10 @@ import {
   clearBackupState,
   PRIMARY_PROVIDER,
   keyOpensBackup,
+  restoreFiles,
   runBackup,
   scanBackup,
+  type FilesRestoreResult,
   upgradeToExtra,
   type BackupPhase,
   type BackupRefusal,
@@ -71,7 +74,13 @@ import { backupStanding, BackupTier, resolveTier, type BackupStanding } from './
 
 /** What the screen says after a run: nothing yet, done, or a named refusal. */
 export type BackupOutcome =
-  | { readonly kind: 'ok'; readonly records: number }
+  | {
+      readonly kind: 'ok';
+      readonly records: number;
+      /** Photos and documents in the backup, and how many could not be sent this time. */
+      readonly files: number;
+      readonly filesFailed: number;
+    }
   | {
       readonly kind: 'refused';
       readonly refusal: BackupRefusal;
@@ -161,6 +170,8 @@ export interface BackupActions {
   scan: () => Promise<RestoreScan>;
   /** Queue the planned upserts. Returns how many were written. */
   applyRestore: (scan: Extract<RestoreScan, { ok: true }>) => Promise<number>;
+  /** What the last restore did with photos and documents, or null when it had none. */
+  restoredFiles: FilesRestoreResult | null;
 }
 
 export function useBackup(): BackupState & BackupActions {
@@ -196,6 +207,7 @@ export function useBackup(): BackupState & BackupActions {
   const [outcome, setOutcome] = useState<BackupOutcome | null>(null);
   const [failedAt, setFailedAt] = useState<number | null>(null);
   const [restorePending, setRestorePending] = useState(false);
+  const [restoredFiles, setRestoredFiles] = useState<FilesRestoreResult | null>(null);
 
   const provider = providerFor(PRIMARY_PROVIDER);
   const configured = provider.isConfigured();
@@ -375,6 +387,7 @@ export function useBackup(): BackupState & BackupActions {
           ownerId,
           records,
           couple,
+          files: localFilesPort,
           tier,
           network: settings.network,
           manual: true,
@@ -405,7 +418,12 @@ export function useBackup(): BackupState & BackupActions {
         // A Standard run may have minted the key itself; the screen's "this phone
         // holds a key" is only true after that, and nothing else would say so.
         setHasKey(true);
-        const done: BackupOutcome = { kind: 'ok', records: result.last.records };
+        const done: BackupOutcome = {
+          kind: 'ok',
+          records: result.last.records,
+          files: result.last.files ?? 0,
+          filesFailed: result.last.filesFailed ?? 0,
+        };
         setOutcome(done);
         return done;
       } catch (error) {
@@ -516,7 +534,12 @@ export function useBackup(): BackupState & BackupActions {
         last: result.last,
       }));
       setFailedAt(null);
-      const done: BackupOutcome = { kind: 'ok', records: result.last.records };
+      const done: BackupOutcome = {
+        kind: 'ok',
+        records: result.last.records,
+        files: 0,
+        filesFailed: 0,
+      };
       setOutcome(done);
       return done;
     },
@@ -550,6 +573,18 @@ export function useBackup(): BackupState & BackupActions {
       // then the partner's phone fills in what changed since the backup.
       if (result.body?.couple?.length) await coupleBridge.restore(result.body.couple, isCurrent);
       if (!isCurrent()) return 0;
+      // Photos and documents last, and never able to fail the records that are already back.
+      if (result.body?.files?.length) {
+        setRestoredFiles(
+          await restoreFiles({
+            ownerId,
+            provider: result.provider,
+            body: result.body,
+            files: localFilesPort,
+            isCurrent,
+          }).catch(() => null),
+        );
+      }
       // Durable on disk already; this only asks the queue to leave sooner.
       void flush([scope]);
       await startFresh();
@@ -589,5 +624,6 @@ export function useBackup(): BackupState & BackupActions {
     confirmKeySeen,
     scan,
     applyRestore,
+    restoredFiles,
   };
 }
