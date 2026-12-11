@@ -8,13 +8,14 @@
  */
 
 import { coverTone } from '@/lib/groupCoverColor';
-import { useMemo } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlatList, Pressable, View } from 'react-native';
 
-import { directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
+import { iconSize, Text, useTheme } from '@waves/ui';
 
 import { GROUP_TYPE_ICON } from '@/components/DestinationPicker';
+import { LIST_TILE, ListItem } from '@/components/standard/ListItem';
 import { GroupPhoto } from '@/components/GroupPhoto';
 import { SplitMoney } from '@/components/SplitMoney';
 import { relativeTime } from '@/data/activity';
@@ -43,14 +44,17 @@ export interface SettleCandidate {
 }
 
 /** The disc a group's picture sits in. */
-const DISC = 44;
+const DISC = LIST_TILE;
 
 const absBig = (n: bigint): bigint => (n < 0n ? -n : n);
 
 export function SettleGroupList({
   groups,
   narrowed = false,
+  header,
 }: {
+  /** Scrolls away with the list: the screen's header, summary and tabs. */
+  header?: ReactNode;
   groups: readonly SettleCandidate[];
   /** A search or chip hid every group — say so instead of "square everywhere". */
   narrowed?: boolean;
@@ -74,6 +78,16 @@ export function SettleGroupList({
     [groups],
   );
 
+  const [now] = useState(() => Date.now());
+  // "3 mo. ago": one short line under the group name.
+  const short = useMemo(
+    () =>
+      typeof Intl.RelativeTimeFormat === 'function'
+        ? new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' })
+        : undefined,
+    [locale],
+  );
+
   const tintFor = (type: GroupType) => {
     switch (type) {
       case GroupType.Trip:
@@ -90,94 +104,80 @@ export function SettleGroupList({
     }
   };
 
-  const renderRow = ({ item }: { item: SettleCandidate }) => {
+  const renderRow = ({ item, index }: { item: SettleCandidate; index: number }) => {
     const owed = item.balance > 0n;
     const members = plural(locale, item.memberCount, t.memberCount);
     const meta =
       item.lastActivityAt > 0
         ? d.settleMeta
             .replace('{members}', members)
-            .replace('{when}', relativeTime(locale, new Date(item.lastActivityAt).toISOString()))
+            .replace(
+              '{when}',
+              relativeTime(locale, new Date(item.lastActivityAt).toISOString(), now, short),
+            )
         : members;
     const status = owed ? t.youAreOwed : t.youOwe;
     const tint = tintFor(item.type);
     return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${item.title}, ${meta}, ${status}`}
-        onPress={() => router.push(settleHref(item.id))}
-        style={({ pressed }) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: theme.spacing.md,
-          paddingVertical: theme.spacing.md,
-          paddingHorizontal: theme.spacing.md,
-          borderRadius: theme.radius.lg,
-          backgroundColor: theme.color.surface,
-          ...theme.shadow.soft,
-          opacity: pressed ? 0.7 : 1,
-        })}
-      >
-        <View
-          style={{
-            width: DISC,
-            height: DISC,
-            borderRadius: DISC / 2,
-            overflow: 'hidden',
-            backgroundColor: coverTone(item.coverColor, theme)?.bg ?? tint.bg,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          {item.photoPath || item.coverEmoji ? (
-            <GroupPhoto
-              photoPath={item.photoPath}
-              emoji={item.coverEmoji}
-              color={item.coverColor}
-              bare
-              size={DISC}
-              background="transparent"
+      <View style={{ marginHorizontal: theme.spacing.lg }}>
+        <ListItem
+          position={
+            visible.length === 1
+              ? 'only'
+              : index === 0
+                ? 'first'
+                : index === visible.length - 1
+                  ? 'last'
+                  : 'middle'
+          }
+          divider={false}
+          accessibilityLabel={`${item.title}, ${meta}, ${status}`}
+          onPress={() => router.push(settleHref(item.id))}
+          leading={
+            <View
+              style={{
+                width: DISC,
+                height: DISC,
+                borderRadius: DISC / 2,
+                overflow: 'hidden',
+                backgroundColor: coverTone(item.coverColor, theme)?.bg ?? tint.bg,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {item.photoPath || item.coverEmoji ? (
+                <GroupPhoto
+                  photoPath={item.photoPath}
+                  emoji={item.coverEmoji}
+                  color={item.coverColor}
+                  bare
+                  size={DISC}
+                  background="transparent"
+                />
+              ) : (
+                <Ionicons
+                  name={GROUP_TYPE_ICON[item.type] ?? 'people-outline'}
+                  size={iconSize.lg}
+                  color={tint.ink}
+                />
+              )}
+            </View>
+          }
+          title={item.title}
+          subtitle={meta}
+          amount={
+            <SplitMoney
+              amount={item.balance}
+              currency={item.currency}
+              locale={locale}
+              color={owed ? theme.color.positive : theme.color.negative}
+              fontSize={16}
             />
-          ) : (
-            <Ionicons
-              name={GROUP_TYPE_ICON[item.type] ?? 'people-outline'}
-              size={iconSize.lg}
-              color={tint.ink}
-            />
-          )}
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text
-            numberOfLines={1}
-            style={{ fontSize: 16, fontWeight: '700', color: theme.color.text }}
-          >
-            {item.title}
-          </Text>
-          <Text numberOfLines={2} variant="caption" tone="muted" style={{ marginTop: 2 }}>
-            {meta}
-          </Text>
-        </View>
-        <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
-          <SplitMoney
-            amount={item.balance}
-            currency={item.currency}
-            locale={locale}
-            color={owed ? theme.color.positive : theme.color.negative}
-            fontSize={16}
-          />
-          <Text
-            variant="caption"
-            style={{ color: owed ? theme.color.textMuted : theme.color.negative, marginTop: 2 }}
-          >
-            {status}
-          </Text>
-        </View>
-        <Ionicons
-          name={directionalIcon('chevron-forward')}
-          size={iconSize.md}
-          color={theme.color.textFaint}
+          }
+          caption={status}
+          captionColor={owed ? undefined : theme.color.negative}
         />
-      </Pressable>
+      </View>
     );
   };
 
@@ -244,6 +244,7 @@ export function SettleGroupList({
       style={{
         flexDirection: 'row',
         marginTop: theme.spacing.sm,
+        marginHorizontal: theme.spacing.lg,
         borderRadius: theme.radius.lg,
         backgroundColor: theme.color.surface,
         ...theme.shadow.soft,
@@ -278,16 +279,14 @@ export function SettleGroupList({
       data={visible}
       keyExtractor={(item) => item.id}
       renderItem={renderRow}
+      ListHeaderComponent={header as never}
       ListEmptyComponent={empty}
       ListFooterComponent={footer}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       style={{ flex: 1 }}
       contentContainerStyle={{
-        paddingHorizontal: theme.spacing.lg,
-        paddingTop: theme.spacing.xs,
         paddingBottom: clearance,
-        gap: theme.spacing.sm,
       }}
     />
   );
