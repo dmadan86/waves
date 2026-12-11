@@ -26,7 +26,7 @@ const allowed = [
 ];
 test('English site leads with the US', () => {
   const offenders = walk(src)
-    .map((p) => relative(src, p))
+    .map((p) => relative(src, p).replaceAll('\\', '/'))
     .filter((p) => /\.(ts|tsx|json|md)$/.test(p) && !allowed.some((re) => re.test(p)))
     .filter((p) => /₹|\\u20b9/i.test(readFileSync(join(src, p), 'utf8')));
   assert.deepEqual(
