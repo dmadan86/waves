@@ -343,7 +343,7 @@
     "viewAll": "सभी सवाल देखें",
     "viewLess": "कम दिखाएँ",
     "helpBefore": "और कुछ पूछना हो, तो किसी इंसान से पूछें:",
-    "helpEmail": "hello@wavs.co.in",
+    "helpEmail": "{supportEmail}",
     "categoriesLabel": "विषय",
     "searchPlaceholder": "सवाल खोजें",
     "noResults": "इससे मिलता कोई सवाल नहीं मिला। कोई और शब्द आज़माएँ, या हमें लिखें।",
@@ -405,7 +405,7 @@
       {
         "c": "start",
         "q": "क्या कोई वेब ऐप है?",
-        "a": "हाँ। किसी भी ब्राउज़र में app.wavs.co.in खोलिए और उसी अकाउंट से साइन इन कीजिए। आपके ग्रुप, खर्च और बकाया वही हैं जो फ़ोन पर दिखते हैं। अपना निजी हिसाब (Personal) फ़ोन ऐप में है।"
+        "a": "हाँ। किसी भी ब्राउज़र में {appHost} खोलिए और उसी अकाउंट से साइन इन कीजिए। आपके ग्रुप, खर्च और बकाया वही हैं जो फ़ोन पर दिखते हैं। अपना निजी हिसाब (Personal) फ़ोन ऐप में है।"
       },
       {
         "c": "start",
@@ -465,7 +465,7 @@
       {
         "c": "voice",
         "q": "क्या मैं Claude या ChatGPT से Waves इस्तेमाल कर सकता हूँ?",
-        "a": "हाँ। Waves का MCP सर्वर https://app.wavs.co.in/api/mcp पर है। यह पता Claude, ChatGPT या किसी और MCP क्लाइंट में जोड़िए, फिर ब्राउज़र में मंज़ूरी दीजिए। असिस्टेंट सिर्फ़ आपका डेटा देखता है, और वह कभी पैसा नहीं भेज सकता। सेट-अप के चरण wavs.co.in/mcp पर हैं।"
+        "a": "हाँ। Waves का MCP सर्वर {appUrl}/api/mcp पर है। यह पता Claude, ChatGPT या किसी और MCP क्लाइंट में जोड़िए, फिर ब्राउज़र में मंज़ूरी दीजिए। असिस्टेंट सिर्फ़ आपका डेटा देखता है, और वह कभी पैसा नहीं भेज सकता। सेट-अप के चरण {siteHost}/mcp पर हैं।"
       },
       {
         "c": "money",
@@ -699,7 +699,7 @@
         "id": "codex",
         "name": "Codex",
         "steps": [
-          "Add the entry below to ~/.codex/config.toml (or .codex/config.toml in a trusted project), or run: codex mcp add waves --url https://app.wavs.co.in/api/mcp",
+          "Add the entry below to ~/.codex/config.toml (or .codex/config.toml in a trusted project), or run: codex mcp add waves --url {appUrl}/api/mcp",
           "Run codex mcp login waves. A browser opens: sign in to Waves and approve. On a machine with no browser, add --no-browser and paste the redirect URL back.",
           "Run codex mcp list to check it, then ask Codex about your groups."
         ],

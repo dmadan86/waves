@@ -343,7 +343,7 @@
     "viewAll": "View all FAQs",
     "viewLess": "Show fewer",
     "helpBefore": "Anything else, ask a person:",
-    "helpEmail": "hello@wavs.co.in",
+    "helpEmail": "{supportEmail}",
     "categoriesLabel": "Topics",
     "searchPlaceholder": "Search questions",
     "noResults": "No question matches that. Try another word, or write to us.",
@@ -405,7 +405,7 @@
       {
         "c": "start",
         "q": "Is there a web app?",
-        "a": "Yes. Open app.wavs.co.in in any browser and sign in with the same account. Your groups, expenses and balances are the same ones you see on your phone. Personal money is in the phone app."
+        "a": "Yes. Open {appHost} in any browser and sign in with the same account. Your groups, expenses and balances are the same ones you see on your phone. Personal money is in the phone app."
       },
       {
         "c": "start",
@@ -465,7 +465,7 @@
       {
         "c": "voice",
         "q": "Can I use Waves from Claude or ChatGPT?",
-        "a": "Yes. Waves has an MCP server at https://app.wavs.co.in/api/mcp. Add that address to Claude, ChatGPT or another MCP client, then approve it in your browser. The assistant sees only your data, and it can never move money. Set-up steps are at wavs.co.in/mcp."
+        "a": "Yes. Waves has an MCP server at {appUrl}/api/mcp. Add that address to Claude, ChatGPT or another MCP client, then approve it in your browser. The assistant sees only your data, and it can never move money. Set-up steps are at {siteHost}/mcp."
       },
       {
         "c": "money",
@@ -703,7 +703,7 @@
         "id": "codex",
         "name": "Codex",
         "steps": [
-          "Add the entry below to ~/.codex/config.toml (or .codex/config.toml in a trusted project), or run: codex mcp add waves --url https://app.wavs.co.in/api/mcp",
+          "Add the entry below to ~/.codex/config.toml (or .codex/config.toml in a trusted project), or run: codex mcp add waves --url {appUrl}/api/mcp",
           "Run codex mcp login waves. A browser opens: sign in to Waves and approve. On a machine with no browser, add --no-browser and paste the redirect URL back.",
           "Run codex mcp list to check it, then ask Codex about your groups."
         ],

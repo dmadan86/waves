@@ -347,7 +347,7 @@
     "viewAll": "எல்லாக் கேள்விகளையும் காண்க",
     "viewLess": "குறைவாகக் காட்டு",
     "helpBefore": "வேறு ஏதாவது இருந்தால், ஒரு மனிதரிடம் கேளுங்கள்:",
-    "helpEmail": "hello@wavs.co.in",
+    "helpEmail": "{supportEmail}",
     "categoriesLabel": "தலைப்புகள்",
     "searchPlaceholder": "கேள்விகளைத் தேடுங்கள்",
     "noResults": "இதற்குப் பொருந்தும் கேள்வி இல்லை. வேறு சொல்லை முயலுங்கள், அல்லது எங்களுக்கு எழுதுங்கள்.",
@@ -409,7 +409,7 @@
       {
         "c": "start",
         "q": "வலை செயலி இருக்கிறதா?",
-        "a": "ஆம். எந்த உலாவியிலும் app.wavs.co.in-ஐத் திறந்து அதே கணக்கில் உள்நுழையுங்கள். உங்கள் குழுக்கள், செலவுகள், நிலுவைகள் தொலைபேசியில் காண்பவையே. தனிப்பட்ட பணம் (Personal) தொலைபேசி செயலியில் உள்ளது."
+        "a": "ஆம். எந்த உலாவியிலும் {appHost}-ஐத் திறந்து அதே கணக்கில் உள்நுழையுங்கள். உங்கள் குழுக்கள், செலவுகள், நிலுவைகள் தொலைபேசியில் காண்பவையே. தனிப்பட்ட பணம் (Personal) தொலைபேசி செயலியில் உள்ளது."
       },
       {
         "c": "start",
@@ -469,7 +469,7 @@
       {
         "c": "voice",
         "q": "Claude அல்லது ChatGPT-யிலிருந்து Waves-ஐப் பயன்படுத்தலாமா?",
-        "a": "ஆம். Waves-ன் MCP சர்வர் https://app.wavs.co.in/api/mcp என்ற முகவரியில் உள்ளது. அந்த முகவரியை Claude, ChatGPT அல்லது வேறு MCP கிளையன்டில் சேர்த்து, உலாவியில் அனுமதி கொடுங்கள். உதவியாளர் உங்கள் தரவை மட்டுமே பார்க்கும்; அதனால் ஒருபோதும் பணத்தை அனுப்ப முடியாது. அமைக்கும் படிகள் wavs.co.in/mcp-ல் உள்ளன."
+        "a": "ஆம். Waves-ன் MCP சர்வர் {appUrl}/api/mcp என்ற முகவரியில் உள்ளது. அந்த முகவரியை Claude, ChatGPT அல்லது வேறு MCP கிளையன்டில் சேர்த்து, உலாவியில் அனுமதி கொடுங்கள். உதவியாளர் உங்கள் தரவை மட்டுமே பார்க்கும்; அதனால் ஒருபோதும் பணத்தை அனுப்ப முடியாது. அமைக்கும் படிகள் {siteHost}/mcp-ல் உள்ளன."
       },
       {
         "c": "money",
@@ -707,7 +707,7 @@
         "id": "codex",
         "name": "Codex",
         "steps": [
-          "Add the entry below to ~/.codex/config.toml (or .codex/config.toml in a trusted project), or run: codex mcp add waves --url https://app.wavs.co.in/api/mcp",
+          "Add the entry below to ~/.codex/config.toml (or .codex/config.toml in a trusted project), or run: codex mcp add waves --url {appUrl}/api/mcp",
           "Run codex mcp login waves. A browser opens: sign in to Waves and approve. On a machine with no browser, add --no-browser and paste the redirect URL back.",
           "Run codex mcp list to check it, then ask Codex about your groups."
         ],

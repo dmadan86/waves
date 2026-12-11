@@ -232,7 +232,7 @@ export const answerTopics: AnswerTopic[] = [
       {
         id: 'use-with-chatgpt-claude',
         q: 'Can I use Waves from ChatGPT or Claude?',
-        a: 'Yes. Waves has an MCP server at https://app.wavs.co.in/api/mcp. Add that address to Claude, ChatGPT or another MCP client and approve it in your browser; the assistant can then read your groups and balances and add expenses for you. It can never move money, a connection can be made view-only, and you can disconnect it any time under Settings, Connected apps.',
+        a: `Yes. Waves has an MCP server at ${site.appUrl}/api/mcp. Add that address to Claude, ChatGPT or another MCP client and approve it in your browser; the assistant can then read your groups and balances and add expenses for you. It can never move money, a connection can be made view-only, and you can disconnect it any time under Settings, Connected apps.`,
       },
       {
         id: 'bank-sms',
