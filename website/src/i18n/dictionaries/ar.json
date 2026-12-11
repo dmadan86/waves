@@ -347,7 +347,7 @@
     "viewAll": "عرض كل الأسئلة",
     "viewLess": "عرض أقل",
     "helpBefore": "أي شيء آخر، اسأل شخصًا حقيقيًا:",
-    "helpEmail": "hello@wavs.co.in",
+    "helpEmail": "{supportEmail}",
     "categoriesLabel": "المواضيع",
     "searchPlaceholder": "ابحث في الأسئلة",
     "noResults": "لا يوجد سؤال مطابق. جرّب كلمة أخرى، أو راسلنا.",
@@ -409,7 +409,7 @@
       {
         "c": "start",
         "q": "هل يوجد تطبيق ويب؟",
-        "a": "نعم. افتح app.wavs.co.in في أي متصفح وسجّل الدخول بالحساب نفسه. مجموعاتك ومصاريفك وأرصدتك هي نفسها التي تراها على هاتفك. أما أموالك الشخصية (Personal) ففي تطبيق الهاتف."
+        "a": "نعم. افتح {appHost} في أي متصفح وسجّل الدخول بالحساب نفسه. مجموعاتك ومصاريفك وأرصدتك هي نفسها التي تراها على هاتفك. أما أموالك الشخصية (Personal) ففي تطبيق الهاتف."
       },
       {
         "c": "start",
@@ -469,7 +469,7 @@
       {
         "c": "voice",
         "q": "هل يمكنني استخدام Waves من Claude أو ChatGPT؟",
-        "a": "نعم. لدى Waves خادم MCP على العنوان https://app.wavs.co.in/api/mcp. أضف هذا العنوان إلى Claude أو ChatGPT أو أي عميل MCP آخر، ثم وافق عليه في متصفحك. يرى المساعد بياناتك أنت فقط، ولا يستطيع نقل الأموال أبدًا. خطوات الإعداد على wavs.co.in/mcp."
+        "a": "نعم. لدى Waves خادم MCP على العنوان {appUrl}/api/mcp. أضف هذا العنوان إلى Claude أو ChatGPT أو أي عميل MCP آخر، ثم وافق عليه في متصفحك. يرى المساعد بياناتك أنت فقط، ولا يستطيع نقل الأموال أبدًا. خطوات الإعداد على {siteHost}/mcp."
       },
       {
         "c": "money",
@@ -703,7 +703,7 @@
         "id": "codex",
         "name": "Codex",
         "steps": [
-          "Add the entry below to ~/.codex/config.toml (or .codex/config.toml in a trusted project), or run: codex mcp add waves --url https://app.wavs.co.in/api/mcp",
+          "Add the entry below to ~/.codex/config.toml (or .codex/config.toml in a trusted project), or run: codex mcp add waves --url {appUrl}/api/mcp",
           "Run codex mcp login waves. A browser opens: sign in to Waves and approve. On a machine with no browser, add --no-browser and paste the redirect URL back.",
           "Run codex mcp list to check it, then ask Codex about your groups."
         ],

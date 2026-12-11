@@ -36,11 +36,29 @@ export const WEB_URL = (() => {
   }
 })();
 
+/**
+ * Hosts accepted on incoming links besides the configured one: the legacy
+ * domain, whose old links must open the app forever.
+ */
+export const LEGACY_HOSTS = ['app.wavs.co.in', 'wavs.co.in', 'www.wavs.co.in'];
+
 /** Base of a group's durable join link — see `groupJoinLink`. */
 export const INVITE_BASE = `${WEB_URL}/join`;
 
-/** The join link's host, for the QR scanner's allowlist. */
+/** The join link's host: the one outgoing links are built with. */
 export const INVITE_HOST = new URL(INVITE_BASE).hostname.toLowerCase();
+
+/** Every host an incoming join link may carry: the configured one plus legacy. */
+export const INVITE_HOSTS = new Set([INVITE_HOST, ...LEGACY_HOSTS]);
+
+/** The public website origin (privacy, terms), from `EXPO_PUBLIC_SITE_URL`. */
+export const SITE_URL = (() => {
+  try {
+    return new URL(process.env.EXPO_PUBLIC_SITE_URL ?? '').origin;
+  } catch {
+    return 'https://wavs.co.in';
+  }
+})();
 
 /** A group's durable join link from its join token — the same string the invite
  *  screen paints as a QR and shares. Kept here so every place that shares a link

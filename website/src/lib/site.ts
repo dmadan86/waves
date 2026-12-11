@@ -7,12 +7,14 @@ import { htmlLang, locales, type Locale, ogLocale } from '@/i18n/config';
  * the apex domain; the product itself is a separate deployment, so the CTAs
  * point outward rather than into a route that does not exist here.
  */
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://wavs.co.in';
+
 export const site = {
   name: 'Waves',
-  domain: 'wavs.co.in',
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://wavs.co.in',
+  domain: new URL(siteUrl).hostname,
+  url: siteUrl,
   appUrl: process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.wavs.co.in',
-  supportEmail: 'hello@wavs.co.in',
+  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? 'hello@wavs.co.in',
   /** The app is open source (AGPL-3.0); the repo is public. */
   githubUrl: 'https://github.com/dmadan86/waves',
   /** Sales WhatsApp number, digits with country code. Empty hides the WhatsApp button. */

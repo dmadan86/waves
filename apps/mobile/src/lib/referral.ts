@@ -11,7 +11,7 @@
  * No React Native, no Expo: the one import is the web origin constant.
  */
 
-import { WEB_URL } from '@/lib/webUrl';
+import { LEGACY_HOSTS, WEB_URL } from '@/lib/webUrl';
 
 /** Same alphabet as `referral_codes_shape`: no 0, O, 1, I or L. */
 export const REFERRAL_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -40,11 +40,7 @@ export function referralLink(code: string, base: string = WEB_URL): string {
 }
 
 /** Hosts whose `/r/<CODE>` is ours: the app host, and the marketing domain. */
-const REFERRAL_HOSTS = new Set([
-  new URL(WEB_URL).hostname.toLowerCase(),
-  'wavs.co.in',
-  'www.wavs.co.in',
-]);
+const REFERRAL_HOSTS = new Set([new URL(WEB_URL).hostname.toLowerCase(), ...LEGACY_HOSTS]);
 
 /**
  * The code out of a link the OS handed over, or null when it is not a referral

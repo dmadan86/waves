@@ -7,8 +7,9 @@
 import * as WebBrowser from 'expo-web-browser';
 
 import { reportHandled } from './observability';
+import { SITE_URL } from './webUrl';
 
-const SITE = 'https://wavs.co.in';
+const SITE = SITE_URL;
 /** The languages the site publishes these pages in; anything else gets English. */
 const SITE_LANGUAGES = new Set(['en', 'ta', 'hi', 'ar']);
 

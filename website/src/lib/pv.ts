@@ -21,6 +21,14 @@ export interface PvRow {
 
 const LOCALES = ['en', 'ta', 'hi', 'ar'];
 const OWN_HOSTS = new Set(['wavs.co.in', 'www.wavs.co.in']);
+// The configured site host is ours too (NEXT_PUBLIC_SITE_URL moves the public domain).
+try {
+  const configured = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? '').hostname.toLowerCase();
+  OWN_HOSTS.add(configured);
+  OWN_HOSTS.add(`www.${configured}`);
+} catch {
+  // unset or malformed: legacy hosts only
+}
 const BOT_UA =
   /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|monitor|uptime|curl|wget|python|node-fetch|axios|go-http|java\/|facebookexternalhit|vercel|chrome-lighthouse/i;
 

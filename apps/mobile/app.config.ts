@@ -196,6 +196,52 @@ function withAdMobAppIds(config: ExpoConfig): ExpoConfig {
   };
 }
 
+/**
+ * Extra hosts that should open this app, from `EXPO_PUBLIC_EXTRA_LINK_HOSTS`
+ * (comma-separated, none by default). Each gets the same universal-link and
+ * App Link entries as the built-in host; the built-in one stays. Hosts are
+ * validated so a typo cannot write a malformed manifest.
+ */
+function extraLinkHosts(): string[] {
+  return (process.env.EXPO_PUBLIC_EXTRA_LINK_HOSTS ?? '')
+    .split(',')
+    .map((host) => host.trim().toLowerCase())
+    .filter((host) => /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/.test(host));
+}
+
+function withExtraLinkHostsAndroid(android: ExpoConfig['android']): ExpoConfig['android'] {
+  const hosts = extraLinkHosts();
+  if (!android?.intentFilters || hosts.length === 0) return android;
+  return {
+    ...android,
+    intentFilters: android.intentFilters.map((filter) =>
+      filter.autoVerify === true && Array.isArray(filter.data)
+        ? {
+            ...filter,
+            data: [
+              ...filter.data,
+              ...hosts.flatMap((host) =>
+                (filter.data as { host?: string }[]).map((entry) => ({ ...entry, host })),
+              ),
+            ],
+          }
+        : filter,
+    ),
+  };
+}
+
+function withExtraLinkHostsIos(ios: ExpoConfig['ios']): ExpoConfig['ios'] {
+  const hosts = extraLinkHosts();
+  if (!ios || hosts.length === 0) return ios;
+  return {
+    ...ios,
+    associatedDomains: [
+      ...(ios.associatedDomains ?? []),
+      ...hosts.flatMap((host) => [`applinks:${host}`, `appclips:${host}`]),
+    ],
+  };
+}
+
 export default ({ config: fromAppJson }: ConfigContext): ExpoConfig => {
   // `app.json` arrives here already parsed, rather than being imported: that is
   // the shape `expo-doctor` recognises as "the dynamic config uses the static
@@ -224,9 +270,12 @@ export default ({ config: fromAppJson }: ConfigContext): ExpoConfig => {
   const androidBase = services
     ? { ...config.android, googleServicesFile: services }
     : config.android;
+  const androidLinked = withExtraLinkHostsAndroid(androidBase);
 
   const plist = googleServicesPlist();
-  const iosBase = plist ? { ...config.ios, googleServicesFile: plist } : config.ios;
+  const iosBase = withExtraLinkHostsIos(
+    plist ? { ...config.ios, googleServicesFile: plist } : config.ios,
+  );
 
   // The native Maps SDK key, when one is set. Android takes it through Expo's
   // own `android.config.googleMaps`, which writes the manifest entry.
@@ -242,8 +291,11 @@ export default ({ config: fromAppJson }: ConfigContext): ExpoConfig => {
     ...config,
     extra: { ...config.extra, smsReader: smsReaderBuild(), commit: commit() },
     android: androidKey
-      ? { ...androidBase, config: { ...androidBase?.config, googleMaps: { apiKey: androidKey } } }
-      : androidBase,
+      ? {
+          ...androidLinked,
+          config: { ...androidLinked?.config, googleMaps: { apiKey: androidKey } },
+        }
+      : androidLinked,
     ios: iosBase,
     // Both keys go to the maps plugin, not only iOS's: on Android it *removes*
     // `com.google.android.geo.API_KEY` from the manifest when it is not handed
