@@ -1,0 +1,8 @@
+# Sim B (Bala): after Asha confirms, his balances clear too.
+appId: app.wavs.mobile
+---
+- tapOn: 'Home'
+- tapOn: 'Settle up'
+- extendedWaitUntil:
+    visible: '.*(All settled|settled up|No payments).*'
+    timeout: 90000

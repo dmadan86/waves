@@ -1,0 +1,9 @@
+# Sim A (Asha), on the Us home: her expense now reads 300 and Bala owes 150.
+appId: app.wavs.mobile
+---
+- runFlow: dismiss-logbox.yaml
+- tapOn: 'Home'
+- extendedWaitUntil:
+    visible: '.*₹300.*'
+    timeout: 90000
+- assertVisible: '.*₹150.*'  # Who paid 150 / Bala owes you 150

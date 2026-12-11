@@ -1,0 +1,8 @@
+# Sim B (Bala): the encrypted rental Asha added shows in his Rentals list.
+appId: app.wavs.mobile
+---
+- tapOn: 'Money'
+- tapOn: 'Rentals.*'
+- extendedWaitUntil:
+    visible: 'Flat 4B.*'
+    timeout: 90000
