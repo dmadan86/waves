@@ -122,7 +122,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <Band light>
           <WhoFor t={t.whoFor} locale={locale} />
           <Steps t={t.how} appUrl={site.appUrl} />
-          <Pricing t={t.pricing} />
+          <Pricing t={t.pricing} locale={locale} />
         </Band>
         <Band>
           <OfflineBand t={t.offline} />

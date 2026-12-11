@@ -233,7 +233,7 @@ export function CompareBody({
   const ticks = c.heroTicks ?? [
     'Unlimited people and expenses',
     'Free forever plan',
-    'Settle with UPI',
+    'Settle in any payment app',
     'Works globally',
   ];
   const stages =
@@ -276,8 +276,8 @@ export function CompareBody({
             <span className="text-blue">Not your freedom.</span>
           </h1>
           <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-2">
-            Unlimited people and expenses for free. Settle with UPI, scan receipts, and keep
-            everyone in sync.
+            Unlimited people and expenses for free. Settle up in Venmo, Zelle or any payment app,
+            scan receipts, and keep everyone in sync.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <AttributedLink
@@ -424,7 +424,7 @@ export function CompareBody({
         <FeatureCard
           symbol="↗"
           title="Pay your way"
-          body="Waves opens your UPI app with the exact amount. Waves never holds money."
+          body="Waves hands the exact amount to your payment app: Venmo, Zelle, Cash App, UPI and more. Waves never holds money."
           href="#settle"
           label="See how settling works"
         />

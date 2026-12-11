@@ -53,8 +53,11 @@ export function absoluteUrl(path = ''): string {
   return `${site.url}${trimmed === '/' ? '' : trimmed}`;
 }
 
-/** Target English-speaking markets. One /en page serves them all, so each tag points at it. */
-const englishMarkets = ['en-IN', 'en-GB', 'en-US', 'en-AU', 'en-AE'];
+/**
+ * Target English-speaking markets. One /en page serves them all, so each tag points at it.
+ * en-US comes from `htmlLang.en`, which is the lead market; the bare `en` covers everyone else.
+ */
+const englishMarkets = ['en', 'en-GB', 'en-AU', 'en-AE', 'en-IN'];
 
 /** hreflang map for a path: one tag per locale, the English page repeated per target market. */
 export function hreflangLanguages(supported: readonly Locale[], path = ''): Record<string, string> {

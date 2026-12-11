@@ -1,8 +1,15 @@
+import { usdPlans } from './plans';
 import { absoluteUrl, launchDate, site, socialLinks } from './site';
 
 /** Stable ids so every page's JSON-LD points at the same two entities. */
 export const orgId = `${site.url}#org`;
 export const appId = `${site.url}#app`;
+
+/** Markets served, lead market first. */
+export const areaServed = ['US', 'GB', 'AE', 'AU', 'IN'].map((name) => ({
+  '@type': 'Country',
+  name,
+}));
 
 export const organizationNode = () => ({
   '@type': 'Organization',
@@ -12,6 +19,7 @@ export const organizationNode = () => ({
   foundingDate: launchDate,
   email: site.supportEmail,
   logo: absoluteUrl('/brand/waves-mark.png'),
+  areaServed,
   sameAs: [site.githubUrl, ...socialLinks.map((l) => l.href)],
 });
 
@@ -23,6 +31,30 @@ export const appNode = (opts: {
   inLanguage?: string;
 }) => {
   const installUrl = [site.androidUrl, site.iosUrl].filter(Boolean);
+  // Free to install everywhere; Pro is an in-app purchase, listed at the US store price.
+  // Other currencies are priced by the app stores, so only English gets paid offers here.
+  const offers =
+    opts.priceCurrency === 'USD'
+      ? [
+          { '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'USD' },
+          {
+            '@type': 'Offer',
+            name: 'Pro, monthly (in-app purchase)',
+            price: usdPlans.pro.monthly.toFixed(2),
+            priceCurrency: 'USD',
+          },
+          {
+            '@type': 'Offer',
+            name: 'Pro, yearly (in-app purchase)',
+            price: usdPlans.pro.yearly.toFixed(2),
+            priceCurrency: 'USD',
+          },
+        ]
+      : [...new Set([opts.priceCurrency, 'USD', 'GBP', 'AED', 'AUD', 'INR'])].map((c) => ({
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: c,
+        }));
   return {
     '@type': 'MobileApplication',
     '@id': appId,
@@ -39,11 +71,7 @@ export const appNode = (opts: {
     ...(installUrl.length
       ? { installUrl: installUrl.length === 1 ? installUrl[0] : installUrl }
       : {}),
-    // Free to install in every target market; the paid tiers are in-app purchases.
-    offers: [...new Set([opts.priceCurrency, 'INR', 'USD', 'GBP', 'AED', 'AUD'])].map((c) => ({
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: c,
-    })),
+    areaServed,
+    offers,
   };
 };

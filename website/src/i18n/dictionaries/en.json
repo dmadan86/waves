@@ -1,9 +1,9 @@
 {
   "meta": {
-    "title": "Waves: split expenses app, a free Splitwise alternative",
-    "description": "Split expenses and shared bills with friends, family and roommates. Free with no expense limit, works offline, any currency. A free Splitwise alternative.",
+    "title": "Waves: split bills app and free Splitwise alternative",
+    "description": "Split rent, trips and group dinners with roommates and friends. Free with no expense limit, works offline, and settles up through Venmo, Zelle, Cash App or any payment app.",
     "ogAlt": "Waves — split, track and settle together",
-    "priceCurrency": "INR"
+    "priceCurrency": "USD"
   },
   "nav": {
     "features": "Features",
@@ -44,7 +44,7 @@
     "openWeb": "Open web app",
     "titleStart": "Split bills with friends.",
     "titleAccent": "Settle up in seconds.",
-    "subtitle": "See who owes what, keep your own money in order and run your team's expenses. Free to start, with 15 days of Pro on us.",
+    "subtitle": "Split rent, trips and group dinners, see who owes what, and settle up with Venmo, Zelle, Cash App or any payment app. Free to start, with 15 days of Pro on us.",
     "trust": ["New accounts get 15 days of Pro free", "No credit card required", "Works offline"],
     "ctaBusiness": "Running a business? See Waves for business",
     "split": {
@@ -164,11 +164,11 @@
         "id": "voice",
         "label": "AI voice · 4 languages",
         "title": "Say it",
-        "body": "Hinglish works too"
+        "body": "Say it, check the card, done"
       },
       {
         "id": "settle",
-        "label": "Settle on UPI",
+        "label": "Settle in any app",
         "title": "Settle",
         "body": "One tap, your payment app opens"
       },
@@ -251,7 +251,7 @@
       "say": "Say it",
       "you": "You",
       "sam": "Sam",
-      "priya": "Priya",
+      "priya": "Jess",
       "each": "$40",
       "equally": "Equally",
       "exact": "Exact",
@@ -325,7 +325,7 @@
       }
     ],
     "freeNote": "Free is ad-supported: banner ads show on some screens, and you can watch a short ad whenever you like for 6 credits (hold up to 30). AI voice costs 1 credit after the first 10 a month, a receipt scan 2 after the first 20 a month, an export 6 and an extra group 6; your first two groups are free. People, expenses, currencies, splits and settling up are unlimited, with no card at sign-up. Pro has no ads.",
-    "priceNote": "Prices shown are for India. In other countries the app store shows your local price. Subscribe from inside the app. New accounts get 15 days of Pro free, no card needed.",
+    "priceNote": "Prices shown are for the US. In other countries the app store shows your local price. Subscribe from inside the app. New accounts get 15 days of Pro free, no card needed.",
     "ctaFree": "Start free",
     "ctaPro": "Try Pro free for 15 days"
   },
@@ -375,7 +375,7 @@
       {
         "c": "money",
         "q": "Does Waves move money?",
-        "a": "No, and that is deliberate. Waves works out who pays whom and how much, then hands that to a payment app you already use — a bank transfer, UPI, Pix, SEPA, PayNow, Venmo, PayPal or cash. Your money never passes through us, and Waves is not a bank."
+        "a": "No, and that is deliberate. Waves works out who pays whom and how much, then hands that to a payment app you already use — Venmo, Zelle, Cash App, PayPal, a bank transfer or cash, and UPI, Pix, SEPA or PayNow where you live. Your money never passes through us, and Waves is not a bank."
       },
       {
         "c": "voice",
@@ -395,7 +395,7 @@
       {
         "c": "pricing",
         "q": "What does Pro add?",
-        "a": "Pro has no ads and adds 100 AI voice commands and 300 receipt scans a month, with use on up to 3 devices. In India Pro is ₹79 a month or ₹699 a year; other countries are priced in the app store."
+        "a": "Pro has no ads and adds 100 AI voice commands and 300 receipt scans a month, with use on up to 3 devices. In the US Pro is $4.99 a month or $39.99 a year; other countries are priced in their app store."
       },
       {
         "c": "start",
@@ -415,7 +415,7 @@
       {
         "c": "start",
         "q": "Where can I use it?",
-        "a": "Waves is not tied to a payment network or a banking licence, so there is nothing to roll out country by country — you can use it wherever you can install the app or open the web app. UPI settle-up is built for India, and other payment apps work the same way: Waves hands over the amount and you pay."
+        "a": "Waves is not tied to a payment network or a banking licence, so there is nothing to roll out country by country — you can use it wherever you can install the app or open the web app. Venmo, Zelle, Cash App, PayPal, UPI and other payment apps all work the same way: Waves hands over the amount and you pay."
       },
       {
         "c": "start",
@@ -470,7 +470,7 @@
       {
         "c": "money",
         "q": "How do I settle up?",
-        "a": "Open Settle up and Waves shows who pays whom, and how much. Tap to pay and your payment app opens with the amount ready: UPI in India, or the app you already use elsewhere. Paid in cash? Record it and the balance clears."
+        "a": "Open Settle up and Waves shows who pays whom, and how much. Tap to pay and Waves hands the amount to your payment app: Venmo, Zelle, Cash App or PayPal in the US, UPI in India, or the app you already use elsewhere. Paid in cash? Record it and the balance clears."
       },
       {
         "c": "money",
@@ -761,7 +761,7 @@
       "list_settlements": "Lists the settlements recorded in a group and whether they are confirmed.",
       "list_expenses": "Lists a group’s expenses, newest first.",
       "list_agent_writes": "Lists everything an assistant has changed on your behalf.",
-      "payment_link": "Builds a UPI or PayPal link for you to open and pay in your own app. Nothing is paid by building it.",
+      "payment_link": "Builds a Cash App, PayPal or UPI link for you to open and pay in your own app. Nothing is paid by building it.",
       "create_group": "Creates a group with you as its admin.",
       "add_expense": "Adds an expense to a group. The split is recomputed by Waves, not trusted from the assistant.",
       "add_expense_with_person": "Adds an expense between you and one person, in your one-to-one group with them.",
@@ -1252,7 +1252,7 @@
       {
         "id": "bills",
         "eyebrow": "Estimates and bills",
-        "title": "Send an estimate. Collect with UPI.",
+        "title": "Send an estimate. Collect with a payment QR.",
         "body": "Make an estimate, turn it into a bill, and show a payment QR for the amount still due. You record each payment as it comes in.",
         "points": [
           "Line items with quantities and rates",
@@ -1350,7 +1350,7 @@
           "id": "bills",
           "tab": "Bills",
           "caption": "An estimate is sent and accepted, becomes a bill with a payment QR, and is paid in parts until it shows Paid. Estimates and bills, not tax invoices.",
-          "alt": "A short film: an estimate becomes a bill, paid in two parts through UPI",
+          "alt": "A short film: an estimate becomes a bill, paid in two parts with a payment QR",
           "video": "companies-invoice"
         },
         {
@@ -1398,7 +1398,7 @@
         },
         {
           "q": "What does it cost?",
-          "a": "Your first business is free. Extra businesses are a separate monthly subscription in the app store, so check the price shown there before you add one. Waves Pro, which removes ads, is optional: in India it is ₹79 a month or ₹699 a year."
+          "a": "Your first business is free. Extra businesses are a separate monthly subscription in the app store, so check the price shown there before you add one. Waves Pro, which removes ads, is optional: in the US it is $4.99 a month or $39.99 a year."
         }
       ]
     },
@@ -1742,7 +1742,7 @@
         "points": [
           "All, Expenses, Income and Transfers (loan payments)",
           "Search by note, category or amount, and filter by category",
-          "Payment method on each entry: cash, UPI, card, bank transfer, wallet or other",
+          "Payment method on each entry: cash, card, bank transfer, wallet, UPI or other",
           "Fifteen income sources from Salary to Refund, and a Reimbursable mark for work spend"
         ],
         "note": ""

@@ -18,8 +18,8 @@ export function generateStaticParams() {
 }
 
 const path = '/answers';
-const title = 'Waves questions and answers: splitting, settling up, privacy';
-const description = `${allAnswers.length} plain answers about Waves: splitting bills and rent, settling up with UPI, trips offline, couples, Business, voice, privacy, ads and Pro.`;
+const title = 'Split bills app FAQ: settling up, privacy and pricing | Waves';
+const description = `${allAnswers.length} plain answers about Waves: splitting bills and rent, settling up with Venmo, Zelle, Cash App or UPI, trips offline, couples, Business, voice, privacy, ads and Pro.`;
 
 export const metadata: Metadata = {
   ...socialMetadata({ title, description, path }),
@@ -46,7 +46,7 @@ export default async function AnswersPage({ params }: { params: Promise<{ locale
     '@context': 'https://schema.org',
     '@graph': [
       organizationNode(),
-      appNode({ description: t.meta.description, url: comparePageUrl(''), priceCurrency: 'INR' }),
+      appNode({ description: t.meta.description, url: comparePageUrl(''), priceCurrency: 'USD' }),
       {
         '@type': 'BreadcrumbList',
         itemListElement: [

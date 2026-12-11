@@ -91,36 +91,36 @@ export type Chat = { ask: string; steps: string[]; answer: string[]; foot?: stri
 /** Six example prompts. The figures are illustrative; the tools named are the real ones. */
 export const demoChats: Chat[] = [
   {
-    ask: 'How much does everyone owe in Goa Trip?',
+    ask: 'How much does everyone owe in Tahoe Trip?',
     steps: ['get_balances'],
-    answer: ['Goa Trip, in rupees:', 'Priya is owed ₹3,150', 'Rahul owes ₹1,800', 'You owe ₹1,350'],
+    answer: ['Tahoe Trip, in dollars:', 'Jess is owed $315', 'Sam owes $180', 'You owe $135'],
   },
   {
-    ask: 'Add ₹1,200 dinner split with Priya and Rahul',
+    ask: 'Add $120 dinner split with Jess and Sam',
     steps: ['confirm_expense', 'add_expense'],
-    answer: ['Done. Dinner, ₹1,200, paid by you.', 'Split three ways: ₹400 each.'],
-    foot: 'Recorded in Flat 4B',
+    answer: ['Done. Dinner, $120, paid by you.', 'Split three ways: $40 each.'],
+    foot: 'Recorded in Apt 4B',
   },
   {
-    ask: 'What is the simplest way to settle up Goa Trip?',
+    ask: 'What is the simplest way to settle up Tahoe Trip?',
     steps: ['settlement_plan'],
-    answer: ['Two payments settle everything:', 'You pay Priya ₹1,350', 'Rahul pays Priya ₹1,800'],
+    answer: ['Two payments settle everything:', 'You pay Jess $135', 'Sam pays Jess $180'],
   },
   {
-    ask: 'Rahul paid me ₹3,000 for the villa. Write that down.',
+    ask: 'Sam paid me $300 for the cabin. Write that down.',
     steps: ['record_settlement'],
-    answer: ['Noted: Rahul paid you ₹3,000.', 'Waves only records it. No money moved.'],
+    answer: ['Noted: Sam paid you $300.', 'Waves only records it. No money moved.'],
   },
   {
-    ask: 'Show the last three expenses in Goa Trip',
+    ask: 'Show the last three expenses in Tahoe Trip',
     steps: ['list_expenses'],
-    answer: ['Villa stay · ₹9,000', 'Taxi to the airport · ₹850', 'Beach shack lunch · ₹1,260'],
+    answer: ['Cabin stay · $900', 'Airport shuttle · $85', 'Lakeside lunch · $126'],
   },
   {
-    ask: 'Send Priya a link to pay me back',
+    ask: 'Send Jess a link to pay me back',
     steps: ['payment_link'],
     answer: [
-      'Here is a UPI link for ₹1,350 that you can open in your own payments app.',
+      'Here is a Cash App link for $135 that you can open in your own payments app.',
       'Waves never pays for you.',
     ],
   },

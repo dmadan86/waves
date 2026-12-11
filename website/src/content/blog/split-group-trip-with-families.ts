@@ -40,7 +40,7 @@ export const post: Post = {
     { h: '7. Settle in the fewest payments' },
     "At the end of the trip, resist the urge to have everyone pay everyone. Work out each family's net balance (what they paid minus what they owe) and settle only the net.",
     'For example, three families split $1,200 of shared costs evenly, so each owes $400. The first family paid $900 for the hotel, the second paid $300 for food, and the third paid nothing. Net balances: the first family is owed $500, the second owes $100, and the third owes $400. That is only two payments: the third family sends $400, the second sends $100, both to the first family. Three families, two transfers.',
-    'Waves calculates this for you and shows the suggested payments. When you tap one, it opens your payment app, such as UPI in India, with the exact amount filled in. Waves does not move money itself, so you stay in control of how you pay.',
+    'Waves calculates this for you and shows the suggested payments. When you tap one, it opens your payment app, such as Venmo, Zelle or Cash App in the US or UPI in India, with the exact amount filled in. Waves does not move money itself, so you stay in control of how you pay.',
     { h: 'A quick checklist' },
     {
       list: [
