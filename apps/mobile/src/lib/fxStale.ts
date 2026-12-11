@@ -14,6 +14,7 @@
  */
 
 import { byCodeUnit, type FxRecord } from '@waves/core';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /**
  * Thrown by `fetchFxRate` for a stale answer, so no caller can put one on a
@@ -63,9 +64,7 @@ export function staleLabel(day: string, template: string, locale?: string): stri
   const when = new Date(`${day.slice(0, 10)}T00:00:00Z`);
   const text = Number.isNaN(when.getTime())
     ? day
-    : new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
-        when,
-      );
+    : dateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(when);
   return template.replace('{date}', text);
 }
 

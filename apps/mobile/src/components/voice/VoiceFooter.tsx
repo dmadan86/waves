@@ -32,14 +32,15 @@ export function VoiceFooter({ spec, inset }: { spec: FooterSpec; inset: number }
   const { primary, secondary } = spec;
   if (!primary && !secondary) return <View style={{ height: inset }} />;
   return (
+    // Ask's composer bar: the page colour under a hairline, the same gutters.
     <View
       style={{
-        paddingHorizontal: theme.spacing.xl,
+        paddingHorizontal: theme.spacing.lg,
         paddingTop: theme.spacing.sm,
         paddingBottom: inset + theme.spacing.xs,
         borderTopWidth: 1,
         borderTopColor: primary ? theme.color.border : 'transparent',
-        backgroundColor: primary ? theme.color.surface : 'transparent',
+        backgroundColor: primary ? theme.color.bg : 'transparent',
       }}
     >
       <View style={{ height: 48, justifyContent: 'center' }}>

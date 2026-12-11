@@ -16,6 +16,7 @@ import { iconSize, Sheet, Text, useTheme } from '@waves/ui';
 
 import { CategorySheet } from '@/components/Category';
 import { useStrings } from '@/i18n';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** YYYY-MM-DD for a local calendar day. */
 export function isoDay(date: Date): string {
@@ -86,7 +87,7 @@ export function VoiceDetailRows({
   const dateText =
     iso === today
       ? t.voice.confirmToday
-      : dayFromIso(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+      : dateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(dayFromIso(iso));
   const apply = (event: DateTimePickerEvent, picked?: Date): void => {
     if (Platform.OS === 'ios') setIosDateOpen(false);
     if (event.type === 'dismissed' || !picked) return;

@@ -49,11 +49,11 @@ function AttendanceMonthBody({
     : month === today.slice(0, 7)
       ? today
       : `${month}-01`;
-  const monthName = new Date(`${month}-01T00:00:00Z`).toLocaleDateString(locale, {
+  const monthName = dateTimeFormat(locale, {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
-  });
+  }).format(new Date(`${month}-01T00:00:00Z`));
   const statusLabel = (s: AttendanceStatus | undefined): string =>
     s === 'present'
       ? t.company.attendancePresent

@@ -11,6 +11,7 @@ import { maxTaskDay } from '@/lib/companyWork';
 import { HelpersPanel, helpersSummary } from './HelpersPanel';
 import type { CompanyWorkSetPayload } from '@waves/core';
 import { useStrings } from '@/i18n';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 type Payload = CompanyWorkSetPayload;
 type Site = { id: string; name: string };
@@ -80,17 +81,17 @@ export function WorkFiltersAndDraftSheet({
   const person = draft ? people.find((p) => p.id === draft.memberId) : undefined;
   const site = draft ? sites.find((s) => s.id === draft.projectId) : undefined;
   const dayLabel = draft
-    ? new Date(`${draft.day}T00:00:00Z`).toLocaleDateString(locale, {
+    ? dateTimeFormat(locale, {
         weekday: 'short',
         month: 'short',
         day: 'numeric',
         timeZone: 'UTC',
-      })
+      }).format(new Date(`${draft.day}T00:00:00Z`))
     : '';
   const [hh, mm] = (draft?.dueTime ?? '10:00').split(':').map(Number);
   const timeValue = new Date(2000, 0, 1, hh, mm);
   const timeLabel = draft?.dueTime
-    ? timeValue.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })
+    ? dateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(timeValue)
     : t.company.workNoTime;
   return (
     <Sheet visible={draft !== null} onClose={close} closeLabel={t.common.close}>

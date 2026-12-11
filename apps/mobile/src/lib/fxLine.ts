@@ -9,6 +9,7 @@
 import { fromFxRecord, minorUnitExponent, rateToDecimal, type FxRecord } from '@waves/core';
 
 import { ratePlaces, rateLine } from '@/lib/tripRates';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export type RateOrigin = 'today' | 'market' | 'yours' | 'trip';
 
@@ -63,9 +64,7 @@ export interface RateNoteStrings {
 
 /** The dated label for an older market rate: "market rate · 3 Oct". */
 export function marketLabel(fx: FxRecord, template: string, locale?: string): string {
-  const date = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(
-    new Date(fx.ts),
-  );
+  const date = dateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(fx.ts));
   return template.replace('{date}', date);
 }
 

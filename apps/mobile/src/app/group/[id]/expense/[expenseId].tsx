@@ -92,6 +92,7 @@ import { eventDetailFacts } from '@/lib/eventDetailFacts';
 import { showsUpcomingPayments, showsVendorTools } from '@/lib/eventOrganizer';
 import { memberNameById } from '@/lib/memberName';
 import { PersonAvatar } from '@/components/PersonAvatar';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 function splitLabels(t: UiStrings): Record<string, string> {
   return {
@@ -538,7 +539,7 @@ function ExpenseDetailScreen() {
   const heroLabel = builtinCategoryLabel(t, heroCategory);
   // Year included, unlike the list rows: this is the one place the bill's own date
   // is stated outright. UTC, because the ledger stores a plain day with no zone.
-  const heroDate = new Intl.DateTimeFormat(locale, {
+  const heroDate = dateTimeFormat(locale, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -1199,7 +1200,7 @@ function ExpenseDetailScreen() {
                       icon="calendar-outline"
                       label={t.expense.detailDate}
                       value={[
-                        new Intl.DateTimeFormat(locale, {
+                        dateTimeFormat(locale, {
                           day: 'numeric',
                           month: 'long',
                           year: 'numeric',

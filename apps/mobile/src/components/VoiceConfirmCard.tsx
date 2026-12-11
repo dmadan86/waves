@@ -1,6 +1,7 @@
 /**
  * The advanced voice flow's confirmation for one proposed expense — a group
- * expense or one just for you. What was heard, then one card: the category's
+ * expense or one just for you. Under the screen's bubble of what was heard, one
+ * Ask-style answer card: the category's
  * badge, the amount, where it goes (the "Just for you" pill opens the picker),
  * and four rows a person can fix in place (description, category, date, note).
  * The screen's footer button writes it; Edit opens the split sheet. Leaving the
@@ -15,7 +16,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import DateTimePicker, {
   DateTimePickerAndroid,
   type DateTimePickerEvent,
@@ -29,7 +29,7 @@ import { CategoryBadge, CategorySheet, useLabelledCategoryCatalog } from '@/comp
 import { DestinationPicker } from '@/components/DestinationPicker';
 import { GroupPhoto } from '@/components/GroupPhoto';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
-import { VoiceMicOrb } from '@/components/VoiceMicOrb';
+import { chatCardStyle } from '@/components/chat/ChatCard';
 import { useExpenseGroups } from '@/data/hooks';
 import { fill, plural, useStrings } from '@/i18n';
 import { useReportFooter, type FooterSpec } from '@/components/voice/VoiceFooter';
@@ -47,9 +47,11 @@ import {
   type ConfirmFields,
   type SplitOverride,
 } from '@/lib/voiceConfirmPure';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export interface VoiceConfirmCardProps {
   action: ConfirmableAction;
+  /** What was heard. The screen draws it as the chat bubble above this card. */
   transcript: string;
   local: AgentLocalData;
   busy: boolean;
@@ -85,7 +87,6 @@ function groupTitle(group: AgentLocalGroup, youLabel: string): string {
 
 export function VoiceConfirmCard({
   action,
-  transcript,
   local,
   busy,
   failed,
@@ -170,11 +171,11 @@ export function VoiceConfirmCard({
       : dateIso === yesterdayIso
         ? t.voice.confirmYesterday
         : null;
-  const dateText = dayFromIso(dateIso).toLocaleDateString(locale, {
+  const dateText = dateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-  });
+  }).format(dayFromIso(dateIso));
   const dateLabel = dayWord ? `${dayWord}, ${dateText}` : dateText;
   const applyDate = (event: DateTimePickerEvent, picked?: Date): void => {
     if (Platform.OS === 'ios') setIosDateOpen(false);
@@ -243,41 +244,8 @@ export function VoiceConfirmCard({
 
   const groupLayout = (
     <>
-      <View style={{ alignItems: 'center' }}>
-        <VoiceMicOrb size={64} bare />
-      </View>
-
-      {/* What was heard. */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: theme.spacing.md,
-          paddingHorizontal: theme.spacing.lg,
-          paddingVertical: theme.spacing.md,
-          borderRadius: theme.radius.xl,
-          backgroundColor: brandSoft,
-        }}
-      >
-        <Ionicons name="pulse" size={iconSize.xl} color={brand} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="caption" tone="muted">
-            {t.voice.agentHeard}:
-          </Text>
-          <Text variant="body" style={{ fontWeight: '600' }} numberOfLines={3}>
-            “{transcript}”
-          </Text>
-        </View>
-      </View>
-
-      <View
-        style={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingVertical: theme.spacing.md,
-          borderRadius: theme.radius.xl,
-          backgroundColor: theme.color.surface,
-        }}
-      >
+      {/* What was heard is the screen's chat bubble above this card. */}
+      <View style={{ ...chatCardStyle(theme), gap: 0 }}>
         <Row gap={theme.spacing.md} style={{ paddingBottom: theme.spacing.sm }}>
           <View
             style={{
@@ -411,37 +379,7 @@ export function VoiceConfirmCard({
     <View style={{ gap: theme.spacing.md }}>
       {fields.personal ? (
         <>
-          {/* What was heard. */}
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: theme.spacing.md,
-              paddingHorizontal: theme.spacing.lg,
-              paddingVertical: theme.spacing.md,
-              borderRadius: theme.radius.xl,
-              backgroundColor: brandSoft,
-            }}
-          >
-            <MaterialCommunityIcons name="waveform" size={iconSize.xl} color={brand} />
-            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Text variant="body" style={{ fontWeight: '600' }} numberOfLines={2}>
-                “{transcript}”
-              </Text>
-              <Text variant="caption" tone="muted">
-                {t.voice.confirmHeardNow}
-              </Text>
-            </View>
-          </View>
-
-          <View
-            style={{
-              padding: theme.spacing.lg,
-              gap: theme.spacing.md,
-              borderRadius: theme.radius.xl,
-              backgroundColor: theme.color.surface,
-            }}
-          >
+          <View style={chatCardStyle(theme)}>
             {/* The amount, under the category's badge, and where it goes. */}
             <Row gap={theme.spacing.md}>
               <CategoryBadge

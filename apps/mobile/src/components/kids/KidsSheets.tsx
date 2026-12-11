@@ -36,6 +36,7 @@ import { fill, useStrings } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 import { startBefore, unpaidTotal } from '@/lib/kidsPlan';
 import { capError, capText } from '@/lib/kidsText';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** One save at a time; the error stays on the sheet. */
 function useBusy(context: string) {
@@ -351,10 +352,10 @@ export function PlanSheet({
   };
   const termLabel = (x: ChildTerm): string =>
     x.name ??
-    new Date(`${x.dueDate}T12:00:00`).toLocaleDateString(locale, {
+    dateTimeFormat(locale, {
       day: 'numeric',
       month: 'short',
-    });
+    }).format(new Date(`${x.dueDate}T12:00:00`));
   return (
     <Shell title={`${k.planTitle} · ${itemLabel}`} onClose={onClose} error={error}>
       {unpaid.length > 1 ? (

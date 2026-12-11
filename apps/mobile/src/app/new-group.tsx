@@ -101,6 +101,7 @@ import { useSync } from '@/sync';
 import { useToast } from '@/lib/toast';
 import { displayName, GroupType } from '@/data/types';
 import { deviceCountry, fill, useStrings, withDialCode } from '@/i18n';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /**
  * A rate pinned before the group exists, with the currency it was quoted
@@ -554,10 +555,10 @@ function NewGroupScreen() {
   // picker. Parsed at local noon so a date-only string never slips a day.
   const shortDate = (iso: string): string => {
     const [year, month, day] = iso.split('-').map(Number);
-    return new Date(year ?? 2026, (month ?? 1) - 1, day ?? 1, 12).toLocaleDateString(locale, {
+    return dateTimeFormat(locale, {
       day: 'numeric',
       month: 'short',
-    });
+    }).format(new Date(year ?? 2026, (month ?? 1) - 1, day ?? 1, 12));
   };
   const dateSummary =
     tripDates.start_date && tripDates.end_date

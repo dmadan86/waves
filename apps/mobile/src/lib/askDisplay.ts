@@ -5,6 +5,7 @@
  */
 
 import type { AskFact } from '@/lib/spendingAsk/client';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { wholeAmount } from '@/lib/homeToday';
 
 export interface AnswerPart {
@@ -87,4 +88,90 @@ export function factTiles(facts: readonly AskFact[]): Tile[] {
     }
     return [];
   });
+}
+
+// ──────────────────────────────────────────────── dates in the reply ──
+
+const ISO_DAY = String.raw`\d{4}-\d{2}-\d{2}`;
+/**
+ * A date or a range of two, not inside a longer word, number or id
+ * ("order-2026-12-01", "12026-12-01", "2026-12-01T10:00" are left alone).
+ * A range is "from A to B", "between A and B", "A to B" or "A – B".
+ */
+const DATES = new RegExp(
+  String.raw`(^|[^\w-])(?:(?:(?:[Ff]rom|[Bb]etween)\s+)?(${ISO_DAY})(?:\s+(?:to|and|until|till|through)\s+|\s*[–—-]\s*)(${ISO_DAY})|(${ISO_DAY}))(?![\w-])`,
+  'g',
+);
+
+/** A real calendar day at UTC midnight, or null ("2026-02-30" is null). */
+function isoDay(iso: string): Date | null {
+  const [y, m, d] = iso.split('-').map(Number) as [number, number, number];
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d
+    ? date
+    : null;
+}
+
+function dayFormat(locale: string): Intl.DateTimeFormat | null {
+  try {
+    return dateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The model's text with each YYYY-MM-DD written the way the phone writes dates
+ * ("1 Dec 2026" in en-IN, "Dec 1, 2026" in en-US), and a range of two as one
+ * compact range ("1–11 Dec 2026"). The server asks the model for ISO dates only,
+ * so this is the one place a reply's dates take the person's locale (`useStrings`'
+ * locale: the app language with the phone's region). A date that is not a real
+ * day, or one inside a longer number or id, is left as written.
+ */
+export function localizeIsoDates(text: string, locale: string): string {
+  const fmt = dayFormat(locale);
+  if (!fmt) return text;
+  const one = (iso: string): string => {
+    const date = isoDay(iso);
+    return date ? fmt.format(date) : iso;
+  };
+  return text.replace(
+    DATES,
+    (whole: string, lead: string, from?: string, to?: string, single?: string): string => {
+      if (single) return lead + one(single);
+      const a = isoDay(from!);
+      const b = isoDay(to!);
+      // Not two real days: localise whichever is real and keep the words between.
+      if (!a || !b) return lead + whole.slice(lead.length).replace(/\d{4}-\d{2}-\d{2}/g, one);
+      const [start, end] = a <= b ? [a, b] : [b, a];
+      const range = (fmt as { formatRange?: (x: Date, y: Date) => string }).formatRange;
+      if (typeof range === 'function') {
+        try {
+          return lead + range.call(fmt, start, end);
+        } catch {
+          // Hermes builds without formatRange: the plain pair below.
+        }
+      }
+      return `${lead}${fmt.format(start)} – ${fmt.format(end)}`;
+    },
+  );
+}
+
+/** A label's first letter in capitals ("home: change" → "Home: change"); scripts without case are unchanged. */
+export function capitalizeFirst(text: string, locale: string): string {
+  const first = text.codePointAt(0);
+  if (first === undefined) return text;
+  const ch = String.fromCodePoint(first);
+  let up: string;
+  try {
+    up = ch.toLocaleUpperCase(locale);
+  } catch {
+    up = ch.toUpperCase();
+  }
+  return up + text.slice(ch.length);
 }

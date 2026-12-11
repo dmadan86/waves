@@ -13,6 +13,7 @@ import { fill, useStrings } from '@/i18n';
 import { useToast } from '@/lib/toast';
 import { skipRaise, useRaiseSkips } from '@/lib/raiseSkips';
 import { raisePrompt, type RaisePrompt } from '@/lib/wealthPlan';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** Every pending, not-dismissed increase across the active tenancies. */
 export function useRaisePrompts(today: string, groupId?: string): RaisePrompt[] {
@@ -47,10 +48,10 @@ export function RaiseCard({ prompt, groupId }: { prompt: RaisePrompt; groupId?: 
         setBusy(false);
       });
   };
-  const date = new Date(`${prompt.anniversary}T12:00:00`).toLocaleDateString(locale, {
+  const date = dateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
-  });
+  }).format(new Date(`${prompt.anniversary}T12:00:00`));
   return (
     <StandardCard style={{ gap: theme.spacing.md }}>
       <Text variant="body" style={{ fontWeight: '600' }}>

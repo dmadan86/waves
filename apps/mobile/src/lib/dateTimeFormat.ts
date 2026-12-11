@@ -9,19 +9,28 @@
  * eviction. A construction that throws (an unsupported locale on a stripped
  * Intl) is not cached and throws again, so callers' fallbacks still run.
  */
+import { withPhoneClock } from '@/lib/dates/clock';
+
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
+/**
+ * The one way the app builds a date or time formatter for people to read. A
+ * formatter that shows an hour follows the phone's 12/24-hour setting unless the
+ * caller pins `hour12`/`hourCycle` (see `dates/clock`). Machine keys (an ISO day
+ * via 'en-CA') do not come through here.
+ */
 export function dateTimeFormat(
-  locale: string,
-  options: Intl.DateTimeFormatOptions,
+  locale: string | undefined,
+  requested: Intl.DateTimeFormatOptions = {},
 ): Intl.DateTimeFormat {
-  const key = `${locale}|${JSON.stringify(options)}`;
+  const options = withPhoneClock(requested);
+  const key = `${locale ?? ''}|${JSON.stringify(options)}`;
   let formatter = formatters.get(key);
   if (!formatter) {
     // A region the engine has no data for (ar-IN) must not drop the language: ar, not English.
     let use = locale;
     try {
-      if (Intl.DateTimeFormat.supportedLocalesOf([locale]).length === 0)
+      if (locale && Intl.DateTimeFormat.supportedLocalesOf([locale]).length === 0)
         use = locale.split('-')[0]!;
     } catch {
       // A malformed tag: let the constructor below throw as it always did.

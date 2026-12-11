@@ -52,6 +52,7 @@ import { useBottomClearance } from '@/lib/clearance';
 import { whatsappUrl } from '@/lib/companyClients';
 import { useDialog } from '@/lib/dialog';
 import { router, useGoBack } from '@/lib/navigation';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 interface Entry {
   readonly key: string;
@@ -148,7 +149,7 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
     const d = new Date(iso);
     return Number.isNaN(d.getTime())
       ? ''
-      : `${d.toLocaleDateString(locale, { day: 'numeric', month: 'short' })} ${d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`;
+      : `${dateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(d)} ${dateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(d)}`;
   };
   const describe = (e: TicketEvent): Entry => {
     const base = { key: e.id, at: e.createdAt };

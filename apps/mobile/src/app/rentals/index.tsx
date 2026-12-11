@@ -53,6 +53,7 @@ import {
   rentPeriod,
   yearTotalsCsv,
 } from '@/lib/wealthPlan';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export const STATUS_TONE: Record<string, PillTone> = {
   paid: 'positive',
@@ -180,11 +181,11 @@ function RentalsBody() {
   const lease = readOnly ? null : leaseNudge(activeTenancies, today);
   const c = t.calm;
   const shortDate = (iso: string): string =>
-    new Date(`${iso}T12:00:00`).toLocaleDateString(locale, {
+    dateTimeFormat(locale, {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
-    });
+    }).format(new Date(`${iso}T12:00:00`));
   const open = (id: string): void =>
     router.push({ pathname: '/rentals/[id]', params: { id, ...spaceParams(space) } });
   const shownViews = showAll ? views : views.slice(0, 3);

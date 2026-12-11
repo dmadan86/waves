@@ -17,6 +17,8 @@ import { ListRow, StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
 import { backend } from '@/lib/backend';
 import { useToast } from '@/lib/toast';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
+import { formatDateTime } from '@/lib/dates/format';
 
 interface AgentLink {
   id: string;
@@ -148,7 +150,7 @@ export function AgentAccessSection({ groupId }: { groupId: string }) {
                   subtitle={
                     link.lastUsedAt
                       ? fill(t.company.agentsLastUsed, {
-                          when: new Date(link.lastUsedAt).toLocaleDateString(locale),
+                          when: dateTimeFormat(locale).format(new Date(link.lastUsedAt)),
                         })
                       : t.company.agentsNeverUsed
                   }
@@ -189,7 +191,7 @@ export function AgentAccessSection({ groupId }: { groupId: string }) {
                     <ListRow
                       key={w.id}
                       title={`${w.person} · ${w.action}`}
-                      subtitle={new Date(w.created_at).toLocaleString(locale)}
+                      subtitle={formatDateTime(new Date(w.created_at), locale)}
                     />
                   ))
               : null}

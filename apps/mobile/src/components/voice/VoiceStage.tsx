@@ -1,18 +1,18 @@
 /**
- * The capture surface, in parts that all sit in one scroll over the photo.
- * {@link VoiceHeader} is the title row (brand mic, "Speak an expense", the ✕).
- * {@link VoiceTop} is the stage under it (headline, the floating mic, the status
+ * The capture surface, in parts that all sit in one scroll over the photo,
+ * under the screen's standard header (Ask's: back, "Tell Waves", one action).
+ * {@link VoiceTop} is the stage (headline, the floating mic, the status
  * line and the waveform): moving from listening to processing changes words and
  * the mic's glyph, never the layout. It is dropped once a card is answering.
- * {@link VoiceSheetBody} is the transcript and whatever the step shows under it.
+ * {@link VoiceSheetBody} is the live transcript while listening and whatever the
+ * step shows under it; after the sentence the screen draws it as a chat bubble.
  */
 
 import type { ReactNode } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 
-import { iconSize, Text, useTheme } from '@waves/ui';
+import { Text, useTheme } from '@waves/ui';
 
 import { useStrings, type UiStrings } from '@/i18n';
 import type { VoiceStatusKey } from '@/lib/voiceFlowPure';
@@ -60,50 +60,6 @@ export function micLabel(t: UiStrings, mode: MicMode): string {
       : mode === 'retry'
         ? t.voiceScreen.micRetry
         : t.voiceScreen.micStart;
-}
-
-/** The title row: the brand mic, the heading, and the icon buttons at the end. */
-export function VoiceHeader({
-  children,
-  subtitle,
-}: {
-  children?: ReactNode;
-  /** Replaces the default line under the title (the answer state). */
-  subtitle?: string;
-}) {
-  const theme = useTheme();
-  const { t } = useStrings();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={{
-          width: 48,
-          height: 48,
-          borderRadius: theme.radius.lg,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: theme.color.brandSoft,
-        }}
-      >
-        <Ionicons name="mic" size={iconSize.lg} color={theme.color.brand} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text
-          accessibilityRole="header"
-          numberOfLines={1}
-          style={{ fontSize: 22, lineHeight: 28, fontWeight: '800' }}
-        >
-          {t.voice.title}
-        </Text>
-        <Text variant="caption" tone="muted" numberOfLines={2}>
-          {subtitle ?? t.voice.subtitle}
-        </Text>
-      </View>
-      {children}
-    </View>
-  );
 }
 
 export interface VoiceTopProps {

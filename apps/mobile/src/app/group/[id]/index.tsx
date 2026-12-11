@@ -179,6 +179,7 @@ import { amountMatches } from '@/lib/expenseSearch';
 import { memberNameById, memberNameFor } from '@/lib/memberName';
 import { directionForViewer, memberBalanceStatus, spokenRowBalance } from '@/lib/groupBalanceList';
 import { PersonAvatar } from '@/components/PersonAvatar';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 enum Tab {
   Expenses = 'expenses',
@@ -1012,12 +1013,12 @@ function LedgerGroupScreen() {
   // day-and-month stamp on each expense; the two month formatters feed the
   // section headings (same output as before — long month, year only off-year).
   const dateFmt = useMemo(
-    () => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }),
+    () => dateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }),
     [locale],
   );
   const dateFmtWithYear = useMemo(
     () =>
-      new Intl.DateTimeFormat(locale, {
+      dateTimeFormat(locale, {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
@@ -1026,11 +1027,11 @@ function LedgerGroupScreen() {
     [locale],
   );
   const monthFmtShort = useMemo(
-    () => new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' }),
+    () => dateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' }),
     [locale],
   );
   const monthFmtWithYear = useMemo(
-    () => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+    () => dateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }),
     [locale],
   );
 

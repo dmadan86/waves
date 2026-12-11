@@ -12,6 +12,7 @@ import { actionLabel, subtitleOf, titleOf } from '@/lib/dateReminders/text';
 import { useRunDateAction } from '@/lib/dateReminders/useRunDateAction';
 import { useAuth } from '@/lib/auth';
 import { router } from '@/lib/navigation';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 function useTone(item: UpcomingItem): { bg: string; fg: string } {
   const c = useTheme().color;
@@ -68,7 +69,7 @@ function DateRow({ item, last }: { item: UpcomingItem; last: boolean }) {
             {at.getDate()}
           </Text>
           <Text style={{ color: tone.fg, fontSize: 10, lineHeight: 12, fontWeight: '700' }}>
-            {at.toLocaleDateString(locale, { month: 'short' }).toUpperCase()}
+            {dateTimeFormat(locale, { month: 'short' }).format(at).toUpperCase()}
           </Text>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>

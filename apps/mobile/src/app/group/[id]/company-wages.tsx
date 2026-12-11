@@ -88,6 +88,7 @@ import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
 import { StatusScrollView } from '@/components/standard/StatusScrollView';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 type Span = 'week' | 'last' | 'month';
 type Filter = 'all' | WageStatus;
@@ -109,11 +110,11 @@ function spanRange(span: Span, today: string): { start: string; end: string } {
 /** "Oct 27 – Nov 2" in the viewer's language. */
 function rangeLabel(start: string, end: string, locale: string): string {
   const f = (iso: string): string =>
-    new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, {
+    dateTimeFormat(locale, {
       month: 'short',
       day: 'numeric',
       timeZone: 'UTC',
-    });
+    }).format(new Date(`${iso}T00:00:00Z`));
   return `${f(start)} – ${f(end)}`;
 }
 

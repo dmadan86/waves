@@ -6,7 +6,7 @@
     "@expo/ui": "~57.0.26",
     "@expo/vector-icons": "^15.1.1",
     "@formatjs/intl-displaynames": "^8.0.5",
-    "@formatjs/intl-getcanonicallocales": "^3.4.2",
+    "@formatjs/intl-getcanonicallocales": "^4.0.0",
     "@formatjs/intl-locale": "^5.5.2",
     "@formatjs/intl-pluralrules": "^7.1.2",
     "@formatjs/intl-relativetimeformat": "^13.0.5",

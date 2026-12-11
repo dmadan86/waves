@@ -28,12 +28,13 @@ import {
   ScrollView,
   TextInput,
   View,
-  type ViewStyle,
 } from 'react-native';
 
 import { Badge, Chip, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { AskAnswerCard } from '@/components/ask/AskAnswerCard';
+import { ChatBubble } from '@/components/chat/ChatBubble';
+import { ChatHeaderAction } from '@/components/chat/ChatCard';
 import { AiConsentSheet } from '@/components/AiConsentSheet';
 import { DictateButton } from '@/components/DictateButton';
 import { PersonalGuard } from '@/components/PersonalGuard';
@@ -143,26 +144,10 @@ function AskScreenBody() {
   const { costFor } = chat;
   const cost = useMemo(() => costFor(text), [costFor, text]);
   const v2 = t.askV2;
-  const bubble: ViewStyle = {
-    alignSelf: 'flex-end',
-    maxWidth: '85%',
-    backgroundColor: theme.color.brand,
-    borderRadius: theme.radius.lg,
-    borderBottomEndRadius: theme.radius.sm,
-    paddingVertical: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.md,
-  };
 
   const renderItem = ({ item }: { item: AskMessage }) =>
     item.role === 'question' ? (
-      <View style={{ gap: 2, paddingTop: theme.spacing.md, alignItems: 'flex-end' }}>
-        <View style={bubble}>
-          <Text style={{ color: theme.color.onBrand }}>{item.text}</Text>
-        </View>
-        <Text variant="micro" tone="muted">
-          {timeLabel(item.at)}
-        </Text>
-      </View>
+      <ChatBubble text={item.text} time={timeLabel(item.at)} />
     ) : (
       <View style={{ gap: 2, paddingTop: theme.spacing.sm }}>
         <AskAnswerCard
@@ -189,15 +174,7 @@ function AskScreenBody() {
           <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
             {chat.isPaid ? <Badge label={s.pro} tone="brand" /> : null}
             {count > 0 ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={s.newChat}
-                hitSlop={12}
-                onPress={chat.newChat}
-                style={{ padding: theme.spacing.xs }}
-              >
-                <Ionicons name="create-outline" size={iconSize.md} color={theme.color.text} />
-              </Pressable>
+              <ChatHeaderAction icon="create-outline" label={s.newChat} onPress={chat.newChat} />
             ) : null}
           </Row>
         }

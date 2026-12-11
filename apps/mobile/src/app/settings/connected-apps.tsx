@@ -36,6 +36,7 @@ import { backend } from '@/lib/backend';
 import { CONNECTED_APPS_QUERY_KEY as QUERY_KEY, useConnectedApps } from '@/lib/useConnectedApps';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** Plain-language access for the standard OAuth scopes; `openid` alone grants nothing to show. */
 function scopeSummary(scopes: readonly string[], t: UiStrings): string {
@@ -192,11 +193,11 @@ function AppRow({
 }) {
   const theme = useTheme();
   const { t } = useStrings();
-  const when = new Date(app.grantedAt).toLocaleDateString(locale, {
+  const when = dateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-  });
+  }).format(new Date(app.grantedAt));
 
   return (
     <Row style={{ paddingVertical: theme.spacing.sm, gap: theme.spacing.md }}>

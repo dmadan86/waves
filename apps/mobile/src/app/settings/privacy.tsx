@@ -24,6 +24,7 @@ import { router } from '@/lib/navigation';
 import { sessionReplayConsent, setSessionReplayConsent } from '@/lib/sessionReplay';
 import { useAdChoicesVisible } from '@/lib/useAdChoicesVisible';
 import { useToast } from '@/lib/toast';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /**
  * What Waves holds about you, and who can see you.
@@ -183,11 +184,11 @@ export default function PrivacyScreen() {
 
   const lastUpdated = t.privacy.lastUpdated.replace(
     '{date}',
-    new Date(`${POLICY_UPDATED}T12:00:00`).toLocaleDateString(locale, {
+    dateTimeFormat(locale, {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
-    }),
+    }).format(new Date(`${POLICY_UPDATED}T12:00:00`)),
   );
 
   const tile = (icon: keyof typeof Ionicons.glyphMap) => (

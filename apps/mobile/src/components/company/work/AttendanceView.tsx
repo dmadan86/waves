@@ -38,6 +38,7 @@ import { AttendanceRow } from './AttendanceRow';
 import { withAlpha } from '@/components/company/dashboard/overviewKit';
 import { AttendanceToolbar } from './AttendanceToolbar';
 import { companyInk } from '@/components/company/ink';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 type Period = 'daily' | 'weekly' | 'monthly';
 type StatusFilter = AttendanceStatus | 'unmarked';
@@ -178,13 +179,13 @@ export default function AttendanceView({
       { onSuccess, onError: () => setError(true) },
     );
   };
-  const labelDate = new Date(`${date}T00:00:00Z`).toLocaleDateString(locale, {
+  const labelDate = dateTimeFormat(locale, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
     year: 'numeric',
     timeZone: 'UTC',
-  });
+  }).format(new Date(`${date}T00:00:00Z`));
   const days = weekDays(date);
   const statusText = (status: AttendanceStatus | undefined) =>
     status === 'present'
@@ -341,11 +342,11 @@ export default function AttendanceView({
                 <AttendanceToolbar
                   dayLabel={
                     period === 'monthly'
-                      ? new Date(`${date.slice(0, 7)}-01T00:00:00Z`).toLocaleDateString(locale, {
+                      ? dateTimeFormat(locale, {
                           month: 'long',
                           year: 'numeric',
                           timeZone: 'UTC',
-                        })
+                        }).format(new Date(`${date.slice(0, 7)}-01T00:00:00Z`))
                       : labelDate
                   }
                   onDay={openDate}
@@ -800,7 +801,7 @@ function AttendanceReadOnly({
   const weekly = period === 'weekly';
   const cols = weekly ? days : monthDays(month);
   const show = (iso: string, options: Intl.DateTimeFormatOptions) =>
-    new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, { ...options, timeZone: 'UTC' });
+    dateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
   const title = weekly
     ? `${show(days[0]!, { month: 'short', day: 'numeric' })} – ${show(days[6]!, { month: 'short', day: 'numeric', year: 'numeric' })}`
     : show(`${month}-01`, { month: 'long', year: 'numeric' });

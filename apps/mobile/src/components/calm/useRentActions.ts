@@ -6,6 +6,7 @@ import { useWealthWrites } from '@/data/personalWealth';
 import { fill, useStrings } from '@/i18n';
 import { hapticSuccess } from '@/lib/assistantHaptics';
 import type { RentItem } from '@/lib/calm/rentDue';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export function useRentActions(space: string | undefined, today: string) {
   const writes = useWealthWrites(space);
@@ -19,10 +20,10 @@ export function useRentActions(space: string | undefined, today: string) {
     },
     /** The person's own share sheet, with a polite note to send the tenant. */
     remind: (item: RentItem, amountText: string): void => {
-      const date = new Date(`${item.dueDate}T12:00:00`).toLocaleDateString(locale, {
+      const date = dateTimeFormat(locale, {
         day: 'numeric',
         month: 'short',
-      });
+      }).format(new Date(`${item.dueDate}T12:00:00`));
       void Share.share({
         message: fill(t.calm.remindMessage, {
           tenant: item.tenant,

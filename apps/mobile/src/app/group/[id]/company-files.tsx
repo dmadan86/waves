@@ -60,6 +60,7 @@ import { router } from '@/lib/navigation';
 import { StorageCapError } from '@/lib/storage';
 import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { companyInk, type CompanyInk } from '@/components/company/ink';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 const typeLook = (
   ci: CompanyInk,
@@ -129,7 +130,7 @@ export default function CompanyFilesScreen() {
   );
   const itemCount = (fid: string) => files.filter((f) => f.folderId === fid).length;
   const date = (iso: string) =>
-    new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+    dateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(iso));
 
   const fail = (caught: unknown, fallback: string) =>
     notify({

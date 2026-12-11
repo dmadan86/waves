@@ -58,6 +58,7 @@ import {
 import { dueText, kindName } from '@/lib/vehicleText';
 import { regionOf } from '@/lib/wealthPlan';
 import { VEHICLE_ICON, type IconName } from '@/lib/wizardIcons';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 type Sheet =
   | { k: 'expense' }
@@ -197,7 +198,7 @@ function DetailBody() {
       );
   const setRenewals = (renewals: VehicleRenewal[]): void => save({ renewals });
   const monthLetter = (m: string): string =>
-    new Date(`${m}-01T12:00:00`).toLocaleDateString(locale, { month: 'narrow' });
+    dateTimeFormat(locale, { month: 'narrow' }).format(new Date(`${m}-01T12:00:00`));
 
   const destinations = [
     ...(space ? [{ id: '', name: v.personal }] : []),

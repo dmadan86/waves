@@ -35,6 +35,7 @@ import {
 } from '@waves/core';
 
 import { fill, type UiStrings } from '@/i18n';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 // ───────────────────────────────────────────────────── local mirror → rows ──
 
@@ -178,7 +179,7 @@ function safeIntl(
   fallback: string,
 ): string {
   try {
-    return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(date);
+    return dateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(date);
   } catch {
     return fallback;
   }
