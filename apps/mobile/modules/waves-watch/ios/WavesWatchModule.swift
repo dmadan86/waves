@@ -15,13 +15,6 @@ public final class WavesWatchModule: Module {
   // here until the first `onWatchFile` listener attaches, so none is dropped.
   private var observingFiles = false
   private var pendingFiles: [[String: Any]] = []
-  // The same for messages, and kept on disk: the system wakes this app in the
-  // background to hand over what the watch queued, and can end that wake before
-  // JS has loaded. Held here they survive into the next launch instead of being
-  // dropped while the watch already shows "Sent". The phone dedupes by the
-  // watch's intent id, so a message replayed after a crash is not added twice.
-  private var observingMessages = false
-  private static let pendingMessagesKey = "waves.watch.pendingMessages"
 
   public func definition() -> ModuleDefinition {
     Name("WavesWatch")
@@ -30,17 +23,7 @@ public final class WavesWatchModule: Module {
 
     OnCreate {
       self.relay.onMessage = { [weak self] payload in
-        DispatchQueue.main.async {
-          guard let self else { return }
-          if self.observingMessages {
-            self.sendEvent("onWatchMessage", ["payload": payload])
-          } else {
-            let defaults = UserDefaults.standard
-            var queued = defaults.array(forKey: Self.pendingMessagesKey) as? [[String: Any]] ?? []
-            queued.append(payload)
-            defaults.set(queued, forKey: Self.pendingMessagesKey)
-          }
-        }
+        self?.sendEvent("onWatchMessage", ["payload": payload])
       }
       // A queued transfer reports its outcome asynchronously and long after
       // `sendToWatch` returned, so JS cannot learn of the failure from the call
@@ -71,21 +54,6 @@ public final class WavesWatchModule: Module {
       let queued = self.pendingFiles
       self.pendingFiles = []
       for payload in queued { self.sendEvent("onWatchFile", payload) }
-    }
-
-    // On the main queue, like the arrivals, so none slips between the drain and the flag.
-    OnStartObserving("onWatchMessage") {
-      DispatchQueue.main.async {
-        self.observingMessages = true
-        let defaults = UserDefaults.standard
-        let queued = defaults.array(forKey: Self.pendingMessagesKey) as? [[String: Any]] ?? []
-        defaults.removeObject(forKey: Self.pendingMessagesKey)
-        for payload in queued { self.sendEvent("onWatchMessage", ["payload": payload]) }
-      }
-    }
-
-    OnStopObserving("onWatchMessage") {
-      DispatchQueue.main.async { self.observingMessages = false }
     }
 
     OnStopObserving("onWatchFile") {

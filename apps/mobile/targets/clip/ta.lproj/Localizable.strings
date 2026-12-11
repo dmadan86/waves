@@ -1,7 +1,7 @@
 "%lld in this group" = "இந்தக் குழுவில் %lld பேர்";
 "Download Waves to join this group." = "இந்தக் குழுவில் சேர Waves செயலியைப் பதிவிறக்குங்கள்.";
-"Get Waves" = "Waves பெறுக";
-"Sign in to join and see what you owe." = "சேரவும், நீங்கள் தர வேண்டியதைப் பார்க்கவும் உள்நுழையுங்கள்.";
+"Get Waves" = "Waves செயலியைப் பெறுங்கள்";
+"Sign in to join and see what you owe." = "சேர்ந்து நீங்கள் தர வேண்டியதைப் பார்க்க உள்நுழையுங்கள்.";
 "What should we call you?" = "உங்களை என்ன பெயரில் அழைப்பது?";
 "Your name" = "உங்கள் பெயர்";
 "Continue" = "தொடரவும்";
@@ -11,7 +11,7 @@
 "Try again" = "மீண்டும் முயலவும்";
 "Open your invite link again" = "உங்கள் அழைப்பு இணைப்பை மீண்டும் திறக்கவும்";
 "Or paste it here." = "அல்லது இங்கே ஒட்டவும்.";
-"You are all settled" = "உங்களுக்கு எந்தப் பாக்கியும் இல்லை";
+"You are all settled" = "உங்கள் கணக்கு முழுவதும் தீர்ந்தது";
 "Marked as paid. They will confirm." = "செலுத்தியதாகக் குறிக்கப்பட்டது. அவர்கள் உறுதிப்படுத்துவார்கள்.";
 "%1$@ owes you %2$@" = "%1$@ உங்களுக்கு %2$@ தர வேண்டும்";
 "%lld payments waiting to be confirmed" = "%lld கட்டணங்கள் உறுதிப்படுத்தலுக்குக் காத்திருக்கின்றன";

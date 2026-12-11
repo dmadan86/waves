@@ -1,6 +1,6 @@
 "%lld in this group" = "%lld في هذه المجموعة";
 "Download Waves to join this group." = "نزّل تطبيق Waves للانضمام إلى هذه المجموعة.";
-"Get Waves" = "احصل على Waves";
+"Get Waves" = "احصل على تطبيق Waves";
 "Sign in to join and see what you owe." = "سجّل الدخول للانضمام ومعرفة ما عليك.";
 "What should we call you?" = "بماذا نناديك؟";
 "Your name" = "اسمك";
@@ -12,14 +12,14 @@
 "Open your invite link again" = "افتح رابط الدعوة مرة أخرى";
 "Or paste it here." = "أو الصقه هنا.";
 "You are all settled" = "لا شيء مستحق عليك";
-"Marked as paid. They will confirm." = "تم تحديده كمدفوع. سيؤكد الطرف الآخر.";
-"%1$@ owes you %2$@" = "%1$@ يدين لك بـ %2$@";
+"Marked as paid. They will confirm." = "تم وضع علامة مدفوع. سيؤكد الطرف الآخر.";
+"%1$@ owes you %2$@" = "%1$@ مدين لك بـ %2$@";
 "%lld payments waiting to be confirmed" = "%lld دفعات بانتظار التأكيد";
 "You owe %1$@ to %2$@" = "عليك %1$@ لـ %2$@";
-"Marked as paid" = "تم تحديده كمدفوع";
+"Marked as paid" = "وُضعت علامة مدفوع";
 "Pay" = "ادفع";
 "Copy" = "نسخ";
-"Mark as paid" = "تحديد كمدفوع";
+"Mark as paid" = "وضع علامة مدفوع";
 "Privacy" = "الخصوصية";
 "Terms" = "الشروط";
 "Delete account" = "حذف الحساب";
