@@ -28,7 +28,10 @@ import { foldSpokenAmountWords, majorToMinor, maskNonMoneyNumbers } from './amou
 import {
   isMeWord,
   nameKey,
+  bindGroupNameNumbers,
   createSpokenGroupResolver,
+  groupEndsInNumber,
+  numberHomophone,
   resolveSpokenName,
   type GroupResolution,
   type LearnedName,
@@ -652,7 +655,9 @@ function prepare(raw: string): string {
   );
 }
 
-const TOKEN_RE = /\d+[\p{L}\p{M}][\p{L}\p{M}\p{N}]*|\d+(?:\.\d+)?|[\p{L}\p{M}]+|[,:%₹$€£&+]/gu;
+// A word may carry a group name's bound number: "testing\uE001" (see bindGroupNameNumbers).
+const TOKEN_RE =
+  /\d+[\p{L}\p{M}][\p{L}\p{M}\p{N}]*|\d+(?:\.\d+)?|[\p{L}\p{M}][\p{L}\p{M}\uE000-\uE009]*|[,:%₹$€£&+]/gu;
 
 function tokenise(text: string): string[] {
   return text.match(TOKEN_RE) ?? [];
@@ -852,7 +857,9 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
         return found;
       }
     : null;
-  const tok = repairMisheard(unglueFor(tokenise(prepare(transcript)), fit), fit);
+  // A number that is part of a group's name ("testing 1") is never money.
+  const bound = bindGroupNameNumbers(transcript, groups);
+  const tok = repairMisheard(unglueFor(tokenise(prepare(bound)), fit), fit);
   const n = tok.length;
   /** The token at `i`, or an empty string past either end. */
   const at = (i: number): string => tok[i] ?? '';
@@ -1145,12 +1152,22 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
   for (let g = 0; g < n && !groupHint; g += 1) {
     if (!free(g) || at(g) !== 'group') continue;
     let left = g;
+    // "trip to group" may be "Trip 2 group": a number heard as "to"/"for", right
+    // before "group", is part of the name — but only if a group ends in that number.
+    const heardNumber = (word: string): boolean => {
+      const digits = numberHomophone(word);
+      return digits !== undefined && groupEndsInNumber(groups, digits);
+    };
     while (
       left > 0 &&
       g - left < 4 &&
       free(left - 1) &&
       isAlpha(at(left - 1)) &&
-      !GROUP_LEFT_STOP.has(at(left - 1))
+      (!GROUP_LEFT_STOP.has(at(left - 1)) ||
+        (left === g &&
+          left >= 2 &&
+          heardNumber(at(left - 1)) &&
+          !GROUP_LEFT_STOP.has(at(left - 2))))
     )
       left -= 1;
     let phrase = tok.slice(left, g).join(' ');
@@ -1243,6 +1260,22 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
         mark(p, to);
         break;
       }
+    }
+  }
+
+  // "500 for food testing1": a group's full numbered name, bound before reading
+  // (bindGroupNameNumbers), names the group wherever it stands — as the
+  // single-expense reader already finds it.
+  for (let g = 0; g < n && !groupHint; g += 1) {
+    if (!free(g) || !/[-]/u.test(at(g))) continue;
+    for (let l = Math.max(0, g - 4); l <= g; l += 1) {
+      if (!tok.slice(l, g + 1).every((_t, i) => free(l + i) && isAlpha(at(l + i)))) continue;
+      const phrase = tok.slice(l, g + 1).join(' ');
+      const resolution = resolveGroup(phrase, false);
+      if (resolution.status !== 'resolved' || !resolution.exact) continue;
+      groupHint = hintFrom(phrase, resolution);
+      mark(l > 0 && free(l - 1) && GROUP_PREPS.has(at(l - 1)) ? l - 1 : l, g + 1);
+      break;
     }
   }
 
