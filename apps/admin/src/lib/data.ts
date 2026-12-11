@@ -2816,7 +2816,7 @@ export const voiceBreakdown = (dim: VoiceDimension, days = 30, includeTest = fal
     ...voiceArgs(days, includeTest),
     p_limit: limit,
   });
-/** Failed clips by error and requested language (20270405090000_voice_clip_lang). */
+/** Failed clips by error and requested language (20270407090000_voice_clip_lang). */
 export const voiceErrorLangs = (days = 30, includeTest = false, limit = 10) =>
   call<VoiceErrorLangRow>('waves_admin_voice_error_langs', {
     ...voiceArgs(days, includeTest),

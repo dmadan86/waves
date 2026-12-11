@@ -37,7 +37,7 @@ const PERIODS = [7, 30, 90] as const;
 /** The migration that adds the waves_admin_voice_* functions. */
 const MIGRATION = '20270402090000_admin_voice_usage';
 /** The migration that adds the Language breakdown and error x language. */
-const LANG_MIGRATION = '20270405090000_voice_clip_lang';
+const LANG_MIGRATION = '20270407090000_voice_clip_lang';
 
 const num = (v: number | string) => n(v).toLocaleString('en-IN');
 
