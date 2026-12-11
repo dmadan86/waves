@@ -71,18 +71,6 @@ public final class WavesShareModule: Module {
 
     AsyncFunction("clearShare") { (_: String) in }
 
-    // The App Clip (targets/clip) leaves `{"groupId", "at"}` here after a join, in the
-    // same App Group the share extension uses. Not a secret; the app reads it once.
-    AsyncFunction("getClipHandoff") { () -> String? in
-      guard let bundleId = Bundle.main.bundleIdentifier else { return nil }
-      return UserDefaults(suiteName: "group.\(bundleId)")?.string(forKey: "clipHandoff")
-    }
-
-    AsyncFunction("clearClipHandoff") { () in
-      guard let bundleId = Bundle.main.bundleIdentifier else { return }
-      UserDefaults(suiteName: "group.\(bundleId)")?.removeObject(forKey: "clipHandoff")
-    }
-
     AsyncFunction("shareImageWithText") { (options: [String: String]) -> String in
       guard let fileUri = options["fileUri"], let url = URL(string: fileUri) else {
         return "unavailable"

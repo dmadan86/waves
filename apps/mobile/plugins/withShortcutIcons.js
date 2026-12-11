@@ -51,6 +51,10 @@ const GLYPHS = {
   ic_shortcut_add: 'M11,5h2v6h6v2h-6v6h-2v-6H5v-2h6z',
   ic_shortcut_scan:
     'M4,4h4v2H6v2H4zM16,4h4v4h-2V6h-2zM4,16h2v2h2v2H4zM18,16h2v4h-4v-2h2zM7,11h10v2H7z',
+  // Material swap_horiz (who owes whom) and check_circle (settled).
+  ic_shortcut_balances: 'M6.99,11L3,15l3.99,4v-3H14v-2H6.99v-3zM21,9l-3.99,-4v3H10v2h7.01v3L21,9z',
+  ic_shortcut_settle:
+    'M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM10,17l-5,-5 1.41,-1.41L10,14.17l7.59,-7.59L19,8l-9,9z',
   ic_shortcut_voice:
     'M12,3a3,3 0,0 1,3 3v6a3,3 0,0 1,-6 0V6a3,3 0,0 1,3 -3zM5,11h2a5,5 0,0 0,10 0h2a7,7 0,0 1,-6 6.92V21h-2v-3.08A7,7 0,0 1,5 11z',
 };
