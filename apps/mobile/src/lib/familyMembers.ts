@@ -7,7 +7,7 @@
  * invite waits for the number, and the person adding them shares the group's
  * link (WhatsApp, SMS) so they can sign up with that number and join.
  *
- * The server refuses the rest (migration 20270405090000_family_verified_members):
+ * The server refuses the rest (migration 20270407090000_family_verified_members):
  * a name-only member in these groups, and any account without a verified number
  * joining one. These helpers are the app's half of the same rule, kept pure so
  * the choices are tested without rendering a screen.

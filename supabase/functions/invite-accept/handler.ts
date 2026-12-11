@@ -231,7 +231,7 @@ export async function handleInviteAccept(
     }
 
     // A Family or a Couple is people on their own account with a proved phone
-    // number (20270405090000). The membership trigger refuses anybody else
+    // number (20270407090000). The membership trigger refuses anybody else
     // (FAMILY_NEEDS_PHONE); asking here first means no use of the link is
     // spent and the app gets a code it can act on: add a number, then join.
     if (FAMILY_TYPES.has(group.type) && !(user.user.phone && user.user.phone_confirmed_at)) {

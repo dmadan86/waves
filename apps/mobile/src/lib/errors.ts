@@ -70,7 +70,7 @@ export function friendlyError(
   if (own) return own;
 
   // Family and couple groups take only real accounts with a verified number
-  // (20270405090000_family_verified_members). Said plainly wherever an add or a
+  // (20270407090000_family_verified_members). Said plainly wherever an add or a
   // join reaches one: voice, captures, the members screen.
   if (/FAMILY_NEEDS_ACCOUNT/.test(message))
     return (familyByLanguage[errorLanguage()] ?? familyEn).refusalNeedsAccount;

@@ -715,7 +715,7 @@ model MemberLinkRequest {
   @@schema("public")
 }
 
-/// A phone number asked into a Family or Couple group (20270405090000). The
+/// A phone number asked into a Family or Couple group (20270407090000). The
 /// holder of that verified number joins or declines; nobody is added for them.
 /// Read and written only through `waves_invite_family_by_phone` and its
 /// siblings. `phone` is E.164 with its '+'; `status` is 'pending' | 'accepted'

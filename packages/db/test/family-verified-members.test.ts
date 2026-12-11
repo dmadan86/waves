@@ -3,7 +3,7 @@
  * Waves account with a phone number proved by a code, nobody is added by name
  * alone, and joining is by an invite to a number that the holder accepts.
  * Also: swapping a confirmed number for another waits the same week as
- * taking it off. Fails before 20270405090000_family_verified_members.
+ * taking it off. Fails before 20270407090000_family_verified_members.
  */
 
 import { randomUUID } from 'node:crypto';

@@ -403,7 +403,7 @@ export async function setCompanyEntryBackDays(client: Client, days: number): Pro
 /**
  * Give these profiles an account with a confirmed phone number, the way GoTrue
  * holds it. Family ('home') and Couple groups take only such members
- * (20270405090000_family_verified_members), so a suite that makes one says so.
+ * (20270407090000_family_verified_members), so a suite that makes one says so.
  * Stands up the smallest `auth.users` that answers the question when the
  * database has none (CI migrates a bare Postgres). Idempotent.
  */

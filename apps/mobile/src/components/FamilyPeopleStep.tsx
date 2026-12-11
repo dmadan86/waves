@@ -5,7 +5,7 @@
  * money. So this collects numbers (typed with the country picker, or taken
  * from contacts that have one); once the group is made, each number gets an
  * invite. Nobody is added by name alone, and the server refuses a placeholder
- * in these groups anyway (20270405090000_family_verified_members).
+ * in these groups anyway (20270407090000_family_verified_members).
  *
  * The person making the group needs a verified number too; without one this
  * says why and offers the account screen, where it is added with a code.
