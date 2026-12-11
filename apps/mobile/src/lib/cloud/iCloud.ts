@@ -34,6 +34,16 @@ export function setNativeICloudForTests(native: IcloudModule['nativeICloud']): v
   cached = native;
 }
 
+/**
+ * Remote kill switch: feature_flags row `icloud_backup_off`, enabled=true,
+ * rollout 100 turns iCloud off (no row = on). Set from _layout; not persisted,
+ * so it bites once the flag table has been read on a launch.
+ */
+let killed = false;
+export function setICloudKilled(value: boolean): void {
+  killed = value;
+}
+
 const TOKENS: CloudTokens = { accessToken: 'icloud', refreshToken: null, expiresAt: null };
 
 /**
@@ -89,7 +99,14 @@ export const iCloud: CloudProvider = {
   label: 'iCloud',
   // Sync and cheap: signed in on iOS with the module in this build. Whether the
   // container resolves is checked asynchronously in `ensureValid`.
-  isConfigured: () => loadNative()?.isSignedIn() ?? false,
+  isConfigured: () => {
+    if (killed) return false;
+    try {
+      return loadNative()?.isSignedIn() ?? false;
+    } catch {
+      return false; // a native fault must never reach the backup UI
+    }
+  },
   ambient: () => (iCloud.isConfigured() ? TOKENS : null),
   connect: async () =>
     (await iCloud.ensureValid(TOKENS).then(

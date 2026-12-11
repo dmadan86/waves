@@ -125,7 +125,7 @@ vi.mock('expo-auth-session', () => ({
 const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
 const { chooseProvider, defaultProviderId, restoreOrder, providerFor } =
   await import('../src/lib/cloud/providers');
-const { iCloud, setNativeICloudForTests } = await import('../src/lib/cloud/iCloud');
+const { iCloud, setNativeICloudForTests, setICloudKilled } = await import('../src/lib/cloud/iCloud');
 setNativeICloudForTests(fakeNative as never);
 const { isAuthFailure, CloudHttpError } = await import('../src/lib/cloud/http');
 const { runBackup, scanBackup, backupFileName, PRIMARY_PROVIDER } =
@@ -194,6 +194,16 @@ describe('provider selection', () => {
     h.signedIn = false;
     expect(iCloud.isConfigured()).toBe(false);
     expect(defaultProviderId()).toBe('gdrive');
+  });
+
+  it('the remote kill switch hides iCloud and falls back to Drive', () => {
+    setICloudKilled(true);
+    try {
+      expect(iCloud.isConfigured()).toBe(false);
+      expect(defaultProviderId()).toBe('gdrive');
+    } finally {
+      setICloudKilled(false);
+    }
   });
 
   it('Android stays on Drive even if a module answered', () => {
