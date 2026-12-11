@@ -618,6 +618,8 @@ async function askModels(
           ...(lowEffort ? { reasoning: { effort: 'low' } } : {}),
           // Only providers that neither store nor train on the receipt.
           provider: { data_collection: 'deny' },
+          // Ask for usage accounting so the reply carries usage.cost (recorded per scan).
+          usage: { include: true },
           response_format: {
             type: 'json_schema',
             json_schema: { name: 'receipt', strict: true, schema: RECEIPT_SCHEMA },
