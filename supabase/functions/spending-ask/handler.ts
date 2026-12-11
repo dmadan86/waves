@@ -9,8 +9,9 @@
  * failed grounding (the person gets the plain fallback). An answer that went back is
  * marked delivered (`waves_spending_ask_deliver`, which keeps the response): it is
  * never refunded, and a retry of the same event id gets the stored response with no
- * model call. A retry of a charged, undelivered event gets one more model call and
- * never refunds (the charge is the first call's). If the charge call itself errors,
+ * model call. A retry of a charged, undelivered event gets one more model call, and
+ * is refunded if that fails too (after which the event id is spent: EVENT_USED). If
+ * the charge call itself errors,
  * the charge row is read and an undelivered charge refunded before a 503 that tells
  * the app to retry with the same event id.
  *
@@ -594,9 +595,9 @@ export async function handleSpendingAsk(request: Request, deps: Deps): Promise<R
     if (stored && typeof stored === 'object' && !Array.isArray(stored)) return json(stored);
     throw fail(409, 'ASK_EVENT_USED', 'Send a new question id');
   }
-  // A retry of a charged question whose answer never went back: one more model call,
-  // never a refund (the charge belongs to the first call, which may still deliver).
-  const replay = charged.duplicate === true;
+  // A retry of a charged question whose answer never went back gets one more model
+  // call. If that fails too it is refunded like any other failure: nobody stays charged
+  // with no answer, and the database refuses the refund once anything was delivered.
   if (!charged.ok) {
     if (charged.reason === 'NO_CREDITS') {
       return json(
@@ -620,7 +621,7 @@ export async function handleSpendingAsk(request: Request, deps: Deps): Promise<R
 
   let settled = false;
   const refund = async (): Promise<void> => {
-    if (settled || replay) return;
+    if (settled) return;
     settled = true;
     const out = await refundCharge(deps.service, profileId, eventId);
     if (!out.ok) return;

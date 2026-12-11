@@ -220,7 +220,8 @@ CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR UPDATE OR DELETE OR TRU
 --   * charged, undelivered, unrefunded (the first call is in flight or died) -> once,
 --     within 15 minutes, {ok, duplicate}: one more model call, no charge; after that
 --     {ok:false, reason:'EVENT_USED'};
---   * refunded -> charged afresh as its next attempt.
+--   * refunded -> charged afresh as its next attempt, unless it was refunded after its
+--     free replay (uses = 2): then {ok:false, reason:'EVENT_USED'}.
 -- p_pro_limit is PRO_MONTHLY_SPENDING_ASKS (packages/core/src/billing/plans.ts).
 CREATE FUNCTION public.waves_spending_ask_charge(p_profile uuid, p_event_id text, p_pro_limit integer DEFAULT 60)
 RETURNS jsonb
@@ -269,6 +270,10 @@ BEGIN
         RETURN jsonb_build_object('ok', true, 'source', 'credits', 'duplicate', true,
           'credits_left', public.waves_credit_balance(p_profile), 'cost', v_row.cost);
       END IF;
+      RETURN jsonb_build_object('ok', false, 'reason', 'EVENT_USED');
+    END IF;
+    -- Refunded after its one free replay: this event id has had its model calls.
+    IF v_row.uses >= 2 THEN
       RETURN jsonb_build_object('ok', false, 'reason', 'EVENT_USED');
     END IF;
     v_attempt := v_row.attempt + 1;

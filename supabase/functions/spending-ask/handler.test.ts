@@ -878,20 +878,33 @@ describe('settling the charge', () => {
     expect(rpcNames(rpc)).toEqual(['waves_spending_ask_enabled', 'waves_spending_ask_charge']);
   });
 
-  it('a duplicate followed by an empty range does not refund the original answer', async () => {
+  it('a delivered duplicate followed by an empty range never reaches a refund', async () => {
+    const stored = { answer: 'Paid answer.', facts: [] };
     const { deps, rpc, fetchMock } = makeDeps({
+      rows: [],
+      records: [],
+      groupsError: true,
+      charge: { ok: true, source: 'credits', duplicate: true, delivered: true, response: stored },
+    });
+    const out = await (await handleSpendingAsk(req(good({ eventId: EVENT })), deps)).json();
+    expect(out).toEqual(stored);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(rpcNames(rpc)).not.toContain('waves_spending_ask_refund');
+  });
+
+  it('an undelivered replay with nothing to answer is refunded once', async () => {
+    const { deps, rpc } = makeDeps({
       rows: [],
       records: [],
       groupsError: true,
       charge: { ok: true, source: 'credits', duplicate: true, credits_left: 4, cost: 1 },
     });
     const out = await (await handleSpendingAsk(req(good({ eventId: EVENT })), deps)).json();
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(rpcNames(rpc)).not.toContain('waves_spending_ask_refund');
-    expect(out.charge.refunded).toBeUndefined();
+    expect(rpcNames(rpc).filter((n) => n === 'waves_spending_ask_refund')).toHaveLength(1);
+    expect(out.charge.refunded).toBe(true);
   });
 
-  it('an undelivered replay calls the model once more and never refunds, even on failure', async () => {
+  it('an undelivered replay calls the model once more and is refunded once if it fails', async () => {
     const down = vi.fn(async () => new Response('down', { status: 503 }));
     const { deps, rpc } = makeDeps({
       fetchImpl: down,
@@ -900,7 +913,8 @@ describe('settling the charge', () => {
     expect((await refusal(handleSpendingAsk(req(good({ eventId: EVENT })), deps))).status).toBe(
       502,
     );
-    expect(rpcNames(rpc)).not.toContain('waves_spending_ask_refund');
+    expect(rpcNames(rpc).filter((n) => n === 'waves_spending_ask_refund')).toHaveLength(1);
+    expect(rpcNames(rpc)).not.toContain('waves_spending_ask_deliver');
 
     const ok = makeDeps({
       charge: { ok: true, source: 'plan', duplicate: true, used: 3, limit: 60 },
@@ -911,13 +925,13 @@ describe('settling the charge', () => {
     expect(rpcNames(ok.rpc)).toContain('waves_spending_ask_deliver');
   });
 
-  it('a duplicate whose answer fails grounding is not refunded either', async () => {
+  it('an undelivered replay whose answer fails grounding is refunded once', async () => {
     const { deps, rpc } = makeDeps({
       fetchImpl: async () => modelReply('You spent INR 1900.00.'),
       charge: { ok: true, source: 'credits', duplicate: true, credits_left: 4, cost: 1 },
     });
     await handleSpendingAsk(req(good({ eventId: EVENT })), deps);
-    expect(rpcNames(rpc)).not.toContain('waves_spending_ask_refund');
+    expect(rpcNames(rpc).filter((n) => n === 'waves_spending_ask_refund')).toHaveLength(1);
     expect(rpcNames(rpc)).not.toContain('waves_spending_ask_deliver');
   });
 

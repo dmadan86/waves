@@ -127,6 +127,26 @@ describe('waves_spending_ask_charge', () => {
     expect(await balance()).toBe(4);
   });
 
+  it('first call dies, the replay fails: refunded once, then the id is spent', async () => {
+    await fund(5);
+    const event = randomUUID();
+    await charge(event); // the first call: never delivered, never refunded
+    expect(await balance()).toBe(4);
+    expect(await charge(event)).toMatchObject({ ok: true, duplicate: true }); // the replay
+    expect(await refund(event)).toMatchObject({ ok: true, credits_left: 5 }); // it failed too
+    expect(await refund(event)).toMatchObject({ ok: true, duplicate: true }); // no second refund
+    expect(await charge(event)).toEqual({ ok: false, reason: 'EVENT_USED' });
+    expect(await balance()).toBe(5);
+    const rows = await client.query(
+      `SELECT reason, delta FROM credit_ledger WHERE profile_id=$1 AND ref LIKE $2 ORDER BY ref`,
+      [me, `%${event}%`],
+    );
+    expect(rows.rows).toEqual([
+      { reason: 'spend_ask', delta: -1 },
+      { reason: 'refund', delta: 1 },
+    ]);
+  });
+
   it('a delivered event replays the stored answer, free, any number of times', async () => {
     await fund(5);
     const event = randomUUID();
