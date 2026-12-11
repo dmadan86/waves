@@ -1,4 +1,4 @@
-import { plans, proTrialDays, voiceCommands } from '@/lib/plans';
+import { proTrialDays, usdPlans, voiceCommands } from '@/lib/plans';
 import { site } from '@/lib/site';
 
 /**
@@ -22,7 +22,7 @@ export const answersUpdated = '2026-12-08';
 export type Answer = { id: string; q: string; a: string };
 export type AnswerTopic = { id: string; title: string; items: Answer[] };
 
-const pro = `₹${plans.pro.monthly} a month or ₹${plans.pro.yearly} a year`;
+const pro = `$${usdPlans.pro.monthly} a month or $${usdPlans.pro.yearly} a year`;
 
 export const answerTopics: AnswerTopic[] = [
   {
@@ -124,7 +124,7 @@ export const answerTopics: AnswerTopic[] = [
       {
         id: 'how-to-settle-up',
         q: 'How do I settle up in Waves?',
-        a: 'Open Settle up to see who pays whom and how much, then pay and record it. In India, Pay via UPI opens your UPI app with the amount filled in. Elsewhere, Waves shows the person’s payment handle to copy, or opens a payment link where one exists. Paid in cash or by bank transfer? Record it and the balance clears.',
+        a: 'Open Settle up to see who pays whom and how much, then pay and record it. In the US, Cash App opens with the amount filled in, and for Venmo or Zelle Waves shows the person’s handle to copy. In India, Pay via UPI opens your UPI app with the amount filled in. Elsewhere, Waves shows the person’s payment handle to copy, or opens a payment link where one exists. Paid in cash or by bank transfer? Record it and the balance clears.',
       },
       {
         id: 'does-waves-move-money',
@@ -320,7 +320,7 @@ export const answerTopics: AnswerTopic[] = [
       {
         id: 'is-waves-free',
         q: 'Is Waves free?',
-        a: `Yes. The free plan never expires and has unlimited people, expenses, currencies and splits, plus unlimited settling up. It is supported by ads. Pro removes the ads and is ${pro} in India.`,
+        a: `Yes. The free plan never expires and has unlimited people, expenses, currencies and splits, plus unlimited settling up. It is supported by ads. Pro removes the ads and is ${pro} in the US.`,
       },
       {
         id: 'ads-on-free',
@@ -335,7 +335,7 @@ export const answerTopics: AnswerTopic[] = [
       {
         id: 'what-pro-costs',
         q: 'How much does Waves Pro cost and what does it add?',
-        a: `In India Pro is ${pro}; other countries see their local price in the app store. Pro has no ads, ${voiceCommands.pro} advanced AI voice commands and 300 receipt scans a month, and covers up to 3 devices. It is bought inside the app.`,
+        a: `In the US Pro is ${pro}; other countries see their local price in the app store. Pro has no ads, ${voiceCommands.pro} advanced AI voice commands and 300 receipt scans a month, and covers up to 3 devices. It is bought inside the app.`,
       },
       {
         id: 'free-trial',
@@ -398,8 +398,13 @@ export const answerTopics: AnswerTopic[] = [
   },
   {
     id: 'currencies',
-    title: 'India, the Gulf and currencies',
+    title: 'The US, India, the Gulf and currencies',
     items: [
+      {
+        id: 'settle-with-venmo-zelle-cash-app',
+        q: 'Can I settle up with Venmo, Zelle or Cash App in Waves?',
+        a: 'Yes, in the sense that you pay in the app you already use. Waves works out who pays whom. For Cash App it opens a payment link with the amount filled in, and for PayPal it opens a payment link. For Venmo and Zelle it shows the person’s handle and the exact amount to copy, and you send the payment in that app. Then you record it in Waves. Waves itself never touches the money.',
+      },
       {
         id: 'settle-with-upi',
         q: 'Can I settle up with UPI in Waves?',

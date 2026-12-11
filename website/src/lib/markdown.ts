@@ -1,6 +1,6 @@
 import type { Locale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
-import { bestYearlySaving, plans, type PlanId } from './plans';
+import { plansFor, type PlanId } from './plans';
 import { mcpEndpoint } from './mcp-tools';
 import { absoluteUrl, site } from './site';
 
@@ -92,15 +92,16 @@ export async function pageAsMarkdown(locale: Locale): Promise<string> {
   line(t.wearables.soonNote);
   line();
 
+  const { table, money, bestSaving } = plansFor(locale);
   line(`## ${t.pricing.title}`);
   line();
   for (const plan of t.pricing.plans) {
-    const price = plans[plan.id as PlanId];
+    const price = table[plan.id as PlanId];
     const badge = plan.badge ? ` (${plan.badge})` : '';
     line(
       price.monthly === 0
-        ? `### ${plan.name}${badge} — ₹0`
-        : `### ${plan.name}${badge} — ₹${price.monthly}${t.pricing.perMonth} · ₹${price.yearly}${t.pricing.perYear}`,
+        ? `### ${plan.name}${badge} — ${money(0)}`
+        : `### ${plan.name}${badge} — ${money(price.monthly)}${t.pricing.perMonth} · ${money(price.yearly)}${t.pricing.perYear}`,
     );
     line();
     line(plan.tagline);
@@ -108,7 +109,7 @@ export async function pageAsMarkdown(locale: Locale): Promise<string> {
     for (const feature of plan.features) line(`- ${feature}`);
     line();
   }
-  line(t.pricing.saveUpTo.replace('{pct}', String(bestYearlySaving)));
+  line(t.pricing.saveUpTo.replace('{pct}', String(bestSaving)));
   line();
   line(`${t.pricing.freeNote} ${t.pricing.priceNote}`);
   line();

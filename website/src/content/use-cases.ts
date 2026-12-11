@@ -18,16 +18,16 @@ export type UseCase = {
 export const useCases: UseCase[] = [
   {
     slug: 'split-bills-with-roommates',
-    title: 'Split bills with roommates, free and unlimited | Waves',
+    title: 'Split bills with roommates: rent, utilities, wifi | Waves',
     description:
-      'Split rent, groceries, wifi and utilities with roommates. Unlimited people and expenses on Free, works offline, settle up with UPI or any payment app.',
+      'Split rent, utilities, groceries and wifi with roommates. Unlimited people and expenses on Free, works offline, settle up with Venmo, Zelle, Cash App or any app.',
     eyebrow: 'Roommates and flatmates',
     h1: 'Split bills with roommates without the awkward asking',
     intro:
-      'One group for the flat. Everyone adds what they paid, Waves keeps a running balance, and at the end of the month it tells each person who pays whom.',
+      'One group for the apartment. Everyone adds what they paid, Waves keeps a running balance, and at the end of the month it tells each person who pays whom.',
     steps: [
       {
-        title: 'Make a group for the flat',
+        title: 'Make a group for the apartment',
         body: 'Share a link or QR code. Roommates join in a browser or the app, with a free account made in a minute with Google, Apple or email.',
       },
       {
@@ -46,7 +46,7 @@ export const useCases: UseCase[] = [
       },
       {
         title: 'No limit on people or expenses',
-        body: 'People, expenses, currencies and splits are unlimited on the Free plan, so a flat of six is not a paid feature.',
+        body: 'People, expenses, currencies and splits are unlimited on the Free plan, so an apartment of six is not a paid feature.',
       },
       {
         title: 'Everyone sees the same numbers',
@@ -65,110 +65,6 @@ export const useCases: UseCase[] = [
       {
         q: 'Does Waves collect the rent from my roommates?',
         a: 'No. Waves never holds money. It works out who owes whom and hands the amount to your payment app.',
-      },
-    ],
-  },
-  {
-    slug: 'trip-expense-splitter',
-    title: 'Trip expense splitter for groups, any currency | Waves',
-    description:
-      'Split trip costs with friends in any currency. Fix the exchange rate you actually got, add expenses offline, and settle up at the end. Free and unlimited.',
-    eyebrow: 'Trips and holidays',
-    h1: 'A trip expense splitter that works abroad',
-    intro:
-      'Flights, stays, dinners and cab rides across a few currencies and patchy signal. Waves records each cost on your phone first, so the trip carries on even when the network does not.',
-    steps: [
-      {
-        title: 'Start a group for the trip',
-        body: 'Invite everyone by link or QR code, including people who will not install anything.',
-      },
-      {
-        title: 'Log costs wherever you are',
-        body: 'Every amount is stored in the currency it was spent in. Add expenses offline and they sync when you are back on a network.',
-      },
-      {
-        title: 'Settle once, at the end',
-        body: 'Waves simplifies the balances into suggested payments, then hands each one to a payment app: UPI, bank transfer, Venmo, PayPal, PayNow, Pix, SEPA or cash.',
-      },
-    ],
-    points: [
-      {
-        title: 'Real exchange rates',
-        body: 'Fix the rate you actually got for one bill, for one person or for the whole trip. Every ISO 4217 currency is supported.',
-      },
-      {
-        title: 'Scan or speak it',
-        body: 'Scan a receipt or add an expense by voice. On Free these cost credits you earn by watching a short ad; Pro includes a monthly allowance.',
-      },
-      {
-        title: 'Fair splits for real groups',
-        body: 'Not everyone ate the same. Split by exact amount, shares, percentage or itemised, or by family when one household travels together.',
-      },
-    ],
-    faq: [
-      {
-        q: 'Can I split a trip in more than one currency?',
-        a: 'Yes. Amounts are stored in the currency they were spent in as whole minor units, and you can set the exchange rate for one bill, one person or the whole trip.',
-      },
-      {
-        q: 'Does it work without internet?',
-        a: 'Adding, editing and splitting keep working offline. Waves syncs in the background when you reconnect.',
-      },
-      {
-        q: 'Which languages does the app support?',
-        a: 'English, Hindi, Tamil and Arabic, with Arabic laid out right to left.',
-      },
-    ],
-  },
-  {
-    slug: 'split-rent-india',
-    title: 'Split rent in India with UPI settle-up | Waves',
-    description:
-      'Split rent, electricity, wifi and groceries with flatmates in India. Free group expense tracker in Hindi and Tamil, with UPI settle-up and no daily limits.',
-    eyebrow: 'Flatmates in India',
-    h1: 'Split rent in India and settle up with UPI',
-    intro:
-      'Rent, maid, electricity, wifi, gas cylinder, groceries. Put it all in one group, see who is owed what, and hand the final amount to the UPI app you already use.',
-    steps: [
-      {
-        title: 'Add each shared cost',
-        body: 'Type it, scan the bill or say it. Choose who paid and how it splits. Amounts are in rupees, and other currencies are supported if you need them.',
-      },
-      {
-        title: 'Watch the balances',
-        body: 'Waves keeps a live balance for every flatmate and simplifies it into the fewest payments.',
-      },
-      {
-        title: 'Pay through UPI',
-        body: 'Waves hands the amount to your UPI app. The payment happens between you and that app; Waves is not a bank and never holds your money.',
-      },
-    ],
-    points: [
-      {
-        title: 'In your language',
-        body: 'The app speaks English, Hindi and Tamil, so the whole flat can follow the numbers.',
-      },
-      {
-        title: 'Free with no daily cap',
-        body: 'Unlimited people, expenses and settling up on the Free plan. Pro is Rs 79 a month or Rs 699 a year if you want no ads.',
-      },
-      {
-        title: 'Your data is not for sale',
-        body: 'We never sell your data and there are no tracking pixels or ad trackers on this site or in the ledger, only cookieless page counts. The privacy policy spells out every provider we use.',
-      },
-    ],
-    faq: [
-      {
-        q: 'Does Waves collect rent through UPI?',
-        a: 'No. It works out who pays whom and opens your payment app with the amount. The transfer is between you and your bank or UPI app.',
-      },
-      {
-        q: 'Can I move my group over from Splitwise?',
-        a: 'Yes. See the Splitwise alternative page for how the import works.',
-      },
-      {
-        q: 'Is Waves free in India?',
-        a: 'Yes. The Free plan never expires. Pro is Rs 79 a month or Rs 699 a year; new accounts get 15 days of Pro free with no card.',
       },
     ],
   },
@@ -273,6 +169,318 @@ export const useCases: UseCase[] = [
       {
         q: 'Is it free?',
         a: 'Yes. The Free plan never expires and has no limit on expenses. Free is ad-supported; Pro removes ads.',
+      },
+    ],
+  },
+  {
+    slug: 'road-trip-expense-splitter',
+    title: 'Road trip expense splitter: gas, hotels, food | Waves',
+    description:
+      'Split gas, tolls, hotels and food on a road trip. Add costs offline on the road, share by exact amount or shares, and settle up with Venmo, Zelle, Cash App or any app.',
+    eyebrow: 'Road trips',
+    h1: 'A road trip expense splitter for gas, tolls and everything in between',
+    intro:
+      'One person fills the tank, another books the motel, someone buys the snacks. Put every cost in one group while you drive, and settle once at the end of the trip.',
+    steps: [
+      {
+        title: 'Make a trip group before you leave',
+        body: 'Pick Trip when you create the group and share the link or QR code with everyone in the car.',
+      },
+      {
+        title: 'Log gas, tolls and food at the stop',
+        body: 'Type it, scan the receipt or say it. Adding works with no signal, which matters in the stretches between towns, and syncs when you are back online.',
+      },
+      {
+        title: 'Settle up at the end',
+        body: 'Waves simplifies the balances into the fewest payments, then hands each one to a payment app such as Venmo, Zelle, Cash App or PayPal. Waves never holds the money.',
+      },
+    ],
+    points: [
+      {
+        title: 'Fair when not everyone rode the whole way',
+        body: 'Split a cost by exact amount, shares or percentage, or only among the people who were there, so someone who joined for one leg does not pay for the rest.',
+      },
+      {
+        title: 'Crossing a border is fine',
+        body: 'Amounts are stored in the currency they were spent in, and you can fix the exchange rate you actually got for a bill or the whole trip.',
+      },
+      {
+        title: 'No limit on stops or people',
+        body: 'People, expenses, currencies and splits are unlimited on the Free plan, so a long trip is not a paid feature.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Can I split gas fairly when the driver changes?',
+        a: 'Yes. Add each fill-up as an expense, choose who paid and who shared it, and Waves keeps the running balance. Settle at the end or whenever you like.',
+      },
+      {
+        q: 'Does it work in places with no cell signal?',
+        a: 'Adding, editing and splitting keep working offline. Waves syncs in the background when you reconnect.',
+      },
+      {
+        q: 'Do my friends need to install Waves?',
+        a: 'They can open the invite link in a browser. Joining needs a free account.',
+      },
+    ],
+  },
+  {
+    slug: 'trip-expense-splitter',
+    title: 'Group trip expense app: split costs on any trip | Waves',
+    description:
+      'Split trip costs with friends in any currency. Fix the exchange rate you actually got, add expenses offline, and settle up at the end. Free and unlimited.',
+    eyebrow: 'Trips and holidays',
+    h1: 'A trip expense splitter that works abroad',
+    intro:
+      'Flights, stays, dinners and rideshares across a few currencies and patchy signal. Waves records each cost on your phone first, so the trip carries on even when the network does not.',
+    steps: [
+      {
+        title: 'Start a group for the trip',
+        body: 'Invite everyone by link or QR code, including people who will not install anything.',
+      },
+      {
+        title: 'Log costs wherever you are',
+        body: 'Every amount is stored in the currency it was spent in. Add expenses offline and they sync when you are back on a network.',
+      },
+      {
+        title: 'Settle once, at the end',
+        body: 'Waves simplifies the balances into suggested payments, then hands each one to a payment app: Venmo, Zelle, Cash App, PayPal, bank transfer or cash, or UPI, PayNow, Pix and SEPA elsewhere.',
+      },
+    ],
+    points: [
+      {
+        title: 'Real exchange rates',
+        body: 'Fix the rate you actually got for one bill, for one person or for the whole trip. Every ISO 4217 currency is supported.',
+      },
+      {
+        title: 'Scan or speak it',
+        body: 'Scan a receipt or add an expense by voice. On Free these cost credits you earn by watching a short ad; Pro includes a monthly allowance.',
+      },
+      {
+        title: 'Fair splits for real groups',
+        body: 'Not everyone ate the same. Split by exact amount, shares, percentage or itemised, or by family when one household travels together.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Can I split a trip in more than one currency?',
+        a: 'Yes. Amounts are stored in the currency they were spent in as whole minor units, and you can set the exchange rate for one bill, one person or the whole trip.',
+      },
+      {
+        q: 'Does it work without internet?',
+        a: 'Adding, editing and splitting keep working offline. Waves syncs in the background when you reconnect.',
+      },
+      {
+        q: 'Which languages does the app support?',
+        a: 'English, Hindi, Tamil and Arabic, with Arabic laid out right to left.',
+      },
+    ],
+  },
+  {
+    slug: 'bachelor-bachelorette-party-expenses',
+    title: 'Bachelor and bachelorette party expense splitter | Waves',
+    description:
+      'Split the house, the dinners and the activities for a bachelor or bachelorette weekend. Cover the guest of honour, itemise who joined what, and settle up easily.',
+    eyebrow: 'Bachelor and bachelorette trips',
+    h1: 'Split a bachelor or bachelorette weekend without the group-chat math',
+    intro:
+      'One person books the house, another covers the dinner, and the guest of honour pays for nothing. Put it all in one group and let Waves work out who owes what.',
+    steps: [
+      {
+        title: 'Create an event group',
+        body: 'Pick Event or Trip, then invite the whole party by link or QR code. Guests join in a browser or the app with a free account.',
+      },
+      {
+        title: 'Add each cost and who shared it',
+        body: 'The rental, the dinner reservation, the boat day. Leave the guest of honour out of an expense and the others cover their share automatically.',
+      },
+      {
+        title: 'Settle up after the weekend',
+        body: 'Waves suggests the fewest payments and hands each one to a payment app such as Venmo, Zelle or Cash App. It never holds the money.',
+      },
+    ],
+    points: [
+      {
+        title: 'Cover the guest of honour',
+        body: 'Choose who shared each expense, so the groom, the bride or the whole wedding party can be left out of the split while everyone else pays evenly.',
+      },
+      {
+        title: 'Not every activity is for everyone',
+        body: 'Split by exact amount, shares, percentage or itemised, so people who skipped the golf day do not pay for it.',
+      },
+      {
+        title: 'Everyone sees the same numbers',
+        body: 'Each expense keeps its edit history and comments, so a disputed charge has an answer instead of an argument.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Can the guest of honour be left out of the costs?',
+        a: 'Yes. For each expense you choose who shared it, so someone can be left out of one cost, several costs or the whole event.',
+      },
+      {
+        q: 'Can one person pay for the house and be paid back?',
+        a: 'Yes. Add the rental as an expense paid by that person and split it among everyone who stayed. Waves shows who owes them and how much.',
+      },
+      {
+        q: 'Is it free for a big group?',
+        a: 'Yes. People, expenses, splits and settling up are unlimited on Free. Free is ad-supported, with no ads on the settle-up screen.',
+      },
+    ],
+  },
+  {
+    slug: 'college-student-expense-splitter',
+    title: 'College student expense splitter for roommates | Waves',
+    description:
+      'Split rent, utilities, groceries and streaming with college roommates and friends. Free with no daily limit, works offline, and settle up with Venmo, Zelle or Cash App.',
+    eyebrow: 'College students',
+    h1: 'An expense splitter for college roommates and friends on a budget',
+    intro:
+      'Rent, internet, groceries, the streaming plan and the pizza on Friday. One free group keeps it all straight, so nobody is chasing a few dollars at the end of the semester.',
+    steps: [
+      {
+        title: 'Make a group for the apartment or dorm suite',
+        body: 'Share the link or QR code. Roommates join in a browser or the app with a free account made in a minute with Google, Apple or email.',
+      },
+      {
+        title: 'Add shared costs as they happen',
+        body: 'Type an expense, scan the receipt or say it. Add the rent or internet as a recurring shared bill so it is there every month.',
+      },
+      {
+        title: 'Settle when money lands',
+        body: 'Settling up never has a deadline. When you are ready, Waves hands the amount to a payment app such as Venmo, Zelle or Cash App.',
+      },
+    ],
+    points: [
+      {
+        title: 'Free, with no daily cap',
+        body: 'People, expenses, currencies and splits are unlimited on Free, so a house of eight is not a paid feature. Free is ad-supported.',
+      },
+      {
+        title: 'Uneven shares are fine',
+        body: 'Split by exact amount, shares or percentage, so the bigger bedroom pays more and the person who was away for the month pays less.',
+      },
+      {
+        title: 'Works on a weak connection',
+        body: 'Expenses are saved on your phone first and sync when you are back online, so the lecture hall or the bus is not a problem.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Is there a free app for splitting bills with college roommates?',
+        a: 'Yes. Waves is free to start, with no limit on people or expenses. Free is ad-supported; Pro removes ads.',
+      },
+      {
+        q: 'What happens when someone moves out mid-year?',
+        a: 'Settle their balance to zero, then continue with the people who remain. Each expense keeps its history, so earlier months are unchanged.',
+      },
+      {
+        q: 'Does Waves collect the rent?',
+        a: 'No. Waves never holds money. It works out who owes whom and hands the amount to your payment app.',
+      },
+    ],
+  },
+  {
+    slug: 'small-team-contractor-expenses',
+    title: 'Small team and contractor expense tracker | Waves',
+    description:
+      'Track expenses for a small team, crew or contractors. Staff add costs with a photo, you approve in a tap, and wages and advances stay in one ledger. Free to start.',
+    eyebrow: 'Small teams and contractors',
+    h1: 'An expense tracker for small teams, crews and contractors',
+    intro:
+      'Fuel, materials, tools and day-rate work add up fast across a few people. Waves Business keeps the receipts, the approvals and what each person is owed in one place.',
+    steps: [
+      {
+        title: 'Set up a business and add your people',
+        body: 'Your first business is free. Invite staff or crew members, and each person adds their own expenses.',
+      },
+      {
+        title: 'Collect expenses with a photo',
+        body: 'A crew member snaps the receipt and enters the cost. The owner or a manager approves or rejects it in a tap.',
+      },
+      {
+        title: 'Keep advances and wages straight',
+        body: 'Record advances, daily rates and days worked, and Waves does the multiplication and shows what is left to pay.',
+      },
+    ],
+    points: [
+      {
+        title: 'Proof on every expense',
+        body: 'Each expense can carry a photo as proof, so approvals do not depend on someone remembering a receipt.',
+      },
+      {
+        title: 'Advances and wages in one ledger',
+        body: 'Advances, daily allowance, mileage, wages and attendance sit beside expenses, so you can see what each person has had and is owed.',
+      },
+      {
+        title: 'Your own money stays separate',
+        body: 'Business records live apart from your personal spending and from any friend or family groups.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Does Waves run payroll or file taxes?',
+        a: 'No. Waves records wages, advances and expenses, but it does not file tax or produce payslips, and it does not move money.',
+      },
+      {
+        q: 'Can I use it for 1099 contractors?',
+        a: 'You can record what each contractor is owed and has been paid. Waves does not generate tax forms, so use your accountant or tax software for those.',
+      },
+      {
+        q: 'What does it cost?',
+        a: 'Your first business is free. Extra businesses are a separate monthly subscription in the app store, so check the price shown there before you add one.',
+      },
+    ],
+  },
+  {
+    slug: 'split-rent-india',
+    title: 'Split rent in India with UPI settle-up | Waves',
+    description:
+      'Split rent, electricity, wifi and groceries with flatmates in India. Free group expense tracker in Hindi and Tamil, with UPI settle-up and no daily limits.',
+    eyebrow: 'Flatmates in India',
+    h1: 'Split rent in India and settle up with UPI',
+    intro:
+      'Rent, maid, electricity, wifi, gas cylinder, groceries. Put it all in one group, see who is owed what, and hand the final amount to the UPI app you already use.',
+    steps: [
+      {
+        title: 'Add each shared cost',
+        body: 'Type it, scan the bill or say it. Choose who paid and how it splits. Amounts are in rupees, and other currencies are supported if you need them.',
+      },
+      {
+        title: 'Watch the balances',
+        body: 'Waves keeps a live balance for every flatmate and simplifies it into the fewest payments.',
+      },
+      {
+        title: 'Pay through UPI',
+        body: 'Waves hands the amount to your UPI app. The payment happens between you and that app; Waves is not a bank and never holds your money.',
+      },
+    ],
+    points: [
+      {
+        title: 'In your language',
+        body: 'The app speaks English, Hindi and Tamil, so the whole flat can follow the numbers.',
+      },
+      {
+        title: 'Free with no daily cap',
+        body: 'Unlimited people, expenses and settling up on the Free plan. Pro is Rs 79 a month or Rs 699 a year if you want no ads.',
+      },
+      {
+        title: 'Your data is not for sale',
+        body: 'We never sell your data and there are no tracking pixels or ad trackers on this site or in the ledger, only cookieless page counts. The privacy policy spells out every provider we use.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Does Waves collect rent through UPI?',
+        a: 'No. It works out who pays whom and opens your payment app with the amount. The transfer is between you and your bank or UPI app.',
+      },
+      {
+        q: 'Can I move my group over from Splitwise?',
+        a: 'Yes. See the Splitwise alternative page for how the import works.',
+      },
+      {
+        q: 'Is Waves free in India?',
+        a: 'Yes. The Free plan never expires. Pro is Rs 79 a month or Rs 699 a year; new accounts get 15 days of Pro free with no card.',
       },
     ],
   },

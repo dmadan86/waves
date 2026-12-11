@@ -48,7 +48,7 @@ export default async function UseCasePage({
     '@context': 'https://schema.org',
     '@graph': [
       organizationNode(),
-      appNode({ description: u.description, url: comparePageUrl(path), priceCurrency: 'INR' }),
+      appNode({ description: u.description, url: comparePageUrl(path), priceCurrency: 'USD' }),
       {
         '@type': 'BreadcrumbList',
         itemListElement: [

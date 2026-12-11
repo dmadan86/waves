@@ -51,7 +51,7 @@ const NL = 'Not listed';
 /** Waves cells reused across pages so a change is made once. */
 const W = {
   price:
-    'Free forever. Pro is ₹79/month or ₹699/year in India; other countries priced in the app store',
+    'Free forever. Pro is $1.49/month or $13.99/year in the US; other countries priced in the app store',
   limits:
     'No limit on people, expenses, currencies or splits. The first 2 groups are free; each extra group costs 6 credits on Free',
   ads: 'Free is ad-supported: banner ads on some screens, and short ads you can watch for credits. Pro: no ads',
@@ -60,7 +60,7 @@ const W = {
   receipts: 'Yes: 20 scans a month on Free, then 2 credits a scan; 300 a month on Pro',
   voice:
     'English, Hindi, Tamil, Arabic and Hinglish: 10 AI commands a month on Free, then 1 credit each; 100 a month on Pro',
-  upi: 'Opens your UPI app with the exact amount. For PayPal it opens a payment link; for Venmo, PayNow, Pix and others it shows the payee details to copy. Waves never holds money',
+  upi: 'Opens your payment app with the exact amount: a Cash App or PayPal link, or UPI in India. For Venmo, Zelle, PayNow, Pix and others it shows the payee details to copy. Waves never holds money',
   export: 'JSON, CSV and PDF. On Free an export costs 6 credits',
   signup: 'Join a group from a link in a browser or the app; joining needs a free account',
   languages: 'English, Hindi, Tamil and Arabic (right to left)',
@@ -91,17 +91,22 @@ const moveGeneric = (name: string): Competitor['move'] => ({
 export const competitors: Competitor[] = [
   {
     slug: 'splitwise',
-    heroTicks: ['No daily limits', 'Free forever plan', 'Settle with UPI', 'Works globally'],
+    heroTicks: [
+      'No daily limits',
+      'Free forever plan',
+      'Settle in any payment app',
+      'Works globally',
+    ],
     heroChip: 'No daily limits',
     name: 'Splitwise',
     blurb:
       'A widely used splitter. Daily limit on the free plan, Pro for scanning and currency conversion.',
     seoTitle: 'Waves vs Splitwise: free limits, features, price',
     seoDescription:
-      'Waves and Splitwise compared: free-plan limits, ads, receipt scanning, offline, currencies, UPI and languages, plus an honest list of where Splitwise wins.',
+      'Waves and Splitwise compared: free-plan limits, ads, receipt scanning, offline, currencies, payments and languages, plus an honest list of where Splitwise wins.',
     summary: [
       'Splitwise is a widely used expense splitter, with about 29K ratings on the iOS App Store. Its free plan has a daily limit on new expenses, and scanning and currency conversion are on Pro.',
-      'Waves keeps people, expenses and currencies unlimited on Free, includes export, works offline first, and adds UPI hand-off and Indian-language voice entry. It is newer and smaller.',
+      'Waves keeps people, expenses and currencies unlimited on Free, includes export, works offline first, and adds payment hand-off (Venmo, Zelle, Cash App, UPI) and voice entry in four languages. It is newer and smaller.',
     ],
     rows: [
       {
@@ -123,7 +128,7 @@ export const competitors: Competitor[] = [
       },
       { feature: 'Receipt scanning', waves: W.receipts, them: 'Pro only' },
       { feature: 'Voice entry', waves: W.voice, them: NL },
-      { feature: 'UPI hand-off', waves: W.upi, them: NL },
+      { feature: 'Payment hand-off (Venmo, Zelle, UPI)', waves: W.upi, them: NL },
       { feature: 'Data export', waves: W.export, them: 'CSV; JSON backup on Pro' },
       { feature: 'Languages', waves: W.languages, them: '12 on iOS, no Indian language listed' },
       { feature: 'Platforms', waves: W.platforms, them: 'iOS, Android and web' },
@@ -139,8 +144,8 @@ export const competitors: Competitor[] = [
         body: 'Currency handling is free, and Free scans 20 receipts a month, then 2 credits each. On Splitwise, scanning and automatic conversion sit behind Pro.',
       },
       {
-        title: 'Built for India first, not only India',
-        body: 'Waves opens your UPI app with the exact amount, and understands "Ravi ne 300 diye chai ke liye" in Hindi, Tamil, Arabic or Hinglish.',
+        title: 'Built for everywhere, including the US',
+        body: 'Waves works in any currency and offline, hands the exact amount to your payment app, and also understands voice entry in Hindi, Tamil, Arabic and Hinglish.',
       },
       {
         title: 'Ads stay off settling up',
@@ -165,7 +170,7 @@ export const competitors: Competitor[] = [
     faq: [
       {
         q: 'Is Waves a good Splitwise alternative?',
-        a: 'If you want unlimited expenses on a free plan, offline-first entry, UPI hand-off and Indian-language voice, Waves is worth trying. If your group already lives in Splitwise and nobody wants to move, staying is a fair choice.',
+        a: 'If you want unlimited expenses on a free plan, offline-first entry, payment hand-off and voice entry in several languages, Waves is worth trying. If your group already lives in Splitwise and nobody wants to move, staying is a fair choice.',
       },
       {
         q: 'Can I import my Splitwise data into Waves?',
@@ -181,7 +186,7 @@ export const competitors: Competitor[] = [
       },
       {
         q: 'How much does Waves Pro cost compared with Splitwise Pro?',
-        a: 'Waves Pro is ₹79 a month or ₹699 a year in India, and other countries are priced by the app stores. Splitwise Pro prices vary by country in the app stores, so compare the price your store shows.',
+        a: 'Waves Pro is $1.49 a month or $13.99 a year in the US, and other countries are priced by the app stores. Splitwise Pro prices vary by country in the app stores, so compare the price your store shows.',
       },
       {
         q: 'Does Waves show ads?',
@@ -198,6 +203,91 @@ export const competitors: Competitor[] = [
       {
         label: 'Splitwise on the App Store',
         url: 'https://apps.apple.com/us/app/splitwise/id458023433',
+      },
+    ],
+  },
+  {
+    slug: 'venmo',
+    name: 'Venmo Groups',
+    blurb: 'Groups inside the US payments app. Up to 30 members, Venmo account required.',
+    seoTitle: 'Waves vs Venmo Groups: shared expenses compared',
+    seoDescription:
+      'Waves vs Venmo Groups: members, accounts, currencies, offline, receipt scanning, voice and export, with where Venmo is more convenient for US friends.',
+    summary: [
+      'Venmo Groups tracks ongoing shared expenses inside Venmo, with up to 30 members, and settles in the Venmo app.',
+      'Waves works outside one payments network, in any currency and offline, and lists Venmo as one of many ways to pay.',
+    ],
+    rows: [
+      {
+        feature: 'What it is',
+        waves: 'A dedicated expense-splitting app',
+        them: 'A feature inside a payments app',
+      },
+      { feature: 'Account', waves: W.signup, them: 'Venmo account required' },
+      { feature: 'Group size', waves: 'No limit on people', them: 'Up to 30 members' },
+      { feature: 'Settling up', waves: W.upi, them: 'Settle in Venmo' },
+      { feature: 'Multi-currency', waves: W.currency, them: NL },
+      { feature: 'Works offline', waves: true, them: NL },
+      { feature: 'Receipt scanning', waves: W.receipts, them: NL },
+      { feature: 'Voice entry', waves: W.voice, them: NL },
+      { feature: 'Languages', waves: W.languages, them: 'English only on iOS' },
+      { feature: 'Privacy', waves: W.privacy, them: 'Group activity is visible to group members' },
+    ],
+    switchReasons: [
+      {
+        title: 'Not tied to one network',
+        body: 'Your friends can pay by Venmo, PayPal, a bank transfer or UPI; Waves shows what is owed and the payee details for the method you pick.',
+      },
+      {
+        title: 'International groups',
+        body: 'Any currency, any country. Venmo Groups is part of the Venmo app.',
+      },
+      {
+        title: 'Offline and scanning',
+        body: 'Add expenses with no signal; scan receipts and speak them when you are online.',
+      },
+    ],
+    theyAreBetter: [
+      {
+        title: 'Pay in the same app',
+        body: 'If everyone has Venmo, tracking and paying in one place is the smoothest path.',
+      },
+      {
+        title: 'No extra app',
+        body: 'If everyone in the group already has Venmo, there is nothing new to install.',
+      },
+    ],
+    move: {
+      title: 'Use Waves alongside Venmo',
+      steps: [
+        'Create a group in Waves and add the same people.',
+        'Add expenses as they happen.',
+        'To settle, pick Venmo as the payment method in Waves. It shows the payee details to copy into Venmo; Waves does not open Venmo for you.',
+      ],
+    },
+    faq: [
+      {
+        q: 'Does Waves replace Venmo?',
+        a: 'No. Waves tracks and splits; payments happen in Venmo or whichever app you pick.',
+      },
+      {
+        q: 'Does Waves work in the US?',
+        a: 'Yes, it supports USD. For Venmo it shows the payee details to copy, and for PayPal it opens a payment link. Waves never holds the money.',
+      },
+      {
+        q: 'Do my friends need Waves?',
+        a: 'They join from a link in a browser or the app, with a free account.',
+      },
+    ],
+    sources: [
+      { label: 'Venmo: start sending and receiving', url: 'https://venmo.com/send-receive/start' },
+      {
+        label: 'Venmo help: group members',
+        url: 'https://help.venmo.com/cs/articles/adding-or-removing-members-for-a-group-vhel153',
+      },
+      {
+        label: 'Venmo Groups launch coverage (Nov 2023)',
+        url: 'https://www.fox32chicago.com/news/venmo-groups-splitwise-alternative-bill-calculator',
       },
     ],
   },
@@ -224,7 +314,7 @@ export const competitors: Competitor[] = [
         them: 'Receipt photo attachments; scanning not listed',
       },
       { feature: 'Voice entry', waves: W.voice, them: NL },
-      { feature: 'UPI hand-off', waves: W.upi, them: NL },
+      { feature: 'Payment hand-off (Venmo, Zelle, UPI)', waves: W.upi, them: NL },
       {
         feature: 'Data export',
         waves: W.export,
@@ -267,7 +357,7 @@ export const competitors: Competitor[] = [
     faq: [
       {
         q: 'Is Waves free like Tricount?',
-        a: 'The core of Waves is free forever: unlimited people, expenses and currencies. Pro (₹79 a month in India) removes ads and adds 100 AI voice commands and 300 scans a month, on up to 3 devices.',
+        a: 'The core of Waves is free forever: unlimited people, expenses and currencies. Pro ($1.49 a month in the US) removes ads and adds 100 AI voice commands and 300 scans a month, on up to 3 devices.',
       },
       {
         q: 'Can I import a Tricount into Waves?',
@@ -311,7 +401,7 @@ export const competitors: Competitor[] = [
       {
         feature: 'Price',
         waves: W.price,
-        them: 'Free with ads. Premium $3.99/month or $19.99/year (US App Store); ₹399/month or ₹1,999/year (India App Store); group plans too',
+        them: 'Free with ads. Premium $3.99/month or $19.99/year (US App Store); group plans too',
       },
       { feature: 'Ads', waves: W.ads, them: 'Free contains ads; Premium removes them' },
       { feature: 'Works offline', waves: true, them: 'Yes, syncs later' },
@@ -322,7 +412,7 @@ export const competitors: Competitor[] = [
         them: 'Receipt photos on Premium; scanning not listed',
       },
       { feature: 'Voice entry', waves: W.voice, them: NL },
-      { feature: 'UPI hand-off', waves: W.upi, them: NL },
+      { feature: 'Payment hand-off (Venmo, Zelle, UPI)', waves: W.upi, them: NL },
       { feature: 'Data export', waves: W.export, them: 'CSV; Excel on Premium' },
       {
         feature: 'Sharing without the app',
@@ -410,7 +500,7 @@ export const competitors: Competitor[] = [
       {
         feature: 'Price',
         waves: W.price,
-        them: 'Free to download; Splid Plus $3.99 / ₹399 (iOS in-app purchase)',
+        them: 'Free to download; Splid Plus $3.99 (iOS in-app purchase)',
       },
       { feature: 'Works offline', waves: true, them: 'Yes, offline groups or online sync' },
       {
@@ -420,7 +510,7 @@ export const competitors: Competitor[] = [
       },
       { feature: 'Receipt scanning', waves: W.receipts, them: NL },
       { feature: 'Voice entry', waves: W.voice, them: NL },
-      { feature: 'UPI hand-off', waves: W.upi, them: NL },
+      { feature: 'Payment hand-off (Venmo, Zelle, UPI)', waves: W.upi, them: NL },
       { feature: 'Data export', waves: W.export, them: 'PDF summaries; Excel via in-app purchase' },
       { feature: 'Sign-up', waves: W.signup, them: 'No sign-up required' },
       {
@@ -508,7 +598,7 @@ export const competitors: Competitor[] = [
         them: 'AI receipt scan (beta) on the web; on-device recognition in the iPhone app',
       },
       { feature: 'Voice entry', waves: W.voice, them: NL },
-      { feature: 'UPI hand-off', waves: W.upi, them: NL },
+      { feature: 'Payment hand-off (Venmo, Zelle, UPI)', waves: W.upi, them: NL },
       {
         feature: 'Data export',
         waves: W.export,
@@ -580,14 +670,14 @@ export const competitors: Competitor[] = [
     seoDescription:
       'Waves and Kittysplit compared: group size limits, per-group pricing, currencies, receipts, export and languages. Plus where Kittysplit is the easier pick.',
     summary: [
-      'Kittysplit is a web, iOS and Android splitter where nobody has to register. Free groups hold up to 9 people, and Super Kitty (a one-time payment per group, ₹299 or €2.99 depending on market) lifts that to 100 and adds currencies.',
+      'Kittysplit is a web, iOS and Android splitter where nobody has to register. Free groups hold up to 9 people, and Super Kitty (a one-time payment per group, €2.99 or INR 299 depending on market) lifts that to 100 and adds currencies.',
       'Waves has no people or currency limits on Free, and adds offline-first entry, receipt scanning and voice.',
     ],
     rows: [
       {
         feature: 'Price',
         waves: W.price,
-        them: 'Free up to 9 people; Super Kitty is one payment per group (₹299 or €2.99 depending on market)',
+        them: 'Free up to 9 people; Super Kitty is one payment per group (€2.99 or INR 299 depending on market)',
       },
       {
         feature: 'Group size',
@@ -601,7 +691,7 @@ export const competitors: Competitor[] = [
         them: 'Receipt and photo attachments on Super Kitty',
       },
       { feature: 'Voice entry', waves: W.voice, them: NL },
-      { feature: 'UPI hand-off', waves: W.upi, them: NL },
+      { feature: 'Payment hand-off (Venmo, Zelle, UPI)', waves: W.upi, them: NL },
       { feature: 'Data export', waves: W.export, them: 'XLSX' },
       { feature: 'Account', waves: W.signup, them: 'No account required, including to upgrade' },
       {
@@ -669,7 +759,7 @@ export const competitors: Competitor[] = [
       {
         feature: 'Price',
         waves: W.price,
-        them: 'Free; Premium from ₹37.50/month equivalent, billed annually or quarterly',
+        them: 'Free; Premium from INR 37.50/month equivalent, billed annually or quarterly',
       },
       {
         feature: 'Receipt scanning',
@@ -714,7 +804,7 @@ export const competitors: Competitor[] = [
       },
       {
         title: 'Lower entry price',
-        body: 'Premium starts around ₹37.50 a month on annual billing. Waves Pro is ₹79 a month or ₹699 a year.',
+        body: 'Premium starts around INR 37.50 a month on annual billing. Waves Pro is $1.49 a month or $13.99 a year in the US, with local prices set by the app stores.',
       },
     ],
     move: {
@@ -1062,91 +1152,6 @@ export const competitors: Competitor[] = [
       {
         label: 'PhonePe on the App Store (India)',
         url: 'https://apps.apple.com/in/app/phonepe-upi-payment-recharge/id1170055821',
-      },
-    ],
-  },
-  {
-    slug: 'venmo',
-    name: 'Venmo Groups',
-    blurb: 'Groups inside the US payments app. Up to 30 members, Venmo account required.',
-    seoTitle: 'Waves vs Venmo Groups: shared expenses compared',
-    seoDescription:
-      'Waves vs Venmo Groups: members, accounts, currencies, offline, receipt scanning, voice and export, with where Venmo is more convenient for US friends.',
-    summary: [
-      'Venmo Groups tracks ongoing shared expenses inside Venmo, with up to 30 members, and settles in the Venmo app.',
-      'Waves works outside one payments network, in any currency and offline, and lists Venmo as one of many ways to pay.',
-    ],
-    rows: [
-      {
-        feature: 'What it is',
-        waves: 'A dedicated expense-splitting app',
-        them: 'A feature inside a payments app',
-      },
-      { feature: 'Account', waves: W.signup, them: 'Venmo account required' },
-      { feature: 'Group size', waves: 'No limit on people', them: 'Up to 30 members' },
-      { feature: 'Settling up', waves: W.upi, them: 'Settle in Venmo' },
-      { feature: 'Multi-currency', waves: W.currency, them: NL },
-      { feature: 'Works offline', waves: true, them: NL },
-      { feature: 'Receipt scanning', waves: W.receipts, them: NL },
-      { feature: 'Voice entry', waves: W.voice, them: NL },
-      { feature: 'Languages', waves: W.languages, them: 'English only on iOS' },
-      { feature: 'Privacy', waves: W.privacy, them: 'Group activity is visible to group members' },
-    ],
-    switchReasons: [
-      {
-        title: 'Not tied to one network',
-        body: 'Your friends can pay by Venmo, PayPal, a bank transfer or UPI; Waves shows what is owed and the payee details for the method you pick.',
-      },
-      {
-        title: 'International groups',
-        body: 'Any currency, any country. Venmo Groups is part of the Venmo app.',
-      },
-      {
-        title: 'Offline and scanning',
-        body: 'Add expenses with no signal; scan receipts and speak them when you are online.',
-      },
-    ],
-    theyAreBetter: [
-      {
-        title: 'Pay in the same app',
-        body: 'If everyone has Venmo, tracking and paying in one place is the smoothest path.',
-      },
-      {
-        title: 'No extra app',
-        body: 'If everyone in the group already has Venmo, there is nothing new to install.',
-      },
-    ],
-    move: {
-      title: 'Use Waves alongside Venmo',
-      steps: [
-        'Create a group in Waves and add the same people.',
-        'Add expenses as they happen.',
-        'To settle, pick Venmo as the payment method in Waves. It shows the payee details to copy into Venmo; Waves does not open Venmo for you.',
-      ],
-    },
-    faq: [
-      {
-        q: 'Does Waves replace Venmo?',
-        a: 'No. Waves tracks and splits; payments happen in Venmo or whichever app you pick.',
-      },
-      {
-        q: 'Does Waves work in the US?',
-        a: 'Yes, it supports USD. For Venmo it shows the payee details to copy, and for PayPal it opens a payment link. Waves never holds the money.',
-      },
-      {
-        q: 'Do my friends need Waves?',
-        a: 'They join from a link in a browser or the app, with a free account.',
-      },
-    ],
-    sources: [
-      { label: 'Venmo: start sending and receiving', url: 'https://venmo.com/send-receive/start' },
-      {
-        label: 'Venmo help: group members',
-        url: 'https://help.venmo.com/cs/articles/adding-or-removing-members-for-a-group-vhel153',
-      },
-      {
-        label: 'Venmo Groups launch coverage (Nov 2023)',
-        url: 'https://www.fox32chicago.com/news/venmo-groups-splitwise-alternative-bill-calculator',
       },
     ],
   },

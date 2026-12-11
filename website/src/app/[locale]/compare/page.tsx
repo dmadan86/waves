@@ -19,13 +19,13 @@ export function generateStaticParams() {
   return [{ locale: 'en' }];
 }
 
-const title = 'Compare Waves with other expense splitters';
+const title = 'Splitwise alternatives compared: Waves vs top apps';
 const description =
-  'Side-by-side comparisons of Waves with Splitwise, Tricount, Settle Up, Splid, Spliit, Kittysplit, Splitkaro, goDutch, UPI apps, Venmo and spreadsheets, with sources.';
+  'Side-by-side comparisons of Waves with Splitwise, Venmo Groups, Tricount, Settle Up, Splid, Spliit, Kittysplit, Splitkaro, goDutch, UPI apps and spreadsheets, with sources.';
 
 export const metadata: Metadata = socialMetadata({ title, description, path: '/compare' });
 
-const ticks = ['No daily limits', 'UPI payments', 'Scan receipts', 'Works globally'];
+const ticks = ['No daily limits', 'Venmo, Zelle, UPI', 'Scan receipts', 'Works globally'];
 
 const highlights = [
   {
@@ -45,10 +45,10 @@ const highlights = [
     icon: 'bg-emerald-100 text-emerald-700',
   },
   {
-    title: 'UPI payments',
+    title: 'Payment apps',
     symbol: '↗',
     body: 'Settle with the exact amount filled in.',
-    pill: 'Waves: Opens your UPI app',
+    pill: 'Waves: Venmo, Zelle, Cash App, UPI',
     tint: 'bg-amber-50',
     icon: 'bg-amber-100 text-amber-700',
   },

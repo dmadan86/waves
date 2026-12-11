@@ -17,11 +17,11 @@ export const post: Post = {
     'You do not need to learn a command syntax. Speak naturally and include the facts: how much, what for, who paid, who shares. Here are examples.',
     {
       list: [
-        '"Paid 2,400 for dinner, split with Asha and Ravi." Three people share ₹2,400, so ₹800 each, and you are the payer.',
-        '"Ravi paid 60 dollars for gas." Ravi is the payer, and the split follows what you say or the group default.',
+        '"Paid 240 for dinner, split with Jordan and Sam." Three people share $240, so $80 each, and you are the payer.',
+        '"Sam paid 60 dollars for gas." Sam is the payer, and the split follows what you say or the group default.',
         '"Hotel 380 pounds, split between the Patels and us." In a group with families set up, this splits between the two families.',
         '"Taxi 35 dirhams, just me and Sara." Only two people share it.',
-        '"Groceries 4,200, I paid, Meera owes 1,500." An exact amount for Meera, and the rest is yours.',
+        '"Groceries 420, I paid, Casey owes 150." An exact amount for Casey, and the rest is yours.',
         '"Rent 1,800 every month." A repeating expense, added on its date each month.',
       ],
     },

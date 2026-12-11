@@ -10,6 +10,6 @@ export default async function OpengraphImage() {
   return ogCard({
     start: t.hero.titleStart,
     accent: t.hero.titleAccent,
-    sub: 'Split, track and settle. Opens UPI with the exact amount. Waves never holds your money.',
+    sub: 'Split, track and settle in Venmo, Zelle, Cash App or any app. Waves never holds your money.',
   });
 }

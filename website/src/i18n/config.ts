@@ -40,7 +40,7 @@ export const languageNames: Record<Locale, { endonym: string; english: string }>
 
 /** BCP-47 tags for <html lang> and hreflang. */
 export const htmlLang: Record<Locale, string> = {
-  en: 'en',
+  en: 'en-US',
   ta: 'ta',
   hi: 'hi',
   ar: 'ar',
@@ -48,7 +48,7 @@ export const htmlLang: Record<Locale, string> = {
 
 /** Open Graph wants language_TERRITORY, not a bare BCP-47 tag. */
 export const ogLocale: Record<Locale, string> = {
-  en: 'en_IN',
+  en: 'en_US',
   ta: 'ta_IN',
   hi: 'hi_IN',
   ar: 'ar_AE',

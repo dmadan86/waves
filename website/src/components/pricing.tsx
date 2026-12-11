@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import type { Dictionary } from '@/i18n/dictionaries';
-import { bestYearlySaving, plans, type PlanId } from '@/lib/plans';
+import { plansFor, type PlanId } from '@/lib/plans';
 import { Check, Crown, Wallet } from './icons';
 import { site } from '@/lib/site';
 import { Button, Kicker, SectionTitle } from './ui';
@@ -15,7 +15,8 @@ const tile: Record<PlanId, { Icon: typeof Wallet; color: string }> = {
   pro: { Icon: Crown, color: '#f59e0b' },
 };
 
-export function Pricing({ t }: { t: Dictionary['pricing'] }) {
+export function Pricing({ t, locale }: { t: Dictionary['pricing']; locale: string }) {
+  const { table, money, bestSaving } = plansFor(locale);
   const [period, setPeriod] = useState<Period>('monthly');
 
   const periods: { id: Period; label: string }[] = [
@@ -51,7 +52,7 @@ export function Pricing({ t }: { t: Dictionary['pricing'] }) {
                 {p.label}
                 {p.id === 'yearly' ? (
                   <span className={period === 'yearly' ? 'text-accent-ink/85' : 'text-blue'}>
-                    {t.saveUpTo.replace('{pct}', String(bestYearlySaving))}
+                    {t.saveUpTo.replace('{pct}', String(bestSaving))}
                   </span>
                 ) : null}
               </button>
@@ -65,7 +66,7 @@ export function Pricing({ t }: { t: Dictionary['pricing'] }) {
             const { Icon, color } = tile[id];
             // Pro is the one we recommend, so it carries the accent ring.
             const on = id === 'pro';
-            const amount = plans[id][period];
+            const amount = table[id][period];
             return (
               <li
                 key={id}
@@ -100,7 +101,7 @@ export function Pricing({ t }: { t: Dictionary['pricing'] }) {
 
                 <p className="mt-4 flex items-baseline gap-1.5">
                   <span className="text-[2rem] leading-none font-bold tracking-[-0.03em] text-ink">
-                    ₹{amount}
+                    {money(amount)}
                   </span>
                   <span className="text-[0.85rem] text-ink-3">
                     {period === 'monthly' ? t.perMonth : t.perYear}

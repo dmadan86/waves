@@ -16,7 +16,29 @@ export const voiceCommands = { free: 10, pro: 100 } as const;
 /** Days of Pro a new account gets free, with no card (PRO_TRIAL_DAYS in packages/core). */
 export const proTrialDays = 15;
 
+/**
+ * The same plans in US dollars: USD 1.49 a month, 13.99 a year. Hard-coded on
+ * purpose; these mirror the live store prices, not packages/core's plans.ts.
+ * The English site leads with them and the other languages keep rupees.
+ */
+export const usdPlans = {
+  free: { monthly: 0, yearly: 0 },
+  pro: { monthly: 1.49, yearly: 13.99 },
+} as const;
+
 export type PlanId = keyof typeof plans;
+
+/** Prices for a locale: dollars for English, rupees for the regional languages. */
+export function plansFor(locale: string) {
+  const usd = locale === 'en';
+  const table = usd ? usdPlans : plans;
+  const money = (n: number) => (usd ? `$${n.toFixed(n % 1 ? 2 : 0)}` : `₹${n}`);
+  const saving = (id: PlanId) => {
+    const { monthly, yearly } = table[id];
+    return monthly <= 0 ? 0 : Math.round((1 - yearly / (monthly * 12)) * 100);
+  };
+  return { table, money, bestSaving: saving('pro') };
+}
 
 /** The saving of paying yearly rather than twelve months, as a whole percent. */
 export function yearlySavingPercent(id: PlanId): number {

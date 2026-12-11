@@ -1,5 +1,6 @@
 import { allAnswers, answerTopics } from '@/content/answers';
 import { posts } from '@/content/blog';
+import { useCases } from '@/content/use-cases';
 import {
   entity,
   whatIs,
@@ -14,7 +15,7 @@ import {
 import { locales } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
 import { mcpEndpoint } from '@/lib/mcp-tools';
-import { plans, proTrialDays, voiceCommands } from '@/lib/plans';
+import { proTrialDays, usdPlans, voiceCommands } from '@/lib/plans';
 import { absoluteUrl, site } from '@/lib/site';
 
 export const dynamic = 'force-static';
@@ -35,6 +36,8 @@ export async function GET() {
     '',
     whatIs,
     '',
+    `For people in the United States: Waves is a free alternative to Splitwise for splitting rent and utilities with roommates, group dinners and road trips, with prices in US dollars. Settle up through Venmo, Zelle, Cash App, PayPal or any other payment app; Waves never holds the money. The UK, UAE, Australia and India are served too.`,
+    '',
     '## Pages',
     '',
     `- [Home, as Markdown](${absoluteUrl('/en/index.md')}): the full landing page in prose.`,
@@ -46,13 +49,13 @@ export async function GET() {
     `- [Support](${absoluteUrl('/en/support')}): how to reach a person, and help with accounts, balances and subscriptions.`,
     `- [Cancellation & Refund Policy](${absoluteUrl('/en/refund')}): how to cancel Pro and how app-store refunds work.`,
     `- [Connect an AI agent](${absoluteUrl('/en/mcp')}): Waves speaks MCP — a one-minute install video, setup for Claude, Claude Code, ChatGPT, Cursor and VS Code, every tool (personal and business), what an agent may do with your ledger, and what it can never do.`,
-    `- [Waves for business](${absoluteUrl('/en/business')}): expenses with photo proof and approvals, daily allowance and mileage, wages and attendance, vendors, clients, complaints, estimates and bills with UPI QR. attendance and tasks. On iPhone, Android and the web.`,
+    `- [Waves for business](${absoluteUrl('/en/business')}): expenses with photo proof and approvals, daily allowance and mileage, wages and attendance, vendors, clients, complaints, estimates and bills with a payment QR (UPI in India). attendance and tasks. On iPhone, Android and the web.`,
     `- [Waves for your own money](${absoluteUrl('/en/personal')}): personal finance on your own phone: spending by category, monthly budgets, loans lent and borrowed, recurring bills, bank message capture (paste a bank message; it is read on the phone, with no AI), bank statement import (Pro), voice entry and receipt scans. The ledger is private to you.`,
     `- [MCP server](${mcpEndpoint(site.appUrl)}): remote MCP endpoint over streamable HTTP, OAuth sign-in.`,
-    `- [Compare Waves](${absoluteUrl('/en/compare')}): sourced side-by-side comparisons with Splitwise, Tricount, Settle Up, Splid, Spliit, Kittysplit, Splitkaro, goDutch, Google Pay, PhonePe, Venmo and spreadsheets, including where each is better.`,
+    `- [Compare Waves](${absoluteUrl('/en/compare')}): sourced side-by-side comparisons with Splitwise, Venmo Groups, Tricount, Settle Up, Splid, Spliit, Kittysplit, Splitkaro, goDutch, Google Pay, PhonePe and spreadsheets, including where each is better.`,
     `- [Source code on GitHub](${site.githubUrl}): the whole app is open source under AGPL-3.0, so how money, data and sync are handled can be read, not just claimed.`,
     `- [Blog](${absoluteUrl('/en/blog')}): practical guides on splitting trips, rent and bills, paying a small crew, and adding expenses by voice. ${posts.map((p) => `[${p.title}](${absoluteUrl(`/en/blog/${p.slug}`)})`).join(', ')}. RSS: ${absoluteUrl('/blog/rss.xml')}.`,
-    `- [Press kit](${absoluteUrl('/en/press')}), [Splitwise alternative](${absoluteUrl('/en/alternatives/splitwise-alternative')}) and [use cases](${absoluteUrl('/en/use-cases/split-bills-with-roommates')}).`,
+    `- [Press kit](${absoluteUrl('/en/press')}), [Splitwise alternative](${absoluteUrl('/en/alternatives/splitwise-alternative')}) and use cases: ${useCases.map((u) => `[${u.eyebrow}](${absoluteUrl(`/en/use-cases/${u.slug}`)})`).join(', ')}.`,
     `- [Web app](${site.appUrl})`,
     '',
     '## Features',
@@ -77,8 +80,9 @@ export async function GET() {
     '## Facts',
     '',
     `- Platforms: iPhone app (${site.iosUrl}), Android app (${site.androidUrl}), web app at ${site.appUrl}, Apple Watch app, Wear OS app, iPhone and Android home-screen widgets.`,
-    `- Free: ₹0. Ad-supported. ${voiceCommands.free} AI voice commands a month, then 1 credit each.`,
-    `- Pro (India prices): ₹${plans.pro.monthly} a month or ₹${plans.pro.yearly} a year. No ads, ${voiceCommands.pro} AI voice commands a month. Bought inside the app; other countries see their local store price.`,
+    `- Free: $0. Ad-supported. ${voiceCommands.free} AI voice commands a month, then 1 credit each.`,
+    `- Pro (US prices): $${usdPlans.pro.monthly} a month or $${usdPlans.pro.yearly} a year. No ads, ${voiceCommands.pro} AI voice commands a month. Bought inside the app; other countries see their local store price.`,
+    '- Markets: United States first, then the United Kingdom, the UAE, Australia and India.',
     ...t.pricing.plans
       .filter((p) => p.id === 'pro')
       .map((p) => `- Pro includes: ${p.features.join('; ')}.`),
