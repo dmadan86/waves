@@ -17,13 +17,17 @@ type Widget = {
   info: { cellsW: number; cellsH: number };
 };
 
-const { WIDGETS, VOICE, RETIRED, STRINGS, tapsOf } = _internals as {
-  WIDGETS: Widget[];
-  VOICE: string;
-  RETIRED: { className: string; key: string }[];
-  STRINGS: Record<string, string>;
-  tapsOf: (w: Widget) => Tap[];
-};
+const { WIDGETS, VOICE, RETIRED, STRINGS, TRANSLATIONS, DRAWABLES, COLORS, tapsOf } =
+  _internals as {
+    WIDGETS: Widget[];
+    VOICE: string;
+    RETIRED: { className: string; key: string }[];
+    STRINGS: Record<string, string>;
+    TRANSLATIONS: Record<string, Record<string, string>>;
+    DRAWABLES: Record<string, string>;
+    COLORS: Record<string, [string, string]>;
+    tapsOf: (w: Widget) => Tap[];
+  };
 const { addReceivers, addVoiceActivity, addScanTile, writeNativeSources } = _internals as {
   addScanTile: (m: unknown) => { manifest: { application: { service?: unknown[] }[] } };
   addReceivers: (m: unknown) => { manifest: { application: { receiver?: unknown[] }[] } };
@@ -50,29 +54,44 @@ function emptyManifest(receiver: unknown[] = []) {
 }
 
 describe('withWavesWidgets — the widgets', () => {
-  it('ships exactly the Speak & Add (2x2) and Speak (1x2) widgets', () => {
-    expect(WIDGETS.map((w) => w.key)).toEqual(['speakadd', 'voiceonly']);
-    expect(WIDGETS.map((w) => [w.info.cellsW, w.info.cellsH])).toEqual([
-      [2, 2],
-      [1, 2],
-    ]);
+  it('ships exactly the Speak (1x2) widget', () => {
+    expect(WIDGETS.map((w) => w.key)).toEqual(['voiceonly']);
+    expect(WIDGETS.map((w) => [w.info.cellsW, w.info.cellsH])).toEqual([[1, 2]]);
   });
 
-  it('Speak & Add: Speak launches the voice trampoline, Add opens quick add; Speak: the whole widget launches it', () => {
+  it('declares no Speak & Add widget, and retires it so a placed one is removed, not broken', () => {
+    expect(WIDGETS.map((w) => w.className)).not.toContain('WavesSpeakAddWidget');
+    expect(WIDGETS.map((w) => w.key)).not.toContain('speakadd');
+    expect(RETIRED).toContainEqual({ className: 'WavesSpeakAddWidget', key: 'speakadd' });
+    for (const name of [
+      'waves_widget_add',
+      'waves_widget_speakadd_label',
+      'waves_widget_speakadd_description',
+    ]) {
+      expect(STRINGS).not.toHaveProperty(name);
+      for (const lang of Object.values(TRANSLATIONS)) expect(lang).not.toHaveProperty(name);
+    }
+    expect(Object.keys(DRAWABLES)).not.toContain('ic_widget_tile_plus');
+    expect(Object.keys(DRAWABLES)).not.toContain('widget_tile_dark');
+    expect(Object.keys(COLORS)).not.toContain('waves_widget_dark_tile');
+  });
+
+  it('Speak: the whole widget launches the voice trampoline', () => {
     const targets = (key: string) =>
       Object.fromEntries(tapsOf(WIDGETS.find((w) => w.key === key)!).map((t) => [t.id, t.target]));
-    expect(targets('speakadd')).toMatchObject({
-      widget_speak: VOICE,
-      widget_add: 'waves:///capture?src=widget',
-    });
     // The trampoline hands over a fresh `heard` + `hn` nonce per tap, so a warm
     // voice screen re-runs; a bare `waves:///voice` link would not.
     expect(targets('voiceonly')).toEqual({ widget_root: VOICE, widget_voice: VOICE });
   });
 
-  it('retires the compact, action-grid and search widgets, so a placed one is removed, not broken', () => {
+  it('retires the compact, action-grid, search and Speak & Add widgets, so a placed one is removed, not broken', () => {
     const retired = RETIRED.map((w) => w.className);
-    for (const name of ['WavesCompactWidget', 'WavesHomeWidget', 'WavesSearchWidget']) {
+    for (const name of [
+      'WavesCompactWidget',
+      'WavesHomeWidget',
+      'WavesSearchWidget',
+      'WavesSpeakAddWidget',
+    ]) {
       expect(retired).toContain(name);
       expect(WIDGETS.map((w) => w.className)).not.toContain(name);
     }
@@ -163,6 +182,13 @@ describe('withWavesWidgets — emitted native sources', () => {
   mkdirSync(join(main, 'res', 'drawable'), { recursive: true });
   writeFileSync(join(main, 'res', 'drawable', 'widget_chip.xml'), '<shape />');
   writeFileSync(join(main, 'res', 'drawable', 'ic_widget_food.xml'), '<vector />');
+  // The Speak & Add widget, as a build before its removal left it.
+  writeFileSync(join(kotlinDir, 'WavesSpeakAddWidget.kt'), '// stale');
+  writeFileSync(join(main, 'res', 'layout', 'widget_speakadd.xml'), '<LinearLayout />');
+  writeFileSync(join(main, 'res', 'xml', 'widget_speakadd_info.xml'), '<appwidget-provider />');
+  writeFileSync(join(main, 'res', 'drawable', 'widget_tile_dark.xml'), '<shape />');
+  writeFileSync(join(main, 'res', 'drawable', 'widget_tile_brand.xml'), '<shape />');
+  writeFileSync(join(main, 'res', 'drawable', 'ic_widget_tile_plus.xml'), '<vector />');
   writeNativeSources(root, PKG);
   const read = (p: string) => readFileSync(join(main, p), 'utf8');
 
@@ -184,6 +210,12 @@ describe('withWavesWidgets — emitted native sources', () => {
     expect(existsSync(join(main, 'res', 'xml', 'widget_search_info.xml'))).toBe(false);
     expect(existsSync(join(main, 'res', 'drawable', 'widget_chip.xml'))).toBe(false);
     expect(existsSync(join(main, 'res', 'drawable', 'ic_widget_food.xml'))).toBe(false);
+    expect(existsSync(join(kotlinDir, 'WavesSpeakAddWidget.kt'))).toBe(false);
+    expect(existsSync(join(main, 'res', 'layout', 'widget_speakadd.xml'))).toBe(false);
+    expect(existsSync(join(main, 'res', 'xml', 'widget_speakadd_info.xml'))).toBe(false);
+    expect(existsSync(join(main, 'res', 'drawable', 'widget_tile_dark.xml'))).toBe(false);
+    expect(existsSync(join(main, 'res', 'drawable', 'widget_tile_brand.xml'))).toBe(false);
+    expect(existsSync(join(main, 'res', 'drawable', 'ic_widget_tile_plus.xml'))).toBe(false);
   });
 
   it('each provider info sizes its cells, previews its own layout, and describes itself', () => {
@@ -223,6 +255,11 @@ describe('withWavesWidgets — emitted native sources', () => {
         expect(kotlin).toContain(`R.id.${tap.id}`);
         if (tap.target === VOICE) expect(kotlin).toContain('VoiceCaptureActivity::class.java');
         else expect(kotlin).toContain(`deepLink(context, "${tap.target}")`);
+      }
+      // A provider with no deep-link tap carries no unused deepLink helper or Uri import.
+      if (tapsOf(widget).every((tap) => tap.target === VOICE)) {
+        expect(kotlin).not.toContain('fun deepLink');
+        expect(kotlin).not.toContain('import android.net.Uri');
       }
     }
   });
@@ -313,12 +350,10 @@ describe('withWavesWidgets — emitted native sources', () => {
     expect(kotlin).toContain('waves:///capture?scan=${System.currentTimeMillis()}&src=widget');
   });
 
-  it('the Speak widgets carry the muted vertical Waves label, and Speak and Add are localised', () => {
-    for (const key of ['speakadd', 'voiceonly']) {
-      const layout = read(join('res', 'layout', `widget_${key}.xml`));
-      expect(layout).toContain('android:rotation="-90"');
-      expect(layout).toContain('@string/waves_widget_brand');
-    }
+  it('the Speak widget carries the muted vertical Waves label, and Speak is localised', () => {
+    const layout = read(join('res', 'layout', 'widget_voiceonly.xml'));
+    expect(layout).toContain('android:rotation="-90"');
+    expect(layout).toContain('@string/waves_widget_brand');
     expect(read(join('res', 'values', 'waves_widget_colors.xml'))).toContain('#A9AECF');
     expect(read(join('res', 'layout', 'widget_voiceonly.xml'))).toContain(
       'android:layout_width="56dp"',
@@ -326,7 +361,7 @@ describe('withWavesWidgets — emitted native sources', () => {
     for (const lang of ['hi', 'ta', 'ar']) {
       const xml = read(join('res', `values-${lang}`, 'waves_widget_strings.xml'));
       expect(xml).toContain('name="waves_widget_speak"');
-      expect(xml).toContain('name="waves_widget_add"');
+      expect(xml).not.toContain('name="waves_widget_add"');
     }
   });
 });
@@ -337,39 +372,27 @@ describe('withWavesWidgets — iOS target', () => {
     readFileSync(join(__dirname, '..', 'targets', 'widgets', 'Localizable.xcstrings'), 'utf8'),
   );
 
-  it('registers the two Speak widgets (and no search widget) and links to the same routes', () => {
+  it('registers only the Speak widget (no Speak & Add, no search) and links to the same routes', () => {
     const bundle = swift.slice(swift.indexOf('struct WavesWidgets: WidgetBundle'));
-    expect(bundle).toContain('WavesSpeakAddWidget()');
     expect(bundle).toContain('WavesVoiceWidget()');
+    expect(swift).not.toContain('WavesSpeakAdd');
+    expect(swift).not.toContain('SpeakAddView');
+    expect(swift).not.toContain('Links.manual');
     expect(swift).not.toContain('WavesSearchWidget');
     expect(swift).not.toContain('category');
     // `src=widget` marks every widget tap so its draft shows "Widget" in Review.
     expect(swift).toContain('static let voice = URL(string: "waves:///voice?src=widget")!');
-    expect(swift).toContain('static let manual = URL(string: "waves:///capture?src=widget")!');
     expect(swift).toContain('capture?scan=\\(nonce)&src=widget');
     expect(swift).toContain('.configurationDisplayName("Speak")');
   });
 
-  it('keeps Speak & Add out of systemSmall, where its two Links collapse into one tap', () => {
-    // A small widget is one tap target on iOS: inner Links are ignored and every
-    // tap takes .widgetURL, so the mic opened quick add instead of voice.
-    const speakAdd = swift.slice(
-      swift.indexOf('struct SpeakAddView'),
-      swift.indexOf('struct VoiceOnlyView'),
-    );
-    expect(speakAdd).toContain('.supportedFamilies([.systemMedium])');
-    expect(speakAdd).not.toContain('.systemSmall]');
-    expect(speakAdd).not.toContain('.widgetURL(');
-  });
-
-  it('localises Speak and Add in en, hi, ta and ar', () => {
-    for (const key of ['Speak', 'Add']) {
-      expect(Object.keys(strings.strings[key].localizations).sort()).toEqual([
-        'ar',
-        'en',
-        'hi',
-        'ta',
-      ]);
-    }
+  it('localises Speak in en, hi, ta and ar, and keeps no unused Add string', () => {
+    expect(Object.keys(strings.strings.Speak.localizations).sort()).toEqual([
+      'ar',
+      'en',
+      'hi',
+      'ta',
+    ]);
+    expect(strings.strings).not.toHaveProperty('Add');
   });
 });

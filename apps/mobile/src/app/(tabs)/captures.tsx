@@ -548,7 +548,7 @@ function CaptureListRow({
               <DestinationChip name={destinationName} t={t} onPress={onFileChip ?? undefined} />
             )}
             {/* Where it was made, when that was not the app: the watch, or a
-                home-screen widget (its Speak, Add or Scan). */}
+                home-screen Speak widget or the Scan tile/control. */}
             {source ? (
               <Row gap={3} style={{ alignItems: 'center' }}>
                 <Ionicons
