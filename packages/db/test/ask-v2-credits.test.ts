@@ -43,6 +43,12 @@ const charge = (event: string, limit = 60) =>
   rpc<Record<string, unknown>>('waves_spending_ask_charge', [me, event, limit]);
 const refund = (event: string) =>
   rpc<Record<string, unknown>>('waves_spending_ask_refund', [me, event]);
+const deliver = (event: string, response: unknown = { answer: 'A.' }) =>
+  rpc<Record<string, unknown>>('waves_spending_ask_deliver', [
+    me,
+    event,
+    response === null ? null : JSON.stringify(response),
+  ]);
 const balance = () => rpc<number>('waves_credit_balance', [me]);
 async function fund(amount: number) {
   await client.query(`INSERT INTO credit_ledger(profile_id,delta,reason) VALUES($1,$2,'ad_gate')`, [
@@ -111,13 +117,77 @@ describe('waves_spending_ask_charge', () => {
     expect(await balance()).toBe(2);
   });
 
-  it('a replayed event stops being free after three uses', async () => {
+  it('an undelivered event gets one more model call at most, then EVENT_USED', async () => {
     await fund(5);
     const event = randomUUID();
     await charge(event);
-    await charge(event);
-    await charge(event);
+    // The first call died or is still running: one free retry.
+    expect(await charge(event)).toMatchObject({ ok: true, duplicate: true });
     expect(await charge(event)).toEqual({ ok: false, reason: 'EVENT_USED' });
+    expect(await balance()).toBe(4);
+  });
+
+  it('a delivered event replays the stored answer, free, any number of times', async () => {
+    await fund(5);
+    const event = randomUUID();
+    await charge(event);
+    expect(await deliver(event, { answer: 'You spent INR 12.00.', facts: [] })).toEqual({
+      ok: true,
+    });
+    for (let i = 0; i < 4; i += 1) {
+      expect(await charge(event)).toEqual({
+        ok: true,
+        source: 'credits',
+        duplicate: true,
+        delivered: true,
+        response: { answer: 'You spent INR 12.00.', facts: [] },
+      });
+    }
+    expect(await balance()).toBe(4);
+  });
+
+  it('a delivered answer too big to keep is EVENT_USED on replay, not a free model call', async () => {
+    await fund(5);
+    const event = randomUUID();
+    await charge(event);
+    expect(await deliver(event, { answer: 'x'.repeat(40_000) })).toEqual({ ok: true });
+    const row = await client.query(
+      `SELECT response, delivered_at FROM ask_charges WHERE event_id=$1`,
+      [event],
+    );
+    expect(row.rows[0].response).toBeNull();
+    expect(row.rows[0].delivered_at).not.toBeNull();
+    expect(await charge(event)).toEqual({ ok: false, reason: 'EVENT_USED' });
+  });
+
+  it('never refunds a delivered charge, so a duplicate cannot give back a paid answer', async () => {
+    await fund(5);
+    const event = randomUUID();
+    await charge(event);
+    await deliver(event);
+    // The handler's old bug: a replay of a delivered event, then a refund.
+    expect(await refund(event)).toEqual({ ok: false, reason: 'DELIVERED' });
+    expect(await balance()).toBe(4);
+
+    await paid();
+    const planned = randomUUID();
+    await charge(planned, 5);
+    await deliver(planned);
+    expect(await refund(planned)).toEqual({ ok: false, reason: 'DELIVERED' });
+    const used = await client.query(
+      `SELECT count FROM ai_usage WHERE profile_id=$1 AND feature='spending_ask'`,
+      [me],
+    );
+    expect(used.rows[0].count).toBe(1);
+  });
+
+  it('a refunded charge cannot be delivered', async () => {
+    await fund(5);
+    const event = randomUUID();
+    await charge(event);
+    await refund(event);
+    expect(await deliver(event)).toEqual({ ok: false, reason: 'UNKNOWN' });
+    expect(await deliver(randomUUID())).toEqual({ ok: false, reason: 'UNKNOWN' });
   });
 
   it("refuses another person's event id", async () => {
@@ -324,11 +394,12 @@ describe('cost record and the chat log', () => {
 
 describe('grants', () => {
   it.each(['anon', 'authenticated'])(
-    '%s cannot charge, refund, record or read the cost views',
+    '%s cannot charge, deliver, refund, record or read the cost views',
     async (role) => {
       const calls = [
         `SELECT public.waves_spending_ask_charge('${randomUUID()}', '${randomUUID()}', 60)`,
         `SELECT public.waves_spending_ask_refund('${randomUUID()}', '${randomUUID()}')`,
+        `SELECT public.waves_spending_ask_deliver('${randomUUID()}', '${randomUUID()}', '{}'::jsonb)`,
         `SELECT public.waves_spending_ask_record('${randomUUID()}', '${randomUUID()}', 'm', 1, 1, 0, 1, 'plan', true)`,
         `SELECT * FROM public.waves_admin_ask_costs(7, false)`,
         `SELECT * FROM public.waves_admin_ask_top_users(7, false, 10)`,

@@ -1930,6 +1930,10 @@ model AskCharge {
   uses       Int       @default(1)
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   refundedAt DateTime? @map("refunded_at") @db.Timestamptz(6)
+  /// Set when an answer went back to the app: never refunded after that.
+  deliveredAt DateTime? @map("delivered_at") @db.Timestamptz(6)
+  /// The answer as sent (32 KB at most), replayed for a retry of the same event id.
+  response    Json?
 
   profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 

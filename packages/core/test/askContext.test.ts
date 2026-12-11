@@ -67,7 +67,7 @@ describe('buildRecordsDigest', () => {
         kind: 'loan',
         data: {
           direction: 'lent',
-          counterpart: 'Ravi',
+          counterpart: 'Ravi Kumar Shetty',
           principal: '500000',
           currency: 'INR',
           note: 'PRIVATE LOAN NOTE',
@@ -178,7 +178,7 @@ describe('buildRecordsDigest', () => {
       { today: TODAY, txns, txnsFrom: '2025-01-01' },
     );
     expect(d.vehicles).toHaveLength(1);
-    expect(d.vehicles[0]).toMatchObject({ id: 'v1', name: 'Swift', registration: 'KA01AB7788' });
+    expect(d.vehicles[0]).toMatchObject({ id: 'v1', name: 'Swift', registrationLast4: '7788' });
     // Upcoming renewal first, overdue after.
     expect(d.vehicles[0]!.renewals.map((r) => r.dueDate)).toEqual(['2026-11-20', '2026-01-02']);
     expect(d.vehicles[0]!.renewals[0]).toMatchObject({
@@ -218,6 +218,8 @@ describe('buildRecordsDigest', () => {
       '1234567890',
       'Asha',
       'Spare key',
+      'Shetty',
+      'KA01AB',
     ]) {
       expect(text).not.toContain(secret);
     }
@@ -370,6 +372,20 @@ describe('parseStatementDigest', () => {
     ],
   ])('refuses %s', (_n, raw) => {
     expect(parseStatementDigest(raw)).toBeNull();
+  });
+
+  it('cleans text from the phone the same way as record text', () => {
+    const d = parseStatementDigest({
+      ...ok,
+      name: 'Mine a@b.co',
+      topMerchants: [{ merchant: 'Ravi 98450 12345', totalMinor: '100', count: 1 }],
+      largest: [{ date: null, amount: '100', merchant: 'www.evil.example' }],
+    });
+    expect(d).not.toBeNull();
+    const text = JSON.stringify(d);
+    for (const bad of ['@', '98450', 'www.']) expect(text).not.toContain(bad);
+    expect(d!.topMerchants[0]!.merchant).toBe('Ravi');
+    expect(d!.largest[0]!.merchant).toBeNull();
   });
 });
 

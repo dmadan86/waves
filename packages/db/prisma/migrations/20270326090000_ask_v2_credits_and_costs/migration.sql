@@ -4,10 +4,11 @@
 --   1. Credits: a new credit kind `ask` (ad_reward_settings.ask_cost, default 1),
 --      waves_spend_credits accepts it, waves_my_credits returns costs.ask, and the
 --      ledger accepts 'spend_ask' and 'refund' rows.
---   2. waves_spending_ask_charge / waves_spending_ask_refund: who pays for one
---      model question, decided atomically and idempotently on the client's event
---      id (ask_charges keeps one row per event). Pro with allowance left -> the
---      plan; else credits; else NO_CREDITS. Service role only.
+--   2. waves_spending_ask_charge / _deliver / _refund: who pays for one model
+--      question, decided atomically and idempotently on the client's event id
+--      (ask_charges keeps one row per event). Pro with allowance left -> the
+--      plan; else credits; else NO_CREDITS. A delivered answer is never refunded
+--      and replays from the stored response. Service role only.
 --   3. waves_spending_ask_enabled no longer requires paid (the flag stays the
 --      kill switch).
 --   4. Cost tracking: ask_log gains the event id and the cost of the call
@@ -179,22 +180,28 @@ GRANT EXECUTE ON FUNCTION public.waves_admin_save_ad_settings(jsonb) TO service_
 -- One row per client event id (one question). `attempt` grows when a refunded
 -- event is charged again (the app retrying after a model failure), so each
 -- attempt has its own ledger refs: 'ask:<event>:<attempt>' and
--- 'ask_refund:<event>:<attempt>'. `uses` counts free replays of a charged,
--- unrefunded event (a retry after a dropped response).
+-- 'ask_refund:<event>:<attempt>'. `uses` counts how many times the charge was
+-- asked for this attempt. `delivered_at` / `response` are set when an answer
+-- went back to the app (waves_spending_ask_deliver): a delivered charge is never
+-- refunded, and a replay of it gets the stored answer instead of a model call.
 CREATE TABLE public.ask_charges (
-  event_id    text PRIMARY KEY,
-  profile_id  uuid NOT NULL REFERENCES public.profiles(id) ON UPDATE CASCADE ON DELETE CASCADE,
-  source      text NOT NULL,
-  month       text,
-  cost        integer NOT NULL DEFAULT 0,
-  attempt     integer NOT NULL DEFAULT 1,
-  uses        integer NOT NULL DEFAULT 1,
-  created_at  timestamptz NOT NULL DEFAULT now(),
-  refunded_at timestamptz,
+  event_id     text PRIMARY KEY,
+  profile_id   uuid NOT NULL REFERENCES public.profiles(id) ON UPDATE CASCADE ON DELETE CASCADE,
+  source       text NOT NULL,
+  month        text,
+  cost         integer NOT NULL DEFAULT 0,
+  attempt      integer NOT NULL DEFAULT 1,
+  uses         integer NOT NULL DEFAULT 1,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  refunded_at  timestamptz,
+  delivered_at timestamptz,
+  response     jsonb,
   CONSTRAINT ask_charges_event_shape CHECK (event_id ~ '^[0-9A-Za-z-]{8,64}$'),
   CONSTRAINT ask_charges_source_known CHECK (source IN ('plan', 'credits')),
   CONSTRAINT ask_charges_cost_sane CHECK (cost BETWEEN 0 AND 100),
-  CONSTRAINT ask_charges_attempt_sane CHECK (attempt BETWEEN 1 AND 100 AND uses BETWEEN 1 AND 100)
+  CONSTRAINT ask_charges_attempt_sane CHECK (attempt BETWEEN 1 AND 100 AND uses BETWEEN 1 AND 100),
+  CONSTRAINT ask_charges_response_size CHECK (response IS NULL OR octet_length(response::text) <= 32768),
+  CONSTRAINT ask_charges_settled_once CHECK (delivered_at IS NULL OR refunded_at IS NULL)
 );
 CREATE INDEX ask_charges_profile_created_idx ON public.ask_charges (profile_id, created_at);
 ALTER TABLE public.ask_charges ENABLE ROW LEVEL SECURITY;
@@ -207,9 +214,13 @@ CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR UPDATE OR DELETE OR TRU
 --   1. paid with this month's allowance left -> {ok, source:'plan', used, limit}
 --   2. wallet >= ask_cost                    -> {ok, source:'credits', credits_left, cost}
 --   3. otherwise                             -> {ok:false, reason:'NO_CREDITS', credits, cost, per_ad}
--- The same event id again: a charged, unrefunded event replays free (duplicate:true)
--- up to 3 times within 15 minutes, then {ok:false, reason:'EVENT_USED'}; a refunded
--- event is charged afresh as its next attempt. Another person's event id raises.
+-- The same event id again (a retry; another person's id raises):
+--   * delivered -> {ok, duplicate, delivered:true, response}: the stored answer, no
+--     model call and no charge ({ok:false, reason:'EVENT_USED'} if it was too big to keep);
+--   * charged, undelivered, unrefunded (the first call is in flight or died) -> once,
+--     within 15 minutes, {ok, duplicate}: one more model call, no charge; after that
+--     {ok:false, reason:'EVENT_USED'};
+--   * refunded -> charged afresh as its next attempt.
 -- p_pro_limit is PRO_MONTHLY_SPENDING_ASKS (packages/core/src/billing/plans.ts).
 CREATE FUNCTION public.waves_spending_ask_charge(p_profile uuid, p_event_id text, p_pro_limit integer DEFAULT 60)
 RETURNS jsonb
@@ -239,8 +250,15 @@ BEGIN
     IF v_row.profile_id <> p_profile THEN
       RAISE EXCEPTION 'event id already used' USING ERRCODE = 'unique_violation';
     END IF;
+    IF v_row.delivered_at IS NOT NULL THEN
+      IF v_row.response IS NULL THEN
+        RETURN jsonb_build_object('ok', false, 'reason', 'EVENT_USED');
+      END IF;
+      RETURN jsonb_build_object('ok', true, 'source', v_row.source, 'duplicate', true,
+        'delivered', true, 'response', v_row.response);
+    END IF;
     IF v_row.refunded_at IS NULL THEN
-      IF v_row.uses < 3 AND v_row.created_at > now() - interval '15 minutes' THEN
+      IF v_row.uses < 2 AND v_row.created_at > now() - interval '15 minutes' THEN
         UPDATE public.ask_charges SET uses = uses + 1 WHERE event_id = p_event_id;
         IF v_row.source = 'plan' THEN
           SELECT count INTO v_used FROM public.ai_usage
@@ -295,8 +313,35 @@ $$;
 REVOKE ALL ON FUNCTION public.waves_spending_ask_charge(uuid, text, integer) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.waves_spending_ask_charge(uuid, text, integer) TO service_role;
 
+-- Marks the charge delivered: an answer went back to the app. Keeps the response
+-- (when it fits in 32 KB) so a replay of the event gets it without a model call.
+-- A refunded or unknown charge is not delivered ({ok:false}).
+CREATE FUNCTION public.waves_spending_ask_deliver(p_profile uuid, p_event_id text, p_response jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+  IF p_profile IS NULL OR p_event_id IS NULL THEN
+    RETURN jsonb_build_object('ok', false, 'reason', 'UNKNOWN');
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('ask_event:' || p_event_id, 0));
+  UPDATE public.ask_charges
+     SET delivered_at = COALESCE(delivered_at, now()),
+         response = CASE WHEN p_response IS NOT NULL AND octet_length(p_response::text) <= 32768
+                         THEN p_response END
+   WHERE event_id = p_event_id AND profile_id = p_profile AND refunded_at IS NULL;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('ok', false, 'reason', 'UNKNOWN');
+  END IF;
+  RETURN jsonb_build_object('ok', true);
+END
+$$;
+REVOKE ALL ON FUNCTION public.waves_spending_ask_deliver(uuid, text, jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_spending_ask_deliver(uuid, text, jsonb) TO service_role;
+
 -- Gives back what waves_spending_ask_charge took for this event, once. A second
--- call, an unknown event or another person's event changes nothing.
+-- call, an unknown event or another person's event changes nothing; a delivered
+-- charge (the person got their answer) is never refunded ({ok:false, reason:'DELIVERED'}).
 CREATE FUNCTION public.waves_spending_ask_refund(p_profile uuid, p_event_id text) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public', 'pg_temp'
@@ -314,8 +359,12 @@ BEGIN
   IF NOT FOUND THEN
     RETURN jsonb_build_object('ok', false, 'reason', 'UNKNOWN');
   END IF;
+  IF v_row.delivered_at IS NOT NULL THEN
+    RETURN jsonb_build_object('ok', false, 'reason', 'DELIVERED');
+  END IF;
   IF v_row.refunded_at IS NOT NULL THEN
-    RETURN jsonb_build_object('ok', true, 'source', v_row.source, 'duplicate', true);
+    RETURN jsonb_build_object('ok', true, 'source', v_row.source, 'duplicate', true,
+      'credits_left', public.waves_credit_balance(p_profile));
   END IF;
   IF v_row.source = 'plan' THEN
     PERFORM public.waves_ai_usage_refund(p_profile, 'spending_ask', v_row.month);

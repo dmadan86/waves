@@ -133,7 +133,8 @@ export interface AskVehicle {
   readonly id: string;
   readonly name: string;
   readonly type: string;
-  readonly registration: string | null;
+  /** The last four characters of the number plate. */
+  readonly registrationLast4: string | null;
   readonly currency: string;
   readonly renewals: readonly {
     readonly kind: string;
@@ -352,7 +353,8 @@ export function buildRecordsDigest(
           id: r.id,
           name: askText(v.name) ?? v.type,
           type: v.type,
-          registration: askText(v.registration, 16),
+          // Last four characters of the plate only, like a policy number.
+          registrationLast4: last4(v.registration),
           currency: v.currency,
           renewals,
         });
@@ -379,7 +381,8 @@ export function buildRecordsDigest(
         loans.push({
           id: r.id,
           direction: l.direction,
-          counterpart: askText(l.counterpart),
+          // A first name is enough to tell loans apart.
+          counterpart: askText(l.counterpart)?.split(' ')[0] ?? null,
           principalMinor: l.principal.toString(),
           outstandingMinor: computable
             ? (l.principal - (paidOnLoan.get(r.id) ?? 0n)).toString()
@@ -854,7 +857,20 @@ export function parseStatementDigest(raw: unknown): StatementDigest | null {
     )
   )
     return null;
-  return o as unknown as StatementDigest;
+  // Shape is right; the text still came from the phone, so it gets the same cleaning
+  // as record text (contact data and markup out, length capped).
+  const d = o as unknown as StatementDigest;
+  return {
+    ...d,
+    name: askText(d.name, 60) ?? 'Statement',
+    byCategory: d.byCategory.map((c) => ({
+      ...c,
+      category: askText(c.category, 30) ?? UNCATEGORISED,
+    })),
+    topMerchants: d.topMerchants.map((m) => ({ ...m, merchant: askText(m.merchant) ?? 'unknown' })),
+    largest: d.largest.map((l) => ({ ...l, merchant: askText(l.merchant) })),
+    monthly: d.monthly.map((m) => ({ ...m })),
+  };
 }
 
 /** The numbers and dates in a statement digest an answer may quote. */

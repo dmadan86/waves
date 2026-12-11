@@ -5,7 +5,14 @@
  * Each model question is paid for, atomically and once per client event id, by
  * `waves_spending_ask_charge`: the Pro monthly allowance first, else credits, else a
  * 402 ASK_NO_CREDITS the app answers with a top-up offer. Every failure after the
- * charge gives it back (`waves_spending_ask_refund`).
+ * charge gives it back (`waves_spending_ask_refund`), and so does a model answer that
+ * failed grounding (the person gets the plain fallback). An answer that went back is
+ * marked delivered (`waves_spending_ask_deliver`, which keeps the response): it is
+ * never refunded, and a retry of the same event id gets the stored response with no
+ * model call. A retry of a charged, undelivered event gets one more model call and
+ * never refunds (the charge is the first call's). If the charge call itself errors,
+ * the charge row is read and an undelivered charge refunded before a 503 that tells
+ * the app to retry with the same event id.
  *
  * The function reads the caller's OWN data through the caller client (RLS: the
  * owner's rows and nobody else's) and sends the model only bounded digests:
@@ -27,16 +34,18 @@
  * keyed by the event id); only metadata is logged: no question, merchant or amount.
  *
  * Order matters:
- *   method -> configured -> body size -> sign-in -> gate (503) -> rate limit (429) ->
- *   input validation (4xx) -> charge (402) -> read -> model -> post-validation ->
- *   cost record -> response.
+ *   method -> configured -> declared size -> sign-in -> body (read with a byte cap) ->
+ *   gate (503) -> rate limit (429) -> input validation (4xx) -> charge (402) -> read ->
+ *   model -> cost record -> post-validation -> deliver or refund -> response.
  *
  * Dependencies are injected so the whole flow can be driven in a test.
  */
 
 import {
   answerAmountsAreGrounded,
+  ASK_TEXT_MAX,
   askLinkIds,
+  askText,
   buildRecordsDigest,
   buildSpendingDigest,
   cleanAskLinks,
@@ -138,6 +147,8 @@ export interface Deps {
 
 interface ChargeResult {
   ok: boolean;
+  delivered?: boolean;
+  response?: unknown;
   source?: 'plan' | 'credits';
   reason?: string;
   used?: number;
@@ -348,7 +359,8 @@ async function readGroupEntries(
             amount: String(v.amount),
             currency: v.currency,
             category: v.category,
-            note: v.description,
+            // Other members wrote these: cleaned and capped like any record text.
+            note: askText(v.description, ASK_TEXT_MAX),
             date: v.expense_date,
           }),
         );
@@ -357,6 +369,32 @@ async function readGroupEntries(
     if (rows.length < PAGE) return out;
   }
   throw fail(413, 'RANGE_TOO_LARGE', 'That range has too many entries; try a shorter one');
+}
+
+/** Reads the charge row for this event and refunds it if it exists, unsettled. Best effort. */
+async function reconcileCharge(
+  service: SupabaseClient,
+  profileId: string,
+  eventId: string,
+): Promise<void> {
+  try {
+    const { data, error } = await service
+      .from('ask_charges')
+      .select('event_id, delivered_at, refunded_at')
+      .eq('event_id', eventId)
+      .eq('profile_id', profileId)
+      .limit(1);
+    if (error) {
+      console.error('spending-ask: charge reconcile read failed');
+      return;
+    }
+    const row = ((data ?? []) as { delivered_at: unknown; refunded_at: unknown }[])[0];
+    if (row && row.delivered_at === null && row.refunded_at === null) {
+      await refundCharge(service, profileId, eventId);
+    }
+  } catch {
+    console.error('spending-ask: charge reconcile failed');
+  }
 }
 
 function readAttachment(value: unknown): StatementDigest | null {
@@ -378,6 +416,70 @@ function readAttachment(value: unknown): StatementDigest | null {
   return parsed;
 }
 
+/**
+ * The body as text, read a chunk at a time and abandoned as soon as it passes `cap`
+ * bytes: a body with no or a false content-length is never buffered past the cap.
+ */
+async function readCapped(request: Request, cap: number): Promise<string> {
+  const stream = request.body;
+  if (!stream) return '';
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > cap) {
+      await reader.cancel().catch(() => undefined);
+      throw fail(413, 'BODY_TOO_LARGE', 'That request is too large');
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    all.set(c, at);
+    at += c.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
+
+interface RefundOutcome {
+  ok: boolean;
+  creditsLeft?: number;
+}
+
+/**
+ * Gives one event's charge back. supabase-js reports a failure in `error` (it does not
+ * throw), so the result is checked and the call tried once more; `ok` is true only when
+ * the database says the charge is (now or already) refunded. A delivered charge never is.
+ */
+async function refundCharge(
+  service: SupabaseClient,
+  profileId: string,
+  eventId: string,
+): Promise<RefundOutcome> {
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    const res = (await Promise.resolve(
+      service.rpc('waves_spending_ask_refund', { p_profile: profileId, p_event_id: eventId }),
+    ).catch((error: unknown) => ({ data: null, error }))) as {
+      data: { ok?: unknown; reason?: unknown; credits_left?: unknown } | null;
+      error: unknown;
+    };
+    if (!res.error && res.data && typeof res.data.ok === 'boolean') {
+      if (!res.data.ok) {
+        console.error('spending-ask: refund refused', String(res.data.reason ?? ''));
+        return { ok: false };
+      }
+      const left = res.data.credits_left;
+      return { ok: true, ...(typeof left === 'number' ? { creditsLeft: left } : {}) };
+    }
+    console.error('spending-ask: refund failed', attempt);
+  }
+  return { ok: false };
+}
+
 export async function handleSpendingAsk(request: Request, deps: Deps): Promise<Response> {
   if (request.method !== 'POST') throw fail(405, 'METHOD_NOT_ALLOWED', 'Use POST');
   const started = deps.now();
@@ -385,10 +487,16 @@ export async function handleSpendingAsk(request: Request, deps: Deps): Promise<R
   const apiKey = deps.env('OPENROUTER_API_KEY');
   if (!apiKey) throw unavailable();
 
+  // A declared size over the cap is refused before anything else is spent on it.
   const declared = Number(request.headers.get('content-length') ?? 0);
   if (declared > MAX_BODY_BYTES) throw fail(413, 'BODY_TOO_LARGE', 'That request is too large');
-  const raw = await request.text();
-  if (raw.length > MAX_BODY_BYTES) throw fail(413, 'BODY_TOO_LARGE', 'That request is too large');
+
+  // Signed in before the body is read: a stranger's request costs one auth check, no buffering.
+  const { data: userData, error: userError } = await deps.caller.auth.getUser();
+  if (userError || !userData?.user) throw fail(401, 'NOT_AUTHENTICATED', 'Sign in first');
+  const profileId = userData.user.id as string;
+
+  const raw = await readCapped(request, MAX_BODY_BYTES);
   let body: Record<string, unknown>;
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -397,10 +505,6 @@ export async function handleSpendingAsk(request: Request, deps: Deps): Promise<R
   } catch {
     throw fail(400, 'INVALID_REQUEST', 'Send a JSON body');
   }
-
-  const { data: userData, error: userError } = await deps.caller.auth.getUser();
-  if (userError || !userData?.user) throw fail(401, 'NOT_AUTHENTICATED', 'Sign in first');
-  const profileId = userData.user.id as string;
 
   const { data: enabled, error: gateError } = await deps.service.rpc('waves_spending_ask_enabled', {
     p_profile: profileId,
@@ -466,14 +570,33 @@ export async function handleSpendingAsk(request: Request, deps: Deps): Promise<R
     'waves_spending_ask_charge',
     { p_profile: profileId, p_event_id: eventId, p_pro_limit: PRO_MONTHLY_SPENDING_ASKS },
   );
-  if (chargeError) {
-    if (/already used/i.test(chargeError.message ?? '')) {
-      throw fail(409, 'ASK_EVENT_USED', 'Send a new question id');
-    }
-    throw unavailable();
+  if (chargeError && /already used/i.test(chargeError.message ?? '')) {
+    throw fail(409, 'ASK_EVENT_USED', 'Send a new question id');
   }
-  const charged = chargeData as ChargeResult | null;
-  if (!charged || typeof charged.ok !== 'boolean') throw unavailable();
+  const charged = chargeError ? null : (chargeData as ChargeResult | null);
+  if (!charged || typeof charged.ok !== 'boolean') {
+    // The charge may have committed before the error or timeout reached us. Read the row
+    // and give an undelivered charge back, so a retry with the same id starts clean.
+    await reconcileCharge(deps.service, profileId, eventId);
+    return json(
+      {
+        code: 'SPENDING_ASK_UNAVAILABLE',
+        message: 'Asking about your spending is not available right now',
+        retryWithSameEventId: true,
+      },
+      503,
+    );
+  }
+
+  // A retry of a question that was already answered: the stored answer, no model call.
+  if (charged.duplicate === true && charged.delivered === true) {
+    const stored = charged.response;
+    if (stored && typeof stored === 'object' && !Array.isArray(stored)) return json(stored);
+    throw fail(409, 'ASK_EVENT_USED', 'Send a new question id');
+  }
+  // A retry of a charged question whose answer never went back: one more model call,
+  // never a refund (the charge belongs to the first call, which may still deliver).
+  const replay = charged.duplicate === true;
   if (!charged.ok) {
     if (charged.reason === 'NO_CREDITS') {
       return json(
@@ -495,18 +618,32 @@ export async function handleSpendingAsk(request: Request, deps: Deps): Promise<R
       ? { source, used: Number(charged.used ?? 0), limit: Number(charged.limit ?? 0) }
       : { source, creditsLeft: Number(charged.credits_left ?? 0) };
 
-  let answered = false;
-  let refunded = false;
+  let settled = false;
   const refund = async (): Promise<void> => {
-    if (refunded || answered) return;
-    refunded = true;
-    const res = await Promise.resolve(
-      deps.service.rpc('waves_spending_ask_refund', { p_profile: profileId, p_event_id: eventId }),
-    ).catch(() => null);
+    if (settled || replay) return;
+    settled = true;
+    const out = await refundCharge(deps.service, profileId, eventId);
+    if (!out.ok) return;
     charge.refunded = true;
-    const left = (res as { data?: { credits_left?: unknown } } | null)?.data?.credits_left;
-    if (source === 'credits' && typeof left === 'number') charge.creditsLeft = left;
+    if (source === 'credits' && typeof out.creditsLeft === 'number') {
+      charge.creditsLeft = out.creditsLeft;
+    }
     if (source === 'plan' && typeof charge.used === 'number' && charge.used > 0) charge.used -= 1;
+  };
+  /** The answer went back: the charge is final, and a retry of this id gets this response. */
+  const deliver = async (response: Record<string, unknown>): Promise<void> => {
+    settled = true;
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
+      const res = (await Promise.resolve(
+        deps.service.rpc('waves_spending_ask_deliver', {
+          p_profile: profileId,
+          p_event_id: eventId,
+          p_response: response,
+        }),
+      ).catch((error: unknown) => ({ data: null, error }))) as { data: unknown; error: unknown };
+      if (!res.error) return;
+      console.error('spending-ask: deliver failed', attempt);
+    }
   };
 
   const record = async (
@@ -679,7 +816,6 @@ export async function handleSpendingAsk(request: Request, deps: Deps): Promise<R
       }
     }
     if (answer === null) throw failure;
-    answered = true;
 
     // Post-validation: the model may not state a figure or date the context does not hold.
     const grounding = mergeGrounding(
@@ -712,7 +848,14 @@ export async function handleSpendingAsk(request: Request, deps: Deps): Promise<R
       }),
     );
 
-    return json(grounded ? reply(answer, links) : reply(fallbackAnswer(digest), links));
+    if (!grounded) {
+      // The model's answer was not used: the person gets the plain answer and the charge back.
+      await refund();
+      return json(reply(fallbackAnswer(digest), links));
+    }
+    const out = reply(answer, links);
+    await deliver(out);
+    return json(out);
   } catch (error) {
     await refund();
     throw error;
