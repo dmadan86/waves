@@ -1,7 +1,9 @@
 /**
  * What the Home "Spaces" grid needs beyond a group's balance: for a shared-pool
- * group (couple, family, home) the month's budget left and the next bill, and
- * the shared bills this person pays (the "Needs you" card). Read straight from
+ * ("Share it") group the month's budget left and the next bill, shown in place
+ * of a balance it does not have; and, for every household (couple and family
+ * groups in either mode, and any pooled group), the shared bills this person
+ * pays (the "Needs you" card). Read straight from
  * the local mirror, the same way `useHouseholdBillReminders` does.
  */
 
@@ -9,6 +11,7 @@ import { useMemo } from 'react';
 
 import {
   groupRecurringFromRow,
+  hasHouseholdHome,
   isPoolGroup,
   materialiseExpenses,
   materialiseGroupRecurring,
@@ -49,7 +52,9 @@ export function useHomeSpaceFigures(): {
     const pool = new Map<string, PoolFigure>();
     const myBills: PayerBill[] = [];
     for (const group of materialiseGroups(mirror, queue)) {
-      if (!isPoolGroup(group as never)) continue;
+      if (!hasHouseholdHome(group as never)) continue;
+      // A split household keeps its balance on the card; only a pot swaps it for figures.
+      const pooled = isPoolGroup(group as never);
       const row = group as unknown as {
         id: string;
         default_currency?: string | null;
@@ -64,32 +69,34 @@ export function useHomeSpaceFigures(): {
         myMemberId: me?.id ?? null,
         today,
       }).map((r) => groupRecurringFromRow(r as never));
-      const active = rules
-        .filter((r) => r.status === 'active')
-        .sort((a, b) => (a.nextDate < b.nextDate ? -1 : a.nextDate > b.nextDate ? 1 : 0));
-      const spent = monthSpend(
-        materialiseExpenses(mirror, queue, { groupId: row.id })
-          .map((e) => toSnapshot(e as unknown as ExpenseRow))
-          .filter((s) => s !== null && !s.deletedAt)
-          .map((s) => ({ date: s!.date, amount: s!.amount, currency: s!.currency })),
-        today.slice(0, 7),
-        currency,
-      );
-      const budget =
-        row.budget_minor === null ||
-        row.budget_minor === undefined ||
-        !/^-?\d+$/.test(String(row.budget_minor))
-          ? null
-          : BigInt(row.budget_minor);
-      const first = active[0];
-      pool.set(row.id, {
-        currency,
-        spent,
-        left: budget === null ? null : budget > spent ? budget - spent : 0n,
-        nextBill: first
-          ? { description: first.description, amount: first.amount, date: first.nextDate }
-          : null,
-      });
+      if (pooled) {
+        const active = rules
+          .filter((r) => r.status === 'active')
+          .sort((a, b) => (a.nextDate < b.nextDate ? -1 : a.nextDate > b.nextDate ? 1 : 0));
+        const spent = monthSpend(
+          materialiseExpenses(mirror, queue, { groupId: row.id })
+            .map((e) => toSnapshot(e as unknown as ExpenseRow))
+            .filter((s) => s !== null && !s.deletedAt)
+            .map((s) => ({ date: s!.date, amount: s!.amount, currency: s!.currency })),
+          today.slice(0, 7),
+          currency,
+        );
+        const budget =
+          row.budget_minor === null ||
+          row.budget_minor === undefined ||
+          !/^-?\d+$/.test(String(row.budget_minor))
+            ? null
+            : BigInt(row.budget_minor);
+        const first = active[0];
+        pool.set(row.id, {
+          currency,
+          spent,
+          left: budget === null ? null : budget > spent ? budget - spent : 0n,
+          nextBill: first
+            ? { description: first.description, amount: first.amount, date: first.nextDate }
+            : null,
+        });
+      }
       if (me) myBills.push(...groupBillsForPayer(rules, me.id));
     }
     return { pool, myBills };

@@ -30,6 +30,7 @@ import {
 import {
   canSwitchLedgerMode,
   format,
+  isPoolGroup,
   ledgerModeOf,
   money,
   switchKeepsOpenBalances,
@@ -1753,18 +1754,18 @@ function GroupSettingsScreen() {
                 Mute is this person's own switch, not the group's: pushes about
                 the group stop reaching them, the inbox keeps everything, and the
                 others are never told (the `group_mutes` migration). */}
-                {/* Split it / Share it. Admin switches; open balances stay until
-                    settled, so either direction is allowed with a note. */}
-                {!isCompany && (isAdmin || group.data.ledger_mode === 'pool') ? (
+                {/* Shared pot: only a group already in pool mode shows this, so it
+                    has a way back to tracking who owes whom. New groups are never
+                    asked; they start on the split ledger. Open balances stay until
+                    settled, so the switch is allowed with a note. */}
+                {!isCompany && isPoolGroup(group.data) ? (
                   <ListRow
                     leading={chip('people-outline', null)}
                     title={t.household.settingsTitle}
                     subtitle={
                       isAdmin
-                        ? group.data.ledger_mode === 'pool'
-                          ? t.household.shareTitle
-                          : t.household.splitTitle
-                        : `${group.data.ledger_mode === 'pool' ? t.household.shareTitle : t.household.splitTitle} · ${t.household.adminOnly}`
+                        ? t.household.shareBody
+                        : `${t.household.shareBody} · ${t.household.adminOnly}`
                     }
                     subtitleLines={2}
                     divider
