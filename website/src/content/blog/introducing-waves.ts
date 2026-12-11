@@ -31,7 +31,7 @@ export const post: Post = {
     },
     'It is the same idea each time: money that is shared between people should be as easy to record as sending a message.',
     { h: 'What is free' },
-    'The ledger is free, with no cap on people, expenses, currencies or splits. Free accounts see ads, and never on the settle up screen. Voice is included too: 10 AI voice commands a month on Free, and then you can use credits. Pro costs $4.99 a month or $39.99 a year in the US, and other countries see their local store price. It removes ads and lifts the limits on voice commands (100 a month), receipt scans and devices. New accounts get 15 days of Pro with no card needed, so you can try everything before deciding.',
+    'The ledger is free, with no cap on people, expenses, currencies or splits. Free accounts see ads, and never on the settle up screen. Voice is included too: 10 AI voice commands a month on Free, and then you can use credits. Pro costs $1.49 a month or $13.99 a year in the US, and other countries see their local store price. It removes ads and lifts the limits on voice commands (100 a month), receipt scans and devices. New accounts get 15 days of Pro with no card needed, so you can try everything before deciding.',
     'Expenses work offline. You can add one in a taxi tunnel or a hill station with no signal, and it syncs in order when you are back online, without ever counting twice.',
     { h: 'Where you can get it' },
     'Waves is on iPhone, Android and the web, plus Apple Watch and Wear OS apps and home screen widgets for iPhone and Android. The app is open source under AGPL-3.0, so how money, data and sync are handled can be read in the code rather than just taken on trust.',

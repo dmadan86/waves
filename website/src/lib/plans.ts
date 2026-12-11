@@ -17,13 +17,13 @@ export const voiceCommands = { free: 10, pro: 100 } as const;
 export const proTrialDays = 15;
 
 /**
- * The same plans in US dollars. These are the US store prices from
- * packages/core/src/billing/plans.ts (USD 4.99 a month, 39.99 a year); the
- * English site leads with them and the other languages keep rupees.
+ * The same plans in US dollars: USD 1.49 a month, 13.99 a year. Hard-coded on
+ * purpose; these mirror the live store prices, not packages/core's plans.ts.
+ * The English site leads with them and the other languages keep rupees.
  */
 export const usdPlans = {
   free: { monthly: 0, yearly: 0 },
-  pro: { monthly: 4.99, yearly: 39.99 },
+  pro: { monthly: 1.49, yearly: 13.99 },
 } as const;
 
 export type PlanId = keyof typeof plans;

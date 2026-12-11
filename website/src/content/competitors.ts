@@ -51,7 +51,7 @@ const NL = 'Not listed';
 /** Waves cells reused across pages so a change is made once. */
 const W = {
   price:
-    'Free forever. Pro is $4.99/month or $39.99/year in the US; other countries priced in the app store',
+    'Free forever. Pro is $1.49/month or $13.99/year in the US; other countries priced in the app store',
   limits:
     'No limit on people, expenses, currencies or splits. The first 2 groups are free; each extra group costs 6 credits on Free',
   ads: 'Free is ad-supported: banner ads on some screens, and short ads you can watch for credits. Pro: no ads',
@@ -186,7 +186,7 @@ export const competitors: Competitor[] = [
       },
       {
         q: 'How much does Waves Pro cost compared with Splitwise Pro?',
-        a: 'Waves Pro is $4.99 a month or $39.99 a year in the US, and other countries are priced by the app stores. Splitwise Pro prices vary by country in the app stores, so compare the price your store shows.',
+        a: 'Waves Pro is $1.49 a month or $13.99 a year in the US, and other countries are priced by the app stores. Splitwise Pro prices vary by country in the app stores, so compare the price your store shows.',
       },
       {
         q: 'Does Waves show ads?',
@@ -357,7 +357,7 @@ export const competitors: Competitor[] = [
     faq: [
       {
         q: 'Is Waves free like Tricount?',
-        a: 'The core of Waves is free forever: unlimited people, expenses and currencies. Pro ($4.99 a month in the US) removes ads and adds 100 AI voice commands and 300 scans a month, on up to 3 devices.',
+        a: 'The core of Waves is free forever: unlimited people, expenses and currencies. Pro ($1.49 a month in the US) removes ads and adds 100 AI voice commands and 300 scans a month, on up to 3 devices.',
       },
       {
         q: 'Can I import a Tricount into Waves?',
@@ -804,7 +804,7 @@ export const competitors: Competitor[] = [
       },
       {
         title: 'Lower entry price',
-        body: 'Premium starts around INR 37.50 a month on annual billing. Waves Pro is $4.99 a month or $39.99 a year in the US, with local prices set by the app stores.',
+        body: 'Premium starts around INR 37.50 a month on annual billing. Waves Pro is $1.49 a month or $13.99 a year in the US, with local prices set by the app stores.',
       },
     ],
     move: {
