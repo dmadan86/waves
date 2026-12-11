@@ -14,10 +14,11 @@ import { Pressable, View, type ViewStyle } from 'react-native';
 
 import { Button, Chip, iconSize, ProgressBar, Row, Text, useTheme } from '@waves/ui';
 
+import { AnswerLinks, ExportBody, openAskRoute, TopupBody } from '@/components/ask/AskExtras';
 import { CategoryBadge } from '@/components/Category';
 import { Donut, RANK_COLORS, REST_COLOR } from '@/components/SpendingCharts';
 import { ListCard, ListItem } from '@/components/standard';
-import { fill, useStrings } from '@/i18n';
+import { fill, plural, useStrings } from '@/i18n';
 import type { AskAnswerMessage, AskCard, AskCardLink, AskChipSpec } from '@/lib/ask/types';
 import { answerParts, changePercent, factTiles } from '@/lib/askDisplay';
 import { compactMoney, shortDate } from '@/lib/assistantAnswers';
@@ -33,6 +34,12 @@ export interface AskAnswerCardProps {
   onFeedback: (value: 'up' | 'down') => void;
   /** Taps are ignored while an answer is being worked out. */
   busy: boolean;
+  /** A top-up card's "Watch an ad". */
+  onWatchAd?: () => void;
+  /** An export card's "Share again". */
+  onShareAgain?: () => void;
+  /** Whether this build has the Kids screens (kids links are dropped without them). */
+  kidsScreens?: boolean;
 }
 
 function useMoney() {
@@ -50,7 +57,7 @@ function LinkButton({ link }: { link: AskCardLink }) {
     <Pressable
       accessibilityRole="link"
       hitSlop={12}
-      onPress={() => router.push({ pathname: link.pathname, params: link.params } as never)}
+      onPress={() => openAskRoute(link.pathname, link.params)}
       style={{ alignSelf: 'flex-start' }}
     >
       <Text variant="caption" style={{ fontWeight: '700', color: theme.color.brand }}>
@@ -284,6 +291,7 @@ function RowsBody({ card }: { card: Extract<AskCard, { kind: 'rows' }> }) {
             title={row.title}
             subtitle={[row.sub, shortDate(row.date, locale)].filter(Boolean).join(' · ')}
             amount={money(row.minor, row.currency)}
+            caption={row.share ? t.askResults.yourShare : undefined}
             chevron
             onPress={() =>
               row.groupId
@@ -298,6 +306,148 @@ function RowsBody({ card }: { card: Extract<AskCard, { kind: 'rows' }> }) {
           {fill(t.askChat.more, { n: card.more })}
         </Text>
       ) : null}
+    </View>
+  );
+}
+
+/** A card link opened as the app routes it: a typed pathname with its params. */
+function openLink(link: AskCardLink): void {
+  router.push({ pathname: link.pathname, params: link.params } as never);
+}
+
+const BUCKET_ICONS: Record<'personal' | 'group' | 'rest', keyof typeof Ionicons.glyphMap> = {
+  personal: 'person-outline',
+  group: 'people-outline',
+  rest: 'ellipsis-horizontal',
+};
+
+/**
+ * A big list, summed up: the total, where it went with a Go into each place,
+ * the latest few rows, and "See all" into the full results screen.
+ */
+function SummaryListBody({ card }: { card: Extract<AskCard, { kind: 'summaryList' }> }) {
+  const theme = useTheme();
+  const { t, locale } = useStrings();
+  const r = t.askResults;
+  const money = useMoney();
+  const [lead, ...others] = card.totals;
+  const amountsText = (amounts: readonly { minor: string; currency: string }[]): string =>
+    amounts.map((a) => money(a.minor, a.currency)).join(' + ');
+  const range =
+    card.first === card.last
+      ? shortDate(card.first, locale)
+      : fill(r.range, { from: shortDate(card.first, locale), to: shortDate(card.last, locale) });
+  const bucketLabel = (b: (typeof card.buckets)[number]): string =>
+    b.kind === 'personal'
+      ? r.personal
+      : b.kind === 'rest'
+        ? fill(card.mode === 'source' ? r.otherGroups : r.otherCategories, { n: b.folded })
+        : (b.label ?? r.personal);
+  const heading = (label: string) => (
+    <Text variant="micro" tone="muted" style={{ fontWeight: '700' }} accessibilityRole="header">
+      {label}
+    </Text>
+  );
+  return (
+    <View style={{ gap: theme.spacing.md }}>
+      <View style={{ gap: theme.spacing.xs }}>
+        {lead ? (
+          <Text variant="display" tabular numberOfLines={1} adjustsFontSizeToFit>
+            {money(lead.minor, lead.currency)}
+          </Text>
+        ) : null}
+        {others.length > 0 ? (
+          <Text variant="caption" tone="muted" tabular>
+            {`+ ${amountsText(others)}`}
+          </Text>
+        ) : null}
+        <Text>{card.text}</Text>
+        <Text variant="caption" tone="muted">
+          {`${plural(locale, card.count, r.expenses)} · ${range}`}
+        </Text>
+      </View>
+
+      <View style={{ gap: theme.spacing.sm }}>
+        {heading(card.mode === 'source' ? r.byWhere : r.byCategory)}
+        <ListCard>
+          {card.buckets.map((b, i) => {
+            const label = bucketLabel(b);
+            const amount = amountsText(b.amounts);
+            const count = plural(locale, b.count, r.expenses);
+            return (
+              <ListItem
+                key={b.key}
+                divider={i > 0}
+                leading={
+                  b.kind === 'category' ? (
+                    <CategoryBadge
+                      category={b.category}
+                      size={28}
+                      accent={RANK_COLORS[i] ?? REST_COLOR}
+                    />
+                  ) : (
+                    <View
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: 14,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: theme.color.surfaceMuted,
+                      }}
+                    >
+                      <Ionicons
+                        name={BUCKET_ICONS[b.kind]}
+                        size={iconSize.sm}
+                        color={theme.color.textMuted}
+                      />
+                    </View>
+                  )
+                }
+                title={label}
+                subtitle={count}
+                amount={amount}
+                chevron
+                accessibilityRole="link"
+                accessibilityLabel={`${label}, ${amount}, ${count}`}
+                accessibilityHint={fill(r.open, { name: label })}
+                onPress={() => openLink(b.link)}
+              />
+            );
+          })}
+        </ListCard>
+      </View>
+
+      {card.latest.length > 0 ? (
+        <View style={{ gap: theme.spacing.sm }}>
+          {heading(r.latest)}
+          <ListCard>
+            {card.latest.map((row, i) => (
+              <ListItem
+                key={`${row.groupId ?? 'me'}:${row.id}`}
+                divider={i > 0}
+                title={row.title}
+                subtitle={[row.sub, shortDate(row.date, locale)].filter(Boolean).join(' · ')}
+                amount={money(row.minor, row.currency)}
+                caption={row.share ? r.yourShare : undefined}
+                chevron
+                onPress={() =>
+                  row.groupId
+                    ? router.push(`/group/${row.groupId}/expense/${row.id}`)
+                    : router.push({ pathname: '/personal/entry', params: { id: row.id } })
+                }
+              />
+            ))}
+          </ListCard>
+        </View>
+      ) : null}
+
+      <Button
+        label={fill(r.seeAll, { n: card.count })}
+        variant="secondary"
+        size="sm"
+        onPress={() => openLink(card.seeAll)}
+      />
     </View>
   );
 }
@@ -325,10 +475,14 @@ function DatedBody({ card }: { card: Extract<AskCard, { kind: 'dated' }> }) {
             divider={i > 0}
             title={row.title || shortDate(row.date, locale)}
             subtitle={`${when(row.inDays)} · ${shortDate(row.date, locale)}`}
-            amount={money(row.minor, row.currency)}
+            amount={row.minor !== null ? money(row.minor, row.currency) : undefined}
             captionTone={row.inDays < 0 ? 'negative' : undefined}
             chevron
-            onPress={() => router.push('/personal/upcoming')}
+            onPress={() =>
+              row.href
+                ? openAskRoute(row.href.pathname, row.href.params)
+                : router.push('/personal/upcoming')
+            }
           />
         ))}
       </ListCard>
@@ -336,7 +490,7 @@ function DatedBody({ card }: { card: Extract<AskCard, { kind: 'dated' }> }) {
   );
 }
 
-function AiBody({ card }: { card: Extract<AskCard, { kind: 'ai' }> }) {
+function AiBody({ card, kids }: { card: Extract<AskCard, { kind: 'ai' }>; kids: boolean }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
   const money = useMoney();
@@ -384,6 +538,7 @@ function AiBody({ card }: { card: Extract<AskCard, { kind: 'ai' }> }) {
           ))}
         </ListCard>
       ) : null}
+      <AnswerLinks links={card.answer.links} kids={kids} />
     </View>
   );
 }
@@ -465,10 +620,12 @@ function CardBody({
   card,
   onChip,
   busy,
+  extra,
 }: {
   card: AskCard;
   onChip: (chip: AskChipSpec) => void;
   busy: boolean;
+  extra: Pick<AskAnswerCardProps, 'onWatchAd' | 'onShareAgain' | 'kidsScreens'>;
 }) {
   switch (card.kind) {
     case 'total':
@@ -481,10 +638,12 @@ function CardBody({
       return <PeopleBody card={card} />;
     case 'rows':
       return <RowsBody card={card} />;
+    case 'summaryList':
+      return <SummaryListBody card={card} />;
     case 'dated':
       return <DatedBody card={card} />;
     case 'ai':
-      return <AiBody card={card} />;
+      return <AiBody card={card} kids={extra.kidsScreens ?? false} />;
     case 'upsell':
       return <UpsellBody card={card} onChip={onChip} busy={busy} />;
     case 'error':
@@ -493,6 +652,10 @@ function CardBody({
       return <Text>{card.text}</Text>;
     case 'action':
       return <ActionBody card={card} busy={busy} />;
+    case 'topup':
+      return <TopupBody card={card} busy={busy} onWatchAd={extra.onWatchAd} />;
+    case 'export':
+      return <ExportBody card={card} busy={busy} onShareAgain={extra.onShareAgain} />;
   }
 }
 
@@ -533,7 +696,7 @@ function FeedbackButton({
   );
 }
 
-export function AskAnswerCard({ message, onChip, onFeedback, busy }: AskAnswerCardProps) {
+export function AskAnswerCard({ message, onChip, onFeedback, busy, ...extra }: AskAnswerCardProps) {
   const theme = useTheme();
   const { t } = useStrings();
   const card = message.card;
@@ -560,9 +723,9 @@ export function AskAnswerCard({ message, onChip, onFeedback, busy }: AskAnswerCa
             </Text>
           </Row>
         ) : null}
-        <CardBody card={card} onChip={onChip} busy={busy} />
+        <CardBody card={card} onChip={onChip} busy={busy} extra={extra} />
         {link ? <LinkButton link={link} /> : null}
-        {card.kind !== 'upsell' && card.kind !== 'error' ? (
+        {card.kind !== 'upsell' && card.kind !== 'error' && card.kind !== 'topup' ? (
           <Row style={{ justifyContent: 'flex-end', gap: theme.spacing.xs }}>
             <FeedbackButton
               value="up"

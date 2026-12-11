@@ -22,6 +22,16 @@ describe('list guards', () => {
     expect(bad).toEqual([]);
   });
 
+  it("Ask's results list is a FlashList with the group ledger's settings", () => {
+    const screen = readFileSync(join(SRC, 'app/ask/results.tsx'), 'utf8');
+    expect(screen).toMatch(/<FlashList/);
+    expect(screen).toMatch(/drawDistance=\{1500\}/);
+    expect(screen).toMatch(/getItemType=/);
+    expect(screen).toMatch(/keyExtractor=\{\(item\) => item\.key\}/);
+    // Rows are never mounted all at once.
+    expect(screen).not.toMatch(/\.map\(\(?(item|row)\)? => \(?\s*<ResultRowView/);
+  });
+
   it('the root provider values are memoised, not fresh literals', () => {
     const lock = readFileSync(join(SRC, 'lib/lock.tsx'), 'utf8');
     expect(lock).not.toMatch(/LockContext\.Provider\s+value=\{\{/);
@@ -71,7 +81,8 @@ describe('cold-start import graph', () => {
     //      held touch can be lost when the voice screen opens over it).
     // 458: lib/permissionReminders.ts (pure): Home reminds about permissions that are off.
     // 460: lib/ask/history.ts and lib/askLog/setting.ts (sync/localWipe clears the Ask chat and its setting at sign-out).
-    expect(modules.size).toBeLessThanOrEqual(460);
+    // 462: i18n/askV2.ts (Ask v2 copy) and lib/ask/statementDigest.ts (history reads an attached statement).
+    expect(modules.size).toBeLessThanOrEqual(462);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {
