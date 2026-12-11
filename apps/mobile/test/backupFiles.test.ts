@@ -1,7 +1,7 @@
 /**
  * Photos and documents in the backup: sealed blobs named by hash, uploaded before the body,
- * swept only when unreferenced, and restored additively. Uses the same fake Drive folder as
- * the escrow tests, with an in-memory stand-in for the document folder.
+ * swept only when unreferenced, and restored additively. A fake provider folder and an
+ * in-memory stand-in for the document folder.
  */
 
 import type { LocalFileInfo, LocalFilesPort } from '../src/lib/backup/files';
@@ -9,23 +9,13 @@ import type { DocIndex } from '../src/lib/propertyDocsPure';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const hoisted = vi.hoisted(() => ({
-  keystore: new Map<string, string>(),
+  secrets: new Map<string, string>(),
+  /** The provider's folder: name -> file. */
   folder: new Map<string, { remoteId: string; name: string; content: string }>(),
-  /** Every provider call in order, so an ordering claim can be asserted. */
+  /** Provider writes and reads in order, so an ordering claim can be asserted. */
   calls: [] as string[],
-  /** When set, the next `put` of this name throws instead of writing. */
+  /** A `put` of this name throws. */
   failPut: null as string | null,
-  /** When set, `remove` throws. */
-  failRemove: false,
-  corruptStaging: false,
-  failCommit: false,
-  beforeCommit: null as (() => Promise<void>) | null,
-  beforeUpload: null as (() => Promise<void>) | null,
-  /** When set, the next `read` of this remote id throws instead of answering. */
-  failRead: null as string | null,
-  /** Runs after a `find` / `put` of that name, to stage another phone's write. */
-  afterFind: null as ((name: string) => void) | null,
-  afterPut: null as ((name: string) => void) | null,
   nextId: 1,
   netType: 'wifi' as string,
 }));
@@ -33,117 +23,65 @@ const hoisted = vi.hoisted(() => ({
 vi.mock('expo-secure-store', () => ({
   AFTER_FIRST_UNLOCK: 'after-first-unlock',
   AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 'after-first-unlock-this-device-only',
-  getItemAsync: async (key: string) => hoisted.keystore.get(key) ?? null,
-  setItemAsync: async (key: string, value: string) => {
-    hoisted.keystore.set(key, value);
-  },
-  deleteItemAsync: async (key: string) => {
-    hoisted.keystore.delete(key);
-  },
+  getItemAsync: async (key: string) => hoisted.secrets.get(key) ?? null,
+  setItemAsync: async (key: string, value: string) => void hoisted.secrets.set(key, value),
+  deleteItemAsync: async (key: string) => void hoisted.secrets.delete(key),
 }));
-
 vi.mock('expo-crypto', () => ({
-  getRandomBytes: (length: number) => {
-    const bytes = new Uint8Array(length);
-    globalThis.crypto.getRandomValues(bytes);
-    return bytes;
-  },
+  getRandomBytes: (n: number) => globalThis.crypto.getRandomValues(new Uint8Array(n)),
 }));
-
 vi.mock('expo-network', () => ({
   addNetworkStateListener: () => ({ remove() {} }),
   getNetworkStateAsync: async () => ({ isInternetReachable: true, type: hoisted.netType }),
   NetworkStateType: { WIFI: 'wifi', CELLULAR: 'cellular' },
 }));
-
-vi.mock('react-native', () => ({
-  Platform: { OS: 'android', select: (o: Record<string, unknown>) => o.android ?? o.default },
-}));
-
+vi.mock('react-native', () => ({ Platform: { OS: 'android', select: (o: any) => o.android } }));
 vi.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: () => undefined }));
+vi.mock('expo-auth-session', () => ({ AuthRequest: class {}, makeRedirectUri: () => 'x' }));
 vi.mock('@/lib/observability', () => ({ reportHandled: vi.fn() }));
 
-vi.mock('expo-auth-session', () => ({
-  AuthRequest: class {},
-  exchangeCodeAsync: async () => ({}),
-  makeRedirectUri: () => 'waves://oauthredirect',
-  refreshAsync: async () => ({}),
-}));
-
-/**
- * A Drive appDataFolder that actually holds files, so the engine's two-file
- * dance can be watched rather than stubbed. Names are the engine's own, which
- * is what makes "the key file is gone" expressible as a test.
- */
+/** A provider folder that really holds files, with the staging-then-rename commit the engine uses. */
 vi.mock('@/lib/cloud/providers', () => {
+  const stat = (f: { remoteId: string; name: string; content: string }) => ({
+    remoteId: f.remoteId,
+    name: f.name,
+    size: f.content.length,
+    modifiedAt: null,
+  });
+  const byId = (id: string) => [...hoisted.folder.values()].find((f) => f.remoteId === id);
   const provider = {
     id: 'gdrive' as const,
-    label: 'Google Drive',
+    label: 'Drive',
     isConfigured: () => true,
-    connect: async () => null,
-    ensureValid: async (tokens: unknown) => tokens,
-    account: async () => 'someone@example.com',
-    async find(_tokens: unknown, name: string) {
-      hoisted.calls.push(`find:${name}`);
-      const file = hoisted.folder.get(name);
-      hoisted.afterFind?.(name);
-      return file
-        ? { remoteId: file.remoteId, name, size: file.content.length, modifiedAt: null }
-        : null;
+    ensureValid: async (t: unknown) => t,
+    find: async (_t: unknown, name: string) => {
+      const f = hoisted.folder.get(name);
+      return f ? stat(f) : null;
     },
-    async list(_tokens: unknown, prefix: string) {
-      return [...hoisted.folder.values()]
-        .filter((f) => f.name.startsWith(prefix))
-        .map((f) => ({
-          remoteId: f.remoteId,
-          name: f.name,
-          size: f.content.length,
-          modifiedAt: null,
-        }));
-    },
-    async put(_tokens: unknown, name: string, content: string, existingId: string | null) {
+    list: async (_t: unknown, prefix: string) =>
+      [...hoisted.folder.values()].filter((f) => f.name.startsWith(prefix)).map(stat),
+    put: async (_t: unknown, name: string, content: string) => {
       hoisted.calls.push(`put:${name}`);
-      if (name.endsWith('.pending')) await hoisted.beforeUpload?.();
-      if (hoisted.failPut === name || `${hoisted.failPut}.pending` === name)
-        throw new Error('drive said no');
-      const remoteId = existingId ?? `file-${hoisted.nextId++}`;
-      hoisted.folder.set(name, { remoteId, name, content });
-      hoisted.afterPut?.(name);
-      return { remoteId, name, size: content.length, modifiedAt: null };
+      if (hoisted.failPut === name) throw new Error('no space');
+      const file = { remoteId: `id-${hoisted.nextId++}`, name, content };
+      hoisted.folder.set(name, file);
+      return stat(file);
     },
-    async commit(_tokens: unknown, remoteId: string, name: string) {
-      await hoisted.beforeCommit?.();
-      if (hoisted.failCommit) throw new Error('Backup commit rejected');
-      hoisted.calls.push(`put:${name}`);
-      for (const [oldName, file] of hoisted.folder) {
-        if (file.remoteId === remoteId) {
-          hoisted.folder.delete(oldName);
-          hoisted.folder.set(name, { ...file, name });
-          return { remoteId, name, size: file.content.length, modifiedAt: null };
-        }
-      }
-      throw new Error('no staging file');
+    commit: async (_t: unknown, remoteId: string, name: string) => {
+      const file = byId(remoteId)!;
+      hoisted.folder.delete(file.name);
+      hoisted.folder.set(name, { ...file, name });
+      return stat({ ...file, name });
     },
-    async read(_tokens: unknown, remoteId: string) {
-      hoisted.calls.push(`read:${remoteId}`);
-      if (hoisted.failRead === remoteId) throw new Error('drive said 500');
-      for (const file of hoisted.folder.values())
-        if (file.remoteId === remoteId)
-          return hoisted.corruptStaging && file.name.endsWith('.pending')
-            ? 'corrupt'
-            : file.content;
-      throw new Error('no such file');
-    },
-    async remove(_tokens: unknown, remoteId: string) {
-      hoisted.calls.push(`remove:${remoteId}`);
-      if (hoisted.failRemove) throw new Error('drive said no');
-      for (const [name, file] of hoisted.folder)
-        if (file.remoteId === remoteId) hoisted.folder.delete(name);
+    read: async (_t: unknown, remoteId: string) => byId(remoteId)!.content,
+    remove: async (_t: unknown, remoteId: string) => {
+      hoisted.calls.push(`remove:${byId(remoteId)?.name}`);
+      const file = byId(remoteId);
+      if (file) hoisted.folder.delete(file.name);
     },
   };
   return {
     providerFor: () => provider,
-    allProviders: () => [provider],
     defaultProviderId: () => 'gdrive',
     restoreOrder: () => ['gdrive'],
   };
@@ -234,18 +172,10 @@ async function savedBody() {
 }
 
 beforeEach(async () => {
-  hoisted.keystore.clear();
+  hoisted.secrets.clear();
   hoisted.folder.clear();
   hoisted.calls.length = 0;
   hoisted.failPut = null;
-  hoisted.failRemove = false;
-  hoisted.corruptStaging = false;
-  hoisted.failCommit = false;
-  hoisted.beforeCommit = null;
-  hoisted.beforeUpload = null;
-  hoisted.failRead = null;
-  hoisted.afterFind = null;
-  hoisted.afterPut = null;
   hoisted.nextId = 1;
   hoisted.netType = 'wifi';
   await AsyncStorage.clear();
