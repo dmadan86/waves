@@ -2999,3 +2999,36 @@ export async function userNotif(id: string, days = 30): Promise<UserNotif | null
   }
   return (data ?? NO_NOTIF) as UserNotif;
 }
+
+/* ── Sign-in methods (20270405090000_admin_sign_in_methods) ───────────── */
+
+export interface SignInProviderRow {
+  provider: string;
+  users: number;
+  new_users: number;
+  active_7d: number;
+  active_30d: number;
+  share: number | string;
+}
+export interface SignInMethods {
+  /** People with at least one sign-in method. */
+  total: number;
+  /** People with more than one provider linked. */
+  multi: number;
+  providers: SignInProviderRow[];
+  /** New identities per week (Monday, UTC) and provider; weeks with none are absent. */
+  weekly: { week: string; provider: string; users: number }[];
+}
+/** Who signs in how, from auth.identities; `null` when the function is not deployed. */
+export async function signInMethods(days = 30, includeTest = false): Promise<SignInMethods | null> {
+  await requireSession();
+  const { data, error } = await client().rpc('waves_admin_sign_in_methods', {
+    p_days: days,
+    p_include_test: includeTest,
+  });
+  if (error) {
+    if (isMissing(error.code, FUNCTION_MISSING)) return null;
+    throw new Error(`waves_admin_sign_in_methods failed: ${error.message}`);
+  }
+  return data as SignInMethods;
+}
