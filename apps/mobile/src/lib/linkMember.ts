@@ -85,8 +85,21 @@ export function linkMemberRoute(group: { groupId: string; otherMemberId: string 
   return `/group/${group.groupId}/member/${group.otherMemberId}?link=1`;
 }
 
-/** The server's one-word reasons, in the viewer's language. */
-export function linkReasonText(reason: string | undefined, t: UiStrings): string {
+/**
+ * The server's one-word reasons, in the viewer's language.
+ *
+ * NOT_ALLOWED is one answer on purpose: the server says it both when the caller
+ * is not an admin and when the member does not exist there, so it never tells
+ * anybody which. This phone knows one half of that: when it already counts the
+ * viewer as an admin, "only an admin can do this" is the wrong half, and the
+ * likelier truth is that the member has not reached the server.
+ */
+export function linkReasonText(
+  reason: string | undefined,
+  t: UiStrings,
+  context: { viewerIsAdmin?: boolean } = {},
+): string {
+  if (reason === 'NOT_ALLOWED' && context.viewerIsAdmin) return t.link.notSavedYet;
   switch (reason) {
     case 'GUEST':
       return t.link.guest;

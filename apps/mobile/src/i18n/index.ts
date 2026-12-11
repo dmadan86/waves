@@ -5553,6 +5553,8 @@ export interface UiStrings {
   /** Create a new group: header line, field labels and examples, row subtitles. */
   newGroupForm: {
     title: string;
+    /** Couple groups hold two people; {type}: the bigger kind to pick instead. */
+    coupleFull: string;
     headerSub: string;
     tagline: string;
     nameExample: string;
@@ -6708,6 +6710,14 @@ export interface UiStrings {
     sendInviteLink: string;
     memberNotFound: string;
     memberNotFoundBody: string;
+    memberNotSaved: string;
+    memberNotSavedBody: string;
+    memberRefused: string;
+    memberRefusedCoupleFull: string;
+    memberRefusedRetry: string;
+    memberRefusedRemove: string;
+    memberRefusedRemoveTitle: string;
+    memberRefusedRemoveBody: string;
     admin: string;
     role: string;
     makeAdmin: string;
@@ -8977,6 +8987,8 @@ export interface UiStrings {
     thatIsYou: string;
     rateLimited: string;
     notAllowed: string;
+    /** NOT_ALLOWED for a member this phone has but the server may not. */
+    notSavedYet: string;
     cardTitle: string;
     cardBody: string;
     cardHint: string;
@@ -15698,6 +15710,7 @@ const en: UiStrings = {
   },
   newGroupForm: {
     title: 'Create a group',
+    coupleFull: 'A couple group is for you and one other person. Pick {type} for more people.',
     headerSub: 'Start a group and share expenses together',
     tagline: 'Split expenses with friends, family or colleagues — in just a few steps.',
     nameExample: 'e.g. Bali Trip',
@@ -16601,6 +16614,15 @@ const en: UiStrings = {
     sendInviteLink: 'Send an invite link',
     memberNotFound: 'Member not found',
     memberNotFoundBody: 'They may have left the group.',
+    memberNotSaved: 'Not saved yet',
+    memberNotSavedBody:
+      'Waves is still saving this person. Their options appear once they’re saved.',
+    memberRefused: 'Couldn’t be added',
+    memberRefusedCoupleFull: 'A couple group is for two people, so this person wasn’t added.',
+    memberRefusedRetry: 'Try again',
+    memberRefusedRemove: 'Remove',
+    memberRefusedRemoveTitle: 'Remove {name}?',
+    memberRefusedRemoveBody: 'They were never added to the group, so nothing else changes.',
     admin: 'admin',
     role: 'Role',
     makeAdmin: 'Make admin',
@@ -18566,6 +18588,7 @@ const en: UiStrings = {
     thatIsYou: 'That is you. Use “This is me” instead.',
     rateLimited: 'You have asked a lot of people today. Try again tomorrow.',
     notAllowed: 'Only an admin of this group can do this.',
+    notSavedYet: 'This person isn’t saved on the server yet. Try again once they are.',
     cardTitle: 'Is this you?',
     cardBody: '{who} says you are {name} in {group}.',
     cardHint: 'Accept, and everything filed under that name becomes yours.',
@@ -25110,6 +25133,7 @@ const ta: UiStrings = {
   },
   newGroupForm: {
     title: 'புதிய குழுவை உருவாக்கு',
+    coupleFull: 'தம்பதி குழு உங்களுக்கும் இன்னொருவருக்கும் மட்டும். அதிகம் பேருக்கு {type} தேர்ந்தெடுக்கவும்.',
     headerSub: 'ஒரு குழுவைத் தொடங்கி செலவுகளை ஒன்றாகப் பகிருங்கள்',
     tagline: 'நண்பர்கள், குடும்பம் அல்லது சக ஊழியர்களுடன் செலவுகளைப் பிரியுங்கள் — சில படிகளில்.',
     nameExample: 'எ.கா. கோவா பயணம்',
@@ -26031,6 +26055,14 @@ const ta: UiStrings = {
     sendInviteLink: 'அழைப்பு இணைப்பை அனுப்பு',
     memberNotFound: 'உறுப்பினர் கிடைக்கவில்லை',
     memberNotFoundBody: 'அவர்கள் குழுவிலிருந்து விலகியிருக்கலாம்.',
+    memberNotSaved: 'இன்னும் சேமிக்கப்படவில்லை',
+    memberNotSavedBody: 'Waves இவரை இன்னும் சேமித்துக்கொண்டிருக்கிறது. சேமித்ததும் விருப்பங்கள் தோன்றும்.',
+    memberRefused: 'சேர்க்க முடியவில்லை',
+    memberRefusedCoupleFull: 'தம்பதி குழு இருவருக்கு மட்டும், அதனால் இவர் சேர்க்கப்படவில்லை.',
+    memberRefusedRetry: 'மீண்டும் முயலவும்',
+    memberRefusedRemove: 'நீக்கு',
+    memberRefusedRemoveTitle: '{name}-ஐ நீக்கவா?',
+    memberRefusedRemoveBody: 'இவர் குழுவில் சேர்க்கப்படவே இல்லை, அதனால் வேறு எதுவும் மாறாது.',
     admin: 'நிர்வாகி',
     role: 'பங்கு',
     makeAdmin: 'நிர்வாகியாக்கு',
@@ -28049,6 +28081,7 @@ const ta: UiStrings = {
     thatIsYou: 'அது நீங்கள்தான். “இது நான்தான்” ஐப் பயன்படுத்துங்கள்.',
     rateLimited: 'இன்று நிறைய பேரைக் கேட்டுவிட்டீர்கள். நாளை முயலுங்கள்.',
     notAllowed: 'இந்தக் குழுவின் நிர்வாகி மட்டுமே இதைச் செய்ய முடியும்.',
+    notSavedYet: 'இவர் இன்னும் சர்வரில் சேமிக்கப்படவில்லை. சேமிக்கப்பட்ட பின் மீண்டும் முயலவும்.',
     cardTitle: 'இது நீங்களா?',
     cardBody: '{group} இல் நீங்கள்தான் {name} என்கிறார் {who}.',
     cardHint: 'ஏற்றுக்கொண்டால் அந்தப் பெயரில் பதிவானவை அனைத்தும் உங்களுடையதாகும்.',
@@ -34526,6 +34559,7 @@ const hi: UiStrings = {
   },
   newGroupForm: {
     title: 'नया ग्रुप बनाएँ',
+    coupleFull: 'कपल ग्रुप आपके और एक और व्यक्ति के लिए है। ज़्यादा लोगों के लिए {type} चुनें।',
     headerSub: 'ग्रुप बनाएँ और खर्च साथ मिलकर बाँटें',
     tagline: 'दोस्तों, परिवार या सहकर्मियों के साथ खर्च बाँटें — बस कुछ ही चरणों में।',
     nameExample: 'जैसे गोवा ट्रिप',
@@ -35418,6 +35452,14 @@ const hi: UiStrings = {
     sendInviteLink: 'निमंत्रण लिंक भेजें',
     memberNotFound: 'सदस्य नहीं मिला',
     memberNotFoundBody: 'हो सकता है उन्होंने ग्रुप छोड़ दिया हो।',
+    memberNotSaved: 'अभी सेव नहीं हुआ',
+    memberNotSavedBody: 'Waves अभी इस व्यक्ति को सेव कर रहा है। सेव होते ही विकल्प दिखेंगे।',
+    memberRefused: 'जोड़ा नहीं जा सका',
+    memberRefusedCoupleFull: 'कपल ग्रुप दो लोगों के लिए है, इसलिए यह व्यक्ति नहीं जोड़ा गया।',
+    memberRefusedRetry: 'फिर कोशिश करें',
+    memberRefusedRemove: 'हटाएँ',
+    memberRefusedRemoveTitle: '{name} को हटाएँ?',
+    memberRefusedRemoveBody: 'इन्हें ग्रुप में कभी जोड़ा ही नहीं गया, इसलिए और कुछ नहीं बदलेगा।',
     admin: 'एडमिन',
     role: 'भूमिका',
     makeAdmin: 'एडमिन बनाएँ',
@@ -37354,6 +37396,7 @@ const hi: UiStrings = {
     thatIsYou: 'वह आप ही हैं। “यह मैं हूँ” इस्तेमाल करें।',
     rateLimited: 'आज आपने बहुत लोगों से पूछ लिया। कल फिर कोशिश करें।',
     notAllowed: 'यह सिर्फ़ इस ग्रुप का एडमिन कर सकता है।',
+    notSavedYet: 'यह व्यक्ति अभी सर्वर पर सेव नहीं हुआ है। सेव होने के बाद फिर कोशिश करें।',
     cardTitle: 'क्या यह आप हैं?',
     cardBody: '{who} का कहना है कि {group} में {name} आप हैं।',
     cardHint: 'स्वीकार करें, और उस नाम पर दर्ज सब कुछ आपका हो जाएगा।',
@@ -44129,6 +44172,7 @@ const ar: UiStrings = {
   },
   newGroupForm: {
     title: 'إنشاء مجموعة جديدة',
+    coupleFull: 'مجموعة الثنائي لك ولشخص واحد آخر. اختر {type} لعدد أكبر.',
     headerSub: 'ابدأ مجموعة وتقاسموا المصروفات معاً',
     tagline: 'قسّم المصاريف مع الأصدقاء أو العائلة أو الزملاء — في خطوات قليلة.',
     nameExample: 'مثال: رحلة بالي',
@@ -45168,6 +45212,14 @@ const ar: UiStrings = {
     sendInviteLink: 'أرسل رابط دعوة',
     memberNotFound: 'العضو غير موجود',
     memberNotFoundBody: 'ربما غادر المجموعة.',
+    memberNotSaved: 'لم يُحفظ بعد',
+    memberNotSavedBody: 'ما زال Waves يحفظ هذا الشخص. تظهر خياراته بعد حفظه.',
+    memberRefused: 'تعذّرت الإضافة',
+    memberRefusedCoupleFull: 'مجموعة الثنائي لشخصين فقط، لذلك لم يُضف هذا الشخص.',
+    memberRefusedRetry: 'حاول مجددًا',
+    memberRefusedRemove: 'إزالة',
+    memberRefusedRemoveTitle: 'إزالة {name}؟',
+    memberRefusedRemoveBody: 'لم يُضف إلى المجموعة أصلًا، لذلك لا يتغير شيء آخر.',
     admin: 'مشرف',
     role: 'الدور',
     makeAdmin: 'تعيين كمشرف',
@@ -47547,6 +47599,7 @@ const ar: UiStrings = {
     thatIsYou: 'هذا أنت. استخدم «هذا أنا» بدلًا من ذلك.',
     rateLimited: 'سألت كثيرين اليوم. حاول غدًا.',
     notAllowed: 'مشرف هذه المجموعة وحده يستطيع فعل ذلك.',
+    notSavedYet: 'لم يُحفظ هذا الشخص على الخادم بعد. حاول مجددًا بعد حفظه.',
     cardTitle: 'هل هذا أنت؟',
     cardBody: '{who} يقول إنك {name} في {group}.',
     cardHint: 'اقبل، وكل ما سُجّل بذلك الاسم يصبح لك.',

@@ -201,6 +201,10 @@ export interface MemberRow {
   } | null;
   /** True while this row exists only in the local queue (ADR-005). */
   pending?: boolean;
+  /** A queue-only row whose add the server refused (see `MirrorMember.refused`). */
+  refused?: { code: string; message: string } | null;
+  /** A queue-only row: the queued add that made it. */
+  queued_mutation_id?: string;
 }
 
 export interface ExpenseVersionRow {

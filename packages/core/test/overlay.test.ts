@@ -234,6 +234,37 @@ describe('members', () => {
     });
   });
 
+  it('marks a refused add as refused rather than as an ordinary member', () => {
+    // A refusal stays in the queue, so the row stays too; it must say so, or
+    // every action on the person fails with a reason that has nothing to do with it.
+    const queue = queued(
+      envelope('m-3', MutationKind.MemberAddGhost, { memberId: 'mem-3', name: 'Vivin' }),
+    ).map((item) => ({
+      ...item,
+      rejection: {
+        code: 'COUPLE_FULL',
+        message: 'COUPLE_FULL',
+      } as unknown as QueuedMutation['rejection'],
+    }));
+    expect(materialiseMembers(emptyMirror(), queue, { groupId: GROUP })[0]).toMatchObject({
+      id: 'mem-3',
+      pending: true,
+      refused: { code: 'COUPLE_FULL', message: 'COUPLE_FULL' },
+      queued_mutation_id: 'm-3',
+    });
+  });
+
+  it('leaves a still-pending add unrefused', () => {
+    const queue = queued(
+      envelope('m-4', MutationKind.MemberAddGhost, { memberId: 'mem-4', name: 'Asha' }),
+    );
+    expect(materialiseMembers(emptyMirror(), queue, { groupId: GROUP })[0]).toMatchObject({
+      pending: true,
+      refused: null,
+      queued_mutation_id: 'm-4',
+    });
+  });
+
   it('hides people who left unless asked for the past', () => {
     // Pickers for a new bill must not offer them; a past bill still has to name them.
     const row = (id: string, left_at: string | null) => ({

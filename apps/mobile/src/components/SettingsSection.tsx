@@ -55,7 +55,16 @@ export interface SettingsRow {
   destructive?: boolean;
 }
 
-export function SettingsSection({ title, rows }: { title?: string; rows: SettingsRow[] }) {
+export function SettingsSection({
+  title,
+  rows,
+  lines,
+}: {
+  title?: string;
+  rows: SettingsRow[];
+  /** Lines each row's label and hint may take before truncating (ListRow's default, one). */
+  lines?: number;
+}) {
   const theme = useTheme();
   // Opened from Personal's Me tab: every page this list opens stays in Personal.
   const { space } = useLocalSearchParams<{ space?: string }>();
@@ -70,6 +79,7 @@ export function SettingsSection({ title, rows }: { title?: string; rows: Setting
               <ListRow
                 title={item.label}
                 subtitle={item.hint}
+                lines={lines}
                 destructive={item.destructive}
                 onPress={
                   item.onPress ??
