@@ -90,7 +90,8 @@ describe('cold-start import graph', () => {
     // 473: lib/ask/sessionStore.ts, lib/ask/sessions.ts, lib/dates/day.ts and i18n/askSessions.ts
     //      (sync/localWipe wipes the Ask day sessions at sign-out; the base already measured 469).
     // 474: lib/useScreenViews.ts (the one hook behind `screen_viewed`; events and eventsCore were already here).
-    expect(modules.size).toBeLessThanOrEqual(474);
+    // 475: lib/backup/failedAt.ts (AsyncStorage only): an interrupted backup is remembered as failed.
+    expect(modules.size).toBeLessThanOrEqual(475);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {

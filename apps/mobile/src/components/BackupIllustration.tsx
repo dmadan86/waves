@@ -160,6 +160,28 @@ function PeopleTile({ fill, ink }: { fill: string; ink: string }) {
   );
 }
 
+/**
+ * The Drive triangle on its own, `size` points wide: the same three facets and
+ * official colours the scene above draws inside its cloud, cut out for the
+ * Backup screen's top card. Decorative; the words beside it name Drive.
+ */
+export function DriveMark({ size = 28 }: { size?: number }) {
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ width: size, height: (size * 36) / 44 }}
+    >
+      <Svg width="100%" height="100%" viewBox="128 27 44 36">
+        <Path d="M150,27 L139,45 L150,51 L161,45 Z" fill={DRIVE_BLUE} />
+        <Path d="M128,63 L150,63 L150,51 L139,45 Z" fill={DRIVE_GREEN} />
+        <Path d="M172,63 L161,45 L150,51 L150,63 Z" fill={DRIVE_YELLOW} />
+      </Svg>
+    </View>
+  );
+}
+
 /** A tiny four-point sparkle. */
 function Sparkle({
   x,

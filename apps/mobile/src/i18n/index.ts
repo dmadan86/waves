@@ -6255,6 +6255,27 @@ export interface UiStrings {
     benefitPrivate: string;
     benefitEncrypted: string;
     benefitRestore: string;
+    /** The top card's three-word trust row, before Drive is linked. */
+    trustPrivate: string;
+    trustEncrypted: string;
+    trustRestore: string;
+    /** The top card's last-backup line once Drive is linked. `{when}` is date, time and age. */
+    lastNever: string;
+    lastOk: string;
+    lastFailed: string;
+    lastFailedSince: string;
+    tryAgain: string;
+    /** The automatic-backup switch. */
+    autoTitle: string;
+    /** The Wi‑Fi-only switch's line under its title. */
+    wifiOnlySub: string;
+    /** The Restore row's line under its title. */
+    restoreRowSub: string;
+    /** The closing note: what the encryption does and does not promise, per tier. */
+    safeTitleStandard: string;
+    safeBodyStandard: string;
+    safeTitleExtra: string;
+    safeBodyExtra: string;
     frequencySub: string;
     freqOffSub: string;
     freqDailySub: string;
@@ -16210,10 +16231,26 @@ const en: UiStrings = {
   },
   backup: {
     title: 'Backup',
-    subtitle: 'Your private Me ledger, copied to your own Google Drive.',
+    subtitle: 'Keep your Me ledger safe and get it back anytime.',
     benefitPrivate: 'Your data stays private',
     benefitEncrypted: 'Encrypted and secure',
     benefitRestore: 'Easy to restore anytime',
+    trustPrivate: 'Private',
+    trustEncrypted: 'Encrypted',
+    trustRestore: 'Easy to restore',
+    lastNever: 'No backup yet',
+    lastOk: 'Last backup: {when}',
+    lastFailed: 'Last backup failed',
+    lastFailedSince: 'Last backup failed. Last good one: {when}',
+    tryAgain: 'Try again',
+    autoTitle: 'Auto backup',
+    wifiOnlySub: 'Back up only on Wi‑Fi (saves mobile data)',
+    restoreRowSub: 'Get your data back from Google Drive',
+    safeTitleStandard: 'Encrypted before it leaves your phone',
+    safeBodyStandard:
+      'Waves can’t read your backup. Its key is kept in your Google account, so anyone who can sign in to that account can open it.',
+    safeTitleExtra: 'Safe & private',
+    safeBodyExtra: 'Encrypted with a key only you hold. Neither Waves nor Google can read it.',
     frequencySub: 'Choose how often to back up your data.',
     freqOffSub: "You'll need to back up manually.",
     freqDailySub: 'Back up once every day.',
@@ -25650,6 +25687,23 @@ const ta: UiStrings = {
     benefitPrivate: 'உங்கள் தரவு தனிப்பட்டதாகவே இருக்கும்',
     benefitEncrypted: 'மறையாக்கப்பட்டது, பாதுகாப்பானது',
     benefitRestore: 'எப்போது வேண்டுமானாலும் எளிதாக மீட்டெடுக்கலாம்',
+    trustPrivate: 'தனிப்பட்டது',
+    trustEncrypted: 'மறையாக்கம்',
+    trustRestore: 'எளிதாக மீட்டெடுக்கலாம்',
+    lastNever: 'இன்னும் காப்புப்பிரதி இல்லை',
+    lastOk: 'கடைசி காப்புப்பிரதி: {when}',
+    lastFailed: 'கடைசி காப்புப்பிரதி தோல்வியடைந்தது',
+    lastFailedSince: 'கடைசி காப்புப்பிரதி தோல்வியடைந்தது. கடைசியாக வெற்றிகரமானது: {when}',
+    tryAgain: 'மீண்டும் முயலவும்',
+    autoTitle: 'தானியங்கு காப்புப்பிரதி',
+    wifiOnlySub: 'Wi‑Fi-இல் மட்டும் காப்புப்பிரதி எடு (மொபைல் டேட்டாவைச் சேமிக்கும்)',
+    restoreRowSub: 'Google Drive-இலிருந்து உங்கள் தரவைத் திரும்பப் பெறுங்கள்',
+    safeTitleStandard: 'உங்கள் ஃபோனை விட்டு வெளியேறும் முன் மறையாக்கப்படுகிறது',
+    safeBodyStandard:
+      'Waves உங்கள் காப்புப்பிரதியைப் படிக்க முடியாது. அதன் சாவி உங்கள் Google கணக்கில் வைக்கப்பட்டுள்ளது, எனவே அந்தக் கணக்கில் உள்நுழையக்கூடிய எவரும் அதைத் திறக்கலாம்.',
+    safeTitleExtra: 'பாதுகாப்பானது & தனிப்பட்டது',
+    safeBodyExtra:
+      'உங்களிடம் மட்டுமே உள்ள சாவியால் மறையாக்கப்பட்டது. Waves-ஆலும் Google-ஆலும் அதைப் படிக்க முடியாது.',
     frequencySub: 'எத்தனை முறை காப்புப்பிரதி எடுக்க வேண்டும் எனத் தேர்ந்தெடுங்கள்.',
     freqOffSub: 'நீங்களே காப்புப்பிரதி எடுக்க வேண்டும்.',
     freqDailySub: 'தினமும் ஒருமுறை காப்புப்பிரதி.',
@@ -35063,6 +35117,22 @@ const hi: UiStrings = {
     benefitPrivate: 'आपका डेटा निजी रहता है',
     benefitEncrypted: 'एन्क्रिप्टेड और सुरक्षित',
     benefitRestore: 'कभी भी आसानी से रीस्टोर करें',
+    trustPrivate: 'निजी',
+    trustEncrypted: 'एन्क्रिप्टेड',
+    trustRestore: 'आसानी से रीस्टोर',
+    lastNever: 'अभी तक कोई बैकअप नहीं',
+    lastOk: 'पिछला बैकअप: {when}',
+    lastFailed: 'पिछला बैकअप विफल रहा',
+    lastFailedSince: 'पिछला बैकअप विफल रहा। आख़िरी सफल बैकअप: {when}',
+    tryAgain: 'फिर से कोशिश करें',
+    autoTitle: 'ऑटो बैकअप',
+    wifiOnlySub: 'सिर्फ़ Wi‑Fi पर बैकअप लें (मोबाइल डेटा बचता है)',
+    restoreRowSub: 'Google Drive से अपना डेटा वापस पाएँ',
+    safeTitleStandard: 'फ़ोन से निकलने से पहले एन्क्रिप्ट किया जाता है',
+    safeBodyStandard:
+      'Waves आपका बैकअप नहीं पढ़ सकता। इसकी कुंजी आपके Google खाते में रखी है, इसलिए उस खाते में साइन इन कर सकने वाला कोई भी इसे खोल सकता है।',
+    safeTitleExtra: 'सुरक्षित और निजी',
+    safeBodyExtra: 'ऐसी कुंजी से एन्क्रिप्टेड जो सिर्फ़ आपके पास है। न Waves और न Google इसे पढ़ सकते हैं।',
     frequencySub: 'चुनें कि कितनी बार बैकअप लेना है।',
     freqOffSub: 'आपको खुद बैकअप लेना होगा।',
     freqDailySub: 'हर दिन एक बार बैकअप।',
@@ -44770,6 +44840,22 @@ const ar: UiStrings = {
     benefitPrivate: 'تبقى بياناتك خاصة',
     benefitEncrypted: 'مشفّرة وآمنة',
     benefitRestore: 'استعادة سهلة في أي وقت',
+    trustPrivate: 'خاص',
+    trustEncrypted: 'مشفّر',
+    trustRestore: 'استعادة سهلة',
+    lastNever: 'لا توجد نسخة احتياطية بعد',
+    lastOk: 'آخر نسخة احتياطية: {when}',
+    lastFailed: 'فشلت آخر نسخة احتياطية',
+    lastFailedSince: 'فشلت آخر نسخة احتياطية. آخر نسخة ناجحة: {when}',
+    tryAgain: 'حاول مرة أخرى',
+    autoTitle: 'نسخ احتياطي تلقائي',
+    wifiOnlySub: 'النسخ الاحتياطي عبر Wi‑Fi فقط (يوفّر بيانات الجوال)',
+    restoreRowSub: 'استرجع بياناتك من Google Drive',
+    safeTitleStandard: 'مشفّرة قبل أن تغادر هاتفك',
+    safeBodyStandard:
+      'لا يستطيع Waves قراءة نسختك الاحتياطية. مفتاحها محفوظ في حساب Google الخاص بك، لذا يمكن لأي شخص يستطيع تسجيل الدخول إلى ذلك الحساب فتحها.',
+    safeTitleExtra: 'آمنة وخاصة',
+    safeBodyExtra: 'مشفّرة بمفتاح لا يملكه سواك. لا يستطيع Waves ولا Google قراءتها.',
     frequencySub: 'اختر عدد مرات النسخ الاحتياطي.',
     freqOffSub: 'ستحتاج إلى النسخ الاحتياطي يدويًا.',
     freqDailySub: 'نسخة احتياطية مرة كل يوم.',

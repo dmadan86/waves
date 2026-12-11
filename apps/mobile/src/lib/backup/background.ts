@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { native, requestBackupNotification, notificationLabels } from '@/lib/backup/native';
 import { active, transition, shouldNotify, type RunProgress } from './progress';
+import { saveBackupFailure } from './failedAt';
 let state: RunProgress = { status: 'complete', percent: null };
 const listeners = new Set<() => void>();
 let cancel: (() => void) | undefined;
@@ -60,6 +61,9 @@ export async function finishBackground(ownerId: string, status: RunProgress['sta
 }
 export async function recoverBackground(ownerId: string) {
   if (!active(state) && (await AsyncStorage.getItem(`waves.backup.interrupted.${ownerId}`))) {
+    // Recorded before it is published, so a screen that re-reads on the status
+    // change finds the failure already on disk.
+    await saveBackupFailure(ownerId, Date.now()).catch(() => undefined);
     publishBackup({ status: 'failed', percent: null });
   }
 }
