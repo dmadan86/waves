@@ -74,7 +74,7 @@ Waves writes to your phone first and syncs later. A restaurant with no signal, a
 
 • The copy on your device is encrypted at rest
 • Sign out and that local copy becomes unreadable
-• Home-screen widgets for a quick look or a quick add
+• A home-screen Speak widget: tap it and say an expense
 
 IN YOUR LANGUAGE
 English, Tamil, Hindi and Arabic, with full right-to-left layout.
@@ -184,8 +184,8 @@ Session replay (Microsoft Clarity) is separate and opt-in.
 **Assistants, watch and widgets (reviewed 2026-11-29).** No new Data safety category.
 Connected AI assistants (ChatGPT, Claude and others) receive ledger data only because
 the person connects them and approves it; Play treats that as user-initiated, not
-"Shared". The Apple Watch app and home-screen widgets add no collection: the widgets
-hold no data and the watch link goes phone to watch, not through our servers.
+"Shared". The Apple Watch app and the home-screen Speak widget add no collection: the widget
+holds no data and the watch link goes phone to watch, not through our servers.
 "Ask about your spending" (Pro) sends an aggregate digest through OpenRouter and stores
 nothing, like the other AI features. **Ask log (2026-12-09):** while "Help improve Ask"
 is on (Settings > Privacy), each Ask question and answer is kept with amounts, names,

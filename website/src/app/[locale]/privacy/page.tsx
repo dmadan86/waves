@@ -94,7 +94,7 @@ const sections: LegalSection[] = [
     heading: 'Apple Watch, widgets and your lock screen',
     body: [
       'Apple Watch app. The watch shows your recent entries (the note, the group name, the amount and how long ago) and lets you add an expense with the digital crown or by voice. This goes between your watch and your phone over Apple\u2019s own link, not through our servers; the phone does the work and sends the result back. A short voice clip recorded on the watch is sent to the phone, which deletes it once it has been handled, and it is handled like any other voice command (see Voice and AI above). The recent list stays on the watch to be shown until it is refreshed or you remove the app.',
-      'Widgets. The home-screen widgets on iPhone and Android are shortcuts (type an expense, speak one, pick a category). They hold no ledger data: no names, amounts or balances. The iOS scan control on the lock screen or in Control Center opens the app, and from the lock screen iOS asks you to unlock first.',
+      'Widgets. The home-screen Speak widget on iPhone and Android is a shortcut: tap it and speak an expense. It holds no ledger data: no names, amounts or balances. The iOS scan control on the lock screen or in Control Center opens the app, and from the lock screen iOS asks you to unlock first.',
     ],
   },
   {

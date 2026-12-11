@@ -1,20 +1,19 @@
 /**
  * Home-screen launcher widgets for Android.
  *
- * Two widgets, both on a dark card:
+ * One widget, on a dark card:
  *
- *   - Speak & Add (2x2, resizable to 2x1): a Speak tile (voice) and an Add tile (quick add).
  *   - Speak (1x2, resizable to 1x1): one mic circle (voice).
  *
- * (An earlier Search widget, 4x2 with a pill and category chips, was removed;
- * it is listed in RETIRED so prebuild cleans it out of an existing android/.)
+ * (Earlier widgets were removed: a Search widget, 4x2 with a pill and category
+ * chips, and a Speak & Add widget, 2x2 with a Speak tile and an Add tile. They
+ * are listed in RETIRED so prebuild cleans them out of an existing android/.)
  *
- * Every tap fires a deep link the app already resolves (`/capture`, routed
- * through `+native-intent.ts`) — except voice, which goes through the
- * transparent `VoiceCaptureActivity` trampoline below: speech is captured over
- * the home screen, saved for Review in the app's private files and confirmed in
- * a toast, without ever opening the app. The widget holds no data and runs no
- * timeline; it is a pure shortcut.
+ * Every tap goes through the transparent `VoiceCaptureActivity` trampoline
+ * below: speech is captured over the home screen, then the app opens on what
+ * was heard. The widget holds no data and runs no timeline; it is a pure
+ * shortcut. The provider generator still supports plain deep-link taps
+ * (`deepLink`) should a future widget need one.
  *
  * Why a config plugin rather than checked-in native files: `android/` is
  * generated and gitignored (CNG / prebuild), so anything dropped there by hand
@@ -38,14 +37,11 @@ const { withAndroidManifest, withDangerousMod, AndroidConfig } = require('expo/c
 const SCHEME = 'waves';
 
 /**
- * The deep links each tap fires. `src=widget` marks the tap as a widget's, so
- * the draft it makes shows "Widget" in Review (the app accepts that exact value
- * only; a link without it is simply untagged).
+ * `src=widget` marks a tap as a widget's, so the draft it makes shows "Widget"
+ * in Review (the app accepts that exact value only; a link without it is simply
+ * untagged).
  */
 const WIDGET_SRC = 'src=widget';
-const LINKS = {
-  manual: `${SCHEME}:///capture?${WIDGET_SRC}`,
-};
 
 /** Marks a tap that launches the voice trampoline instead of a deep link. */
 const VOICE = 'voice';
@@ -63,9 +59,6 @@ const STRINGS = {
   waves_widget_brand: 'Waves',
   waves_widget_voiceonly_description: 'Speak an expense in one tap',
   waves_widget_speak: 'Speak',
-  waves_widget_add: 'Add',
-  waves_widget_speakadd_label: 'Waves — Speak & Add',
-  waves_widget_speakadd_description: 'Speak or add an expense in one tap',
   // The toast the voice widget leaves on the home screen once a sentence is saved.
   waves_widget_voice_saved: 'Saved to Review: %1$s',
   waves_widget_voice_added: 'Saved for Waves Review',
@@ -73,14 +66,14 @@ const STRINGS = {
 };
 
 /**
- * Translations of the Speak & Add labels (the only widget strings that are
- * localised). Short on purpose: they sit under a 22dp icon in half of a 2x1.
- * Everything else falls back to English.
+ * Translations of the Speak label (the widget gallery name and the mic's
+ * content description; the only widget string that is localised). Everything
+ * else falls back to English.
  */
 const TRANSLATIONS = {
-  hi: { waves_widget_speak: 'बोलें', waves_widget_add: 'जोड़ें' },
-  ta: { waves_widget_speak: 'பேசு', waves_widget_add: 'சேர்' },
-  ar: { waves_widget_speak: 'تحدّث', waves_widget_add: 'إضافة' },
+  hi: { waves_widget_speak: 'बोलें' },
+  ta: { waves_widget_speak: 'பேசு' },
+  ar: { waves_widget_speak: 'تحدّث' },
 };
 
 // An Android string resource: XML-escape, then the resource format's own
@@ -107,15 +100,13 @@ const STRINGS_XML = stringsXml(STRINGS);
 
 /**
  * Light and dark values, from the app theme (packages/ui): the brand for the
- * logo and the Speak tile, white on it. The Speak widgets sit on the same dark
+ * logo and the mic circle, white on it. The Speak widget sits on the same dark
  * card in both themes.
  */
 const COLORS = {
   waves_widget_logo: [BRAND, BRAND],
   waves_widget_on_brand: ['#FFFFFF', '#FFFFFF'],
-  // Speak & Add: a dark card in both themes, with a slightly lighter tile for Add.
   waves_widget_dark_card: ['#16162A', '#16162A'],
-  waves_widget_dark_tile: ['#2A2A47', '#2A2A47'],
   waves_widget_brand_muted: ['#A9AECF', '#A9AECF'],
 };
 
@@ -167,8 +158,6 @@ const DRAWABLES = {
 </shape>
 `,
   widget_dark_card: roundedRect('@color/waves_widget_dark_card', 24),
-  widget_tile_brand: roundedRect('@color/waves_widget_logo', 16),
-  widget_tile_dark: roundedRect('@color/waves_widget_dark_tile', 16),
   ic_widget_logo: LOGO,
   ic_widget_mic: vec(
     'M12,3a3,3 0,0 1,3 3v6a3,3 0,0 1,-6 0V6a3,3 0,0 1,3 -3zM5,11h2a5,5 0,0 0,10 0h2a7,7 0,0 1,-6 6.92V21h-2v-3.08A7,7 0,0 1,5 11z',
@@ -177,37 +166,9 @@ const DRAWABLES = {
   ic_tile_scan: vec(
     'M4,4h4v2H6v2H4zM16,4h4v4h-2V6h-2zM4,16h2v2h2v2H4zM18,16h2v4h-4v-2h2zM7,11h10v2H7z',
   ),
-  // The same plus as the app-icon Add shortcut (withShortcutIcons.js).
-  ic_widget_tile_plus: vec('M11,5h2v6h6v2h-6v6h-2v-6H5v-2h6z'),
 };
 
 // --- the widgets --------------------------------------------------------
-
-/**
- * Speak & Add (2x2 by default, resizable to 2x1): two equal tiles. Speak launches the voice trampoline, so every tap captures fresh speech even when the
- * voice screen is already open; Add opens quick add.
- */
-const SPEAK_ADD = {
-  className: 'WavesSpeakAddWidget',
-  key: 'speakadd',
-  label: '@string/waves_widget_speakadd_label',
-  description: '@string/waves_widget_speakadd_description',
-  info: {
-    minWidth: 110,
-    // Two rows tall by default: one row made the tiles hard to hit. Still resizable down to one row.
-    minHeight: 110,
-    minResizeWidth: 110,
-    minResizeHeight: 40,
-    cellsW: 2,
-    cellsH: 2,
-    resize: 'horizontal|vertical',
-  },
-  taps: [
-    { id: 'widget_root', target: LINKS.manual, requestCode: 40 },
-    { id: 'widget_speak', target: VOICE, requestCode: 41 },
-    { id: 'widget_add', target: LINKS.manual, requestCode: 42 },
-  ],
-};
 
 /** Just voice (1x2 by default, resizable to 1x1): one blue circle with a mic that launches the voice trampoline, and a small vertical brand label. */
 const VOICE_ONLY = {
@@ -231,7 +192,7 @@ const VOICE_ONLY = {
   ],
 };
 
-const WIDGETS = [SPEAK_ADD, VOICE_ONLY];
+const WIDGETS = [VOICE_ONLY];
 
 /** Every tap target a widget wires, root first. */
 function tapsOf(widget) {
@@ -240,9 +201,8 @@ function tapsOf(widget) {
 
 /**
  * The widgets earlier versions shipped and this one does not: three 1x1
- * launchers, the compact (4x1) and action-grid (4x2) widgets, then the
- * Search (4x2) widget. A
- * non-clean prebuild merges into the existing android/, so their
+ * launchers, the compact (4x1) and action-grid (4x2) widgets, the Search (4x2)
+ * widget, then the Speak & Add (2x2) widget. A non-clean prebuild merges into the existing android/, so their
  * receivers and sources would linger and point at resources that are gone;
  * they are removed explicitly.
  */
@@ -253,6 +213,7 @@ const RETIRED = [
   { className: 'WavesCompactWidget', key: 'compact' },
   { className: 'WavesHomeWidget', key: 'home' },
   { className: 'WavesSearchWidget', key: 'search' },
+  { className: 'WavesSpeakAddWidget', key: 'speakadd' },
 ];
 const RETIRED_DRAWABLES = [
   'widget_background',
@@ -285,6 +246,10 @@ const RETIRED_DRAWABLES = [
   'ic_widget_travel',
   'ic_widget_shopping',
   'ic_widget_more',
+  // The Speak & Add widget's.
+  'widget_tile_brand',
+  'widget_tile_dark',
+  'ic_widget_tile_plus',
 ];
 
 // --- provider info --------------------------------------------------------------
@@ -310,71 +275,6 @@ const infoXml = (widget) => {
 };
 
 // --- layouts -----------------------------------------------------------------
-
-const speakAddLayoutXml = () => {
-  const tile = (id, background, icon, label) => `  <LinearLayout
-    android:id="@+id/${id}"
-    android:layout_width="0dp"
-    android:layout_height="match_parent"
-    android:layout_weight="1"
-    android:layout_margin="3dp"
-    android:orientation="vertical"
-    android:gravity="center"
-    android:background="@drawable/${background}"
-    android:contentDescription="@string/${label}">
-    <ImageView
-      android:layout_width="30dp"
-      android:layout_height="30dp"
-      android:src="@drawable/${icon}"
-      android:tint="@color/waves_widget_on_brand"
-      android:importantForAccessibility="no" />
-    <TextView
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_marginTop="4dp"
-      android:text="@string/${label}"
-      android:textColor="@color/waves_widget_on_brand"
-      android:textSize="15sp"
-      android:textStyle="bold"
-      android:maxLines="1"
-      android:ellipsize="end" />
-  </LinearLayout>`;
-  return `<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-  android:id="@+id/widget_root"
-  android:layout_width="match_parent"
-  android:layout_height="match_parent"
-  android:orientation="horizontal"
-  android:padding="3dp"
-  android:background="@drawable/widget_dark_card">
-${tile('widget_speak', 'widget_tile_brand', 'ic_widget_mic', 'waves_widget_speak')}
-${tile('widget_add', 'widget_tile_dark', 'ic_widget_tile_plus', 'waves_widget_add')}
-  <LinearLayout
-    android:layout_width="14dp"
-    android:layout_height="match_parent"
-    android:layout_marginEnd="2dp"
-    android:orientation="vertical"
-    android:gravity="center_horizontal">
-    <FrameLayout
-      android:layout_width="match_parent"
-      android:layout_height="0dp"
-      android:layout_weight="1">
-      <TextView
-        android:layout_width="40dp"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:rotation="-90"
-        android:gravity="center"
-        android:text="@string/waves_widget_brand"
-        android:textColor="@color/waves_widget_brand_muted"
-        android:textSize="11sp"
-        android:maxLines="1"
-        android:importantForAccessibility="no" />
-    </FrameLayout>
-  </LinearLayout>
-</LinearLayout>
-`;
-};
 
 const voiceOnlyLayoutXml = () => `<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -427,7 +327,6 @@ const voiceOnlyLayoutXml = () => `<?xml version="1.0" encoding="utf-8"?>
 `;
 
 const LAYOUTS = {
-  speakadd: speakAddLayoutXml,
   voiceonly: voiceOnlyLayoutXml,
 };
 
@@ -444,6 +343,18 @@ const kotlinProvider = (widget, pkg) => {
     )`,
     )
     .join('\n');
+  // Only a widget with a deep-link tap needs the helper (and Uri), so a
+  // voice-only provider compiles without unused-code warnings.
+  const usesDeepLink = tapsOf(widget).some((tap) => tap.target !== VOICE);
+  const deepLinkFn = usesDeepLink
+    ? `
+  private fun deepLink(context: Context, url: String) =
+    Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+      setPackage(context.packageName)
+      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    }
+`
+    : '';
   return `package ${pkg}.widget
 
 import android.app.PendingIntent
@@ -451,8 +362,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
-import android.widget.RemoteViews
+${usesDeepLink ? 'import android.net.Uri\n' : ''}import android.widget.RemoteViews
 import ${pkg}.R
 
 /**
@@ -472,13 +382,7 @@ class ${widget.className} : AppWidgetProvider() {
   private fun bind(context: Context, views: RemoteViews) {
 ${bindings}
   }
-
-  private fun deepLink(context: Context, url: String) =
-    Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-      setPackage(context.packageName)
-      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-    }
-
+${deepLinkFn}
   private fun voice(context: Context) =
     Intent(context, VoiceCaptureActivity::class.java).apply {
       addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -784,13 +688,12 @@ module.exports = function withWavesWidgets(config) {
 // the plugin's runtime contract.
 module.exports._internals = {
   WIDGETS,
-  SPEAK_ADD,
   VOICE_ONLY,
   TRANSLATIONS,
-  LINKS,
   VOICE,
   RETIRED,
   STRINGS,
+  COLORS,
   DRAWABLES,
   COLORS_LIGHT,
   COLORS_DARK,

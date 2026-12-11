@@ -1,17 +1,15 @@
 // Waves home-screen widgets (iOS).
 //
-// Two launcher widgets on a dark card — the iOS twins of the Android widgets
+// One launcher widget on a dark card — the iOS twin of the Android widget
 // emitted by plugins/withWavesWidgets.js:
 //
-//   - Speak & Add: two equal tiles (Speak opens voice, Add opens quick add) and
-//     a small vertical "Waves" label. Medium only: a small widget is ONE tap
-//     target on iOS (its Links are ignored and every tap takes .widgetURL), so
-//     as a small widget the mic opened quick add instead of voice.
-//   - Speak: one mic circle that opens voice.
+//   - Speak: one mic circle that opens voice, and a small vertical "Waves" label.
 //
-// Their labels are localised through Localizable.xcstrings (en, hi, ta, ar).
+// (A Speak & Add widget, with a second tile for quick add, was removed.)
 //
-// Each region is a `Link` to a deep link the app already resolves through
+// Its label is localised through Localizable.xcstrings (en, hi, ta, ar).
+//
+// The widget opens a deep link the app already resolves through
 // +native-intent.ts, so there is no timeline, no shared data, no App Group. The
 // entry never changes and the timeline never reloads.
 
@@ -42,7 +40,6 @@ struct LauncherProvider: TimelineProvider {
 // `src=widget` marks the tap as a widget's, so the draft it makes shows "Widget" in
 // Review. The app accepts that exact value only; a link without it is untagged.
 private enum Links {
-    static let manual = URL(string: "waves:///capture?src=widget")!
     static let voice = URL(string: "waves:///voice?src=widget")!
 }
 
@@ -102,31 +99,7 @@ struct WavesScanControl: ControlWidget {
     }
 }
 
-// MARK: - Speak & Add
-
-/// One of the two equal tiles: a 22pt glyph over a short label.
-struct ActionTile: View {
-    let systemImage: String
-    let title: LocalizedStringKey
-    let url: URL
-    let fill: Color
-
-    var body: some View {
-        Link(destination: url) {
-            VStack(spacing: 4) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 22, weight: .semibold))
-                Text(title)
-                    .font(.system(size: 13, weight: .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(fill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }
-    }
-}
+// MARK: - Speak
 
 /// "Waves" reading bottom-to-top.
 struct BrandColumn: View {
@@ -143,29 +116,6 @@ struct BrandColumn: View {
                 .frame(width: width, height: 40)
         }
         .accessibilityHidden(true)
-    }
-}
-
-struct SpeakAddView: View {
-    var body: some View {
-        HStack(spacing: 6) {
-            ActionTile(systemImage: "mic.fill", title: "Speak", url: Links.voice, fill: logoBlue)
-            ActionTile(systemImage: "plus", title: "Add", url: Links.manual, fill: hex(0x2A2A47))
-            BrandColumn(fontSize: 11, width: 14)
-        }
-        .widgetBackground(hex(0x16162A))
-    }
-}
-
-struct WavesSpeakAddWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "WavesSpeakAdd", provider: LauncherProvider()) { _ in
-            SpeakAddView()
-        }
-        .configurationDisplayName("Speak & Add")
-        .description("Speak or add an expense in one tap.")
-        // Not .systemSmall: there the two tiles cannot be told apart (see the top).
-        .supportedFamilies([.systemMedium])
     }
 }
 
@@ -203,7 +153,6 @@ struct WavesVoiceWidget: Widget {
 @main
 struct WavesWidgets: WidgetBundle {
     var body: some Widget {
-        WavesSpeakAddWidget()
         WavesVoiceWidget()
         if #available(iOS 18.0, *) {
             WavesScanControl()

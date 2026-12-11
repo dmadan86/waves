@@ -418,7 +418,7 @@ export default function CaptureScreen() {
     photoPath?: string;
     rawText?: string;
     parsed?: string;
-    /** `widget`: opened from a home-screen widget's Add or Scan, so the draft says so in Review. */
+    /** `widget`: opened from the Scan tile/control (or an older widget link), so the draft says so in Review. */
     src?: string;
   }>();
 

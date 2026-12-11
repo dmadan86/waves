@@ -492,7 +492,7 @@ where name like 'assistant_%'
 
 **Steps**
 
-1. Tap the Speak widget (or Speak on Speak & Add), the app-icon quick action, and the in-app entry points (mic, "Ask the assistant" on Personal).
+1. Tap the Speak widget, the app-icon quick action, and the in-app entry points (mic, "Ask the assistant" on Personal).
 
 **Expected:** Each opens the voice screen (the right scope: Personal shows "Adding to Personal").
 

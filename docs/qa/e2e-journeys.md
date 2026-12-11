@@ -130,7 +130,7 @@ Every journey is run on real surfaces with test accounts only, and is marked **P
 | ---- | -------------------------------------------- | -------- | --------------------------------------------------------- |
 | 10.1 | OTA: publish to preview, then relaunch twice | A        | Settings → App updates shows Over-the-air with the new id |
 | 10.2 | In-app "update available" prompt             | A        | Shows on an older build once app_releases is bumped       |
-| 10.3 | Home-screen widget                           | A        | Shows the balance; quick add works                        |
+| 10.3 | Home-screen Speak widget                     | A        | Tap, speak; Waves opens on what it heard                  |
 
 ---
 
