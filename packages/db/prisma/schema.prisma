@@ -130,66 +130,66 @@ enum DeliveryStatus {
 /// Mirrors auth.users 1:1. No FK across schemas — Supabase owns `auth`; the
 /// row is created by a trigger on auth.users (see migration SQL).
 model Profile {
-  id                  String   @id @db.Uuid
-  twoStepSecrets      TwoStepSecret[]
-  twoStepLockout      TwoStepLockout?
-  twoStepSessions     TwoStepSession[]
+  id                    String                 @id @db.Uuid
+  twoStepSecrets        TwoStepSecret[]
+  twoStepLockout        TwoStepLockout?
+  twoStepSessions       TwoStepSession[]
   twoStepDeviceRequests TwoStepDeviceRequest[] @relation("TwoStepDeviceRequester")
-  twoStepDecisions    TwoStepDeviceRequest[] @relation("TwoStepDeviceDecider")
-  displayName         String   @map("display_name")
-  avatarUrl           String?  @map("avatar_url")
+  twoStepDecisions      TwoStepDeviceRequest[] @relation("TwoStepDeviceDecider")
+  displayName           String                 @map("display_name")
+  avatarUrl             String?                @map("avatar_url")
   /// Optional UPI ID used to build settlement intents (ADR-007). Superseded by
   /// `paymentRail` + `paymentHandle`, which say the same thing for a country
   /// that does not have UPI. Kept until the screens reading it move over.
-  defaultVpa          String?  @map("default_vpa")
+  defaultVpa            String?                @map("default_vpa")
   /// Which rail they are paid on — see `RailId` in `@waves/core`. A handle
   /// without it is unusable abroad: a phone number is an Aani number, a PayNow
   /// number or a Zelle number, and only the rail says which.
-  paymentRail         String?  @map("payment_rail")
-  paymentHandle       String?  @map("payment_handle")
+  paymentRail           String?                @map("payment_rail")
+  paymentHandle         String?                @map("payment_handle")
   /// ISO-3166 alpha-2. Decides which rails they are offered and the default
   /// currency (see `currencyForCountry`).
-  countryCode         String?  @map("country_code") @db.Char(2)
+  countryCode           String?                @map("country_code") @db.Char(2)
   /// Optional postal address, one free-text field — Waves never posts to it, so
   /// it is never parsed into lines. Null until the owner types one.
-  address             String?  @map("address")
-  defaultCurrency     String   @default("INR") @map("default_currency") @db.Char(3)
-  locale              String   @default("en")
-  notificationPrefs   Json     @default("{}") @map("notification_prefs")
+  address               String?                @map("address")
+  defaultCurrency       String                 @default("INR") @map("default_currency") @db.Char(3)
+  locale                String                 @default("en")
+  notificationPrefs     Json                   @default("{}") @map("notification_prefs")
   /// Per-person UI preferences synced across devices, e.g. `overviewLayouts` (company id -> card order/hidden).
-  uiPrefs             Json     @default("{}") @map("ui_prefs")
+  uiPrefs               Json                   @default("{}") @map("ui_prefs")
   /// Can somebody who types this account's exact phone number find it
   /// (`waves_find_person`)? Search only — it does not affect being recognised
   /// by a person who is adding you to their group.
-  discoverableByPhone Boolean  @default(true) @map("discoverable_by_phone")
+  discoverableByPhone   Boolean                @default(true) @map("discoverable_by_phone")
   /// The same, for an exact email address.
-  discoverableByEmail Boolean  @default(true) @map("discoverable_by_email")
+  discoverableByEmail   Boolean                @default(true) @map("discoverable_by_email")
   /// Who may read this account's email and phone off its profile:
   /// `nobody`, or `groups` (people it shares a group with). A separate axis
   /// from discoverability — one is search, this is display.
-  contactVisibility   String   @default("groups") @map("contact_visibility")
+  contactVisibility     String                 @default("groups") @map("contact_visibility")
   /// Per-owner monotonic counter behind the personal sync scope (TDR A34), the
   /// captures equivalent of `groups.updated_seq`. Bumped under row lock by
   /// `waves_next_capture_seq`.
-  capturesSeq         BigInt   @default(0) @map("captures_seq")
-  ghostMergesSeq      BigInt   @default(0) @map("ghost_merges_seq")
+  capturesSeq           BigInt                 @default(0) @map("captures_seq")
+  ghostMergesSeq        BigInt                 @default(0) @map("ghost_merges_seq")
   /// Per-owner counter behind the personal category-tag catalog scope, the
   /// captures equivalent for `category_tags`. Bumped by `waves_next_category_tag_seq`.
-  categoryTagsSeq     BigInt   @default(0) @map("category_tags_seq")
+  categoryTagsSeq       BigInt                 @default(0) @map("category_tags_seq")
   /// Per-owner counter behind the personal-finance scope (A48), covering every
   /// `personal_records` row. Bumped by `waves_next_personal_seq`.
-  personalSeq         BigInt   @default(0) @map("personal_seq")
+  personalSeq           BigInt                 @default(0) @map("personal_seq")
   /// Per-owner counter behind installed category packs, the captures equivalent
   /// for `pack_installs`. Bumped by `waves_next_pack_install_seq`.
-  packInstallsSeq     BigInt   @default(0) @map("pack_installs_seq")
+  packInstallsSeq       BigInt                 @default(0) @map("pack_installs_seq")
   /// Per-owner counter behind the groups this person has pinned, the captures
   /// equivalent for `group_pins`. Bumped by `waves_next_group_pin_seq`.
-  groupPinsSeq        BigInt   @default(0) @map("group_pins_seq")
+  groupPinsSeq          BigInt                 @default(0) @map("group_pins_seq")
   /// Per-owner counter behind the groups this person has muted, the same shape
   /// as `groupPinsSeq` for `group_mutes`. Bumped by `waves_next_group_mute_seq`.
-  groupMutesSeq       BigInt   @default(0) @map("group_mutes_seq")
-  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  groupMutesSeq         BigInt                 @default(0) @map("group_mutes_seq")
+  createdAt             DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   memberships               GroupMember[]
   membersRemoved            GroupMember[]              @relation("MemberRemovedBy")
@@ -239,6 +239,7 @@ model Profile {
   voiceAgentAllowlist       VoiceAgentAllowlist?
   adRewards                 AdReward[]
   creditLedger              CreditLedger[]
+  askCharges                AskCharge[]
   adEvents                  AdEvent[]
   adsAllowlist              AdsAllowlist?
   aiUsage                   AiUsage[]
@@ -256,10 +257,10 @@ model Profile {
 // ────────────────────────────────────────────────── groups & membership ──
 
 model Group {
-  id                     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id                                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   /// Optional: starting a group should cost one tap, and the people in it
   /// identify it better than a name does. NULL means "unnamed", not "".
-  name                   String?
+  name                                String?
   /// Optional: what the group is *for*, in the maker's own words — "Goa, Jan
   /// 2026, flights already settled". A name says which group this is; a
   /// description says why it exists, and the two are different questions.
@@ -267,57 +268,57 @@ model Group {
   /// a sentence or two, short enough to stay a caption under the name. NULL
   /// means "none given"; '' never reaches the column (both the `/sync`
   /// boundary and the client normalise an emptied field back to NULL).
-  description            String?
+  description                         String?
   /// Object path in the private `group-photos` bucket, read via a signed URL.
-  photoPath              String?   @map("photo_path")
+  photoPath                           String?              @map("photo_path")
   /// The raw token of the group's durable join link (WhatsApp-style), re-showable
   /// as a QR. Written only by waves_ensure/reset_group_join_token; a member-only
   /// bearer credential (the group row is RLS-scoped).
-  joinToken              String?   @map("join_token")
-  companyDefaultDailyRateMinor BigInt? @map("company_default_daily_rate_minor")
-  companyTags Json @default("[]") @map("company_tags")
-  companyDepartments Json @default("[]") @map("company_departments")
-  companyIndustry String? @map("company_industry")
-  companyPolicies Json @default("{\"version\":1,\"rules\":[]}") @map("company_policies")
-  companyPolicyRevision Int @default(0) @map("company_policy_revision")
-  suspendedAt DateTime? @map("suspended_at") @db.Timestamptz(6)
-  slotLapsedAt DateTime? @map("slot_lapsed_at") @db.Timestamptz(6)
-  companyAttendance CompanyAttendance[]
-  companyWorkTasks CompanyWorkTask[]
-  companyHolidays CompanyHoliday[]
-  companyLeave CompanyLeave[]
-  companyLeaveTypes CompanyLeaveType[]
-  companyEvents CompanyEvent[]
-  companyMemberDates CompanyMemberDates[]
-  companyPaidHolidays Boolean @default(true) @map("company_paid_holidays")
-  companyPaidLeave Boolean @default(false) @map("company_paid_leave")
-  companyDefaultMileageRateMinor BigInt? @map("company_default_mileage_rate_minor")
+  joinToken                           String?              @map("join_token")
+  companyDefaultDailyRateMinor        BigInt?              @map("company_default_daily_rate_minor")
+  companyTags                         Json                 @default("[]") @map("company_tags")
+  companyDepartments                  Json                 @default("[]") @map("company_departments")
+  companyIndustry                     String?              @map("company_industry")
+  companyPolicies                     Json                 @default("{\"version\":1,\"rules\":[]}") @map("company_policies")
+  companyPolicyRevision               Int                  @default(0) @map("company_policy_revision")
+  suspendedAt                         DateTime?            @map("suspended_at") @db.Timestamptz(6)
+  slotLapsedAt                        DateTime?            @map("slot_lapsed_at") @db.Timestamptz(6)
+  companyAttendance                   CompanyAttendance[]
+  companyWorkTasks                    CompanyWorkTask[]
+  companyHolidays                     CompanyHoliday[]
+  companyLeave                        CompanyLeave[]
+  companyLeaveTypes                   CompanyLeaveType[]
+  companyEvents                       CompanyEvent[]
+  companyMemberDates                  CompanyMemberDates[]
+  companyPaidHolidays                 Boolean              @default(true) @map("company_paid_holidays")
+  companyPaidLeave                    Boolean              @default(false) @map("company_paid_leave")
+  companyDefaultMileageRateMinor      BigInt?              @map("company_default_mileage_rate_minor")
   /// Unit new mileage entries default to ('km' or 'mi'); CHECK-constrained in SQL.
-  distanceUnit String @default("km") @map("distance_unit")
-  companyApprovalsEnabled Boolean @default(false) @map("company_approvals_enabled")
-  companyAgentsEnabled Boolean @default(false) @map("company_agents_enabled")
-  companyAgentApproval Boolean @default(true) @map("company_agent_approval")
+  distanceUnit                        String               @default("km") @map("distance_unit")
+  companyApprovalsEnabled             Boolean              @default(false) @map("company_approvals_enabled")
+  companyAgentsEnabled                Boolean              @default(false) @map("company_agents_enabled")
+  companyAgentApproval                Boolean              @default(true) @map("company_agent_approval")
   /// Company two-step login: every session must verify before it reads or writes this company.
-  requireTwoStep Boolean @default(false) @map("require_two_step")
-  companyAgentLinks CompanyAgentLink[]
-  companySecondApproval Boolean @default(false) @map("company_second_approval")
-  companySecondApprovalThresholdMinor BigInt? @map("company_second_approval_threshold_minor")
-  companyPlan CompanyPlan?
-  companyImageKeys CompanyImageKey[]
-  companyStorageObjects StorageObject[] @relation("CompanyStorage")
-  type                   GroupType @default(other)
+  requireTwoStep                      Boolean              @default(false) @map("require_two_step")
+  companyAgentLinks                   CompanyAgentLink[]
+  companySecondApproval               Boolean              @default(false) @map("company_second_approval")
+  companySecondApprovalThresholdMinor BigInt?              @map("company_second_approval_threshold_minor")
+  companyPlan                         CompanyPlan?
+  companyImageKeys                    CompanyImageKey[]
+  companyStorageObjects               StorageObject[]      @relation("CompanyStorage")
+  type                                GroupType            @default(other)
   /// ISO-3166 alpha-2 — where this group settles, which is not always where its
   /// members live. A Goa trip run from Dubai settles in rupees over UPI, and
   /// the group is the thing that knows that. NULL still works: it falls back to
   /// bank, cash and the cross-border wallets.
-  countryCode            String?   @map("country_code") @db.Char(2)
-  defaultCurrency        String    @default("INR") @map("default_currency") @db.Char(3)
+  countryCode                         String?              @map("country_code") @db.Char(2)
+  defaultCurrency                     String               @default("INR") @map("default_currency") @db.Char(3)
   /// ADR-009: simplification is a per-group presentation setting.
-  simplifyDebts          Boolean   @default(true) @map("simplify_debts")
+  simplifyDebts                       Boolean              @default(true) @map("simplify_debts")
   /// Settle a multi-currency group in the group currency (migration
   /// 20261009120000_settle_in_group_currency).
-  convertToGroupCurrency Boolean   @default(false) @map("convert_to_group_currency")
-  coverEmoji             String?   @map("cover_emoji")
+  convertToGroupCurrency              Boolean              @default(false) @map("convert_to_group_currency")
+  coverEmoji                          String?              @map("cover_emoji")
   /// Which event template this group was started from (`event-organizer.md`):
   /// 'wedding_in' | 'wedding_west' | 'birthday' | 'other'. Drives the fixed list
   /// of sub-events the app offers for tagging an expense (Mehendi, Sangeet, …) —
@@ -326,7 +327,7 @@ model Group {
   /// every group made before this shipped, and for any non-Event group. An
   /// ordinary member-writable field like `type`/`coverEmoji`, not admin-gated —
   /// picking a template is part of describing the group, not a budget decision.
-  eventTemplate          String?   @map("event_template")
+  eventTemplate                       String?              @map("event_template")
 
   /// A member-typed short label ("Office offsite") shown in place of the
   /// automatic type tag. NULL when unset. <= 24 chars, trimmed, non-empty (CHECK
@@ -408,39 +409,47 @@ model Group {
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt  DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  members            GroupMember[]
-  invites            Invite[]
-  expenses           Expense[]
-  receipts           Receipt[]
-  settlements        Settlement[]
-  activity           ActivityLog[]
-  importBatches      ImportBatch[]
-  telegramChat       TelegramChat?
-  resplitBatches     ResplitBatch[]
-  reminders          Reminder[]
-  balances           GroupBalance[]
-  pairwise           PairwiseBalance[]
-  notifications      Notification[]
-  usageEvents        UsageEvent[]
-  passes             GroupPass[]
-  planItems          TripPlanItem[]
-  recurringExpenses  GroupRecurringExpense[]
-  incomePlans        GroupIncomePlan[]
-  mailbox            GroupMailbox[]
-  companyEntries     CompanyEntry[]
-  companyProjects CompanyProject[]
-  companyWageRuns CompanyWageRun[]
-  companyDocuments CompanyDocument[]
-  tripPhotos         TripPhoto[]
-  expenseComments    ExpenseComment[]
-  settlementProofs   SettlementProof[]
-  expenseAttachments ExpenseAttachment[]
-  imageEvents        ExpenseImageEvent[]
-  syncMutations      SyncMutation[]
-  memberClaims       MemberClaim[]
-  memberLinkRequests MemberLinkRequest[]
-  memberBudgets      TripMemberBudget[]
-  storageObjects     StorageObject[]
+  members              GroupMember[]
+  invites              Invite[]
+  expenses             Expense[]
+  receipts             Receipt[]
+  settlements          Settlement[]
+  activity             ActivityLog[]
+  importBatches        ImportBatch[]
+  telegramChat         TelegramChat?
+  resplitBatches       ResplitBatch[]
+  reminders            Reminder[]
+  balances             GroupBalance[]
+  pairwise             PairwiseBalance[]
+  notifications        Notification[]
+  usageEvents          UsageEvent[]
+  passes               GroupPass[]
+  planItems            TripPlanItem[]
+  recurringExpenses    GroupRecurringExpense[]
+  incomePlans          GroupIncomePlan[]
+  mailbox              GroupMailbox[]
+  companyEntries       CompanyEntry[]
+  companyProjects      CompanyProject[]
+  companyWageRuns      CompanyWageRun[]
+  companyDocuments     CompanyDocument[]
+  tripPhotos           TripPhoto[]
+  expenseComments      ExpenseComment[]
+  settlementProofs     SettlementProof[]
+  expenseAttachments   ExpenseAttachment[]
+  imageEvents          ExpenseImageEvent[]
+  syncMutations        SyncMutation[]
+  memberClaims         MemberClaim[]
+  memberLinkRequests   MemberLinkRequest[]
+  memberBudgets        TripMemberBudget[]
+  storageObjects       StorageObject[]
+  vendors              CompanyVendor[]
+  companyClients       CompanyClient[]
+  companyFileFolders   CompanyFileFolder[]
+  companyFiles         CompanyFile[]
+  companyInquiries     CompanyInquiry[]
+  companyTickets       CompanyTicket[]
+  companyDetails       CompanyDetails?
+  companyDetailsSecure CompanyDetailsSecure?
 
   @@index([archivedAt])
   /// The twin of the one above, and it earned its place the same way: every
@@ -450,14 +459,6 @@ model Group {
   /// The nudge job only ever looks at groups that have said when they are
   /// happening, which is a small minority of them.
   @@index([startDate, endDate], map: "groups_reminder_window_idx")
-  vendors CompanyVendor[]
-  companyClients CompanyClient[]
-  companyFileFolders CompanyFileFolder[]
-  companyFiles CompanyFile[]
-  companyInquiries CompanyInquiry[]
-  companyTickets CompanyTicket[]
-  companyDetails CompanyDetails?
-  companyDetailsSecure CompanyDetailsSecure?
   @@map("groups")
   @@schema("public")
 }
@@ -487,7 +488,7 @@ model GroupMember {
   /// is the same person.
   paymentRail        String?    @map("payment_rail")
   paymentHandle      String?    @map("payment_handle")
-  mileageRateMinor BigInt? @map("mileage_rate_minor")
+  mileageRateMinor   BigInt?    @map("mileage_rate_minor")
   dailyRateMinor     BigInt?    @map("daily_rate_minor")
   employeeId         String?    @map("employee_id")
   departmentId       String?    @map("department_id") @db.Uuid
@@ -522,66 +523,86 @@ model GroupMember {
   mergedInto  GroupMember?  @relation("MergedInto", fields: [mergedIntoMemberId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   mergedFrom  GroupMember[] @relation("MergedInto")
 
-  authoredVersions   ExpenseVersion[]        @relation("VersionAuthor")
-  paidFor            ExpensePayer[]
-  owes               ExpenseShare[]
-  settlementsSent    Settlement[]            @relation("SettlementFrom")
-  settlementsGot     Settlement[]            @relation("SettlementTo")
-  itemClaims         ReceiptItemClaim[]
-  planItems          TripPlanItem[]
-  recurringExpenses  GroupRecurringExpense[]
-  incomePlans        GroupIncomePlan[]      @relation("IncomePlanMember")
-  incomePlansCreated GroupIncomePlan[]      @relation("IncomePlanCreator")
-  managerId String? @map("manager_id") @db.Uuid
-  companyAttendance CompanyAttendance[] @relation("CompanyAttendanceMember")
-  markedAttendance CompanyAttendance[] @relation("CompanyAttendanceMarker")
-  companyWorkTasks CompanyWorkTask[] @relation("CompanyWorkTaskMember")
-  createdWorkTasks CompanyWorkTask[] @relation("CompanyWorkTaskCreator")
-  createdHolidays CompanyHoliday[] @relation("CompanyHolidayCreator")
-  leaveRequests CompanyLeave[] @relation("CompanyLeaveMember")
-  decidedLeave CompanyLeave[] @relation("CompanyLeaveDecider")
-  createdLeave CompanyLeave[] @relation("CompanyLeaveCreator")
-  createdEvents CompanyEvent[] @relation("CompanyEventCreator")
-  memberDates CompanyMemberDates[] @relation("CompanyMemberDatesMember")
-  manager GroupMember? @relation("CompanyManager", fields: [managerId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction, map: "company_member_manager_fk")
-  team GroupMember[] @relation("CompanyManager")
-  managedInvites Invite[] @relation("CompanyInviteManager")
-  fundedCompanyEntries CompanyEntry[] @relation("CompanyFundingManager")
-  companyProjects CompanyProjectMember[]
-  createdWageRuns CompanyWageRun[]
-  createdDocuments CompanyDocument[]
-  companyEntries     CompanyEntry[] @relation("CompanyEntryMember")
-  reviewedCompanyEntries CompanyEntry[] @relation("CompanyReviewer")
+  authoredVersions        ExpenseVersion[]               @relation("VersionAuthor")
+  paidFor                 ExpensePayer[]
+  owes                    ExpenseShare[]
+  settlementsSent         Settlement[]                   @relation("SettlementFrom")
+  settlementsGot          Settlement[]                   @relation("SettlementTo")
+  itemClaims              ReceiptItemClaim[]
+  planItems               TripPlanItem[]
+  recurringExpenses       GroupRecurringExpense[]
+  incomePlans             GroupIncomePlan[]              @relation("IncomePlanMember")
+  incomePlansCreated      GroupIncomePlan[]              @relation("IncomePlanCreator")
+  managerId               String?                        @map("manager_id") @db.Uuid
+  companyAttendance       CompanyAttendance[]            @relation("CompanyAttendanceMember")
+  markedAttendance        CompanyAttendance[]            @relation("CompanyAttendanceMarker")
+  companyWorkTasks        CompanyWorkTask[]              @relation("CompanyWorkTaskMember")
+  createdWorkTasks        CompanyWorkTask[]              @relation("CompanyWorkTaskCreator")
+  createdHolidays         CompanyHoliday[]               @relation("CompanyHolidayCreator")
+  leaveRequests           CompanyLeave[]                 @relation("CompanyLeaveMember")
+  decidedLeave            CompanyLeave[]                 @relation("CompanyLeaveDecider")
+  createdLeave            CompanyLeave[]                 @relation("CompanyLeaveCreator")
+  createdEvents           CompanyEvent[]                 @relation("CompanyEventCreator")
+  memberDates             CompanyMemberDates[]           @relation("CompanyMemberDatesMember")
+  manager                 GroupMember?                   @relation("CompanyManager", fields: [managerId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction, map: "company_member_manager_fk")
+  team                    GroupMember[]                  @relation("CompanyManager")
+  managedInvites          Invite[]                       @relation("CompanyInviteManager")
+  fundedCompanyEntries    CompanyEntry[]                 @relation("CompanyFundingManager")
+  companyProjects         CompanyProjectMember[]
+  createdWageRuns         CompanyWageRun[]
+  createdDocuments        CompanyDocument[]
+  companyEntries          CompanyEntry[]                 @relation("CompanyEntryMember")
+  reviewedCompanyEntries  CompanyEntry[]                 @relation("CompanyReviewer")
   companyEntryAttachments CompanyEntryAttachment[]
-  tripPhotos         TripPhoto[]
-  settlementProofs   SettlementProof[]
-  expenseAttachments ExpenseAttachment[]
-  commentsAuthored   ExpenseComment[]        @relation("ExpenseCommentAuthor")
-  commentsFlagged    ExpenseComment[]        @relation("ExpenseCommentFlagger")
-  commentsDeleted    ExpenseComment[]        @relation("ExpenseCommentDeleter")
-  imageEvents        ExpenseImageEvent[]
-  activity           ActivityLog[]
-  disputesRaised     ExpenseDispute[]        @relation("DisputeRaisedBy")
-  disputesResolved   ExpenseDispute[]        @relation("DisputeResolvedBy")
-  remindersSent      Reminder[]              @relation("ReminderFrom")
-  remindersGot       Reminder[]              @relation("ReminderTo")
-  balances           GroupBalance[]
-  pairwiseFrom       PairwiseBalance[]       @relation("PairwiseFrom")
-  pairwiseTo         PairwiseBalance[]       @relation("PairwiseTo")
-  createdExpenses    Expense[]               @relation("ExpenseCreatedBy")
-  deletedExpenses    Expense[]               @relation("ExpenseDeletedBy")
-  claimsOnThisPlace  MemberClaim[]           @relation("ClaimTarget")
-  claimsDecided      MemberClaim[]           @relation("ClaimDecider")
-  linkRequests       MemberLinkRequest[]
-  tripBudget         TripMemberBudget?
-  ghostMerges        GhostMerge[]
-  importsRun         ImportBatch[]           @relation("BatchActor")
-  telegramLink       TelegramLink?
-  importsUndone      ImportBatch[]           @relation("BatchUndoneBy")
-  resplitBatches     ResplitBatch[]           @relation("ResplitMember")
-  resplitsRun        ResplitBatch[]           @relation("ResplitActor")
+  tripPhotos              TripPhoto[]
+  settlementProofs        SettlementProof[]
+  expenseAttachments      ExpenseAttachment[]
+  commentsAuthored        ExpenseComment[]               @relation("ExpenseCommentAuthor")
+  commentsFlagged         ExpenseComment[]               @relation("ExpenseCommentFlagger")
+  commentsDeleted         ExpenseComment[]               @relation("ExpenseCommentDeleter")
+  imageEvents             ExpenseImageEvent[]
+  activity                ActivityLog[]
+  disputesRaised          ExpenseDispute[]               @relation("DisputeRaisedBy")
+  disputesResolved        ExpenseDispute[]               @relation("DisputeResolvedBy")
+  remindersSent           Reminder[]                     @relation("ReminderFrom")
+  remindersGot            Reminder[]                     @relation("ReminderTo")
+  balances                GroupBalance[]
+  pairwiseFrom            PairwiseBalance[]              @relation("PairwiseFrom")
+  pairwiseTo              PairwiseBalance[]              @relation("PairwiseTo")
+  createdExpenses         Expense[]                      @relation("ExpenseCreatedBy")
+  deletedExpenses         Expense[]                      @relation("ExpenseDeletedBy")
+  claimsOnThisPlace       MemberClaim[]                  @relation("ClaimTarget")
+  claimsDecided           MemberClaim[]                  @relation("ClaimDecider")
+  linkRequests            MemberLinkRequest[]
+  tripBudget              TripMemberBudget?
+  ghostMerges             GhostMerge[]
+  importsRun              ImportBatch[]                  @relation("BatchActor")
+  telegramLink            TelegramLink?
+  importsUndone           ImportBatch[]                  @relation("BatchUndoneBy")
+  resplitBatches          ResplitBatch[]                 @relation("ResplitMember")
+  resplitsRun             ResplitBatch[]                 @relation("ResplitActor")
+  vendorsAdded            CompanyVendor[]                @relation("CompanyVendorAddedBy")
+  vendorOrdersCreated     CompanyVendorOrder[]           @relation("CompanyVendorOrderCreator")
+  vendorLogin             CompanyVendor[]                @relation("CompanyVendorLogin")
+  clientsOwned            CompanyClient[]                @relation("CompanyClientOwner")
+  fileFoldersCreated      CompanyFileFolder[]
+  filesCreated            CompanyFile[]
+  clientsCreated          CompanyClient[]                @relation("CompanyClientCreator")
+  clientNotes             CompanyClientNote[]
+  inquiriesCreated        CompanyInquiry[]               @relation("CompanyInquiryCreator")
+  inquiriesUpdated        CompanyInquiry[]               @relation("CompanyInquiryUpdater")
+  clientAssignments       CompanyClientAssignee[]
+  ticketsAssigned         CompanyTicket[]                @relation("CompanyTicketAssignee")
+  ticketsCreated          CompanyTicket[]                @relation("CompanyTicketCreator")
+  ticketsUpdated          CompanyTicket[]                @relation("CompanyTicketUpdater")
+  ticketEvents            CompanyTicketEvent[]
+  vendorLinesCreated      CompanyVendorEntry[]           @relation("CompanyVendorLineCreator")
+  vendorLinesFunded       CompanyVendorEntry[]           @relation("CompanyVendorLineFunder")
+  vendorPhotos            CompanyVendorEntryAttachment[]
+  taskPhotos              CompanyWorkTaskAttachment[]
 
   @@unique([groupId, profileId])
+  @@unique([id, groupId], map: "company_members_id_group_unique")
   @@index([groupId])
   @@index([groupId, updatedSeq])
   @@index([mergedIntoMemberId])
@@ -589,26 +610,6 @@ model GroupMember {
   @@index([profileId])
   @@index([removedBy])
   @@index([groupId, managerId], map: "company_members_manager_idx")
-  @@unique([id, groupId], map: "company_members_id_group_unique")
-  vendorsAdded CompanyVendor[] @relation("CompanyVendorAddedBy")
-  vendorOrdersCreated CompanyVendorOrder[] @relation("CompanyVendorOrderCreator")
-  vendorLogin CompanyVendor[] @relation("CompanyVendorLogin")
-  clientsOwned CompanyClient[] @relation("CompanyClientOwner")
-  fileFoldersCreated CompanyFileFolder[]
-  filesCreated CompanyFile[]
-  clientsCreated CompanyClient[] @relation("CompanyClientCreator")
-  clientNotes CompanyClientNote[]
-  inquiriesCreated CompanyInquiry[] @relation("CompanyInquiryCreator")
-  inquiriesUpdated CompanyInquiry[] @relation("CompanyInquiryUpdater")
-  clientAssignments CompanyClientAssignee[]
-  ticketsAssigned CompanyTicket[] @relation("CompanyTicketAssignee")
-  ticketsCreated CompanyTicket[] @relation("CompanyTicketCreator")
-  ticketsUpdated CompanyTicket[] @relation("CompanyTicketUpdater")
-  ticketEvents CompanyTicketEvent[]
-  vendorLinesCreated CompanyVendorEntry[] @relation("CompanyVendorLineCreator")
-  vendorLinesFunded CompanyVendorEntry[] @relation("CompanyVendorLineFunder")
-  vendorPhotos CompanyVendorEntryAttachment[]
-  taskPhotos CompanyWorkTaskAttachment[]
   @@map("group_members")
   @@schema("public")
 }
@@ -713,19 +714,19 @@ model MemberLinkRequest {
 /// Signed, revocable, expiring invite tokens (ADR-006). Only the hash is
 /// stored; the token itself is verified inside an edge function.
 model Invite {
-  companyManagerId String? @map("company_manager_id") @db.Uuid
-  companyVendorId String? @map("company_vendor_id") @db.Uuid
-  companyVendor CompanyVendor? @relation(fields: [companyVendorId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  companyManager GroupMember? @relation("CompanyInviteManager", fields: [companyManagerId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction, map: "company_invite_manager_fk")
-  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  groupId   String    @map("group_id") @db.Uuid
-  tokenHash String    @unique @map("token_hash")
-  createdBy String?   @map("created_by") @db.Uuid
-  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
-  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
-  maxUses   Int       @default(50) @map("max_uses")
-  useCount  Int       @default(0) @map("use_count")
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  companyManagerId String?        @map("company_manager_id") @db.Uuid
+  companyVendorId  String?        @map("company_vendor_id") @db.Uuid
+  companyVendor    CompanyVendor? @relation(fields: [companyVendorId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  companyManager   GroupMember?   @relation("CompanyInviteManager", fields: [companyManagerId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction, map: "company_invite_manager_fk")
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId          String         @map("group_id") @db.Uuid
+  tokenHash        String         @unique @map("token_hash")
+  createdBy        String?        @map("created_by") @db.Uuid
+  expiresAt        DateTime       @map("expires_at") @db.Timestamptz(6)
+  revokedAt        DateTime?      @map("revoked_at") @db.Timestamptz(6)
+  maxUses          Int            @default(50) @map("max_uses")
+  useCount         Int            @default(0) @map("use_count")
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
 
   group   Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
   creator Profile? @relation("InviteCreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
@@ -888,12 +889,12 @@ model ExpenseVersion {
   source           ExpenseSource @default(manual)
   createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  expense      Expense          @relation("ExpenseVersions", fields: [expenseId], references: [id], onDelete: Cascade)
-  currentOf    Expense?         @relation("CurrentVersion")
-  author       GroupMember?     @relation("VersionAuthor", fields: [authorMemberId], references: [id], onDelete: SetNull)
-  importBatch  ImportBatch?     @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
-  resplitBatch ResplitBatch?    @relation(fields: [resplitBatchId], references: [id], onDelete: SetNull)
-  receipt      Receipt?         @relation(fields: [receiptId], references: [id], onDelete: SetNull)
+  expense      Expense        @relation("ExpenseVersions", fields: [expenseId], references: [id], onDelete: Cascade)
+  currentOf    Expense?       @relation("CurrentVersion")
+  author       GroupMember?   @relation("VersionAuthor", fields: [authorMemberId], references: [id], onDelete: SetNull)
+  importBatch  ImportBatch?   @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+  resplitBatch ResplitBatch?  @relation(fields: [resplitBatchId], references: [id], onDelete: SetNull)
+  receipt      Receipt?       @relation(fields: [receiptId], references: [id], onDelete: SetNull)
   payers       ExpensePayer[]
   shares       ExpenseShare[]
 
@@ -1841,6 +1842,7 @@ model AdRewardSettings {
   scanCost                 Int     @default(2) @map("scan_cost")
   exportCost               Int     @default(6) @map("export_cost")
   groupCost                Int     @default(6) @map("group_cost")
+  askCost                  Int     @default(1) @map("ask_cost")
   walletCap                Int     @default(30) @map("wallet_cap")
   rewardedDailyCap         Int     @default(5) @map("rewarded_daily_cap")
   rewardedHourlyCap        Int     @default(2) @map("rewarded_hourly_cap")
@@ -1911,6 +1913,32 @@ model CreditLedger {
 
   @@index([profileId, createdAt], map: "credit_ledger_profile_created_idx")
   @@map("credit_ledger")
+  @@schema("public")
+}
+
+/// Who paid for one Ask model question, one row per client event id. Written only by
+/// `waves_spending_ask_charge` / `waves_spending_ask_refund` (service_role). `source` is
+/// 'plan' (the Pro monthly allowance, `month` names the bucket) or 'credits' (`cost` taken
+/// from the wallet). `attempt` grows when a refunded event is charged again.
+model AskCharge {
+  eventId    String    @id @map("event_id")
+  profileId  String    @map("profile_id") @db.Uuid
+  source     String
+  month      String?
+  cost       Int       @default(0)
+  attempt    Int       @default(1)
+  uses       Int       @default(1)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  refundedAt DateTime? @map("refunded_at") @db.Timestamptz(6)
+  /// Set when an answer went back to the app: never refunded after that.
+  deliveredAt DateTime? @map("delivered_at") @db.Timestamptz(6)
+  /// The answer as sent (32 KB at most), replayed for a retry of the same event id.
+  response    Json?
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([profileId, createdAt], map: "ask_charges_profile_created_idx")
+  @@map("ask_charges")
   @@schema("public")
 }
 
@@ -2187,16 +2215,16 @@ model FxDailyRate {
 /// `waves_register_device` / `waves_sign_out_other_devices`; the client reads
 /// its own rows and never writes them.
 model DeviceSession {
-  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  profileId  String    @map("profile_id") @db.Uuid
-  deviceId   String    @map("device_id")
-  label      String    @default("This device")
-  platform   String    @default("unknown")
-  appVersion String?   @map("app_version")
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
-  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
-  eraseRequested Boolean @default(false) @map("erase_requested")
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profileId      String    @map("profile_id") @db.Uuid
+  deviceId       String    @map("device_id")
+  label          String    @default("This device")
+  platform       String    @default("unknown")
+  appVersion     String?   @map("app_version")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastSeenAt     DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(6)
+  eraseRequested Boolean   @default(false) @map("erase_requested")
 
   profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
@@ -2978,8 +3006,8 @@ model StorageObject {
   logicalBucket  String   @map("logical_bucket")
   path           String
   ownerProfileId String?  @map("owner_profile_id") @db.Uuid
-  companyGroupId String? @map("company_group_id") @db.Uuid
-  companyGroup Group? @relation("CompanyStorage", fields: [companyGroupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  companyGroupId String?  @map("company_group_id") @db.Uuid
+  companyGroup   Group?   @relation("CompanyStorage", fields: [companyGroupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
   groupId        String?  @map("group_id") @db.Uuid
   bytes          BigInt
   contentType    String   @default("image/webp") @map("content_type")
@@ -2989,7 +3017,7 @@ model StorageObject {
   updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   owner Profile? @relation(fields: [ownerProfileId], references: [id], onDelete: SetNull, onUpdate: NoAction)
-  group Group?  @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  group Group?   @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@id([logicalBucket, path])
   @@index([ownerProfileId, counted], map: "storage_objects_owner_counted_idx")
@@ -3081,11 +3109,11 @@ model ApiToken {
   revokedAt   DateTime? @map("revoked_at") @db.Timestamptz(6)
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  twoStepVerifiedAt DateTime? @map("two_step_verified_at") @db.Timestamptz(6)
-  profile  Profile    @relation(fields: [profileId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  app      ApiApp?    @relation(fields: [appId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  parent   ApiToken?  @relation("ApiTokenLineage", fields: [parentId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  children ApiToken[] @relation("ApiTokenLineage")
+  twoStepVerifiedAt DateTime?  @map("two_step_verified_at") @db.Timestamptz(6)
+  profile           Profile    @relation(fields: [profileId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  app               ApiApp?    @relation(fields: [appId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  parent            ApiToken?  @relation("ApiTokenLineage", fields: [parentId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  children          ApiToken[] @relation("ApiTokenLineage")
 
   @@index([profileId, createdAt(sort: Desc)], map: "api_tokens_profile_idx")
   @@index([appId, profileId], map: "api_tokens_app_idx")
@@ -3112,8 +3140,8 @@ model ApiAuthorizationCode {
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   twoStepVerifiedAt DateTime? @map("two_step_verified_at") @db.Timestamptz(6)
-  app     ApiApp  @relation(fields: [appId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  app               ApiApp    @relation(fields: [appId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  profile           Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
   @@index([expiresAt], map: "api_authorization_codes_expiry_idx")
   @@index([appId])
@@ -3221,11 +3249,11 @@ model GroupIncomePlan {
 
 /// One phone (public key) of a person, for end-to-end encrypted couple rentals. See `20270101090000_e2ee_mailbox`.
 model E2eeDevice {
-  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  profileId  String   @map("profile_id") @db.Uuid
-  publicKey  Bytes    @map("public_key")
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profileId  String    @map("profile_id") @db.Uuid
+  publicKey  Bytes     @map("public_key")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
   replacedAt DateTime? @map("replaced_at") @db.Timestamptz(6)
 
   profile  Profile        @relation(fields: [profileId], references: [id], onDelete: Cascade)
@@ -3300,640 +3328,689 @@ model WavesRecurringAuthoring {
 }
 
 model CompanyEntry {
-  projectId String? @map("project_id") @db.Uuid
-  fundingManagerId String? @map("funding_manager_id") @db.Uuid
-  wageRunId String? @map("wage_run_id") @db.Uuid
-  grossMinor BigInt? @map("gross_minor")
-  claimsMinor BigInt? @map("claims_minor")
-  recoveryMinor BigInt? @map("recovery_minor")
-  periodStart DateTime? @map("period_start") @db.Date
-  periodEnd DateTime? @map("period_end") @db.Date
-  requestHash String? @map("request_hash")
-  project CompanyProject? @relation(fields: [projectId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction, map: "company_entry_project_fk")
-  fundingManager GroupMember? @relation("CompanyFundingManager", fields: [fundingManagerId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction, map: "company_entry_funding_fk")
-  wageRun CompanyWageRun? @relation(fields: [wageRunId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction, map: "company_entry_run_fk")
-  id           String       @id @db.Uuid
-  groupId      String       @map("group_id") @db.Uuid
-  memberId     String?      @map("member_id") @db.Uuid
-  paidByCompany Boolean     @default(false) @map("paid_by_company")
-  entryKind    String       @map("entry_kind")
-  category     String?
-  amount       BigInt
-  currency     String       @db.Char(3)
-  calcMode     String       @default("typed") @map("calc_mode")
-  days         Decimal?     @db.Decimal(8, 2)
-  rateMinor    BigInt?      @map("rate_minor")
-  vendor String?
-  gstin String? @db.VarChar(15)
-  invoiceNo String? @map("invoice_no")
-  gstRateBps Int? @map("gst_rate_bps")
-  gstAmountMinor BigInt? @map("gst_amount_minor")
+  projectId            String?                  @map("project_id") @db.Uuid
+  fundingManagerId     String?                  @map("funding_manager_id") @db.Uuid
+  wageRunId            String?                  @map("wage_run_id") @db.Uuid
+  grossMinor           BigInt?                  @map("gross_minor")
+  claimsMinor          BigInt?                  @map("claims_minor")
+  recoveryMinor        BigInt?                  @map("recovery_minor")
+  periodStart          DateTime?                @map("period_start") @db.Date
+  periodEnd            DateTime?                @map("period_end") @db.Date
+  requestHash          String?                  @map("request_hash")
+  project              CompanyProject?          @relation(fields: [projectId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction, map: "company_entry_project_fk")
+  fundingManager       GroupMember?             @relation("CompanyFundingManager", fields: [fundingManagerId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction, map: "company_entry_funding_fk")
+  wageRun              CompanyWageRun?          @relation(fields: [wageRunId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction, map: "company_entry_run_fk")
+  id                   String                   @id @db.Uuid
+  groupId              String                   @map("group_id") @db.Uuid
+  memberId             String?                  @map("member_id") @db.Uuid
+  paidByCompany        Boolean                  @default(false) @map("paid_by_company")
+  entryKind            String                   @map("entry_kind")
+  category             String?
+  amount               BigInt
+  currency             String                   @db.Char(3)
+  calcMode             String                   @default("typed") @map("calc_mode")
+  days                 Decimal?                 @db.Decimal(8, 2)
+  rateMinor            BigInt?                  @map("rate_minor")
+  vendor               String?
+  gstin                String?                  @db.VarChar(15)
+  invoiceNo            String?                  @map("invoice_no")
+  gstRateBps           Int?                     @map("gst_rate_bps")
+  gstAmountMinor       BigInt?                  @map("gst_amount_minor")
   /// Historical name: the value is in `distanceUnit`.
-  distanceKm Decimal? @map("distance_km") @db.Decimal(8,2)
-  distanceUnit String @default("km") @map("distance_unit")
-  hours Decimal? @db.Decimal(8,2)
-  qty Decimal? @db.Decimal(12,3)
-  unitLabel String? @map("unit_label")
-  otHours Decimal? @map("ot_hours") @db.Decimal(8,2)
-  otRateMinor BigInt? @map("ot_rate_minor")
-  deductions Json?
-  roundingMinor BigInt? @map("rounding_minor")
-  wageDueMinor BigInt? @map("wage_due_minor")
-  duePaidMinor BigInt? @map("due_paid_minor")
-  fromText String? @map("from_text")
-  toText String? @map("to_text")
-  reimbursementId String? @map("reimbursement_id") @db.Uuid
-  reimbursementDetails Json? @map("reimbursement_details")
-  reimbursement CompanyEntry? @relation("CompanyReimbursement", fields: [reimbursementId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  coveredEntries CompanyEntry[] @relation("CompanyReimbursement")
-  occurredOn   DateTime     @map("occurred_on") @db.Date
-  direction    String?
-  status       String       @default("approved")
-  reviewNote   String? @map("review_note")
-  reviewedBy   String? @map("reviewed_by") @db.Uuid
-  reviewedAt   DateTime? @map("reviewed_at") @db.Timestamptz(6)
-  reviewer GroupMember? @relation("CompanyReviewer", fields: [reviewedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  attachments CompanyEntryAttachment[]
-  wageSplits CompanyWageSplit[]
-  note         String?
-  voidReason   String?      @map("void_reason")
-  createdBy    String       @map("created_by") @db.Uuid
-  updatedBy    String       @map("updated_by") @db.Uuid
-  version      Int          @default(1)
-  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt    DateTime?    @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq   BigInt       @default(0) @map("updated_seq")
-  group        Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  member       GroupMember? @relation("CompanyEntryMember", fields: [memberId], references: [id], onDelete: NoAction)
+  distanceKm           Decimal?                 @map("distance_km") @db.Decimal(8, 2)
+  distanceUnit         String                   @default("km") @map("distance_unit")
+  hours                Decimal?                 @db.Decimal(8, 2)
+  qty                  Decimal?                 @db.Decimal(12, 3)
+  unitLabel            String?                  @map("unit_label")
+  otHours              Decimal?                 @map("ot_hours") @db.Decimal(8, 2)
+  otRateMinor          BigInt?                  @map("ot_rate_minor")
+  deductions           Json?
+  roundingMinor        BigInt?                  @map("rounding_minor")
+  wageDueMinor         BigInt?                  @map("wage_due_minor")
+  duePaidMinor         BigInt?                  @map("due_paid_minor")
+  fromText             String?                  @map("from_text")
+  toText               String?                  @map("to_text")
+  reimbursementId      String?                  @map("reimbursement_id") @db.Uuid
+  reimbursementDetails Json?                    @map("reimbursement_details")
+  reimbursement        CompanyEntry?            @relation("CompanyReimbursement", fields: [reimbursementId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  coveredEntries       CompanyEntry[]           @relation("CompanyReimbursement")
+  occurredOn           DateTime                 @map("occurred_on") @db.Date
+  direction            String?
+  status               String                   @default("approved")
+  reviewNote           String?                  @map("review_note")
+  reviewedBy           String?                  @map("reviewed_by") @db.Uuid
+  reviewedAt           DateTime?                @map("reviewed_at") @db.Timestamptz(6)
+  reviewer             GroupMember?             @relation("CompanyReviewer", fields: [reviewedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  attachments          CompanyEntryAttachment[]
+  wageSplits           CompanyWageSplit[]
+  note                 String?
+  voidReason           String?                  @map("void_reason")
+  createdBy            String                   @map("created_by") @db.Uuid
+  updatedBy            String                   @map("updated_by") @db.Uuid
+  version              Int                      @default(1)
+  createdAt            DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt            DateTime?                @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq           BigInt                   @default(0) @map("updated_seq")
+  group                Group                    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  member               GroupMember?             @relation("CompanyEntryMember", fields: [memberId], references: [id], onDelete: NoAction)
+
+  @@unique([id, groupId], map: "company_entries_id_group_unique")
   @@index([groupId, updatedSeq])
   @@index([groupId, memberId, occurredOn, id])
   @@index([memberId])
-  @@unique([id, groupId], map: "company_entries_id_group_unique")
-  @@index([groupId,fundingManagerId,updatedSeq], map: "company_entries_funding_idx")
-  @@index([groupId,projectId,occurredOn], map: "company_entries_project_idx")
+  @@index([groupId, fundingManagerId, updatedSeq], map: "company_entries_funding_idx")
+  @@index([groupId, projectId, occurredOn], map: "company_entries_project_idx")
   @@index([wageRunId], map: "company_entries_wage_run_idx")
   @@map("company_entries")
   @@schema("public")
 }
 
 model CompanyEntryAttachment {
- id String @id @db.Uuid
- entryId String @map("entry_id") @db.Uuid
- groupId String @map("group_id") @db.Uuid
- uploaderMemberId String @map("uploader_member_id") @db.Uuid
- storagePath String @unique @map("storage_path")
- preview String?
- createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
- updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
- deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
- updatedSeq BigInt @default(0) @map("updated_seq")
- entry CompanyEntry @relation(fields: [entryId,groupId], references: [id,groupId], onDelete: Cascade, onUpdate: NoAction)
- uploader GroupMember @relation(fields: [uploaderMemberId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
- @@index([groupId,updatedSeq], map: "company_entry_attachments_group_seq_idx")
- @@index([entryId,deletedAt], map: "company_entry_attachments_entry_deleted_idx")
- @@map("company_entry_attachments")
- @@schema("public")
+  id               String       @id @db.Uuid
+  entryId          String       @map("entry_id") @db.Uuid
+  groupId          String       @map("group_id") @db.Uuid
+  uploaderMemberId String       @map("uploader_member_id") @db.Uuid
+  storagePath      String       @unique @map("storage_path")
+  preview          String?
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime     @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt        DateTime?    @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq       BigInt       @default(0) @map("updated_seq")
+  entry            CompanyEntry @relation(fields: [entryId, groupId], references: [id, groupId], onDelete: Cascade, onUpdate: NoAction)
+  uploader         GroupMember  @relation(fields: [uploaderMemberId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([groupId, updatedSeq], map: "company_entry_attachments_group_seq_idx")
+  @@index([entryId, deletedAt], map: "company_entry_attachments_entry_deleted_idx")
+  @@map("company_entry_attachments")
+  @@schema("public")
 }
+
 model CompanyVendorEntryAttachment {
-  id String @id @db.Uuid
-  entryId String @map("entry_id") @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  uploaderMemberId String @map("uploader_member_id") @db.Uuid
-  storagePath String @unique @map("storage_path")
-  preview String?
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  entry CompanyVendorEntry @relation(fields: [entryId,groupId], references: [id,groupId], onDelete: Cascade, onUpdate: NoAction)
-  uploader GroupMember @relation(fields: [uploaderMemberId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction, map: "company_vendor_entry_attachmen_uploader_member_id_group_id_fkey")
-  @@index([groupId,updatedSeq], map: "company_vendor_entry_attachments_group_seq_idx")
-  @@index([entryId,deletedAt], map: "company_vendor_entry_attachments_entry_idx")
+  id               String             @id @db.Uuid
+  entryId          String             @map("entry_id") @db.Uuid
+  groupId          String             @map("group_id") @db.Uuid
+  uploaderMemberId String             @map("uploader_member_id") @db.Uuid
+  storagePath      String             @unique @map("storage_path")
+  preview          String?
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime           @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt        DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq       BigInt             @default(0) @map("updated_seq")
+  entry            CompanyVendorEntry @relation(fields: [entryId, groupId], references: [id, groupId], onDelete: Cascade, onUpdate: NoAction)
+  uploader         GroupMember        @relation(fields: [uploaderMemberId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction, map: "company_vendor_entry_attachmen_uploader_member_id_group_id_fkey")
+
+  @@index([groupId, updatedSeq], map: "company_vendor_entry_attachments_group_seq_idx")
+  @@index([entryId, deletedAt], map: "company_vendor_entry_attachments_entry_idx")
   @@map("company_vendor_entry_attachments")
   @@schema("public")
 }
+
 model CompanyWorkTaskAttachment {
-  id String @id @db.Uuid
-  entryId String @map("entry_id") @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  uploaderMemberId String @map("uploader_member_id") @db.Uuid
-  storagePath String @unique @map("storage_path")
-  preview String?
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  entry CompanyWorkTask @relation(fields: [entryId,groupId], references: [id,groupId], onDelete: Cascade, onUpdate: NoAction)
-  uploader GroupMember @relation(fields: [uploaderMemberId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction, map: "company_work_task_attachments_uploader_member_id_group_id_fkey")
-  @@index([groupId,updatedSeq], map: "company_work_task_attachments_group_seq_idx")
-  @@index([entryId,deletedAt], map: "company_work_task_attachments_entry_idx")
+  id               String          @id @db.Uuid
+  entryId          String          @map("entry_id") @db.Uuid
+  groupId          String          @map("group_id") @db.Uuid
+  uploaderMemberId String          @map("uploader_member_id") @db.Uuid
+  storagePath      String          @unique @map("storage_path")
+  preview          String?
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt        DateTime?       @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq       BigInt          @default(0) @map("updated_seq")
+  entry            CompanyWorkTask @relation(fields: [entryId, groupId], references: [id, groupId], onDelete: Cascade, onUpdate: NoAction)
+  uploader         GroupMember     @relation(fields: [uploaderMemberId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction, map: "company_work_task_attachments_uploader_member_id_group_id_fkey")
+
+  @@index([groupId, updatedSeq], map: "company_work_task_attachments_group_seq_idx")
+  @@index([entryId, deletedAt], map: "company_work_task_attachments_entry_idx")
   @@map("company_work_task_attachments")
   @@schema("public")
 }
+
 model CompanyPlan {
- groupId String @id @map("group_id") @db.Uuid
- plan String @default("free")
- ownerProfileId String? @map("owner_profile_id") @db.Uuid
- storageQuotaBytes BigInt? @map("storage_quota_bytes")
- packTxn String? @map("pack_txn")
- packProfile String? @map("pack_profile") @db.Uuid
- joinToken String? @map("join_token")
- packEventAt DateTime? @map("pack_event_at") @db.Timestamptz(6)
- createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
- updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
- group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
- owner Profile? @relation(fields: [ownerProfileId], references: [id], onDelete: SetNull, onUpdate: NoAction)
- @@map("company_plans")
- @@schema("public")
+  groupId           String    @id @map("group_id") @db.Uuid
+  plan              String    @default("free")
+  ownerProfileId    String?   @map("owner_profile_id") @db.Uuid
+  storageQuotaBytes BigInt?   @map("storage_quota_bytes")
+  packTxn           String?   @map("pack_txn")
+  packProfile       String?   @map("pack_profile") @db.Uuid
+  joinToken         String?   @map("join_token")
+  packEventAt       DateTime? @map("pack_event_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  group             Group     @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  owner             Profile?  @relation(fields: [ownerProfileId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@map("company_plans")
+  @@schema("public")
 }
+
 model CompanyImageKey {
- path String @id
- groupId String? @map("group_id") @db.Uuid
- group Group? @relation(fields: [groupId], references: [id], onDelete: SetNull, onUpdate: NoAction)
- @@map("company_image_keys")
- @@schema("public")
+  path    String  @id
+  groupId String? @map("group_id") @db.Uuid
+  group   Group?  @relation(fields: [groupId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+
+  @@map("company_image_keys")
+  @@schema("public")
 }
 
 /// Phase 4 names are caller-scoped; budgets live in a separate owner-only table.
 model CompanyProject {
-  id String @id @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  name String
-  archivedAt DateTime? @map("archived_at") @db.Timestamptz(6)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  budgets CompanyProjectBudget[]
-  members CompanyProjectMember[]
-  entries CompanyEntry[]
-  wageSplits CompanyWageSplit[]
-  workTasks CompanyWorkTask[]
-  events CompanyEvent[]
+  id            String                 @id @db.Uuid
+  groupId       String                 @map("group_id") @db.Uuid
+  name          String
+  archivedAt    DateTime?              @map("archived_at") @db.Timestamptz(6)
+  createdAt     DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime               @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime?              @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq    BigInt                 @default(0) @map("updated_seq")
+  group         Group                  @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  budgets       CompanyProjectBudget[]
+  members       CompanyProjectMember[]
+  entries       CompanyEntry[]
+  wageSplits    CompanyWageSplit[]
+  workTasks     CompanyWorkTask[]
+  events        CompanyEvent[]
   vendorEntries CompanyVendorEntry[]
-  @@unique([id,groupId])
-  @@index([groupId,updatedSeq], map: "company_projects_sync_idx")
+
+  @@unique([id, groupId])
+  @@index([groupId, updatedSeq], map: "company_projects_sync_idx")
   @@map("company_projects")
   @@schema("public")
 }
+
 model CompanyProjectBudget {
-  projectId String @id @map("project_id") @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  id String @default(dbgenerated()) @db.Uuid
-  budgetMinor BigInt? @map("budget_minor")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  project CompanyProject @relation(fields: [projectId,groupId], references: [id,groupId], onDelete: Cascade, onUpdate: NoAction)
+  projectId   String         @id @map("project_id") @db.Uuid
+  groupId     String         @map("group_id") @db.Uuid
+  id          String         @default(dbgenerated()) @db.Uuid
+  budgetMinor BigInt?        @map("budget_minor")
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime       @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq  BigInt         @default(0) @map("updated_seq")
+  project     CompanyProject @relation(fields: [projectId, groupId], references: [id, groupId], onDelete: Cascade, onUpdate: NoAction)
+
   @@index([groupId, updatedSeq], map: "company_project_budgets_sync_idx")
   @@map("company_project_budgets")
   @@schema("public")
 }
+
 model CompanyProjectMember {
-  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  projectId String @map("project_id") @db.Uuid
-  memberId String @map("member_id") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  project CompanyProject @relation(fields: [projectId,groupId], references: [id,groupId], onDelete: Cascade, onUpdate: NoAction)
-  member GroupMember @relation(fields: [memberId,groupId], references: [id,groupId], onDelete: Cascade, onUpdate: NoAction)
-  @@unique([projectId,memberId])
-  @@index([groupId,updatedSeq], map: "company_project_members_sync_idx")
-  @@index([memberId,projectId], map: "company_project_members_member_idx")
+  id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId    String         @map("group_id") @db.Uuid
+  projectId  String         @map("project_id") @db.Uuid
+  memberId   String         @map("member_id") @db.Uuid
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime       @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq BigInt         @default(0) @map("updated_seq")
+  project    CompanyProject @relation(fields: [projectId, groupId], references: [id, groupId], onDelete: Cascade, onUpdate: NoAction)
+  member     GroupMember    @relation(fields: [memberId, groupId], references: [id, groupId], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([projectId, memberId])
+  @@index([groupId, updatedSeq], map: "company_project_members_sync_idx")
+  @@index([memberId, projectId], map: "company_project_members_member_idx")
   @@map("company_project_members")
   @@schema("public")
 }
+
 model CompanyVendor {
-  id String @id @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  name String
-  phone String?
-  category String?
-  categories String[] @default([])
-  addedBy String @map("added_by") @db.Uuid
-  memberId String? @unique @map("member_id") @db.Uuid
-  version Int @default(1)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  adder GroupMember @relation("CompanyVendorAddedBy", fields: [addedBy,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  login GroupMember? @relation("CompanyVendorLogin", fields: [memberId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  entries CompanyVendorEntry[]
-  invites Invite[]
-  details CompanyVendorDetails[]
-  orders CompanyVendorOrder[]
-  @@unique([id,groupId])
-  @@index([groupId,updatedSeq], map: "company_vendors_sync_idx")
+  id         String                 @id @db.Uuid
+  groupId    String                 @map("group_id") @db.Uuid
+  name       String
+  phone      String?
+  category   String?
+  categories String[]               @default([])
+  addedBy    String                 @map("added_by") @db.Uuid
+  memberId   String?                @unique @map("member_id") @db.Uuid
+  version    Int                    @default(1)
+  createdAt  DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime               @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime?              @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq BigInt                 @default(0) @map("updated_seq")
+  group      Group                  @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  adder      GroupMember            @relation("CompanyVendorAddedBy", fields: [addedBy, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  login      GroupMember?           @relation("CompanyVendorLogin", fields: [memberId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  entries    CompanyVendorEntry[]
+  invites    Invite[]
+  details    CompanyVendorDetails[]
+  orders     CompanyVendorOrder[]
+
+  @@unique([id, groupId])
+  @@index([groupId, updatedSeq], map: "company_vendors_sync_idx")
   @@map("company_vendors")
   @@schema("public")
 }
+
 model CompanyVendorEntry {
-  id String @id @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  vendorId String @map("vendor_id") @db.Uuid
-  kind String
-  amount BigInt
-  occurredOn DateTime @map("occurred_on") @db.Date
-  note String?
-  status String @default("approved")
-  createdBy String @map("created_by") @db.Uuid
-  reviewedBy String? @map("reviewed_by") @db.Uuid
-  reviewedAt DateTime? @map("reviewed_at") @db.Timestamptz(6)
-  reviewNote String? @map("review_note")
-  fundingManagerId String? @map("funding_manager_id") @db.Uuid
-  receivedAt DateTime? @map("received_at") @db.Timestamptz(6)
-  voidReason String? @map("void_reason")
-  requestHash String? @map("request_hash")
-  dueOn DateTime? @map("due_on") @db.Date
-  method String?
-  reference String?
-  receiptNo Int? @map("receipt_no")
-  invoiceNo String? @map("invoice_no")
-  projectId String? @map("project_id") @db.Uuid
-  disputedAt DateTime? @map("disputed_at") @db.Timestamptz(6)
-  disputeNote String? @map("dispute_note")
-  replyNote String? @map("reply_note")
-  repliedAt DateTime? @map("replied_at") @db.Timestamptz(6)
-  lastRemindedAt DateTime? @map("last_reminded_at") @db.Timestamptz(6)
-  version Int @default(1)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  project CompanyProject? @relation(fields: [projectId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  vendor CompanyVendor @relation(fields: [vendorId,groupId], references: [id,groupId], onDelete: Cascade, onUpdate: NoAction)
-  creator GroupMember @relation("CompanyVendorLineCreator", fields: [createdBy,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  funder GroupMember? @relation("CompanyVendorLineFunder", fields: [fundingManagerId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  attachments CompanyVendorEntryAttachment[]
-  @@unique([id,groupId], map: "company_vendor_entries_id_group_key")
+  id               String                         @id @db.Uuid
+  groupId          String                         @map("group_id") @db.Uuid
+  vendorId         String                         @map("vendor_id") @db.Uuid
+  kind             String
+  amount           BigInt
+  occurredOn       DateTime                       @map("occurred_on") @db.Date
+  note             String?
+  status           String                         @default("approved")
+  createdBy        String                         @map("created_by") @db.Uuid
+  reviewedBy       String?                        @map("reviewed_by") @db.Uuid
+  reviewedAt       DateTime?                      @map("reviewed_at") @db.Timestamptz(6)
+  reviewNote       String?                        @map("review_note")
+  fundingManagerId String?                        @map("funding_manager_id") @db.Uuid
+  receivedAt       DateTime?                      @map("received_at") @db.Timestamptz(6)
+  voidReason       String?                        @map("void_reason")
+  requestHash      String?                        @map("request_hash")
+  dueOn            DateTime?                      @map("due_on") @db.Date
+  method           String?
+  reference        String?
+  receiptNo        Int?                           @map("receipt_no")
+  invoiceNo        String?                        @map("invoice_no")
+  projectId        String?                        @map("project_id") @db.Uuid
+  disputedAt       DateTime?                      @map("disputed_at") @db.Timestamptz(6)
+  disputeNote      String?                        @map("dispute_note")
+  replyNote        String?                        @map("reply_note")
+  repliedAt        DateTime?                      @map("replied_at") @db.Timestamptz(6)
+  lastRemindedAt   DateTime?                      @map("last_reminded_at") @db.Timestamptz(6)
+  version          Int                            @default(1)
+  createdAt        DateTime                       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime                       @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt        DateTime?                      @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq       BigInt                         @default(0) @map("updated_seq")
+  project          CompanyProject?                @relation(fields: [projectId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  vendor           CompanyVendor                  @relation(fields: [vendorId, groupId], references: [id, groupId], onDelete: Cascade, onUpdate: NoAction)
+  creator          GroupMember                    @relation("CompanyVendorLineCreator", fields: [createdBy, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  funder           GroupMember?                   @relation("CompanyVendorLineFunder", fields: [fundingManagerId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  attachments      CompanyVendorEntryAttachment[]
+
+  @@unique([id, groupId], map: "company_vendor_entries_id_group_key")
   @@unique([groupId, receiptNo], map: "company_vendor_entries_group_receipt_key")
-  @@index([groupId,updatedSeq], map: "company_vendor_entries_sync_idx")
-  @@index([vendorId,occurredOn], map: "company_vendor_entries_vendor_idx")
+  @@index([groupId, updatedSeq], map: "company_vendor_entries_sync_idx")
+  @@index([vendorId, occurredOn], map: "company_vendor_entries_vendor_idx")
   @@map("company_vendor_entries")
   @@schema("public")
 }
+
 model CompanyWageSplit {
-  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  entryId String @map("entry_id") @db.Uuid
-  projectId String @map("project_id") @db.Uuid
-  amountMinor BigInt @map("amount_minor")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  entry CompanyEntry @relation(fields: [entryId,groupId], references: [id,groupId], onDelete: Cascade, onUpdate: NoAction)
-  project CompanyProject @relation(fields: [projectId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  @@unique([entryId,projectId])
-  @@index([groupId,updatedSeq], map: "company_wage_splits_sync_idx")
+  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId     String         @map("group_id") @db.Uuid
+  entryId     String         @map("entry_id") @db.Uuid
+  projectId   String         @map("project_id") @db.Uuid
+  amountMinor BigInt         @map("amount_minor")
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime       @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq  BigInt         @default(0) @map("updated_seq")
+  entry       CompanyEntry   @relation(fields: [entryId, groupId], references: [id, groupId], onDelete: Cascade, onUpdate: NoAction)
+  project     CompanyProject @relation(fields: [projectId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([entryId, projectId])
+  @@index([groupId, updatedSeq], map: "company_wage_splits_sync_idx")
   @@index([projectId], map: "company_wage_splits_project_idx")
   @@map("company_wage_splits")
   @@schema("public")
 }
+
 model CompanyWageRun {
-  id String @id @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  periodStart DateTime @map("period_start") @db.Date
-  periodEnd DateTime @map("period_end") @db.Date
-  paidOn DateTime @map("paid_on") @db.Date
-  createdBy String @map("created_by") @db.Uuid
-  requestHash String @map("request_hash")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  creator GroupMember @relation(fields: [createdBy,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  entries CompanyEntry[]
-  @@unique([id,groupId])
-  @@index([groupId,updatedSeq], map: "company_wage_runs_sync_idx")
+  id          String         @id @db.Uuid
+  groupId     String         @map("group_id") @db.Uuid
+  periodStart DateTime       @map("period_start") @db.Date
+  periodEnd   DateTime       @map("period_end") @db.Date
+  paidOn      DateTime       @map("paid_on") @db.Date
+  createdBy   String         @map("created_by") @db.Uuid
+  requestHash String         @map("request_hash")
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime       @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq  BigInt         @default(0) @map("updated_seq")
+  group       Group          @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  creator     GroupMember    @relation(fields: [createdBy, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  entries     CompanyEntry[]
+
+  @@unique([id, groupId])
+  @@index([groupId, updatedSeq], map: "company_wage_runs_sync_idx")
   @@map("company_wage_runs")
   @@schema("public")
 }
+
 model CompanyDocument {
-  id String @id @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  docType String @map("doc_type")
-  number Int
-  customerName String @map("customer_name")
-  customerPhone String? @map("customer_phone")
-  docDate DateTime @map("doc_date") @db.Date
-  items Json
-  discountMinor BigInt @default(0) @map("discount_minor")
-  totalMinor BigInt @map("total_minor")
-  currency String @db.Char(3)
-  notes String?
-  status String
-  payments Json @default("[]")
-  paidMinor BigInt @default(0) @map("paid_minor")
-  voidedPayments Json? @map("voided_payments")
-  convertedTo String? @map("converted_to") @db.Uuid
-  convertedFrom String? @map("converted_from") @db.Uuid
-  createdBy String @map("created_by") @db.Uuid
-  updatedBy String @map("updated_by") @db.Uuid
-  version Int @default(1)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  creator GroupMember @relation(fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  clientId String? @map("client_id") @db.Uuid
-  client CompanyClient? @relation(fields: [clientId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  inquiryId String? @map("inquiry_id") @db.Uuid
-  inquiry CompanyInquiry? @relation(fields: [inquiryId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  dueOn DateTime? @map("due_on") @db.Date
-  @@unique([groupId,docType,number])
-  @@index([groupId,updatedSeq], map: "company_documents_sync_idx")
-  @@index([groupId,createdBy], map: "company_documents_creator_idx")
+  id             String          @id @db.Uuid
+  groupId        String          @map("group_id") @db.Uuid
+  docType        String          @map("doc_type")
+  number         Int
+  customerName   String          @map("customer_name")
+  customerPhone  String?         @map("customer_phone")
+  docDate        DateTime        @map("doc_date") @db.Date
+  items          Json
+  discountMinor  BigInt          @default(0) @map("discount_minor")
+  totalMinor     BigInt          @map("total_minor")
+  currency       String          @db.Char(3)
+  notes          String?
+  status         String
+  payments       Json            @default("[]")
+  paidMinor      BigInt          @default(0) @map("paid_minor")
+  voidedPayments Json?           @map("voided_payments")
+  convertedTo    String?         @map("converted_to") @db.Uuid
+  convertedFrom  String?         @map("converted_from") @db.Uuid
+  createdBy      String          @map("created_by") @db.Uuid
+  updatedBy      String          @map("updated_by") @db.Uuid
+  version        Int             @default(1)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime        @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime?       @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq     BigInt          @default(0) @map("updated_seq")
+  group          Group           @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  creator        GroupMember     @relation(fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  clientId       String?         @map("client_id") @db.Uuid
+  client         CompanyClient?  @relation(fields: [clientId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  inquiryId      String?         @map("inquiry_id") @db.Uuid
+  inquiry        CompanyInquiry? @relation(fields: [inquiryId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  dueOn          DateTime?       @map("due_on") @db.Date
+
+  @@unique([groupId, docType, number])
+  @@index([groupId, updatedSeq], map: "company_documents_sync_idx")
+  @@index([groupId, createdBy], map: "company_documents_creator_idx")
   @@map("company_documents")
   @@schema("public")
 }
+
 model CompanyAttendance {
-  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  memberId String @map("member_id") @db.Uuid
-  day DateTime @db.Date
-  status String
-  note String?
-  markedBy String @map("marked_by") @db.Uuid
-  hours Decimal? @db.Decimal(4,2)
-  otHours Decimal? @map("ot_hours") @db.Decimal(4,2)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  member GroupMember @relation("CompanyAttendanceMember", fields: [memberId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  marker GroupMember @relation("CompanyAttendanceMarker", fields: [markedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  @@unique([groupId,memberId,day])
-  @@index([groupId,updatedSeq], map: "company_attendance_sync_idx")
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId    String      @map("group_id") @db.Uuid
+  memberId   String      @map("member_id") @db.Uuid
+  day        DateTime    @db.Date
+  status     String
+  note       String?
+  markedBy   String      @map("marked_by") @db.Uuid
+  hours      Decimal?    @db.Decimal(4, 2)
+  otHours    Decimal?    @map("ot_hours") @db.Decimal(4, 2)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime    @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime?   @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq BigInt      @default(0) @map("updated_seq")
+  group      Group       @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  member     GroupMember @relation("CompanyAttendanceMember", fields: [memberId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  marker     GroupMember @relation("CompanyAttendanceMarker", fields: [markedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([groupId, memberId, day])
+  @@index([groupId, updatedSeq], map: "company_attendance_sync_idx")
   @@map("company_attendance")
   @@schema("public")
 }
+
 model CompanyWorkTask {
-  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  memberId String @map("member_id") @db.Uuid
-  day DateTime @db.Date
-  title String
-  projectId String? @map("project_id") @db.Uuid
-  status String @default("todo")
-  blockedReason String? @map("blocked_reason")
-  note String?
-  dueTime DateTime? @map("due_time") @db.Time(6)
-  seq Int?
-  priority String @default("normal")
-  helperIds String[] @default([]) @map("helper_ids") @db.Uuid
-  createdBy String @map("created_by") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  member GroupMember @relation("CompanyWorkTaskMember", fields: [memberId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  creator GroupMember @relation("CompanyWorkTaskCreator", fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  project CompanyProject? @relation(fields: [projectId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  attachments CompanyWorkTaskAttachment[]
-  clientId String? @map("client_id") @db.Uuid
-  client CompanyClient? @relation(fields: [clientId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  @@unique([id,groupId], map: "company_work_tasks_id_group_id_key")
-  @@unique([groupId,seq], map: "company_work_tasks_group_seq_key")
-  @@index([groupId,updatedSeq], map: "company_work_tasks_sync_idx")
-  @@index([groupId,day,memberId], map: "company_work_tasks_day_idx")
+  id            String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId       String                      @map("group_id") @db.Uuid
+  memberId      String                      @map("member_id") @db.Uuid
+  day           DateTime                    @db.Date
+  title         String
+  projectId     String?                     @map("project_id") @db.Uuid
+  status        String                      @default("todo")
+  blockedReason String?                     @map("blocked_reason")
+  note          String?
+  dueTime       DateTime?                   @map("due_time") @db.Time(6)
+  seq           Int?
+  priority      String                      @default("normal")
+  helperIds     String[]                    @default([]) @map("helper_ids") @db.Uuid
+  createdBy     String                      @map("created_by") @db.Uuid
+  createdAt     DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime                    @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime?                   @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq    BigInt                      @default(0) @map("updated_seq")
+  group         Group                       @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  member        GroupMember                 @relation("CompanyWorkTaskMember", fields: [memberId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  creator       GroupMember                 @relation("CompanyWorkTaskCreator", fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  project       CompanyProject?             @relation(fields: [projectId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  attachments   CompanyWorkTaskAttachment[]
+  clientId      String?                     @map("client_id") @db.Uuid
+  client        CompanyClient?              @relation(fields: [clientId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([id, groupId], map: "company_work_tasks_id_group_id_key")
+  @@unique([groupId, seq], map: "company_work_tasks_group_seq_key")
+  @@index([groupId, updatedSeq], map: "company_work_tasks_sync_idx")
+  @@index([groupId, day, memberId], map: "company_work_tasks_day_idx")
   @@map("company_work_tasks")
   @@schema("public")
 }
+
 model CompanyHoliday {
-  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  startDay DateTime @map("start_day") @db.Date
-  endDay DateTime @map("end_day") @db.Date
-  name String
-  createdBy String @map("created_by") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  creator GroupMember @relation("CompanyHolidayCreator", fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  @@index([groupId,updatedSeq], map: "company_holidays_sync_idx")
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId    String      @map("group_id") @db.Uuid
+  startDay   DateTime    @map("start_day") @db.Date
+  endDay     DateTime    @map("end_day") @db.Date
+  name       String
+  createdBy  String      @map("created_by") @db.Uuid
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime    @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime?   @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq BigInt      @default(0) @map("updated_seq")
+  group      Group       @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  creator    GroupMember @relation("CompanyHolidayCreator", fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([groupId, updatedSeq], map: "company_holidays_sync_idx")
   @@map("company_holidays")
   @@schema("public")
 }
+
 model CompanyLeave {
-  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  memberId String @map("member_id") @db.Uuid
-  startDay DateTime @map("start_day") @db.Date
-  endDay DateTime @map("end_day") @db.Date
-  halfDay Boolean @default(false) @map("half_day")
-  kind String
-  reason String?
-  status String @default("pending")
-  decidedBy String? @map("decided_by") @db.Uuid
-  decisionNote String? @map("decision_note")
-  leaveTypeId String? @map("leave_type_id") @db.Uuid
-  createdBy String @map("created_by") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  leaveType CompanyLeaveType? @relation(fields: [leaveTypeId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction, map: "company_leave_type_fk")
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  member GroupMember @relation("CompanyLeaveMember", fields: [memberId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  decider GroupMember? @relation("CompanyLeaveDecider", fields: [decidedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  creator GroupMember @relation("CompanyLeaveCreator", fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  @@index([groupId,updatedSeq], map: "company_leave_sync_idx")
-  @@index([groupId,memberId,startDay], map: "company_leave_member_idx")
+  id           String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId      String            @map("group_id") @db.Uuid
+  memberId     String            @map("member_id") @db.Uuid
+  startDay     DateTime          @map("start_day") @db.Date
+  endDay       DateTime          @map("end_day") @db.Date
+  halfDay      Boolean           @default(false) @map("half_day")
+  kind         String
+  reason       String?
+  status       String            @default("pending")
+  decidedBy    String?           @map("decided_by") @db.Uuid
+  decisionNote String?           @map("decision_note")
+  leaveTypeId  String?           @map("leave_type_id") @db.Uuid
+  createdBy    String            @map("created_by") @db.Uuid
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime          @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?         @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq   BigInt            @default(0) @map("updated_seq")
+  leaveType    CompanyLeaveType? @relation(fields: [leaveTypeId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction, map: "company_leave_type_fk")
+  group        Group             @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  member       GroupMember       @relation("CompanyLeaveMember", fields: [memberId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  decider      GroupMember?      @relation("CompanyLeaveDecider", fields: [decidedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  creator      GroupMember       @relation("CompanyLeaveCreator", fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([groupId, updatedSeq], map: "company_leave_sync_idx")
+  @@index([groupId, memberId, startDay], map: "company_leave_member_idx")
   @@map("company_leave")
   @@schema("public")
 }
+
 model CompanyLeaveType {
-  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  name String
-  kind String @default("other")
-  accrualDaysPerMonth Decimal @default(1) @map("accrual_days_per_month") @db.Decimal(4, 2)
-  carryForward Boolean @default(true) @map("carry_forward")
-  carryForwardCap Decimal? @map("carry_forward_cap") @db.Decimal(6, 2)
-  annualCap Decimal? @map("annual_cap") @db.Decimal(6, 2)
-  paid Boolean @default(false)
-  allowOverdraw Boolean @default(false) @map("allow_overdraw")
-  active Boolean @default(true)
-  startsOn DateTime @default(dbgenerated("((now() AT TIME ZONE 'UTC'::text))::date")) @map("starts_on") @db.Date
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  leave CompanyLeave[]
-  @@unique([id,groupId])
-  @@index([groupId,updatedSeq], map: "company_leave_types_sync_idx")
+  id                  String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId             String         @map("group_id") @db.Uuid
+  name                String
+  kind                String         @default("other")
+  accrualDaysPerMonth Decimal        @default(1) @map("accrual_days_per_month") @db.Decimal(4, 2)
+  carryForward        Boolean        @default(true) @map("carry_forward")
+  carryForwardCap     Decimal?       @map("carry_forward_cap") @db.Decimal(6, 2)
+  annualCap           Decimal?       @map("annual_cap") @db.Decimal(6, 2)
+  paid                Boolean        @default(false)
+  allowOverdraw       Boolean        @default(false) @map("allow_overdraw")
+  active              Boolean        @default(true)
+  startsOn            DateTime       @default(dbgenerated("((now() AT TIME ZONE 'UTC'::text))::date")) @map("starts_on") @db.Date
+  createdAt           DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime       @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt           DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq          BigInt         @default(0) @map("updated_seq")
+  group               Group          @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  leave               CompanyLeave[]
+
+  @@unique([id, groupId])
+  @@index([groupId, updatedSeq], map: "company_leave_types_sync_idx")
   @@map("company_leave_types")
   @@schema("public")
 }
+
 model CompanyEvent {
-  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  title String
-  day DateTime @db.Date
-  atTime String? @map("at_time")
-  projectId String? @map("project_id") @db.Uuid
-  people String[] @default([]) @db.Uuid
-  createdBy String @map("created_by") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  creator GroupMember @relation("CompanyEventCreator", fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  project CompanyProject? @relation(fields: [projectId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  @@index([groupId,updatedSeq], map: "company_events_sync_idx")
+  id         String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId    String          @map("group_id") @db.Uuid
+  title      String
+  day        DateTime        @db.Date
+  atTime     String?         @map("at_time")
+  projectId  String?         @map("project_id") @db.Uuid
+  people     String[]        @default([]) @db.Uuid
+  createdBy  String          @map("created_by") @db.Uuid
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime        @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime?       @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq BigInt          @default(0) @map("updated_seq")
+  group      Group           @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  creator    GroupMember     @relation("CompanyEventCreator", fields: [createdBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  project    CompanyProject? @relation(fields: [projectId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([groupId, updatedSeq], map: "company_events_sync_idx")
   @@map("company_events")
   @@schema("public")
 }
+
 model CompanyMemberDates {
-  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  memberId String @map("member_id") @db.Uuid
-  birthDay Int? @map("birth_day") @db.SmallInt
-  birthMonth Int? @map("birth_month") @db.SmallInt
-  joinedOn DateTime? @map("joined_on") @db.Date
-  showBirthday Boolean @default(false) @map("show_birthday")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  member GroupMember @relation("CompanyMemberDatesMember", fields: [memberId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  @@unique([groupId,memberId])
-  @@index([groupId,updatedSeq], map: "company_member_dates_sync_idx")
+  id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId      String      @map("group_id") @db.Uuid
+  memberId     String      @map("member_id") @db.Uuid
+  birthDay     Int?        @map("birth_day") @db.SmallInt
+  birthMonth   Int?        @map("birth_month") @db.SmallInt
+  joinedOn     DateTime?   @map("joined_on") @db.Date
+  showBirthday Boolean     @default(false) @map("show_birthday")
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime    @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?   @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq   BigInt      @default(0) @map("updated_seq")
+  group        Group       @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  member       GroupMember @relation("CompanyMemberDatesMember", fields: [memberId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([groupId, memberId])
+  @@index([groupId, updatedSeq], map: "company_member_dates_sync_idx")
   @@map("company_member_dates")
   @@schema("public")
 }
+
 model CompanyComplaint {
-  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  reporterProfileId String? @map("reporter_profile_id") @db.Uuid
-  reporterRole String @map("reporter_role")
-  category String
-  body String
-  status String @default("open")
-  adminNote String? @map("admin_note")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  @@index([groupId,createdAt(sort: Desc)], map: "company_complaints_group_idx")
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId           String   @map("group_id") @db.Uuid
+  reporterProfileId String?  @map("reporter_profile_id") @db.Uuid
+  reporterRole      String   @map("reporter_role")
+  category          String
+  body              String
+  status            String   @default("open")
+  adminNote         String?  @map("admin_note")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@index([groupId, createdAt(sort: Desc)], map: "company_complaints_group_idx")
   @@map("company_complaints")
   @@schema("public")
 }
+
 model CompanyModerationLog {
-  id BigInt @id @default(autoincrement())
-  groupId String @map("group_id") @db.Uuid
-  action String
-  actor String @default("admin console")
-  category String?
-  reason String?
-  meta Json @default("{}")
+  id        BigInt   @id @default(autoincrement())
+  groupId   String   @map("group_id") @db.Uuid
+  action    String
+  actor     String   @default("admin console")
+  category  String?
+  reason    String?
+  meta      Json     @default("{}")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  @@index([groupId,createdAt(sort: Desc)], map: "company_moderation_log_group_idx")
+
+  @@index([groupId, createdAt(sort: Desc)], map: "company_moderation_log_group_idx")
   @@map("company_moderation_log")
   @@schema("public")
 }
 
 model CompanyDetails {
-  groupId String @id @map("group_id") @db.Uuid
-  id String @default(dbgenerated()) @db.Uuid
-  address String?
-  phone String?
-  email String?
-  gstin String?
-  note String?
-  updatedBy String? @map("updated_by") @db.Uuid
-  updatedByName String? @map("updated_by_name")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  groupId       String    @id @map("group_id") @db.Uuid
+  id            String    @default(dbgenerated()) @db.Uuid
+  address       String?
+  phone         String?
+  email         String?
+  gstin         String?
+  note          String?
+  updatedBy     String?   @map("updated_by") @db.Uuid
+  updatedByName String?   @map("updated_by_name")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq    BigInt    @default(0) @map("updated_seq")
+  group         Group     @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
   @@index([groupId, updatedSeq], map: "company_details_sync_idx")
   @@map("company_details")
   @@schema("public")
 }
+
 model CompanyDetailsSecure {
-  groupId String @id @map("group_id") @db.Uuid
-  id String @default(dbgenerated()) @db.Uuid
-  bankName String? @map("bank_name")
-  bankAccount String? @map("bank_account")
-  ifsc String?
-  upi String?
-  pan String?
+  groupId       String    @id @map("group_id") @db.Uuid
+  id            String    @default(dbgenerated()) @db.Uuid
+  bankName      String?   @map("bank_name")
+  bankAccount   String?   @map("bank_account")
+  ifsc          String?
+  upi           String?
+  pan           String?
   bankChangedAt DateTime? @map("bank_changed_at") @db.Timestamptz(6)
-  bankChangedBy String? @map("bank_changed_by") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  bankChangedBy String?   @map("bank_changed_by") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq    BigInt    @default(0) @map("updated_seq")
+  group         Group     @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
   @@index([groupId, updatedSeq], map: "company_details_secure_sync_idx")
   @@map("company_details_secure")
   @@schema("public")
 }
+
 model CompanyVendorDetails {
-  vendorId String @id @map("vendor_id") @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  id String @default(dbgenerated()) @db.Uuid
-  bankName String? @map("bank_name")
-  bankAccount String? @map("bank_account")
-  ifsc String?
-  upi String?
-  pan String?
-  address String?
-  phone String?
-  email String?
-  gstin String?
-  note String?
-  bankChangedAt DateTime? @map("bank_changed_at") @db.Timestamptz(6)
-  bankChangedBy String? @map("bank_changed_by") @db.Uuid
-  updatedBy String? @map("updated_by") @db.Uuid
-  updatedByName String? @map("updated_by_name")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  vendor CompanyVendor @relation(fields: [vendorId,groupId], references: [id,groupId], onDelete: Cascade, onUpdate: NoAction)
+  vendorId      String        @id @map("vendor_id") @db.Uuid
+  groupId       String        @map("group_id") @db.Uuid
+  id            String        @default(dbgenerated()) @db.Uuid
+  bankName      String?       @map("bank_name")
+  bankAccount   String?       @map("bank_account")
+  ifsc          String?
+  upi           String?
+  pan           String?
+  address       String?
+  phone         String?
+  email         String?
+  gstin         String?
+  note          String?
+  bankChangedAt DateTime?     @map("bank_changed_at") @db.Timestamptz(6)
+  bankChangedBy String?       @map("bank_changed_by") @db.Uuid
+  updatedBy     String?       @map("updated_by") @db.Uuid
+  updatedByName String?       @map("updated_by_name")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq    BigInt        @default(0) @map("updated_seq")
+  vendor        CompanyVendor @relation(fields: [vendorId, groupId], references: [id, groupId], onDelete: Cascade, onUpdate: NoAction)
+
   @@index([groupId, updatedSeq], map: "company_vendor_details_sync_idx")
   @@map("company_vendor_details")
   @@schema("public")
 }
 
 model CompanyVendorOrder {
-  id String @id @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  vendorId String @map("vendor_id") @db.Uuid
-  orderNo Int @map("order_no")
-  status String @default("sent")
-  expectedOn DateTime? @map("expected_on") @db.Date
-  note String?
-  createdBy String @map("created_by") @db.Uuid
-  requestHash String? @map("request_hash")
-  version Int @default(1)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  vendor CompanyVendor @relation(fields: [vendorId,groupId], references: [id,groupId], onDelete: Cascade, onUpdate: NoAction)
-  creator GroupMember @relation("CompanyVendorOrderCreator", fields: [createdBy,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  items CompanyVendorOrderItem[]
-  events CompanyVendorOrderEvent[]
+  id          String                    @id @db.Uuid
+  groupId     String                    @map("group_id") @db.Uuid
+  vendorId    String                    @map("vendor_id") @db.Uuid
+  orderNo     Int                       @map("order_no")
+  status      String                    @default("sent")
+  expectedOn  DateTime?                 @map("expected_on") @db.Date
+  note        String?
+  createdBy   String                    @map("created_by") @db.Uuid
+  requestHash String?                   @map("request_hash")
+  version     Int                       @default(1)
+  createdAt   DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime                  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime?                 @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq  BigInt                    @default(0) @map("updated_seq")
+  vendor      CompanyVendor             @relation(fields: [vendorId, groupId], references: [id, groupId], onDelete: Cascade, onUpdate: NoAction)
+  creator     GroupMember               @relation("CompanyVendorOrderCreator", fields: [createdBy, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  items       CompanyVendorOrderItem[]
+  events      CompanyVendorOrderEvent[]
+
   @@unique([id, groupId])
   @@unique([groupId, orderNo])
   @@index([groupId, updatedSeq], map: "company_vendor_orders_sync_idx")
@@ -3941,256 +4018,277 @@ model CompanyVendorOrder {
   @@map("company_vendor_orders")
   @@schema("public")
 }
+
 model CompanyVendorOrderItem {
-  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  orderId String @map("order_id") @db.Uuid
-  name String
-  qty Decimal @db.Decimal(12, 3)
-  unit String
-  unitPrice BigInt @map("unit_price")
-  position Int
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  order CompanyVendorOrder @relation(fields: [orderId,groupId], references: [id,groupId], onDelete: Cascade, onUpdate: NoAction)
+  id         String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId    String             @map("group_id") @db.Uuid
+  orderId    String             @map("order_id") @db.Uuid
+  name       String
+  qty        Decimal            @db.Decimal(12, 3)
+  unit       String
+  unitPrice  BigInt             @map("unit_price")
+  position   Int
+  createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime           @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq BigInt             @default(0) @map("updated_seq")
+  order      CompanyVendorOrder @relation(fields: [orderId, groupId], references: [id, groupId], onDelete: Cascade, onUpdate: NoAction)
+
   @@index([groupId, updatedSeq], map: "company_vendor_order_items_sync_idx")
   @@index([orderId], map: "company_vendor_order_items_order_idx")
   @@map("company_vendor_order_items")
   @@schema("public")
 }
+
 model CompanyVendorOrderEvent {
-  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  orderId String @map("order_id") @db.Uuid
-  status String
-  actorId String @map("actor_id") @db.Uuid
-  at DateTime @default(now()) @db.Timestamptz(6)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  order CompanyVendorOrder @relation(fields: [orderId,groupId], references: [id,groupId], onDelete: Cascade, onUpdate: NoAction)
+  id         String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId    String             @map("group_id") @db.Uuid
+  orderId    String             @map("order_id") @db.Uuid
+  status     String
+  actorId    String             @map("actor_id") @db.Uuid
+  at         DateTime           @default(now()) @db.Timestamptz(6)
+  createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime           @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq BigInt             @default(0) @map("updated_seq")
+  order      CompanyVendorOrder @relation(fields: [orderId, groupId], references: [id, groupId], onDelete: Cascade, onUpdate: NoAction)
+
   @@index([groupId, updatedSeq], map: "company_vendor_order_events_sync_idx")
   @@index([orderId], map: "company_vendor_order_events_order_idx")
   @@map("company_vendor_order_events")
   @@schema("public")
 }
+
 /// An AI assistant (OAuth client) bound to exactly one company by one person; written only by definer RPCs.
 model CompanyAgentLink {
-  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  profileId String @map("profile_id") @db.Uuid
-  clientId String @map("client_id")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(6)
-  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId           String    @map("group_id") @db.Uuid
+  profileId         String    @map("profile_id") @db.Uuid
+  clientId          String    @map("client_id")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastUsedAt        DateTime? @map("last_used_at") @db.Timestamptz(6)
+  revokedAt         DateTime? @map("revoked_at") @db.Timestamptz(6)
   twoStepVerifiedAt DateTime? @map("two_step_verified_at") @db.Timestamptz(6)
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  group             Group     @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  profile           Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
   @@unique([profileId, clientId])
   @@index([groupId], map: "company_agent_links_group_idx")
   @@map("company_agent_links")
   @@schema("public")
 }
+
 model CompanyFileFolder {
-  id String @id @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  name String
-  visibility String @default("everyone")
-  createdBy String @map("created_by") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  creator GroupMember @relation(fields: [createdBy,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  files CompanyFile[]
-  @@unique([id,groupId])
-  @@index([groupId,updatedSeq], map: "company_file_folders_sync_idx")
+  id         String        @id @db.Uuid
+  groupId    String        @map("group_id") @db.Uuid
+  name       String
+  visibility String        @default("everyone")
+  createdBy  String        @map("created_by") @db.Uuid
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime      @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq BigInt        @default(0) @map("updated_seq")
+  group      Group         @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  creator    GroupMember   @relation(fields: [createdBy, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  files      CompanyFile[]
+
+  @@unique([id, groupId])
+  @@index([groupId, updatedSeq], map: "company_file_folders_sync_idx")
   @@map("company_file_folders")
   @@schema("public")
 }
+
 model CompanyFile {
-  id String @id @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  folderId String? @map("folder_id") @db.Uuid
-  kind String
-  name String
-  url String?
-  r2Key String? @unique @map("r2_key")
-  sizeBytes BigInt? @map("size_bytes")
-  mime String?
-  visibility String @default("everyone")
-  createdBy String @map("created_by") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  folder CompanyFileFolder? @relation(fields: [folderId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  creator GroupMember @relation(fields: [createdBy,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  @@index([groupId,updatedSeq], map: "company_files_sync_idx")
+  id         String             @id @db.Uuid
+  groupId    String             @map("group_id") @db.Uuid
+  folderId   String?            @map("folder_id") @db.Uuid
+  kind       String
+  name       String
+  url        String?
+  r2Key      String?            @unique @map("r2_key")
+  sizeBytes  BigInt?            @map("size_bytes")
+  mime       String?
+  visibility String             @default("everyone")
+  createdBy  String             @map("created_by") @db.Uuid
+  createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime           @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime?          @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq BigInt             @default(0) @map("updated_seq")
+  group      Group              @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  folder     CompanyFileFolder? @relation(fields: [folderId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  creator    GroupMember        @relation(fields: [createdBy, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([groupId, updatedSeq], map: "company_files_sync_idx")
   @@index([folderId], map: "company_files_folder_idx")
   @@map("company_files")
   @@schema("public")
 }
+
 model CompanyClient {
-  id String @id @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  name String
-  phone String?
-  need String?
-  source String @default("other")
-  expectedValue BigInt? @map("expected_value")
-  address String?
-  email String?
-  companyName String? @map("company_name")
-  category String?
-  priority String @default("normal")
-  stage String @default("inquiry")
-  lostReason String? @map("lost_reason")
-  ownerMemberId String? @map("owner_member_id") @db.Uuid
-  createdBy String @map("created_by") @db.Uuid
-  version Int @default(1)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  owner GroupMember? @relation("CompanyClientOwner", fields: [ownerMemberId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  creator GroupMember @relation("CompanyClientCreator", fields: [createdBy,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  notes CompanyClientNote[]
-  tickets CompanyTicket[]
-  tasks CompanyWorkTask[]
-  documents CompanyDocument[]
-  inquiries CompanyInquiry[]
-  assignees CompanyClientAssignee[]
-  @@unique([id,groupId])
-  @@index([groupId,updatedSeq], map: "company_clients_sync_idx")
-  @@index([groupId,ownerMemberId], map: "company_clients_owner_idx")
+  id            String                  @id @db.Uuid
+  groupId       String                  @map("group_id") @db.Uuid
+  name          String
+  phone         String?
+  need          String?
+  source        String                  @default("other")
+  expectedValue BigInt?                 @map("expected_value")
+  address       String?
+  email         String?
+  companyName   String?                 @map("company_name")
+  category      String?
+  priority      String                  @default("normal")
+  stage         String                  @default("inquiry")
+  lostReason    String?                 @map("lost_reason")
+  ownerMemberId String?                 @map("owner_member_id") @db.Uuid
+  createdBy     String                  @map("created_by") @db.Uuid
+  version       Int                     @default(1)
+  createdAt     DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime                @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime?               @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq    BigInt                  @default(0) @map("updated_seq")
+  group         Group                   @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  owner         GroupMember?            @relation("CompanyClientOwner", fields: [ownerMemberId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  creator       GroupMember             @relation("CompanyClientCreator", fields: [createdBy, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  notes         CompanyClientNote[]
+  tickets       CompanyTicket[]
+  tasks         CompanyWorkTask[]
+  documents     CompanyDocument[]
+  inquiries     CompanyInquiry[]
+  assignees     CompanyClientAssignee[]
+
+  @@unique([id, groupId])
+  @@index([groupId, updatedSeq], map: "company_clients_sync_idx")
+  @@index([groupId, ownerMemberId], map: "company_clients_owner_idx")
   @@map("company_clients")
   @@schema("public")
 }
+
 model CompanyClientNote {
-  id String @id @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  clientId String @map("client_id") @db.Uuid
-  body String
-  createdBy String @map("created_by") @db.Uuid
-  version Int @default(1)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  client CompanyClient @relation(fields: [clientId,groupId], references: [id,groupId], onDelete: Cascade, onUpdate: NoAction)
-  creator GroupMember @relation(fields: [createdBy,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  @@index([groupId,updatedSeq], map: "company_client_notes_sync_idx")
-  @@index([clientId,createdAt], map: "company_client_notes_client_idx")
+  id         String        @id @db.Uuid
+  groupId    String        @map("group_id") @db.Uuid
+  clientId   String        @map("client_id") @db.Uuid
+  body       String
+  createdBy  String        @map("created_by") @db.Uuid
+  version    Int           @default(1)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime      @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq BigInt        @default(0) @map("updated_seq")
+  client     CompanyClient @relation(fields: [clientId, groupId], references: [id, groupId], onDelete: Cascade, onUpdate: NoAction)
+  creator    GroupMember   @relation(fields: [createdBy, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([groupId, updatedSeq], map: "company_client_notes_sync_idx")
+  @@index([clientId, createdAt], map: "company_client_notes_client_idx")
   @@map("company_client_notes")
   @@schema("public")
 }
+
 model CompanyInquiry {
-  id String @id @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  clientId String @map("client_id") @db.Uuid
-  number Int
-  title String
-  details String?
-  expectedValueMinor BigInt? @map("expected_value_minor")
-  inquiryDate DateTime @default(dbgenerated("CURRENT_DATE")) @map("inquiry_date") @db.Date
-  rejectedAt DateTime? @map("rejected_at") @db.Timestamptz(6)
-  rejectReason String? @map("reject_reason")
-  createdBy String @map("created_by") @db.Uuid
-  updatedBy String @map("updated_by") @db.Uuid
-  version Int @default(1)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  client CompanyClient @relation(fields: [clientId,groupId], references: [id,groupId], onDelete: Cascade, onUpdate: NoAction)
-  creator GroupMember @relation("CompanyInquiryCreator", fields: [createdBy,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  updater GroupMember @relation("CompanyInquiryUpdater", fields: [updatedBy,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  documents CompanyDocument[]
-  @@unique([id,groupId])
-  @@unique([groupId,number])
-  @@index([groupId,updatedSeq], map: "company_inquiries_sync_idx")
+  id                 String            @id @db.Uuid
+  groupId            String            @map("group_id") @db.Uuid
+  clientId           String            @map("client_id") @db.Uuid
+  number             Int
+  title              String
+  details            String?
+  expectedValueMinor BigInt?           @map("expected_value_minor")
+  inquiryDate        DateTime          @default(dbgenerated("CURRENT_DATE")) @map("inquiry_date") @db.Date
+  rejectedAt         DateTime?         @map("rejected_at") @db.Timestamptz(6)
+  rejectReason       String?           @map("reject_reason")
+  createdBy          String            @map("created_by") @db.Uuid
+  updatedBy          String            @map("updated_by") @db.Uuid
+  version            Int               @default(1)
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime          @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime?         @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq         BigInt            @default(0) @map("updated_seq")
+  group              Group             @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  client             CompanyClient     @relation(fields: [clientId, groupId], references: [id, groupId], onDelete: Cascade, onUpdate: NoAction)
+  creator            GroupMember       @relation("CompanyInquiryCreator", fields: [createdBy, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  updater            GroupMember       @relation("CompanyInquiryUpdater", fields: [updatedBy, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  documents          CompanyDocument[]
+
+  @@unique([id, groupId])
+  @@unique([groupId, number])
+  @@index([groupId, updatedSeq], map: "company_inquiries_sync_idx")
   @@index([clientId], map: "company_inquiries_client_idx")
   @@map("company_inquiries")
   @@schema("public")
 }
+
 model CompanyClientAssignee {
-  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  clientId String @map("client_id") @db.Uuid
-  memberId String @map("member_id") @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  client CompanyClient @relation(fields: [clientId,groupId], references: [id,groupId], onDelete: Cascade, onUpdate: NoAction)
-  member GroupMember @relation(fields: [memberId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  @@unique([clientId,memberId])
-  @@index([groupId,updatedSeq], map: "company_client_assignees_sync_idx")
+  id         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId    String        @map("group_id") @db.Uuid
+  clientId   String        @map("client_id") @db.Uuid
+  memberId   String        @map("member_id") @db.Uuid
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime      @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq BigInt        @default(0) @map("updated_seq")
+  client     CompanyClient @relation(fields: [clientId, groupId], references: [id, groupId], onDelete: Cascade, onUpdate: NoAction)
+  member     GroupMember   @relation(fields: [memberId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([clientId, memberId])
+  @@index([groupId, updatedSeq], map: "company_client_assignees_sync_idx")
   @@map("company_client_assignees")
   @@schema("public")
 }
 
 model CompanyTicket {
-  id String @id @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  clientId String? @map("client_id") @db.Uuid
-  clientName String? @map("client_name")
-  clientPhone String? @map("client_phone")
-  number Int
-  title String
-  details String?
-  priority String @default("normal")
-  status String @default("open")
-  assigneeMemberId String @map("assignee_member_id") @db.Uuid
-  dueAt DateTime @map("due_at") @db.Timestamptz(6)
-  resolution String?
-  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(6)
-  createdBy String @map("created_by") @db.Uuid
-  updatedBy String @map("updated_by") @db.Uuid
-  version Int @default(1)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  client CompanyClient? @relation(fields: [clientId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  assignee GroupMember @relation("CompanyTicketAssignee", fields: [assigneeMemberId,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  creator GroupMember @relation("CompanyTicketCreator", fields: [createdBy,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  updater GroupMember @relation("CompanyTicketUpdater", fields: [updatedBy,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  events CompanyTicketEvent[]
-  @@unique([id,groupId])
-  @@unique([groupId,number])
-  @@index([groupId,updatedSeq], map: "company_tickets_sync_idx")
-  @@index([groupId,assigneeMemberId], map: "company_tickets_assignee_idx")
+  id               String               @id @db.Uuid
+  groupId          String               @map("group_id") @db.Uuid
+  clientId         String?              @map("client_id") @db.Uuid
+  clientName       String?              @map("client_name")
+  clientPhone      String?              @map("client_phone")
+  number           Int
+  title            String
+  details          String?
+  priority         String               @default("normal")
+  status           String               @default("open")
+  assigneeMemberId String               @map("assignee_member_id") @db.Uuid
+  dueAt            DateTime             @map("due_at") @db.Timestamptz(6)
+  resolution       String?
+  resolvedAt       DateTime?            @map("resolved_at") @db.Timestamptz(6)
+  createdBy        String               @map("created_by") @db.Uuid
+  updatedBy        String               @map("updated_by") @db.Uuid
+  version          Int                  @default(1)
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime             @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt        DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq       BigInt               @default(0) @map("updated_seq")
+  group            Group                @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  client           CompanyClient?       @relation(fields: [clientId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  assignee         GroupMember          @relation("CompanyTicketAssignee", fields: [assigneeMemberId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  creator          GroupMember          @relation("CompanyTicketCreator", fields: [createdBy, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  updater          GroupMember          @relation("CompanyTicketUpdater", fields: [updatedBy, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+  events           CompanyTicketEvent[]
+
+  @@unique([id, groupId])
+  @@unique([groupId, number])
+  @@index([groupId, updatedSeq], map: "company_tickets_sync_idx")
+  @@index([groupId, assigneeMemberId], map: "company_tickets_assignee_idx")
   @@map("company_tickets")
   @@schema("public")
 }
+
 model CompanyTicketEvent {
-  id String @id @db.Uuid
-  groupId String @map("group_id") @db.Uuid
-  ticketId String @map("ticket_id") @db.Uuid
-  kind String
-  body String?
-  toStatus String? @map("to_status")
-  memberId String? @map("member_id") @db.Uuid
-  createdBy String @map("created_by") @db.Uuid
-  version Int @default(1)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  updatedSeq BigInt @default(0) @map("updated_seq")
-  ticket CompanyTicket @relation(fields: [ticketId,groupId], references: [id,groupId], onDelete: Cascade, onUpdate: NoAction)
-  creator GroupMember @relation(fields: [createdBy,groupId], references: [id,groupId], onDelete: NoAction, onUpdate: NoAction)
-  @@index([groupId,updatedSeq], map: "company_ticket_events_sync_idx")
-  @@index([ticketId,createdAt], map: "company_ticket_events_ticket_idx")
+  id         String        @id @db.Uuid
+  groupId    String        @map("group_id") @db.Uuid
+  ticketId   String        @map("ticket_id") @db.Uuid
+  kind       String
+  body       String?
+  toStatus   String?       @map("to_status")
+  memberId   String?       @map("member_id") @db.Uuid
+  createdBy  String        @map("created_by") @db.Uuid
+  version    Int           @default(1)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime      @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime?     @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq BigInt        @default(0) @map("updated_seq")
+  ticket     CompanyTicket @relation(fields: [ticketId, groupId], references: [id, groupId], onDelete: Cascade, onUpdate: NoAction)
+  creator    GroupMember   @relation(fields: [createdBy, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([groupId, updatedSeq], map: "company_ticket_events_sync_idx")
+  @@index([ticketId, createdAt], map: "company_ticket_events_ticket_idx")
   @@map("company_ticket_events")
   @@schema("public")
 }
@@ -4413,20 +4511,35 @@ model VoiceOutcome {
 /// `waves_ask_log_write` / `waves_ask_log_feedback` (authenticated), read through
 /// `waves_admin_ask_log*` (service_role). RLS on, no policies. Kept 12 months.
 model AskLog {
-  id         BigInt   @id @default(autoincrement())
-  chatId     String   @map("chat_id") @db.Uuid
-  turn       Int
-  question   String?
-  chip       String?
-  intent     String?
-  source     String
-  answerKind String?  @map("answer_kind")
-  aiReply    String?  @map("ai_reply")
-  plan       String?
-  locale     String?
-  appVersion String?  @map("app_version")
-  feedback   String?
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  id           BigInt   @id @default(autoincrement())
+  chatId       String   @map("chat_id") @db.Uuid
+  turn         Int
+  question     String?
+  chip         String?
+  intent       String?
+  source       String
+  answerKind   String?  @map("answer_kind")
+  aiReply      String?  @map("ai_reply")
+  plan         String?
+  locale       String?
+  appVersion   String?  @map("app_version")
+  feedback     String?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  /// The client event id of an AI question; unique when set (partial index ask_log_event_id_key).
+  eventId      String?  @map("event_id")
+  /// The model that answered last (or failed last), and the summed cost of every call.
+  model        String?
+  inputTokens  Int?     @map("input_tokens")
+  outputTokens Int?     @map("output_tokens")
+  /// US cents, fractional (a call costs well under a cent).
+  costMinor    Decimal? @map("cost_minor") @db.Decimal(14, 6)
+  costCurrency String?  @map("cost_currency")
+  latencyMs    Int?     @map("latency_ms")
+  /// 'plan' | 'credits'
+  chargeSource String?  @map("charge_source")
+  aiCalls      Int      @default(0) @map("ai_calls")
+  /// The asker is in test_accounts (no profile id is stored).
+  testAccount  Boolean  @default(false) @map("test_account")
 
   @@unique([chatId, turn], map: "ask_log_chat_turn_key")
   @@index([createdAt(sort: Desc)], map: "ask_log_created_idx")
