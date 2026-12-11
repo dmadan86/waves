@@ -11,3 +11,4 @@ export * from './intl';
 export * from './ofx';
 export * from './run';
 export * from './tablePages';
+export * from './reportRedact';

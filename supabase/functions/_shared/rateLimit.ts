@@ -78,6 +78,12 @@ export const LIMITS = {
    */
   'spending-ask': { limit: 10, windowSeconds: 60 },
   'voice-stream-token': { limit: 12, windowSeconds: 60 },
+  /**
+   * Sending a failed import to the team. Opt-in and one tap per failure, so a
+   * person sends a handful at most; five a day caps the R2 bytes one account
+   * can put there (the same file twice is refused by hash on top of this).
+   */
+  'import-report': { limit: 5, windowSeconds: 86400 },
   /** One per mic press, like the token it replaces. */
   'voice-stream': { limit: 12, windowSeconds: 60 },
   /**

@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 
 import { PendingMoveCleanup } from '@/components/MoveToFamily';
+import { PersonalPhotoMigration } from '@/components/PersonalPhotoMigration';
 
 /**
  * The four tab screens. The bottom bar itself is rendered once at the root
@@ -29,6 +30,8 @@ export default function TabsLayout() {
     <>
       {/* Finishes "Move to family" once the server has the group expense. */}
       <PendingMoveCleanup />
+      {/* Moves Personal receipt photos off the server onto this phone, once. */}
+      <PersonalPhotoMigration />
       <Tabs
         screenOptions={{
           headerShown: false,

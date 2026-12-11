@@ -53,6 +53,8 @@ import {
 } from '@waves/ui';
 
 import { ChoiceRow, SheetOverlay } from '@/components/expense/SheetOverlay';
+import { ImportReportButton } from '@/components/ImportReportButton';
+import type { HeldFile } from '@/lib/importReport/prepare';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { ListCard, StandardCard } from '@/components/standard';
 import { createGroup, fetchMembers, importLedger, type ImportPerson } from '@/data/api';
@@ -201,6 +203,17 @@ export default function ImportScreen() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [stage, setStage] = useState<Stage | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /**
+   * A file that failed to read, offered to the team under the error it caused.
+   * Shown only while that same error is the one on screen, and sent only on a tap.
+   */
+  const [report, setReport] = useState<{
+    error: string;
+    file: HeldFile;
+    stage: 'read' | 'parse';
+    code: string;
+    message: string;
+  } | null>(null);
   const [done, setDone] = useState<{
     groupId: string;
     expenses: number;
@@ -235,8 +248,14 @@ export default function ImportScreen() {
 
   const choose = async (source: 'splitwise' | 'other' = 'other'): Promise<void> => {
     setError(null);
+    setReport(null);
     setDone(null);
     setBusy(true);
+    let held: HeldFile | null = null;
+    const failWith = (text: string, stage: 'read' | 'parse', code: string, message: string) => {
+      setError(text);
+      if (held) setReport({ error: text, file: held, stage, code, message });
+    };
     try {
       // The format is decided by sniffing the file contents (isWavesExport),
       // never the picker — so both sources funnel through here. The `source`
@@ -283,6 +302,7 @@ export default function ImportScreen() {
         // Best-effort privacy cleanup; parsing has already copied the content into memory.
       }
       setFile(asset.name);
+      held = { name: asset.name, kind: isWavesExport(text) ? 'json' : 'csv', text };
 
       // The parse is synchronous and can be the slow part on a big file, so flush
       // the "parsing" label to the screen before it blocks the thread.
@@ -294,12 +314,23 @@ export default function ImportScreen() {
       if (isWavesExport(text)) {
         const result = parseWavesExport(text);
         if (result.problems.length > 0) {
-          setError(importProblemText(result.problems[0]!, t.importLedger));
+          const problem = result.problems[0]!;
+          failWith(
+            importProblemText(problem, t.importLedger),
+            'parse',
+            `problem_${problem.kind}`,
+            `Waves export problem ${problem.kind}${problem.row != null ? ` at row ${problem.row}` : ''}`,
+          );
           return;
         }
         const fallback = asset.name.replace(/\.json$/i, '');
         if (result.groups.length === 0 || !result.groups[0]) {
-          setError(t.importLedger.noGroupsInFile);
+          failWith(
+            t.importLedger.noGroupsInFile,
+            'parse',
+            'no_groups',
+            'No groups in the Waves export',
+          );
           return;
         }
         setFileGroups(result.groups);
@@ -324,7 +355,13 @@ export default function ImportScreen() {
         problems: result.problems,
       });
     } catch (caught) {
-      setError(friendlyError(caught, t.importLedger.importFailed, 'import.readFile'));
+      // The error's own text can quote the file; only its type is sent.
+      failWith(
+        friendlyError(caught, t.importLedger.importFailed, 'import.readFile'),
+        held ? 'parse' : 'read',
+        'read_failed',
+        `Reading the file failed (${caught instanceof Error ? caught.name : 'unknown'})`,
+      );
     } finally {
       setBusy(false);
       setStage(null);
@@ -1085,6 +1122,15 @@ export default function ImportScreen() {
           ) : null}
 
           {error ? <Callout tone="negative">{error}</Callout> : null}
+          {error && report && report.error === error ? (
+            <ImportReportButton
+              source="group"
+              file={report.file}
+              errorStage={report.stage}
+              errorCode={report.code}
+              errorMessage={report.message}
+            />
+          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
 

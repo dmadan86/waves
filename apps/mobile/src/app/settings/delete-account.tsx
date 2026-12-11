@@ -31,6 +31,7 @@ import { useAuth } from '@/lib/auth';
 import { backend } from '@/lib/backend';
 import { router } from '@/lib/navigation';
 import { forgetTours } from '@/lib/onboardingSeen';
+import { wipePersonalPhotos } from '@/lib/personalPhotos';
 import { wipePropertyDocs } from '@/lib/propertyDocs';
 import { reportHandled } from '@/lib/observability';
 import { hasStoreSubscription, manageSubscription, useCustomerTier } from '@/lib/purchases';
@@ -105,6 +106,8 @@ export default function DeleteAccountScreen() {
       // Rental documents exist only on this phone and belong to no account: erasure takes them too
       // (sign-out keeps them).
       await wipePropertyDocs();
+      // Personal receipt photos likewise live only on this phone (kept through sign-out).
+      wipePersonalPhotos(ownerId);
     } catch (caught) {
       reportHandled(caught, 'account.delete.tidyUp');
     }

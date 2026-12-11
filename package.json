@@ -42,7 +42,7 @@
     "edge:serve": "pnpm edge:build && supabase functions serve --env-file supabase/functions/.env",
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
-    "edge:deploy": "pnpm edge:build && supabase functions deploy expense-write sync invite-mint invite-accept export-data receipt-parse fx-rate notify-fanout email-events email-unsubscribe account-delete campaign-broadcast r2-sign ota storage-sweep storage-recount otp-send auth-email-send phone-verify contact-unlink switcher-bonus voice-agent voice-stream voice-stream-token import-screenshot parse-statement spending-ask two-step-trust two-step-verify two-step-authenticator telegram-bot",
+    "edge:deploy": "pnpm edge:build && supabase functions deploy expense-write sync invite-mint invite-accept export-data receipt-parse fx-rate notify-fanout email-events email-unsubscribe account-delete campaign-broadcast r2-sign ota storage-sweep storage-recount otp-send auth-email-send phone-verify contact-unlink switcher-bonus voice-agent voice-stream voice-stream-token import-screenshot parse-statement spending-ask two-step-trust two-step-verify two-step-authenticator telegram-bot import-report",
     "coverage": "pnpm -r --if-present run coverage",
     "coverage:core": "pnpm --filter @waves/core run coverage",
     "coverage:db": "pnpm --filter @waves/db run coverage",
@@ -56,7 +56,7 @@
   "devDependencies": {
     "@vitest/coverage-v8": "4.1.10",
     "@xmldom/xmldom": "^0.9.12",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "typescript": "~5.9.2",
     "vitest": "^4.1.10"
   }
