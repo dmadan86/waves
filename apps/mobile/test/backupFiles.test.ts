@@ -92,8 +92,15 @@ const { saveTokens } = await import('../src/lib/cloud/tokens');
 const { runBackup, scanBackup, restoreFiles, backupFileName } =
   await import('../src/lib/backup/engine');
 const { buildBody, parseBody, backupAad } = await import('../src/lib/backup/payload');
-const { BLOB_PREFIX, blobName, hashBytes, orphanBlobs, filesToRestore, mergeDocIndex } =
-  await import('../src/lib/backup/files');
+const {
+  BLOB_PREFIX,
+  ownsProperty,
+  blobName,
+  hashBytes,
+  orphanBlobs,
+  filesToRestore,
+  mergeDocIndex,
+} = await import('../src/lib/backup/files');
 const { loadRecoveryKey, openBackup, parseRecoveryKey } =
   await import('../src/lib/backup/recoveryKey');
 const { BackupTier } = await import('../src/lib/backup/tier');
@@ -105,7 +112,7 @@ const BLOB = backupFileName(OWNER);
 const enc = (text: string) => new TextEncoder().encode(text);
 
 const PHOTO = `personal-photos/${OWNER}/p1.jpg`;
-const DOC = 'property-docs/prop1/d1.pdf';
+const DOC = 'property-docs/a/d1.pdf';
 
 /** An in-memory stand-in for the app's document folder. */
 function fakeDisk(initial: Record<string, string> = {}, index: DocIndex = {}) {
@@ -135,7 +142,7 @@ function fakeDisk(initial: Record<string, string> = {}, index: DocIndex = {}) {
 }
 
 const INDEX: DocIndex = {
-  prop1: [{ id: 'd1', name: 'Lease', mime: 'application/pdf', size: 3, slot: 'agreement' }],
+  a: [{ id: 'd1', name: 'Lease', mime: 'application/pdf', size: 3, slot: 'agreement' }],
 };
 
 const row = (id: string) => ({
@@ -294,6 +301,27 @@ describe('backing files up', () => {
     const result = await run(disk.port);
     expect(result.ok).toBe(true);
     expect(blobNames()).toHaveLength(0);
+  });
+});
+
+describe('two accounts on one phone', () => {
+  it("never backs up the other account's documents", async () => {
+    const mine = 'property-docs/a/d1.pdf';
+    const theirs = 'property-docs/zzz-other/d2.pdf';
+    const disk = fakeDisk({ [mine]: 'mine', [theirs]: 'theirs', [PHOTO]: 'photo' });
+    // Record 'a' is this account's (see `run`); 'zzz-other' belongs to the first account.
+    const result = await run(disk.port);
+    expect(result.ok && result.last.files).toBe(2);
+    expect((await savedBody()).files?.map((f) => f.path).sort()).toEqual([mine, PHOTO].sort());
+    const key = (await loadRecoveryKey(OWNER))!;
+    expect(hoisted.folder.has(blobName(key, hashBytes(enc('theirs'))))).toBe(false);
+  });
+
+  it('owns a property through a couple space it is in', () => {
+    const couple = [{ groupId: 'g1', records: '{"rental-9":1}' }];
+    expect(ownsProperty('g1', [], couple)).toBe(true);
+    expect(ownsProperty('rental-9', [], couple)).toBe(true);
+    expect(ownsProperty('rental-8', [], couple)).toBe(false);
   });
 });
 

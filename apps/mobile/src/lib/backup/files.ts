@@ -154,3 +154,20 @@ export function indexFor(
   }
   return out;
 }
+
+/**
+ * Whether a `property-docs/<propertyId>/...` folder belongs to this account: its id is one of the
+ * account's personal records, or a couple space it is in, or appears in that space's records.
+ * The documents folder is shared by every account that has used the phone, so anything else
+ * is somebody else's and must never go into this account's cloud.
+ */
+export function ownsProperty(
+  propertyId: string,
+  records: readonly { readonly id: string }[],
+  couple: readonly { readonly groupId: string; readonly records: string }[],
+): boolean {
+  return (
+    records.some((r) => r.id === propertyId) ||
+    couple.some((c) => c.groupId === propertyId || c.records.includes(propertyId))
+  );
+}
