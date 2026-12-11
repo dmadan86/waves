@@ -130,12 +130,14 @@ public final class WavesICloudModule: Module {
         let target = try self.url(name)
         let _: Bool = try self.coordinate { c, err in
           var ok: Bool?
+          var inner: NSError? // closure can not write err: it is inout-exclusive during the call
           c.coordinate(writingItemAt: target, options: .forReplacing, error: &err) { u in
             do { try content.data(using: .utf8)?.write(to: u, options: .atomic); ok = true } catch {
               ok = nil
-              err = error as NSError
+              inner = error as NSError
             }
           }
+          if let inner { err = inner }
           return ok
         }
         return self.info(target, name: name)
@@ -148,6 +150,7 @@ public final class WavesICloudModule: Module {
         let dst = try self.url(to)
         let _: Bool = try self.coordinate { c, err in
           var ok: Bool?
+          var inner: NSError? // closure can not write err: it is inout-exclusive during the call
           c.coordinate(writingItemAt: src, options: .forMoving, writingItemAt: dst,
                        options: .forReplacing, error: &err) { s, d in
             do {
@@ -157,8 +160,9 @@ public final class WavesICloudModule: Module {
                 try FileManager.default.moveItem(at: s, to: d)
               }
               ok = true
-            } catch { ok = nil; err = error as NSError }
+            } catch { ok = nil; inner = error as NSError }
           }
+          if let inner { err = inner }
           return ok
         }
         return self.info(dst, name: to)
@@ -174,11 +178,13 @@ public final class WavesICloudModule: Module {
         for u in [target, placeholder] where FileManager.default.fileExists(atPath: u.path) {
           let _: Bool = try self.coordinate { c, err in
             var ok: Bool?
+          var inner: NSError? // closure can not write err: it is inout-exclusive during the call
             c.coordinate(writingItemAt: u, options: .forDeleting, error: &err) { d in
               do { try FileManager.default.removeItem(at: d); ok = true } catch {
-                ok = nil; err = error as NSError
+                ok = nil; inner = error as NSError
               }
             }
+            if let inner { err = inner }
             return ok
           }
         }
