@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { randomUUID } from 'expo-crypto';
 
 import {
+  childLedgerCategory,
   decodeChild,
   encodeChild,
   encodeTxn,
@@ -20,7 +21,7 @@ import {
   noteWritten,
   serialise,
 } from '@/lib/kidWrites';
-import { KIDS_CATEGORY, setTermPaid, termNote } from '@/lib/kidsPlan';
+import { setTermPaid, termNote } from '@/lib/kidsPlan';
 
 export function useKids(groupId?: string): readonly PersonalChild[] {
   const { records } = useRentalStore(groupId);
@@ -100,7 +101,7 @@ export function useKidWrites(groupId?: string) {
     },
     /**
      * Pay one term: an ordinary expense tagged with the child (so it shows in Transactions and
-     * Reports), then the term remembers the day and the entry. The entry's id is derived from the
+     * Reports) and filed under the item's category, then the term remembers the day and the entry. The entry's id is derived from the
      * term, so if marking the term fails after the entry is written, trying again rewrites that
      * same entry rather than adding a second one. A term already paid is left alone.
      */
@@ -133,7 +134,8 @@ export function useKidWrites(groupId?: string) {
             kind: 'expense',
             amount: pay.amount,
             currency: c.currency,
-            category: KIDS_CATEGORY,
+            // The item's own kind of cost; education, and items saved before categories, as Other.
+            category: childLedgerCategory(item.category),
             note: termNote(pay.itemName, term.name, c.name),
             date: pay.date,
             loanId: null,

@@ -11,7 +11,6 @@ import { useLocalSearchParams } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 
 import {
-  CHILD_ITEM_PRESETS,
   DEFAULT_REMIND_DAYS,
   MAX_ITEMS,
   MAX_SET_ASIDE,
@@ -43,7 +42,7 @@ import {
   SetAsideSheet,
   TermSheet,
 } from '@/components/kids/KidsSheets';
-import { FieldLabel } from '@/components/company/EntryForm';
+import { CategoryGrid, ItemNameField, QuickNameChips } from '@/components/kids/ItemFormParts';
 import {
   ListCard,
   ListItem,
@@ -52,7 +51,7 @@ import {
   SectionHeader,
   StandardCard,
 } from '@/components/standard';
-import { RecordMissing, RenameSheet, TextAnswer, useWealthMoney } from '@/components/wealth/parts';
+import { RecordMissing, RenameSheet, useWealthMoney } from '@/components/wealth/parts';
 import { useKids, useKidWrites } from '@/data/kids';
 import { todayIso } from '@/data/personal';
 import { useSpaceCurrency, useSpaceName } from '@/data/personalWealth';
@@ -63,6 +62,14 @@ import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { showDate } from '@/lib/expenseDay';
 import { planStatus } from '@/lib/kidsPlan';
+import {
+  applyQuickName,
+  EMPTY_ITEM_FORM,
+  matchPreset,
+  pickCategory,
+  typeName,
+  type ItemForm,
+} from '@/lib/kidsItemForm';
 import { capError, capText, itemName } from '@/lib/kidsText';
 import { router } from '@/lib/navigation';
 import { spaceParams } from '@/lib/rentalScope';
@@ -96,21 +103,24 @@ function NewItem({ child, space }: { child: PersonalChild; space?: string }) {
   const { t } = useStrings();
   const k = t.kids;
   const writes = useKidWrites(space);
-  const [name, setName] = useState('');
-  const [preset, setPreset] = useState<ChildItemPreset | ''>('');
+  const [form, setForm] = useState<ItemForm>(EMPTY_ITEM_FORM);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const full = child.items.length >= MAX_ITEMS;
+  const presetWord = (p: ChildItemPreset): string => k.presets[p];
+  // The chip shown chosen is the one whose word the name is; their own words make it theirs.
+  const preset = matchPreset(form.name, presetWord);
   const save = async (): Promise<void> => {
-    if (busy || full || !name.trim()) return;
+    if (busy || full || !form.name.trim()) return;
     setBusy(true);
     setError(null);
     const id = randomUUID();
     try {
       await writes.addItem(child, {
         id,
-        name: name.trim(),
-        preset: preset || null,
+        name: form.name.trim(),
+        preset,
+        ...(form.category ? { category: form.category } : {}),
         terms: [],
         remindDaysBefore: DEFAULT_REMIND_DAYS,
         plan: null,
@@ -132,34 +142,56 @@ function NewItem({ child, space }: { child: PersonalChild; space?: string }) {
         <ScrollView
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: theme.spacing.lg,
+            gap: theme.spacing.md,
+          }}
         >
-          <FieldLabel>{k.itemName}</FieldLabel>
-          <TextAnswer
-            value={name}
-            onChange={(x) => {
-              setName(x);
-              // Typing their own words makes it theirs; the preset only stays while the name is its word.
-              if (preset && x !== k.presets[preset]) setPreset('');
-            }}
+          <Text variant="heading" accessibilityRole="header">
+            {k.itemName}
+          </Text>
+          <ItemNameField
+            value={form.name}
+            onChange={(x) => setForm((f) => typeName(f, x))}
             placeholder={k.itemNamePlaceholder}
             label={k.itemName}
-            bordered
             disabled={busy}
           />
-          <Text variant="caption" tone="muted">
-            {k.quickNames}
-          </Text>
-          <ChipRow
-            wrap
-            variant="brand"
-            options={CHILD_ITEM_PRESETS.map((p) => ({ value: p, label: k.presets[p] }))}
-            value={preset as ChildItemPreset}
-            onChange={(p) => {
-              if (busy) return;
-              setPreset(p);
-              setName(k.presets[p]);
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: theme.spacing.sm,
+              marginTop: theme.spacing.md,
             }}
+          >
+            <Text variant="heading" accessibilityRole="header">
+              {k.quickNames}
+            </Text>
+            <Text variant="caption" tone="muted" style={{ flexShrink: 1 }}>
+              {k.quickNamesHint}
+            </Text>
+          </View>
+          <QuickNameChips
+            selected={preset}
+            label={presetWord}
+            disabled={busy}
+            onPick={(p) => setForm((f) => applyQuickName(f, p, presetWord(p)))}
+          />
+          <Text
+            variant="heading"
+            accessibilityRole="header"
+            style={{ marginTop: theme.spacing.md }}
+          >
+            {k.categoryTitle}
+          </Text>
+          <CategoryGrid
+            value={form.category}
+            label={(c) => k.categories[c]}
+            disabled={busy}
+            onPick={(c) => setForm((f) => pickCategory(f, c))}
           />
         </ScrollView>
         <View
@@ -174,7 +206,7 @@ function NewItem({ child, space }: { child: PersonalChild; space?: string }) {
           <Button
             fullWidth
             label={k.saveItem}
-            disabled={busy || full || !name.trim()}
+            disabled={busy || full || !form.name.trim()}
             onPress={() => void save()}
           />
         </View>

@@ -95,6 +95,23 @@ describe('payTerm', () => {
     expect(paid?.amount).toBe(500n);
   });
 
+  it("files the entry under the item's category; education and none as Other", async () => {
+    const txnCategory = () => h.upsert.mock.calls.find((x) => x[1] === 'txn')?.[2].category;
+    const w = useKidWrites();
+    await w.payTerm(child([item('i', { category: 'travel', terms: [term('t')] })]), 'i', 't', pay);
+    expect(txnCategory()).toBe('travel');
+    for (const category of ['education', undefined] as const) {
+      h.upsert.mockClear();
+      await w.payTerm(
+        child([item('i', { ...(category ? { category } : {}), terms: [term('t')] })]),
+        'i',
+        't',
+        pay,
+      );
+      expect(txnCategory()).toBe('other');
+    }
+  });
+
   it('the id is derived from child, item and term', () => {
     expect(kidTermTxnId('c', 'i', 't')).toBe(kidTermTxnId('c', 'i', 't'));
     expect(kidTermTxnId('c', 'i', 't')).not.toBe(kidTermTxnId('c', 'i', 't2'));
