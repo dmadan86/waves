@@ -170,7 +170,13 @@ export function memberNameFrom(user: {
   return clean.replace(/\s+/g, ' ').trim().slice(0, 40) || 'Friend';
 }
 
-const PRIVACY_URL = 'https://wavs.co.in/en/privacy';
+// `PUBLIC_SITE_URL` moves the public domain without a code change; unset keeps the default.
+const SITE_URL = (
+  (globalThis as { Deno?: { env: { get(k: string): string | undefined } } }).Deno?.env.get(
+    'PUBLIC_SITE_URL',
+  ) || 'https://wavs.co.in'
+).replace(/\/+$/, '');
+const PRIVACY_URL = `${SITE_URL}/en/privacy`;
 // The repo is public (checked with `gh repo view`), so this link works for anyone.
 const SOURCE_URL =
   'https://github.com/dmadan86/waves/blob/main/supabase/functions/telegram-bot/handler.ts';

@@ -107,4 +107,4 @@ export function withoutApp(apps: readonly ConnectedApp[], clientId: string): Con
 }
 
 /** Where the empty state sends people to learn how to connect an assistant. */
-export const CONNECT_GUIDE_URL = 'https://wavs.co.in/mcp';
+export const CONNECT_GUIDE_URL = `${process.env.NEXT_PUBLIC_SITE_URL || 'https://wavs.co.in'}/mcp`;

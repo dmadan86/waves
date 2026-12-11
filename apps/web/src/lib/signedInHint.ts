@@ -6,7 +6,17 @@
 export const SIGNED_IN_COOKIE = 'waves_signed_in';
 
 export function signedInCookie(signedIn: boolean, host: string): string {
-  const domain = host === 'wavs.co.in' || host.endsWith('.wavs.co.in') ? '; Domain=wavs.co.in' : '';
+  // The legacy parent domain, plus the configured site's (NEXT_PUBLIC_SITE_URL).
+  let configured = '';
+  try {
+    configured = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? '').hostname.toLowerCase();
+  } catch {
+    // unset or malformed
+  }
+  const parent = ['wavs.co.in', configured].find(
+    (d) => d && (host === d || host.endsWith(`.${d}`)),
+  );
+  const domain = parent ? `; Domain=${parent}` : '';
   const value = signedIn ? '1; Max-Age=2592000' : '; Max-Age=0';
   return `${SIGNED_IN_COOKIE}=${value}; Path=/; SameSite=Lax; Secure${domain}`;
 }

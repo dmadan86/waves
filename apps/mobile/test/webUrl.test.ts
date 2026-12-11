@@ -58,3 +58,13 @@ describe('WEB_URL', () => {
     expect(mod.groupJoinLink('abc123')).toBe('https://app.wavs.co.in/join#abc123');
   });
 });
+
+describe('incoming hosts', () => {
+  it('accepts the configured host and the legacy hosts, nothing else', async () => {
+    const mod = await loadWith('https://app.example.org');
+    expect(mod.groupJoinLink('t')).toBe('https://app.example.org/join#t');
+    expect(mod.INVITE_HOSTS.has('app.example.org')).toBe(true);
+    expect(mod.INVITE_HOSTS.has('app.wavs.co.in')).toBe(true);
+    expect(mod.INVITE_HOSTS.has('evil.example')).toBe(false);
+  });
+});

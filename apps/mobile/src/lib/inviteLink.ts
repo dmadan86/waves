@@ -15,7 +15,7 @@
  * code, and cannot drift into disagreeing about which group an invite names.
  */
 
-import { INVITE_HOST } from '@/lib/webUrl';
+import { INVITE_HOSTS } from '@/lib/webUrl';
 
 /** The app's own deep-link schemes, the non-https half of the allowlist. */
 const INVITE_SCHEMES = new Set(['waves', 'exp+waves']);
@@ -68,7 +68,7 @@ function joinRemainder(parsed: URL): string | null {
   const path = parsed.pathname.replace(/\/+$/, '') || '/';
 
   if (scheme === 'https') {
-    if (host !== INVITE_HOST) return null;
+    if (!INVITE_HOSTS.has(host)) return null;
     return afterJoin(path);
   }
   if (!INVITE_SCHEMES.has(scheme)) return null;
