@@ -97,7 +97,7 @@ function setup(options: Options = {}) {
   const fetchMock = vi.fn(async (_url?: unknown, _init?: unknown) =>
     Response.json({
       choices: [{ message: { content: JSON.stringify(options.model ?? GOOD) } }],
-      usage: { prompt_tokens: 1000, completion_tokens: 200 },
+      usage: { prompt_tokens: 1000, completion_tokens: 200, cost: 0.00123 },
     }),
   );
   const deps = {
@@ -138,6 +138,21 @@ describe('receipt-parse exact-match cache', () => {
     expect(recorded(t.rpcLog).p_cached).toBe(false);
     expect(recorded(t.rpcLog).p_reserved).toBe(true);
     expect(recorded(t.rpcLog).p_input_tokens).toBe(1000);
+    expect(recorded(t.rpcLog).p_cost_usd).toBe(0.00123);
+    expect(recorded(t.rpcLog).p_model).toBe(RECEIPT_MODELS[0]);
+  });
+
+  it('sends no cost when the model reports none (nothing is guessed)', async () => {
+    const t = setup();
+    t.fetchMock.mockImplementationOnce(async () =>
+      Response.json({
+        choices: [{ message: { content: JSON.stringify(GOOD) } }],
+        usage: { prompt_tokens: 5, completion_tokens: 2 },
+      }),
+    );
+    await handleReceiptParse(t.request(), t.deps);
+    expect(recorded(t.rpcLog)).not.toHaveProperty('p_cost_usd');
+    expect(recorded(t.rpcLog).p_input_tokens).toBe(5);
   });
 
   it('a hit skips the model, is recorded as cached, and does not count as a scan', async () => {

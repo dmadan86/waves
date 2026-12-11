@@ -524,6 +524,12 @@ describe('AI cost by person and one person history', () => {
     await ev(real, 'receipt_scan', 700, 'INR');
     await ev(real, 'spending_ask', 2);
     await ev(test, 'receipt_scan', 9);
+    // Exact cost (fractional cents) wins over cost_minor and is rounded in the sums.
+    await client.query(
+      `INSERT INTO public.usage_events (profile_id, kind, cost_minor, currency, metadata)
+       VALUES ($1, 'receipt_scan', 0, 'EUR', '{"costMinorExact":"2.6"}'), ($1, 'receipt_scan', 0, 'EUR', '{"costMinorExact":"1.1"}')`,
+      [real],
+    );
 
     const by = async (include?: boolean) =>
       (
@@ -538,6 +544,11 @@ describe('AI cost by person and one person history', () => {
     const usd = hidden.find((r) => r.currency === 'USD');
     expect([Number(usd.scans), String(usd.cost_minor)]).toEqual([3, '9']);
     expect(String(hidden.find((r) => r.currency === 'INR').cost_minor)).toBe('700');
+    expect(String(hidden.find((r) => r.currency === 'EUR').cost_minor)).toBe('4');
+    const card = await client.query(
+      `SELECT cost_minor FROM public.waves_admin_ai_cost(30) WHERE currency = 'EUR'`,
+    );
+    expect(Number(card.rows[0].cost_minor)).toBeGreaterThanOrEqual(4);
     expect((await by(true)).some((r) => r.profile_id === test)).toBe(true);
 
     const { rows } = await client.query(`SELECT public.waves_admin_user_history($1, 30) AS h`, [
@@ -546,9 +557,10 @@ describe('AI cost by person and one person history', () => {
     const h = rows[0].h;
     expect(h.person.id).toBe(real);
     expect(h.days).toHaveLength(1);
-    expect(h.days[0].scans).toBe(3);
+    expect(h.days[0].scans).toBe(5);
     expect(h.days[0].asks).toBe(1);
     expect(h.days[0].scan_costs).toEqual([
+      { currency: 'EUR', cost_minor: '4' },
       { currency: 'INR', cost_minor: '700' },
       { currency: 'USD', cost_minor: '7' },
     ]);

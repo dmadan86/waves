@@ -36,7 +36,7 @@ CREATE FUNCTION public.waves_admin_ai_cost_by_user(p_days integer DEFAULT 30, p_
          count(*),
          COALESCE(sum(u.input_tokens), 0)::bigint,
          COALESCE(sum(u.output_tokens), 0)::bigint,
-         COALESCE(sum(u.cost_minor), 0),
+         round(COALESCE(sum(COALESCE((u.metadata ->> 'costMinorExact')::numeric, u.cost_minor)), 0)),
          max(u.created_at)
     FROM public.usage_events u
     LEFT JOIN public.profiles p ON p.id = u.profile_id
@@ -86,7 +86,7 @@ BEGIN
 
   WITH u AS (
     SELECT e.created_at::date AS d, (e.kind = 'spending_ask') AS is_ask, e.currency::text AS cur,
-           count(*) AS n, COALESCE(sum(e.cost_minor), 0) AS cost
+           count(*) AS n, round(COALESCE(sum(COALESCE((e.metadata ->> 'costMinorExact')::numeric, e.cost_minor)), 0)) AS cost
       FROM public.usage_events e
      WHERE e.profile_id = p_user AND e.created_at >= current_date - (v_days - 1)
      GROUP BY 1, 2, 3
@@ -110,3 +110,24 @@ END
 $_$;
 REVOKE ALL ON FUNCTION public.waves_admin_user_history(uuid, integer) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.waves_admin_user_history(uuid, integer) TO service_role;
+
+-- The dashboard card agrees with the by-person table: exact cost where recorded.
+CREATE OR REPLACE FUNCTION public.waves_admin_ai_cost(p_days integer DEFAULT 30, p_include_test boolean DEFAULT false)
+  RETURNS TABLE(day date, currency text, events bigint, input_tokens bigint, output_tokens bigint, cost_minor numeric)
+    LANGUAGE sql STABLE
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+  SELECT
+    u.created_at::date,
+    u.currency::text,
+    count(*),
+    COALESCE(sum(u.input_tokens), 0)::bigint,
+    COALESCE(sum(u.output_tokens), 0)::bigint,
+    round(COALESCE(sum(COALESCE((u.metadata ->> 'costMinorExact')::numeric, u.cost_minor)), 0))
+  FROM public.usage_events u
+  WHERE u.created_at >= current_date - (GREATEST(p_days, 1) - 1)
+    AND (COALESCE(p_include_test, false)
+         OR NOT EXISTS (SELECT 1 FROM public.test_accounts t WHERE t.user_id = u.profile_id))
+  GROUP BY 1, 2
+  ORDER BY 1 DESC, 2;
+$$;

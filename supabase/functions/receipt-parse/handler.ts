@@ -557,6 +557,9 @@ export async function handleReceiptParse(request: Request, deps: Deps): Promise<
       p_output_tokens: usage.completion_tokens ?? 0,
       p_cached: false,
       p_reserved: true,
+      // OpenRouter's own price for this call; absent means unknown, not zero.
+      ...(typeof usage.cost === 'number' ? { p_cost_usd: usage.cost } : {}),
+      p_model: answeredBy,
     });
     console.log(JSON.stringify({ fn: 'receipt-parse', cache: 'miss', model: answeredBy, usage }));
     if (recordError) throw new HttpError(500, 'INTERNAL', recordError.message);
@@ -574,7 +577,7 @@ export async function handleReceiptParse(request: Request, deps: Deps): Promise<
 interface Answer {
   parsed: ParsedReceipt;
   model: string;
-  usage: { prompt_tokens?: number; completion_tokens?: number };
+  usage: { prompt_tokens?: number; completion_tokens?: number; cost?: number };
 }
 
 /** A model's text as JSON, tolerating a ``` fence around it. */
@@ -654,7 +657,7 @@ async function askModels(
 
       const completion = (await response.json()) as {
         choices?: { message?: { content?: string | null; refusal?: string | null } }[];
-        usage?: { prompt_tokens?: number; completion_tokens?: number };
+        usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number };
       };
       const text = completion.choices?.[0]?.message?.content;
       if (!text) {
