@@ -93,7 +93,8 @@ describe('cold-start import graph', () => {
     // 475: lib/backup/failedAt.ts (AsyncStorage only): an interrupted backup is remembered as failed.
     // 476: i18n/family.ts (the family and couple invite strings; i18n/index registers every locale's table).
     // 477: lib/afterInteractions.ts (RN 0.88 removed InteractionManager; the shim keeps its call shape).
-    expect(modules.size).toBeLessThanOrEqual(477);
+    // 478: lib/cloud/iCloud.ts (the iCloud backup provider; its native module loads lazily).
+    expect(modules.size).toBeLessThanOrEqual(478);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {
