@@ -34,7 +34,8 @@ describe('account-specific assistant preferences', () => {
       expect(view.result.current.ready).toBe(false);
       await flush();
       expect(view.result.current.ready).toBe(true);
-      expect(view.result.current.prefs).toEqual(second);
+      // Follow-up questions are off for everyone, whatever was stored.
+      expect(view.result.current.prefs).toEqual({ ...second, enabled: false });
       view.result.current.update((prefs) => ({ ...prefs, enabled: false }));
       await flush();
       const updated = { ...second, enabled: false };
