@@ -30,6 +30,7 @@ const FUNCTIONS = [
   "waves_admin_user_history('00000000-0000-0000-0000-000000000000', 30)",
   'waves_admin_logins(30)',
   'waves_admin_sign_in_people(current_date - 29, current_date)',
+  'waves_admin_sign_in_methods(30, false)',
   'waves_admin_kpis(30)',
   'waves_admin_retention_cohorts(8)',
   'waves_admin_campaigns(30)',
