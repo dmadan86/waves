@@ -284,6 +284,79 @@ describe('settlement state machine', () => {
   });
 });
 
+describe('settlement: cancel beats confirm, flags grow-only, ties are deterministic', () => {
+  const flag = (st: string, w: number, d: string) => ({
+    op: put('settlement', 's1', { [`st_${st}`]: true }, h(w, d)),
+    sender: A,
+  });
+  const base = {
+    op: put('settlement', 's1', { from: A, to: B, amount: 500 }, h(1), A, true),
+    sender: A,
+  };
+  it('a cancel never shows money as settled, in any order or timing', () => {
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.constantFrom('initiated', 'disputed', 'confirmed', 'auto_confirmed', 'cancelled'),
+          {
+            minLength: 1,
+            maxLength: 8,
+          },
+        ),
+        fc.array(fc.nat(1000), { minLength: 8, maxLength: 8 }),
+        (sts, keys) => {
+          const ops = [base, ...sts.map((st, i) => flag(st, 2 + ((i * 7) % 5), `d${i}`))];
+          const a = run(ops);
+          const b = run(permute(ops, keys));
+          expect(canon(a.store)).toBe(canon(b.store));
+          expect(settlementStatus(b.store['s1']!)).toBe(settlementStatus(a.store['s1']!));
+          if (sts.includes('cancelled')) {
+            expect(settlementStatus(a.store['s1']!)).toBe('cancelled');
+            expect(balances(a.store)).toEqual({});
+          }
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+  it('rejects clearing a status flag, so status cannot go backwards', () => {
+    expect(validateOp(put('settlement', 's1', { st_confirmed: false }, h(9))).ok).toBe(false);
+    expect(validateOp(put('settlement', 's1', { st_confirmed: null }, h(9))).ok).toBe(false);
+  });
+  it('two writes with the same hlc but different values converge on every order', () => {
+    const w = [
+      put('note', 'n1', { text: 'a' }, h(5), A, true),
+      put('note', 'n1', { text: 'b' }, h(5)),
+    ];
+    const x = run(w.map((op) => ({ op, sender: A })));
+    const y = run([...w].reverse().map((op) => ({ op, sender: A })));
+    expect(canon(x.store)).toBe(canon(y.store));
+  });
+  it('upgradeOps keeps unknown future fields and leaves a future version alone', () => {
+    const p = run([
+      {
+        op: put(
+          'expense',
+          'e9',
+          { v: 1, shares: { [A]: 5 }, futureThing: { z: 1 } },
+          h(3),
+          A,
+          true,
+        ),
+        sender: A,
+      },
+    ]);
+    const u = upgradeOps(p.store['e9']!)!;
+    expect(Object.keys(u.fields)).not.toContain('futureThing');
+    p.receive(u, A);
+    expect(materialise(p.store['e9']!)!.futureThing).toEqual({ z: 1 });
+    const f = run([
+      { op: put('expense', 'e8', { v: 3, shares: { [A]: 5 } }, h(3), A, true), sender: A },
+    ]);
+    expect(upgradeOps(f.store['e8']!)).toBeNull();
+  });
+});
+
 describe('ghost claim', () => {
   const expense = () => ({
     op: put(

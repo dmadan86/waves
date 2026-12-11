@@ -89,6 +89,14 @@ export function restoreOp(rec: RecordState, hlc: string): PutOp {
   return { op: 'put', id: rec.id, kind: rec.kind, createdBy: rec.createdBy, fields };
 }
 
+/**
+ * Settlement status is the highest-ranked flag present, so merge is order independent.
+ * CANCEL BEATS CONFIRM (cancelled outranks confirmed and auto_confirmed): if one side cancelled
+ * while the other confirmed, the settlement is cancelled and `balances` does not apply it, so money
+ * is never shown as settled when either side said no. Spec: "settlement states are monotonic".
+ * Flags are grow-only (validateOp rejects any st_ value other than true). Cost: a wrongly
+ * cancelled settlement is recorded again as a new settlement, not revived.
+ */
 const STATUS_RANK: Record<string, number> = {
   initiated: 0,
   disputed: 1,

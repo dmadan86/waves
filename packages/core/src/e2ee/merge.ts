@@ -416,6 +416,9 @@ export function validateOp(
         !Number.isInteger(value)
       )
         return { ok: false, reason: 'value' };
+      // Settlement status flags are grow-only: clearing one would un-cancel or un-confirm money.
+      if (op.kind === 'settlement' && /^st_/.test(name) && value !== true)
+        return { ok: false, reason: 'value' };
       if (
         (name === 'v' || (/^(sh|pd)_/.test(name) && value !== null)) &&
         INTEGER_KINDS.has(op.kind as string) &&
@@ -498,6 +501,14 @@ const minHlc = (fields: Readonly<Record<string, Field>>): string | undefined =>
 const newer = (a: string, b: string | undefined): boolean =>
   b === undefined || compareHlc(a, b) > 0;
 
+const enc = (v: unknown): string =>
+  JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? `${x}n` : x)) ?? 'null';
+/** Field LWW: newer hlc wins; an identical hlc (replayed or forged stamp) breaks on the value, so order never matters. */
+const beats = (f: Field, cur: Field | undefined): boolean =>
+  !cur ||
+  compareHlc(f[1], cur[1]) > 0 ||
+  (compareHlc(f[1], cur[1]) === 0 && enc(f[0]) > enc(cur[0]));
+
 export interface MergeOpts {
   trusted?: boolean;
   /** `fields` are the record's merged fields, so a restarted phone can recognise a shared id. */
@@ -541,7 +552,7 @@ export function applyOps(
     // Classify with the fields field-LWW will keep, not the raw incoming overlay.
     const kept: Record<string, Field> = Object.assign(Object.create(null), cur?.fields);
     for (const [k, f] of Object.entries(op.fields))
-      if (!Object.hasOwn(kept, k) || newer(f[1], kept[k]![1])) kept[k] = f;
+      if (!Object.hasOwn(kept, k) || beats(f, kept[k])) kept[k] = f;
     const shared = opts.isSharedId?.(op.id, kept) ?? false;
     if (
       !opts.trusted &&
@@ -555,7 +566,7 @@ export function applyOps(
       continue;
     const fields: Record<string, Field> = Object.assign(Object.create(null), cur?.fields);
     for (const [k, f] of Object.entries(op.fields))
-      if (!Object.hasOwn(fields, k) || newer(f[1], fields[k]![1])) fields[k] = f;
+      if (!Object.hasOwn(fields, k) || beats(f, fields[k])) fields[k] = f;
     let createdBy = op.createdBy;
     // Only authenticated creates set the creation clock; an edit never lowers it.
     let createdHlc = op.create === true ? (op.createdHlc ?? minHlc(op.fields)) : undefined;
