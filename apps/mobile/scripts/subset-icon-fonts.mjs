@@ -6,7 +6,8 @@
 // constant or a list is covered; `metro.config.js` points the two font files at
 // the subsets written here. Codepoints are unchanged, so the JS glyph maps
 // still work. Re-run after adding an icon:  pnpm --filter mobile icons:subset
-// Needs `subset-font` (npx fetches it); the output is committed.
+// Needs `subset-font` installed (not a project dependency); the output is committed,
+// run prettier --write on assets/icon-fonts/*.json afterwards.
 import { readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -52,7 +53,7 @@ export function usedNames(glyphs) {
       }
     }
   }
-  return [...used].sort();
+  return [...used].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 
 export function glyphMap(font) {

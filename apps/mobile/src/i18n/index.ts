@@ -17176,7 +17176,8 @@ const en: UiStrings = {
       'Another app may be using it. Close this and try again, or paste the invite link instead.',
     scanModelTitle: 'Getting the scanner ready',
     scanModelBody: 'This takes a moment the first time. You can paste the invite link instead.',
-    scanModelFailed: 'The scanner could not get ready. Check your connection and try again, or paste the invite link.',
+    scanModelFailed:
+      'The scanner could not get ready. Check your connection and try again, or paste the invite link.',
     scanModelRetry: 'Try again',
     scanFound: 'Invite code found',
     scanViewfinder: 'Camera viewfinder. Point it at an invite QR code — it reads by itself.',
@@ -26649,7 +26650,8 @@ const ta: UiStrings = {
       'வேறு ஒரு செயலி அதைப் பயன்படுத்தலாம். இதை மூடி மீண்டும் முயற்சிக்கவும், அல்லது அழைப்பு இணைப்பை ஒட்டவும்.',
     scanModelTitle: 'ஸ்கேனரைத் தயார் செய்கிறது',
     scanModelBody: 'முதல் முறை சிறிது நேரம் ஆகும். அதற்குப் பதிலாக அழைப்பு இணைப்பை ஒட்டலாம்.',
-    scanModelFailed: 'ஸ்கேனர் தயாராகவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள், அல்லது அழைப்பு இணைப்பை ஒட்டுங்கள்.',
+    scanModelFailed:
+      'ஸ்கேனர் தயாராகவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள், அல்லது அழைப்பு இணைப்பை ஒட்டுங்கள்.',
     scanModelRetry: 'மீண்டும் முயல்க',
     scanFound: 'அழைப்புக் குறியீடு கிடைத்தது',
     scanViewfinder: 'கேமரா காட்சி. அழைப்பு QR குறியீட்டை நோக்கிக் காட்டவும் — அது தானாகவே படிக்கும்.',
