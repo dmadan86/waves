@@ -26,4 +26,14 @@ const { getSentryExpoConfig } = require('@sentry/react-native/metro');
 
 const config = getSentryExpoConfig(__dirname, { includeWebReplay: false });
 
+// Size: expo-router's NativeTabs (not used here, the app has its own tab bar)
+// imports expo-symbols, which bundles the ~1 MB Material Symbols font into
+// every Android build. Resolve that font to an empty module so it is not
+// shipped; nothing here renders an expo-symbols icon on Android.
+const resolveRequest = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, moduleName, platform) =>
+  platform === 'android' && moduleName.startsWith('@expo-google-fonts/material-symbols')
+    ? { type: 'empty' }
+    : (resolveRequest ?? context.resolveRequest)(context, moduleName, platform);
+
 module.exports = config;
