@@ -183,7 +183,12 @@ const FIELDS: Record<string, ReadonlySet<string>> = {
     'updated_at',
     'note',
   ]),
+  // Group settlements add `st_<status>` flags (monotone state machine, see ./shared) and `method`.
   settlement: new Set([
+    'v',
+    'method',
+    'rail',
+    'paidAt',
     'amount',
     'currency',
     'date',
@@ -195,6 +200,72 @@ const FIELDS: Record<string, ReadonlySet<string>> = {
     'created_at',
     'updated_at',
   ]),
+  // Shared-space kinds (Couple + Family). Payloads carry `v` (schema version). Fields outside these
+  // sets still travel and merge, so an old phone never drops a newer phone's fields. Money is integer
+  // minor units. Per-member maps (expense shares and payers) are flat `sh_<id>` / `pd_<id>` fields,
+  // so each member's entry is its own LWW register (see ./shared).
+  expense: new Set([
+    'v',
+    'description',
+    'category',
+    'categoryMeta',
+    'expenseDate',
+    'currency',
+    'amount',
+    'splitType',
+    'splitParams',
+    'fx',
+    'notes',
+    'paymentMethod',
+    'receiptKey',
+    'location',
+    'eventSub',
+    'shares',
+  ]),
+  income_plan: new Set([
+    'v',
+    'memberId',
+    'label',
+    'kind',
+    'amountMinor',
+    'currency',
+    'dayOfMonth',
+    'active',
+  ]),
+  plan_item: new Set([
+    'v',
+    'day',
+    'startsAt',
+    'title',
+    'note',
+    'category',
+    'plannedMinor',
+    'currency',
+    'doneAt',
+    'expenseId',
+    'position',
+  ]),
+  group_recurring: new Set([
+    'v',
+    'description',
+    'category',
+    'currency',
+    'amount',
+    'splitType',
+    'splitParams',
+    'notes',
+    'cadence',
+    'interval',
+    'secondDay',
+    'anchorDate',
+    'nextDate',
+    'endDate',
+    'status',
+    'lastGeneratedOn',
+  ]),
+  note: new Set(['v', 'title', 'text', 'pinned']),
+  // A real account claims a ghost member. One record per (ghost, account); see ./shared resolveClaims.
+  member_claim: new Set(['v', 'ghostId', 'account', 'displayName']),
   tenancy: new Set([
     'propertyId',
     'unit',
@@ -282,6 +353,10 @@ const FIELDS: Record<string, ReadonlySet<string>> = {
   ]),
 };
 
+/** Shared-space kinds whose money fields must be integer minor units. */
+const INTEGER_KINDS = new Set(['expense', 'income_plan', 'plan_item', 'group_recurring']);
+const MONEY_FIELDS = new Set(['amount', 'amountMinor', 'plannedMinor']);
+
 export function validateOp(
   input: unknown,
 ): { ok: true; op: MergeOp } | { ok: false; reason: string } {
@@ -334,6 +409,20 @@ export function validateOp(
         !/^\d{4}-\d{2}-\d{2}$/.test(value)
       )
         return { ok: false, reason: 'field' };
+      if (
+        typeof value === 'number' &&
+        INTEGER_KINDS.has(op.kind as string) &&
+        (MONEY_FIELDS.has(name) || /^(sh|pd)_/.test(name)) &&
+        !Number.isInteger(value)
+      )
+        return { ok: false, reason: 'value' };
+      if (
+        (name === 'v' || (/^(sh|pd)_/.test(name) && value !== null)) &&
+        INTEGER_KINDS.has(op.kind as string) &&
+        typeof value !== 'bigint' &&
+        !(typeof value === 'number' && Number.isInteger(value) && (name !== 'v' || value >= 1))
+      )
+        return { ok: false, reason: 'value' };
       // Objects and arrays (contacts, custom fields, carried future fields) are JSON-safe, size-bounded below.
       const isEncodedObject = value !== null && typeof value === 'object';
       if (!(
