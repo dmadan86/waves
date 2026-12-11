@@ -48,6 +48,8 @@ export function coldStartPlan(
   companyIds: readonly string[],
 ): 'wait' | 'stay' | Space {
   if (stored === null || stored === 'personal') return 'stay';
+  // Closed on the Personal money dashboard: open it again (no company list needed).
+  if (stored === 'money') return 'money';
   if (!ready) return 'wait';
   return resolveSpace(stored, companyIds);
 }
@@ -80,7 +82,7 @@ const written = new Map<string, Space>();
 
 /** Screens that open over a space without being in it. */
 const TRANSIENT_GROUP_SCREENS = new Set(['settings', 'invite', 'export']);
-const PERSONAL_TABS = new Set(['index', 'friends', 'me', 'captures']);
+const PERSONAL_TABS = new Set(['index', 'friends', 'captures']);
 
 /**
  * The space the focused route belongs to, or null for neutral screens (settings, modals,
@@ -98,8 +100,12 @@ export function spaceForRoute(
       !TRANSIENT_GROUP_SCREENS.has(leaf ?? '')
       ? groupId
       : null;
-  if (root === 'personal') return 'personal';
-  if (root === '(tabs)') return PERSONAL_TABS.has(screen ?? 'index') ? 'personal' : null;
+  // The Personal money tab and its screens: reopened on the next cold start.
+  if (root === 'personal') return 'money';
+  if (root === '(tabs)') {
+    if (screen === 'me') return 'money';
+    return PERSONAL_TABS.has(screen ?? 'index') ? 'personal' : null;
+  }
   return null;
 }
 
@@ -121,7 +127,6 @@ export async function rememberSpace(
   isCompany = true,
 ): Promise<void> {
   if (userId === null) return;
-  if (space === 'money') space = 'personal'; // cold start opens the with-people Home either way
   written.set(userId, space);
   try {
     await AsyncStorage.setItem(key(userId), space);

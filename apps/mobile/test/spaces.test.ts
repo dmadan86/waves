@@ -51,10 +51,11 @@ describe('following the route', () => {
     expect(spaceForRoute(['group', '[id]'], 'trip', companies)).toBeNull();
     expect(spaceForRoute(['group', '[id]'], null, companies)).toBeNull();
   });
-  it('Home, Friends and Personal tabs set personal', () => {
+  it('Home and Friends set personal; the Personal money tab and its screens set money', () => {
     expect(spaceForRoute(['(tabs)'], null, companies)).toBe('personal');
     expect(spaceForRoute(['(tabs)', 'friends'], null, companies)).toBe('personal');
-    expect(spaceForRoute(['personal', 'spending'], null, companies)).toBe('personal');
+    expect(spaceForRoute(['(tabs)', 'me'], null, companies)).toBe('money');
+    expect(spaceForRoute(['personal', 'spending'], null, companies)).toBe('money');
   });
   it('settings, modals and lists leave it alone', () => {
     expect(spaceForRoute(['settings', 'categories'], null, companies)).toBeNull();
@@ -85,6 +86,9 @@ describe('coldStartPlan', () => {
   it('stays on Personal without waiting for the company list', () => {
     expect(coldStartPlan(null, false, [])).toBe('stay');
     expect(coldStartPlan('personal', false, [])).toBe('stay');
+  });
+  it('reopens the Personal money tab without waiting for the company list', () => {
+    expect(coldStartPlan('money', false, [])).toBe('money');
   });
   it('waits for the list, then opens the remembered company or falls back', () => {
     expect(coldStartPlan('c1', false, [])).toBe('wait');

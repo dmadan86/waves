@@ -62,7 +62,12 @@ export function useColdStartSpace(
     const plan = coldStartPlan(read.value, ready, companyIds);
     if (plan === 'wait') return;
     // A deep link that settled first wins: takeColdStart is then false and nothing redirects.
-    if (takeColdStart(viewerId) && plan !== 'stay' && plan !== 'personal') {
+    const first = takeColdStart(viewerId);
+    if (first && plan === 'money') {
+      // Closed on the Personal money tab: switch to it under the splash. Home is its sibling
+      // tab and stays mounted, so release the hold as usual instead of waiting for an unmount.
+      router.navigate('/me');
+    } else if (first && plan !== 'stay' && plan !== 'personal') {
       // Stay held: the redirect unmounts Home, and releasing now would repaint Personal.
       redirecting.current = true;
       // Under the splash, so no animation: the splash lifts straight onto the company.
