@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  ACTIVITY_FILTERS,
   activityKind,
   countByFilter,
   dayTitle,
+  feedDays,
   headlineParts,
   isDayExpanded,
   matchesFilter,
   memberChange,
   previousAmounts,
+  priorFigures,
+  rowAmount,
 } from '@/lib/activityFilterPure';
 
 describe('activityKind', () => {
@@ -147,5 +151,107 @@ describe('day sections', () => {
     expect(isDayExpanded(2, undefined)).toBe(false);
     expect(isDayExpanded(0, false)).toBe(false);
     expect(isDayExpanded(5, true)).toBe(true);
+  });
+});
+
+describe('feedDays', () => {
+  const at = (id: string, verb: string, day: number, hour: number) => ({
+    id,
+    verb,
+    created_at: new Date(2026, 11, day, hour).toISOString(),
+  });
+  const feed = [
+    at('a', 'added', 11, 13),
+    at('b', 'deleted', 11, 12),
+    at('c', 'added', 11, 11),
+    at('d', 'commented', 11, 10),
+    at('e', 'edited', 10, 9),
+    at('f', 'added', 10, 8),
+  ];
+
+  it('counts each day from exactly the rows shown under the chip', () => {
+    for (const filter of ACTIVITY_FILTERS) {
+      const days = feedDays(feed, filter);
+      const shown = feed.filter((e) => matchesFilter(e.verb, filter));
+      expect(days.flatMap((d) => d.entries)).toEqual(shown);
+      for (const day of days) {
+        expect(day.entries.every((e) => matchesFilter(e.verb, filter))).toBe(true);
+      }
+      expect(days.reduce((n, d) => n + d.entries.length, 0)).toBe(countByFilter(feed)[filter]);
+    }
+  });
+
+  it('drops a day the chip leaves empty', () => {
+    const days = feedDays(feed, 'deleted');
+    expect(days).toHaveLength(1);
+    expect(days[0]!.entries.map((e) => e.id)).toEqual(['b']);
+    expect(feedDays(feed, 'added').map((d) => d.entries.length)).toEqual([2, 1]);
+  });
+});
+
+describe('priorFigures and rowAmount', () => {
+  const row = (id: string, verb: string, payload: Record<string, unknown>, objectId = 'e1') => ({
+    id,
+    verb,
+    object_type: 'expense',
+    object_id: objectId,
+    payload,
+  });
+  const none = new Map<string, string>();
+
+  it("shows the amount on someone else's bill as on your own", () => {
+    // Nothing about the actor feeds the amount: the payload's figure is shown.
+    const theirs = row('r1', 'added', { amount: '15000', currency: 'INR' });
+    expect(rowAmount(theirs, 'INR', none, new Map())).toEqual({
+      amount: 15000n,
+      currency: 'INR',
+      previous: null,
+      strike: false,
+    });
+  });
+
+  it("finds a deleted bill's last amount and name from before the delete", () => {
+    const feed = [
+      row('r4', 'deleted', {}),
+      row('r3', 'edited', { amount: '2500', currency: 'USD', description: '' }),
+      row('r2', 'added', { amount: '900', currency: 'INR', description: 'Taxi' }, 'e2'),
+      row('r1', 'added', { amount: '2000', currency: 'USD', description: 'Lunch' }),
+    ];
+    const prior = priorFigures(feed);
+    expect(prior.get('r4')).toEqual({ amount: '2500', currency: 'USD', description: 'Lunch' });
+    expect(rowAmount(feed[0]!, 'INR', none, prior)).toEqual({
+      amount: 2500n,
+      currency: 'USD',
+      previous: null,
+      strike: true,
+    });
+  });
+
+  it('strikes a delete whose payload still carries its figure', () => {
+    const del = row('r2', 'deleted', { amount: '700', currency: 'INR' });
+    expect(rowAmount(del, 'INR', none, new Map())?.strike).toBe(true);
+  });
+
+  it('has no amount for a delete with nothing before it on the phone', () => {
+    const feed = [row('r1', 'deleted', {})];
+    expect(priorFigures(feed).size).toBe(0);
+    expect(rowAmount(feed[0]!, 'INR', none, priorFigures(feed))).toBeNull();
+  });
+
+  it('only looks before the delete, not at a later restore', () => {
+    const feed = [
+      row('r3', 'restored', { amount: '999', currency: 'INR' }),
+      row('r2', 'deleted', {}),
+      row('r1', 'added', { amount: '100', currency: 'INR' }),
+    ];
+    expect(priorFigures(feed).get('r2')?.amount).toBe('100');
+  });
+
+  it('keeps the from-amount on an edit and gives a re-split no total', () => {
+    const edit = row('r2', 'edited', { amount: '1400', currency: 'INR' });
+    const prev = new Map([['r2', '1200']]);
+    expect(rowAmount(edit, 'INR', prev, new Map())?.previous).toBe(1200n);
+    const resplit = row('r3', 'resplit', { amount: '300' });
+    expect(rowAmount(resplit, 'INR', none, new Map())).toBeNull();
   });
 });

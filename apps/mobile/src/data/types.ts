@@ -361,7 +361,8 @@ export interface ActivityActor {
   id: MemberId;
   profile_id: string | null;
   ghost_name: string | null;
-  profile: { display_name: string | null } | null;
+  /** `avatar_url` is the photo the feed draws beside the row; absent on older rows. */
+  profile: { display_name: string | null; avatar_url?: string | null } | null;
 }
 
 export interface ActivityGroup {

@@ -94,13 +94,15 @@ export function recentActivity(
       id: string;
       profile_id: string | null;
       ghost_name: string | null;
-      profile?: { display_name: string | null } | null;
+      profile?: { display_name: string | null; avatar_url?: string | null } | null;
     };
     actors.set(m.id, {
       id: m.id,
       profile_id: m.profile_id,
       ghost_name: m.ghost_name,
-      profile: m.profile ? { display_name: m.profile.display_name } : null,
+      profile: m.profile
+        ? { display_name: m.profile.display_name, avatar_url: m.profile.avatar_url ?? null }
+        : null,
     });
   }
 

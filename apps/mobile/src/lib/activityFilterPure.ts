@@ -9,8 +9,8 @@
  * under All, so no event is ever hidden by having no chip to live in.
  */
 
-import { dayHeading } from '@/data/activity';
-import { dateTimeFormat } from '@/lib/dateTimeFormat';
+import { dayHeading, groupByDay, parseMoney } from '@/data/activity';
+import { formatDay } from '@/lib/dates/format';
 
 /** A chip in the filter row. `all` is every event, the rest a kind each. */
 export type ActivityFilter = 'all' | 'added' | 'edited' | 'deleted' | 'split';
@@ -181,11 +181,7 @@ export function dayTitle(locale: string, iso: string, now: number = Date.now()):
   const midnight = (date: Date): number =>
     new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   const days = Math.round((midnight(new Date(now)) - midnight(when)) / 86_400_000);
-  const full = dateTimeFormat(locale, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(when);
+  const full = formatDay(when, locale);
   return days === 0 || days === 1 ? `${dayHeading(locale, iso, now)} · ${full}` : full;
 }
 
@@ -199,4 +195,109 @@ export const DAYS_OPEN_BY_DEFAULT = 2;
  */
 export function isDayExpanded(index: number, override: boolean | undefined): boolean {
   return override ?? index < DAYS_OPEN_BY_DEFAULT;
+}
+
+/**
+ * The day sections a chip shows: the feed narrowed to the chip, then cut into
+ * days. A day's header counts `entries.length` of the same section its rows
+ * come from, so the count always equals the rows under the current chip.
+ */
+export function feedDays<T extends { verb: string; created_at: string }>(
+  entries: readonly T[],
+  filter: ActivityFilter,
+): { key: string; entries: T[] }[] {
+  return groupByDay(
+    filter === 'all' ? entries : entries.filter((entry) => matchesFilter(entry.verb, filter)),
+  );
+}
+
+/** What a bill looked like before it was deleted. */
+export type PriorFigures = { amount: string; currency?: string; description?: string };
+
+/**
+ * The last known figures of each deleted bill, keyed by the delete row's id.
+ *
+ * A `deleted` row's payload is empty (the server writes `{}`), and once the
+ * expense is gone from the phone there is no version to read it back from. So
+ * the amount and name come from the newest added / edited / restored row of the
+ * same expense that happened before the delete. Takes the feed newest first, as
+ * the mirror returns it, and walks it oldest first.
+ */
+export function priorFigures(
+  entries: readonly {
+    id: string;
+    verb: string;
+    object_type: string;
+    object_id: string | null;
+    payload: Record<string, unknown>;
+  }[],
+): ReadonlyMap<string, PriorFigures> {
+  const last = new Map<string, PriorFigures>();
+  const out = new Map<string, PriorFigures>();
+  for (let i = entries.length - 1; i >= 0; i -= 1) {
+    const row = entries[i]!;
+    if (row.object_type !== 'expense' || !row.object_id) continue;
+    if (row.verb === 'deleted') {
+      const before = last.get(row.object_id);
+      if (before) out.set(row.id, before);
+      continue;
+    }
+    if (row.verb !== 'added' && row.verb !== 'edited' && row.verb !== 'restored') continue;
+    const amount = typeof row.payload.amount === 'string' ? row.payload.amount.trim() : '';
+    if (!amount) continue;
+    const named = typeof row.payload.description === 'string' ? row.payload.description.trim() : '';
+    const description = named || last.get(row.object_id)?.description;
+    last.set(row.object_id, {
+      amount,
+      ...(typeof row.payload.currency === 'string' ? { currency: row.payload.currency } : {}),
+      ...(description ? { description } : {}),
+    });
+  }
+  return out;
+}
+
+/** The money a feed row shows, before formatting. */
+export type RowAmount = {
+  amount: bigint;
+  currency: string;
+  /** What an edit changed the amount from; null when it did not move. */
+  previous: bigint | null;
+  /** A deleted bill: struck through, it no longer counts. */
+  strike: boolean;
+};
+
+/**
+ * The amount on a feed row, whoever wrote it: the payload's figure, or for a
+ * delete (whose payload has none) the bill's last known figure. A re-split's
+ * sentence already counts its bills, so it carries no total. Null when there
+ * is no money to show.
+ */
+export function rowAmount(
+  entry: { id: string; verb: string; payload: Record<string, unknown> },
+  fallbackCurrency: string | undefined,
+  previous: ReadonlyMap<string, string>,
+  prior: ReadonlyMap<string, PriorFigures>,
+): RowAmount | null {
+  if (activityKind(entry.verb) === 'split') return null;
+  let parsed = parseMoney(entry.payload, fallbackCurrency);
+  if (!parsed && entry.verb === 'deleted') {
+    const before = prior.get(entry.id);
+    if (before) parsed = parseMoney(before, fallbackCurrency);
+  }
+  if (!parsed) return null;
+  let from: bigint | null = null;
+  const prev = previous.get(entry.id);
+  if (prev) {
+    try {
+      from = BigInt(prev.trim());
+    } catch {
+      from = null;
+    }
+  }
+  return {
+    amount: parsed.amount,
+    currency: parsed.currency,
+    previous: from,
+    strike: entry.verb === 'deleted',
+  };
 }
