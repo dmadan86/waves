@@ -4,7 +4,7 @@
 points, the stroke, the dot, the lean. This reads it and writes back a
 `derived` block — the scale and offsets that centre and lean the mark, the
 length of the stroke, and a polyline along it — which `WaveMark` needs to
-draw the stroke on and to mask the shimmer to it. Edit the geometry, re-run
+draw the stroke on and to ride a swell along it. Edit the geometry, re-run
 this, and the component follows.
 
 It also renders the mark as a PNG. Nothing in the app draws that file any
@@ -139,7 +139,7 @@ def render_mark():
     # <Path> lands on the same pixels the native splash ends on.
     # The animated half needs two more things the still one does not: how long
     # the stroke is, so it can be drawn on with a dash offset, and where it
-    # runs, so the clip can follow it.
+    # runs, so a swell can ride along it.
     poly = sample(g["points"], steps=32)
     length = sum(
         ((poly[i + 1][0] - poly[i][0]) ** 2 + (poly[i + 1][1] - poly[i][1]) ** 2) ** 0.5

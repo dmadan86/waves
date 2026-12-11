@@ -9,7 +9,7 @@
  * and plays it the instant the process starts, before any JS exists. So the
  * native half now draws the wave itself (the stroke inking along its path, the
  * dot landing) and `AnimatedSplash` picks up from the finished mark with the
- * shimmer and the lift. One gesture across both halves.
+ * swell and the lift. One gesture across both halves.
  *
  * The drawable is generated here, at prebuild, from `assets/brand/wave-mark.json`,
  * the same numbers `WaveMark` draws from, so the native mark and the JS mark
@@ -40,10 +40,6 @@ const DURATION_ATTR = 'windowSplashScreenAnimationDuration';
 /** Its own name: expo-splash-screen writes `splashscreen_logo` PNGs into every
     density folder, and a density-specific file would win over this one. */
 const LOGO = 'splash_mark_animated';
-
-/** The stroke's colour while it draws: WaveMark's `DRAW_INK` (a test pins them together).
-    The dot is white, as it is in WaveMark. */
-const DRAW_INK = '#B9D6F3';
 
 /** The mark's drawn width in `AnimatedSplash` (its `MARK_WIDTH`). */
 const MARK_WIDTH_DP = 140;
@@ -120,7 +116,7 @@ function animatedMarkXml() {
         <path
             android:name="stroke"
             android:pathData="${strokePath()}"
-            android:strokeColor="${DRAW_INK}"
+            android:strokeColor="#FFFFFF"
             android:strokeWidth="${fmt(stroke)}"
             android:strokeLineCap="round"
             android:strokeLineJoin="round"

@@ -3,77 +3,84 @@
  *
  * Three beats, in order:
  *
- *   1. The stroke inks itself in, left to right, as though drawn by hand, in a
- *      pale tint (`DRAW_INK`) of the white it will end as.
- *   2. The dot falls onto the end the stroke has just reached, white.
- *   3. A beat later a soft diagonal band of light sweeps left to right
- *      through the ink, and the ink settles pure white behind it.
+ *   1. The stroke inks itself in, left to right, as though drawn by hand.
+ *   2. The dot falls onto the end the stroke has just reached.
+ *   3. A beat later, a swell of weight travels back through the finished
+ *      mark — the ink thickening under itself and thinning again.
  *
- * WHY THE DRAW AND THE DOT ARE VIEWS. Animating `strokeDashoffset`/`cy`
- * through `useAnimatedProps` once did not move on a real release build: the
- * phone showed the finished mark for the whole splash, while View-style
- * animation on the same clock worked. So the stroke is revealed by an
- * `overflow: 'hidden'` window whose width grows across the ink's span, and the
- * dot is a round View that falls. The clip is a vertical edge rather than a
- * true trim, which reads as drawing because the stroke advances monotonically
- * in x.
+ * WHY NONE OF THIS ANIMATES AN SVG PROP. It used to: `strokeDashoffset` for the
+ * draw-on, `cy` for the dot, `cx`/`cy`/`r` for the swell, all through
+ * `useAnimatedProps`. On a real device, in a release build, not one of them
+ * moved. What the phone showed was the mark already finished, static, for the
+ * whole splash — and a screen recording is the only place that showed up,
+ * because the arithmetic is right and replays correctly off-device.
  *
- * THE SHIMMER is the one SVG prop animated here (a gradient `Rect`'s `x`, on
- * the UI thread), masked to the stroke so it never reaches the field. It is
- * fail-safe: the final white ink is a second, static SVG whose opacity is a
- * View style, so if the band's prop did not animate on some device the mark
- * would still end white, just without the glint. The band is not masked to the
- * dot: the dot is white from landing, so the light would be invisible on it.
+ * The recording also contained its own control. The field's wash animates on
+ * the same shared clock through `useAnimatedStyle`, and it drifted smoothly the
+ * whole time. So the worklets ran, the timing ran, reduced motion was off — and
+ * the View-style animation worked while the SVG-prop animation did not.
+ * Whatever the cause inside `react-native-svg`'s new-architecture prop path,
+ * the shape of the fix is the same: animate what is known to animate here.
  *
- * On Android 12+ the native splash draws the stroke (in `DRAW_INK`) and the
- * dot itself, from the same geometry (`plugins/withAnimatedSplashMark.js`),
- * and `AnimatedSplash` starts this at `MARK_DRAWN`, so the mark is never erased
- * and drawn again. Anywhere else the native splash shows an undrawn mark and
- * this draws it all.
+ * So the SVG below is static — it renders the finished stroke and never changes
+ * — and all three beats are Views:
+ *
+ *   - the stroke is revealed by clipping, an `overflow: 'hidden'` window whose
+ *     width grows across the ink's own span;
+ *   - the dot is a round View that falls;
+ *   - the swell is a round View in the same ink riding the baked polyline,
+ *     which over a stroke of constant weight reads as a local thickening.
+ *
+ * The clip is a vertical edge rather than a true trim along the path, and that
+ * is the one honest compromise here: the mark is written left to right and its
+ * stroke advances monotonically in x, so the edge tracks the pen closely enough
+ * that the eye reads it as drawing. A real trim needs path geometry this
+ * platform will not animate for us.
+ *
+ * On Android 12+ the native splash draws the first two beats itself, from the
+ * same geometry (`plugins/withAnimatedSplashMark.js`), and `AnimatedSplash`
+ * starts this at `MARK_DRAWN`, so the mark is never erased and drawn again.
+ * Anywhere else the native splash shows an undrawn mark and this draws it all.
  *
  * The numbers all come from `assets/brand/wave-mark.json`, written by
  * `infra/art/render-splash-mark.py`. Edit the geometry there and re-run it.
  */
 import { View } from 'react-native';
-import Svg, { Defs, G, LinearGradient, Mask, Path, Rect, Stop } from 'react-native-svg';
-import Animated, {
-  useAnimatedProps,
-  useAnimatedStyle,
-  type SharedValue,
-} from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
+import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
-import {
-  BAND_FROM,
-  BAND_TILT,
-  BAND_W,
-  DOT_END,
-  DOT_START,
-  DRAW_END,
-  bandX,
-  sweepAt,
-  whiteness,
-} from '@/lib/waveMarkSweep';
 import GEOM from '../../assets/brand/wave-mark.json';
 
-/** The mark's final colour, matching the `INK` the renderer bakes into the PNG.
-    White, because the field under it is the brand blue — see `SPLASH_BG` in
+/** The mark's colour, matching the `INK` the renderer bakes into the PNG.
+    White, because the field under it is the brand purple — see `SPLASH_BG` in
     `AnimatedSplash.tsx`, which this has to be legible on and must move with. */
 const INK = '#FFFFFF';
-/** The ink while the mark draws: a pale tint of `INK`. The native vector draws
-    its stroke in this too (plugins/withAnimatedSplashMark.js), so the handoff
-    cannot flash. */
-export const DRAW_INK = '#B9D6F3';
 
-/** Where the mark is whole (stroke drawn, dot landed) and only the shimmer is
-    to come: the frame Android 12's native splash ends on, which `AnimatedSplash`
+/**
+ * Where each beat sits, as a fraction of `progress`.
+ *
+ * The gap between the dot landing and the swell starting is deliberate and is
+ * the difference between this reading as one long gesture and as two separate
+ * ideas: the mark arrives, and then something moves through it.
+ */
+const DRAW_END = 0.38;
+/** The dot leaves the pen just before the stroke finishes ('pop from the pen', GEOM.dotPop). */
+const DOT_START = 0.35;
+const DOT_END = 0.56;
+
+/** Where the mark is whole (stroke drawn, dot landed) and only the swell is to
+    come: the frame Android 12's native splash ends on, which `AnimatedSplash`
     starts from there (see plugins/withAnimatedSplashMark.js). */
 export const MARK_DRAWN = DOT_END;
+const SWELL_START = 0.62;
 
 /** The dot's path, shared with the native splash: [fraction, dx, dy] in canvas units from rest. */
 const POP_KEYS: readonly (readonly number[])[] = GEOM.dotPop.keyframes;
 const POP_EASE: readonly string[] = GEOM.dotPop.ease;
 
-const AnimatedRect = Animated.createAnimatedComponent(Rect);
+/** How much fatter the ink gets under the swell, as a multiple of the resting
+    stroke. Enough to see; not so much that the mark looks inflated. */
+const SWELL_PEAK = 0.95;
 
 const POINTS: readonly (readonly number[])[] = GEOM.points;
 
@@ -182,12 +189,26 @@ export function WaveMark({
     };
   });
 
-  // Beat three: the band sweeps through the ink (UI thread), and the white ink
-  // settles in behind it.
-  const bandProps = useAnimatedProps(() => ({ x: bandX(sweepAt(progress.value)) }));
-  const whiteStyle = useAnimatedStyle(() => ({
-    opacity: whiteness(sweepAt(progress.value)),
-  }));
+  // Beat three: the swell. A disc rides the baked polyline, its size a bump
+  // that rises and falls across the pass, so the ink looks locally heavier
+  // rather than a ball looks like it is moving over it.
+  const swellStyle = useAnimatedStyle(() => {
+    const t = progress.value;
+    const u = t < SWELL_START ? 0 : (t - SWELL_START) / (1 - SWELL_START);
+    // Where the head of the swell is, run slightly past both ends so it
+    // arrives and leaves rather than appearing and vanishing mid-stroke.
+    const head = u * 1.3 - 0.15;
+    const i = Math.min(PLACED.length - 1, Math.max(0, Math.round(head * (PLACED.length - 1))));
+    const env = Math.sin(Math.PI * u);
+    return {
+      opacity: t < SWELL_START || head < 0 || head > 1 ? 0 : 1,
+      transform: [
+        { translateX: (PLACED[i][0] - HALF_STROKE) * k },
+        { translateY: (PLACED[i][1] - HALF_STROKE) * k },
+        { scale: 1 + SWELL_PEAK * env },
+      ],
+    };
+  });
 
   return (
     <View style={{ width: size, height: size }}>
@@ -201,64 +222,16 @@ export function WaveMark({
           viewBox={`0 0 ${GEOM.canvas} ${GEOM.canvas}`}
           style={{ position: 'absolute', left: 0, top: 0 }}
         >
-          <Defs>
-            <LinearGradient id="band" x1="0" y1="0" x2="1" y2="0">
-              <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0} />
-              <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={1} />
-              <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-            </LinearGradient>
-            {/* The ink, in the geometry's own units (the mask is used inside
-                the transformed group below). Nothing outside it takes light. */}
-            <Mask id="ink" maskUnits="userSpaceOnUse" x={-40} y={-40} width={160} height={160}>
-              <Path
-                d={D}
-                stroke="#FFFFFF"
-                strokeWidth={GEOM.strokeWidth}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-              />
-            </Mask>
-          </Defs>
-          <G transform={TRANSFORM}>
-            <Path
-              d={D}
-              stroke={DRAW_INK}
-              strokeWidth={GEOM.strokeWidth}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-            <G mask="url(#ink)">
-              <G transform={`rotate(${BAND_TILT} 36 36)`}>
-                <AnimatedRect
-                  animatedProps={bandProps}
-                  x={BAND_FROM}
-                  y={-60}
-                  width={BAND_W}
-                  height={200}
-                  fill="url(#band)"
-                />
-              </G>
-            </G>
-          </G>
+          <Path
+            d={D}
+            transform={TRANSFORM}
+            stroke={INK}
+            strokeWidth={GEOM.strokeWidth}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+          />
         </Svg>
-        <Animated.View
-          pointerEvents="none"
-          style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size }, whiteStyle]}
-        >
-          <Svg width={size} height={size} viewBox={`0 0 ${GEOM.canvas} ${GEOM.canvas}`}>
-            <Path
-              d={D}
-              transform={TRANSFORM}
-              stroke={INK}
-              strokeWidth={GEOM.strokeWidth}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-          </Svg>
-        </Animated.View>
       </Animated.View>
 
       {/* The dot is a View rather than part of the SVG, because it has to fall
@@ -275,6 +248,21 @@ export function WaveMark({
             backgroundColor: INK,
           },
           dotStyle,
+        ]}
+      />
+
+      <Animated.View
+        style={[
+          {
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            width: HALF_STROKE * 2 * k,
+            height: HALF_STROKE * 2 * k,
+            borderRadius: HALF_STROKE * k,
+            backgroundColor: INK,
+          },
+          swellStyle,
         ]}
       />
     </View>

@@ -21,8 +21,8 @@
  * showed the word, so the launch changed its mind halfway through.
  *
  * The mark is no longer in the native half at all. It is drawn on here —
- * the stroke inking itself in, the dot landing, then a shimmer of light
- * sweeping through it (`WaveMark`, which also owns `MARK_MS`, how long it takes) — and a logo cannot arrive if the
+ * the stroke inking itself in, the dot landing, then a swell of weight
+ * travelling back through it (`WaveMark`) — and a logo cannot arrive if the
  * launch has already spent a second showing it finished. So `app.json` gives
  * `expo-splash-screen` a colour and no image, and the two halves share only
  * the field. The seam is a flat colour meeting the same flat colour, which
@@ -55,7 +55,6 @@ import { isLaunchReady, useLaunchReady } from '@/lib/launchReady';
 import { startupMark } from '@/lib/startupMarks';
 import { useReducedMotion } from '@/lib/reducedMotion';
 import { MARK_DRAWN, WaveMark } from '@/components/WaveMark';
-import { MARK_MS } from '@/lib/waveMarkSweep';
 
 /** The field. Kept identical to `expo-splash-screen`'s `backgroundColor` in
     `app.json`, because the native splash is this same flat colour and this one
@@ -107,6 +106,10 @@ export const MARK_WIDTH = 140;
  * says it is ready, up to `MAX_WAIT_MS`, so it never lifts onto a spinner.
  */
 const WASH_MS = 360;
+/** How long the mark takes to arrive: the stroke drawing itself, the dot
+    landing on it, a beat, then a swell of weight travelling back through it.
+    `WaveMark` owns where each beat falls inside this; here it is one span. */
+const MARK_MS = 900;
 const HOLD_MS = 60;
 /** Ready this soon after the native splash goes: skip the draw, just fade. */
 const SKIP_DRAW_MS = 150;
@@ -116,7 +119,7 @@ const LIFT_MS = 150;
  * the OS splash plays an animated vector of the stroke inking on and the dot
  * landing, from the first frame of the process (plugins/withAnimatedSplashMark.js),
  * so this half opens on the finished mark and plays only what is left: the
- * shimmer, then the lift. Earlier Android shows that drawable's first frame, an
+ * swell, then the lift. Earlier Android shows that drawable's first frame, an
  * undrawn mark, and this half draws the whole thing as before.
  */
 const NATIVE_DRAWS_MARK =
@@ -206,7 +209,7 @@ export function AnimatedSplash() {
     // The whole arrival, then the hold: the mark has to be finished before
     // the field starts to leave, or the lift begins over a logo still
     // drawing and the two motions read as one smear.
-    // Only what is left of the mark: all of it, or just the shimmer when the
+    // Only what is left of the mark: all of it, or just the swell when the
     // native half has already drawn the rest.
     const markMs = MARK_MS * (1 - MARK_START);
     const liftAt = markMs + HOLD_MS;
@@ -270,7 +273,7 @@ export function AnimatedSplash() {
     //
     // It used to start on mount, and on a real device that threw the whole
     // arrival away: the native window sits on top until `hideAsync` resolves,
-    // so the stroke drew itself, the dot landed and the shimmer ran through —
+    // so the stroke drew itself, the dot landed and the swell ran through —
     // all of it underneath an opaque field nobody could see. What the phone
     // showed was the mark already finished, static, for a second and a half.
     // The animation was never broken; it was just playing to an empty room.
