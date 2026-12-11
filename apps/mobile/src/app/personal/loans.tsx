@@ -75,7 +75,7 @@ import { BALANCE_MASK } from '@/components/home/HomeBalanceCard';
 import { AddReminderSheet } from '@/components/personal/AddReminderSheet';
 import { ListCard, ListItem, PlainHeader, StandardCard, SummaryCard } from '@/components/standard';
 import { CalmIconButton } from '@/components/calm/CalmHeader';
-import { PlanningHeader, PlanningTabs } from '@/components/PlanningTabs';
+import { PlanningScreen } from '@/components/PlanningTabs';
 import { usePersonalAmountsHidden } from '@/lib/amountsHidden';
 import {
   loanTotals,
@@ -207,344 +207,312 @@ function LoansScreenBody() {
     return { pay, more };
   };
 
-  return (
-    <Screen edges={[]}>
-      {space ? (
-        <PlainHeader
-          title={t.personal.loans}
-          subtitle={spaceName}
-          trailing={
-            loanHeaderAddVisible(sorted.length) ? (
-              <CalmIconButton
-                icon="add"
-                label={t.personal.addLoan}
-                onPress={() => setCreating(true)}
-              />
-            ) : undefined
-          }
+  const content = (
+    <>
+      {sorted.length === 0 ? (
+        <PersonalEmpty
+          title={t.personal.noLoans}
+          body={t.personal.noLoansBody}
+          action={t.personal.addLoan}
+          onAction={() => setCreating(true)}
         />
       ) : (
-        <PlanningHeader
-          addLabel={t.personal.addLoan}
-          onAdd={loanHeaderAddVisible(sorted.length) ? () => setCreating(true) : undefined}
-        />
-      )}
-
-      <ScrollView
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingBottom: clearance,
-          gap: theme.spacing.md,
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        {space ? null : <PlanningTabs value="loans" />}
-        {sorted.length === 0 ? (
-          <PersonalEmpty
-            title={t.personal.noLoans}
-            body={t.personal.noLoansBody}
-            action={t.personal.addLoan}
-            onAction={() => setCreating(true)}
+        <>
+          <SummaryCard
+            title={t.personal.loansNet}
+            headline={heroShow(totals.net)}
+            money={{ label: t.personal.youAreOwed, value: heroShow(totals.owed) }}
+            expense={{ label: t.personal.youOwe, value: heroShow(totals.owe) }}
+            footnote={
+              otherTotals.length > 0
+                ? `${otherTotals.map((o) => show(o.net, o.currency)).join(' · ')}`
+                : undefined
+            }
           />
-        ) : (
-          <>
-            <SummaryCard
-              title={t.personal.loansNet}
-              headline={heroShow(totals.net)}
-              money={{ label: t.personal.youAreOwed, value: heroShow(totals.owed) }}
-              expense={{ label: t.personal.youOwe, value: heroShow(totals.owe) }}
-              footnote={
-                otherTotals.length > 0
-                  ? `${otherTotals.map((o) => show(o.net, o.currency)).join(' · ')}`
-                  : undefined
-              }
-            />
 
-            <ScrollView
-              horizontal
-              accessibilityLabel={t.personalHome.filterLabel}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: theme.spacing.xs }}
-            >
-              {(
-                [
-                  ['all', t.personalHome.filterAll, null],
-                  ['owe', t.personal.youOwe, 'arrow-down'],
-                  ['owed', t.personal.youAreOwed, 'arrow-up'],
-                ] as const
-              ).map(([value, label, icon]) => {
-                const on = filter === value;
-                const text = `${label}${hidden ? '' : ` (${counts[value]})`}`;
-                return (
+          <ScrollView
+            horizontal
+            accessibilityLabel={t.personalHome.filterLabel}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: theme.spacing.xs }}
+          >
+            {(
+              [
+                ['all', t.personalHome.filterAll, null],
+                ['owe', t.personal.youOwe, 'arrow-down'],
+                ['owed', t.personal.youAreOwed, 'arrow-up'],
+              ] as const
+            ).map(([value, label, icon]) => {
+              const on = filter === value;
+              const text = `${label}${hidden ? '' : ` (${counts[value]})`}`;
+              return (
+                <Pressable
+                  hitSlop={{ top: 6, bottom: 6 }}
+                  key={value}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={text}
+                  onPress={() => setFilter(value)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 4,
+                    minHeight: 32,
+                    paddingHorizontal: theme.spacing.md,
+                    borderRadius: theme.radius.pill,
+                    borderWidth: 1,
+                    borderColor: on ? theme.color.brand : theme.color.border,
+                    backgroundColor: on ? theme.color.brand : theme.color.surface,
+                  }}
+                >
+                  {icon ? (
+                    <Ionicons
+                      name={icon}
+                      size={iconSize.sm}
+                      color={on ? theme.color.onBrand : theme.color.text}
+                    />
+                  ) : null}
+                  <Text
+                    variant="caption"
+                    numberOfLines={1}
+                    style={{
+                      fontWeight: '600',
+                      color: on ? theme.color.onBrand : theme.color.text,
+                    }}
+                  >
+                    {text}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          {sorted
+            .filter((loan) => matchesLoanFilter(loan.direction, filter))
+            .map((loan) => {
+              const left = leftOf(loan);
+              const borrowed = loan.direction === 'borrowed';
+              const settled = loan.status === 'closed' || left === 0n;
+              const name = loan.counterpart || (borrowed ? t.personal.borrowed : t.personal.lent);
+              const done = repaid(loan.principal, left);
+              const fmt = (n: bigint) => show(n, loan.currency);
+              const { pay } = loanActions(loan);
+              return (
+                <StandardCard
+                  key={loan.id}
+                  style={{ gap: theme.spacing.sm, padding: theme.spacing.md }}
+                >
+                  <Row style={{ alignItems: 'center' }}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${name}, ${settled ? t.personal.paidOff : t.personal.outstanding} ${fmt(left)}`}
+                      onPress={() => setEditing(loan)}
+                      style={{ flex: 1, minWidth: 0 }}
+                    >
+                      <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+                        <View
+                          style={{
+                            width: 40,
+                            height: 40,
+                            borderRadius: theme.radius.md,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: borrowed
+                              ? theme.color.oweSoft
+                              : theme.color.positiveSoft,
+                          }}
+                        >
+                          <Ionicons
+                            name="cash-outline"
+                            size={iconSize.md}
+                            color={borrowed ? theme.color.oweText : theme.color.positive}
+                          />
+                        </View>
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text variant="body" numberOfLines={1} style={{ fontWeight: '800' }}>
+                            {name}
+                          </Text>
+                          <Text variant="micro" tone="muted" numberOfLines={1}>
+                            {borrowed ? t.personal.borrowed : t.personal.lent} ·{' '}
+                            {fmt(loan.principal)}
+                          </Text>
+                          {loan.synced ? (
+                            <Row style={{ alignItems: 'center', gap: 4, marginTop: 2 }}>
+                              <Ionicons name="people-outline" size={12} color={theme.color.brand} />
+                              <Text
+                                variant="micro"
+                                style={{ color: theme.color.brand }}
+                                numberOfLines={1}
+                              >
+                                {fill(t.personal.visibleTo, { name: loan.counterpart })}
+                              </Text>
+                            </Row>
+                          ) : null}
+                        </View>
+                        <View style={{ alignItems: 'flex-end' }}>
+                          <Text variant="micro" tone="muted">
+                            {settled ? t.personal.paidOff : t.personal.outstanding}
+                          </Text>
+                          <Text variant="body" style={{ fontWeight: '800' }}>
+                            {fmt(left)}
+                          </Text>
+                        </View>
+                        <Ionicons
+                          name={directionalIcon('chevron-forward')}
+                          size={iconSize.sm}
+                          color={theme.color.textMuted}
+                        />
+                      </Row>
+                    </Pressable>
+                    <IconButton
+                      label={t.personalHome.toolMore}
+                      onPress={() => {
+                        // Measure first, then open: opening first showed the
+                        // menu at the previous loan's anchor for a frame.
+                        const node = loanButtonRefs.current.get(loan.id);
+                        if (!node) {
+                          setMenuAnchor(null);
+                          setMenuLoan(loan);
+                          return;
+                        }
+                        node.measureInWindow((x, y, width, height) => {
+                          setMenuAnchor(width > 0 ? { x, y, width, height } : null);
+                          setMenuLoan(loan);
+                        });
+                      }}
+                    >
+                      <View
+                        ref={(node) => {
+                          if (node) loanButtonRefs.current.set(loan.id, node);
+                        }}
+                      >
+                        <Ionicons
+                          name="ellipsis-vertical"
+                          size={iconSize.md}
+                          color={theme.color.textMuted}
+                        />
+                      </View>
+                    </IconButton>
+                  </Row>
+                  <Divider />
+                  <Row style={{ justifyContent: 'space-between' }}>
+                    <Text variant="caption" numberOfLines={1} style={{ flex: 1 }}>
+                      {fill(t.personal.repaidOf, {
+                        paid: fmt(done.amount),
+                        total: fmt(loan.principal),
+                      })}
+                    </Text>
+                    <Text variant="caption" tone="muted">
+                      {hidden ? '' : `${done.percent}%`}
+                    </Text>
+                  </Row>
+                  {done.amount > 0n && !space ? (
+                    <Pressable
+                      accessibilityRole="link"
+                      accessibilityLabel={t.personal.seePayments}
+                      hitSlop={8}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/personal/transactions',
+                          params: { loan: loan.id, returnTo: '/personal/loans' },
+                        })
+                      }
+                    >
+                      <Text
+                        variant="caption"
+                        style={{ color: theme.color.brand, fontWeight: '600' }}
+                      >
+                        {t.personal.seePayments}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  <View
+                    accessible
+                    accessibilityRole="progressbar"
+                    accessibilityValue={
+                      hidden ? undefined : { min: 0, max: 100, now: done.percent }
+                    }
+                    style={{
+                      height: 8,
+                      borderRadius: 4,
+                      overflow: 'hidden',
+                      backgroundColor: theme.color.brandSoft,
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: `${hidden ? 0 : done.percent}%`,
+                        height: 8,
+                        backgroundColor: theme.color.brand,
+                      }}
+                    />
+                  </View>
+                  <Divider />
                   <Pressable
-                    hitSlop={{ top: 6, bottom: 6 }}
-                    key={value}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: on }}
-                    accessibilityLabel={text}
-                    onPress={() => setFilter(value)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t.personal.recordPayment}
+                    onPress={pay}
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      gap: 4,
-                      minHeight: 32,
-                      paddingHorizontal: theme.spacing.md,
-                      borderRadius: theme.radius.pill,
-                      borderWidth: 1,
-                      borderColor: on ? theme.color.brand : theme.color.border,
-                      backgroundColor: on ? theme.color.brand : theme.color.surface,
+                      gap: theme.spacing.sm,
+                      minHeight: 44,
+                      borderRadius: theme.radius.md,
+                      backgroundColor: theme.color.brandSoft,
                     }}
                   >
-                    {icon ? (
-                      <Ionicons
-                        name={icon}
-                        size={iconSize.sm}
-                        color={on ? theme.color.onBrand : theme.color.text}
-                      />
-                    ) : null}
-                    <Text
-                      variant="caption"
-                      numberOfLines={1}
-                      style={{
-                        fontWeight: '600',
-                        color: on ? theme.color.onBrand : theme.color.text,
-                      }}
-                    >
-                      {text}
+                    <Ionicons name="card-outline" size={iconSize.md} color={theme.color.brand} />
+                    <Text variant="body" style={{ fontWeight: '700', color: theme.color.brand }}>
+                      {t.personal.recordPayment}
                     </Text>
                   </Pressable>
-                );
-              })}
-            </ScrollView>
-
-            {sorted
-              .filter((loan) => matchesLoanFilter(loan.direction, filter))
-              .map((loan) => {
-                const left = leftOf(loan);
-                const borrowed = loan.direction === 'borrowed';
-                const settled = loan.status === 'closed' || left === 0n;
-                const name = loan.counterpart || (borrowed ? t.personal.borrowed : t.personal.lent);
-                const done = repaid(loan.principal, left);
-                const fmt = (n: bigint) => show(n, loan.currency);
-                const { pay } = loanActions(loan);
-                return (
-                  <StandardCard
-                    key={loan.id}
-                    style={{ gap: theme.spacing.sm, padding: theme.spacing.md }}
-                  >
-                    <Row style={{ alignItems: 'center' }}>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`${name}, ${settled ? t.personal.paidOff : t.personal.outstanding} ${fmt(left)}`}
-                        onPress={() => setEditing(loan)}
-                        style={{ flex: 1, minWidth: 0 }}
-                      >
-                        <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-                          <View
-                            style={{
-                              width: 40,
-                              height: 40,
-                              borderRadius: theme.radius.md,
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              backgroundColor: borrowed
-                                ? theme.color.oweSoft
-                                : theme.color.positiveSoft,
-                            }}
-                          >
-                            <Ionicons
-                              name="cash-outline"
-                              size={iconSize.md}
-                              color={borrowed ? theme.color.oweText : theme.color.positive}
-                            />
-                          </View>
-                          <View style={{ flex: 1, minWidth: 0 }}>
-                            <Text variant="body" numberOfLines={1} style={{ fontWeight: '800' }}>
-                              {name}
-                            </Text>
-                            <Text variant="micro" tone="muted" numberOfLines={1}>
-                              {borrowed ? t.personal.borrowed : t.personal.lent} ·{' '}
-                              {fmt(loan.principal)}
-                            </Text>
-                            {loan.synced ? (
-                              <Row style={{ alignItems: 'center', gap: 4, marginTop: 2 }}>
-                                <Ionicons
-                                  name="people-outline"
-                                  size={12}
-                                  color={theme.color.brand}
-                                />
-                                <Text
-                                  variant="micro"
-                                  style={{ color: theme.color.brand }}
-                                  numberOfLines={1}
-                                >
-                                  {fill(t.personal.visibleTo, { name: loan.counterpart })}
-                                </Text>
-                              </Row>
-                            ) : null}
-                          </View>
-                          <View style={{ alignItems: 'flex-end' }}>
-                            <Text variant="micro" tone="muted">
-                              {settled ? t.personal.paidOff : t.personal.outstanding}
-                            </Text>
-                            <Text variant="body" style={{ fontWeight: '800' }}>
-                              {fmt(left)}
-                            </Text>
-                          </View>
-                          <Ionicons
-                            name={directionalIcon('chevron-forward')}
-                            size={iconSize.sm}
-                            color={theme.color.textMuted}
-                          />
-                        </Row>
-                      </Pressable>
-                      <IconButton
-                        label={t.personalHome.toolMore}
-                        onPress={() => {
-                          // Measure first, then open: opening first showed the
-                          // menu at the previous loan's anchor for a frame.
-                          const node = loanButtonRefs.current.get(loan.id);
-                          if (!node) {
-                            setMenuAnchor(null);
-                            setMenuLoan(loan);
-                            return;
-                          }
-                          node.measureInWindow((x, y, width, height) => {
-                            setMenuAnchor(width > 0 ? { x, y, width, height } : null);
-                            setMenuLoan(loan);
-                          });
-                        }}
-                      >
-                        <View
-                          ref={(node) => {
-                            if (node) loanButtonRefs.current.set(loan.id, node);
-                          }}
-                        >
-                          <Ionicons
-                            name="ellipsis-vertical"
-                            size={iconSize.md}
-                            color={theme.color.textMuted}
-                          />
-                        </View>
-                      </IconButton>
-                    </Row>
-                    <Divider />
-                    <Row style={{ justifyContent: 'space-between' }}>
-                      <Text variant="caption" numberOfLines={1} style={{ flex: 1 }}>
-                        {fill(t.personal.repaidOf, {
-                          paid: fmt(done.amount),
-                          total: fmt(loan.principal),
-                        })}
-                      </Text>
-                      <Text variant="caption" tone="muted">
-                        {hidden ? '' : `${done.percent}%`}
-                      </Text>
-                    </Row>
-                    {done.amount > 0n && !space ? (
-                      <Pressable
-                        accessibilityRole="link"
-                        accessibilityLabel={t.personal.seePayments}
-                        hitSlop={8}
-                        onPress={() =>
-                          router.push({
-                            pathname: '/personal/transactions',
-                            params: { loan: loan.id, returnTo: '/personal/loans' },
-                          })
-                        }
-                      >
-                        <Text
-                          variant="caption"
-                          style={{ color: theme.color.brand, fontWeight: '600' }}
-                        >
-                          {t.personal.seePayments}
-                        </Text>
-                      </Pressable>
-                    ) : null}
-                    <View
-                      accessible
-                      accessibilityRole="progressbar"
-                      accessibilityValue={
-                        hidden ? undefined : { min: 0, max: 100, now: done.percent }
-                      }
-                      style={{
-                        height: 8,
-                        borderRadius: 4,
-                        overflow: 'hidden',
-                        backgroundColor: theme.color.brandSoft,
-                      }}
-                    >
-                      <View
-                        style={{
-                          width: `${hidden ? 0 : done.percent}%`,
-                          height: 8,
-                          backgroundColor: theme.color.brand,
-                        }}
-                      />
-                    </View>
-                    <Divider />
+                  {/* The 1:1 link: shared loans repay through the group; others can be offered to the person. */}
+                  {!space && !settled && !loan.synced && shareBlocker(loan) === null ? (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={t.personal.recordPayment}
-                      onPress={pay}
+                      onPress={() => setSharing(loan)}
                       style={{
                         flexDirection: 'row',
                         alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: theme.spacing.sm,
+                        gap: theme.spacing.md,
                         minHeight: 44,
-                        borderRadius: theme.radius.md,
-                        backgroundColor: theme.color.brandSoft,
+                        borderTopWidth: 1,
+                        borderTopColor: theme.color.border,
+                        paddingTop: theme.spacing.sm,
                       }}
                     >
-                      <Ionicons name="card-outline" size={iconSize.md} color={theme.color.brand} />
-                      <Text variant="body" style={{ fontWeight: '700', color: theme.color.brand }}>
-                        {t.personal.recordPayment}
-                      </Text>
-                    </Pressable>
-                    {/* The 1:1 link: shared loans repay through the group; others can be offered to the person. */}
-                    {!space && !settled && !loan.synced && shareBlocker(loan) === null ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={() => setSharing(loan)}
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          gap: theme.spacing.md,
-                          minHeight: 44,
-                          borderTopWidth: 1,
-                          borderTopColor: theme.color.border,
-                          paddingTop: theme.spacing.sm,
-                        }}
+                      <Ionicons
+                        name="people-outline"
+                        size={iconSize.lg}
+                        color={theme.color.brand}
+                      />
+                      <Text
+                        variant="body"
+                        numberOfLines={1}
+                        style={{ flex: 1, fontWeight: '700', color: theme.color.brand }}
                       >
-                        <Ionicons
-                          name="people-outline"
-                          size={iconSize.lg}
-                          color={theme.color.brand}
-                        />
-                        <Text
-                          variant="body"
-                          numberOfLines={1}
-                          style={{ flex: 1, fontWeight: '700', color: theme.color.brand }}
-                        >
-                          {fill(t.personal.shareWith, {
-                            name: cleanCounterpart(loan.counterpart),
-                          })}
-                        </Text>
-                        <Ionicons
-                          name={directionalIcon('chevron-forward')}
-                          size={iconSize.md}
-                          color={theme.color.brand}
-                        />
-                      </Pressable>
-                    ) : null}
-                  </StandardCard>
-                );
-              })}
-          </>
-        )}
-      </ScrollView>
-
+                        {fill(t.personal.shareWith, {
+                          name: cleanCounterpart(loan.counterpart),
+                        })}
+                      </Text>
+                      <Ionicons
+                        name={directionalIcon('chevron-forward')}
+                        size={iconSize.md}
+                        color={theme.color.brand}
+                      />
+                    </Pressable>
+                  ) : null}
+                </StandardCard>
+              );
+            })}
+        </>
+      )}
+    </>
+  );
+  const overlays = (
+    <>
       <OverflowMenu
         visible={!!menuLoan}
         onClose={() => setMenuLoan(null)}
@@ -626,7 +594,49 @@ function LoansScreenBody() {
           }}
         />
       ) : null}
-    </Screen>
+    </>
+  );
+
+  // A household's loans keep their plain back header; Personal's are the Plan tab.
+  if (space)
+    return (
+      <Screen edges={[]}>
+        <PlainHeader
+          title={t.personal.loans}
+          subtitle={spaceName}
+          trailing={
+            loanHeaderAddVisible(sorted.length) ? (
+              <CalmIconButton
+                icon="add"
+                label={t.personal.addLoan}
+                onPress={() => setCreating(true)}
+              />
+            ) : undefined
+          }
+        />
+        <ScrollView
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: clearance,
+            gap: theme.spacing.md,
+          }}
+          showsVerticalScrollIndicator={false}
+        >
+          {content}
+        </ScrollView>
+        {overlays}
+      </Screen>
+    );
+
+  return (
+    <PlanningScreen
+      value="loans"
+      addLabel={t.personal.addLoan}
+      onAdd={loanHeaderAddVisible(sorted.length) ? () => setCreating(true) : undefined}
+      overlays={overlays}
+    >
+      {content}
+    </PlanningScreen>
   );
 }
 

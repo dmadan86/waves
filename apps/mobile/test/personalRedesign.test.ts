@@ -10,16 +10,22 @@ describe('Personal redesign: header and menu', () => {
   const header = read('components/personal/PersonalTabHeader.tsx');
   it('every Personal tab root wears the one header with the space pill', () => {
     expect(header).toContain('<SpacePill current="money"');
-    // Personal's Home is the dashboard (DashboardHeader), fed by the same usePersonalHeader.
-    expect(read('app/(tabs)/me.tsx')).toContain('usePersonalHeader()');
+    // Every Personal bar tab is the dashboard (owner, 2026-12-12): one header row, built by
+    // usePersonalDashboardHeader from the same usePersonalHeader (bell, mic, ⋮ menu).
+    expect(read('app/(tabs)/me.tsx')).toContain('usePersonalDashboardHeader(');
     expect(header).toContain('export function usePersonalHeader');
+    expect(header).toContain('export function usePersonalDashboardHeader');
+    expect(read('components/personal/PersonalTabScreen.tsx')).toContain(
+      'usePersonalDashboardHeader(',
+    );
     for (const f of [
       'app/personal/transactions.tsx',
       'app/personal/spending.tsx',
       'app/personal/accounts.tsx',
       'components/PlanningTabs.tsx',
     ]) {
-      expect(read(f), f).toContain('<PersonalTabHeader');
+      expect(read(f), f).toContain('<PersonalTabScreen');
+      expect(read(f), f).not.toContain('<PersonalTabHeader');
     }
   });
   it('puts the bell, then the mic, then the ⋮ on the right, and no date line', () => {

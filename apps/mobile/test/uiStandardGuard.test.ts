@@ -47,7 +47,9 @@ function adHocCard(text: string): boolean {
 function ownHeader(text: string): boolean {
   return (
     /accessibilityRole="header"/.test(text) &&
-    !/(PlainHeader|ScenicHeader|PhotoHeader|DashHeader|TabHeader|PlanningHeader)/.test(text)
+    !/(PlainHeader|ScenicHeader|PhotoHeader|DashHeader|TabHeader|PlanningHeader|PlanningScreen|PersonalTabScreen|HouseholdTabScreen|CompanyDashboardScreen)/.test(
+      text,
+    )
   );
 }
 

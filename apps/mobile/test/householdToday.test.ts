@@ -67,7 +67,12 @@ describe('Family Home shares the Today pieces', () => {
   it('household uses the Personal layout: Personal header bar and Personal Home, no scenic hero', () => {
     const hh = read('src/components/household/HouseholdScreen.tsx');
     // Personal's own Home, fed by the group; Personal's own header bar around it.
-    for (const piece of ['<HouseholdTabHeader', '<PersonalToday', 'scope={scope}', '<NeedsYouCard'])
+    for (const piece of [
+      'useHouseholdDashboardHeader(',
+      '<PersonalToday',
+      'scope={scope}',
+      '<NeedsYouCard',
+    ])
       expect(hh).toContain(piece);
     for (const gone of ['GroupHero', 'GroupSlimBar', 'ScenicScreen', '<TodayWeek', '<ComingUpHome'])
       expect(hh).not.toContain(gone);
@@ -84,9 +89,12 @@ describe('Family Home shares the Today pieces', () => {
     expect(today).toContain('<PeriodSwitch');
     expect(today).toContain('<ComingUpList');
     expect(today).toContain('scope?: PeriodScope');
-    // Every household tab root wears the same header; households are never scenic.
-    expect(read('src/app/group/[id]/index.tsx')).toContain('<HouseholdTabHeader');
-    expect(read('src/app/group/[id]/insights.tsx')).toContain('<HouseholdTabHeader');
+    // Every household bar tab wears its Home's dashboard (owner, 2026-12-12); the views opened
+    // from a tab (Members, bills, income, upcoming) keep the plain header bar.
+    expect(read('src/app/group/[id]/index.tsx')).toContain('<HouseholdTabScreen');
+    expect(read('src/app/group/[id]/insights.tsx')).toContain('<HouseholdTabScreen');
+    expect(read('src/app/group/[id]/money.tsx')).toContain('<HouseholdTabScreen');
+    expect(hh).toContain('<HouseholdTabScreen');
     expect(read('src/app/group/[id]/members.tsx')).toContain('<HouseholdTabHeader');
     expect(read('src/components/ScenicScope.tsx')).toContain('hasHouseholdHome(group.data)');
     // Personal's Recap and rent card are reused for a household, not copied.

@@ -57,10 +57,13 @@ export function CompanyPeople({
   groupId,
   notEmployed,
   onLeaveNotEmployed,
+  bare = false,
 }: {
   groupId: string;
   notEmployed: boolean;
   onLeaveNotEmployed: () => void;
+  /** Inside the dashboard shell, which scrolls and pads: a plain column of its own. */
+  bare?: boolean;
 }) {
   const theme = useTheme();
   const clearance = useBottomClearance();
@@ -216,268 +219,277 @@ export function CompanyPeople({
     </Pressable>
   );
 
-  return (
-    <View style={{ flex: 1 }}>
-      <ScrollView
-        contentContainerStyle={{
-          padding: theme.spacing.lg,
-          gap: 10,
-          paddingBottom: clearance + 24,
-        }}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {rows.length === 0 ? (
-          <EmptyCard
-            icon="people-outline"
-            title={t.company.noEmployeesTitle}
-            helper={t.company.noEmployeesHelper}
-            action={
-              view.suspended
+  const body = (
+    <>
+      {rows.length === 0 ? (
+        <EmptyCard
+          icon="people-outline"
+          title={t.company.noEmployeesTitle}
+          helper={t.company.noEmployeesHelper}
+          action={
+            view.suspended
+              ? undefined
+              : {
+                  label: t.company.addEmployee,
+                  onPress: () => router.push(`/group/${groupId}/members`),
+                }
+          }
+        />
+      ) : null}
+      {/* Search only helps once there is someone to find. */}
+      {rows.length > 0 ? (
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 }}>
+            <SearchToggle
+              value={query}
+              onChange={(value) => {
+                setQuery(value);
+                if (value) setTree(false);
+              }}
+              placeholder={t.company.searchEmployees}
+              containerStyle={{ flex: 1 }}
+            />
+            {view.isOwner
+              ? round('git-network-outline', t.company.hierTitle, () => setTree((v) => !v), tree)
+              : null}
+            <View ref={buttonRef} collapsable={false}>
+              {/* eslint-disable-next-line react-hooks/refs -- openMenu reads the ref on press, not in render */}
+              {round('options-outline', t.company.filterEmployees, openMenu)}
+            </View>
+          </View>
+        </>
+      ) : null}
+
+      {notEmployed ? (
+        <Pressable
+          hitSlop={{ top: 5, bottom: 5 }}
+          accessibilityRole="button"
+          onPress={onLeaveNotEmployed}
+          style={{
+            alignSelf: 'flex-start',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            paddingHorizontal: 12,
+            minHeight: 34,
+            borderRadius: theme.radius.pill,
+            backgroundColor: theme.color.brandSoft,
+          }}
+        >
+          <Text variant="caption" tone="brand" style={{ fontWeight: '600' }}>
+            {t.company.notEmployed}
+          </Text>
+          <Ionicons name="close-circle-outline" size={iconSize.sm} color={theme.color.brand} />
+        </Pressable>
+      ) : null}
+
+      {activeToday || advances ? (
+        <Pressable
+          hitSlop={{ top: 5, bottom: 5 }}
+          accessibilityRole="button"
+          onPress={() => router.replace(`/group/${groupId}/company-people`)}
+          style={{
+            alignSelf: 'flex-start',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            paddingHorizontal: 12,
+            minHeight: 34,
+            borderRadius: theme.radius.pill,
+            backgroundColor: theme.color.brandSoft,
+          }}
+        >
+          <Text variant="caption" tone="brand" style={{ fontWeight: '600' }}>
+            {activeToday ? t.company.overviewActiveToday : t.company.ovTileAdvances}
+          </Text>
+          <Ionicons name="close-circle-outline" size={iconSize.sm} color={theme.color.brand} />
+        </Pressable>
+      ) : null}
+
+      <TwoStepPeople groupId={groupId} />
+
+      {tree && !notEmployed ? (
+        <View>
+          {parents.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                setCollapsed(
+                  collapsed.size > 0 ? new Set() : new Set(parents.map((r) => r.member.id)),
+                )
+              }
+              style={{ alignSelf: 'flex-end', paddingVertical: 4 }}
+            >
+              <Text variant="caption" tone="brand" style={{ fontWeight: '600' }}>
+                {collapsed.size > 0 ? t.company.expandAll : t.company.collapseAll}
+              </Text>
+            </Pressable>
+          ) : null}
+          {visibleHierarchyRows(treeRows, collapsed).map(
+            ({ member: m, level, reports, expandable }) => {
+              const name = displayName(m, null, null, t.misc.someone);
+              const open = !collapsed.has(m.id);
+              const pill =
+                m.role === 'admin'
+                  ? t.company.pillOwner
+                  : m.role === 'manager'
+                    ? t.company.manager
+                    : null;
+              return (
+                <Pressable
+                  key={m.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={pill ? `${name}, ${pill}` : name}
+                  onPress={() => thread(m.id)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 10,
+                    paddingVertical: 6,
+                    marginStart: level * 18,
+                    paddingStart: level > 0 ? 10 : 0,
+                    borderStartWidth: level > 0 ? 1 : 0,
+                    borderStartColor: theme.color.border,
+                  }}
+                >
+                  <PersonAvatar member={m} name={name} ghost={isGhost(m)} size={36} />
+                  <View style={{ flexShrink: 1 }}>
+                    <Text numberOfLines={1} style={{ fontWeight: '600' }}>
+                      {name}
+                    </Text>
+                    {m.role === 'manager' ? (
+                      <Text variant="caption" tone="muted">
+                        {plural(locale, reports, t.company.employeeCount)}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {pill ? <RolePill label={pill} /> : null}
+                  {expandable ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: open }}
+                      accessibilityLabel={fill(
+                        open ? t.company.collapseNamed : t.company.expandNamed,
+                        {
+                          name,
+                        },
+                      )}
+                      hitSlop={10}
+                      onPress={() => {
+                        const next = new Set(collapsed);
+                        if (open) next.add(m.id);
+                        else next.delete(m.id);
+                        setCollapsed(next);
+                      }}
+                      style={{ marginStart: 'auto', padding: 6 }}
+                    >
+                      <Ionicons
+                        name={open ? 'chevron-down' : directionalIcon('chevron-forward')}
+                        size={iconSize.md}
+                        color={theme.color.textMuted}
+                      />
+                    </Pressable>
+                  ) : null}
+                </Pressable>
+              );
+            },
+          )}
+        </View>
+      ) : null}
+
+      {(!tree || notEmployed) && shown.length > 0 ? (
+        <ListCard>
+          {shown.map((r, index) => {
+            const m = byId.get(r.id)!;
+            return (
+              <PersonCard
+                key={r.id}
+                member={m}
+                name={r.name}
+                ghost={isGhost(m)}
+                role={r.role}
+                employeeId={m.employee_id}
+                note={
+                  r.former && m.employment_ended_on
+                    ? showDate(m.employment_ended_on, locale)
+                    : undefined
+                }
+                mark={r.mark}
+                showMark={!r.former && r.role !== 'owner'}
+                tasks={plural(locale, r.tasks, t.company.tasksCount)}
+                balance={r.balance}
+                balanceText={r.balance ? wholeMoney(r.balance.amount, view.currency, locale) : ''}
+                status={statusOf(r)}
+                muted={r.former}
+                divider={index > 0}
+                onPress={() => thread(r.id)}
+              />
+            );
+          })}
+        </ListCard>
+      ) : null}
+      {(!tree || notEmployed) && shown.length === 0 && rows.length > 0 ? (
+        <EmptyCard
+          icon="search-outline"
+          title={
+            rows.some((r) => r.former === notEmployed)
+              ? t.company.noEmployeesMatch
+              : t.company.noEmployees
+          }
+          action={
+            filtersOn
+              ? { label: t.personal.clearFilters, onPress: clearFilters }
+              : view.suspended
                 ? undefined
                 : {
                     label: t.company.addEmployee,
                     onPress: () => router.push(`/group/${groupId}/members`),
                   }
-            }
-          />
-        ) : null}
-        {/* Search only helps once there is someone to find. */}
-        {rows.length > 0 ? (
-          <>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 }}>
-              <SearchToggle
-                value={query}
-                onChange={(value) => {
-                  setQuery(value);
-                  if (value) setTree(false);
-                }}
-                placeholder={t.company.searchEmployees}
-                containerStyle={{ flex: 1 }}
-              />
-              {view.isOwner
-                ? round('git-network-outline', t.company.hierTitle, () => setTree((v) => !v), tree)
-                : null}
-              <View ref={buttonRef} collapsable={false}>
-                {/* eslint-disable-next-line react-hooks/refs -- openMenu reads the ref on press, not in render */}
-                {round('options-outline', t.company.filterEmployees, openMenu)}
-              </View>
-            </View>
-          </>
-        ) : null}
-
-        {notEmployed ? (
-          <Pressable
-            hitSlop={{ top: 5, bottom: 5 }}
-            accessibilityRole="button"
-            onPress={onLeaveNotEmployed}
-            style={{
-              alignSelf: 'flex-start',
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-              paddingHorizontal: 12,
-              minHeight: 34,
-              borderRadius: theme.radius.pill,
-              backgroundColor: theme.color.brandSoft,
-            }}
-          >
-            <Text variant="caption" tone="brand" style={{ fontWeight: '600' }}>
-              {t.company.notEmployed}
-            </Text>
-            <Ionicons name="close-circle-outline" size={iconSize.sm} color={theme.color.brand} />
-          </Pressable>
-        ) : null}
-
-        {activeToday || advances ? (
-          <Pressable
-            hitSlop={{ top: 5, bottom: 5 }}
-            accessibilityRole="button"
-            onPress={() => router.replace(`/group/${groupId}/company-people`)}
-            style={{
-              alignSelf: 'flex-start',
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-              paddingHorizontal: 12,
-              minHeight: 34,
-              borderRadius: theme.radius.pill,
-              backgroundColor: theme.color.brandSoft,
-            }}
-          >
-            <Text variant="caption" tone="brand" style={{ fontWeight: '600' }}>
-              {activeToday ? t.company.overviewActiveToday : t.company.ovTileAdvances}
-            </Text>
-            <Ionicons name="close-circle-outline" size={iconSize.sm} color={theme.color.brand} />
-          </Pressable>
-        ) : null}
-
-        <TwoStepPeople groupId={groupId} />
-
-        {tree && !notEmployed ? (
-          <View>
-            {parents.length > 0 ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
-                  setCollapsed(
-                    collapsed.size > 0 ? new Set() : new Set(parents.map((r) => r.member.id)),
-                  )
-                }
-                style={{ alignSelf: 'flex-end', paddingVertical: 4 }}
-              >
-                <Text variant="caption" tone="brand" style={{ fontWeight: '600' }}>
-                  {collapsed.size > 0 ? t.company.expandAll : t.company.collapseAll}
-                </Text>
-              </Pressable>
-            ) : null}
-            {visibleHierarchyRows(treeRows, collapsed).map(
-              ({ member: m, level, reports, expandable }) => {
-                const name = displayName(m, null, null, t.misc.someone);
-                const open = !collapsed.has(m.id);
-                const pill =
-                  m.role === 'admin'
-                    ? t.company.pillOwner
-                    : m.role === 'manager'
-                      ? t.company.manager
-                      : null;
-                return (
-                  <Pressable
-                    key={m.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={pill ? `${name}, ${pill}` : name}
-                    onPress={() => thread(m.id)}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 10,
-                      paddingVertical: 6,
-                      marginStart: level * 18,
-                      paddingStart: level > 0 ? 10 : 0,
-                      borderStartWidth: level > 0 ? 1 : 0,
-                      borderStartColor: theme.color.border,
-                    }}
-                  >
-                    <PersonAvatar member={m} name={name} ghost={isGhost(m)} size={36} />
-                    <View style={{ flexShrink: 1 }}>
-                      <Text numberOfLines={1} style={{ fontWeight: '600' }}>
-                        {name}
-                      </Text>
-                      {m.role === 'manager' ? (
-                        <Text variant="caption" tone="muted">
-                          {plural(locale, reports, t.company.employeeCount)}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {pill ? <RolePill label={pill} /> : null}
-                    {expandable ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityState={{ expanded: open }}
-                        accessibilityLabel={fill(
-                          open ? t.company.collapseNamed : t.company.expandNamed,
-                          {
-                            name,
-                          },
-                        )}
-                        hitSlop={10}
-                        onPress={() => {
-                          const next = new Set(collapsed);
-                          if (open) next.add(m.id);
-                          else next.delete(m.id);
-                          setCollapsed(next);
-                        }}
-                        style={{ marginStart: 'auto', padding: 6 }}
-                      >
-                        <Ionicons
-                          name={open ? 'chevron-down' : directionalIcon('chevron-forward')}
-                          size={iconSize.md}
-                          color={theme.color.textMuted}
-                        />
-                      </Pressable>
-                    ) : null}
-                  </Pressable>
-                );
-              },
-            )}
-          </View>
-        ) : null}
-
-        {(!tree || notEmployed) && shown.length > 0 ? (
-          <ListCard>
-            {shown.map((r, index) => {
-              const m = byId.get(r.id)!;
-              return (
-                <PersonCard
-                  key={r.id}
-                  member={m}
-                  name={r.name}
-                  ghost={isGhost(m)}
-                  role={r.role}
-                  employeeId={m.employee_id}
-                  note={
-                    r.former && m.employment_ended_on
-                      ? showDate(m.employment_ended_on, locale)
-                      : undefined
-                  }
-                  mark={r.mark}
-                  showMark={!r.former && r.role !== 'owner'}
-                  tasks={plural(locale, r.tasks, t.company.tasksCount)}
-                  balance={r.balance}
-                  balanceText={r.balance ? wholeMoney(r.balance.amount, view.currency, locale) : ''}
-                  status={statusOf(r)}
-                  muted={r.former}
-                  divider={index > 0}
-                  onPress={() => thread(r.id)}
-                />
-              );
-            })}
-          </ListCard>
-        ) : null}
-        {(!tree || notEmployed) && shown.length === 0 && rows.length > 0 ? (
-          <EmptyCard
-            icon="search-outline"
-            title={
-              rows.some((r) => r.former === notEmployed)
-                ? t.company.noEmployeesMatch
-                : t.company.noEmployees
-            }
-            action={
-              filtersOn
-                ? { label: t.personal.clearFilters, onPress: clearFilters }
-                : view.suspended
-                  ? undefined
-                  : {
-                      label: t.company.addEmployee,
-                      onPress: () => router.push(`/group/${groupId}/members`),
-                    }
-            }
-          />
-        ) : null}
-
-        {/* An owner sees the owners in the list itself; a manager's view holds only their team. */}
-        {view.ready && !view.isOwner ? (
-          <CompanyOwnersCard groupId={groupId} myMemberId={view.me?.id} />
-        ) : null}
-
-        <OverflowMenu
-          visible={menu !== null}
-          onClose={() => setMenu(null)}
-          anchor={menu === 'open' ? null : menu}
-          items={[
-            {
-              icon: 'text-outline',
-              label: t.company.peopleSortName,
-              toggle: { value: prefs.byName, onChange: (byName) => setPref({ ...prefs, byName }) },
-            },
-            {
-              icon: 'shield-outline',
-              label: t.company.peopleShowAdmins,
-              toggle: { value: prefs.admins, onChange: (admins) => setPref({ ...prefs, admins }) },
-            },
-          ]}
+          }
         />
-      </ScrollView>
+      ) : null}
+
+      {/* An owner sees the owners in the list itself; a manager's view holds only their team. */}
+      {view.ready && !view.isOwner ? (
+        <CompanyOwnersCard groupId={groupId} myMemberId={view.me?.id} />
+      ) : null}
+
+      <OverflowMenu
+        visible={menu !== null}
+        onClose={() => setMenu(null)}
+        anchor={menu === 'open' ? null : menu}
+        items={[
+          {
+            icon: 'text-outline',
+            label: t.company.peopleSortName,
+            toggle: { value: prefs.byName, onChange: (byName) => setPref({ ...prefs, byName }) },
+          },
+          {
+            icon: 'shield-outline',
+            label: t.company.peopleShowAdmins,
+            toggle: { value: prefs.admins, onChange: (admins) => setPref({ ...prefs, admins }) },
+          },
+        ]}
+      />
+    </>
+  );
+  return (
+    <View style={{ flex: 1 }}>
+      {bare ? (
+        <View style={{ gap: 10 }}>{body}</View>
+      ) : (
+        <ScrollView
+          contentContainerStyle={{
+            padding: theme.spacing.lg,
+            gap: 10,
+            paddingBottom: clearance + 24,
+          }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {body}
+        </ScrollView>
+      )}
     </View>
   );
 }

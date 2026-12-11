@@ -91,8 +91,9 @@ describe('Accounts summaries', () => {
 describe('Reports tab root', () => {
   const src = read('src/app/personal/spending.tsx');
   it('has no back arrow on the tab root and no wallet hero', () => {
-    expect(src).toContain('<PersonalTabHeader');
-    expect(src).toContain('returnTo ?');
+    // The tab root is the Personal dashboard; opened from another screen it keeps a back header.
+    expect(src).toContain('<PersonalTabScreen');
+    expect(src).toContain('if (returnTo)');
     expect(src).not.toContain('SpendingArt');
     expect(src).toContain('MonthSwitcher');
   });

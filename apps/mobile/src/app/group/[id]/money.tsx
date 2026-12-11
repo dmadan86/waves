@@ -8,7 +8,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator } from 'react-native';
 
 import { AccountsBody, type MoneyTool } from '@/app/personal/accounts';
-import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
+import { HouseholdTabScreen } from '@/components/household/HouseholdTabScreen';
 import { useGroup } from '@/data/hooks';
 import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
@@ -80,7 +80,17 @@ export default function HouseholdMoneyScreen() {
       currency={group.data?.default_currency ?? undefined}
       wealth={hasGroupRentals(group.data?.type)}
       tools={tools}
-      header={<HouseholdTabHeader groupId={groupId} title={t.personalHome.navAccounts} />}
+      // The household's Money tab wears its Home's dashboard, like every household bar tab.
+      frame={(card, rest) => (
+        <HouseholdTabScreen
+          groupId={groupId}
+          title={t.personalHome.navAccounts}
+          icon="wallet"
+          card={() => card}
+        >
+          {rest}
+        </HouseholdTabScreen>
+      )}
     />
   );
 }

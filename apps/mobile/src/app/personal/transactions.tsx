@@ -23,9 +23,8 @@
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -33,8 +32,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HEADER_BUTTON } from '@/components/standard/HeaderBar';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { MINUS, TxnRow } from '@/components/personal/TxnRow';
-import { CalmIconButton } from '@/components/calm/CalmHeader';
-import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
+import { PersonalTabScreen } from '@/components/personal/PersonalTabScreen';
+import type { DashboardListParts } from '@/components/dashboard/DashboardScreen';
+import { AnimatedFlashList } from '@/components/hero/ScenicScreen';
 import { SummaryCard } from '@/components/standard/SummaryCard';
 
 import {
@@ -593,385 +593,340 @@ function PersonalTransactionsScreenBody() {
     [filter ? (labelFor(filter) ?? filter) : null, rangeLabel].filter(Boolean).join(' · ') ||
     t.personal.transactionsSubtitle;
 
-  return (
-    <Screen edges={[]}>
-      {search.open ? (
-        <View
-          style={{
-            paddingHorizontal: theme.spacing.lg,
-            paddingTop: insets.top + theme.spacing.sm,
-            paddingBottom: theme.spacing.sm,
-          }}
-        >
-          <SearchField
-            value={query}
-            onChange={setQuery}
-            onCancel={() => {
-              setQuery('');
-              setSearch(closeHeaderSearch());
-            }}
-            placeholder={t.personal.searchTransactions}
-          />
-        </View>
-      ) : drillIn ? (
-        <PlainHeader
-          title={t.personal.transactions}
-          subtitle={subtitle}
-          onBack={() =>
-            params.returnTo && !router.canGoBack()
-              ? router.replace(params.returnTo as never)
-              : router.back()
-          }
-          trailing={<Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>{actions}</Row>}
-        />
-      ) : (
-        // The tab root: the space pill, the bell, the mic and the ⋮ come with the header.
-        <PersonalTabHeader
-          title={t.personal.transactions}
-          actions={
-            <>
-              <CalmIconButton
-                icon="search"
-                label={t.personal.searchTransactions}
-                onPress={() => setSearch(openHeaderSearch)}
-              />
-              {/* An empty ledger has the add button in its empty state: one add control. */}
-              {txns.length > 0 ? (
-                <CalmIconButton icon="add" label={t.personal.addTransaction} onPress={addExpense} />
-              ) : null}
-            </>
-          }
-        />
-      )}
-      <FlashList
-        // Sort, filter and search swap rows under a scrolled list; FlashList v2's
-        // default anchoring then chases a row and scrolls the screen away.
-        maintainVisibleContentPosition={{ disabled: true }}
-        data={items}
-        extraData={`${locale}|${theme.scheme}|${selecting}|${selected.size}`}
-        keyExtractor={(item) => item.key}
-        getItemType={(item) => item.kind}
-        // The group ledger's settings: render well beyond the viewport so a hard
-        // fling down a long ledger never outruns recycling and flashes blank rows.
-        drawDistance={1500}
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingBottom: clearance + theme.spacing.lg + (selecting ? 72 : 0),
-        }}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        // The month card and the filter row scroll away with the rows, so a long
-        // ledger gets the whole screen (owner, 2026-12-09).
-        ListHeaderComponent={
-          <View style={{ gap: 10, paddingBottom: 10 }}>
-            <SummaryCard
-              title={monthEnabled ? monthLabel(browseMonth, locale) : t.group.allMonths}
-              titleHint={`${t.personal.chooseMonth}: ${monthEnabled ? monthLabel(browseMonth, locale) : t.group.allMonths}`}
-              onTitlePress={() => setMonthOpen(true)}
-              money={
-                summary
-                  ? { label: t.personal.income, value: fmt(summary.income, summary.currency) }
-                  : undefined
-              }
-              expense={
-                summary
-                  ? { label: t.personal.expenses, value: fmt(summary.expense, summary.currency) }
-                  : undefined
-              }
-              net={
-                summary
-                  ? {
-                      label: t.personal.net,
-                      value: `${summary.net < 0n ? MINUS : ''}${fmt(summary.net, summary.currency)}`,
-                    }
-                  : undefined
-              }
-              negative={(summary?.net ?? 0n) < 0n}
-              footnote={
-                summary && summary.otherCurrencies > 0 ? t.personal.otherCurrencies : undefined
-              }
-            />
+  const summaryCard = (
+    <SummaryCard
+      title={monthEnabled ? monthLabel(browseMonth, locale) : t.group.allMonths}
+      titleHint={`${t.personal.chooseMonth}: ${monthEnabled ? monthLabel(browseMonth, locale) : t.group.allMonths}`}
+      onTitlePress={() => setMonthOpen(true)}
+      money={
+        summary
+          ? { label: t.personal.income, value: fmt(summary.income, summary.currency) }
+          : undefined
+      }
+      expense={
+        summary
+          ? { label: t.personal.expenses, value: fmt(summary.expense, summary.currency) }
+          : undefined
+      }
+      net={
+        summary
+          ? {
+              label: t.personal.net,
+              value: `${summary.net < 0n ? MINUS : ''}${fmt(summary.net, summary.currency)}`,
+            }
+          : undefined
+      }
+      negative={(summary?.net ?? 0n) < 0n}
+      footnote={summary && summary.otherCurrencies > 0 ? t.personal.otherCurrencies : undefined}
+    />
+  );
 
-            <Row style={{ alignItems: 'center', gap: 8 }}>
-              <ScrollView
-                horizontal
-                accessibilityRole="tablist"
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 6, alignItems: 'center' }}
-                style={{ flex: 1 }}
-              >
-                {tabs.map((item) => {
-                  const on = item.value === tab;
-                  return (
-                    <Pressable
-                      hitSlop={{ top: 5, bottom: 5 }}
-                      key={item.value}
-                      accessibilityRole="tab"
-                      accessibilityState={{ selected: on }}
-                      onPress={() => setTab(item.value)}
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 4,
-                        minHeight: 34,
-                        paddingHorizontal: 12,
-                        borderRadius: 17,
-                        backgroundColor: on ? accent : theme.color.surface,
-                        borderWidth: on ? 0 : 1,
-                        borderColor: theme.color.border,
-                      }}
-                    >
-                      {item.icon ? (
-                        <Ionicons name={item.icon} size={14} color={on ? '#FFFFFF' : item.color} />
-                      ) : null}
-                      <Text
-                        style={{
-                          fontSize: 13,
-                          fontWeight: on ? '700' : '500',
-                          color: on ? '#FFFFFF' : ink,
-                        }}
-                        numberOfLines={1}
-                      >
-                        {item.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-              {filterChip}
-              <Pressable
-                hitSlop={2}
-                accessibilityRole="button"
-                accessibilityLabel={t.personalTools.exportTx.action}
-                onPress={() => setExportOpen(true)}
-                style={{
-                  width: 40,
-                  height: 40,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: 20,
-                  backgroundColor: theme.color.surface,
-                }}
-              >
-                <Ionicons name="share-outline" size={18} color={ink} />
-              </Pressable>
-            </Row>
-
-            {creditOnly || uncategorizedOnly || loanId ? (
-              <Row style={{ gap: 6, flexWrap: 'wrap' }}>
-                {loanId ? (
-                  <FilterChip
-                    label={t.personal.loanPayments}
-                    clearLabel={t.entry.clear}
-                    onClear={() => setDropLoan(true)}
-                  />
-                ) : null}
-                {creditOnly ? (
-                  <FilterChip
-                    label={t.personalHome.creditCard}
-                    clearLabel={t.entry.clear}
-                    onClear={() => setDropCredit(true)}
-                  />
-                ) : null}
-                {uncategorizedOnly ? (
-                  <FilterChip
-                    label={t.personalHome.uncategorized}
-                    clearLabel={t.entry.clear}
-                    onClear={() => setDropUncategorized(true)}
-                  />
-                ) : null}
-              </Row>
-            ) : null}
-          </View>
-        }
-        ListEmptyComponent={
-          <View style={{ paddingTop: theme.spacing.xxxl }}>
-            <PersonalEmpty
-              title={
-                filter || query || tab !== 'all' || drillIn
-                  ? t.personal.noEntriesMatch
-                  : t.personal.noEntriesIn.replace('{month}', monthLabel(browseMonth, locale))
-              }
-              body={
-                filter || query || tab !== 'all' || drillIn
-                  ? t.personal.noEntriesForFilter.replace(
-                      '{month}',
-                      monthEnabled ? monthLabel(browseMonth, locale) : t.group.allMonths,
-                    )
-                  : t.personal.transactionsSubtitle
-              }
-              action={
-                filter || query || tab !== 'all' || drillIn
-                  ? t.personal.clearFilters
-                  : t.personal.add
-              }
-              onAction={filter || query || tab !== 'all' || drillIn ? clearFilters : addExpense}
-            />
-          </View>
-        }
-        ListFooterComponent={
-          items.length > 0 ? <View style={{ height: theme.spacing.sm }} /> : null
-        }
-        renderItem={({ item }) => {
-          if (item.kind === 'day') {
-            const income = item.net > 0n;
-            const collapsed = collapsedDays.has(item.day);
-            return (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${collapsed ? t.personal.expandDay : t.personal.collapseDay}: ${dayLabel(item.day, locale)}`}
-                accessibilityState={{ expanded: !collapsed }}
-                onPress={() =>
-                  setCollapsedDays((previous) => {
-                    const next = new Set(previous);
-                    if (next.has(item.day)) next.delete(item.day);
-                    else next.add(item.day);
-                    return next;
-                  })
-                }
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: theme.spacing.sm,
-                  marginTop: theme.spacing.md,
-                  paddingVertical: theme.spacing.sm,
-                  paddingHorizontal: theme.spacing.md,
-                  backgroundColor: dark ? theme.color.surfaceMuted : `${accent}14`,
-                  borderWidth: 1,
-                  borderBottomWidth: collapsed ? 1 : 0,
-                  borderColor: theme.color.border,
-                  borderTopStartRadius: theme.radius.lg,
-                  borderTopEndRadius: theme.radius.lg,
-                  borderBottomStartRadius: collapsed ? theme.radius.lg : 0,
-                  borderBottomEndRadius: collapsed ? theme.radius.lg : 0,
-                }}
-              >
-                <Text
-                  style={{ flex: 1, fontSize: 14, fontWeight: '700', color: ink }}
-                  numberOfLines={1}
-                >
-                  {dayLabel(item.day, locale)}
-                </Text>
-                {item.currency ? (
-                  <Text
+  // One list, two frames: the tab root on the dashboard shell (the month card rides on the
+  // photo, `top`), a drill-in on its plain back header (the month card heads the list).
+  const renderList = (
+    top: ReactNode,
+    scroll?: Pick<DashboardListParts, 'onScroll' | 'refreshControl'>,
+  ) => (
+    <AnimatedFlashList
+      // Sort, filter and search swap rows under a scrolled list; FlashList v2's
+      // default anchoring then chases a row and scrolls the screen away.
+      maintainVisibleContentPosition={{ disabled: true }}
+      data={items}
+      extraData={`${locale}|${theme.scheme}|${selecting}|${selected.size}`}
+      keyExtractor={(item) => item.key}
+      getItemType={(item) => item.kind}
+      // The group ledger's settings: render well beyond the viewport so a hard
+      // fling down a long ledger never outruns recycling and flashes blank rows.
+      drawDistance={1500}
+      contentContainerStyle={{
+        paddingHorizontal: theme.spacing.lg,
+        paddingBottom: clearance + theme.spacing.lg + (selecting ? 72 : 0),
+      }}
+      showsVerticalScrollIndicator={false}
+      onScroll={scroll?.onScroll}
+      scrollEventThrottle={16}
+      refreshControl={scroll?.refreshControl}
+      keyboardShouldPersistTaps="handled"
+      // The month card and the filter row scroll away with the rows, so a long
+      // ledger gets the whole screen (owner, 2026-12-09).
+      ListHeaderComponent={
+        <View style={{ gap: 10, paddingBottom: 10 }}>
+          {top}
+          <Row style={{ alignItems: 'center', gap: 8 }}>
+            <ScrollView
+              horizontal
+              accessibilityRole="tablist"
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 6, alignItems: 'center' }}
+              style={{ flex: 1 }}
+            >
+              {tabs.map((item) => {
+                const on = item.value === tab;
+                return (
+                  <Pressable
+                    hitSlop={{ top: 5, bottom: 5 }}
+                    key={item.value}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => setTab(item.value)}
                     style={{
-                      fontSize: 14,
-                      fontWeight: '700',
-                      color:
-                        item.net === 0n
-                          ? muted
-                          : income
-                            ? theme.color.incomeText
-                            : theme.color.expenseText,
-                    }}
-                  >
-                    {item.net === 0n
-                      ? format(money(0n, item.currency), { locale, trimZeros: true })
-                      : signed(item.net, item.currency, income)}
-                  </Text>
-                ) : null}
-                <Ionicons
-                  name={collapsed ? 'chevron-down' : 'chevron-up'}
-                  size={18}
-                  color={muted}
-                />
-              </Pressable>
-            );
-          }
-          const { txn, last } = item;
-          const income = txn.kind === 'income';
-          const categoryLabel = labelFor(txn.category) ?? t.categories.other;
-          const title = txn.note?.trim() || categoryLabel;
-          const method = txn.paymentMethod
-            ? paymentMethodLabel(t.personal.entryScreen.methods, txn.paymentMethod, deviceCountry())
-            : null;
-          const caption = [method, txn.reimbursable ? t.followUps.reimbursableTag : null]
-            .filter(Boolean)
-            .join(' · ');
-          const isPicked = selecting && selected.has(txn.id);
-          const row = (
-            <TxnRow
-              accessibilityLabel={`${title}, ${categoryLabel}, ${signed(txn.amount, txn.currency, income)}`}
-              onPress={() =>
-                selecting
-                  ? justLongPressed.current || toggleSelected(txn.id)
-                  : uncategorizedOnly
-                    ? setCategorizing([txn])
-                    : router.push({ pathname: '/personal/entry', params: { id: txn.id } })
-              }
-              onLongPress={selecting ? undefined : () => startSelecting(txn.id)}
-              selected={selecting ? isPicked : undefined}
-              leading={
-                selecting ? (
-                  <Animated.View
-                    entering={reduceMotion ? undefined : settleEntering()}
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 22,
+                      flexDirection: 'row',
                       alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: isPicked ? accent : theme.color.surfaceMuted,
-                      borderWidth: isPicked ? 0 : 1,
+                      gap: 4,
+                      minHeight: 34,
+                      paddingHorizontal: 12,
+                      borderRadius: 17,
+                      backgroundColor: on ? accent : theme.color.surface,
+                      borderWidth: on ? 0 : 1,
                       borderColor: theme.color.border,
                     }}
                   >
-                    {isPicked ? <Ionicons name="checkmark" size={22} color="#FFFFFF" /> : null}
-                  </Animated.View>
-                ) : undefined
-              }
-              position={last ? 'last' : 'middle'}
-              category={txn.category}
-              note={txn.note}
-              title={title}
-              titleAccessory={
-                txn.receiptKey ? (
-                  <Ionicons
-                    name="receipt-outline"
-                    size={14}
-                    color={muted}
-                    accessibilityLabel={t.personalReceipt.attached}
-                  />
-                ) : undefined
-              }
-              subtitle={categoryLabel}
-              amount={txn.amount}
-              currency={txn.currency}
-              income={income}
-              caption={caption || undefined}
-              chevron={!selecting}
-            />
-          );
-          return (
-            <SwipeRow
-              key={txn.id}
-              leading={
-                selecting
-                  ? null
-                  : {
-                      label: t.personalTools.select.category,
-                      icon: 'pricetag-outline',
-                      tone: 'brand',
-                      onAction: () => setCategorizing([txn]),
-                    }
-              }
-              trailing={
-                selecting
-                  ? null
-                  : {
-                      label: t.common.delete,
-                      icon: 'trash-outline',
-                      tone: 'muted',
-                      onAction: () => removeRows([txn]),
-                    }
-              }
+                    {item.icon ? (
+                      <Ionicons name={item.icon} size={14} color={on ? '#FFFFFF' : item.color} />
+                    ) : null}
+                    <Text
+                      style={{
+                        fontSize: 13,
+                        fontWeight: on ? '700' : '500',
+                        color: on ? '#FFFFFF' : ink,
+                      }}
+                      numberOfLines={1}
+                    >
+                      {item.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            {filterChip}
+            <Pressable
+              hitSlop={2}
+              accessibilityRole="button"
+              accessibilityLabel={t.personalTools.exportTx.action}
+              onPress={() => setExportOpen(true)}
+              style={{
+                width: 40,
+                height: 40,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: 20,
+                backgroundColor: theme.color.surface,
+              }}
             >
-              {row}
-            </SwipeRow>
-          );
-        }}
-      />
+              <Ionicons name="share-outline" size={18} color={ink} />
+            </Pressable>
+          </Row>
 
+          {creditOnly || uncategorizedOnly || loanId ? (
+            <Row style={{ gap: 6, flexWrap: 'wrap' }}>
+              {loanId ? (
+                <FilterChip
+                  label={t.personal.loanPayments}
+                  clearLabel={t.entry.clear}
+                  onClear={() => setDropLoan(true)}
+                />
+              ) : null}
+              {creditOnly ? (
+                <FilterChip
+                  label={t.personalHome.creditCard}
+                  clearLabel={t.entry.clear}
+                  onClear={() => setDropCredit(true)}
+                />
+              ) : null}
+              {uncategorizedOnly ? (
+                <FilterChip
+                  label={t.personalHome.uncategorized}
+                  clearLabel={t.entry.clear}
+                  onClear={() => setDropUncategorized(true)}
+                />
+              ) : null}
+            </Row>
+          ) : null}
+        </View>
+      }
+      ListEmptyComponent={
+        <View style={{ paddingTop: theme.spacing.xxxl }}>
+          <PersonalEmpty
+            title={
+              filter || query || tab !== 'all' || drillIn
+                ? t.personal.noEntriesMatch
+                : t.personal.noEntriesIn.replace('{month}', monthLabel(browseMonth, locale))
+            }
+            body={
+              filter || query || tab !== 'all' || drillIn
+                ? t.personal.noEntriesForFilter.replace(
+                    '{month}',
+                    monthEnabled ? monthLabel(browseMonth, locale) : t.group.allMonths,
+                  )
+                : t.personal.transactionsSubtitle
+            }
+            action={
+              filter || query || tab !== 'all' || drillIn ? t.personal.clearFilters : t.personal.add
+            }
+            onAction={filter || query || tab !== 'all' || drillIn ? clearFilters : addExpense}
+          />
+        </View>
+      }
+      ListFooterComponent={items.length > 0 ? <View style={{ height: theme.spacing.sm }} /> : null}
+      renderItem={({ item }) => {
+        if (item.kind === 'day') {
+          const income = item.net > 0n;
+          const collapsed = collapsedDays.has(item.day);
+          return (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${collapsed ? t.personal.expandDay : t.personal.collapseDay}: ${dayLabel(item.day, locale)}`}
+              accessibilityState={{ expanded: !collapsed }}
+              onPress={() =>
+                setCollapsedDays((previous) => {
+                  const next = new Set(previous);
+                  if (next.has(item.day)) next.delete(item.day);
+                  else next.add(item.day);
+                  return next;
+                })
+              }
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: theme.spacing.sm,
+                marginTop: theme.spacing.md,
+                paddingVertical: theme.spacing.sm,
+                paddingHorizontal: theme.spacing.md,
+                backgroundColor: dark ? theme.color.surfaceMuted : `${accent}14`,
+                borderWidth: 1,
+                borderBottomWidth: collapsed ? 1 : 0,
+                borderColor: theme.color.border,
+                borderTopStartRadius: theme.radius.lg,
+                borderTopEndRadius: theme.radius.lg,
+                borderBottomStartRadius: collapsed ? theme.radius.lg : 0,
+                borderBottomEndRadius: collapsed ? theme.radius.lg : 0,
+              }}
+            >
+              <Text
+                style={{ flex: 1, fontSize: 14, fontWeight: '700', color: ink }}
+                numberOfLines={1}
+              >
+                {dayLabel(item.day, locale)}
+              </Text>
+              {item.currency ? (
+                <Text
+                  style={{
+                    fontSize: 14,
+                    fontWeight: '700',
+                    color:
+                      item.net === 0n
+                        ? muted
+                        : income
+                          ? theme.color.incomeText
+                          : theme.color.expenseText,
+                  }}
+                >
+                  {item.net === 0n
+                    ? format(money(0n, item.currency), { locale, trimZeros: true })
+                    : signed(item.net, item.currency, income)}
+                </Text>
+              ) : null}
+              <Ionicons name={collapsed ? 'chevron-down' : 'chevron-up'} size={18} color={muted} />
+            </Pressable>
+          );
+        }
+        const { txn, last } = item;
+        const income = txn.kind === 'income';
+        const categoryLabel = labelFor(txn.category) ?? t.categories.other;
+        const title = txn.note?.trim() || categoryLabel;
+        const method = txn.paymentMethod
+          ? paymentMethodLabel(t.personal.entryScreen.methods, txn.paymentMethod, deviceCountry())
+          : null;
+        const caption = [method, txn.reimbursable ? t.followUps.reimbursableTag : null]
+          .filter(Boolean)
+          .join(' · ');
+        const isPicked = selecting && selected.has(txn.id);
+        const row = (
+          <TxnRow
+            accessibilityLabel={`${title}, ${categoryLabel}, ${signed(txn.amount, txn.currency, income)}`}
+            onPress={() =>
+              selecting
+                ? justLongPressed.current || toggleSelected(txn.id)
+                : uncategorizedOnly
+                  ? setCategorizing([txn])
+                  : router.push({ pathname: '/personal/entry', params: { id: txn.id } })
+            }
+            onLongPress={selecting ? undefined : () => startSelecting(txn.id)}
+            selected={selecting ? isPicked : undefined}
+            leading={
+              selecting ? (
+                <Animated.View
+                  entering={reduceMotion ? undefined : settleEntering()}
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 22,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: isPicked ? accent : theme.color.surfaceMuted,
+                    borderWidth: isPicked ? 0 : 1,
+                    borderColor: theme.color.border,
+                  }}
+                >
+                  {isPicked ? <Ionicons name="checkmark" size={22} color="#FFFFFF" /> : null}
+                </Animated.View>
+              ) : undefined
+            }
+            position={last ? 'last' : 'middle'}
+            category={txn.category}
+            note={txn.note}
+            title={title}
+            titleAccessory={
+              txn.receiptKey ? (
+                <Ionicons
+                  name="receipt-outline"
+                  size={14}
+                  color={muted}
+                  accessibilityLabel={t.personalReceipt.attached}
+                />
+              ) : undefined
+            }
+            subtitle={categoryLabel}
+            amount={txn.amount}
+            currency={txn.currency}
+            income={income}
+            caption={caption || undefined}
+            chevron={!selecting}
+          />
+        );
+        return (
+          <SwipeRow
+            key={txn.id}
+            leading={
+              selecting
+                ? null
+                : {
+                    label: t.personalTools.select.category,
+                    icon: 'pricetag-outline',
+                    tone: 'brand',
+                    onAction: () => setCategorizing([txn]),
+                  }
+            }
+            trailing={
+              selecting
+                ? null
+                : {
+                    label: t.common.delete,
+                    icon: 'trash-outline',
+                    tone: 'muted',
+                    onAction: () => removeRows([txn]),
+                  }
+            }
+          >
+            {row}
+          </SwipeRow>
+        );
+      }}
+    />
+  );
+
+  const overlays = (
+    <>
       <Sheet visible={monthOpen} onClose={() => setMonthOpen(false)} closeLabel={t.common.close}>
         <Text style={{ fontSize: 20, fontWeight: '800', color: ink }}>
           {t.personal.chooseMonth}
@@ -1126,7 +1081,86 @@ function PersonalTransactionsScreenBody() {
           <Button label={t.personalTools.select.cancel} size="sm" onPress={endSelecting} />
         </Animated.View>
       ) : null}
-    </Screen>
+    </>
+  );
+
+  const searchField = (
+    <SearchField
+      value={query}
+      onChange={setQuery}
+      onCancel={() => {
+        setQuery('');
+        setSearch(closeHeaderSearch());
+      }}
+      placeholder={t.personal.searchTransactions}
+    />
+  );
+
+  if (drillIn)
+    return (
+      <Screen edges={[]}>
+        {search.open ? (
+          <View
+            style={{
+              paddingHorizontal: theme.spacing.lg,
+              paddingTop: insets.top + theme.spacing.sm,
+              paddingBottom: theme.spacing.sm,
+            }}
+          >
+            {searchField}
+          </View>
+        ) : (
+          <PlainHeader
+            title={t.personal.transactions}
+            subtitle={subtitle}
+            onBack={() =>
+              params.returnTo && !router.canGoBack()
+                ? router.replace(params.returnTo as never)
+                : router.back()
+            }
+            trailing={<Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>{actions}</Row>}
+          />
+        )}
+        {renderList(summaryCard)}
+        {overlays}
+      </Screen>
+    );
+
+  // The tab root wears Personal Home's dashboard: the photo, its header row, and the month card
+  // (or the search field, while searching) riding on the photo.
+  return (
+    <PersonalTabScreen
+      title={t.personal.transactions}
+      icon="swap-horizontal"
+      actions={[
+        {
+          key: 'search',
+          icon: 'search',
+          label: t.personal.searchTransactions,
+          onPress: () => setSearch(openHeaderSearch),
+        },
+        // An empty ledger has the add button in its empty state: one add control.
+        ...(txns.length > 0
+          ? [
+              {
+                key: 'add',
+                icon: 'add' as const,
+                label: t.personal.addTransaction,
+                onPress: addExpense,
+              },
+            ]
+          : []),
+      ]}
+      card={() => (search.open ? searchField : summaryCard)}
+      list={({ onScroll, top, refreshControl }) =>
+        // `top` is padded to the page gutter already; the list adds its own.
+        renderList(<View style={{ marginHorizontal: -theme.spacing.lg }}>{top}</View>, {
+          onScroll,
+          refreshControl,
+        })
+      }
+      overlays={overlays}
+    />
   );
 }
 

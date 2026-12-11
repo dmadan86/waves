@@ -191,7 +191,7 @@ function UpcomingList({ rows, data }: { rows: readonly HouseholdUpcoming[]; data
 // ───────────────────────────────────────────────────────────── Overview ──
 
 /** The "This month" card: the month pill and the household budget. */
-function BudgetCard({ data }: { data: HouseholdData }) {
+export function BudgetCard({ data }: { data: HouseholdData }) {
   const theme = useTheme();
   const { t } = useStrings();
   const h = t.hhome;
@@ -577,7 +577,14 @@ export function IncomeTab({ data }: { data: HouseholdData }) {
 // ─────────────────────────────────────────────────────────────── Planning ──
 
 /** Personal's Planning, for the household: budget, what is due, bills and income plans. */
-export function PlanningTab({ data }: { data: HouseholdData }) {
+/** `cardless`: the budget card rides on the dashboard photo instead (the bar's Planning tab). */
+export function PlanningTab({
+  data,
+  cardless = false,
+}: {
+  data: HouseholdData;
+  cardless?: boolean;
+}) {
   const theme = useTheme();
   const { t } = useStrings();
   const h = t.hhome;
@@ -616,7 +623,7 @@ export function PlanningTab({ data }: { data: HouseholdData }) {
   );
   return (
     <View style={{ gap: theme.spacing[gap] }}>
-      <BudgetCard data={data} />
+      {cardless ? null : <BudgetCard data={data} />}
       <StandardCard
         style={{ paddingVertical: theme.spacing.xs, paddingHorizontal: theme.spacing.lg }}
       >

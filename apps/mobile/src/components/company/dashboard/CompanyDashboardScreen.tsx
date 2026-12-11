@@ -5,6 +5,7 @@
  * and the Overview's cards underneath. Waves records money; it never moves it.
  */
 import { useState, type ReactNode, type RefObject } from 'react';
+import type Ionicons from '@expo/vector-icons/Ionicons';
 import { Image, Pressable, View } from 'react-native';
 
 import { useTheme } from '@waves/ui';
@@ -18,7 +19,7 @@ import {
   useDashboardSwitch,
   type DashboardHeaderAction,
 } from '@/components/dashboard/DashboardHeader';
-import { DashboardScreen } from '@/components/dashboard/DashboardScreen';
+import { DashboardScreen, type DashboardListParts } from '@/components/dashboard/DashboardScreen';
 import { useGroupPhotoUrl } from '@/components/GroupPhoto';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { SpaceSwitchSheet } from '@/components/SpaceSwitcher';
@@ -41,7 +42,11 @@ export function CompanyDashboardScreen({
   menuItems,
   overview = false,
   mic = false,
+  bell = overview,
+  actions: ownActions = [],
+  subtitleIcon = 'business-outline',
   hero,
+  list,
   overlays,
   children,
 }: {
@@ -58,7 +63,16 @@ export function CompanyDashboardScreen({
   overview?: boolean;
   /** "Speak an expense" into this company from the header. */
   mic?: boolean;
+  /** The bell for this company's activity: the Overview and every company-bar tab root. */
+  bell?: boolean;
+  /** A bar tab's own round buttons (Team's add), before the bell. */
+  actions?: readonly DashboardHeaderAction[];
+  /** The glyph before the subtitle line: the company, or the bar tab's own. */
+  subtitleIcon?: keyof typeof Ionicons.glyphMap;
+  /** The card riding on the photo: the Overview's hero, or a bar tab's first card. */
   hero: (blurTarget: RefObject<View | null>) => ReactNode;
+  /** A list body instead of `children` (see `DashboardScreen`). */
+  list?: (parts: DashboardListParts) => ReactNode;
   overlays?: ReactNode;
   children?: ReactNode;
 }) {
@@ -76,7 +90,8 @@ export function CompanyDashboardScreen({
   const openSettings = () => router.push(`/group/${groupId}/settings`);
 
   const actions: DashboardHeaderAction[] = [
-    ...(overview
+    ...ownActions,
+    ...(bell
       ? [
           {
             key: 'activity',
@@ -179,13 +194,14 @@ export function CompanyDashboardScreen({
           titleRef={spaceSwitch.ref}
           onTitlePress={spaceSwitch.toggle}
           expanded={spaceSwitch.open}
-          subtitleIcon="business-outline"
+          subtitleIcon={subtitleIcon}
           subtitle={subtitle}
           accessory={pill ? <RolePill label={pill} /> : null}
           actions={actions}
         />
       )}
       card={hero}
+      list={list}
     >
       <View style={{ paddingTop: theme.spacing.sm, gap: theme.spacing.md }}>
         {view.suspended ? <SuspendedBanner groupId={groupId} /> : null}

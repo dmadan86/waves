@@ -20,13 +20,9 @@ import { View } from 'react-native';
 import { useTheme } from '@waves/ui';
 
 import { DashboardActions } from '@/components/dashboard/DashboardActions';
-import { DashboardHeader, useDashboardSwitch } from '@/components/dashboard/DashboardHeader';
 import { DashboardScreen } from '@/components/dashboard/DashboardScreen';
 import { DashboardStats } from '@/components/dashboard/DashboardStats';
 import { HomeBalanceCard } from '@/components/home/ScenicBalanceCard';
-import { OverflowMenu } from '@/components/OverflowMenu';
-import { PersonAvatar } from '@/components/PersonAvatar';
-import { SpaceSwitchSheet } from '@/components/SpaceSwitcher';
 import { PersonalToday } from '@/components/personal/PersonalToday';
 import { MINUS } from '@/components/personal/TxnRow';
 import { useWealthMoney } from '@/components/wealth/parts';
@@ -36,7 +32,7 @@ import { useKidReminders } from '@/lib/kidReminders';
 import { useWealthReminders } from '@/lib/wealthReminders';
 import { PersonalIntro } from '@/components/PersonalIntro';
 import { PrivacyPill } from '@/components/personal/PersonalHomeParts';
-import { usePersonalHeader } from '@/components/personal/PersonalTabHeader';
+import { usePersonalDashboardHeader } from '@/components/personal/PersonalTabHeader';
 import {
   onPersonalIntroDismissed,
   personalIntroSeen,
@@ -60,7 +56,6 @@ import { DUE_HORIZON_DAYS, dueSummary, personalHeroFigures } from '@/lib/dashboa
 import { router } from '@/lib/navigation';
 import { openPlanning } from '@/lib/openPlanning';
 import { billRows } from '@/lib/personalUpcoming';
-import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { useSync } from '@/sync';
 import { plural, useStrings } from '@/i18n';
 
@@ -80,7 +75,6 @@ export default function MeScreen() {
 function MeLedger() {
   const theme = useTheme();
   const { t, locale } = useStrings();
-  const { profile } = useAuth();
   const deviceCurrency = useDefaultCurrency();
   const { hydrated } = useSync();
   // Name and currency survive an offline cold start (display only).
@@ -160,10 +154,11 @@ function MeLedger() {
   // Android left an orphaned window on screen that no tap could close.
   const intro = <PersonalIntro visible={introOpen} onDone={closeIntro} />;
   // The dashboard: Home's header, hero and actions, with Personal's own figures.
-  const header = usePersonalHeader();
-  const menu = useOverflowAnchor();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const spaceSwitch = useDashboardSwitch();
+  // The same header row every Personal bar tab wears (`PersonalTabScreen`).
+  const head = usePersonalDashboardHeader({
+    subtitle: t.dashboard.personalSubtitle,
+    subtitleIcon: 'lock-closed-outline',
+  });
   const { hidden, ready: hiddenReady, toggle: toggleHidden } = usePersonalAmountsHidden();
   const fmt = useWealthMoney();
   const figures = personalHeroFigures({
@@ -186,64 +181,11 @@ function MeLedger() {
       overlays={
         <>
           <ResumeVehicleMoves />
-          <OverflowMenu
-            visible={menuOpen}
-            onClose={() => setMenuOpen(false)}
-            anchor={menu.anchor}
-            items={header.items}
-          />
-          <SpaceSwitchSheet
-            current="money"
-            open={spaceSwitch.open}
-            anchorBottom={spaceSwitch.anchorBottom}
-            onClose={spaceSwitch.close}
-          />
+          {head.overlays}
           {intro}
         </>
       }
-      header={(ink, solid) => (
-        <DashboardHeader
-          ink={ink}
-          solid={solid}
-          leading={
-            <PersonAvatar
-              name={identity.name}
-              avatarUrl={profile?.avatar_url}
-              size={44}
-              accessibilityLabel={t.account.faceSettings}
-              onPress={() => router.navigate('/profile?space=personal')}
-            />
-          }
-          title={t.spaces.personal}
-          titleRef={spaceSwitch.ref}
-          onTitlePress={spaceSwitch.toggle}
-          expanded={spaceSwitch.open}
-          subtitleIcon="lock-closed-outline"
-          subtitle={t.dashboard.personalSubtitle}
-          actions={[
-            {
-              key: 'bell',
-              icon: 'notifications-outline',
-              label: header.bell.label,
-              dot: header.bell.dot,
-              onPress: header.bell.onPress,
-            },
-            {
-              key: 'mic',
-              icon: 'mic-outline',
-              label: header.mic.label,
-              onPress: header.mic.onPress,
-            },
-            {
-              key: 'more',
-              icon: 'ellipsis-vertical',
-              label: t.group.more,
-              buttonRef: menu.ref,
-              onPress: () => menu.open(() => setMenuOpen(true)),
-            },
-          ]}
-        />
-      )}
+      header={head.header}
       card={(sceneRef) => (
         <HomeBalanceCard
           net={0n}

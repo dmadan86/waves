@@ -1,24 +1,16 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { Screen, useTheme } from '@waves/ui';
-
 import type { OverflowMenuItem } from '@/components/OverflowMenu';
-import { DashBody, DashHeader } from '@/components/company/dashboard/parts';
-import { useCompanyRefresh } from '@/components/company/useCompanyRefresh';
+import { CompanyDashboardScreen } from '@/components/company/dashboard/CompanyDashboardScreen';
 import { VendorsTab } from '@/components/company/vendors/VendorsTab';
 import { useCompanyEntries, useCompanySuspended } from '@/data/companyEntries';
 import { useCompanyVendors } from '@/data/companyVendors';
 import { useStrings } from '@/i18n';
-import { useBottomClearance } from '@/lib/clearance';
-import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 /** The vendors dashboard (linked from the company bar and the More screen). */
 export default function CompanyVendorsScreen() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
-  const theme = useTheme();
   const { t } = useStrings();
-  const clearance = useBottomClearance();
-  const refresh = useCompanyRefresh();
   const view = useCompanyVendors(id);
   const suspended = useCompanySuspended(id);
   const entries = useCompanyEntries(id);
@@ -40,26 +32,24 @@ export default function CompanyVendorsScreen() {
       route: `/group/${id}/company-details`,
     },
   ];
+  // The bar's Vendors tab wears the Overview's dashboard: the outstanding total rides on the photo.
   return (
-    <Screen edges={[]}>
-      <StatusScrollView
-        refreshControl={refresh}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: clearance + theme.spacing.xl }}
-      >
-        <DashHeader
-          tab
+    <VendorsTab
+      groupId={id}
+      frame={(card, rest) => (
+        <CompanyDashboardScreen
           groupId={id}
           view={entries}
-          subtitle=""
           showGear={entries.isOwner}
           menuItems={canManage ? menuItems : undefined}
-        />
-        <DashBody>
-          <VendorsTab groupId={id} />
-        </DashBody>
-      </StatusScrollView>
-    </Screen>
+          subtitle={t.companyVendors.title}
+          subtitleIcon="storefront"
+          bell
+          hero={() => card}
+        >
+          {rest}
+        </CompanyDashboardScreen>
+      )}
+    />
   );
 }

@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
@@ -31,7 +31,17 @@ import { categoryLabel } from '@/lib/vendorCategories';
 const FILTERS: readonly VendorFilter[] = ['all', 'toPay', 'settled', 'toReview', 'overdue'];
 
 /** The Vendors dashboard body: total outstanding, status strip, filter row, one card of vendors. */
-export function VendorsTab({ groupId }: { groupId: string }) {
+/**
+ * `frame`: the bar's Vendors tab hands the outstanding card to the dashboard shell (it rides on
+ * the photo) and the rest under it. Without it the card heads the column.
+ */
+export function VendorsTab({
+  groupId,
+  frame,
+}: {
+  groupId: string;
+  frame?: (card: ReactNode, rest: ReactNode) => ReactNode;
+}) {
   const theme = useTheme();
   const ci = companyInk(theme);
   const { t } = useStrings();
@@ -109,15 +119,17 @@ export function VendorsTab({ groupId }: { groupId: string }) {
     alignItems: 'center',
     justifyContent: 'center',
   } as const;
-  return (
-    <View style={{ gap: theme.spacing.md }}>
-      <SummaryCard
-        title={s.totalOutstanding}
-        headline={money(dash.totalToPay)}
-        subtitle={fill(toPay === 1 ? s.toPayOne : s.toPayMany, { n: toPay })}
-        onHeadlinePress={() => router.push(`/group/${groupId}/company-payments`)}
-        headlineActionLabel={s.viewPayments}
-      />
+  const card = (
+    <SummaryCard
+      title={s.totalOutstanding}
+      headline={money(dash.totalToPay)}
+      subtitle={fill(toPay === 1 ? s.toPayOne : s.toPayMany, { n: toPay })}
+      onHeadlinePress={() => router.push(`/group/${groupId}/company-payments`)}
+      headlineActionLabel={s.viewPayments}
+    />
+  );
+  const rest = (
+    <>
       <Row style={{ alignItems: 'center', justifyContent: 'space-around' }}>
         {strip.map(([dot, n, label], i) => (
           <Row
@@ -237,6 +249,13 @@ export function VendorsTab({ groupId }: { groupId: string }) {
           ))}
         </ListCard>
       )}
+    </>
+  );
+  if (frame) return frame(card, <View style={{ gap: theme.spacing.md }}>{rest}</View>);
+  return (
+    <View style={{ gap: theme.spacing.md }}>
+      {card}
+      {rest}
     </View>
   );
 }

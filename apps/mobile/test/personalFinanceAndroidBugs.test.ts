@@ -118,10 +118,14 @@ describe('Android personal finance regressions', () => {
   });
 
   it('Budgets and Loans show the same reachable Planning chips', () => {
+    // Both open on PlanningScreen, whose card is the Recurring | Budgets | Loans switch.
     for (const page of ['budgets.tsx', 'loans.tsx']) {
       const content = src(`app/personal/${page}`);
-      expect(content).toContain('<PlanningTabs');
+      expect(content).toContain('<PlanningScreen');
     }
+    expect(src('components/PlanningTabs.tsx')).toMatch(
+      /card=\{\(\) => <PlanningTabs value=\{value\} \/>\}/,
+    );
   });
 
   it('loan payments use payment copy and date formatting, with a single neutral empty state', () => {

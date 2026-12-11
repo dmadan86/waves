@@ -45,7 +45,6 @@ import {
   IconButton,
   iconSize,
   Row,
-  Screen,
   Sheet,
   Text,
   useTheme,
@@ -64,9 +63,8 @@ import { CalmBar } from '@/components/calm/SummaryLine';
 import { ListCard, ListItem, LIST_TILE, SegmentedPills } from '@/components/standard';
 import { sortCategories } from '@/lib/calm/budgetSummary';
 import { PersonalGuard } from '@/components/PersonalGuard';
-import { useBottomClearance } from '@/lib/clearance';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
-import { PlanningHeader, PlanningTabs } from '@/components/PlanningTabs';
+import { PlanningScreen } from '@/components/PlanningTabs';
 import { PlanMonthRow } from '@/components/plan/PlanMonthRow';
 import { Ring } from '@/components/plan/Ring';
 import { useCrossedLimit } from '@/lib/limitHaptic';
@@ -78,7 +76,6 @@ import { useToast } from '@/lib/toast';
 
 function BudgetsScreenBody() {
   const theme = useTheme();
-  const clearance = useBottomClearance();
   const { t, locale } = useStrings();
   const dc = useDefaultCurrency();
   const { budgets, txns } = usePersonalLedger();
@@ -120,210 +117,202 @@ function BudgetsScreenBody() {
     })),
   );
   return (
-    <Screen edges={[]}>
-      <PlanningHeader
-        addLabel={t.personal.addBudget}
-        onAdd={budgets.length > 0 ? () => setCreating(true) : undefined}
-      />
-
-      <ScrollView
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingBottom: clearance,
-          gap: theme.spacing.md,
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        <PlanningTabs value="budgets" />
-        <PlanMonthRow period={period} today={today} monthsAhead={0} onChange={setPeriod} />
-        {overview ? (
-          <Pressable
-            accessibilityRole={overview.overall ? 'button' : undefined}
-            disabled={!overview.overall}
-            onPress={() => overview.overall && setEditing(overview.overall)}
-            style={{
-              ...flat,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: theme.spacing.lg,
-              padding: theme.spacing.md,
-              borderWidth: 1,
-              borderColor: theme.color.border,
-            }}
-          >
-            <Ring
-              size={112}
-              stroke={14}
-              label={fill(t.planMonth.percentOfBudget, { pct: String(overview.percent) })}
-              total={Number(overview.limit)}
-              segments={[
-                {
-                  value: Number(overview.over ? overview.limit : overview.spent),
-                  color: overview.over ? theme.color.negative : theme.color.brand,
-                },
-              ]}
-            >
-              <Text
-                variant="caption"
-                style={{
-                  textAlign: 'center',
-                  fontWeight: '800',
-                  color: overview.over ? theme.color.negativeText : theme.color.text,
-                }}
-              >
-                {fill(t.planMonth.percentOfBudget, { pct: String(overview.percent) })}
-              </Text>
-            </Ring>
-            <View style={{ flex: 1, minWidth: 0, gap: theme.spacing.xs }}>
-              {(
-                [
-                  [t.planMonth.spent, fmt(overview.spent, summaryCurrency), undefined],
-                  [t.planMonth.budget, fmt(overview.limit, summaryCurrency), undefined],
-                  overview.over
-                    ? [
-                        t.planMonth.overBy,
-                        fmt(-overview.remaining, summaryCurrency),
-                        theme.color.negativeText,
-                      ]
-                    : [t.personal.leftLabel, fmt(overview.remaining, summaryCurrency), undefined],
-                ] as const
-              ).map(([label, value, color]) => (
-                <Row key={label} style={{ justifyContent: 'space-between', gap: theme.spacing.sm }}>
-                  <Text
-                    variant="caption"
-                    numberOfLines={1}
-                    style={{
-                      flexShrink: 1,
-                      fontWeight: color ? '700' : '400',
-                      color: color ?? theme.color.textMuted,
-                    }}
-                  >
-                    {label}
-                  </Text>
-                  <Text
-                    variant="caption"
-                    numberOfLines={1}
-                    style={{ fontWeight: '700', color: color ?? theme.color.text }}
-                  >
-                    {value}
-                  </Text>
-                </Row>
-              ))}
-            </View>
-            {overview.overall ? (
-              <Ionicons
-                name={directionalIcon('chevron-forward')}
-                size={iconSize.sm}
-                color={theme.color.textMuted}
-              />
-            ) : null}
-          </Pressable>
-        ) : null}
-
-        {budgets.length === 0 ? (
-          <PersonalEmpty
-            title={t.personal.noBudgets}
-            body={t.personal.noBudgetsBody}
-            action={t.personal.addBudget}
-            onAction={() => setCreating(true)}
-          />
-        ) : (
-          <>
-            <Text
-              variant="heading"
-              accessibilityRole="header"
-              numberOfLines={1}
-              style={{ fontSize: 17, lineHeight: 22, fontWeight: '700' }}
-            >
-              {t.planMonth.byCategory}
-            </Text>
-            {categoryBudgets.length === 0 ? (
-              <Row
-                style={{
-                  ...flat,
-                  alignItems: 'center',
-                  gap: theme.spacing.sm,
-                  padding: theme.spacing.md,
-                }}
-              >
-                <Text variant="body" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
-                  {t.personal.noCategoryLimits}
-                </Text>
-              </Row>
-            ) : null}
-            {sortedBudgets.length > 0 ? (
-              <ListCard>
-                {sortedBudgets.map((row, i) => {
-                  const budget = row.budget;
-                  const over = row.spent > row.limit;
-                  return (
-                    <ListItem
-                      key={budget.id}
-                      divider={i > 0}
-                      onPress={() => setEditing(budget)}
-                      leading={
-                        <CategoryBadge
-                          category={budget.category ?? 'other'}
-                          description={labelFor(budget.category)}
-                          meta={null}
-                          size={LIST_TILE}
-                        />
-                      }
-                      title={labelFor(budget.category)}
-                      subtitle={
-                        <CalmBar
-                          ratio={row.limit > 0n ? Number(row.spent) / Number(row.limit) : 0}
-                          over={over}
-                        />
-                      }
-                      amount={`${fmt(row.spent, budget.currency)} / ${fmt(row.limit, budget.currency)}`}
-                      amountColor={over ? theme.color.negativeText : undefined}
-                    />
-                  );
-                })}
-              </ListCard>
-            ) : null}
-            <Pressable
-              accessibilityRole="link"
-              hitSlop={8}
-              onPress={() => router.push('/settings/categories')}
-              style={{ alignSelf: 'center' }}
-            >
-              <Text variant="caption" style={{ color: theme.color.brand, fontWeight: '600' }}>
-                {c.manage}
-              </Text>
-            </Pressable>
-          </>
-        )}
-      </ScrollView>
-
-      {/* The browsed month and the ledger come from here rather than being read
+    <PlanningScreen
+      value="budgets"
+      addLabel={t.personal.addBudget}
+      onAdd={budgets.length > 0 ? () => setCreating(true) : undefined}
+      overlays={
+        <>
+          {/* The browsed month and the ledger come from here rather than being read
           again inside the sheet: the context line has to measure the same window
           the bars behind it do, and a second `todayIso()` in the editor would be
           a second clock reading for one screen. */}
-      {creating ? (
-        <BudgetEditor
-          currency={dc}
-          month={month}
-          txns={txns}
-          all={budgets}
-          onOpen={openExisting}
-          start={link.category ? { category: link.category, limit: link.limit } : undefined}
-          onClose={() => setCreating(false)}
-        />
+          {creating ? (
+            <BudgetEditor
+              currency={dc}
+              month={month}
+              txns={txns}
+              all={budgets}
+              onOpen={openExisting}
+              start={link.category ? { category: link.category, limit: link.limit } : undefined}
+              onClose={() => setCreating(false)}
+            />
+          ) : null}
+          {editing ? (
+            <BudgetEditor
+              budget={editing}
+              currency={dc}
+              month={month}
+              txns={txns}
+              all={budgets}
+              onOpen={openExisting}
+              onClose={() => setEditing(null)}
+            />
+          ) : null}
+        </>
+      }
+    >
+      <PlanMonthRow period={period} today={today} monthsAhead={0} onChange={setPeriod} />
+      {overview ? (
+        <Pressable
+          accessibilityRole={overview.overall ? 'button' : undefined}
+          disabled={!overview.overall}
+          onPress={() => overview.overall && setEditing(overview.overall)}
+          style={{
+            ...flat,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: theme.spacing.lg,
+            padding: theme.spacing.md,
+            borderWidth: 1,
+            borderColor: theme.color.border,
+          }}
+        >
+          <Ring
+            size={112}
+            stroke={14}
+            label={fill(t.planMonth.percentOfBudget, { pct: String(overview.percent) })}
+            total={Number(overview.limit)}
+            segments={[
+              {
+                value: Number(overview.over ? overview.limit : overview.spent),
+                color: overview.over ? theme.color.negative : theme.color.brand,
+              },
+            ]}
+          >
+            <Text
+              variant="caption"
+              style={{
+                textAlign: 'center',
+                fontWeight: '800',
+                color: overview.over ? theme.color.negativeText : theme.color.text,
+              }}
+            >
+              {fill(t.planMonth.percentOfBudget, { pct: String(overview.percent) })}
+            </Text>
+          </Ring>
+          <View style={{ flex: 1, minWidth: 0, gap: theme.spacing.xs }}>
+            {(
+              [
+                [t.planMonth.spent, fmt(overview.spent, summaryCurrency), undefined],
+                [t.planMonth.budget, fmt(overview.limit, summaryCurrency), undefined],
+                overview.over
+                  ? [
+                      t.planMonth.overBy,
+                      fmt(-overview.remaining, summaryCurrency),
+                      theme.color.negativeText,
+                    ]
+                  : [t.personal.leftLabel, fmt(overview.remaining, summaryCurrency), undefined],
+              ] as const
+            ).map(([label, value, color]) => (
+              <Row key={label} style={{ justifyContent: 'space-between', gap: theme.spacing.sm }}>
+                <Text
+                  variant="caption"
+                  numberOfLines={1}
+                  style={{
+                    flexShrink: 1,
+                    fontWeight: color ? '700' : '400',
+                    color: color ?? theme.color.textMuted,
+                  }}
+                >
+                  {label}
+                </Text>
+                <Text
+                  variant="caption"
+                  numberOfLines={1}
+                  style={{ fontWeight: '700', color: color ?? theme.color.text }}
+                >
+                  {value}
+                </Text>
+              </Row>
+            ))}
+          </View>
+          {overview.overall ? (
+            <Ionicons
+              name={directionalIcon('chevron-forward')}
+              size={iconSize.sm}
+              color={theme.color.textMuted}
+            />
+          ) : null}
+        </Pressable>
       ) : null}
-      {editing ? (
-        <BudgetEditor
-          budget={editing}
-          currency={dc}
-          month={month}
-          txns={txns}
-          all={budgets}
-          onOpen={openExisting}
-          onClose={() => setEditing(null)}
+
+      {budgets.length === 0 ? (
+        <PersonalEmpty
+          title={t.personal.noBudgets}
+          body={t.personal.noBudgetsBody}
+          action={t.personal.addBudget}
+          onAction={() => setCreating(true)}
         />
-      ) : null}
-    </Screen>
+      ) : (
+        <>
+          <Text
+            variant="heading"
+            accessibilityRole="header"
+            numberOfLines={1}
+            style={{ fontSize: 17, lineHeight: 22, fontWeight: '700' }}
+          >
+            {t.planMonth.byCategory}
+          </Text>
+          {categoryBudgets.length === 0 ? (
+            <Row
+              style={{
+                ...flat,
+                alignItems: 'center',
+                gap: theme.spacing.sm,
+                padding: theme.spacing.md,
+              }}
+            >
+              <Text variant="body" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+                {t.personal.noCategoryLimits}
+              </Text>
+            </Row>
+          ) : null}
+          {sortedBudgets.length > 0 ? (
+            <ListCard>
+              {sortedBudgets.map((row, i) => {
+                const budget = row.budget;
+                const over = row.spent > row.limit;
+                return (
+                  <ListItem
+                    key={budget.id}
+                    divider={i > 0}
+                    onPress={() => setEditing(budget)}
+                    leading={
+                      <CategoryBadge
+                        category={budget.category ?? 'other'}
+                        description={labelFor(budget.category)}
+                        meta={null}
+                        size={LIST_TILE}
+                      />
+                    }
+                    title={labelFor(budget.category)}
+                    subtitle={
+                      <CalmBar
+                        ratio={row.limit > 0n ? Number(row.spent) / Number(row.limit) : 0}
+                        over={over}
+                      />
+                    }
+                    amount={`${fmt(row.spent, budget.currency)} / ${fmt(row.limit, budget.currency)}`}
+                    amountColor={over ? theme.color.negativeText : undefined}
+                  />
+                );
+              })}
+            </ListCard>
+          ) : null}
+          <Pressable
+            accessibilityRole="link"
+            hitSlop={8}
+            onPress={() => router.push('/settings/categories')}
+            style={{ alignSelf: 'center' }}
+          >
+            <Text variant="caption" style={{ color: theme.color.brand, fontWeight: '600' }}>
+              {c.manage}
+            </Text>
+          </Pressable>
+        </>
+      )}
+    </PlanningScreen>
   );
 }
 

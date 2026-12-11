@@ -61,10 +61,10 @@ describe('headers', () => {
   });
   it('Transactions, Recurring, Budgets, Loans and Planning share one HeaderBar family', () => {
     const planning = read('src/components/PlanningTabs.tsx');
-    expect(planning).toMatch(/<PersonalTabHeader/);
+    expect(planning).toMatch(/<PersonalTabScreen/);
     for (const f of ['recurring', 'budgets', 'loans']) {
       const src = read(`src/app/personal/${f}.tsx`);
-      expect(src).toMatch(/<PlanningHeader/);
+      expect(src).toMatch(/<PlanningScreen/);
       expect(src).not.toMatch(/hideBack/);
     }
     // Tab roots have no back button; all three open as the Planning tab, however they were reached.
