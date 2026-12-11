@@ -62,7 +62,12 @@ vi.mock('@/e2ee/runtime', () => ({
   useFormerCouples: () => [],
 }));
 vi.mock('@/e2ee/space', () => ({ isFormer: () => false }));
-vi.mock('@/i18n', () => ({ fill: (s: string) => s, useStrings: () => ({ t: { wealth: {} } }) }));
+vi.mock('@/i18n', () => ({
+  fill: (s: string) => s,
+  useStrings: () => ({ t: { wealth: {} } }),
+  // Kids writes settle a child's currency against the space's (useSpaceCurrency).
+  deviceDefaultCurrency: () => 'INR',
+}));
 vi.mock('@/lib/useEntitlement', () => ({ useEntitlement: () => ({ isPro: true }) }));
 
 const wealth = await import('@/data/personalWealth');

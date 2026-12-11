@@ -5,13 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
-import {
-  MAX_ITEMS,
-  type ChildItem,
-  type ChildTerm,
-  type CurrencyCode,
-  type PersonalChild,
-} from '@waves/core';
+import { MAX_ITEMS, type ChildItem, type ChildTerm, type PersonalChild } from '@waves/core';
 import { Button, IconButton, iconSize, ProgressBar, Screen, Text, useTheme } from '@waves/ui';
 
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
@@ -39,7 +33,14 @@ import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { showDate } from '@/lib/expenseDay';
-import { childTxns, itemProgress, planStatus, unpaidTerms, unpaidTotal } from '@/lib/kidsPlan';
+import {
+  childTxns,
+  itemProgress,
+  kidCurrency,
+  planStatus,
+  unpaidTerms,
+  unpaidTotal,
+} from '@/lib/kidsPlan';
 import { capText, dueText, itemIcon, itemName, termTitle } from '@/lib/kidsText';
 import { router } from '@/lib/navigation';
 import { reportHandled } from '@/lib/observability';
@@ -79,7 +80,7 @@ function DetailBody() {
   const child = kids.find((c) => c.id === id);
   const txns = useMemo(() => childTxns(ledger.txns, id ?? ''), [ledger.txns, id]);
   if (!child) return <RecordMissing title={k.kids} />;
-  const cur = (child.currency || dc) as CurrencyCode;
+  const cur = kidCurrency(child.currency, dc);
   const none = k.notSet;
   const upcoming = unpaidTerms([child], today).slice(0, 6);
   const plans = child.items.filter((i) => i.plan);

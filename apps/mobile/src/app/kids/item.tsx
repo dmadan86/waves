@@ -18,7 +18,6 @@ import {
   type ChildItem,
   type ChildItemPreset,
   type ChildTerm,
-  type CurrencyCode,
   type PersonalChild,
 } from '@waves/core';
 import {
@@ -61,7 +60,7 @@ import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { showDate } from '@/lib/expenseDay';
-import { planStatus } from '@/lib/kidsPlan';
+import { kidCurrency, planStatus } from '@/lib/kidsPlan';
 import {
   applyQuickName,
   EMPTY_ITEM_FORM,
@@ -244,7 +243,7 @@ function ItemView({
   const dc = useSpaceCurrency(space);
   const spaceName = useSpaceName(space);
   const readOnly = isFormer(space ?? '');
-  const cur = (child.currency || dc) as CurrencyCode;
+  const cur = kidCurrency(child.currency, dc);
   const name = itemName(k, item);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [menu, setMenu] = useState(false);
