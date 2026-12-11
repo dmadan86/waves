@@ -30,6 +30,7 @@
  */
 
 import { wealthAr, wealthEn, wealthHi, wealthTa, type WealthStrings } from './wealth';
+import { askV2Ar, askV2En, askV2Hi, askV2Ta, type AskV2Strings } from './askV2';
 import { vehiclesAr, vehiclesEn, vehiclesHi, vehiclesTa, type VehicleStrings } from './vehicles';
 import {
   personalToolsAr,
@@ -303,6 +304,7 @@ const askResultsAr: AskResultsStrings = {
 export interface UiStrings {
   wealth: WealthStrings;
   vehicles: VehicleStrings;
+  askV2: AskV2Strings;
   askResults: AskResultsStrings;
   personalTools: PersonalToolStrings;
   calendar: {
@@ -10583,6 +10585,7 @@ const askChatAr: UiStrings['askChat'] = {
 const en: UiStrings = {
   wealth: wealthEn,
   vehicles: vehiclesEn,
+  askV2: askV2En,
   askResults: askResultsEn,
   personalTools: personalToolsEn,
   calendar: {
@@ -19955,6 +19958,7 @@ const en: UiStrings = {
 const ta: UiStrings = {
   wealth: wealthTa,
   vehicles: vehiclesTa,
+  askV2: askV2Ta,
   askResults: askResultsTa,
   personalTools: personalToolsTa,
   calendar: {
@@ -29396,6 +29400,7 @@ const ta: UiStrings = {
 const hi: UiStrings = {
   wealth: wealthHi,
   vehicles: vehiclesHi,
+  askV2: askV2Hi,
   askResults: askResultsHi,
   personalTools: personalToolsHi,
   calendar: {
@@ -38637,6 +38642,7 @@ const hi: UiStrings = {
 const ar: UiStrings = {
   wealth: wealthAr,
   vehicles: vehiclesAr,
+  askV2: askV2Ar,
   askResults: askResultsAr,
   personalTools: personalToolsAr,
   calendar: {

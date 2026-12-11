@@ -174,19 +174,18 @@ describe('routeAsk: phone first, AI last', () => {
     }
   });
 
-  it('shows the Pro prompt for a compare on free, and asks the model on Pro', () => {
-    expect(routeAsk('how much did I spend this month vs last month', free)).toEqual({
-      source: 'pro_prompt',
-      intent: 'compare',
-    });
-    expect(routeAsk('how much did I spend this month vs last month', pro)).toEqual({
-      source: 'ai',
-    });
+  it('sends a compare to the model on free and Pro alike (the server charges it)', () => {
+    for (const ctx of [free, pro]) {
+      expect(routeAsk('how much did I spend this month vs last month', ctx)).toEqual({
+        source: 'ai',
+      });
+    }
   });
 
-  it('sends what the phone cannot read to the model on Pro only', () => {
-    expect(routeAsk('am I saving enough for a house', free)).toEqual({ source: 'no_match' });
-    expect(routeAsk('am I saving enough for a house', pro)).toEqual({ source: 'ai' });
+  it('sends what the phone cannot read to the model on every plan, never an upsell', () => {
+    for (const ctx of [free, pro]) {
+      expect(routeAsk('am I saving enough for a house', ctx)).toEqual({ source: 'ai' });
+    }
   });
 
   it('never reads an expense being added as a question', () => {
