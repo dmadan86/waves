@@ -224,16 +224,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
       setEnabled,
       unlock,
     }),
-    [
-      enabled,
-      shouldAsk,
-      locked,
-      supported,
-      ready,
-      graceSeconds,
-      setEnabled,
-      unlock,
-    ],
+    [enabled, shouldAsk, locked, supported, ready, graceSeconds, setEnabled, unlock],
   );
 
   return <LockContext.Provider value={value}>{children}</LockContext.Provider>;

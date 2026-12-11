@@ -375,7 +375,6 @@ export default function LockSettingsScreen() {
         </ScenicBody>
       </ScrollView>
 
-
       <Sheet visible={learnOpen} onClose={() => setLearnOpen(false)} closeLabel={t.common.close}>
         <View style={{ gap: theme.spacing.md }}>
           <Text variant="heading">{t.lock.learnTitle}</Text>
