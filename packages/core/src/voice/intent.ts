@@ -1263,6 +1263,22 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
     }
   }
 
+  // "500 for food testing1": a group's full numbered name, bound before reading
+  // (bindGroupNameNumbers), names the group wherever it stands — as the
+  // single-expense reader already finds it.
+  for (let g = 0; g < n && !groupHint; g += 1) {
+    if (!free(g) || !/[-]/u.test(at(g))) continue;
+    for (let l = Math.max(0, g - 4); l <= g; l += 1) {
+      if (!tok.slice(l, g + 1).every((_t, i) => free(l + i) && isAlpha(at(l + i)))) continue;
+      const phrase = tok.slice(l, g + 1).join(' ');
+      const resolution = resolveGroup(phrase, false);
+      if (resolution.status !== 'resolved' || !resolution.exact) continue;
+      groupHint = hintFrom(phrase, resolution);
+      mark(l > 0 && free(l - 1) && GROUP_PREPS.has(at(l - 1)) ? l - 1 : l, g + 1);
+      break;
+    }
+  }
+
   /* ── people and how it splits ── */
 
   const lists: { kind: ListKind; names: RawName[]; span: NameSpan }[] = [];

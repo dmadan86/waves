@@ -225,6 +225,14 @@ describe('spoken numbers in group names', () => {
     expect(intent.items).toBeUndefined();
     expect(intent.remainder).toBe('500 for food');
   });
+  it.each(['500 for food testing1', '500 for food testing 1'])(
+    'finds a full numbered name with no routing word in "%s"',
+    (transcript) => {
+      const intent = parseVoiceIntent(transcript, { groups: numbered });
+      expect(intent.targetGroupId).toBe('t1');
+      expect(intent.remainder).toBe('500 for food');
+    },
+  );
   it('still reads an amount said after the group', () => {
     const intent = parseVoiceIntent('add 500 for food to testing 1 group 300 for taxi', {
       groups: numbered,

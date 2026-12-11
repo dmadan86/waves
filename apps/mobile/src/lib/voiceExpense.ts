@@ -710,8 +710,19 @@ function splitParticipantClause(text: string | null): string | null {
 function buildNote(transcript: string, matchedGroupName: string | null): string {
   const nameTokens = new Set(matchedGroupName ? tokenize(matchedGroupName) : []);
   const currencyWord = new RegExp(`\\b(?:${CURRENCY_WORD_ALT})\\b`, 'gi');
+  // The group's whole phrase goes, with the word "group" on either side of it
+  // ("to goa trip group" → nothing), so the note never reads "food group".
+  const nameWords = matchedGroupName ? tokenize(matchedGroupName) : [];
+  const groupPhrase = nameWords.length
+    ? new RegExp(
+        `(?<![\\p{L}\\p{N}])(?:groups?\\s+)?${nameWords
+          .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+          .join('[\\s\\-_]*')}(?:\\s+groups?)?(?![\\p{L}\\p{N}])`,
+        'giu',
+      )
+    : null;
 
-  const words = transcript
+  const words = (groupPhrase ? transcript.replace(groupPhrase, ' ') : transcript)
     .replace(SPLIT_WITH_CLAUSE, ' ')
     .replace(currencyWord, ' ')
     .replace(new RegExp(CURRENCY_SYMBOL_RE, 'g'), ' ')
@@ -2477,7 +2488,12 @@ export function parseVoiceExpenses(
   // The date is read before the non-money numbers are hidden; everything after
   // reads the masked sentence, so "on the 5th" or "at 7" is never an amount.
   // A group's own digits ("QA 2 dev 26 Nov B") are not money or a date: lifted before masking.
-  const unmasked = withoutGroupNames(normalizeTranscript(transcript), groups, true);
+  // A full numbered name ("testing1", "testing 1") is bound first, so it routes like any group.
+  const unmasked = withoutGroupNames(
+    bindGroupNameNumbers(normalizeTranscript(transcript), groups),
+    groups,
+    true,
+  );
   const normalized = maskNonMoneyNumbers(unmasked, keepDaysAgo);
   const created = detectCreateGroup(normalized, context.knownPeople ?? []);
 
