@@ -344,6 +344,14 @@ export function PersonalToday({
         // "See breakdown" sits inside the card, as a pill.
         breakdown={{ open: breakdown, onToggle: toggleBreakdown }}
       />
+      {/* Ask sits right under the hero on every space, like Home (owner, 2026-12-11). */}
+      <AskCard
+        today={today}
+        space={scope?.askSpace}
+        chips={askChips}
+        categoryLabel={categoryLabel}
+        tinted
+      />
       {verdictNudge ? <VerdictNudge text={verdictNudge} onDismiss={nudgeSeen.dismiss} /> : null}
       {breakdown ? (
         <PeriodSwitch period={period} today={today} weekStart={WEEK_START} onChange={setPeriod} />
@@ -470,14 +478,6 @@ export function PersonalToday({
           ))}
         </View>
       ) : null}
-
-      <AskCard
-        today={today}
-        space={scope?.askSpace}
-        chips={askChips}
-        categoryLabel={categoryLabel}
-        tinted
-      />
 
       {!hasEntries && verdict.status !== 'low' ? (
         <PersonalEmpty
