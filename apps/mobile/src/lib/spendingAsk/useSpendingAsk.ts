@@ -77,7 +77,7 @@ export function useSpendingAsk(space?: string) {
     });
     if (result.kind === 'ok') {
       setState({ name: 'answered', question, answer: result.answer });
-    } else if (result.kind === 'paid') {
+    } else if (result.kind === 'paid' || result.kind === 'noCredits') {
       router.push('/settings/upgrade');
       setState({ name: 'idle' });
     } else {

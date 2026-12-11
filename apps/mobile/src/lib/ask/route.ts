@@ -3,9 +3,11 @@
  *
  * Every question is read here first, with no network: a chip carries its
  * request directly, typed text goes through the same on-device readers voice
- * uses (`parseSpendQuery`, `detectBalanceQuery`, `detectOwedDirection`). Only
- * what none of them understands is a "no match", and only then does the plan
- * matter: Pro asks the model, free gets the nearest free chips and the upsell.
+ * uses (`parseSpendQuery`, `detectBalanceQuery`, `detectOwedDirection`) and the
+ * record readers (vehicles, licence, loans, subscriptions, dates, kids). What
+ * the phone answers is free on every plan. Only what none of them understands
+ * goes to the model, on every plan: the server charges it (the Pro allowance,
+ * else credits) and says so when there is nothing left to pay with.
  * A command ("create group Goa trip with Ravi", "lunch 500") is read the same
  * way, by the voice screen's readers, once no question reader took the text.
  *
@@ -33,18 +35,18 @@ import {
   toVoiceMinorUnits,
 } from '@/lib/voiceExpense';
 
-import type { AskAction, AskChipSpec, AskIntent, AskRequest } from './types';
+import { readExport } from './exportAsk';
+import { readRecordQuestion } from './records';
+import type { AskAction, AskChipSpec, AskExportAsk, AskIntent, AskRequest } from './types';
 
 export type AskRoute =
   | { source: 'phone'; request: AskRequest; intent: AskIntent }
   /** A command, read on the phone on any plan: answered with a way to review it, never written. */
   | { source: 'action'; action: AskAction; intent: AskIntent }
-  /** A Pro intent asked on the free plan: shown the upsell, never answered. */
-  | { source: 'pro_prompt'; intent: AskIntent }
-  /** Nothing on the phone understood it, and this is Pro: ask the model. */
-  | { source: 'ai' }
-  /** Nothing on the phone understood it, on the free plan. */
-  | { source: 'no_match' };
+  /** "Give me this in Excel": a file made on the phone, any plan (the export gate applies). */
+  | { source: 'export'; ask: AskExportAsk; intent: 'export' }
+  /** Nothing on the phone understood it: ask the model, on any plan. */
+  | { source: 'ai' };
 
 const UPCOMING = /\b(?:upcoming|dues?|due soon|coming up|next bills?|bills? due|to pay)\b/iu;
 const LIST =
@@ -121,6 +123,13 @@ export function intentOf(request: AskRequest): AskIntent {
       return 'upcoming';
     case 'addExpense':
       return 'addExpense';
+    case 'renewals':
+    case 'licence':
+    case 'loans':
+    case 'subscriptions':
+    case 'dates':
+    case 'kids':
+      return request.kind;
     case 'spend': {
       const q = request.query;
       if (q.metric === 'budgetLeft') return 'budgetLeft';
@@ -160,6 +169,11 @@ export function readQuestion(
     const group = findGroupName(said, groupNames);
     return group ? { kind: 'groupBalance', group } : { kind: 'owed', direction: 'all' };
   }
+
+  // Vehicles, licence, loans, subscriptions, dates, kids: before dues, so
+  // "when is my car insurance due" is the car's renewal, not the bills list.
+  const record = readRecordQuestion(said);
+  if (record) return record;
 
   // "electricity 2400 due on the 10th" is a bill to add, not a question about dues.
   if (
@@ -267,21 +281,26 @@ export function readAction(
 }
 
 /**
- * Phone first; the plan only decides what happens when the phone has no answer.
- * Questions win: a command is looked for only once no question reader took the
- * text, and commands cost nothing, so they work on the free plan too.
+ * Phone first, the model last, the same on every plan. An export ("…in
+ * Excel") is read before anything, since its rest is itself a question;
+ * questions win over commands; a compare ("this month vs last") and anything
+ * else the phone cannot read go to the model, which the server charges.
  */
 export function routeAsk(
   text: string,
-  ctx: { today: string; isPro: boolean; groupNames?: readonly string[]; currency?: string },
+  ctx: { today: string; isPro?: boolean; groupNames?: readonly string[]; currency?: string },
 ): AskRoute {
+  const exported = readExport(text, (rest) => {
+    const r = readQuestion(rest, ctx.today, ctx.groupNames);
+    return r === 'compare' ? null : r;
+  });
+  if (exported) return { source: 'export', ask: exported, intent: 'export' };
   const read = readQuestion(text, ctx.today, ctx.groupNames);
-  if (read === 'compare')
-    return ctx.isPro ? { source: 'ai' } : { source: 'pro_prompt', intent: 'compare' };
+  if (read === 'compare') return { source: 'ai' };
   if (read) return { source: 'phone', request: read, intent: intentOf(read) };
   const action = readAction(text, ctx.today, ctx.groupNames, ctx.currency ?? null);
   if (action) return { source: 'action', action, intent: `action:${action.kind}` };
-  return ctx.isPro ? { source: 'ai' } : { source: 'no_match' };
+  return { source: 'ai' };
 }
 
 const WORDS: Readonly<Record<string, readonly string[]>> = {

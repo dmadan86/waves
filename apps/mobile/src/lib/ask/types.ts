@@ -3,7 +3,7 @@
  * phone as JSON, so every amount here is a minor-unit string, never a bigint.
  */
 
-import type { SpendQuery } from '@waves/core';
+import type { RenewalKind, SpendQuery, StatementDigest } from '@waves/core';
 
 import type { AskAnswer } from '@/lib/spendingAsk/client';
 
@@ -24,7 +24,34 @@ export type AskRequest =
   /** Bills the recurring rules expect soon. */
   | { kind: 'upcoming' }
   /** Not a question: a chip that opens Add expense. */
-  | { kind: 'addExpense' };
+  | { kind: 'addExpense' }
+  /** Vehicle renewals (insurance, PUC, service, FC, road tax); null kind = every renewal. */
+  | { kind: 'renewals'; renewal: RenewalKind | null }
+  /** When each driving licence expires. */
+  | { kind: 'licence' }
+  /** Loans still open, and the EMIs coming up. */
+  | { kind: 'loans' }
+  /** Repeating charges found in the ledger. */
+  | { kind: 'subscriptions' }
+  /** Birthdays, anniversaries and other saved dates. */
+  | { kind: 'dates' }
+  /** The kids' fees (child records), or spend tagged to kids and school. */
+  | { kind: 'kids'; spend?: boolean };
+
+/** A file the chat can hand over: a spreadsheet or a PDF. */
+export type AskExportFormat = 'xlsx' | 'pdf';
+
+/** "Give me this in Excel": what to export, read on the phone. */
+export interface AskExportAsk {
+  format: AskExportFormat;
+  /**
+   * The rows behind it. Null with `deictic` means "the previous answer's"
+   * ("this", "that", nothing named); null without it means the sentence names
+   * something that has no rows to export (a balance, a person).
+   */
+  request: AskRequest | null;
+  deictic: boolean;
+}
 
 /**
  * A command typed into the chat rather than a question: "create group Goa trip
@@ -75,11 +102,22 @@ export type AskIntent =
   | 'list'
   | 'addExpense'
   | 'compare'
+  | 'renewals'
+  | 'licence'
+  | 'loans'
+  | 'subscriptions'
+  | 'dates'
+  | 'kids'
+  | 'export'
   /** A command, logged as `action:<kind>`. */
   | `action:${AskActionKind}`;
 
-/** Where an answer came from. Logged as-is (`p_source`). */
-export type AskSource = 'chip' | 'phone' | 'ai' | 'pro_prompt' | 'no_match';
+/**
+ * Where an answer came from. Logged as-is (`p_source`). `pro_prompt` and
+ * `no_match` are no longer produced (every unread question goes to the model)
+ * but stay readable in stored chats.
+ */
+export type AskSource = 'chip' | 'phone' | 'ai' | 'action' | 'export' | 'pro_prompt' | 'no_match';
 
 export interface AskChipSpec {
   /** Stable within one list; also the chip name that is logged. */
@@ -135,8 +173,11 @@ export interface AskDueLine {
   title: string;
   date: string;
   inDays: number;
-  minor: string;
+  /** Null when the amount is not known (a licence, a renewal with no premium saved). */
+  minor: string | null;
   currency: string;
+  /** Where a tap goes; absent opens Upcoming. */
+  href?: { pathname: string; params: Record<string, string> };
 }
 
 export interface AskBudgetLine {
@@ -198,12 +239,44 @@ export type AskCard =
       /** The full list: `/ask/results?req=…`. */
       seeAll: AskCardLink;
     }
-  | { kind: 'dated'; text: string; rows: AskDueLine[] }
+  | { kind: 'dated'; text: string; rows: AskDueLine[]; link?: AskCardLink }
   | { kind: 'upsell'; text: string; body: string; chips: AskChipSpec[] }
   | { kind: 'ai'; answer: AskAnswer }
   /** A command understood on the phone: what it will do, and the sentence to review it from. */
   | { kind: 'action'; action: AskActionKind; text: string; heard: string }
-  | { kind: 'error'; text: string; declined?: boolean };
+  | { kind: 'error'; text: string; declined?: boolean }
+  /**
+   * Out of credits for an advanced answer (402 ASK_NO_CREDITS): watch an ad
+   * (credits land, the question runs again once) or get Pro. `question` is the
+   * one to re-run; `perAd` what one ad gives; `eventId` the question it was
+   * first asked as, so the re-run happens at most once per question however
+   * many cards it takes; `rerun` when this card is the answer to that re-run
+   * (an ad then only adds credits); `retry` the re-run's own id when the
+   * credits landed but the re-run did not come back (the button then says
+   * "Try again" and needs no ad); `done` once it was re-run.
+   */
+  | {
+      kind: 'topup';
+      question: string;
+      perAd: number;
+      eventId?: string;
+      rerun?: boolean;
+      retry?: string;
+      done?: boolean;
+    }
+  /** A file made from the chat on the phone: share it again from here. */
+  | {
+      kind: 'export';
+      format: AskExportFormat;
+      text: string;
+      rows: number;
+      /** The rows it holds, so "share again" rebuilds the same file. */
+      target: AskExportTarget;
+    };
+
+/** What an export holds: the rows a request reads, or the figures a model answer gave. */
+export type AskExportTarget =
+  { kind: 'request'; request: AskRequest } | { kind: 'facts'; facts: AskAnswer['facts'] };
 
 export interface AskQuestionMessage {
   id: string;
@@ -234,4 +307,6 @@ export interface AskChat {
   /** A random id per chat, never the profile id. */
   chatId: string;
   messages: AskMessage[];
+  /** A statement attached to this chat (device only), sent with each model question. */
+  attachment?: StatementDigest | null;
 }

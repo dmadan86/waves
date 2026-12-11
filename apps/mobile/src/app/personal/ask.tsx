@@ -4,10 +4,13 @@
  * Every question, free or Pro, is first read on the phone with no network
  * call: a chip carries its question, typed (or spoken) text goes through the
  * same on-device readers the voice assistant uses, and the answer is a card
- * drawn from the local ledger and mirror. Only a question the phone cannot read
- * goes further: Pro asks the model (behind the AI consent sheet), free gets the
- * nearest free questions and the Pro offer. The routing and every figure are
- * pure functions in `lib/ask`, tested in node.
+ * drawn from the local ledger, mirror and records. Those answers are free. Only
+ * a question the phone cannot read goes further, to the model (behind the AI
+ * consent sheet), on any plan: the line under the composer says what it will
+ * cost (Pro allowance or credits) before it is sent, and running out turns into
+ * a top-up card. A statement can be attached (the paperclip); its digest rides
+ * with every model question in the chat. The routing and every figure are pure
+ * functions in `lib/ask`, tested in node.
  *
  * The chat is kept on this phone only (AsyncStorage), never synced; New chat
  * clears it. A household (`?space=`) asks about the group's shared spend,
@@ -137,6 +140,9 @@ function AskScreenBody() {
   };
 
   const canSend = text.trim() !== '' && !chat.thinking;
+  const { costFor } = chat;
+  const cost = useMemo(() => costFor(text), [costFor, text]);
+  const v2 = t.askV2;
   const bubble: ViewStyle = {
     alignSelf: 'flex-end',
     maxWidth: '85%',
@@ -164,6 +170,9 @@ function AskScreenBody() {
           busy={chat.thinking}
           onChip={chat.askChip}
           onFeedback={(value) => chat.feedback(item.id, value)}
+          onWatchAd={() => void chat.watchAd(item.id)}
+          onShareAgain={() => void chat.shareAgain(item.id)}
+          kidsScreens={chat.kidsScreens}
         />
         <Text variant="micro" tone="muted">
           {timeLabel(item.at)}
@@ -248,6 +257,38 @@ function AskScreenBody() {
             backgroundColor: theme.color.bg,
           }}
         >
+          {chat.attachment ? (
+            <Row
+              style={{
+                alignSelf: 'flex-start',
+                alignItems: 'center',
+                gap: theme.spacing.xs,
+                maxWidth: '100%',
+                borderRadius: theme.radius.pill,
+                backgroundColor: theme.color.brandSoft,
+                paddingVertical: theme.spacing.xs,
+                paddingStart: theme.spacing.sm,
+                paddingEnd: theme.spacing.xs,
+              }}
+            >
+              <Ionicons name="attach" size={iconSize.sm} color={theme.color.brand} />
+              <Text
+                variant="caption"
+                numberOfLines={1}
+                style={{ flexShrink: 1, color: theme.color.brand }}
+              >
+                {fill(v2.attachChip, { name: chat.attachment.name, n: chat.attachment.count })}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={v2.attachRemove}
+                hitSlop={10}
+                onPress={chat.removeAttachment}
+              >
+                <Ionicons name="close-circle" size={iconSize.sm} color={theme.color.brand} />
+              </Pressable>
+            </Row>
+          ) : null}
           <Row
             style={{
               alignItems: 'center',
@@ -261,6 +302,18 @@ function AskScreenBody() {
               paddingEnd: theme.spacing.xs,
             }}
           >
+            {space ? null : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={v2.attach}
+                hitSlop={6}
+                disabled={chat.thinking}
+                onPress={chat.attachStatement}
+                style={{ padding: theme.spacing.xs, opacity: chat.thinking ? 0.45 : 1 }}
+              >
+                <Ionicons name="attach" size={iconSize.md} color={theme.color.textMuted} />
+              </Pressable>
+            )}
             <TextInput
               value={text}
               onChangeText={(v) => setText(v.slice(0, MAX))}
@@ -300,6 +353,30 @@ function AskScreenBody() {
               <Ionicons name="arrow-up" size={iconSize.md} color={theme.color.onBrand} />
             </Pressable>
           </Row>
+          {cost ? (
+            <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+              <Ionicons name="sparkles-outline" size={iconSize.sm} color={theme.color.textMuted} />
+              <Text variant="micro" tone="muted" accessibilityLiveRegion="polite">
+                {cost}
+              </Text>
+            </Row>
+          ) : chat.lowBalance !== null ? (
+            <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+              <Text variant="micro" tone="muted" style={{ flexShrink: 1 }}>
+                {fill(v2.lowBalance, { n: chat.lowBalance })}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={10}
+                disabled={chat.thinking}
+                onPress={() => void chat.watchAd()}
+              >
+                <Text variant="micro" style={{ fontWeight: '700', color: theme.color.brand }}>
+                  {v2.lowBalanceAction}
+                </Text>
+              </Pressable>
+            </Row>
+          ) : null}
           {text.length >= COUNTER_FROM ? (
             <Text variant="micro" tone="muted">
               {fill(t.spendingAsk.counter, { n: text.length, max: MAX })}
@@ -307,6 +384,7 @@ function AskScreenBody() {
           ) : null}
         </View>
       </KeyboardAvoidingView>
+      {chat.adSheet}
       <AiConsentSheet
         visible={chat.consent.visible}
         onAllow={chat.consent.onAllow}
