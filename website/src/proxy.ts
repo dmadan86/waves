@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { defaultLocale, locales } from './i18n/config';
+import { legacyRedirectUrl } from './lib/legacy-redirect';
 import { isEnglishOnlyPath } from './lib/route-locales';
 
 /**
@@ -77,7 +78,15 @@ function negotiate(header: string | null): string {
 }
 
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
+
+  const moved = legacyRedirectUrl(
+    request.headers.get('host'),
+    pathname,
+    search,
+    process.env.CANONICAL_HOST,
+  );
+  if (moved) return NextResponse.redirect(moved, 308);
 
   // /get is the QR "scan to download" route: locale-free by design, so it is not prefixed.
   if (
