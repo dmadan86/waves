@@ -269,8 +269,8 @@ importers:
         specifier: ^16.1.5
         version: 16.1.5(expo@57.0.34)(react-native@0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       '@sentry/react-native':
-        specifier: ~8.38.0
-        version: 8.38.0(3bdc1a7c08edb56f7770c825cf04e4b5)
+        specifier: ~8.37.0
+        version: 8.37.0(3bdc1a7c08edb56f7770c825cf04e4b5)
       '@shopify/flash-list':
         specifier: 2.3.3
         version: 2.3.3(@babel/runtime@7.29.10)(react-native@0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
@@ -452,8 +452,8 @@ importers:
         specifier: ^2.1.0
         version: 2.1.0(patch_hash=e72c594803865c47c2f801d4365965e702516c309f10d38bfe3a48a8c2c1f05d)(react-native@0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))
       react-native-google-mobile-ads:
-        specifier: 17.5.0
-        version: 17.5.0(expo@57.0.34)(react-native@0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+        specifier: 17.4.0
+        version: 17.4.0(expo@57.0.34)(react-native@0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       react-native-maps:
         specifier: 1.27.2
         version: 1.27.2(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
@@ -4899,8 +4899,8 @@ packages:
     resolution: {integrity: sha512-iDz/1vLF9CmJlZhhiK8I8lr6T2F0o+1A6SiniP65rnYc/3HmYJkwIeQtEGoDLN7KnHwAHH3UQKCMqz44/gzgAA==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/expo-upload-sourcemaps@8.38.0':
-    resolution: {integrity: sha512-F9Z5eRyuHX+f5ntzn+htCkyE/Obe3V2m/EAg2k1vDGJ/YVQv9Lv7tRIoscCd1lFeWHMrp82TKamGTu6RM87u4w==}
+  '@sentry/expo-upload-sourcemaps@8.37.0':
+    resolution: {integrity: sha512-8I+pcSJA79sUMYaBqoqvFZ//kxKpEwTGHaHFMDKB1L+CU1FQan5entF9wzCal6l3J9lOVbUZyYgDOZ7tIEkf+Q==}
     engines: {node: '>=18'}
     hasBin: true
     peerDependencies:
@@ -4943,8 +4943,8 @@ packages:
     peerDependencies:
       '@opentelemetry/api': ^1.9.0
 
-  '@sentry/react-native@8.38.0':
-    resolution: {integrity: sha512-B7J+OrjbrCSPkMojoX7otZaHinRD1f+aziSgIj1/BxDzO5TmcH5QlWJlUWofUprQX0PCIiYaFZQ4Ja/YloM5TQ==}
+  '@sentry/react-native@8.37.0':
+    resolution: {integrity: sha512-e57NvISni/HoqbVFh6llalfxejLuaGr7/scqARHhLRpRv0Vr+HekGrfI5uv6S4TvRcwN0a3ELvJEXehFLvQWDA==}
     hasBin: true
     peerDependencies:
       '@babel/core': '>=7.0.0'
@@ -11045,8 +11045,8 @@ packages:
     peerDependencies:
       react-native: '*'
 
-  react-native-google-mobile-ads@17.5.0:
-    resolution: {integrity: sha512-Jk/pbbdAA7Ax0ZpgQKh5MrzAEUhtPLkW+6akuxb0TrZjB7TUUDLkkwMHiuQOV+eqCVXi+o3mr6pW4f2MeYKQ5g==}
+  react-native-google-mobile-ads@17.4.0:
+    resolution: {integrity: sha512-/0wZPP+vlRPfcZVW6Lh4sOnQlN6HaoqgyB9opjPpTnh4fpT3RjY5SS+NdQyboYcLWTq0hZQLdHmyRQZAZVwCbw==}
     peerDependencies:
       expo: '>=47.0.0'
       react: '*'
@@ -16653,8 +16653,8 @@ snapshots:
   '@expo/require-utils@55.0.7(supports-color@8.1.1)(typescript@6.0.3)':
     dependencies:
       '@babel/code-frame': 7.29.7
-      '@babel/core': 7.29.13(supports-color@8.1.1)
-      '@babel/plugin-transform-modules-commonjs': 7.29.7(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1)
+      '@babel/core': 7.29.17(supports-color@8.1.1)
+      '@babel/plugin-transform-modules-commonjs': 7.29.7(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1)
     optionalDependencies:
       typescript: 6.0.3
     transitivePeerDependencies:
@@ -18960,7 +18960,7 @@ snapshots:
     dependencies:
       '@sentry/conventions': 0.37.0
 
-  '@sentry/expo-upload-sourcemaps@8.38.0(@expo/env@2.6.0(supports-color@8.1.1))(dotenv@18.0.10)':
+  '@sentry/expo-upload-sourcemaps@8.37.0(@expo/env@2.6.0(supports-color@8.1.1))(dotenv@18.0.10)':
     dependencies:
       '@sentry/cli': 3.8.2
     optionalDependencies:
@@ -19019,13 +19019,13 @@ snapshots:
       '@sentry/conventions': 0.37.0
       '@sentry/core': 11.24.0
 
-  '@sentry/react-native@8.38.0(3bdc1a7c08edb56f7770c825cf04e4b5)':
+  '@sentry/react-native@8.37.0(3bdc1a7c08edb56f7770c825cf04e4b5)':
     dependencies:
       '@sentry/browser': 10.78.0
       '@sentry/bundler-plugins': 10.78.0(rollup@4.70.0)(supports-color@8.1.1)(webpack@5.109.2(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.33))(csso@5.0.5)(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.33))
       '@sentry/cli': 3.8.2
       '@sentry/core': 10.78.0
-      '@sentry/expo-upload-sourcemaps': 8.38.0(@expo/env@2.6.0(supports-color@8.1.1))(dotenv@18.0.10)
+      '@sentry/expo-upload-sourcemaps': 8.37.0(@expo/env@2.6.0(supports-color@8.1.1))(dotenv@18.0.10)
       '@sentry/react': 10.78.0(react@19.3.1)
       react: 19.3.1
       react-native: 0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1)
@@ -26403,7 +26403,7 @@ snapshots:
     dependencies:
       react-native: 0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1)
 
-  react-native-google-mobile-ads@17.5.0(expo@57.0.34)(react-native@0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1):
+  react-native-google-mobile-ads@17.4.0(expo@57.0.34)(react-native@0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(@react-native/metro-config@0.86.3(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1):
     dependencies:
       '@iabtcf/core': 1.5.6
       react: 19.3.1
