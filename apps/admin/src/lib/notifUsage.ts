@@ -41,14 +41,32 @@ export function notifTrendPoints(rows: readonly NotifDailyRowLike[]): NotifTrend
  * so a name cannot reach the page even from an older function body.
  */
 export function modelLabel(name: string | null | undefined): string {
-  const cut = (name ?? '')
-    .replace(/^.*['’`ʼ]s?\s*/u, '')
-    .replace(/\s+(de|di|da|do|du|del|von|van|of)\s.*$/i, '')
+  const words = afterLastApostrophe(name ?? '')
+    .split(/\s/)
+    .filter(Boolean);
+  // "iPhone de Juan": everything from an owner word on goes, if a name follows it.
+  const owner = words.findIndex(
+    (w, i) => i > 0 && i < words.length - 1 && OWNER_WORDS.has(w.toLowerCase()),
+  );
+  const cut = (owner < 0 ? words : words.slice(0, owner))
+    .join(' ')
     .replace(/[^A-Za-z0-9 ()+.,_-]/g, '')
     .trim()
     .slice(0, 40)
     .trim();
   return cut || 'unknown';
+}
+
+const APOSTROPHES = new Set(["'", '’', '`', 'ʼ']);
+const OWNER_WORDS = new Set(['de', 'di', 'da', 'do', 'du', 'del', 'von', 'van', 'of']);
+
+/** "Raj's Pixel 7" → " Pixel 7": the text after the last apostrophe, and its "s". */
+function afterLastApostrophe(value: string): string {
+  let at = -1;
+  for (let i = 0; i < value.length; i += 1) if (APOSTROPHES.has(value[i]!)) at = i;
+  if (at < 0) return value;
+  const rest = value.slice(at + 1);
+  return rest.startsWith('s') ? rest.slice(1) : rest;
 }
 
 /** "android · Raj's Pixel 7" → "android · Pixel 7": the platform word stays. */

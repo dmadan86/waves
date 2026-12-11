@@ -16,7 +16,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Client } from 'pg';
 
-import { connect, expectDenied } from './helpers';
+import { connect, delta as diff, expectDenied, numbers } from './helpers';
 
 let client: Client;
 const tag = `n${randomUUID().slice(0, 8)}`;
@@ -26,29 +26,14 @@ const gone = randomUUID(); // token revoked as dead
 const test = randomUUID(); // a test account with a token
 const people = [on, off, gone, test];
 
-type Summary = Record<
-  | 'people_on'
-  | 'active_people'
-  | 'active_people_on'
-  | 'created'
-  | 'delivered'
-  | 'failed_with_token'
-  | 'no_token'
-  | 'suppressed'
-  | 'not_sent'
-  | 'emails_sent',
-  number
->;
+type Summary = Record<string, number>;
 
-async function summary(includeTest = false): Promise<Summary> {
-  const { rows } = await client.query(`SELECT * FROM public.waves_admin_notif_summary(7, $1)`, [
-    includeTest,
-  ]);
-  return Object.fromEntries(Object.entries(rows[0]).map(([k, v]) => [k, Number(v)])) as Summary;
-}
-
-const diff = (a: Summary, b: Summary) =>
-  Object.fromEntries(Object.keys(a).map((k) => [k, b[k as keyof Summary] - a[k as keyof Summary]]));
+/** The summary row for the last 7 days, bigint strings as numbers. */
+const summary = async (includeTest = false): Promise<Summary> =>
+  numbers(
+    (await client.query(`SELECT * FROM public.waves_admin_notif_summary(7, $1)`, [includeTest]))
+      .rows[0],
+  );
 
 let before: Summary;
 let beforeAll_: Summary;
@@ -251,16 +236,19 @@ describe('access', () => {
       `SELECT public.waves_admin_user_notif('${on}', 7)`,
       `SELECT public.waves_admin_notif_model('x')`,
     ];
+    const refusals: string[] = [];
     for (const role of ['anon', 'authenticated']) {
       for (const sql of calls) {
         await client.query('BEGIN');
         try {
           await client.query(`SET LOCAL ROLE ${role}`);
-          await expectDenied(client.query(sql));
+          refusals.push(await expectDenied(client.query(sql)));
         } finally {
           await client.query('ROLLBACK');
         }
       }
     }
+    expect(refusals).toHaveLength(calls.length * 2);
+    for (const message of refusals) expect(message).toMatch(/permission denied/);
   });
 });
