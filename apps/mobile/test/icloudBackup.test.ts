@@ -37,41 +37,39 @@ const info = (name: string) => ({
   modifiedAt: h.icloud.get(name)!.modifiedAt,
 });
 
+const fakeNative = {
+  isSignedIn: () => h.signedIn,
+  isContainerReachable: async () => h.signedIn && h.reachable,
+  list: async () => [...h.icloud.keys()].map(info),
+  read: async (name: string) => {
+    maybeFail('read');
+    const file = h.icloud.get(name);
+    if (!file) throw nativeError('E_ICLOUD_IO');
+    return file.content;
+  },
+  write: async (name: string, content: string) => {
+    maybeFail('write');
+    h.icloud.set(name, { content, modifiedAt: ++h.clock });
+    return info(name);
+  },
+  rename: async (from: string, to: string) => {
+    const file = h.icloud.get(from);
+    if (!file) throw nativeError('E_ICLOUD_IO');
+    h.icloud.delete(from);
+    h.icloud.set(to, file);
+    return info(to);
+  },
+  remove: async (name: string) => {
+    h.icloud.delete(name);
+  },
+};
+
 vi.mock('react-native', () => ({
   Platform: {
     get OS() {
       return h.os;
     },
     select: (o: Record<string, unknown>) => o[h.os] ?? o.default,
-  },
-}));
-
-vi.mock('../modules/waves-icloud', () => ({
-  nativeICloud: {
-    isSignedIn: () => h.signedIn,
-    isContainerReachable: async () => h.signedIn && h.reachable,
-    list: async () => [...h.icloud.keys()].map(info),
-    read: async (name: string) => {
-      maybeFail('read');
-      const file = h.icloud.get(name);
-      if (!file) throw nativeError('E_ICLOUD_IO');
-      return file.content;
-    },
-    write: async (name: string, content: string) => {
-      maybeFail('write');
-      h.icloud.set(name, { content, modifiedAt: ++h.clock });
-      return info(name);
-    },
-    rename: async (from: string, to: string) => {
-      const file = h.icloud.get(from);
-      if (!file) throw nativeError('E_ICLOUD_IO');
-      h.icloud.delete(from);
-      h.icloud.set(to, file);
-      return info(to);
-    },
-    remove: async (name: string) => {
-      h.icloud.delete(name);
-    },
   },
 }));
 
@@ -127,7 +125,8 @@ vi.mock('expo-auth-session', () => ({
 const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
 const { chooseProvider, defaultProviderId, restoreOrder, providerFor } =
   await import('../src/lib/cloud/providers');
-const { iCloud } = await import('../src/lib/cloud/iCloud');
+const { iCloud, setNativeICloudForTests } = await import('../src/lib/cloud/iCloud');
+setNativeICloudForTests(fakeNative as never);
 const { isAuthFailure, CloudHttpError } = await import('../src/lib/cloud/http');
 const { runBackup, scanBackup, backupFileName, PRIMARY_PROVIDER } =
   await import('../src/lib/backup/engine');

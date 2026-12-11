@@ -13,9 +13,26 @@
 
 import { Platform } from 'react-native';
 
-import { nativeICloud, type ICloudFileInfo } from '../../../modules/waves-icloud';
+import type { ICloudFileInfo } from '../../../modules/waves-icloud';
 import { CloudHttpError } from './http';
 import type { CloudFile, CloudProvider, CloudTokens } from './types';
+
+type IcloudModule = typeof import('../../../modules/waves-icloud');
+
+/** Loaded on first use, like the Google module, to stay out of the cold-start graph. */
+let cached: IcloudModule['nativeICloud'] | undefined;
+function loadNative(): IcloudModule['nativeICloud'] {
+  if (Platform.OS !== 'ios') return null;
+  if (cached !== undefined) return cached;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  cached ??= (require('../../../modules/waves-icloud') as IcloudModule).nativeICloud;
+  return cached;
+}
+
+/** Test seam: vitest cannot mock a lazy `require`, so tests hand the module in. */
+export function setNativeICloudForTests(native: IcloudModule['nativeICloud']): void {
+  cached = native;
+}
 
 const TOKENS: CloudTokens = { accessToken: 'icloud', refreshToken: null, expiresAt: null };
 
@@ -54,6 +71,7 @@ function mapError(error: unknown): never {
 }
 
 function native() {
+  const nativeICloud = loadNative();
   if (!nativeICloud) throw new CloudHttpError(401, 'iCloud is not available in this build');
   return nativeICloud;
 }
@@ -71,7 +89,7 @@ export const iCloud: CloudProvider = {
   label: 'iCloud',
   // Sync and cheap: signed in on iOS with the module in this build. Whether the
   // container resolves is checked asynchronously in `ensureValid`.
-  isConfigured: () => Platform.OS === 'ios' && !!nativeICloud && nativeICloud.isSignedIn(),
+  isConfigured: () => loadNative()?.isSignedIn() ?? false,
   ambient: () => (iCloud.isConfigured() ? TOKENS : null),
   connect: async () =>
     (await iCloud.ensureValid(TOKENS).then(
