@@ -20,7 +20,7 @@ const h = vi.hoisted(() => ({
   forgetSmsDrafts: vi.fn(),
   clearBackupState: vi.fn(),
   clearImageCache: vi.fn(),
-  removeItem: vi.fn(),
+  forgetAskSessions: vi.fn(),
   forgetAskLogSetting: vi.fn(),
 }));
 
@@ -31,9 +31,7 @@ vi.mock('@/lib/smsDraftStore', () => ({ forgetSmsDraftsForOwner: h.forgetSmsDraf
 vi.mock('@/lib/homeSnapshotStore', () => ({ clearHomeSnapshot: vi.fn(async () => {}) }));
 vi.mock('@/lib/backup/engine', () => ({ clearBackupState: h.clearBackupState }));
 vi.mock('@/lib/storage/imageCache', () => ({ clearImageCache: h.clearImageCache }));
-vi.mock('@react-native-async-storage/async-storage', () => ({
-  default: { removeItem: h.removeItem },
-}));
+vi.mock('@/lib/ask/sessionStore', () => ({ forgetAskSessions: h.forgetAskSessions }));
 vi.mock('@/lib/askLog/setting', () => ({ forgetAskLogSetting: h.forgetAskLogSetting }));
 
 const { clearLocalPrivateData } = await import('../src/sync/localWipe');
@@ -54,9 +52,9 @@ beforeEach(() => {
     .mockReset()
     .mockImplementation(async (owner: string) => void h.calls.push(`clearBackupState:${owner}`));
   h.clearImageCache.mockReset().mockImplementation(() => void h.calls.push('clearImageCache'));
-  h.removeItem
+  h.forgetAskSessions
     .mockReset()
-    .mockImplementation(async (key: string) => void h.calls.push(`removeItem:${key}`));
+    .mockImplementation(async (owner: string) => void h.calls.push(`forgetAskSessions:${owner}`));
   h.forgetAskLogSetting
     .mockReset()
     .mockImplementation(async () => void h.calls.push('forgetAskLogSetting'));
@@ -72,7 +70,7 @@ describe('clearLocalPrivateData', () => {
       'forgetBankMessages:owner-1',
       'forgetSmsDrafts:owner-1',
       'clearBackupState:owner-1',
-      'removeItem:waves.askChat:owner-1',
+      'forgetAskSessions:owner-1',
       'forgetAskLogSetting',
       'clearImageCache',
     ]);
@@ -80,7 +78,7 @@ describe('clearLocalPrivateData', () => {
 
   it('forgets the Ask setting even when the Ask chat will not clear, then rethrows that', async () => {
     const busy = new Error('storage busy');
-    h.removeItem.mockRejectedValue(busy);
+    h.forgetAskSessions.mockRejectedValue(busy);
 
     await expect(clearLocalPrivateData('owner-5')).rejects.toBe(busy);
     expect(h.forgetAskLogSetting).toHaveBeenCalledTimes(1);

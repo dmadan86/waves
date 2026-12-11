@@ -49,6 +49,13 @@ import {
 } from './personalTools';
 import { switcherAr, switcherEn, switcherHi, switcherTa, type SwitcherStrings } from './switcher';
 import {
+  askSessionsAr,
+  askSessionsEn,
+  askSessionsHi,
+  askSessionsTa,
+  type AskSessionsStrings,
+} from './askSessions';
+import {
   ledgerImportAr,
   ledgerImportEn,
   ledgerImportHi,
@@ -327,6 +334,8 @@ export interface UiStrings {
   personalTools: PersonalToolStrings;
   /** Bringing history from another app: benefits and the switcher bonus. */
   switcher: SwitcherStrings;
+  /** Ask Waves day sessions: the history sheet and a past day's read-only view. */
+  askSessions: AskSessionsStrings;
   ledgerImport: LedgerImportStrings;
   calendar: {
     title: string;
@@ -10618,6 +10627,7 @@ const en: UiStrings = {
   askResults: askResultsEn,
   personalTools: personalToolsEn,
   switcher: switcherEn,
+  askSessions: askSessionsEn,
   ledgerImport: ledgerImportEn,
   calendar: {
     title: 'Calendar',
@@ -20001,6 +20011,7 @@ const ta: UiStrings = {
   askResults: askResultsTa,
   personalTools: personalToolsTa,
   switcher: switcherTa,
+  askSessions: askSessionsTa,
   ledgerImport: ledgerImportTa,
   calendar: {
     title: 'நாட்காட்டி',
@@ -29454,6 +29465,7 @@ const hi: UiStrings = {
   askResults: askResultsHi,
   personalTools: personalToolsHi,
   switcher: switcherHi,
+  askSessions: askSessionsHi,
   ledgerImport: ledgerImportHi,
   calendar: {
     title: 'कैलेंडर',
@@ -38705,6 +38717,7 @@ const ar: UiStrings = {
   askResults: askResultsAr,
   personalTools: personalToolsAr,
   switcher: switcherAr,
+  askSessions: askSessionsAr,
   ledgerImport: ledgerImportAr,
   calendar: {
     title: 'التقويم',
