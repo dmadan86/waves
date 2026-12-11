@@ -125,7 +125,12 @@ export function sanitiseReportMessage(message: string, max = 300): string {
 }
 
 /** Where an import failed. Free text in the app would be a place for PII to leak. */
-export const IMPORT_REPORT_SOURCES = ['statement', 'group', 'money_manager'] as const;
+export const IMPORT_REPORT_SOURCES = [
+  'statement',
+  'group',
+  'money_manager',
+  'spreadsheet',
+] as const;
 export type ImportReportSource = (typeof IMPORT_REPORT_SOURCES)[number];
 
 /** The largest file that may be sent, before base64. */

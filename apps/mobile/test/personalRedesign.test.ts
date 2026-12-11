@@ -32,7 +32,9 @@ describe('Personal redesign: header and menu', () => {
   });
   it('the ⋮ menu keeps Reminders, Import a statement and Settings', () => {
     expect(header).toContain("route: '/dates'");
-    expect(header).toContain("route: '/captures/statement'");
+    // Import opens the chooser, and the chooser keeps the statement one tap away.
+    expect(header).toContain("route: '/personal/import'");
+    expect(read('app/personal/import.tsx')).toContain("route: '/captures/statement'");
     expect(header).toContain("route: '/profile?space=personal'");
     expect(header).toContain('PERSONAL_MENU.map');
   });

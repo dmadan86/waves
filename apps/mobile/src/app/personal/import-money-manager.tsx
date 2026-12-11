@@ -12,6 +12,13 @@
  * id comes from the file, so importing the same export again adds only what is
  * new. The ids this run created are kept on the phone so the import can be
  * undone as a whole.
+ *
+ * The same screen, with `mode="any"` (route /personal/import-spreadsheet), takes
+ * any app's CSV or Excel export or a sheet somebody kept: it picks a sheet when
+ * a workbook has several, works out the columns (`detectLedgerMapping`: Money
+ * Manager, the presets, header words, then the cells), and shows the column step
+ * unless a preset or the person's last choice for this header row already
+ * settles it. After that the flow is the one above, through the same engine.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -22,9 +29,13 @@ import * as FileSystem from 'expo-file-system';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import {
+  detectLedgerMapping,
   format,
   INCOME_SOURCES,
   incomeTags,
+  LEDGER_PRESET_NAMES,
+  ledgerCellText,
+  ledgerMappingGaps,
   MM_MAX_ROWS,
   mmCategoryGroups,
   mmRecords,
@@ -33,8 +44,12 @@ import {
   parseMoneyManagerRows,
   personalScope,
   type CurrencyCode,
+  type ImportReportSource,
+  type LedgerDetection,
+  type LedgerMapping,
   type MmCategoryGroup,
   type MmCategoryTarget,
+  type MmCell,
   type MmParse,
 } from '@waves/core';
 import {
@@ -51,12 +66,14 @@ import {
 
 import { CategoryBadge, useLabelledCategoryCatalog } from '@/components/Category';
 import { ChoiceRow, SheetOverlay } from '@/components/expense/SheetOverlay';
+import { LedgerColumnsStep } from '@/components/import/LedgerColumnsStep';
+import { ImportReportButton } from '@/components/ImportReportButton';
 import { SourceGlyph, useSourceLabel } from '@/components/IncomeSource';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { PlainHeader, SectionHeader, StandardCard } from '@/components/standard';
 import { useCategoryTags, useUpsertTag } from '@/data/hooks';
 import { todayIso, usePersonalRecordIds } from '@/data/personal';
-import { deviceCountry, fill, plural, useStrings } from '@/i18n';
+import { deviceCountry, fill, plural, STRINGS_BY_LANGUAGE, useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDefaultCurrency } from '@/lib/currency';
@@ -64,11 +81,16 @@ import { formatDay } from '@/lib/dates/format';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
+import type { HeldFile } from '@/lib/importReport/prepare';
+import { loadSavedColumns, parseInSlices, saveColumns } from '@/lib/moneyManagerImport/columns';
 import {
+  isCsvFile,
   isMmSpreadsheet,
   MM_MAX_FILE_BYTES,
   MmFileError,
   rowsFromWorkbook,
+  sheetsFromFile,
+  type ImportSheet,
 } from '@/lib/moneyManagerImport/file';
 import {
   clearLastMmImport,
@@ -87,9 +109,15 @@ import { useSync } from '@/sync';
 
 type Parsed = Extract<MmParse, { ok: true }>;
 
+/** `mm`: Money Manager's export only. `any`: any app's CSV or Excel export, or a sheet. */
+export type ImportMode = 'mm' | 'any';
+
 type Step =
   | { readonly name: 'pick' }
   | { readonly name: 'reading' }
+  | { readonly name: 'sheet' }
+  | { readonly name: 'columns' }
+  | { readonly name: 'parsing'; readonly done: number; readonly total: number }
   | { readonly name: 'preview' }
   | { readonly name: 'map' }
   | { readonly name: 'importing'; readonly done: number; readonly total: number }
@@ -112,6 +140,24 @@ const PICKER_TYPES = [
   'application/octet-stream',
 ];
 
+/** Any spreadsheet: Excel, and the text types pickers give a CSV. */
+const ANY_PICKER_TYPES = [
+  ...PICKER_TYPES,
+  'text/csv',
+  'text/comma-separated-values',
+  'text/tab-separated-values',
+  'text/plain',
+  'application/csv',
+];
+
+/** A sheet as text, for a failure report (a workbook travels as its cells). */
+const textCells = (rows: readonly (readonly MmCell[])[]): string[][] =>
+  rows.map((row) => row.map((cell) => ledgerCellText(cell)));
+
+/** Why reading failed, for the opt-in report: the string key of the message shown. */
+type ReadFailure =
+  'errUnreadable' | 'errTooLarge' | 'errEmpty' | 'errTooManyRows' | 'errLayout' | 'errNothing';
+
 export default function MoneyManagerImportScreen() {
   return (
     <PersonalGuard>
@@ -120,10 +166,17 @@ export default function MoneyManagerImportScreen() {
   );
 }
 
-function MoneyManagerImportBody() {
+export function MoneyManagerImportBody({ mode = 'mm' }: { mode?: ImportMode }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
-  const s = t.personalTools.mmImport;
+  const s = useMemo(
+    () =>
+      mode === 'any'
+        ? { ...t.personalTools.mmImport, ...t.ledgerImport.any }
+        : t.personalTools.mmImport,
+    [mode, t],
+  );
+  const l = t.ledgerImport;
   const clearance = useBottomClearance() + theme.spacing.xl;
   const ownerId = useViewerId() ?? '';
   const currency = useDefaultCurrency();
@@ -143,8 +196,55 @@ function MoneyManagerImportBody() {
   const [notice, setNotice] = useState<string | null>(null);
   const [lastImport, setLastImport] = useState<LastMmImport | null>(null);
   const [creating, setCreating] = useState(false);
+  // The spreadsheet path: the file's sheets, the one chosen, and its columns.
+  const [sheets, setSheets] = useState<readonly ImportSheet[]>([]);
+  const [sheetRows, setSheetRows] = useState<readonly (readonly MmCell[])[]>([]);
+  const [detection, setDetection] = useState<LedgerDetection | null>(null);
+  const [mapping, setMapping] = useState<LedgerMapping | null>(null);
+  const [columnsNotice, setColumnsNotice] = useState<string | null>(null);
+  // The picked file, kept in memory until the next pick so a read failure can be
+  // sent if (and only if) the person taps the button under the error.
+  const heldFile = useRef<HeldFile | null>(null);
+  // The failure shown, with the file as it was then, for the report button.
+  const [failure, setFailure] = useState<{ key: ReadFailure; file: HeldFile | null } | null>(null);
   const busy = useRef(false);
   const cancelled = useRef(false);
+  const reportSource: ImportReportSource = mode === 'any' ? 'spreadsheet' : 'money_manager';
+
+  /** Show a reading failure, and offer the report when the file can be sent. */
+  const fail = (key: ReadFailure, values?: Record<string, string>): void => {
+    setStep({ name: 'pick' });
+    setError(values ? fill(s[key], values) : s[key]);
+    setFailure({ key, file: heldFile.current });
+  };
+
+  /** The failure in English, for the admin who reads the report. */
+  const englishFailure = (key: ReadFailure): string => {
+    const en = STRINGS_BY_LANGUAGE.en;
+    return mode === 'any' && (key === 'errUnreadable' || key === 'errLayout')
+      ? en.ledgerImport.any[key]
+      : en.personalTools.mmImport[key];
+  };
+
+  /** Why rows were left out, by reason, and the first of their row numbers. */
+  const unreadableDetail = (result: Parsed): string => {
+    const parts = [
+      result.skipped.date > 0 ? plural(locale, result.skipped.date, l.summary.badDate) : null,
+      result.skipped.amount > 0 ? plural(locale, result.skipped.amount, l.summary.badAmount) : null,
+      result.skipped.type > 0 ? plural(locale, result.skipped.type, l.summary.badType) : null,
+      result.skipped.zero > 0 ? plural(locale, result.skipped.zero, l.summary.zero) : null,
+    ].filter((part): part is string => part !== null);
+    const lines =
+      result.unreadableLines.length > 0
+        ? fill(l.summary.rows, {
+            lines: result.unreadableLines
+              .slice(0, 8)
+              .map((line) => line.toLocaleString(locale))
+              .join(', '),
+          })
+        : '';
+    return [parts.join(' · '), lines].filter(Boolean).join('\n');
+  };
 
   useEffect(() => {
     let live = true;
@@ -186,20 +286,87 @@ function MoneyManagerImportBody() {
       .map(([code, amount]) => fmt(amount, code))
       .join(' + ');
 
+  const parseOptions = () => ({
+    fallbackCurrency: currency,
+    idSeed: ownerId,
+    country: deviceCountry(),
+    today: todayIso(),
+  });
+
+  /** A parse that read nothing usable becomes a message; one that did, the preview. */
+  const showParsed = (result: MmParse): void => {
+    if (!result.ok) {
+      if (result.reason === 'too_many_rows') {
+        fail('errTooManyRows', { max: MM_MAX_ROWS.toLocaleString(locale) });
+      } else fail(result.reason === 'empty' ? 'errEmpty' : 'errLayout');
+      return;
+    }
+    if (result.rows.length === 0) {
+      fail('errNothing');
+      return;
+    }
+    setParsed(result);
+    setTargets(initialTargets(mmCategoryGroups(result.rows), choices, deviceCountry()));
+    setStep({ name: 'preview' });
+  };
+
+  /** Read the chosen sheet in full with these columns, a slice at a time. */
+  const readColumns = async (
+    rows: readonly (readonly MmCell[])[],
+    found: LedgerDetection,
+    columns: LedgerMapping,
+  ): Promise<void> => {
+    setStep({ name: 'parsing', done: 0, total: rows.length });
+    await nextFrame();
+    const result = await parseInSlices(rows, columns, parseOptions(), {
+      yieldToUi: nextFrame,
+      onProgress: (done, total) => setStep({ name: 'parsing', done, total }),
+    });
+    // Remember what worked for this header row, so the same app's next export is one tap.
+    if (result.ok && result.rows.length > 0 && !found.preset) {
+      await saveColumns(found, columns).catch(() => {});
+    }
+    showParsed(result);
+  };
+
+  /** One sheet of the file: its columns worked out, then the column step or straight on. */
+  const openSheet = async (sheet: ImportSheet): Promise<void> => {
+    const found = detectLedgerMapping(sheet.rows);
+    const saved = found.preset ? null : await loadSavedColumns(found);
+    const columns = saved ?? found.mapping;
+    setSheetRows(sheet.rows);
+    setDetection(found);
+    setMapping(columns);
+    setColumnsNotice(
+      saved
+        ? l.columns.remembered
+        : found.preset
+          ? fill(l.columns.preset, { app: LEDGER_PRESET_NAMES[found.preset] })
+          : null,
+    );
+    const settled =
+      (saved !== null || found.preset !== null) && ledgerMappingGaps(columns).length === 0;
+    if (settled) await readColumns(sheet.rows, found, columns);
+    else setStep({ name: 'columns' });
+  };
+
   const choose = async (): Promise<void> => {
     if (busy.current) return;
     busy.current = true;
     setError(null);
     setNotice(null);
+    setFailure(null);
+    heldFile.current = null;
     try {
       const picked = await DocumentPicker.getDocumentAsync({
-        type: PICKER_TYPES,
+        type: mode === 'any' ? ANY_PICKER_TYPES : PICKER_TYPES,
         copyToCacheDirectory: true,
       });
       if (picked.canceled) return;
       const asset = picked.assets[0];
       if (!asset) return;
-      if (!isMmSpreadsheet(asset.name, asset.mimeType)) {
+      const csv = mode === 'any' && isCsvFile(asset.name, asset.mimeType);
+      if (!csv && !isMmSpreadsheet(asset.name, asset.mimeType)) {
         setError(s.errUnreadable);
         return;
       }
@@ -216,46 +383,64 @@ function MoneyManagerImportBody() {
       } catch {
         // Best-effort cleanup; the bytes are already in memory.
       }
-      const rows = await rowsFromWorkbook(bytes);
+      if (csv) heldFile.current = { name: asset.name, kind: 'csv', bytes };
+
+      if (mode === 'mm') {
+        const rows = await rowsFromWorkbook(bytes);
+        heldFile.current = { name: asset.name, kind: 'xlsx', cells: textCells(rows) };
+        await nextFrame();
+        showParsed(parseMoneyManagerRows(rows, parseOptions()));
+        return;
+      }
+
+      const found = await sheetsFromFile(bytes, asset.name, asset.mimeType);
+      if (!csv) {
+        heldFile.current = { name: asset.name, kind: 'xlsx', cells: textCells(found[0]!.rows) };
+      }
       await nextFrame();
-      const result = parseMoneyManagerRows(rows, {
-        fallbackCurrency: currency,
-        idSeed: ownerId,
-        country: deviceCountry(),
-        today: todayIso(),
-      });
-      if (!result.ok) {
-        setStep({ name: 'pick' });
-        setError(
-          result.reason === 'too_many_rows'
-            ? fill(s.errTooManyRows, { max: MM_MAX_ROWS.toLocaleString(locale) })
-            : result.reason === 'empty'
-              ? s.errEmpty
-              : s.errLayout,
-        );
-        return;
-      }
-      if (result.rows.length === 0) {
-        setStep({ name: 'pick' });
-        setError(s.errNothing);
-        return;
-      }
-      setParsed(result);
-      setTargets(initialTargets(mmCategoryGroups(result.rows), choices, deviceCountry()));
-      setStep({ name: 'preview' });
+      setSheets(found);
+      if (found.length > 1) setStep({ name: 'sheet' });
+      else await openSheet(found[0]!);
     } catch (caught) {
-      setStep({ name: 'pick' });
       if (caught instanceof MmFileError) {
-        setError(
-          caught.failure === 'too_large'
-            ? s.errTooLarge
-            : caught.failure === 'empty'
-              ? s.errEmpty
-              : caught.failure === 'too_many_rows'
-                ? fill(s.errTooManyRows, { max: MM_MAX_ROWS.toLocaleString(locale) })
-                : s.errUnreadable,
-        );
-      } else setError(friendlyError(caught, s.errUnreadable, 'mmImport.read'));
+        if (caught.failure === 'too_many_rows') {
+          fail('errTooManyRows', { max: MM_MAX_ROWS.toLocaleString(locale) });
+        } else {
+          fail(
+            caught.failure === 'too_large'
+              ? 'errTooLarge'
+              : caught.failure === 'empty'
+                ? 'errEmpty'
+                : 'errUnreadable',
+          );
+        }
+      } else {
+        setStep({ name: 'pick' });
+        setError(friendlyError(caught, s.errUnreadable, 'mmImport.read'));
+      }
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  const pickSheet = async (sheet: ImportSheet): Promise<void> => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      if (heldFile.current?.kind === 'xlsx') {
+        heldFile.current = { ...heldFile.current, cells: textCells(sheet.rows) };
+      }
+      await openSheet(sheet);
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  const confirmColumns = async (): Promise<void> => {
+    if (busy.current || !detection || !mapping) return;
+    busy.current = true;
+    try {
+      await readColumns(sheetRows, detection, mapping);
     } finally {
       busy.current = false;
     }
@@ -371,22 +556,43 @@ function MoneyManagerImportBody() {
   };
 
   const headerTitle =
-    step.name === 'map' ? s.mapTitle : step.name === 'done' ? s.doneTitle : s.title;
+    step.name === 'map'
+      ? s.mapTitle
+      : step.name === 'done'
+        ? s.doneTitle
+        : step.name === 'columns'
+          ? l.columns.title
+          : step.name === 'sheet'
+            ? l.columns.sheetTitle
+            : s.title;
+  const locked = step.name === 'importing' || step.name === 'undoing' || step.name === 'parsing';
   const onBack =
     step.name === 'map'
       ? () => setStep({ name: 'preview' })
-      : step.name === 'importing' || step.name === 'undoing'
-        ? () => {}
-        : () => router.back();
+      : step.name === 'columns' || step.name === 'sheet'
+        ? () => setStep({ name: 'pick' })
+        : locked
+          ? () => {}
+          : () => router.back();
 
   return (
     <Screen edges={[]}>
-      <PlainHeader
-        title={headerTitle}
-        onBack={onBack}
-        hideBack={step.name === 'importing' || step.name === 'undoing'}
-      />
-      {step.name === 'map' && parsed ? (
+      <PlainHeader title={headerTitle} onBack={onBack} hideBack={locked} />
+      {step.name === 'columns' && detection && mapping ? (
+        <LedgerColumnsStep
+          rows={sheetRows}
+          headers={detection.headers}
+          mapping={mapping}
+          onChange={setMapping}
+          onContinue={() => void confirmColumns()}
+          notice={columnsNotice}
+          fallbackCurrency={currency}
+          idSeed={ownerId}
+          country={deviceCountry()}
+          today={todayIso()}
+          clearance={clearance}
+        />
+      ) : step.name === 'map' && parsed ? (
         <MappingList
           groups={groups}
           labelFor={labelFor}
@@ -426,6 +632,15 @@ function MoneyManagerImportBody() {
             <Callout tone="negative" onDismiss={() => setError(null)} dismissLabel={t.common.close}>
               {error}
             </Callout>
+          ) : null}
+          {error && failure && step.name === 'pick' ? (
+            <ImportReportButton
+              source={reportSource}
+              file={failure.file}
+              errorStage="read"
+              errorCode={failure.key}
+              errorMessage={englishFailure(failure.key)}
+            />
           ) : null}
           {notice ? (
             <Callout
@@ -483,6 +698,43 @@ function MoneyManagerImportBody() {
             </>
           ) : null}
 
+          {step.name === 'sheet' ? (
+            <View style={{ gap: theme.spacing.sm }}>
+              <Text variant="body" style={{ color: theme.color.textMuted }}>
+                {l.columns.sheetIntro}
+              </Text>
+              {sheets.map((sheet, index) => (
+                <ChoiceRow
+                  key={`${index}:${sheet.name}`}
+                  label={`${sheet.name || fill(l.columns.column, { n: index + 1 })} · ${plural(locale, sheet.rows.length, l.columns.sheetRows)}`}
+                  leading={
+                    <View style={{ width: 32, alignItems: 'center' }}>
+                      <Ionicons name="grid-outline" size={iconSize.md} color={theme.color.brand} />
+                    </View>
+                  }
+                  onPress={() => void pickSheet(sheet)}
+                />
+              ))}
+            </View>
+          ) : null}
+
+          {step.name === 'parsing' ? (
+            <View style={{ gap: theme.spacing.md, paddingTop: theme.spacing.xl }}>
+              <Text variant="subheading">{s.reading}</Text>
+              <ProgressBar progress={step.total > 0 ? step.done / step.total : null} />
+              <Text
+                variant="caption"
+                style={{ color: theme.color.textMuted }}
+                accessibilityLiveRegion="polite"
+              >
+                {fill(l.columns.reading, {
+                  done: step.done.toLocaleString(locale),
+                  total: step.total.toLocaleString(locale),
+                })}
+              </Text>
+            </View>
+          ) : null}
+
           {step.name === 'preview' && parsed && summary ? (
             <>
               <SectionHeader title={s.previewTitle} />
@@ -513,17 +765,29 @@ function MoneyManagerImportBody() {
                     muted
                   />
                 ) : null}
+                {parsed.skipped.balance > 0 ? (
+                  <PreviewLine
+                    icon="calculator-outline"
+                    label={plural(locale, parsed.skipped.balance, l.summary.balances)}
+                    value={l.summary.balancesNote}
+                    muted
+                  />
+                ) : null}
                 {parsed.unrecognised > 0 ? (
                   <PreviewLine
                     icon="help-circle-outline"
                     label={plural(locale, parsed.unrecognised, s.unrecognised)}
-                    value={s.unrecognisedNote}
+                    value={[s.unrecognisedNote, unreadableDetail(parsed)]
+                      .filter(Boolean)
+                      .join('\n')}
                     muted
                   />
                 ) : null}
               </StandardCard>
               <Text variant="caption" style={{ color: theme.color.textMuted }}>
-                {fill(s.currencyNote, { code: parsed.currency })}
+                {mode === 'any' && parsed.currency !== currency
+                  ? fill(l.summary.foreignCurrency, { code: parsed.currency, home: currency })
+                  : fill(s.currencyNote, { code: parsed.currency })}
               </Text>
               {parsed.dateOrderGuessed ? (
                 <Text variant="caption" style={{ color: theme.color.textMuted }}>
@@ -531,6 +795,17 @@ function MoneyManagerImportBody() {
                 </Text>
               ) : null}
               <Button label={s.next} fullWidth onPress={() => setStep({ name: 'map' })} />
+              {mode === 'any' && detection && mapping ? (
+                <Button
+                  label={l.columns.change}
+                  variant="secondary"
+                  fullWidth
+                  onPress={() => {
+                    setParsed(null);
+                    setStep({ name: 'columns' });
+                  }}
+                />
+              ) : null}
               <Button
                 label={s.pickAnother}
                 variant="ghost"

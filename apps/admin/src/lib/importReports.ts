@@ -8,13 +8,14 @@
  * photos cannot be redacted on the phone and arrive as they were.
  */
 
-export const SOURCES = ['statement', 'group', 'money_manager'] as const;
+export const SOURCES = ['statement', 'group', 'money_manager', 'spreadsheet'] as const;
 export type ImportSource = (typeof SOURCES)[number];
 
 export const SOURCE_LABEL: Record<ImportSource, string> = {
   statement: 'Bank statement',
   group: 'Group / Splitwise',
   money_manager: 'Money Manager',
+  spreadsheet: 'Spreadsheet / other app',
 };
 
 export const STATUSES = ['new', 'investigating', 'fixed', 'wontfix'] as const;
