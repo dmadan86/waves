@@ -250,10 +250,13 @@ export function SegmentedPills<T extends string>({
  */
 export function SectionHeader({
   title,
+  subtitle,
   action,
   trailing,
 }: {
   title: string;
+  /** One muted line under the title. */
+  subtitle?: string;
   /** A text link with a chevron, "See all ›". */
   action?: { label: string; onPress: () => void } | undefined;
   /** Anything else for the right-hand end, such as a dropdown pill or a day total. */
@@ -262,13 +265,20 @@ export function SectionHeader({
   const theme = useTheme();
   return (
     <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
-      <Text
-        variant="heading"
-        accessibilityRole="header"
-        style={{ flexShrink: 1, fontSize: 17, lineHeight: 22, fontWeight: '700' }}
-      >
-        {title}
-      </Text>
+      <View style={{ flexShrink: 1, gap: 2 }}>
+        <Text
+          variant="heading"
+          accessibilityRole="header"
+          style={{ flexShrink: 1, fontSize: 17, lineHeight: 22, fontWeight: '700' }}
+        >
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text variant="caption" tone="muted">
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
       {action ? (
         <Pressable
           accessibilityRole="button"

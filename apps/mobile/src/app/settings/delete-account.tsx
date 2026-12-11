@@ -461,7 +461,7 @@ function SectionHead({
       >
         <Ionicons name={icon} size={iconSize.md} color={tint.ink} />
       </View>
-      <Text variant="subheading" style={{ flex: 1 }} numberOfLines={2}>
+      <Text style={{ flex: 1 }} numberOfLines={2}>
         {title}
       </Text>
       <View
