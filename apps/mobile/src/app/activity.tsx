@@ -94,6 +94,7 @@ import { useAuth } from '@/lib/auth';
 import { router, useGoBack } from '@/lib/navigation';
 import { usePullRefresh } from '@/lib/pullRefresh';
 import { SyncStatus, useSync } from '@/sync';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 // The day-grouped feed flattened for FlashList, which has no section API: a
 // `header` item per day, then that day's `entry` rows. Headers scroll inline
@@ -682,7 +683,7 @@ function ActivityScreen() {
   // changes — handed to `toRowView` so no `Intl.DateTimeFormat` is ever built
   // per row. Declared before the list so the build below can use it.
   const clock = useMemo(
-    () => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }),
+    () => dateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }),
     [locale],
   );
   const numbers = useMemo(() => new Intl.NumberFormat(locale), [locale]);
@@ -772,7 +773,7 @@ function ActivityScreen() {
   // The active range worded for the chip: one date when start and end share a
   // day, "start – end" otherwise. Formatted in the current locale.
   const showDay = (value: Date): string =>
-    value.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+    dateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(value);
   const sameDay = (a: Date, b: Date): boolean =>
     a.getFullYear() === b.getFullYear() &&
     a.getMonth() === b.getMonth() &&

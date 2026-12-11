@@ -14,6 +14,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { MoneyText, Text, iconSize, useTheme } from '@waves/ui';
 
 import { CategoryBadge } from '@/components/Category';
+import { chatCardStyle } from '@/components/chat/ChatCard';
 
 export interface ExpensePreview {
   description: string;
@@ -120,16 +121,7 @@ export function ExpensePreviewCard({
 }) {
   const theme = useTheme();
   return (
-    <View
-      accessibilityRole="summary"
-      style={{
-        gap: theme.spacing.xs,
-        padding: theme.spacing.lg,
-        borderRadius: theme.radius.lg,
-        backgroundColor: theme.color.surface,
-        ...theme.shadow.soft,
-      }}
-    >
+    <View accessibilityRole="summary" style={{ ...chatCardStyle(theme), gap: theme.spacing.xs }}>
       <Pressable
         onPress={onEdit}
         disabled={!onEdit}

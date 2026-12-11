@@ -15,12 +15,19 @@ import { Pressable, View, type ViewStyle } from 'react-native';
 import { Button, Chip, iconSize, ProgressBar, Row, Text, useTheme } from '@waves/ui';
 
 import { AnswerLinks, ExportBody, openAskRoute, TopupBody } from '@/components/ask/AskExtras';
+import { ChatCard } from '@/components/chat/ChatCard';
 import { CategoryBadge } from '@/components/Category';
 import { Donut, RANK_COLORS, REST_COLOR } from '@/components/SpendingCharts';
 import { ListCard, ListItem } from '@/components/standard';
 import { fill, plural, useStrings } from '@/i18n';
 import type { AskAnswerMessage, AskCard, AskCardLink, AskChipSpec } from '@/lib/ask/types';
-import { answerParts, changePercent, factTiles } from '@/lib/askDisplay';
+import {
+  answerParts,
+  capitalizeFirst,
+  changePercent,
+  factTiles,
+  localizeIsoDates,
+} from '@/lib/askDisplay';
 import { compactMoney, shortDate } from '@/lib/assistantAnswers';
 import { router } from '@/lib/navigation';
 import { askTileLabel } from '@/lib/spendingAsk/useSpendingAsk';
@@ -499,7 +506,7 @@ function AiBody({ card, kids }: { card: Extract<AskCard, { kind: 'ai' }>; kids: 
   return (
     <View style={{ gap: theme.spacing.sm }}>
       <Text style={{ lineHeight: 22 }}>
-        {answerParts(card.answer.answer, locale).map((part, i) => (
+        {answerParts(localizeIsoDates(card.answer.answer, locale), locale).map((part, i) => (
           <Text key={i} style={part.bold ? { fontWeight: '700' } : undefined}>
             {part.text}
           </Text>
@@ -519,7 +526,10 @@ function AiBody({ card, kids }: { card: Extract<AskCard, { kind: 'ai' }>; kids: 
             <ListItem
               key={`${tile.kind}:${i}`}
               divider={i > 0}
-              title={askTileLabel(t.spendingAsk, tile)}
+              title={capitalizeFirst(
+                localizeIsoDates(askTileLabel(t.spendingAsk, tile), locale),
+                locale,
+              )}
               amount={money(tile.amountMinor, tile.currency)}
             />
           ))}
@@ -616,6 +626,17 @@ function ActionBody({ card, busy }: { card: Extract<AskCard, { kind: 'action' }>
   );
 }
 
+/** A sentence card. Any ISO date in it (a model's fallback text) takes the phone's format. */
+function PlainBody({ card }: { card: Extract<AskCard, { kind: 'text' | 'error' }> }) {
+  const { locale } = useStrings();
+  const text = localizeIsoDates(card.text, locale);
+  return card.kind === 'error' ? (
+    <Text tone={card.declined ? 'muted' : 'negative'}>{text}</Text>
+  ) : (
+    <Text>{text}</Text>
+  );
+}
+
 function CardBody({
   card,
   onChip,
@@ -647,9 +668,8 @@ function CardBody({
     case 'upsell':
       return <UpsellBody card={card} onChip={onChip} busy={busy} />;
     case 'error':
-      return <Text tone={card.declined ? 'muted' : 'negative'}>{card.text}</Text>;
     case 'text':
-      return <Text>{card.text}</Text>;
+      return <PlainBody card={card} />;
     case 'action':
       return <ActionBody card={card} busy={busy} />;
     case 'topup':
@@ -702,27 +722,9 @@ export function AskAnswerCard({ message, onChip, onFeedback, busy, ...extra }: A
   const card = message.card;
   const link = 'link' in card ? card.link : undefined;
   const fromModel = card.kind === 'ai';
-  const cardStyle: ViewStyle = {
-    alignSelf: 'stretch',
-    gap: theme.spacing.md,
-    padding: theme.spacing.md,
-    backgroundColor: theme.color.surface,
-    borderColor: theme.color.border,
-    borderWidth: theme.scheme === 'dark' ? 0 : 1,
-    borderRadius: theme.radius.lg,
-    borderTopStartRadius: theme.radius.sm,
-  };
   return (
     <View style={{ gap: theme.spacing.sm }}>
-      <View style={cardStyle} accessibilityLiveRegion="polite">
-        {fromModel ? (
-          <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-            <Ionicons name="sparkles" size={iconSize.sm} color={theme.color.brand} />
-            <Text variant="micro" style={{ color: theme.color.brand }}>
-              {t.askChat.ai}
-            </Text>
-          </Row>
-        ) : null}
+      <ChatCard label={fromModel ? { icon: 'sparkles', text: t.askChat.ai } : undefined}>
         <CardBody card={card} onChip={onChip} busy={busy} extra={extra} />
         {link ? <LinkButton link={link} /> : null}
         {card.kind !== 'upsell' && card.kind !== 'error' && card.kind !== 'topup' ? (
@@ -739,7 +741,7 @@ export function AskAnswerCard({ message, onChip, onFeedback, busy, ...extra }: A
             />
           </Row>
         ) : null}
-      </View>
+      </ChatCard>
       {message.followUps.length > 0 ? (
         <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
           {message.followUps.map((chip) => (

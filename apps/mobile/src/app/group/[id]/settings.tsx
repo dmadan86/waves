@@ -139,6 +139,7 @@ import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { fetchTwoStepStatus } from '@/lib/useTwoStep';
 import { settleHref } from '@/lib/groupTab';
 import { StatusScrollView } from '@/components/standard/StatusScrollView';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** One entry in a member's ⋮ menu. */
 interface MemberAction {
@@ -858,11 +859,11 @@ function GroupSettingsScreen() {
   const createdLabel = Number.isNaN(created.getTime())
     ? null
     : fill(t.group.createdOn, {
-        date: created.toLocaleDateString(locale, {
+        date: dateTimeFormat(locale, {
           month: 'short',
           day: 'numeric',
           year: 'numeric',
-        }),
+        }).format(created),
       });
   const groupName = groupLabel(group.data, members.data ?? [], viewerId);
   const menuMember = (members.data ?? []).find((row) => row.id === menuFor) ?? null;

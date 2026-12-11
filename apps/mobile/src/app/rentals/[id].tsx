@@ -100,6 +100,7 @@ import {
   yearCsv,
 } from '@/lib/wealthPlan';
 import { PROPERTY_ICON, type IconName } from '@/lib/wizardIcons';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 const dueDayOf = (r: { anchorDate: string }): number => Number(r.anchorDate.slice(8, 10));
 
@@ -282,9 +283,9 @@ function DetailBody() {
   const nounKey = depositTerm(region);
   const noun = w.depositNouns[nounKey];
   const day = (iso: string): string =>
-    new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+    dateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(`${iso}T12:00:00`));
   const month = (m: string): string =>
-    new Date(`${m}-01T12:00:00`).toLocaleDateString(locale, { month: 'narrow' });
+    dateTimeFormat(locale, { month: 'narrow' }).format(new Date(`${m}-01T12:00:00`));
 
   const unpaid = v.balance.lines.find((l) => l.status !== 'paid' && l.date <= today);
   const outstanding = outstandingRent(unpaid);

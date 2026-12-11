@@ -35,6 +35,7 @@ import {
 } from '@/lib/followUpApply';
 import type { VoiceAgentResult } from '@/lib/voiceAgentPure';
 import type { AgentExpenseWrite, AgentLocalData } from '@/lib/voiceAgentPlan';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** The strings the correction line is built from (`t.corrections`). */
 export interface CorrectionStrings {
@@ -115,7 +116,9 @@ function shortDate(date: string, locale: string): string {
   const stamp = new Date(`${date}T00:00:00Z`);
   if (Number.isNaN(stamp.getTime())) return date;
   try {
-    return stamp.toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    return dateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+      stamp,
+    );
   } catch {
     return date;
   }

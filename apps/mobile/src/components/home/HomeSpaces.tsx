@@ -35,6 +35,7 @@ import { chooseAskChips } from '@/lib/askChips';
 import { personalTxnCategoryLabel } from '@/lib/personalTxnCategoryLabel';
 import { useImportedGroupId } from '@/lib/importProgress';
 import { useVoiceDefaultSpace, useVoiceNewCount } from '@/lib/voiceSpaceStore';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export function SpacesGrid({
   groups,
@@ -386,10 +387,10 @@ export function buildGroupRow({
       } else if (figure.nextBill) {
         amountText = plainAmount(figure.nextBill.amount, figure.currency, locale);
         directionLabel = fill(h.billDue, {
-          date: new Date(`${figure.nextBill.date}T12:00:00`).toLocaleDateString(locale, {
+          date: dateTimeFormat(locale, {
             day: 'numeric',
             month: 'short',
-          }),
+          }).format(new Date(`${figure.nextBill.date}T12:00:00`)),
         });
       } else {
         amountText = plainAmount(

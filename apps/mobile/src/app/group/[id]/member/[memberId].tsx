@@ -80,6 +80,7 @@ import { useDialog } from '@/lib/dialog';
 import { familyOf } from '@/lib/families';
 import { useFlagEnabled } from '@/lib/flags';
 import { settleHref } from '@/lib/groupTab';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** The crown's gold — there is no theme token for it, and it has to read as
  *  gold on both the light and dark palettes, the one thing a theme colour
@@ -1203,7 +1204,7 @@ function MemberScreen() {
                     )}
                     subtitle={
                       expense.currentVersion
-                        ? new Intl.DateTimeFormat(locale, {
+                        ? dateTimeFormat(locale, {
                             day: 'numeric',
                             month: 'short',
                           }).format(

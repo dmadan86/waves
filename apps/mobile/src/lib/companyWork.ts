@@ -1,5 +1,6 @@
 import type { CompanyWorkSetPayload, TaskPriority } from '@waves/core';
 import type { MirrorWorkTask } from '@/data/companyWorkday';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export function countWork(tasks: readonly MirrorWorkTask[]) {
   return {
@@ -166,18 +167,18 @@ export function formatWorkTime(
   if (!dueTime)
     return day === today
       ? todayLabel
-      : new Date(`${day}T00:00:00Z`).toLocaleDateString(locale, {
+      : dateTimeFormat(locale, {
           month: 'short',
           day: 'numeric',
           timeZone: 'UTC',
-        });
+        }).format(new Date(`${day}T00:00:00Z`));
   const [hour, minute] = dueTime.split(':').map(Number);
-  const time = new Date(Date.UTC(2020, 0, 1, hour, minute)).toLocaleTimeString(locale, {
+  const time = dateTimeFormat(locale, {
     hour: 'numeric',
     minute: '2-digit',
     timeZone: 'UTC',
-  });
-  return `${day === today ? todayLabel : new Date(`${day}T00:00:00Z`).toLocaleDateString(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' })}, ${time}`;
+  }).format(new Date(Date.UTC(2020, 0, 1, hour, minute)));
+  return `${day === today ? todayLabel : dateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))}, ${time}`;
 }
 
 /** How far ahead a task may be set; the server's limit is the same. */

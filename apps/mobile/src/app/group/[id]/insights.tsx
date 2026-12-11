@@ -79,6 +79,7 @@ import {
 } from '@/lib/spendingChart';
 import { isViewer } from '@/data/types';
 import { StatusScrollView } from '@/components/standard/StatusScrollView';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 enum Scope {
   Group = 'group',
@@ -572,7 +573,7 @@ function monthLabel(month: string, locale: string, withYear = false): string {
   // label January as December.
   const [year, monthNumber] = month.split('-');
   const date = new Date(Date.UTC(Number(year), Number(monthNumber) - 1, 1));
-  return new Intl.DateTimeFormat(locale, {
+  return dateTimeFormat(locale, {
     month: 'short',
     ...(withYear ? { year: 'numeric' } : {}),
     timeZone: 'UTC',

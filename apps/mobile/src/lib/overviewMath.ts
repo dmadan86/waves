@@ -1,6 +1,7 @@
 /** Pure rules behind the company Overview: percentages, short money, vs last month, escalations, absence streaks, upcoming cards. */
 
 import { formatParts, money, type CurrencyCode } from '@waves/core';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** Share of employed people, whole percent; null (shown "—") when nobody is employed. */
 export function pct(n: number, total: number): number | null {
@@ -119,7 +120,7 @@ export function clockText(hhmm: string, locale: string): string {
   const d = new Date(`1970-01-01T${hhmm.slice(0, 5)}:00`);
   return Number.isNaN(d.getTime())
     ? hhmm
-    : d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+    : dateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(d);
 }
 
 /** The clock, behind a function so render-purity lint sees no direct impurity (callers sit in memos). */

@@ -7935,6 +7935,8 @@ export interface UiStrings {
     errNothingFound: string;
     errPdfNotPdf: string;
     errPdfTooManyPages: string;
+    errOpenFile: string;
+    errUpdateApp: string;
     dateAmbiguous: string;
     orderDmy: string;
     orderMdy: string;
@@ -17581,6 +17583,9 @@ const en: UiStrings = {
     errNothingFound: 'No transactions were found in that file.',
     errPdfNotPdf: 'That file is not a PDF.',
     errPdfTooManyPages: 'That PDF has more than 60 pages. Try a shorter period.',
+    errOpenFile:
+      'Waves could not open that file. Save it to Files on your phone, then choose it again.',
+    errUpdateApp: 'Reading this file needs a newer version of Waves. Update the app and try again.',
     dateAmbiguous:
       'Some dates in this file could be read as day/month or month/day. Waves used {order}. Check a few rows, or switch.',
     orderDmy: 'day/month',
@@ -27010,6 +27015,10 @@ const ta: UiStrings = {
     errNothingFound: 'அந்த கோப்பில் பரிவர்த்தனைகள் எதுவும் கிடைக்கவில்லை.',
     errPdfNotPdf: 'அந்த கோப்பு PDF அல்ல.',
     errPdfTooManyPages: 'அந்த PDF-இல் 60 பக்கங்களுக்கு மேல் உள்ளன. குறைந்த காலத்தை முயற்சிக்கவும்.',
+    errOpenFile:
+      'Waves-ஆல் அந்தக் கோப்பைத் திறக்க முடியவில்லை. அதை உங்கள் ஃபோனில் Files-இல் சேமித்து, மீண்டும் தேர்வு செய்யவும்.',
+    errUpdateApp:
+      'இந்தக் கோப்பைப் படிக்க Waves-இன் புதிய பதிப்பு தேவை. ஆப்பைப் புதுப்பித்து மீண்டும் முயற்சிக்கவும்.',
     dateAmbiguous:
       'இந்தக் கோப்பில் சில தேதிகளை நாள்/மாதம் அல்லது மாதம்/நாள் என இரு விதமாகப் படிக்கலாம். Waves {order} எனப் படித்தது. சில வரிசைகளைச் சரிபார்க்கவும், அல்லது மாற்றவும்.',
     orderDmy: 'நாள்/மாதம்',
@@ -36322,6 +36331,8 @@ const hi: UiStrings = {
     errNothingFound: 'उस फ़ाइल में कोई लेनदेन नहीं मिला।',
     errPdfNotPdf: 'वह फ़ाइल PDF नहीं है।',
     errPdfTooManyPages: 'उस PDF में 60 से ज़्यादा पन्ने हैं। कम अवधि आज़माएँ।',
+    errOpenFile: 'Waves वह फ़ाइल नहीं खोल सका। उसे अपने फ़ोन में Files में सेव करें, फिर दोबारा चुनें।',
+    errUpdateApp: 'इस फ़ाइल को पढ़ने के लिए Waves का नया वर्शन चाहिए। ऐप अपडेट करें और फिर से कोशिश करें।',
     dateAmbiguous:
       'इस फ़ाइल की कुछ तारीखें दिन/महीना या महीना/दिन, दोनों तरह पढ़ी जा सकती हैं। Waves ने {order} इस्तेमाल किया। कुछ पंक्तियाँ जाँचें, या बदलें।',
     orderDmy: 'दिन/महीना',
@@ -46172,6 +46183,9 @@ const ar: UiStrings = {
     errNothingFound: 'لم يُعثر على معاملات في هذا الملف.',
     errPdfNotPdf: 'هذا الملف ليس PDF.',
     errPdfTooManyPages: 'يحتوي ملف PDF هذا على أكثر من 60 صفحة. جرّب فترة أقصر.',
+    errOpenFile:
+      'تعذّر على Waves فتح هذا الملف. احفظه في تطبيق الملفات على هاتفك، ثم اختره مرة أخرى.',
+    errUpdateApp: 'قراءة هذا الملف تتطلب إصدارًا أحدث من Waves. حدّث التطبيق وحاول مرة أخرى.',
     dateAmbiguous:
       'يمكن قراءة بعض التواريخ في هذا الملف كيوم/شهر أو شهر/يوم. استخدم Waves {order}. تحقق من بعض الصفوف أو بدّل.',
     orderDmy: 'يوم/شهر',

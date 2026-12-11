@@ -8,6 +8,7 @@
  * transactions.
  */
 
+import { STATEMENT_MAX_CHARS_PER_REQUEST } from './limits';
 import { redactCells } from './redact';
 
 import type { StatementPageInput } from './run';
@@ -16,6 +17,12 @@ const DATE_LIKE =
   /(?:\d{1,2}[-/. ]\d{1,2}[-/. ]\d{2,4}|\d{1,2}[-/. ](?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[-/. ,]+\d{2,4}|\d{4}-\d{2}-\d{2})/i;
 
 const ROWS_PER_PAGE = 120;
+/**
+ * A page's text budget: half of what one request may carry. A wide sheet (long
+ * notes, many columns) at 120 rows could pass the request limit on one page,
+ * which nothing can split, and the server refused it as too large.
+ */
+const CHARS_PER_PAGE = STATEMENT_MAX_CHARS_PER_REQUEST / 2;
 
 /** Header plus the transaction rows, with the preamble cut. Empty when no row has a date. */
 export function transactionRows(
@@ -43,14 +50,28 @@ export function tableToPages(
   if (kept.length === 0) return [];
   const [header, ...body] = redactCells(kept, { secrets });
   const line = (row: readonly string[]): string => row.join(' | ');
+  const head = line(header!);
   const pages: StatementPageInput[] = [];
-  for (let at = 0; at < body.length; at += ROWS_PER_PAGE) {
-    const slice = body.slice(at, at + ROWS_PER_PAGE);
-    pages.push({
-      kind: 'text',
-      page: pages.length + 1,
-      text: [line(header!), ...slice.map(line)].join('\n'),
-    });
+  let lines: string[] = [];
+  let chars = head.length;
+  const flush = (): void => {
+    if (lines.length === 0) return;
+    pages.push({ kind: 'text', page: pages.length + 1, text: [head, ...lines].join('\n') });
+    lines = [];
+    chars = head.length;
+  };
+  for (const row of body) {
+    // A row longer than the whole budget (a pasted essay in a note) is cut to it.
+    const text = line(row).slice(0, CHARS_PER_PAGE);
+    if (
+      lines.length >= ROWS_PER_PAGE ||
+      (lines.length > 0 && chars + 1 + text.length > CHARS_PER_PAGE)
+    ) {
+      flush();
+    }
+    lines.push(text);
+    chars += 1 + text.length;
   }
+  flush();
   return pages;
 }

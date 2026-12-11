@@ -11,6 +11,7 @@ import { useWealthMoney } from '@/components/wealth/parts';
 import { fill, useStrings } from '@/i18n';
 import { monthShortYear } from '@/lib/monthNav';
 import type { TenantRow } from '@/lib/wealthPlan';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export function TenantHistory({
   rows,
@@ -98,11 +99,11 @@ export function TenantHistory({
                 <ListItem
                   key={p.id}
                   divider={i > 0}
-                  title={new Date(`${p.date}T12:00:00`).toLocaleDateString(locale, {
+                  title={dateTimeFormat(locale, {
                     day: 'numeric',
                     month: 'short',
                     year: 'numeric',
-                  })}
+                  }).format(new Date(`${p.date}T12:00:00`))}
                   amount={fmt(p.amount, currency)}
                 />
               ))}

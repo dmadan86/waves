@@ -36,6 +36,7 @@ import { useEntitlement } from '@/lib/useEntitlement';
 import { router } from '@/lib/navigation';
 import { atInvestmentLimit } from '@/lib/wealthPlan';
 import { investedSummary, otherCurrenciesLine } from '@/lib/personalAccounts';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 function InvestmentsBody() {
   const theme = useTheme();
@@ -79,10 +80,10 @@ function InvestmentsBody() {
     let d = rule.nextDate;
     for (let i = 0; d < today && i < 800; i += 1) d = stepOccurrence(rule, d);
     return fill(w.nextOn, {
-      date: new Date(`${d}T12:00:00`).toLocaleDateString(locale, {
+      date: dateTimeFormat(locale, {
         day: 'numeric',
         month: 'short',
-      }),
+      }).format(new Date(`${d}T12:00:00`)),
     });
   };
 
