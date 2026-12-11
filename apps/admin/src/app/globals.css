@@ -1704,3 +1704,437 @@ body:has(.login-page) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* The topbar search's shortcut hint, sitting inside the pill on the right. */
+.searchbox input[type='search'] {
+  padding-right: 4rem;
+}
+
+.searchbox-kbd {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0.0625rem 0.375rem;
+  font: inherit;
+  font-size: 0.6875rem;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-input);
+  pointer-events: none;
+}
+
+/* ═══ businesses list ════════════════════════════════════════════════════ */
+/* The owner's Businesses reference: a larger title with a sentence under it,
+   four figure tiles with a tinted glyph, one toolbar row, then the table. The
+   tokens are the console's own; only the arrangement is new. */
+
+.biz-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.biz-head h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0;
+  color: var(--ink);
+}
+
+.biz-head p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+}
+
+.biz-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.biz-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.biz-tile {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+
+.biz-tile-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  border-radius: var(--r-card);
+}
+
+.biz-tile-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.biz-tile-icon.blue {
+  background: var(--accent-wash);
+  color: var(--accent-strong);
+}
+.biz-tile-icon.green {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.biz-tile-icon.amber {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.biz-tile-icon.purple {
+  background: color-mix(in srgb, var(--c-purple) 14%, var(--surface));
+  color: #6d28d9; /* violet-700: readable on its wash */
+}
+
+.biz-tile-label {
+  color: var(--ink-2);
+}
+
+.biz-tile-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.biz-tile-value a {
+  color: inherit;
+}
+
+.biz-tile-sub {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.biz-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.biz-search {
+  position: relative;
+  flex: 1 1 20rem;
+}
+
+.biz-search svg {
+  position: absolute;
+  left: 0.875rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.biz-search input[type='search'] {
+  width: 100%;
+  height: 2.5rem;
+  padding: 0 0.875rem 0 2.5rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+
+.biz-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding: 0 0.25rem 0 0.875rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+
+.biz-select > span {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.biz-select select {
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  height: 100%;
+  padding: 0 0.5rem 0 0;
+  min-width: 7rem;
+  cursor: pointer;
+}
+
+.btn.btn-soft {
+  background: var(--accent-wash);
+  border-color: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.btn.btn-soft:hover {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.biz-toolbar .btn,
+.biz-actions .btn {
+  height: 2.5rem;
+}
+
+.biz-table {
+  border-color: var(--line);
+}
+
+.biz-table thead th {
+  padding: 0.75rem 1rem;
+  background: var(--bg);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.biz-table tbody td,
+.biz-table tbody th {
+  padding: 0.625rem 1rem;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--hairline);
+  white-space: nowrap;
+  text-align: left;
+  font-weight: 400;
+}
+
+.biz-table tbody td.n {
+  text-align: right;
+}
+
+.biz-table tbody tr:last-child th {
+  border-bottom: none;
+}
+
+.biz-table tbody tr:hover th {
+  background: var(--bg);
+}
+
+/* The scroller clips anything hanging below its last row; while a row menu or
+   the column tip is open, give it room rather than a second scrollbar. */
+.biz-table .table-scroll:has(.biz-menu[open], .biz-tip:hover, .biz-tip:focus-visible) {
+  padding-bottom: 6rem;
+}
+
+.biz-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-weight: 600;
+}
+
+.biz-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border-radius: var(--r-input);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.biz-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.biz-sort:hover {
+  color: var(--accent-strong);
+}
+
+.biz-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  cursor: help;
+}
+
+.biz-tip svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.biz-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  left: 0;
+  z-index: 4;
+  width: 16rem;
+  padding: 0.5rem 0.625rem;
+  white-space: normal;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--on-accent);
+  background: var(--ink);
+  border-radius: var(--r-input);
+  box-shadow: var(--shadow-pop);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.biz-tip:hover::after,
+.biz-tip:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+}
+
+.biz-dot {
+  display: inline-block;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  margin-right: 0.375rem;
+  border-radius: var(--r-pill);
+  background: currentColor;
+}
+
+.biz-menu {
+  position: relative;
+}
+
+.biz-menu summary {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--r-input);
+  color: var(--ink-2);
+  cursor: pointer;
+  list-style: none;
+}
+
+.biz-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.biz-menu summary:hover,
+.biz-menu[open] summary {
+  background: var(--surface-sunken);
+}
+
+.biz-menu summary svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.biz-menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.25rem);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  min-width: 13rem;
+  padding: 0.25rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-pop);
+}
+
+.biz-menu-list a {
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--r-input);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.biz-menu-list a:hover {
+  background: var(--surface-sunken);
+  color: var(--ink);
+}
+
+.biz-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.biz-page {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  color: var(--ink-2);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.biz-page.on {
+  background: var(--accent-wash);
+  border-color: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.biz-note {
+  margin-top: 1.5rem;
+}
+
+/* Narrower than a wide desk, the tiles go two-up; the table already scrolls
+   sideways inside its own box. */
+@media (max-width: 1280px) {
+  .biz-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

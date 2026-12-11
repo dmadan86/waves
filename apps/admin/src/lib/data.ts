@@ -2157,6 +2157,25 @@ export async function listCompanies(params: {
   );
   return { total: Number(payload?.total ?? 0), rows: payload?.rows ?? [] };
 }
+/**
+ * Every business matching a search and filter, read through `waves_admin_companies`
+ * at its 200-row page cap, so the Businesses page can sort and total across all of
+ * them rather than one server page. `complete` is false only past the safety cap.
+ */
+export async function allCompanies(params: {
+  search: string;
+  filter: CompanyFilter;
+}): Promise<{ rows: CompanyFacts[]; complete: boolean }> {
+  const PAGE = 200;
+  const MAX_PAGES = 50;
+  const rows: CompanyFacts[] = [];
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const batch = await listCompanies({ ...params, limit: PAGE, offset: page * PAGE });
+    rows.push(...batch.rows);
+    if (batch.rows.length < PAGE || rows.length >= batch.total) return { rows, complete: true };
+  }
+  return { rows, complete: false };
+}
 export async function companyDetail(id: string): Promise<CompanyDetail | null> {
   return companyJson<CompanyDetail>('waves_admin_company_detail', { p_group_id: companyId(id) });
 }
