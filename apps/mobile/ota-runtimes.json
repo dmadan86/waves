@@ -6,6 +6,10 @@
       "apps/mobile/plugins",
       "apps/mobile/targets"
     ],
+    "deps": {
+      "@sentry/react-native": "~8.37.0",
+      "react-native-google-mobile-ads": "17.4.0"
+    },
     "platforms": {
       "android": {
         "pin": "ota-pin/native-6"
