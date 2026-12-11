@@ -86,7 +86,8 @@ describe('cold-start import graph', () => {
     // 464: lib/dates/clock.ts (expo-localization only): dateTimeFormat follows the phone's 12/24-hour setting.
     // 465: i18n/ledgerImport.ts (the import chooser and spreadsheet-import strings).
     // 466: i18n/switcher.ts (the switcher-bonus and import-benefits strings).
-    expect(modules.size).toBeLessThanOrEqual(466);
+    // 468: lib/screenshots.ts + lib/secretScreen.ts (the root blocks screenshots unless allowed).
+    expect(modules.size).toBeLessThanOrEqual(468);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {
