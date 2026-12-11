@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  CATEGORIES,
+  CHILD_ITEM_CATEGORIES,
+  CHILD_ITEM_PRESETS,
+  CHILD_PRESET_CATEGORY,
+  childLedgerCategory,
   childOverCap,
   cleanItems,
   decodeChild,
@@ -308,5 +313,40 @@ describe('childOverCap', () => {
     expect(childOverCap({ items: [item('a', { plan: plan(MAX_SET_ASIDE + 1) })] })).toBe(
       'setAside',
     );
+  });
+});
+
+describe('item category', () => {
+  it('an item saved before categories existed loads without one', () => {
+    const { category: _gone, ...old } = item();
+    const raw = encodeChild({ ...base, items: [old] });
+    const items = raw.items as Record<string, unknown>[];
+    delete items[0]!.category;
+    const back = decodeChild('c1', raw).items[0];
+    expect(back?.name).toBe('School fee');
+    expect(back?.terms).toHaveLength(3);
+    expect(back).not.toHaveProperty('category');
+    expect(childLedgerCategory(back?.category)).toBe('other');
+  });
+
+  it('round-trips a category and drops one it does not know', () => {
+    const back = decodeChild('c1', encodeChild({ ...base, items: [item({ category: 'travel' })] }));
+    expect(back.items[0]?.category).toBe('travel');
+    const raw = encodeChild({ ...base, items: [item()] });
+    (raw.items as Record<string, unknown>[])[0]!.category = 'spaceship';
+    expect(decodeChild('c1', raw).items[0]).not.toHaveProperty('category');
+  });
+
+  it('every category but education is a built-in expense category', () => {
+    const builtins = new Set<string>(CATEGORIES.map((c) => c.id));
+    for (const c of CHILD_ITEM_CATEGORIES) {
+      expect(childLedgerCategory(c)).toBe(c === 'education' ? 'other' : c);
+      expect(builtins.has(childLedgerCategory(c))).toBe(true);
+    }
+  });
+
+  it('every quick name suggests a category', () => {
+    for (const p of CHILD_ITEM_PRESETS)
+      expect(CHILD_ITEM_CATEGORIES).toContain(CHILD_PRESET_CATEGORY[p]);
   });
 });

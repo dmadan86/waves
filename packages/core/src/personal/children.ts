@@ -35,6 +35,39 @@ export const CHILD_ITEM_PRESETS: readonly ChildItemPreset[] = [
   'exam',
 ];
 
+/**
+ * What kind of cost an item is, picked on the form or from its quick name. Every id but
+ * `education` is a built-in expense category (category/categories.ts), so a paid term files under
+ * it in Reports; the catalog has no education category, so that one files under Other.
+ */
+export type ChildItemCategory =
+  'education' | 'travel' | 'shopping' | 'food' | 'health' | 'entertainment' | 'home' | 'other';
+export const CHILD_ITEM_CATEGORIES: readonly ChildItemCategory[] = [
+  'education',
+  'travel',
+  'shopping',
+  'food',
+  'health',
+  'entertainment',
+  'home',
+  'other',
+];
+
+/** The category a quick name suggests, when the parent has not picked one themselves. */
+export const CHILD_PRESET_CATEGORY: Readonly<Record<ChildItemPreset, ChildItemCategory>> = {
+  school_fee: 'education',
+  tuition: 'education',
+  transport: 'travel',
+  books: 'education',
+  uniform: 'shopping',
+  activity: 'entertainment',
+  exam: 'education',
+};
+
+/** The expense category a paid term is recorded under: the item's own, education and none as Other. */
+export const childLedgerCategory = (category: ChildItemCategory | null | undefined): string =>
+  category && category !== 'education' ? category : 'other';
+
 export type SaveCadence = 'monthly' | 'weekly';
 export const SAVE_CADENCES: readonly SaveCadence[] = ['monthly', 'weekly'];
 
@@ -86,6 +119,11 @@ export interface ChildItem {
   /** The parent's own name for it; never empty. */
   readonly name: string;
   readonly preset: ChildItemPreset | null;
+  /**
+   * What kind of cost it is. Absent on items saved before the field existed (and on any the
+   * parent left unset), which read as Other.
+   */
+  readonly category?: ChildItemCategory | null;
   /** Sorted by due date. */
   readonly terms: readonly ChildTerm[];
   /** How many days before a term is due to remind. */
@@ -214,10 +252,13 @@ function cleanItem(raw: unknown): ChildItem | null {
   if (!name && !preset) return null;
   const terms = cleanTerms(r.terms);
   const days = r.remindDaysBefore;
+  const category = CHILD_ITEM_CATEGORIES.find((c) => c === r.category) ?? null;
   return {
     id,
     name: name ?? '',
     preset,
+    // Only when set, so an item saved before categories existed reads back exactly as it was.
+    ...(category ? { category } : {}),
     terms,
     remindDaysBefore:
       typeof days === 'number' && Number.isInteger(days) && days >= 0 && days <= 365
@@ -281,6 +322,7 @@ const encodeItem = (i: ChildItem): Record<string, unknown> => ({
   id: i.id,
   name: i.name,
   preset: i.preset,
+  category: i.category ?? null,
   terms: i.terms.map((t) => ({
     id: t.id,
     name: t.name,

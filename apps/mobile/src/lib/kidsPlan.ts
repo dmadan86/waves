@@ -26,9 +26,6 @@ import { REMIND_HOUR, type Region } from '@/lib/wealthPlan';
 /** A record plus the space it lives in (absent = Personal). */
 export type InSpace<T> = T & { readonly space?: string };
 
-/** Kids spending files under Other in Reports (there is no education category); the tag keeps the detail. */
-export const KIDS_CATEGORY = 'other';
-
 /** Overdue terms stay visible this many days: past that the record is stale, not urgent. */
 export const OVERDUE_GRACE_DAYS = 60;
 

@@ -2,7 +2,7 @@
  * Copy for Kids: each child's fees and costs, their terms, save-up plans and the report.
  * Item names are the parent's own words; the presets below are only quick names.
  */
-import type { ChildItemPreset, SaveCadence, TermEvery } from '@waves/core';
+import type { ChildItemCategory, ChildItemPreset, SaveCadence, TermEvery } from '@waves/core';
 
 import type { PluralForms } from './index';
 
@@ -52,6 +52,11 @@ export interface KidsStrings {
   itemName: string;
   itemNamePlaceholder: string;
   quickNames: string;
+  /** Beside Quick names: a chip fills the name, which stays editable. */
+  quickNamesHint: string;
+  /** Above the category tiles on a new fee or cost. */
+  categoryTitle: string;
+  categories: Record<ChildItemCategory, string>;
   termsTitle: string;
   addTerm: string;
   termName: string;
@@ -195,6 +200,18 @@ export const kidsEn: KidsStrings = {
   itemName: 'What is it?',
   itemNamePlaceholder: 'e.g. School fee, Swimming',
   quickNames: 'Quick names',
+  quickNamesHint: 'Tap to use or edit',
+  categoryTitle: 'Or choose a category',
+  categories: {
+    education: 'Education',
+    travel: 'Transport',
+    shopping: 'Shopping',
+    food: 'Food',
+    health: 'Health',
+    entertainment: 'Activity',
+    home: 'Home',
+    other: 'Other',
+  },
   termsTitle: 'Terms and instalments',
   addTerm: 'Add a term',
   termName: 'Name',
@@ -324,6 +341,18 @@ export const kidsTa: KidsStrings = {
   itemName: 'இது என்ன?',
   itemNamePlaceholder: 'எ.கா. பள்ளிக் கட்டணம், நீச்சல்',
   quickNames: 'விரைவுப் பெயர்கள்',
+  quickNamesHint: 'பயன்படுத்த அல்லது திருத்த தட்டவும்',
+  categoryTitle: 'அல்லது ஒரு வகையைத் தேர்வுசெய்யவும்',
+  categories: {
+    education: 'Education',
+    travel: 'Transport',
+    shopping: 'Shopping',
+    food: 'Food',
+    health: 'Health',
+    entertainment: 'Activity',
+    home: 'Home',
+    other: 'Other',
+  },
   termsTitle: 'தவணைகள்',
   addTerm: 'தவணை சேர்',
   termName: 'பெயர்',
@@ -449,6 +478,18 @@ export const kidsHi: KidsStrings = {
   itemName: 'यह क्या है?',
   itemNamePlaceholder: 'जैसे स्कूल फ़ीस, तैराकी',
   quickNames: 'झटपट नाम',
+  quickNamesHint: 'इस्तेमाल करने या बदलने के लिए टैप करें',
+  categoryTitle: 'या कोई श्रेणी चुनें',
+  categories: {
+    education: 'Education',
+    travel: 'Transport',
+    shopping: 'Shopping',
+    food: 'Food',
+    health: 'Health',
+    entertainment: 'Activity',
+    home: 'Home',
+    other: 'Other',
+  },
   termsTitle: 'टर्म और किस्तें',
   addTerm: 'टर्म जोड़ें',
   termName: 'नाम',
@@ -573,6 +614,18 @@ export const kidsAr: KidsStrings = {
   itemName: 'ما هو؟',
   itemNamePlaceholder: 'مثلًا: الرسوم المدرسية، السباحة',
   quickNames: 'أسماء سريعة',
+  quickNamesHint: 'اضغط للاستخدام أو التعديل',
+  categoryTitle: 'أو اختر فئة',
+  categories: {
+    education: 'Education',
+    travel: 'Transport',
+    shopping: 'Shopping',
+    food: 'Food',
+    health: 'Health',
+    entertainment: 'Activity',
+    home: 'Home',
+    other: 'Other',
+  },
   termsTitle: 'الفصول والأقساط',
   addTerm: 'أضف قسطًا',
   termName: 'الاسم',
