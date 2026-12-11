@@ -1,14 +1,17 @@
 /**
- * The review's one open question: a warning-soft card with the question on top
- * and its answers as pills under it. A tap on a pill is the answer; the card
- * never holds a selection or a Continue. The screen decides which question is
- * up (see `lib/voiceReviewPure`) and shows nothing else of the review meanwhile.
+ * The review's one open question, as Waves' side of the chat: the Ask answer
+ * card with a warning label row, the question in bold, and its answers as the
+ * same chips Ask offers. A tap on a chip is the answer; the card never holds a
+ * selection or a Continue. The screen decides which question is up (see
+ * `lib/voiceReviewPure`) and shows nothing else of the review meanwhile.
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, View } from 'react-native';
 
-import { iconSize, Row, Text, useTheme } from '@waves/ui';
+import { Chip, iconSize, Row, Text, useTheme } from '@waves/ui';
+
+import { ChatCard } from '@/components/chat/ChatCard';
+import { useStrings } from '@/i18n';
 
 export interface ReviewOption {
   key: string;
@@ -23,53 +26,37 @@ export function ReviewQuestionCard({
 }: {
   title: string;
   options: readonly ReviewOption[];
-  /** A pill was tapped: its key is the answer. */
+  /** A chip was tapped: its key is the answer. */
   onSelect?: (key: string) => void;
-  /** A way out of the pills: open the full list. */
+  /** A way out of the chips: open the full list. */
   action?: { label: string; onPress: () => void };
 }) {
   const theme = useTheme();
-  const pill = (label: string, onPress: () => void, key: string, outlined: boolean) => (
-    <Pressable
-      key={key}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({ pressed }) => ({
-        minHeight: 44,
-        justifyContent: 'center',
-        paddingHorizontal: theme.spacing.md,
-        borderRadius: 999,
-        borderWidth: 1,
-        borderColor: outlined ? theme.color.border : theme.color.warning,
-        opacity: pressed ? 0.6 : 1,
-      })}
-    >
-      <Text style={{ fontWeight: '600', color: outlined ? theme.color.brand : theme.color.text }}>
-        {label}
-      </Text>
-    </Pressable>
-  );
+  const { t } = useStrings();
   return (
-    <View
+    <ChatCard
       accessibilityRole="alert"
-      style={{
-        gap: theme.spacing.sm,
-        padding: theme.spacing.md,
-        borderRadius: theme.radius.lg,
-        backgroundColor: theme.color.warningSoft,
-      }}
+      label={{ icon: 'alert-circle-outline', text: t.voiceScreen.statusCheck, tone: 'warning' }}
     >
-      <Row style={{ gap: theme.spacing.xs, alignItems: 'center' }}>
-        <Ionicons name="help-circle-outline" size={iconSize.sm} color={theme.color.text} />
-        <Text style={{ fontWeight: '700', flex: 1 }}>{title}</Text>
+      <Text style={{ fontWeight: '700' }}>{title}</Text>
+      <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
+        {options.map((option) => (
+          <Chip
+            key={option.key}
+            label={option.label}
+            onCard
+            onPress={() => onSelect?.(option.key)}
+          />
+        ))}
+        {action ? (
+          <Chip
+            label={action.label}
+            onCard
+            icon={(color) => <Ionicons name="list-outline" size={iconSize.sm} color={color} />}
+            onPress={action.onPress}
+          />
+        ) : null}
       </Row>
-      <Row gap={theme.spacing.xs} style={{ flexWrap: 'wrap' }}>
-        {options.map((option) =>
-          pill(option.label, () => onSelect?.(option.key), option.key, false),
-        )}
-        {action ? pill(action.label, action.onPress, 'action', true) : null}
-      </Row>
-    </View>
+    </ChatCard>
   );
 }

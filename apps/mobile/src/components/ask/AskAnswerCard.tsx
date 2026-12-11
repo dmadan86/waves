@@ -15,6 +15,7 @@ import { Pressable, View, type ViewStyle } from 'react-native';
 import { Button, Chip, iconSize, ProgressBar, Row, Text, useTheme } from '@waves/ui';
 
 import { AnswerLinks, ExportBody, openAskRoute, TopupBody } from '@/components/ask/AskExtras';
+import { ChatCard } from '@/components/chat/ChatCard';
 import { CategoryBadge } from '@/components/Category';
 import { Donut, RANK_COLORS, REST_COLOR } from '@/components/SpendingCharts';
 import { ListCard, ListItem } from '@/components/standard';
@@ -721,27 +722,9 @@ export function AskAnswerCard({ message, onChip, onFeedback, busy, ...extra }: A
   const card = message.card;
   const link = 'link' in card ? card.link : undefined;
   const fromModel = card.kind === 'ai';
-  const cardStyle: ViewStyle = {
-    alignSelf: 'stretch',
-    gap: theme.spacing.md,
-    padding: theme.spacing.md,
-    backgroundColor: theme.color.surface,
-    borderColor: theme.color.border,
-    borderWidth: theme.scheme === 'dark' ? 0 : 1,
-    borderRadius: theme.radius.lg,
-    borderTopStartRadius: theme.radius.sm,
-  };
   return (
     <View style={{ gap: theme.spacing.sm }}>
-      <View style={cardStyle} accessibilityLiveRegion="polite">
-        {fromModel ? (
-          <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-            <Ionicons name="sparkles" size={iconSize.sm} color={theme.color.brand} />
-            <Text variant="micro" style={{ color: theme.color.brand }}>
-              {t.askChat.ai}
-            </Text>
-          </Row>
-        ) : null}
+      <ChatCard label={fromModel ? { icon: 'sparkles', text: t.askChat.ai } : undefined}>
         <CardBody card={card} onChip={onChip} busy={busy} extra={extra} />
         {link ? <LinkButton link={link} /> : null}
         {card.kind !== 'upsell' && card.kind !== 'error' && card.kind !== 'topup' ? (
@@ -758,7 +741,7 @@ export function AskAnswerCard({ message, onChip, onFeedback, busy, ...extra }: A
             />
           </Row>
         ) : null}
-      </View>
+      </ChatCard>
       {message.followUps.length > 0 ? (
         <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
           {message.followUps.map((chip) => (
