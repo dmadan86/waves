@@ -29,7 +29,13 @@ import {
   useTheme,
 } from '@waves/ui';
 
-import { EMPLOYEE_ID_MAX, fallbackCurrency, hasHouseholdHome } from '@waves/core';
+import {
+  canManageDependent,
+  EMPLOYEE_ID_MAX,
+  fallbackCurrency,
+  hasFamilyRelationships,
+  hasHouseholdHome,
+} from '@waves/core';
 
 import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
 import { withScenicGroup } from '@/components/ScenicScope';
@@ -85,7 +91,16 @@ import { router } from '@/lib/navigation';
 import { isPhoneCountryError } from '@/lib/phone';
 import { useBottomClearance } from '@/lib/clearance';
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { FamilyInviteForm } from '@/components/FamilyInviteForm';
+import { AddMemberSheet } from '@/components/family/AddMemberSheet';
+import { DependentSheet } from '@/components/family/FamilySheets';
+import {
+  useDependents,
+  useFamilyViewer,
+  useRemoveDependent,
+  useSaveDependent,
+  type MirrorDependent,
+} from '@/data/familyDependents';
+import { relationshipLabel, withRelationship } from '@/lib/familyPeople';
 import { isFamilyType } from '@/lib/familyMembers';
 
 const TEAM = require('../../../../assets/images/company/team.webp') as number;
@@ -100,7 +115,11 @@ function MembersScreen() {
   } as const;
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, addKid } = useLocalSearchParams<{
+    id: string;
+    /** `1`: open the add-a-kid form (from "Add a child (no phone)" elsewhere). */
+    addKid?: string;
+  }>();
   const groupId = id ?? '';
   const { profile, session } = useAuth();
   const toast = useToast();
@@ -148,6 +167,26 @@ function MembersScreen() {
   // refuses anybody else). Normal groups are unchanged — any member adds.
   const isCompany = group.data?.type === GroupType.Company;
   const isFamily = isFamilyType(group.data?.type);
+  // Family ('home') only, not Couple: relationships and kids with no phone (A87).
+  const hasKids = hasFamilyRelationships(group.data?.type);
+  const dependents = useDependents(groupId);
+  const familyViewer = useFamilyViewer(groupId);
+  const saveDependent = useSaveDependent(groupId);
+  const removeDependent = useRemoveDependent(groupId);
+  /** The add-member sheet (Family and Couple). */
+  const [addOpen, setAddOpen] = useState(false);
+  /** The add/edit-a-kid sheet: `null` dependent adds one; absent, the sheet is shut. */
+  const [kidSheet, setKidSheet] = useState<{ dependent: MirrorDependent | null } | null>(null);
+  // Arrived with ?addKid=1: open the form once.
+  const [kidParamUsed, setKidParamUsed] = useState(false);
+  if (addKid === '1' && !kidParamUsed && hasKids) {
+    setKidParamUsed(true);
+    setKidSheet({ dependent: null });
+  }
+  const openAdd = (): void => {
+    if (isFamily) setAddOpen(true);
+    else router.push(`/group/${groupId}/invite`);
+  };
   // A vendor's login has no name of its own: it carries the vendor's.
   const vendorNames = new Map(
     useCompanyVendors(groupId).vendors.flatMap((v) =>
@@ -375,7 +414,7 @@ function MembersScreen() {
                 hitSlop={{ top: 6, bottom: 6 }}
                 accessibilityRole="button"
                 accessibilityLabel={t.people.invite}
-                onPress={() => router.push(`/group/${groupId}/invite`)}
+                onPress={openAdd}
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
@@ -496,6 +535,8 @@ function MembersScreen() {
                   title={nameOf(member)}
                   subtitle={
                     [
+                      // Family: who they are to the family, first ("Wife · …").
+                      hasKids ? relationshipLabel(member.relationship, t.familyPeople) : null,
                       isCompany ? member.employee_id : null,
                       isCompany && isViewer(member, profile?.id)
                         ? // A company roster shows the address, not a payment handle.
@@ -593,7 +634,7 @@ function MembersScreen() {
               helper={t.people.aloneHelper}
               action={{
                 label: t.people.invite,
-                onPress: () => router.push(`/group/${groupId}/invite`),
+                onPress: openAdd,
               }}
             />
           ) : null}
@@ -620,10 +661,93 @@ function MembersScreen() {
             to build. */}
           {/* Family and couple: by phone number only — everyone joins with their
             own Waves account, so the name-only form below is never offered. */}
+          {hasKids ? (
+            <View style={{ gap: theme.spacing.sm }}>
+              <View style={{ gap: 2 }}>
+                <Text variant="subheading" accessibilityRole="header">
+                  {t.familyPeople.dependentsTitle}
+                </Text>
+                <Text variant="caption" tone="muted">
+                  {t.familyPeople.dependentsHint}
+                </Text>
+              </View>
+              <ListCard>
+                {dependents.map((kid, index) => (
+                  <ListItem
+                    key={kid.id}
+                    divider={index > 0}
+                    title={kid.name}
+                    subtitle={withRelationship(
+                      kid.birthYear !== null
+                        ? fill(t.familyPeople.bornIn, { year: String(kid.birthYear) })
+                        : undefined,
+                      kid.relationship,
+                      t.familyPeople,
+                    )}
+                    leading={<PersonAvatar name={kid.name} size={LIST_TILE} />}
+                    onPress={() => router.push(`/group/${groupId}/dependent/${kid.id}`)}
+                    chevron
+                  />
+                ))}
+                <ListItem
+                  divider={dependents.length > 0}
+                  title={t.familyPeople.addDependent}
+                  titleColor={theme.color.brand}
+                  leading={
+                    <View
+                      style={{
+                        width: LIST_TILE,
+                        height: LIST_TILE,
+                        borderRadius: LIST_TILE / 2,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: theme.color.brandSoft,
+                      }}
+                    >
+                      <Ionicons name="add" size={iconSize.md} color={theme.color.brand} />
+                    </View>
+                  }
+                  accessibilityRole="button"
+                  onPress={() => setKidSheet({ dependent: null })}
+                />
+              </ListCard>
+            </View>
+          ) : null}
+
           {canAdd && isFamily ? (
-            <Card style={{ padding: 14 }}>
-              <FamilyInviteForm groupId={groupId} />
-            </Card>
+            // The add-member sheet (the owner's design) is the one door; this card
+            // is how it is found when the header's Invite is out of mind.
+            <ListCard>
+              <ListItem
+                title={
+                  group.data?.type === 'couple'
+                    ? t.family.addCoupleTitle
+                    : t.familyPeople.sheetTitle
+                }
+                subtitle={t.familyPeople.sheetBody}
+                leading={
+                  <View
+                    style={{
+                      width: LIST_TILE,
+                      height: LIST_TILE,
+                      borderRadius: LIST_TILE / 2,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: theme.color.brandSoft,
+                    }}
+                  >
+                    <Ionicons
+                      name="person-add-outline"
+                      size={iconSize.md}
+                      color={theme.color.brand}
+                    />
+                  </View>
+                }
+                accessibilityRole="button"
+                onPress={() => setAddOpen(true)}
+                chevron
+              />
+            </ListCard>
           ) : canAdd ? (
             <Card style={{ gap: theme.spacing.md, padding: 14 }}>
               <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
@@ -935,6 +1059,46 @@ function MembersScreen() {
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {isFamily ? (
+        <AddMemberSheet
+          visible={addOpen}
+          groupId={groupId}
+          onAddChild={() => setKidSheet({ dependent: null })}
+          onClose={() => setAddOpen(false)}
+        />
+      ) : null}
+      {hasKids ? (
+        <DependentSheet
+          visible={kidSheet !== null}
+          dependent={kidSheet?.dependent ?? null}
+          saving={saveDependent.isPending}
+          onSave={(value) =>
+            saveDependent.mutate(
+              { ...value, id: kidSheet?.dependent?.id },
+              {
+                onSuccess: () => setKidSheet(null),
+                onError: (caught) =>
+                  toast.show(friendlyError(caught, t.couldNotSave, 'family.kid'), 'negative'),
+              },
+            )
+          }
+          onRemove={
+            kidSheet?.dependent &&
+            canManageDependent({
+              viewerMemberId: familyViewer.meId,
+              viewerIsAdmin: familyViewer.isAdmin,
+              createdBy: kidSheet.dependent.createdBy,
+            })
+              ? () => {
+                  const id = kidSheet.dependent!.id;
+                  removeDependent.mutate(id, { onSuccess: () => setKidSheet(null) });
+                }
+              : undefined
+          }
+          onClose={() => setKidSheet(null)}
+        />
+      ) : null}
     </Screen>
   );
 }

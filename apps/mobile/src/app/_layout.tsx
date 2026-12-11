@@ -1089,6 +1089,7 @@ function AuthGate() {
           <Stack.Screen name="group/[id]/members" />
           <Stack.Screen name="group/[id]/money" options={tabCut} />
           <Stack.Screen name="group/[id]/member/[memberId]" />
+          <Stack.Screen name="group/[id]/dependent/[dependentId]" />
           <Stack.Screen
             name="group/[id]/departed/[memberId]"
             options={{

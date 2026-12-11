@@ -172,6 +172,8 @@ export interface MemberRow {
   department_id?: string | null;
   /** Company groups: 'full_time' | 'part_time' | 'contractor', null/absent = not set. */
   employment_type?: string | null;
+  /** Family groups (A87): who this person is to the family, a `FamilyRelationship`; null/absent = not set. */
+  relationship?: string | null;
   /** The UPI-shaped fields. Superseded by the rail pair; still read as a fallback. */
   vpa: string | null;
   /** Which rail this person is paid on here — a `RailId` from `@waves/core`. */

@@ -6,7 +6,9 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import {
   BalanceDirection,
+  canSetRelationship,
   currencyExposure,
+  hasFamilyRelationships,
   format,
   isValidVpa,
   money,
@@ -33,6 +35,9 @@ import {
 
 import { withScenicGroup } from '@/components/ScenicScope';
 import { EditTextSheet } from '@/components/EditTextSheet';
+import { RelationshipSheet } from '@/components/family/FamilySheets';
+import { useSetRelationship } from '@/data/familyDependents';
+import { relationshipLabel } from '@/lib/familyPeople';
 import { LinkMemberSheet } from '@/components/LinkMemberSheet';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
@@ -276,6 +281,9 @@ function MemberScreen() {
   const [claimNote, setClaimNote] = useState<{ text: string; ok: boolean } | null>(null);
   /** Which editable row has its sheet open, or null. */
   const [editing, setEditing] = useState<'name' | 'vpa' | null>(null);
+  /** The relationship picker (Family groups, A87). */
+  const [relationOpen, setRelationOpen] = useState(false);
+  const setRelationship = useSetRelationship(groupId);
   /** The "Who is Renny?" sheet. */
   const [linking, setLinking] = useState(false);
   /** Whether the sheet was opened for Friends already: once per visit. */
@@ -1146,6 +1154,38 @@ function MemberScreen() {
             the account screen uses, so a field is one line until somebody wants
             to change it. A ghost's name is editable by anyone in the group; the
             UPI override is yours alone. */}
+        {/* Family: who this person is to the family. An admin sets anyone's,
+            everyone else only their own (the server holds the same rule). */}
+        {hasFamilyRelationships(group.data?.type) && !member.left_at && saveState === 'saved' ? (
+          <SettingsSection
+            rows={[
+              {
+                icon: 'heart-outline' as const,
+                label: t.familyPeople.relationship,
+                hint: canSetRelationship({
+                  viewerMemberId: myRow?.id,
+                  viewerIsAdmin: iAmAdmin,
+                  targetMemberId: member.id,
+                })
+                  ? undefined
+                  : t.familyPeople.relationshipAdminOnly,
+                value:
+                  relationshipLabel(member.relationship, t.familyPeople) ??
+                  t.familyPeople.relationshipNotSet,
+                valueMuted: !relationshipLabel(member.relationship, t.familyPeople),
+                onPress: canSetRelationship({
+                  viewerMemberId: myRow?.id,
+                  viewerIsAdmin: iAmAdmin,
+                  targetMemberId: member.id,
+                })
+                  ? () => setRelationOpen(true)
+                  : undefined,
+              },
+            ]}
+            lines={2}
+          />
+        ) : null}
+
         {ghost || isMe ? (
           <SettingsSection
             rows={[
@@ -1316,6 +1356,29 @@ function MemberScreen() {
           inGroup={membersAsPeople(members.data ?? [], viewerId, member.id)}
           onPick={pickPerson}
           onClose={() => setLinking(false)}
+        />
+      ) : null}
+
+      {hasFamilyRelationships(group.data?.type) ? (
+        <RelationshipSheet
+          visible={relationOpen}
+          title={
+            isMe
+              ? t.familyPeople.relationshipTitleSelf
+              : fill(t.familyPeople.relationshipTitleOther, { name: shownName })
+          }
+          value={member.relationship ?? null}
+          onPick={(value) => {
+            setRelationOpen(false);
+            setRelationship.mutate(
+              { memberId: member.id, relationship: value },
+              {
+                onError: (caught) =>
+                  setStatus(friendlyError(caught, t.couldNotSave, 'family.relationship')),
+              },
+            );
+          }}
+          onClose={() => setRelationOpen(false)}
         />
       ) : null}
 

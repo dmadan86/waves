@@ -12,9 +12,10 @@
  */
 
 import { useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Share, TextInput, View } from 'react-native';
 
-import { dialingCodeForCountry } from '@waves/core';
+import { dialingCodeForCountry, hasFamilyRelationships } from '@waves/core';
 import { Button, Callout, Row, Text, useTheme } from '@waves/ui';
 
 import { CountryCodePicker } from '@/components/CountryCodePicker';
@@ -43,14 +44,21 @@ import { displayPhone, toE164 } from '@/lib/phone';
 export function FamilyInviteForm({
   groupId,
   onCancel,
+  onAddChild,
 }: {
   groupId: string;
   /** Shown as a Cancel button when the form was opened from a collapsed row. */
   onCancel?: () => void;
+  /**
+   * Family groups: "Add a child (no phone)". Absent, it opens the Members
+   * screen's dependents form (A87).
+   */
+  onAddChild?: () => void;
 }): React.JSX.Element {
   const theme = useTheme();
   const { t } = useStrings();
   const f = t.family;
+  const p = t.familyPeople;
   const { profile } = useAuth();
   const { group } = useGroup(groupId);
   const invite = useInviteFamilyByPhone(groupId);
@@ -178,24 +186,60 @@ export function FamilyInviteForm({
 
   const waiting = pending.data ?? [];
 
+  // A Family (not a Couple) can also hold kids with no phone: they are not
+  // members and are not invited, so that door leads to the dependents form.
+  const canAddChild = hasFamilyRelationships(group.data?.type);
+  const addChild = (): void => {
+    if (onAddChild) onAddChild();
+    else router.push(`/group/${groupId}/members?addKid=1`);
+  };
+
   return (
     <View style={{ gap: theme.spacing.md }}>
-      <View style={{ gap: 2 }}>
-        <Text variant="subheading" accessibilityRole="header">
-          {isCouple ? f.addCoupleTitle : f.addTitle}
-        </Text>
-        <Text variant="caption" tone="muted">
-          {f.whyNumber}
-        </Text>
-      </View>
+      {/* The owner's design (2026-12-12): a round person-plus mark beside the
+          title, the number in one bordered field with its country, a filled
+          Send Invite, an "Or" rule, then the secondary doors. */}
+      <Row style={{ gap: theme.spacing.md, alignItems: 'center' }}>
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            width: 56,
+            height: 56,
+            borderRadius: 28,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: theme.color.brandSoft,
+          }}
+        >
+          <Ionicons name="person-add-outline" size={26} color={theme.color.brand} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text variant="heading" accessibilityRole="header">
+            {isCouple ? f.addCoupleTitle : p.sheetTitle}
+          </Text>
+          <Text variant="caption" tone="muted">
+            {isCouple ? f.whyNumber : p.sheetBody}
+          </Text>
+        </View>
+      </Row>
 
-      <Row style={{ gap: theme.spacing.sm, alignItems: 'stretch' }}>
+      <Row
+        style={{
+          alignItems: 'center',
+          borderWidth: 1,
+          borderColor: theme.color.border,
+          borderRadius: theme.radius.lg,
+          overflow: 'hidden',
+        }}
+      >
         <CountryCodePicker
           code={country}
           onChange={(next) => {
             if (!busy) setCountry(next);
           }}
         />
+        <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: theme.color.border }} />
         <TextInput
           value={local}
           onChangeText={setLocal}
@@ -211,20 +255,44 @@ export function FamilyInviteForm({
             flex: 1,
             fontSize: theme.typography.body.fontSize,
             color: theme.color.text,
-            minHeight: 44,
-            borderBottomWidth: 1,
-            borderBottomColor: theme.color.border,
+            minHeight: 52,
+            paddingHorizontal: theme.spacing.md,
+            textAlign: 'auto',
           }}
         />
       </Row>
 
-      <View style={{ gap: theme.spacing.xs }}>
+      <View style={{ gap: theme.spacing.sm }}>
         <Button
           label={f.sendInvite}
+          variant="brand"
+          icon={<Ionicons name="paper-plane-outline" size={18} color={theme.color.onBrand} />}
           disabled={busy || !local.trim()}
           onPress={() => void sendTyped()}
         />
-        <Button label={f.fromContacts} variant="secondary" disabled={busy} onPress={openContacts} />
+        <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+          <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
+          <Text variant="caption" tone="muted">
+            {p.or}
+          </Text>
+          <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
+        </Row>
+        <Button
+          label={f.fromContacts}
+          variant="secondary"
+          icon={<Ionicons name="person-circle-outline" size={18} color={theme.color.brand} />}
+          disabled={busy}
+          onPress={openContacts}
+        />
+        {canAddChild ? (
+          <Button
+            label={p.addChild}
+            variant="secondary"
+            icon={<Ionicons name="happy-outline" size={18} color={theme.color.brand} />}
+            disabled={busy}
+            onPress={addChild}
+          />
+        ) : null}
         {onCancel ? (
           <Button label={t.common.cancel} variant="ghost" disabled={busy} onPress={onCancel} />
         ) : null}

@@ -73,6 +73,7 @@ import { useFlagEnabled } from '@/lib/flags';
 import { useRemoveDemo } from '@/demo/useRemoveDemo';
 import { useRemind } from '@/lib/useRemind';
 import { expenseTitle } from '@/data/expenseTitle';
+import { useExpenseForNames } from '@/data/familyDependents';
 import { FilterChip } from '@/components/personal/FilterChip';
 import { ledgerDrillKey, ledgerDrillMatches, parseLedgerDrill } from '@/lib/ledgerDrill';
 import { FooterWaves, WAVES_TUCK } from '@/components/FooterWaves';
@@ -445,6 +446,7 @@ const ExpenseFeedRow = memo(function ExpenseFeedRow({
   t,
   theme,
   nameOf,
+  forName,
   onRowMenu,
 }: {
   expense: ExpenseRow;
@@ -461,6 +463,8 @@ const ExpenseFeedRow = memo(function ExpenseFeedRow({
   t: ReturnType<typeof useStrings>['t'];
   theme: ReturnType<typeof useTheme>;
   nameOf: (memberId: string | null) => string;
+  /** Family groups (A87): the kid this was for, "for Aarav"; null when untagged. */
+  forName: string | null;
   /** Press and hold opens the row's menu (duplicate, delete, or restore). */
   onRowMenu: (expense: ExpenseRow, anchor: MenuAnchor) => void;
 }) {
@@ -621,6 +625,8 @@ const ExpenseFeedRow = memo(function ExpenseFeedRow({
           version?.payee ? fill(t.expense.payee.to, { payee: version.payee }) : null,
           // The work tag, only when set: "You paid ₹500 · Work".
           version?.reimbursable ? t.expense.reimbursable.chip : null,
+          // Family: "School fees · for Aarav". A label; the split is unchanged.
+          forName ? fill(t.familyPeople.forTag, { name: forName }) : null,
           expense.deleted_at ? t.expense.deleted : null,
           dateStamp,
           (version?.version_no ?? 1) > 1
@@ -771,6 +777,13 @@ function LedgerGroupScreen() {
   const toast = useToast();
 
   const { group, members, everyone, expenses, settlements, activity } = useGroup(groupId);
+  // Family groups (A87): expense id -> the kid it was for. Empty elsewhere.
+  const forNames = useExpenseForNames(groupId);
+  // Changes whenever a tag does, so the list redraws a retagged row.
+  const forNamesKey = useMemo(
+    () => [...forNames].map(([expenseId, name]) => `${expenseId}=${name}`).join(','),
+    [forNames],
+  );
   // Home's category drill-in; its chip dismisses this arrival only (a new one shows again).
   const arrivedDrill = parseLedgerDrill({
     category: drillCategory,
@@ -1607,6 +1620,7 @@ function LedgerGroupScreen() {
           t={t}
           theme={theme}
           nameOf={nameOf}
+          forName={forNames.get(item.expense.id) ?? null}
           onRowMenu={openRowMenu}
         />
       );
@@ -2193,7 +2207,7 @@ function LedgerGroupScreen() {
               // tappability it was drawn with. `myMemberId` arrives a beat after
               // the members do, and a merge that syncs in mid-scroll only ever adds
               // a row, so its size is enough to notice one landing.
-              extraData={`${locale}|${ledger.myMemberId ?? ''}|${mergePersonIds.size}|${theme.scheme}`}
+              extraData={`${locale}|${ledger.myMemberId ?? ''}|${mergePersonIds.size}|${theme.scheme}|${forNamesKey}`}
               keyExtractor={(item) => item.key}
               onViewableItemsChanged={onViewableItemsChanged}
               getItemType={(item) => item.kind}
