@@ -18,6 +18,7 @@ import {
   buildGroupRecurringCreate,
   groupRecurringFromRow,
   format,
+  hasHouseholdHome,
   isPoolGroup,
   materialiseGroup,
   materialiseGroups,
@@ -136,7 +137,10 @@ export function useRecurringCatchUp(): void {
 
 type BillCollect = { bills: PayerBill[]; names: Map<string, string> };
 
-/** Every shared bill this person pays, across their pooled groups, from the given local state. */
+/**
+ * Every shared bill this person pays, across their households (couple and family
+ * groups in either mode, and any pooled group), from the given local state.
+ */
 function collectBills(
   mirror: Parameters<typeof materialiseGroups>[0],
   queue: Parameters<typeof materialiseGroups>[1],
@@ -145,7 +149,7 @@ function collectBills(
   const bills: PayerBill[] = [];
   const names = new Map<string, string>();
   for (const group of materialiseGroups(mirror, queue)) {
-    if (!isPoolGroup(group as never)) continue;
+    if (!hasHouseholdHome(group as never)) continue;
     const me = (
       materialiseMembers(mirror, queue, { groupId: group.id }) as unknown as MemberRow[]
     ).find((member) => isViewer(member, profileId) && member.left_at === null);
@@ -188,8 +192,8 @@ const replanBillReminders = createReplanner(async () => {
 }, 1500);
 
 /**
- * Share-it households: local reminders (3 days before and on the day, 10:00) for
- * the shared bills this person pays, across every pooled group. Re-planned (debounced,
+ * Households: local reminders (3 days before and on the day, 10:00) for the
+ * shared bills this person pays, across every couple, family or pooled group. Re-planned (debounced,
  * one at a time) when the bills change, after a bill is added, edited or removed,
  * and when the app comes to the foreground; never asks for permission.
  */

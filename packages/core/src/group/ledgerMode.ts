@@ -8,7 +8,11 @@ import type { SplitParams } from '../split/types';
 export const LEDGER_MODES = ['split', 'pool'] as const;
 export type LedgerMode = (typeof LEDGER_MODES)[number];
 
-/** Types that are asked "Split it or Share it" when created. */
+/**
+ * Types the web group form still offers "Share it" for. The phone no longer
+ * asks: every new group starts on `split`, and only a group already in pool
+ * mode sees the switch in its settings.
+ */
 export const POOLABLE_GROUP_TYPES: readonly string[] = ['couple', 'home', 'other'];
 
 export function ledgerModeOf(

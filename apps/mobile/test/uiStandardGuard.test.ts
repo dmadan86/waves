@@ -102,7 +102,6 @@ const RULES: Record<string, { test: (text: string) => boolean; legacy: Record<st
       'app/(tabs)/captures.tsx': HEADER,
       'app/friends/person/[key]/settle.tsx': HEADER,
       'app/group/[id]/add-expense.tsx': HEADER,
-      'app/new-group.tsx': HEADER,
       'app/personal/setup.tsx': HEADER,
       'app/start.tsx': HEADER,
       'app/welcome.tsx': HEADER,
