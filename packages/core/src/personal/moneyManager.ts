@@ -173,7 +173,7 @@ function cellText(cell: MmCell): string {
  */
 function labelText(cell: MmCell): string {
   return cellText(cell)
-    .replace(/[\p{So}\p{Co}\p{Cs}‍︎️⃣]/gu, '')
+    .replace(/\p{So}|\p{Co}|\p{Cs}|\u200d|\ufe0e|\ufe0f|\u20e3/gu, '')
     .replace(/\s+/g, ' ')
     .trim();
 }

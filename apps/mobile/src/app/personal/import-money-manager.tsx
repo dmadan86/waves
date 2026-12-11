@@ -60,6 +60,7 @@ import { deviceCountry, fill, plural, useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDefaultCurrency } from '@/lib/currency';
+import { formatDay } from '@/lib/dates/format';
 import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
@@ -110,15 +111,6 @@ const PICKER_TYPES = [
   'application/vnd.ms-excel',
   'application/octet-stream',
 ];
-
-function longDate(iso: string, locale: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y!, (m ?? 1) - 1, d ?? 1).toLocaleDateString(locale, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
 
 export default function MoneyManagerImportScreen() {
   return (
@@ -478,7 +470,7 @@ function MoneyManagerImportBody() {
               {lastImport && step.name === 'pick' ? (
                 <View style={{ gap: theme.spacing.sm }}>
                   <Text variant="caption" style={{ color: theme.color.textMuted }}>
-                    {fill(s.lastImport, { date: longDate(lastImport.at.slice(0, 10), locale) })}
+                    {fill(s.lastImport, { date: formatDay(lastImport.at, locale) })}
                   </Text>
                   <Button
                     label={s.undo}
@@ -498,8 +490,8 @@ function MoneyManagerImportBody() {
                 {parsed.dateRange ? (
                   <Text variant="subheading">
                     {fill(s.dateRange, {
-                      from: longDate(parsed.dateRange.from, locale),
-                      to: longDate(parsed.dateRange.to, locale),
+                      from: formatDay(parsed.dateRange.from, locale),
+                      to: formatDay(parsed.dateRange.to, locale),
                     })}
                   </Text>
                 ) : null}
