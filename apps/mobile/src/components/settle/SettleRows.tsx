@@ -71,7 +71,7 @@ export function PersonRow({
               currency={amount.currency as CurrencyCode}
               locale={locale}
               mode="plain"
-              tone={direction === BalanceDirection.OwedToYou ? 'brand' : 'negative'}
+              tone={direction === BalanceDirection.OwedToYou ? 'brand' : 'owe'}
               style={{ flexShrink: 1 }}
             />
           ))}

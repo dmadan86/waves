@@ -88,6 +88,7 @@ Before building or changing a screen, answer: what must the user understand at a
 
 - Text and icons meet 4.5:1 on the surface they sit on, in light and dark, for every `theme.color` text token and every `theme.tint` ink/bg pair; `apps/mobile/test/a11yGuard.test.ts` checks the tokens. Do not pick a lighter grey for "quiet": use `textMuted`; `textFaint` is for placeholders and disabled only.
 - Meaning is never colour alone: a red amount also has a sign or label; a status also has words or an icon.
+- What you owe is calm amber (`owe` / `oweText` / `oweSoft`, `gradient.owe`; `MoneyText` balance mode, `Text tone="owe"`), never red. Red (`negative*`) is only for errors, failed sync, overdue and delete. A stake under an expense row is plain secondary text ("Borrowed" / "Lent"), no tinted pill. `oweColour.test.ts` checks contrast.
 - Icon-only buttons have an `accessibilityLabel`; tap targets are at least 40dp (use `hitSlop` when the glyph is smaller). Layout uses logical start/end so RTL mirrors; check light, dark and 360dp.
 
 ## Forms and cards (Create group is the reference)

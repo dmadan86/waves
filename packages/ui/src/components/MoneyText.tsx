@@ -89,7 +89,7 @@ export function MoneyText({
       ? resolvedDirection === BalanceDirection.OwedToYou
         ? 'positive'
         : resolvedDirection === BalanceDirection.YouOwe
-          ? 'negative'
+          ? 'owe'
           : 'muted'
       : 'default');
 
