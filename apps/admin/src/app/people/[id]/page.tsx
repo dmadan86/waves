@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import { Badge, Card, Empty, Lede, PageHeader, Stat, TableScroll } from '@/components/ui';
 import { countryLabel } from '@/lib/country';
-import { userHistory, userUsage, type UserHistoryCost } from '@/lib/data';
+import { userHistory, userUsage, userVoice, type UserHistoryCost } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,7 +49,11 @@ export default async function PersonPage({
   const { id } = await params;
   const asked = Number((await searchParams).days);
   const days = (PERIODS as readonly number[]).includes(asked) ? asked : DEFAULT_PERIOD;
-  const [history, usage] = await Promise.all([userHistory(id, days), userUsage(id, days)]);
+  const [history, usage, voice] = await Promise.all([
+    userHistory(id, days),
+    userUsage(id, days),
+    userVoice(id, days),
+  ]);
   const person = history?.person ?? null;
 
   if (!person) {
@@ -117,6 +121,16 @@ export default async function PersonPage({
         />
         <Stat label="AI cost" value={totalCost} sub="scans and Ask" icon={Icon.calendar} />
       </div>
+
+      {voice ? (
+        <p className="muted">
+          <strong>Voice:</strong> {num(voice.clips)} {voice.clips === 1 ? 'clip' : 'clips'},{' '}
+          {num(voice.voice_expenses)} voice {voice.voice_expenses === 1 ? 'expense' : 'expenses'},{' '}
+          {num(voice.fixes)} {voice.fixes === 1 ? 'fix' : 'fixes'} in the last {days} days
+          {voice.last_at ? ` · last used ${dateOnly(voice.last_at)}` : ' · never used'}.{' '}
+          <Link href="/voice-usage">Voice usage →</Link>
+        </p>
+      ) : null}
 
       <h2 className="section">Usage</h2>
       <div className="cols-2">

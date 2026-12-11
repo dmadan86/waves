@@ -2738,3 +2738,103 @@ export async function userUsage(id: string, days = 30): Promise<UserUsage | null
   }
   return (data ?? { screens: [], features: [] }) as UserUsage;
 }
+
+/* ── Voice usage (20270402090000_admin_voice_usage) ──────────────────── */
+
+export interface VoiceSummaryRow {
+  clips: number | string;
+  people: number | string;
+  signed_in: number | string;
+  errors: number | string;
+  voice_expenses: number | string;
+  new_expenses: number | string;
+  fixes: number | string;
+}
+export interface VoiceDailyRow {
+  day: string;
+  clips: number | string;
+  people: number | string;
+  voice_expenses: number | string;
+}
+export interface VoiceEngineRow {
+  engine: string;
+  engine_class: string;
+  clips: number | string;
+  people: number | string;
+  errors: number | string;
+  median_ms: number | null;
+  p90_ms: number | null;
+}
+export interface VoiceBreakdownRow {
+  value: string;
+  clips: number | string;
+  people: number | string;
+  errors: number | string;
+}
+export interface VoiceTopUserRow {
+  profile_id: string;
+  display_name: string | null;
+  clips: number | string;
+  voice_expenses: number | string;
+  fixes: number | string;
+  last_at: string;
+}
+export type VoiceDimension = 'platform' | 'error' | 'service' | 'make';
+
+const voiceArgs = (days: number, includeTest: boolean) => ({
+  p_days: days,
+  p_include_test: includeTest,
+});
+
+/** Headline counts: clips, people, errors, voice and all new expenses, fixes. `null` when none. */
+export async function voiceSummary(
+  days = 30,
+  includeTest = false,
+): Promise<VoiceSummaryRow | null> {
+  const rows = await call<VoiceSummaryRow>(
+    'waves_admin_voice_summary',
+    voiceArgs(days, includeTest),
+  );
+  return rows[0] ?? null;
+}
+/** Clips, people and voice expenses per UTC day, zeros filled in. */
+export const voiceDaily = (days = 30, includeTest = false) =>
+  call<VoiceDailyRow>('waves_admin_voice_daily', voiceArgs(days, includeTest));
+/** Per engine: clips, people, errors, median and p90 time to the first word. */
+export const voiceEngines = (days = 30, includeTest = false) =>
+  call<VoiceEngineRow>('waves_admin_voice_engines', voiceArgs(days, includeTest));
+/** Clips by platform, error, Android speech service or device make. */
+export const voiceBreakdown = (dim: VoiceDimension, days = 30, includeTest = false, limit = 10) =>
+  call<VoiceBreakdownRow>('waves_admin_voice_breakdown', {
+    p_dim: dim,
+    ...voiceArgs(days, includeTest),
+    p_limit: limit,
+  });
+/** Signed-in people who use voice most; counts only, never what they said. */
+export const voiceTopUsers = (days = 30, includeTest = false, limit = 20) =>
+  call<VoiceTopUserRow>('waves_admin_voice_top_users', {
+    ...voiceArgs(days, includeTest),
+    p_limit: limit,
+  });
+
+export interface UserVoice {
+  clips: number;
+  voice_expenses: number;
+  fixes: number;
+  last_at: string | null;
+}
+const NO_VOICE: UserVoice = { clips: 0, voice_expenses: 0, fixes: 0, last_at: null };
+/** One person's voice use; `null` when the function is not deployed. */
+export async function userVoice(id: string, days = 30): Promise<UserVoice | null> {
+  await requireSession();
+  if (!UUID.test(id.trim())) return NO_VOICE;
+  const { data, error } = await client().rpc('waves_admin_user_voice', {
+    p_user: id,
+    p_days: days,
+  });
+  if (error) {
+    if (isMissing(error.code, FUNCTION_MISSING)) return null;
+    throw new Error(`waves_admin_user_voice failed: ${error.message}`);
+  }
+  return (data ?? NO_VOICE) as UserVoice;
+}
