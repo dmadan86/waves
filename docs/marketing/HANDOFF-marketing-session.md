@@ -2,7 +2,6 @@
 
 > `{SITE}` is the public site address and `{BRAND_HANDLE}` the new brand handle. Both are kept out of git on purpose; the owner has them.
 
-
 Read this first when continuing the Waves marketing/sales session on another computer. Claude's saved notes ("memory") live only on the original Mac, so the rules that matter are copied here.
 
 ## What this session is for
