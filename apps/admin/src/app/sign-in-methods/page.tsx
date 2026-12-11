@@ -9,7 +9,7 @@ import { signInMethods } from '@/lib/data';
 export const dynamic = 'force-dynamic';
 
 const PERIODS = [7, 30, 90, 180, 365] as const;
-const MIGRATION = '20270405090000_admin_sign_in_methods';
+const MIGRATION = '20270406090000_admin_sign_in_methods';
 
 const num = (v: number | string) => Number(v).toLocaleString('en-IN');
 

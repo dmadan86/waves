@@ -3000,7 +3000,7 @@ export async function userNotif(id: string, days = 30): Promise<UserNotif | null
   return (data ?? NO_NOTIF) as UserNotif;
 }
 
-/* ── Sign-in methods (20270405090000_admin_sign_in_methods) ───────────── */
+/* ── Sign-in methods (20270406090000_admin_sign_in_methods) ───────────── */
 
 export interface SignInProviderRow {
   provider: string;
