@@ -47,6 +47,13 @@ import {
   personalToolsTa,
   type PersonalToolStrings,
 } from './personalTools';
+import {
+  ledgerImportAr,
+  ledgerImportEn,
+  ledgerImportHi,
+  ledgerImportTa,
+  type LedgerImportStrings,
+} from './ledgerImport';
 import { createContext, useContext } from 'react';
 import type { ActivityText } from '@/lib/companyActivity';
 import { getLocales } from 'expo-localization';
@@ -317,6 +324,7 @@ export interface UiStrings {
   askV2: AskV2Strings;
   askResults: AskResultsStrings;
   personalTools: PersonalToolStrings;
+  ledgerImport: LedgerImportStrings;
   calendar: {
     title: string;
     today: string;
@@ -10602,6 +10610,7 @@ const en: UiStrings = {
   askV2: askV2En,
   askResults: askResultsEn,
   personalTools: personalToolsEn,
+  ledgerImport: ledgerImportEn,
   calendar: {
     title: 'Calendar',
     today: 'Today',
@@ -19980,6 +19989,7 @@ const ta: UiStrings = {
   askV2: askV2Ta,
   askResults: askResultsTa,
   personalTools: personalToolsTa,
+  ledgerImport: ledgerImportTa,
   calendar: {
     title: 'நாட்காட்டி',
     today: 'இன்று',
@@ -29428,6 +29438,7 @@ const hi: UiStrings = {
   askV2: askV2Hi,
   askResults: askResultsHi,
   personalTools: personalToolsHi,
+  ledgerImport: ledgerImportHi,
   calendar: {
     title: 'कैलेंडर',
     today: 'आज',
@@ -38674,6 +38685,7 @@ const ar: UiStrings = {
   askV2: askV2Ar,
   askResults: askResultsAr,
   personalTools: personalToolsAr,
+  ledgerImport: ledgerImportAr,
   calendar: {
     title: 'التقويم',
     today: 'اليوم',

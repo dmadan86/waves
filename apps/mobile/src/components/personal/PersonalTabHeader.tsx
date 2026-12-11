@@ -100,15 +100,10 @@ export function usePersonalHeader(): {
       route: '/personal/calendar',
     },
     bigBills: { icon: 'receipt-outline', label: t.comingUp.bigTitle, route: '/personal/bigbills' },
-    statement: {
-      icon: 'document-text-outline',
-      label: t.statementImport.title,
-      route: '/captures/statement',
-    },
-    moneyManager: {
+    import: {
       icon: 'cloud-upload-outline',
-      label: t.personalTools.mmImport.menu,
-      route: '/personal/import-money-manager',
+      label: t.ledgerImport.chooser.menu,
+      route: '/personal/import',
     },
     categories: {
       icon: 'pricetags-outline',

@@ -1,0 +1,6 @@
+Date,Description,Debit,Credit,Balance
+02/01/2024,Opening balance,,,1000.00
+02/01/2024,Coffee shop,4.50,,995.50
+03/01/2024,Refund from store,,20.00,1015.50
+14/01/2024,Rent,"1,200.00",,-184.50
+,Closing balance,,,-184.50
