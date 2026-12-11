@@ -18,4 +18,7 @@ dependencies {
   // Play Core's in-app updates: the same "Update available" sheet, background
   // download and install that Play's own apps use.
   implementation 'com.google.android.play:app-update:2.1.0'
+  // The QR scanner's model lives in Play services; this asks for it up front.
+  implementation 'com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1'
+  implementation 'com.google.android.gms:play-services-base:18.5.0'
 }

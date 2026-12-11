@@ -1,6 +1,9 @@
 package expo.modules.wavesstoreupdate
 
 import android.app.Activity
+import com.google.android.gms.common.moduleinstall.ModuleInstall
+import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
+import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.appupdate.AppUpdateOptions
@@ -64,6 +67,33 @@ class WavesStoreUpdateModule : Module() {
     OnDestroy {
       manager?.unregisterListener(listener)
       manager = null
+    }
+
+    // Whether Play services has the barcode model; if not, asks it to download
+    // and resolves when that finishes. "ready" or "unavailable", never throws.
+    AsyncFunction("ensureBarcodeModel") { promise: Promise ->
+      val context = appContext.reactContext
+      if (context == null) {
+        promise.resolve("unavailable")
+        return@AsyncFunction
+      }
+      try {
+        val scanner = BarcodeScanning.getClient()
+        val client = ModuleInstall.getClient(context)
+        client.areModulesAvailable(scanner)
+          .addOnSuccessListener { result ->
+            if (result.areModulesAvailable()) {
+              promise.resolve("ready")
+            } else {
+              client.installModules(ModuleInstallRequest.newBuilder().addApi(scanner).build())
+                .addOnSuccessListener { promise.resolve("ready") }
+                .addOnFailureListener { promise.resolve("unavailable") }
+            }
+          }
+          .addOnFailureListener { promise.resolve("unavailable") }
+      } catch (_: Exception) {
+        promise.resolve("unavailable")
+      }
     }
 
     AsyncFunction("check") { promise: Promise ->
