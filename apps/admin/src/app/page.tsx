@@ -8,7 +8,7 @@ import { DonutChart } from '@/components/charts/DonutChart';
 import { Icon } from '@/components/icons';
 import { showTest, TestSwitch } from '@/components/TestSwitch';
 import { Card, Empty, Lede, PageHeader, Stat, TableScroll } from '@/components/ui';
-import { aiCost, daily, geo, logins, money as moneyRows, overview } from '@/lib/data';
+import { aiCost, aiCostByUser, daily, geo, logins, money as moneyRows, overview } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,13 +30,14 @@ export default async function Dashboard({
   searchParams: Promise<{ test?: string }>;
 }) {
   const show = showTest((await searchParams).test);
-  const [head, days, countries, currencies, ai, signIns] = await Promise.all([
+  const [head, days, countries, currencies, ai, signIns, byPerson] = await Promise.all([
     overview(),
     daily(30),
     geo(),
     moneyRows(),
     aiCost(30, show),
     logins(30),
+    aiCostByUser(30, show),
   ]);
 
   if (!head) {
@@ -299,6 +300,37 @@ export default async function Dashboard({
                       <td className="n">{num(row.events)}</td>
                       <td className="n">{num(row.input_tokens)}</td>
                       <td className="n">{num(row.output_tokens)}</td>
+                      <td className="n">{amount(row.cost_minor, row.currency)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableScroll>
+          )}
+          {byPerson.length === 0 ? null : (
+            <TableScroll>
+              <table>
+                <caption className="sr-only">Receipt pipeline cost by person</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">By person</th>
+                    <th scope="col" className="n">
+                      Scans
+                    </th>
+                    <th scope="col" className="n">
+                      Cost
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {byPerson.slice(0, 10).map((row) => (
+                    <tr key={`${row.profile_id}-${row.currency}`}>
+                      <th scope="row" style={{ fontWeight: 600 }}>
+                        <Link href={`/people/${row.profile_id}`}>
+                          {row.display_name || row.email || row.profile_id.slice(0, 8)}
+                        </Link>
+                      </th>
+                      <td className="n">{num(row.scans)}</td>
                       <td className="n">{amount(row.cost_minor, row.currency)}</td>
                     </tr>
                   ))}

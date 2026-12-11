@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import { AskCostTrend } from '@/components/charts/AskCostTrend';
 import { Icon } from '@/components/icons';
 import { showTest, TestSwitch } from '@/components/TestSwitch';
@@ -242,8 +244,8 @@ export default async function AskCostsPage({
         bare
         note={
           <>
-            {Icon.info} The people whose questions cost the most. A name opens the Users list
-            filtered to it.
+            {Icon.info} The people whose questions cost the most. A name opens the person&apos;s
+            history.
           </>
         }
       >
@@ -281,11 +283,7 @@ export default async function AskCostsPage({
                   <tr key={u.profileId}>
                     <td>
                       {u.name ? (
-                        <a
-                          href={`/users?name=${encodeURIComponent(u.name)}${show ? '&test=show' : ''}`}
-                        >
-                          {u.name}
-                        </a>
+                        <Link href={`/people/${u.profileId}`}>{u.name}</Link>
                       ) : (
                         <span className="muted">no name</span>
                       )}{' '}

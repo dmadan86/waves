@@ -26,6 +26,8 @@ const FUNCTIONS = [
   'waves_admin_geo()',
   'waves_admin_money()',
   'waves_admin_ai_cost(30)',
+  'waves_admin_ai_cost_by_user(30)',
+  "waves_admin_user_history('00000000-0000-0000-0000-000000000000', 30)",
   'waves_admin_logins(30)',
   'waves_admin_sign_in_people(current_date - 29, current_date)',
   'waves_admin_kpis(30)',
@@ -495,6 +497,78 @@ describe('test accounts are hidden unless asked for', () => {
       ).rows[0].n;
     expect(await referrals()).toBe(0);
     expect(await referrals(true)).toBe(1);
+
+    await client.query(`DELETE FROM public.test_accounts WHERE user_id = $1`, [test]);
+  });
+});
+
+describe('AI cost by person and one person history', () => {
+  it('groups by person and currency, hides test accounts, and builds the day history', async () => {
+    const real = randomUUID();
+    const test = randomUUID();
+    for (const id of [real, test]) {
+      await client.query(
+        `INSERT INTO profiles (id, display_name, default_currency) VALUES ($1, 'Who', 'INR')`,
+        [id],
+      );
+    }
+    await client.query(`INSERT INTO public.test_accounts (user_id) VALUES ($1)`, [test]);
+    const ev = (id: string, kind: string, cents: number, currency = 'USD') =>
+      client.query(
+        `INSERT INTO public.usage_events (profile_id, kind, input_tokens, output_tokens, cost_minor, currency)
+         VALUES ($1, $2, 10, 5, $3, $4)`,
+        [id, kind, cents, currency],
+      );
+    await ev(real, 'receipt_scan', 3);
+    await ev(real, 'receipt_scan', 4);
+    await ev(real, 'receipt_scan', 700, 'INR');
+    await ev(real, 'spending_ask', 2);
+    await ev(test, 'receipt_scan', 9);
+    // Exact cost (fractional cents) wins over cost_minor and is rounded in the sums.
+    await client.query(
+      `INSERT INTO public.usage_events (profile_id, kind, cost_minor, currency, metadata)
+       VALUES ($1, 'receipt_scan', 0, 'EUR', '{"costMinorExact":"2.6"}'), ($1, 'receipt_scan', 0, 'EUR', '{"costMinorExact":"1.1"}')`,
+      [real],
+    );
+
+    const by = async (include?: boolean) =>
+      (
+        await client.query(
+          `SELECT * FROM public.waves_admin_ai_cost_by_user(30${include ? ', true' : ''})
+            WHERE profile_id = ANY($1)`,
+          [[real, test]],
+        )
+      ).rows;
+    const hidden = await by();
+    expect(hidden.every((r) => r.profile_id === real)).toBe(true);
+    const usd = hidden.find((r) => r.currency === 'USD');
+    expect([Number(usd.scans), String(usd.cost_minor)]).toEqual([3, '9']);
+    expect(String(hidden.find((r) => r.currency === 'INR').cost_minor)).toBe('700');
+    expect(String(hidden.find((r) => r.currency === 'EUR').cost_minor)).toBe('4');
+    const card = await client.query(
+      `SELECT cost_minor FROM public.waves_admin_ai_cost(30) WHERE currency = 'EUR'`,
+    );
+    expect(Number(card.rows[0].cost_minor)).toBeGreaterThanOrEqual(4);
+    expect((await by(true)).some((r) => r.profile_id === test)).toBe(true);
+
+    const { rows } = await client.query(`SELECT public.waves_admin_user_history($1, 30) AS h`, [
+      real,
+    ]);
+    const h = rows[0].h;
+    expect(h.person.id).toBe(real);
+    expect(h.days).toHaveLength(1);
+    expect(h.days[0].scans).toBe(5);
+    expect(h.days[0].asks).toBe(1);
+    expect(h.days[0].scan_costs).toEqual([
+      { currency: 'EUR', cost_minor: '4' },
+      { currency: 'INR', cost_minor: '700' },
+      { currency: 'USD', cost_minor: '7' },
+    ]);
+
+    const none = await client.query(`SELECT public.waves_admin_user_history($1, 30) AS h`, [
+      randomUUID(),
+    ]);
+    expect(none.rows[0].h.person).toBeNull();
 
     await client.query(`DELETE FROM public.test_accounts WHERE user_id = $1`, [test]);
   });

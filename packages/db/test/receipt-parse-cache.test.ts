@@ -163,6 +163,25 @@ describe('waves_record_receipt p_cached', () => {
     (await client.query(`SELECT public.waves_scans_used_this_month($1) AS n`, [profile])).rows[0]
       .n as number;
 
+  it('stores the exact cost and model; no cost means 0 and no guess; the old 10-argument call still works', async () => {
+    const g = await seedGroup(client, { memberCount: 1 });
+    const profile = g.profileIds[0]!;
+    await client.query(
+      `SELECT public.waves_record_receipt($1, NULL, $2, 'camera', NULL, NULL, '{}'::jsonb, 'parsed', 10, 5, false, true, 0.00123, 'm/x')`,
+      [g.groupId, profile],
+    );
+    await record(g.groupId, profile);
+    const { rows } = await client.query(
+      `SELECT cost_minor, metadata FROM usage_events WHERE profile_id = $1 AND kind = 'receipt_scan' ORDER BY created_at`,
+      [profile],
+    );
+    expect(rows[0].metadata.costMinorExact).toBe('0.12300');
+    expect(rows[0].metadata.model).toBe('m/x');
+    expect(String(rows[0].cost_minor)).toBe('0');
+    expect(rows[1].metadata).not.toHaveProperty('costMinorExact');
+    expect(String(rows[1].cost_minor)).toBe('0');
+  });
+
   it('a real scan counts toward the allowance; a cached one does not but still makes a receipt', async () => {
     const g = await seedGroup(client, { memberCount: 1 });
     const profile = g.profileIds[0]!;
