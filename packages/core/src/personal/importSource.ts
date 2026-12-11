@@ -13,6 +13,23 @@ export const IMPORT_SOURCE_KEY = 'importSource';
 /** Realbyte's Money Manager, from its Excel export. */
 export const MM_IMPORT_SOURCE = 'money_manager';
 
+/** A spreadsheet no preset recognised: somebody's own sheet, or an app we have no preset for. */
+export const SPREADSHEET_IMPORT_SOURCE = 'spreadsheet';
+
+/** The preset for Waves' own export: bringing it back is not switching from anywhere. */
+const OWN_EXPORT_PRESET = 'waves';
+
+/**
+ * The tag for one import: Money Manager's, the detected app preset's id
+ * ('wallet', 'ynab', ...), or 'spreadsheet'. Null for Waves' own export, which
+ * marks nothing as imported.
+ */
+export function importSourceFor(mode: 'mm' | 'any', preset: string | null): string | null {
+  if (mode === 'mm') return MM_IMPORT_SOURCE;
+  if (preset === OWN_EXPORT_PRESET) return null;
+  return preset ?? SPREADSHEET_IMPORT_SOURCE;
+}
+
 /** The `carried` fields that mark an entry as imported from `source`. */
 export function importSourceCarried(source: string): Readonly<Record<string, unknown>> {
   return { [IMPORT_SOURCE_KEY]: source };

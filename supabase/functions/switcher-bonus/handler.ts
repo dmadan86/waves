@@ -48,6 +48,8 @@ interface ClaimResult {
   balance?: number;
   found?: number;
   needed?: number;
+  days?: number;
+  days_needed?: number;
 }
 
 function reply(
@@ -115,6 +117,8 @@ export async function handleSwitcherBonus(
       ...(whole(result.questions) !== undefined ? { questions: whole(result.questions) } : {}),
       ...(whole(result.found) !== undefined ? { found: whole(result.found) } : {}),
       ...(whole(result.needed) !== undefined ? { needed: whole(result.needed) } : {}),
+      ...(whole(result.days) !== undefined ? { days: whole(result.days) } : {}),
+      ...(whole(result.days_needed) !== undefined ? { daysNeeded: whole(result.days_needed) } : {}),
     });
   }
 

@@ -25,6 +25,7 @@ import { Button, iconSize, Row, Text, useTheme } from '@waves/ui';
 import { ListCard, ListItem, StandardCard } from '@/components/standard';
 import { plural, useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
+import { useSync } from '@/sync';
 import {
   claimSwitcherBonus,
   retryPendingSwitcherBonus,
@@ -39,22 +40,34 @@ const RETRY_AFTER_MS = [20_000, 60_000];
 /** How long the first ask waits for the queue to send the import. */
 const FLUSH_WAIT_MS = 15_000;
 
-export function SwitcherBenefitsCard({ ownerId, isGuest }: { ownerId: string; isGuest: boolean }) {
+export function SwitcherBenefitsCard({
+  ownerId,
+  isGuest,
+  granted = false,
+}: {
+  ownerId: string;
+  isGuest: boolean;
+  /** A retry has just paid the bonus on this screen: stop offering it. */
+  granted?: boolean;
+}) {
   const theme = useTheme();
   const { t } = useStrings();
   const s = t.switcher;
-  const [bonusOpen, setBonusOpen] = useState(false);
+  // Offline, the server cannot be asked; promising the bonus then would be a guess.
+  const offline = useSync().status === 'offline';
+  const [settled, setSettled] = useState(true);
 
   useEffect(() => {
     if (isGuest || !ownerId) return;
     let live = true;
-    void switcherBonusSettled(ownerId).then((settled) => {
-      if (live) setBonusOpen(!settled);
+    void switcherBonusSettled(ownerId).then((value) => {
+      if (live) setSettled(value);
     });
     return () => {
       live = false;
     };
-  }, [ownerId, isGuest]);
+  }, [ownerId, isGuest, granted]);
+  const bonusOpen = !isGuest && !!ownerId && !granted && !offline && !settled;
 
   const lines: (readonly [IconName, string])[] = [
     ['chatbubble-ellipses-outline', s.benefitAsk],
@@ -128,11 +141,12 @@ function useSwitcherBonusClaim(
       busy.current = true;
       try {
         const next = await claimSwitcherBonus(ownerId, imported);
-        if (!live) return;
-        setOutcome(next);
+        // The wallet is refreshed even if the summary has closed: Ask may already
+        // show the old balance, and a granted claim leaves nothing to retry.
         if (next.kind === 'granted') {
           void queryClient.invalidateQueries({ queryKey: ['credits'] });
         }
+        if (live) setOutcome(next);
       } finally {
         busy.current = false;
       }
@@ -151,11 +165,10 @@ function useSwitcherBonusClaim(
           setTimeout(() => {
             void (async () => {
               const pending = await retryPendingSwitcherBonus(ownerId);
-              if (!live || !pending) return;
-              setOutcome(pending);
-              if (pending.kind === 'granted') {
+              if (pending?.kind === 'granted') {
                 void queryClient.invalidateQueries({ queryKey: ['credits'] });
               }
+              if (live && pending) setOutcome(pending);
             })();
           }, delay),
         );

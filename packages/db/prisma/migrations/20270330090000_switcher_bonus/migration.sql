@@ -8,10 +8,15 @@
 --   * at least switcher_bonus_min_entries live personal ledger entries (record_kind 'txn',
 --     not deleted) whose data carries an `importSource` tag, spread over at least
 --     switcher_bonus_min_days different dates. The app writes that tag on every imported
---     entry (`mmRecords` in @waves/core); the server only ever counts what has synced;
+--     entry (`mmRecords` in @waves/core: 'money_manager', an app preset's id, or
+--     'spreadsheet'; Waves' own export is untagged, and 'waves' is never counted); the server
+--     only ever counts what has synced;
 --   * never granted before to this account, nor to any account with the same hashed identity
 --     (switcher_bonus_grants keeps the keys and has NO foreign key to profiles, like
---     pro_trials, so deleting the account and signing up again earns nothing).
+--     pro_trials, so deleting the account and signing up again earns nothing). An account
+--     with no verified phone or email has no identity to hold that against and gets nothing;
+--     a phone or email verified after the grant is added to the grant's keys, at
+--     verification and at deletion, as for pro_trials and referrals (section 6).
 --
 -- The grant is switcher_bonus_questions x ask_cost credits in the one credit wallet
 -- (credit_ledger, reason 'switcher_bonus', ref 'switcher_bonus:<profile>' which is unique), so
@@ -109,9 +114,12 @@ BEGIN
       'credits', v_prior.credits,
       'questions', v_prior.credits / GREATEST(v_set.ask_cost, 1));
   END IF;
-  IF cardinality(v_keys) > 0 AND EXISTS (
-    SELECT 1 FROM public.switcher_bonus_grants g WHERE g.identity_keys && v_keys
-  ) THEN
+  -- No verified phone or email: nothing to hold "once per identity" against (a Google-only
+  -- account that unlinked its email could delete itself and claim again), so no bonus.
+  IF cardinality(v_keys) = 0 THEN
+    RETURN jsonb_build_object('ok', false, 'reason', 'NOT_ELIGIBLE');
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.switcher_bonus_grants g WHERE g.identity_keys && v_keys) THEN
     RETURN jsonb_build_object('ok', false, 'reason', 'ALREADY_GRANTED');
   END IF;
 
@@ -121,7 +129,8 @@ BEGIN
    WHERE r.owner_user_id = p_profile
      AND r.record_kind = 'txn'
      AND r.deleted_at IS NULL
-     AND jsonb_typeof(r.data -> 'importSource') = 'string';
+     AND jsonb_typeof(r.data -> 'importSource') = 'string'
+     AND lower(r.data ->> 'importSource') <> 'waves';
   IF v_found < v_set.switcher_bonus_min_entries OR v_days < v_set.switcher_bonus_min_days THEN
     RETURN jsonb_build_object('ok', false, 'reason', 'NOT_ENOUGH',
       'found', v_found, 'needed', v_set.switcher_bonus_min_entries,
@@ -132,7 +141,7 @@ BEGIN
     SELECT lower(r.data ->> 'importSource') AS s, count(*) AS n
       FROM public.personal_records r
      WHERE r.owner_user_id = p_profile AND r.record_kind = 'txn' AND r.deleted_at IS NULL
-       AND jsonb_typeof(r.data -> 'importSource') = 'string'
+       AND jsonb_typeof(r.data -> 'importSource') = 'string' AND lower(r.data ->> 'importSource') <> 'waves'
      GROUP BY 1 ORDER BY n DESC, s LIMIT 1
   ) top;
   IF v_source IS NULL OR v_source !~ '^[a-z0-9_:-]{1,40}$' THEN v_source := 'other'; END IF;
@@ -170,3 +179,121 @@ CREATE FUNCTION public.waves_admin_switcher_bonus_stats(p_days integer DEFAULT 3
 $$;
 REVOKE ALL ON FUNCTION public.waves_admin_switcher_bonus_stats(integer, boolean) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.waves_admin_switcher_bonus_stats(integer, boolean) TO service_role;
+
+-- 6. Identities verified after the grant travel with it -------------------------------------
+
+-- A phone confirmed after the bonus was paid must count too, or deleting the account and
+-- signing up with only that phone would earn a second bonus. Both functions below are the
+-- definitions from 20261022090000_durable_identity_and_usage plus one UPDATE each (marked),
+-- the same union pro_trials and referrals already get.
+
+CREATE OR REPLACE FUNCTION public.waves_usage_snapshot(p_profile uuid) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE
+  v_month text := to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM');
+  v_keys  text[];
+  v_rows  integer := 0;
+  v_n     integer;
+BEGIN
+  IF p_profile IS NULL THEN RETURN 0; END IF;
+  PERFORM public.waves_profile_lock(p_profile);
+  v_keys := public.waves_identity_keys(p_profile);
+
+  INSERT INTO public.usage_carryover (auth_user_id, identity_keys, month, feature, amount)
+  SELECT p_profile, v_keys, u.month, f.feature, f.amount
+    FROM public.voice_agent_usage u
+    CROSS JOIN LATERAL (VALUES
+      ('voice:count', u.count::numeric),
+      ('voice:stream_mints', u.stream_mints::numeric),
+      ('voice:followups', u.followups::numeric),
+      ('voice:stream_seconds', u.stream_seconds)
+    ) AS f(feature, amount)
+   WHERE u.profile_id = p_profile AND u.month = v_month AND f.amount > 0;
+  GET DIAGNOSTICS v_n = ROW_COUNT; v_rows := v_rows + v_n;
+
+  INSERT INTO public.usage_carryover (auth_user_id, identity_keys, month, feature, amount)
+  SELECT p_profile, v_keys, a.month, 'ai:' || a.feature, a.count
+    FROM public.ai_usage a
+   WHERE a.profile_id = p_profile AND a.month = v_month AND a.count > 0;
+  GET DIAGNOSTICS v_n = ROW_COUNT; v_rows := v_rows + v_n;
+
+  -- One row per ORIGINAL reward: a restored reward ('carry:<origin>') names
+  -- its origin, and an origin already carried is only re-pointed at this
+  -- account and its current keys.
+  INSERT INTO public.usage_carryover AS c (auth_user_id, identity_keys, month, feature, amount, ref)
+  SELECT p_profile, v_keys, to_char(r.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD'),
+         'ad:' || r.kind, r.amount, regexp_replace(r.transaction_id, '^(carry:)+', '')
+    FROM public.ad_rewards r
+   WHERE r.profile_id = p_profile
+     AND r.created_at >= (date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')
+  ON CONFLICT (ref) WHERE ref IS NOT NULL DO UPDATE
+    SET auth_user_id  = EXCLUDED.auth_user_id,
+        identity_keys = (SELECT COALESCE(array_agg(DISTINCT k), '{}') FROM unnest(c.identity_keys || EXCLUDED.identity_keys) k);
+  GET DIAGNOSTICS v_n = ROW_COUNT; v_rows := v_rows + v_n;
+
+  -- Identities confirmed since the trial / referral was stamped travel with it.
+  IF cardinality(v_keys) > 0 THEN
+    UPDATE public.pro_trials t
+       SET identity_keys = (SELECT array_agg(DISTINCT k) FROM unnest(t.identity_keys || v_keys) k)
+     WHERE t.profile_id = p_profile;
+    UPDATE public.referrals r
+       SET identity_keys = (SELECT array_agg(DISTINCT k) FROM unnest(r.identity_keys || v_keys) k)
+     WHERE r.referee_id = p_profile;
+    UPDATE public.referrals r
+       SET referrer_keys = (SELECT array_agg(DISTINCT k) FROM unnest(r.referrer_keys || v_keys) k)
+     WHERE r.referrer_id = p_profile;
+    -- Switcher bonus (this migration).
+    UPDATE public.switcher_bonus_grants g
+       SET identity_keys = (SELECT array_agg(DISTINCT k) FROM unnest(g.identity_keys || v_keys) k)
+     WHERE g.profile_id = p_profile;
+  END IF;
+
+  PERFORM public.waves_identity_touch(p_profile, true);
+  RETURN v_rows;
+END
+$$;
+
+REVOKE ALL ON FUNCTION public.waves_usage_snapshot(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_usage_snapshot(uuid) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.waves_identity_after_verify(p_profile uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE
+  v_keys text[];
+  v_devs text[];
+BEGIN
+  PERFORM public.waves_profile_lock(p_profile);
+  v_keys := public.waves_identity_keys(p_profile);
+  v_devs := public.waves_device_keys(p_profile);
+  IF cardinality(v_keys) = 0 THEN RETURN; END IF;
+  PERFORM public.waves_identity_touch(p_profile, false);
+  UPDATE public.pro_trials t
+     SET identity_keys = (SELECT array_agg(DISTINCT k) FROM unnest(t.identity_keys || v_keys) k),
+         device_keys   = (SELECT COALESCE(array_agg(DISTINCT k), '{}') FROM unnest(t.device_keys || v_devs) k)
+   WHERE t.profile_id = p_profile;
+  UPDATE public.referrals r
+     SET identity_keys = (SELECT array_agg(DISTINCT k) FROM unnest(r.identity_keys || v_keys) k)
+   WHERE r.referee_id = p_profile AND r.status = 'rewarded';
+  UPDATE public.referrals r
+     SET referrer_keys = (SELECT array_agg(DISTINCT k) FROM unnest(r.referrer_keys || v_keys) k)
+   WHERE r.referrer_id = p_profile;
+  -- Switcher bonus (this migration).
+  UPDATE public.switcher_bonus_grants g
+     SET identity_keys = (SELECT array_agg(DISTINCT k) FROM unnest(g.identity_keys || v_keys) k)
+   WHERE g.profile_id = p_profile;
+  -- Restore for the identity as it is now; the mark records that fingerprint.
+  -- Should this raise and roll back, the mark keeps its old fingerprint and
+  -- the next reservation restores (or refuses) under waves_usage_guard.
+  PERFORM public.waves_usage_restore(p_profile);
+  INSERT INTO public.usage_restore_marks (profile_id, fingerprint)
+  VALUES (p_profile, public.waves_identity_fingerprint(p_profile))
+  ON CONFLICT (profile_id) DO UPDATE SET fingerprint = EXCLUDED.fingerprint, restored_at = now();
+END
+$$;
+
+REVOKE ALL ON FUNCTION public.waves_identity_after_verify(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_identity_after_verify(uuid) TO service_role;

@@ -79,10 +79,10 @@ export default function DataScreen() {
                   <Ionicons name="wallet-outline" size={iconSize.lg} color={theme.color.brand} />
                 </RowTile>
               }
-              title={t.personalTools.mmImport.menu}
-              subtitle={t.personalTools.mmImport.menuHint}
+              title={t.ledgerImport.chooser.settingsTitle}
+              subtitle={t.ledgerImport.chooser.settingsHint}
               subtitleLines={3}
-              onPress={() => router.push('/personal/import-money-manager')}
+              onPress={() => router.push('/personal/import')}
             />
           </StandardCard>
         </View>

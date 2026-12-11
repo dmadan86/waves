@@ -140,7 +140,11 @@ describe('the button is the only way a report is sent', () => {
     const button = read('components/ImportReportButton.tsx');
     expect(button).toContain("await import('@/lib/importReport/send')");
     expect(button).not.toMatch(/^import .*importReport\/send/m);
-    for (const screen of ['app/captures/statement.tsx', 'app/settings/import.tsx']) {
+    for (const screen of [
+      'app/captures/statement.tsx',
+      'app/settings/import.tsx',
+      'app/personal/import-money-manager.tsx',
+    ]) {
       const source = read(screen);
       expect(source, screen).not.toContain('importReport/send');
       expect(source, screen).not.toContain('sendImportReport');

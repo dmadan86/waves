@@ -60,10 +60,14 @@ export default async function AskCostsPage({
     askTopUsers(days, show, TOP_LIMIT),
     askLog({ days, source: 'ai', limit: AI_ROWS, offset: 0, includeTest: show }),
     adPlacements(days, show).catch(() => []),
-    switcherBonusStats(days, show).catch(() => []),
+    // null: the RPC failed (permissions, timeout); [] from call(): the migration is not applied.
+    switcherBonusStats(days, show).catch((error: unknown) => {
+      console.error(error);
+      return null;
+    }),
   ]);
   // Free Ask questions granted once for importing another app's history.
-  const switcher = switcherRows[0] ?? null;
+  const switcher = switcherRows?.[0] ?? null;
 
   const totals = askCostTotals(dayRows);
   const currency = totals.currency;
@@ -191,7 +195,9 @@ export default async function AskCostsPage({
           sub={
             switcher
               ? `${num(count(switcher.credits))} credits · ${num(count(switcher.grants_ever))} ever`
-              : 'needs 20270330090000_switcher_bonus'
+              : switcherRows === null
+                ? 'could not load'
+                : 'needs 20270330090000_switcher_bonus'
           }
         />
       </div>

@@ -4574,6 +4574,7 @@ enum ImportReportSource {
   statement
   group
   money_manager
+  spreadsheet
 
   @@map("import_report_source")
   @@schema("public")

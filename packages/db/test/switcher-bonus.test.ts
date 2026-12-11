@@ -20,6 +20,18 @@ afterAll(async () => {
 });
 beforeEach(async () => {
   await client.query('BEGIN');
+  // A stub auth.users, as pro-trial.test.ts uses: identities come from confirmed contacts.
+  await client.query(`CREATE SCHEMA IF NOT EXISTS auth`);
+  await client.query(`CREATE TABLE IF NOT EXISTS auth.users (id uuid PRIMARY KEY)`);
+  for (const column of [
+    'is_anonymous boolean NOT NULL DEFAULT false',
+    'phone text',
+    'phone_confirmed_at timestamptz',
+    'email text',
+    'email_confirmed_at timestamptz',
+  ]) {
+    await client.query(`ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS ${column}`);
+  }
   await client.query(
     `UPDATE ad_reward_settings SET ask_cost=1, switcher_bonus_questions=20,
             switcher_bonus_min_entries=20, switcher_bonus_min_days=5`,
@@ -30,11 +42,22 @@ afterEach(async () => {
   await client.query('ROLLBACK');
 });
 
-async function newProfile(): Promise<string> {
+/** A signed-in account with a confirmed email (or phone, or neither). */
+async function newProfile(
+  contact: { email?: string | null; phone?: string | null } = {},
+): Promise<string> {
   const id = randomUUID();
+  const email = contact.email === undefined ? `${id}@example.com` : contact.email;
+  const phone = contact.phone ?? null;
   await client.query(
     `INSERT INTO profiles(id,display_name,default_currency) VALUES($1,'Switcher','INR')`,
     [id],
+  );
+  await client.query(
+    `INSERT INTO auth.users(id,email,email_confirmed_at,phone,phone_confirmed_at)
+     VALUES($1,$2,CASE WHEN $2::text IS NULL THEN NULL ELSE now() END,
+            $3,CASE WHEN $3::text IS NULL THEN NULL ELSE now() END)`,
+    [id, email, phone],
   );
   return id;
 }
@@ -149,19 +172,25 @@ describe('waves_switcher_bonus_claim', () => {
     expect(await claim()).toMatchObject({ ok: true, granted: true });
   });
 
+  it('counts a spreadsheet import, but never Waves’ own export', async () => {
+    await entries(25, { source: 'waves' });
+    expect(await claim()).toMatchObject({ ok: false, reason: 'NOT_ENOUGH', found: 0 });
+    await entries(20, { source: 'ynab' });
+    expect(await claim()).toMatchObject({ ok: true, granted: true });
+    const grant = await client.query(
+      `SELECT source FROM switcher_bonus_grants WHERE profile_id=$1`,
+      [me],
+    );
+    expect(grant.rows).toEqual([{ source: 'ynab' }]);
+  });
+
   it('refuses a pile of entries on too few dates', async () => {
     await entries(40, { days: 2 });
     expect(await claim()).toMatchObject({ ok: false, reason: 'NOT_ENOUGH', found: 40, days: 2 });
   });
 
   it('refuses a guest', async () => {
-    // The local test harness may have no auth schema, or only a minimal auth.users stub.
-    await client.query(`CREATE SCHEMA IF NOT EXISTS auth`);
-    await client.query(`CREATE TABLE IF NOT EXISTS auth.users(id uuid PRIMARY KEY)`);
-    await client.query(
-      `ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS is_anonymous boolean NOT NULL DEFAULT false`,
-    );
-    await client.query(`INSERT INTO auth.users(id,is_anonymous) VALUES($1,true)`, [me]);
+    await client.query(`UPDATE auth.users SET is_anonymous=true WHERE id=$1`, [me]);
     await entries(30);
     expect(await claim()).toEqual({ ok: false, reason: 'NOT_ELIGIBLE' });
     expect(await balance()).toBe(0);
@@ -179,23 +208,48 @@ describe('waves_switcher_bonus_claim', () => {
     expect(await claim()).toMatchObject({ ok: true, credits: 20, questions: 10 });
   });
 
-  it('an identity already paid on another account is not paid again', async () => {
-    await entries(25);
-    const keys = ['email:abc'];
-    await client.query(
-      `INSERT INTO switcher_bonus_grants(profile_id,source,entries,credits,identity_keys)
-       VALUES($1,'money_manager',30,20,$2)`,
-      [randomUUID(), keys],
-    );
-    // The test database has no auth identities; stand in the lookup for this profile.
-    await client.query(`SAVEPOINT keys`);
-    await client.query(`
-      CREATE OR REPLACE FUNCTION public.waves_identity_lookup_keys(p_profile uuid) RETURNS text[]
-      LANGUAGE sql STABLE AS $$ SELECT ARRAY['email:abc']::text[] $$`);
-    expect(await claim()).toEqual({ ok: false, reason: 'ALREADY_GRANTED' });
-    expect(await balance()).toBe(0);
-    await client.query(`ROLLBACK TO SAVEPOINT keys`);
+  it('an identity already paid on another (deleted) account is not paid again', async () => {
+    const email = `${randomUUID()}@example.com`;
+    const first = await newProfile({ email });
+    await entries(25, { owner: first });
+    expect(await claim(first)).toMatchObject({ ok: true, granted: true });
+
+    const again = await newProfile({ email: email.toUpperCase() });
+    await entries(25, { owner: again });
+    expect(await claim(again)).toEqual({ ok: false, reason: 'ALREADY_GRANTED' });
+    expect(await balance(again)).toBe(0);
   });
+
+  it('refuses an account with no verified phone or email (nothing to hold "once" against)', async () => {
+    const bare = await newProfile({ email: null });
+    await entries(25, { owner: bare });
+    expect(await claim(bare)).toEqual({ ok: false, reason: 'NOT_ELIGIBLE' });
+    // Once granted, an unlink afterwards still reads as already granted, not as a refusal.
+    await entries(25);
+    await claim();
+    await client.query(`UPDATE auth.users SET email=NULL, email_confirmed_at=NULL WHERE id=$1`, [
+      me,
+    ]);
+    expect(await claim()).toMatchObject({ ok: false, reason: 'ALREADY_GRANTED' });
+  });
+
+  for (const path of ['waves_identity_after_verify', 'waves_usage_snapshot'] as const) {
+    it(`a phone verified after the grant is held against a new account (${path})`, async () => {
+      await entries(25);
+      expect(await claim()).toMatchObject({ ok: true, granted: true });
+      const phone = `9199${String(Date.now()).slice(-8)}`;
+      await client.query(`UPDATE auth.users SET phone=$2, phone_confirmed_at=now() WHERE id=$1`, [
+        me,
+        phone,
+      ]);
+      await client.query(`SELECT public.${path}($1)`, [me]);
+
+      // The account is deleted (the grant row outlives it), and the phone signs up alone.
+      const next = await newProfile({ email: null, phone });
+      await entries(25, { owner: next });
+      expect(await claim(next)).toEqual({ ok: false, reason: 'ALREADY_GRANTED' });
+    });
+  }
 });
 
 describe('who may call it', () => {

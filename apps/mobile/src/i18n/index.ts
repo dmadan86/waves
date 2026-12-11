@@ -48,6 +48,13 @@ import {
   type PersonalToolStrings,
 } from './personalTools';
 import { switcherAr, switcherEn, switcherHi, switcherTa, type SwitcherStrings } from './switcher';
+import {
+  ledgerImportAr,
+  ledgerImportEn,
+  ledgerImportHi,
+  ledgerImportTa,
+  type LedgerImportStrings,
+} from './ledgerImport';
 import { createContext, useContext } from 'react';
 import type { ActivityText } from '@/lib/companyActivity';
 import { getLocales } from 'expo-localization';
@@ -320,6 +327,7 @@ export interface UiStrings {
   personalTools: PersonalToolStrings;
   /** Bringing history from another app: benefits and the switcher bonus. */
   switcher: SwitcherStrings;
+  ledgerImport: LedgerImportStrings;
   calendar: {
     title: string;
     today: string;
@@ -10606,6 +10614,7 @@ const en: UiStrings = {
   askResults: askResultsEn,
   personalTools: personalToolsEn,
   switcher: switcherEn,
+  ledgerImport: ledgerImportEn,
   calendar: {
     title: 'Calendar',
     today: 'Today',
@@ -19985,6 +19994,7 @@ const ta: UiStrings = {
   askResults: askResultsTa,
   personalTools: personalToolsTa,
   switcher: switcherTa,
+  ledgerImport: ledgerImportTa,
   calendar: {
     title: 'நாட்காட்டி',
     today: 'இன்று',
@@ -29434,6 +29444,7 @@ const hi: UiStrings = {
   askResults: askResultsHi,
   personalTools: personalToolsHi,
   switcher: switcherHi,
+  ledgerImport: ledgerImportHi,
   calendar: {
     title: 'कैलेंडर',
     today: 'आज',
@@ -38681,6 +38692,7 @@ const ar: UiStrings = {
   askResults: askResultsAr,
   personalTools: personalToolsAr,
   switcher: switcherAr,
+  ledgerImport: ledgerImportAr,
   calendar: {
     title: 'التقويم',
     today: 'اليوم',

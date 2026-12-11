@@ -105,6 +105,25 @@ describe('handleSwitcherBonus', () => {
     },
   );
 
+  it('keeps the date-spread figures on a NOT_ENOUGH', async () => {
+    const response = await handleSwitcherBonus(
+      request(),
+      deps({
+        claim: {
+          data: { ok: false, reason: 'NOT_ENOUGH', found: 25, needed: 20, days: 2, days_needed: 5 },
+        },
+      }),
+    );
+    expect(await response.json()).toEqual({
+      granted: false,
+      reason: 'NOT_ENOUGH',
+      found: 25,
+      needed: 20,
+      days: 2,
+      daysNeeded: 5,
+    });
+  });
+
   it('a database error or an unknown answer is a 500, never a grant', async () => {
     const failed = await handleSwitcherBonus(
       request(),
