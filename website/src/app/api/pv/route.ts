@@ -1,4 +1,4 @@
-import { buildRow, makeLimiter, optedOut } from '@/lib/pv';
+import { buildRow, makeLimiter, optedOut, recordPageView } from '@/lib/pv';
 
 export const runtime = 'nodejs';
 
@@ -34,29 +34,6 @@ export async function POST(request: Request): Promise<Response> {
   });
   if (!row || !first(`${ip}|${row.event}|${row.path}`)) return done;
 
-  try {
-    await fetch(`${url}/rest/v1/rpc/waves_record_page_view`, {
-      method: 'POST',
-      headers: {
-        apikey: key,
-        authorization: `Bearer ${key}`,
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        p_event: row.event,
-        p_path: row.path,
-        p_referrer_host: row.referrer_host,
-        p_utm_source: row.utm_source,
-        p_utm_medium: row.utm_medium,
-        p_utm_campaign: row.utm_campaign,
-        p_country: row.country,
-        p_device: row.device,
-        p_locale: row.locale,
-      }),
-      signal: AbortSignal.timeout(3000),
-    });
-  } catch {
-    // counting is best-effort
-  }
+  await recordPageView(row, { url, key });
   return done;
 }

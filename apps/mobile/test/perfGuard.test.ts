@@ -87,9 +87,9 @@ describe('cold-start import graph', () => {
     // 465: i18n/ledgerImport.ts (the import chooser and spreadsheet-import strings).
     // 466: i18n/switcher.ts (the switcher-bonus and import-benefits strings).
     // 468: lib/screenshots.ts + lib/secretScreen.ts (the root blocks screenshots unless allowed).
-    // 469: measured on main at e86ea6f3c, already over 468 before the widget intro
-    //      (which adds none: its host mounts on Home and its sheet loads lazily).
-    expect(modules.size).toBeLessThanOrEqual(469);
+    // 473: lib/ask/sessionStore.ts, lib/ask/sessions.ts, lib/dates/day.ts and i18n/askSessions.ts
+    //      (sync/localWipe wipes the Ask day sessions at sign-out; the base already measured 469).
+    expect(modules.size).toBeLessThanOrEqual(473);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {

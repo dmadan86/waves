@@ -103,3 +103,39 @@ export function makeLimiter(max = 60, windowMs = 60_000) {
     return ++h.n <= max;
   };
 }
+
+/**
+ * Write one row through `waves_record_page_view` with the public anon key.
+ * Best-effort: a timeout or an error is swallowed, never thrown.
+ */
+export async function recordPageView(
+  row: PvRow,
+  db: { url: string; key: string },
+  opts: { fetch?: typeof fetch; timeoutMs?: number } = {},
+): Promise<void> {
+  const doFetch = opts.fetch ?? fetch;
+  try {
+    await doFetch(`${db.url}/rest/v1/rpc/waves_record_page_view`, {
+      method: 'POST',
+      headers: {
+        apikey: db.key,
+        authorization: `Bearer ${db.key}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        p_event: row.event,
+        p_path: row.path,
+        p_referrer_host: row.referrer_host,
+        p_utm_source: row.utm_source,
+        p_utm_medium: row.utm_medium,
+        p_utm_campaign: row.utm_campaign,
+        p_country: row.country,
+        p_device: row.device,
+        p_locale: row.locale,
+      }),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 3000),
+    });
+  } catch {
+    // counting is best-effort
+  }
+}

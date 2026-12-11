@@ -998,7 +998,7 @@
       {
         "where": "Widgets",
         "title": "Start from the home screen",
-        "body": "Tap Food on the “What did you spend on?” widget and quick add opens. The mic and photo buttons jump straight to voice and receipt photos."
+        "body": "Tap the Speak widget and say “Lunch 12”. Waves opens on what it heard, ready to save with one tap."
       }
     ],
     "points": [

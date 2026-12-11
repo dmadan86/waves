@@ -98,7 +98,7 @@ describe('the links that were already rewritten', () => {
     expect(go('waves:///capture?gallery=1&src=widget')).toMatch(
       /^\/capture\?gallery=\d+&src=widget$/,
     );
-    // The widget's Add and Speak links pass through with the mark as they are.
+    // Widget links (Speak, and the older Add tile) pass through with the mark as they are.
     expect(go('waves:///capture?src=widget')).toBe('waves:///capture?src=widget');
     expect(go('waves:///voice?src=widget')).toBe('waves:///voice?src=widget');
   });
