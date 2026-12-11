@@ -7,6 +7,7 @@
  */
 
 import type {
+  FamilyInviteAnswer,
   CategoryMeta,
   ExpenseLocation,
   FxRecord,
@@ -139,14 +140,7 @@ export interface PendingClaim {
  * ordinary refusal (`reason`: NOT_FAMILY, SELF, COUPLE_FULL, TOO_MANY_PENDING,
  * PHONE_NEEDS_COUNTRY_CODE, NOT_A_MEMBER).
  */
-export interface FamilyInviteResult {
-  ok: boolean;
-  invite_id?: string | null;
-  on_waves?: boolean;
-  already_member?: boolean;
-  already_invited?: boolean;
-  reason?: string;
-}
+export type FamilyInviteResult = FamilyInviteAnswer;
 
 /** A phone number a Family or Couple group is waiting on. */
 export interface GroupFamilyInvite {

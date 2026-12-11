@@ -25,9 +25,9 @@ import {
   familyShareMessage,
   FamilyPhoneProblem,
   inviteOutcome,
-  normaliseFamilyPhone,
   type FamilyInviteRefusal,
-} from '@/lib/familyMembers';
+} from '@waves/core';
+import { normaliseFamilyPhone } from '@/lib/familyMembers';
 import { waves } from '@/lib/waves';
 
 export function FamilyInvitePanel({
@@ -80,21 +80,13 @@ export function FamilyInvitePanel({
   const accounts = members.filter((member) => member.profile_id && !member.left_at).length;
   const full = couple && coupleRoomLeft(accounts, waiting.length) === 0;
 
-  const refusalText = (refusal: FamilyInviteRefusal): string => {
-    switch (refusal) {
-      case 'self':
-        return f.self;
-      case 'coupleFull':
-        return f.coupleFull;
-      case 'tooManyPending':
-        return f.tooManyPending;
-      case 'notFamily':
-        return f.notFamily;
-      case 'needsCountryCode':
-        return f.needsCountryCode;
-      case 'failed':
-        return f.inviteFailed;
-    }
+  const refusalWords: Record<FamilyInviteRefusal, string> = {
+    self: f.self,
+    coupleFull: f.coupleFull,
+    tooManyPending: f.tooManyPending,
+    notFamily: f.notFamily,
+    needsCountryCode: f.needsCountryCode,
+    failed: f.inviteFailed,
   };
 
   /** The group's durable link (A47), the same string the phone shares. */
@@ -135,7 +127,7 @@ export function FamilyInvitePanel({
           await linkFor(read.phone);
           break;
         case 'refused':
-          setNote({ ok: false, text: refusalText(outcome.refusal) });
+          setNote({ ok: false, text: refusalWords[outcome.refusal] });
           break;
       }
       if (outcome.kind !== 'refused') setTyped('');

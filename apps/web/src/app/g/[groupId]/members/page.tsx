@@ -36,7 +36,7 @@ import { friendlyError } from '@/lib/errors';
 import { showFlash } from '@/lib/flash';
 import { removeMember } from '@/lib/groupWrites';
 import { useFlagEnabled } from '@/lib/flags';
-import { addOptionsFor } from '@/lib/familyMembers';
+import { addOptionsFor } from '@waves/core';
 import { familyOf } from '@waves/core';
 
 export default function MembersPage() {

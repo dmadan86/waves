@@ -41,7 +41,7 @@ import { fill, plural } from '@/i18n';
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
 import { APP_STORE_URL, playStoreUrl } from '@/lib/storeLinks';
-import { familyRefusalKind, hasVerifiedPhone, isFamilyType } from '@/lib/familyMembers';
+import { familyRefusalKind, hasVerifiedPhone, isFamilyType } from '@waves/core';
 
 export function JoinFlow({ token, resume = false }: { token: string; resume?: boolean }) {
   const router = useRouter();

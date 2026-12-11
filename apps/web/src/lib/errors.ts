@@ -24,7 +24,7 @@
 import * as Sentry from '@sentry/nextjs';
 import { companyErrorText } from '@waves/core';
 import { errorLanguage } from '@/lib/errorLanguage';
-import { familyRefusalKind } from '@/lib/familyMembers';
+import { familyRefusalKind } from '@waves/core';
 import { groupsFamilyByLanguage, groupsFamilyEn } from '@/i18n-groups-family';
 
 /** The shape supabase-js hands back on a failed rpc or auth call. */

@@ -29,13 +29,8 @@ import { AppFrame } from '@/components/AppFrame';
 import { Section } from '@/components/Shell';
 import { waves } from '@/lib/waves';
 import { useAuth } from '@/lib/auth';
-import {
-  addOptionsFor,
-  FamilyPhoneProblem,
-  hasVerifiedPhone,
-  inviteOutcome,
-  normaliseFamilyPhone,
-} from '@/lib/familyMembers';
+import { addOptionsFor, FamilyPhoneProblem, hasVerifiedPhone, inviteOutcome } from '@waves/core';
+import { normaliseFamilyPhone } from '@/lib/familyMembers';
 import { useStrings } from '@/i18n-context';
 import { fill } from '@/i18n';
 import { CurrencyCombobox } from '@/components/CurrencyCombobox';

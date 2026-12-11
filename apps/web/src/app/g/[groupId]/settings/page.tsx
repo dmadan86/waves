@@ -35,7 +35,7 @@ import { fill } from '@/i18n';
 import { useStrings } from '@/i18n-context';
 import { currencyOptions } from '@/lib/currencies';
 import { friendlyError } from '@/lib/errors';
-import { becomesFamily, familyRefusalKind, placeholderBlockers } from '@/lib/familyMembers';
+import { becomesFamily, familyRefusalKind, placeholderBlockers } from '@waves/core';
 import { isCurrencyLocked, isCurrencyLockedError } from '@/lib/groupCurrency';
 import { useFlagEnabled } from '@/lib/flags';
 import { GroupExtraFields } from '@/components/GroupExtraFields';
