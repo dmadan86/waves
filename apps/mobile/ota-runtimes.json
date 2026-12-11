@@ -2,7 +2,6 @@
   "native-6": {
     "paths": [
       "apps/mobile/app.json",
-      "apps/mobile/native-fingerprint.json",
       "apps/mobile/plugins",
       "apps/mobile/targets"
     ],
