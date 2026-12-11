@@ -1230,6 +1230,97 @@ export async function fetchGroupInvites(groupId: string): Promise<GroupInviteSta
   return (data ?? []) as GroupInviteState[];
 }
 
+// ─────────────── family and couple members: invited by a verified number ──
+// Nobody joins a family or couple group by name alone. Adding somebody is an
+// invite to their phone number; they accept it from their own Waves account,
+// whose number was proved with a code (20270405090000_family_verified_members).
+
+/** What the invite answered: see `inviteOutcome` in lib/familyMembers. */
+export interface FamilyInviteAnswer {
+  ok: boolean;
+  invite_id?: string;
+  on_waves?: boolean;
+  already_member?: boolean;
+  already_invited?: boolean;
+  reason?: string;
+}
+
+/** Invite one E.164 number (`+919876543210`) into a family or couple group. */
+export async function inviteFamilyByPhone(
+  groupId: string,
+  phone: string,
+): Promise<FamilyInviteAnswer> {
+  const { data, error } = await backend.rpc('waves_invite_family_by_phone', {
+    p_group_id: groupId,
+    p_phone: phone,
+  });
+  if (error) throw new Error(error.message);
+  return (data ?? { ok: false }) as FamilyInviteAnswer;
+}
+
+/** A family invite addressed to my verified number. */
+export interface MyFamilyInvite {
+  id: string;
+  group_id: string;
+  group_name: string | null;
+  group_type: string | null;
+  invited_by_name: string | null;
+  created_at: string;
+}
+
+export async function fetchMyFamilyInvites(): Promise<MyFamilyInvite[]> {
+  const { data, error } = await authedRpc('waves_my_family_invites');
+  if (error) throw new Error(error.message);
+  return (data ?? []) as MyFamilyInvite[];
+}
+
+export interface FamilyInviteVerdict {
+  ok: boolean;
+  group_id?: string;
+  member_id?: string;
+  reason?: string;
+}
+
+/** Join (or decline) a family group I was invited to by number. */
+export async function answerFamilyInvite(
+  inviteId: string,
+  accept: boolean,
+): Promise<FamilyInviteVerdict> {
+  const { data, error } = await backend.rpc('waves_answer_family_invite', {
+    p_invite_id: inviteId,
+    p_accept: accept,
+  });
+  if (error) throw new Error(error.message);
+  return (data ?? { ok: false }) as FamilyInviteVerdict;
+}
+
+/** A number this group has invited and is still waiting on. */
+export interface GroupFamilyInvite {
+  id: string;
+  phone: string;
+  invited_by_name: string | null;
+  created_at: string;
+}
+
+export async function fetchGroupFamilyInvites(groupId: string): Promise<GroupFamilyInvite[]> {
+  if (isDemoGroupId(groupId)) return [];
+  const { data, error } = await backend.rpc('waves_group_family_invites', {
+    p_group_id: groupId,
+  });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as GroupFamilyInvite[];
+}
+
+export async function cancelFamilyInvite(
+  inviteId: string,
+): Promise<{ ok: boolean; reason?: string }> {
+  const { data, error } = await backend.rpc('waves_cancel_family_invite', {
+    p_invite_id: inviteId,
+  });
+  if (error) throw new Error(error.message);
+  return (data ?? { ok: false }) as { ok: boolean; reason?: string };
+}
+
 /** The asker (or an admin) takes the ask back. */
 export async function cancelMemberLink(requestId: string): Promise<LinkVerdict> {
   const { data, error } = await backend.rpc('waves_cancel_member_link', {

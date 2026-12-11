@@ -135,6 +135,8 @@ import {
   SettlementStatus,
 } from '@/data/types';
 import { PersonAvatar } from '@/components/PersonAvatar';
+import { FamilyInviteForm } from '@/components/FamilyInviteForm';
+import { isFamilyType } from '@/lib/familyMembers';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { fetchTwoStepStatus } from '@/lib/useTwoStep';
@@ -2109,101 +2111,111 @@ function GroupSettingsScreen() {
               the commonest reason this section is opened. No flow exists for it
               yet, and a row leading nowhere is worse than no row, so none is
               drawn (see `lib/addSomeoneRoutes`). */}
-        <View style={{ gap: theme.spacing.md }}>
-          {/* The hairline belongs to the gap, not to the row: drawn by the
+        {/* Family and couple: invited by phone number only; everyone joins with
+          their own Waves account, so there is no add-by-name here. */}
+        {isFamilyType(groupType) ? (
+          <FamilyInviteForm groupId={groupId} />
+        ) : (
+          <View style={{ gap: theme.spacing.md }}>
+            {/* The hairline belongs to the gap, not to the row: drawn by the
                 row itself it would leave a stray line under the last one. Keyed
                 off the position in the list that was actually returned, so a
                 row that is absent (no address book) takes its divider with it
                 rather than leaving a line with nothing on one side of it. */}
-          <View>
-            {routes.map((route, index) => (
-              <Fragment key={route.key}>
-                {index > 0 ? (
-                  <View style={{ height: 1, backgroundColor: theme.color.border }} />
-                ) : null}
-                <PlainListRow
-                  title={route.title}
-                  subtitle={route.hint}
-                  // The name alone says a place, not an act. A reader hears
-                  // both halves — "From your contacts, pick names out of this
-                  // phone's address book" — which is the whole point of the
-                  // rewrite and would be lost to a label of just the title.
-                  accessibilityLabel={route.spoken}
-                  leading={
-                    <Ionicons name={route.icon} size={iconSize.xl} color={theme.color.textMuted} />
-                  }
-                  onPress={() => openRoute(route)}
-                  trailing={
-                    <Ionicons
-                      // Content, not layout: RN mirrors the row in RTL but
-                      // leaves the glyph pointing whichever way it was drawn.
-                      name={directionalIcon('chevron-forward')}
-                      size={iconSize.md}
-                      color={theme.color.textFaint}
-                    />
-                  }
-                />
-              </Fragment>
-            ))}
-          </View>
+            <View>
+              {routes.map((route, index) => (
+                <Fragment key={route.key}>
+                  {index > 0 ? (
+                    <View style={{ height: 1, backgroundColor: theme.color.border }} />
+                  ) : null}
+                  <PlainListRow
+                    title={route.title}
+                    subtitle={route.hint}
+                    // The name alone says a place, not an act. A reader hears
+                    // both halves — "From your contacts, pick names out of this
+                    // phone's address book" — which is the whole point of the
+                    // rewrite and would be lost to a label of just the title.
+                    accessibilityLabel={route.spoken}
+                    leading={
+                      <Ionicons
+                        name={route.icon}
+                        size={iconSize.xl}
+                        color={theme.color.textMuted}
+                      />
+                    }
+                    onPress={() => openRoute(route)}
+                    trailing={
+                      <Ionicons
+                        // Content, not layout: RN mirrors the row in RTL but
+                        // leaves the glyph pointing whichever way it was drawn.
+                        name={directionalIcon('chevron-forward')}
+                        size={iconSize.md}
+                        color={theme.color.textFaint}
+                      />
+                    }
+                  />
+                </Fragment>
+              ))}
+            </View>
 
-          {/* A rule with the alternative written into it, so the field below
+            {/* A rule with the alternative written into it, so the field below
                 reads as the other way rather than as the only way — the same
                 divider, and the same string, the members screen uses. */}
-          <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-            <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
-            <Text variant="micro" tone="faint">
-              {t.people.orByName}
-            </Text>
-            <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
-          </Row>
+            <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+              <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
+              <Text variant="micro" tone="faint">
+                {t.people.orByName}
+              </Text>
+              <View style={{ flex: 1, height: 1, backgroundColor: theme.color.border }} />
+            </Row>
 
-          <Row style={{ gap: theme.spacing.sm }}>
-            <TextInput
-              value={newName}
-              autoFocus={false}
-              onChangeText={setNewName}
-              placeholder={t.people.namePlaceholder}
-              placeholderTextColor={theme.color.textFaint}
-              accessibilityLabel={t.common.name}
-              onSubmitEditing={addMember}
-              // Both add flows drive the one `addGhost` mutation and the one
-              // `addError`; gate each on the other so a name typed mid-batch
-              // cannot race the contacts loop and clobber its result.
-              editable={!addGhost.isPending && !addingContacts}
-              returnKeyType="done"
-              style={{
-                flex: 1,
-                fontSize: theme.typography.heading.fontSize,
-                fontWeight: '600',
-                color: theme.color.text,
-                paddingVertical: theme.spacing.sm,
-              }}
-            />
-            <Button
-              label={t.add}
-              size="sm"
-              variant="secondary"
-              disabled={!newName.trim() || addGhost.isPending || addingContacts}
-              onPress={addMember}
-            />
-          </Row>
+            <Row style={{ gap: theme.spacing.sm }}>
+              <TextInput
+                value={newName}
+                autoFocus={false}
+                onChangeText={setNewName}
+                placeholder={t.people.namePlaceholder}
+                placeholderTextColor={theme.color.textFaint}
+                accessibilityLabel={t.common.name}
+                onSubmitEditing={addMember}
+                // Both add flows drive the one `addGhost` mutation and the one
+                // `addError`; gate each on the other so a name typed mid-batch
+                // cannot race the contacts loop and clobber its result.
+                editable={!addGhost.isPending && !addingContacts}
+                returnKeyType="done"
+                style={{
+                  flex: 1,
+                  fontSize: theme.typography.heading.fontSize,
+                  fontWeight: '600',
+                  color: theme.color.text,
+                  paddingVertical: theme.spacing.sm,
+                }}
+              />
+              <Button
+                label={t.add}
+                size="sm"
+                variant="secondary"
+                disabled={!newName.trim() || addGhost.isPending || addingContacts}
+                onPress={addMember}
+              />
+            </Row>
 
-          {/* Every way in is a row above; what is left at the foot of the
+            {/* Every way in is a row above; what is left at the foot of the
                 card is the one spinner and the one error line, because all of
                 them drive the same mutation and beside-the-button would mean
                 three of each. */}
-          {addingContacts ? <ActivityIndicator color={theme.color.brand} /> : null}
-          {justAdded ? (
-            <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-              <Ionicons name="checkmark-circle" size={iconSize.md} color={theme.color.positive} />
-              <Text variant="caption" tone="muted">
-                {justAdded}
-              </Text>
-            </Row>
-          ) : null}
-          {addError ? <Callout tone="negative">{addError}</Callout> : null}
-        </View>
+            {addingContacts ? <ActivityIndicator color={theme.color.brand} /> : null}
+            {justAdded ? (
+              <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+                <Ionicons name="checkmark-circle" size={iconSize.md} color={theme.color.positive} />
+                <Text variant="caption" tone="muted">
+                  {justAdded}
+                </Text>
+              </Row>
+            ) : null}
+            {addError ? <Callout tone="negative">{addError}</Callout> : null}
+          </View>
+        )}
       </Sheet>
 
       {/* One sheet for the cover: icon and colour, or a photo. */}

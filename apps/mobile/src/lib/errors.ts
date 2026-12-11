@@ -17,6 +17,7 @@
 
 import { companyErrorText } from '@waves/core';
 
+import { familyByLanguage, familyEn } from '@/i18n/family';
 import { errorLanguage } from '@/lib/errorLanguage';
 import { reportHandled } from '@/lib/observability';
 
@@ -67,6 +68,15 @@ export function friendlyError(
   const own =
     companyErrorText(error.code, errorLanguage()) ?? companyErrorText(message, errorLanguage());
   if (own) return own;
+
+  // Family and couple groups take only real accounts with a verified number
+  // (20270405090000_family_verified_members). Said plainly wherever an add or a
+  // join reaches one: voice, captures, the members screen.
+  if (/FAMILY_NEEDS_ACCOUNT/.test(message))
+    return (familyByLanguage[errorLanguage()] ?? familyEn).refusalNeedsAccount;
+  if (/FAMILY_NEEDS_PHONE|PHONE_REQUIRED/.test(message) || error.code === 'PHONE_REQUIRED') {
+    return (familyByLanguage[errorLanguage()] ?? familyEn).refusalNeedsPhone;
+  }
 
   // Anything the database rejected by name is still not a sentence.
   if (/violates|constraint|permission denied|relation .* does not exist/i.test(message)) {

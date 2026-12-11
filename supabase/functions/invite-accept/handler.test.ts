@@ -19,6 +19,7 @@ import {
   ACCOUNT_REQUIRED,
   handleInviteAccept,
   LEFT_GROUP,
+  PHONE_REQUIRED,
   REMOVED_FROM_GROUP,
   VENDOR_INVITE_FOR_MEMBER,
   type InviteAcceptDeps,
@@ -35,6 +36,11 @@ const INVITE = {
 
 interface Options {
   company?: boolean;
+  /** The group's type when not a company; 'trip' by default. */
+  groupType?: string;
+  /** The caller's number and when it was confirmed. */
+  phone?: string | null;
+  phoneConfirmedAt?: string | null;
   vendorInvite?: boolean;
   anonymous?: boolean | null;
   noUser?: boolean;
@@ -88,7 +94,7 @@ function harness(options: Options = {}) {
                     name: 'Goa',
                     cover_emoji: null,
                     default_currency: 'INR',
-                    type: options.company ? 'company' : 'trip',
+                    type: options.company ? 'company' : (options.groupType ?? 'trip'),
                   },
         error: null,
       }),
@@ -113,6 +119,8 @@ function harness(options: Options = {}) {
                 user: {
                   id: 'u-1',
                   is_anonymous: options.anonymous ?? false,
+                  phone: options.phone ?? '',
+                  phone_confirmed_at: options.phoneConfirmedAt ?? null,
                   created_at: new Date().toISOString(),
                 },
               },
@@ -504,5 +512,44 @@ describe('a vendor invite opened by somebody already in the company', () => {
     const body = await response.json();
     expect(body.alreadyMember).toBe(true);
     expect(body.vendor).toBe(true);
+  });
+});
+
+describe('a family or a couple needs a verified phone number to join', () => {
+  for (const groupType of ['home', 'couple']) {
+    it(`refuses a ${groupType} joiner with no verified number, spending nothing`, async () => {
+      const { deps, rpc, inserts } = harness({ groupType, phone: '447700900001' });
+      const response = await handleInviteAccept(post({ token: 't', mode: 'join' }), deps);
+      expect(response.status).toBe(403);
+      expect((await response.json()).code).toBe(PHONE_REQUIRED);
+      expect(rpc).not.toHaveBeenCalled();
+      expect(inserts).toEqual([]);
+    });
+  }
+
+  it('lets a verified number join a family', async () => {
+    const { deps, rpc } = harness({
+      groupType: 'home',
+      phone: '447700900001',
+      phoneConfirmedAt: new Date().toISOString(),
+    });
+    const response = await handleInviteAccept(post({ token: 't', mode: 'join' }), deps);
+    expect(response.status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith('waves_join_via_invite', expect.anything());
+  });
+
+  it('does not ask for a number to join a trip', async () => {
+    const { deps } = harness({ groupType: 'trip' });
+    const response = await handleInviteAccept(post({ token: 't', mode: 'join' }), deps);
+    expect(response.status).toBe(200);
+  });
+
+  it('maps the membership trigger refusal to the same 403', async () => {
+    const { deps } = harness({
+      joinResult: { data: null, error: { message: 'FAMILY_NEEDS_PHONE: add and verify' } },
+    });
+    const response = await handleInviteAccept(post({ token: 't', mode: 'join' }), deps);
+    expect(response.status).toBe(403);
+    expect((await response.json()).code).toBe(PHONE_REQUIRED);
   });
 });

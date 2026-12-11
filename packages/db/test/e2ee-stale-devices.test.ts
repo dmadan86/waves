@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Client } from 'pg';
 
-import { connect, seedGroup, type SeededGroup } from './helpers';
+import { connect, seedVerifiedGroup, type SeededGroup } from './helpers';
 
 let client: Client;
 let couple: SeededGroup;
@@ -17,7 +17,7 @@ afterAll(async () => {
   await client.end();
 });
 beforeEach(async () => {
-  couple = await seedGroup(client, { memberCount: 2, name: 'Us' });
+  couple = await seedVerifiedGroup(client, { memberCount: 2, name: 'Us' });
   await client.query(`UPDATE groups SET type = 'couple' WHERE id = $1`, [couple.groupId]);
 });
 

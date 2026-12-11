@@ -13,6 +13,7 @@ import { plural, useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
 import { useSync } from '@/sync';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
+import { familyRefusalText } from '@/lib/familyMembers';
 
 const short = (id: string) => id.slice(0, 8);
 
@@ -48,7 +49,12 @@ export default function PendingChangesScreen() {
     item,
     blocker: blockers.get(item.clientMutationId) ?? null,
     stuck: isStaleOverlay(item, now),
-    error: item.rejection ? `${item.rejection.code}: ${item.rejection.message}` : item.lastError,
+    // The family refusals (a name-only member, or no verified number) are said
+    // as a sentence; every other refusal keeps its raw code for the report.
+    error: item.rejection
+      ? (familyRefusalText(item.rejection, t.family) ??
+        `${item.rejection.code}: ${item.rejection.message}`)
+      : item.lastError,
     // Only a refused or day-old change is a problem; the rest are just on their way.
     attention: Boolean(item.rejection) || isStaleOverlay(item, now),
   }));
