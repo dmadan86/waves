@@ -45,8 +45,14 @@ export function CompanyPayments({ groupId }: { groupId: string }) {
   const sorted = [...payments].sort((a, b) => b.occurredOn.localeCompare(a.occurredOn));
   const rows = showAllPayments ? sorted : sorted.slice(0, 5);
   return (
-    <SectionShell groupId={groupId} view={view} tab>
-      <>
+    // The bar's Payments tab wears the Overview's dashboard: the pending total rides on the photo.
+    <SectionShell
+      groupId={groupId}
+      view={view}
+      tab
+      title={t.company.tabPayments}
+      icon="cash"
+      card={() => (
         <SummaryCard
           title={t.company.totalPending}
           headline={fmt(totalPending)}
@@ -54,6 +60,9 @@ export function CompanyPayments({ groupId }: { groupId: string }) {
           headlineActionLabel={t.company.viewPending}
           footnote={`${t.companyVendors.paidThisMonth} ${fmt(totalPaid)}`}
         />
+      )}
+    >
+      <>
         <SegmentedPills
           options={[
             { value: 'tx' as const, label: t.companyVendors.transactions },

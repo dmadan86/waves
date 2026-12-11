@@ -9,8 +9,7 @@ import { safeBig } from '@/lib/safeBig';
  * the ledger screen (`?view=ledger`).
  */
 import { useEffect, useMemo, useState } from 'react';
-import { BackHandler, Image, RefreshControl, ScrollView, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { BackHandler, RefreshControl, ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import {
@@ -28,28 +27,28 @@ import {
   type HouseholdUpcoming,
   fallbackCurrency,
 } from '@waves/core';
-import { iconSize, Screen, useTabBarClearance, useTheme } from '@waves/ui';
+import { Screen, useTabBarClearance, useTheme } from '@waves/ui';
 import { ledgerDrillRoute } from '@/lib/ledgerDrill';
 
 import { BALANCE_MASK } from '@/components/home/HomeBalanceCard';
 import {
   BillsTab,
+  BudgetCard,
   IncomeTab,
   PlanningTab,
   UpcomingTab,
   type HouseholdData,
 } from '@/components/household/HouseholdTabs';
-import { HouseholdTabHeader, useHouseholdHeader } from '@/components/household/HouseholdTabHeader';
+import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
+import {
+  HouseholdTabScreen,
+  useHouseholdDashboardHeader,
+} from '@/components/household/HouseholdTabScreen';
 import { DashboardActions, type DashboardAction } from '@/components/dashboard/DashboardActions';
-import { DashboardHeader, useDashboardSwitch } from '@/components/dashboard/DashboardHeader';
 import { DashboardScreen } from '@/components/dashboard/DashboardScreen';
 import { DashboardStats, type DashboardStat } from '@/components/dashboard/DashboardStats';
 import { HomeBalanceCard } from '@/components/home/ScenicBalanceCard';
-import { useGroupPhotoUrl } from '@/components/GroupPhoto';
-import { OverflowMenu } from '@/components/OverflowMenu';
-import { SpaceSwitchSheet } from '@/components/SpaceSwitcher';
 import { dueSummary } from '@/lib/dashboardFigures';
-import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import {
   CategorizeSheet,
   PersonalToday,
@@ -301,11 +300,12 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
     entries.find((entry) => entry.key === key)!.action;
   const buttons = householdHomeButtons(groupId);
   // The dashboard's header: the household's name (opens the switcher), bell, mic and ⋮.
-  const header = useHouseholdHeader(groupId, go(pick(buttons, 'bell')));
-  const menu = useOverflowAnchor();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const spaceSwitch = useDashboardSwitch();
-  const photo = useGroupPhotoUrl(group.data?.photo_path ?? null);
+  // The same header row every household bar tab wears (`HouseholdTabScreen`).
+  const head = useHouseholdDashboardHeader(groupId, {
+    subtitle: t.hhome.sharedNote,
+    subtitleIcon: 'people-outline',
+    onBell: go(pick(buttons, 'bell')),
+  });
   if (!group.data) return <View style={{ flex: 1 }} />;
 
   const perDay = limit !== null ? perDayLeft(limit - spent, today) : 0n;
@@ -528,56 +528,11 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
         extraBottom={theme.spacing.lg}
         overlays={
           <>
-            <OverflowMenu
-              visible={menuOpen}
-              onClose={() => setMenuOpen(false)}
-              anchor={menu.anchor}
-              items={header.items}
-            />
-            <SpaceSwitchSheet
-              current={groupId}
-              open={spaceSwitch.open}
-              anchorBottom={spaceSwitch.anchorBottom}
-              onClose={spaceSwitch.close}
-            />
+            {head.overlays}
             {categorize}
           </>
         }
-        header={(ink, solid) => (
-          <DashboardHeader
-            ink={ink}
-            solid={solid}
-            leading={<HouseholdMark photo={photo} />}
-            title={header.name}
-            titleRef={spaceSwitch.ref}
-            onTitlePress={spaceSwitch.toggle}
-            expanded={spaceSwitch.open}
-            subtitleIcon="people-outline"
-            subtitle={t.hhome.sharedNote}
-            actions={[
-              {
-                key: 'bell',
-                icon: 'notifications-outline',
-                label: header.bell.label,
-                dot: header.bell.dot,
-                onPress: header.bell.onPress,
-              },
-              {
-                key: 'mic',
-                icon: 'mic-outline',
-                label: header.mic.label,
-                onPress: header.mic.onPress,
-              },
-              {
-                key: 'more',
-                icon: 'ellipsis-vertical',
-                label: t.group.more,
-                buttonRef: menu.ref,
-                onPress: () => menu.open(() => setMenuOpen(true)),
-              },
-            ]}
-          />
-        )}
+        header={head.header}
         card={(sceneRef) => (
           <HomeBalanceCard
             net={0n}
@@ -609,6 +564,21 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
       </DashboardScreen>
     );
   }
+  // The bar's Planning tab wears the Home's dashboard, its budget card riding on the photo.
+  if (tab === 'planning' && hh === 'planning')
+    return (
+      <HouseholdTabScreen
+        groupId={groupId}
+        title={t.personalHome.navPlanning}
+        icon="calendar"
+        onBell={go(pick(buttons, 'bell'))}
+        card={() => <BudgetCard data={data} />}
+        overlays={categorize}
+      >
+        <PlanningTab data={data} cardless />
+      </HouseholdTabScreen>
+    );
+  // The views opened from Home or Planning (bills, upcoming, income) keep a back header.
   return (
     <Screen edges={[]}>
       {/* Only the shown pane draws the header: the hidden Home stays mounted behind the ledger. */}
@@ -650,33 +620,3 @@ const tabTitle = (tab: Exclude<HTab, 'overview'>, t: UiStrings): string =>
       : tab === 'income'
         ? t.hhome.tabIncome
         : t.hhome.tabUpcoming;
-
-/** The household's round mark in the dashboard header: its photo, or a home on the brand tint. */
-function HouseholdMark({ photo }: { photo: string | null }) {
-  const theme = useTheme();
-  return (
-    <View
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        overflow: 'hidden',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: theme.color.brandSoft,
-      }}
-    >
-      {photo ? (
-        <Image
-          source={{ uri: photo }}
-          accessibilityIgnoresInvertColors
-          style={{ width: 44, height: 44 }}
-        />
-      ) : (
-        <Ionicons name="home-outline" size={iconSize.md} color={theme.color.brand} />
-      )}
-    </View>
-  );
-}

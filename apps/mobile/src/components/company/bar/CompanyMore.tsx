@@ -215,9 +215,18 @@ export function CompanyMore({ groupId }: { groupId: string }) {
   const shown = filterMoreGroups(groups, query);
 
   return (
-    <SectionShell groupId={groupId} view={view} tab>
-      <View style={{ gap: theme.spacing.md }}>
+    // The bar's More tab wears the Overview's dashboard: the search rides on the photo.
+    <SectionShell
+      groupId={groupId}
+      view={view}
+      tab
+      title={t.company.barMore}
+      icon="ellipsis-horizontal-circle"
+      card={() => (
         <ActionSearch value={query} onChange={setQuery} placeholder={t.allActions.search} />
+      )}
+    >
+      <View style={{ gap: theme.spacing.md }}>
         {shown.length === 0 ? (
           <Text tone="muted" style={{ textAlign: 'center', paddingVertical: theme.spacing.lg }}>
             {t.allActions.noMatch}

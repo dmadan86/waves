@@ -141,8 +141,7 @@ import { GroupDrafts } from '@/components/GroupDrafts';
 import { GroupHero } from '@/components/GroupHero';
 import { GroupSlimBar } from '@/components/GroupSlimBar';
 import { CollapsingHeader, useCollapsingScroll } from '@/components/standard/CollapsingHero';
-import { CalmIconButton } from '@/components/calm/CalmHeader';
-import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
+import { HouseholdTabScreen } from '@/components/household/HouseholdTabScreen';
 import { StatusBar } from 'expo-status-bar';
 import { AnimatedFlashList } from '@/components/hero/ScenicScreen';
 import { HouseholdHome } from '@/components/HouseholdHome';
@@ -2139,7 +2138,6 @@ function LedgerGroupScreen() {
           <>
             {top}
             {collapse ? <View style={{ height: headerHeight }} /> : null}
-            {!classic ? tabsBlock : null}
             <VendorsBody
               groupId={groupId}
               initialFilter={
@@ -2158,7 +2156,6 @@ function LedgerGroupScreen() {
           <>
             {top}
             {collapse ? <View style={{ height: headerHeight }} /> : null}
-            {!classic ? tabsBlock : null}
             <TimelineBody
               lockedGroupId={groupId}
               fixedView={tab === Tab.Map ? 'map' : 'timeline'}
@@ -2223,9 +2220,6 @@ function LedgerGroupScreen() {
                           card is Home's width. */}
                   <View style={{ marginHorizontal: -theme.spacing.lg }}>{top}</View>
                   {collapse ? <View style={{ height: headerHeight }} /> : null}
-                  {!classic ? (
-                    <View style={{ marginHorizontal: -theme.spacing.lg }}>{tabsBlock}</View>
-                  ) : null}
                   {collapse ? ratesRow : filterBlock}
                   {/* Alerts, shared receipts and pending settlements — everything that
                   is about the group rather than about one tab. Sections use the same
@@ -2506,55 +2500,64 @@ function LedgerGroupScreen() {
     );
   };
 
-  // A household's ledger wears the same plain header as its Home and the other bar tabs.
-  if (!classic)
+  // A household's ledger wears its Home's dashboard, like every household bar tab: the
+  // Expenses | Balances switch rides on the photo, the rows scroll under it.
+  if (!classic) {
+    const pendingTop =
+      pendingForMe.length > 0 ? (
+        <View style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${plural(locale, pendingForMe.length, t.group.peopleSaidPaid)}. ${fill(t.group.reviewClaims, { count: pendingForMe.length })}`}
+            onPress={() => router.push(`/group/${groupId}/pending`)}
+          >
+            <Card>
+              <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+                <Text numberOfLines={2} style={{ flex: 1, fontWeight: '600' }}>
+                  {plural(locale, pendingForMe.length, t.group.peopleSaidPaid)}
+                </Text>
+                <Text tone="brand" style={{ fontWeight: '700' }}>
+                  {fill(t.group.reviewClaims, { count: pendingForMe.length })}
+                </Text>
+              </Row>
+            </Card>
+          </Pressable>
+        </View>
+      ) : null;
     return (
-      <Screen edges={[]}>
-        <HouseholdTabHeader
-          groupId={groupId}
-          title={t.personal.nav.transactions}
-          actions={
-            <>
-              <CalmIconButton
-                icon="search-outline"
-                label={t.group.searchExpenses}
-                onPress={() => setTab(Tab.Expenses)}
-              />
-              <CalmIconButton
-                icon="add"
-                label={t.personal.addExpense}
-                onPress={() => router.push(`/group/${groupId}/add-expense` as never)}
-              />
-            </>
-          }
-        />
-        {renderList({
-          top:
-            pendingForMe.length > 0 ? (
-              <View
-                style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm }}
-              >
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${plural(locale, pendingForMe.length, t.group.peopleSaidPaid)}. ${fill(t.group.reviewClaims, { count: pendingForMe.length })}`}
-                  onPress={() => router.push(`/group/${groupId}/pending`)}
-                >
-                  <Card>
-                    <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-                      <Text numberOfLines={2} style={{ flex: 1, fontWeight: '600' }}>
-                        {plural(locale, pendingForMe.length, t.group.peopleSaidPaid)}
-                      </Text>
-                      <Text tone="brand" style={{ fontWeight: '700' }}>
-                        {fill(t.group.reviewClaims, { count: pendingForMe.length })}
-                      </Text>
-                    </Row>
-                  </Card>
-                </Pressable>
-              </View>
-            ) : null,
-        })}
-      </Screen>
+      <HouseholdTabScreen
+        groupId={groupId}
+        title={t.personal.nav.transactions}
+        icon="swap-horizontal"
+        actions={[
+          {
+            key: 'search',
+            icon: 'search-outline',
+            label: t.group.searchExpenses,
+            onPress: () => setTab(Tab.Expenses),
+          },
+          {
+            key: 'add',
+            icon: 'add',
+            label: t.personal.addExpense,
+            onPress: () => router.push(`/group/${groupId}/add-expense` as never),
+          },
+        ]}
+        card={() => <View style={{ marginHorizontal: -theme.spacing.lg }}>{tabsBlock}</View>}
+        list={({ onScroll, top }) =>
+          renderList({
+            onScroll,
+            top: (
+              <>
+                {top}
+                {pendingTop}
+              </>
+            ),
+          })
+        }
+      />
     );
+  }
 
   return (
     <Screen edges={[]}>

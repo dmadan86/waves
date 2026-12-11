@@ -4,7 +4,6 @@ import { Redirect } from 'expo-router';
 import { Screen } from '@waves/ui';
 import { CompanyPeople } from '@/components/company/bar/CompanyPeople';
 import { SectionShell } from '@/components/company/bar/SectionShell';
-import { IconButton } from '@/components/company/dashboard/parts';
 import { DepartmentSheet } from '@/components/company/DepartmentSheet';
 import type { OverflowMenuItem } from '@/components/OverflowMenu';
 import { ScenicHeader } from '@/components/standard';
@@ -118,30 +117,37 @@ export default function TeamScreen({
       : []),
   ];
   return (
+    // The bar's Team tab wears the Overview's dashboard: the People | Attendance switch rides on
+    // the photo, and the view scrolls under it with the rest of the page.
     <SectionShell
       groupId={groupId}
       view={view}
       menuItems={menuItems}
-      actions={
-        view.suspended ? null : (
-          <IconButton
-            round
-            icon="add"
-            label={t.company.qaAddEmployee}
-            onPress={() => router.push(`/group/${groupId}/members`)}
-          />
-        )
+      title={t.company.barTeam}
+      icon="people-circle"
+      headerActions={
+        view.suspended
+          ? []
+          : [
+              {
+                key: 'add',
+                icon: 'add',
+                label: t.company.qaAddEmployee,
+                onPress: () => router.push(`/group/${groupId}/members`),
+              },
+            ]
       }
-      segment={<TeamSegment value={shownTab} onChange={choose} />}
+      card={() => <TeamSegment value={shownTab} onChange={choose} />}
     >
       {shownTab === 'people' ? (
         <CompanyPeople
           groupId={groupId}
           notEmployed={notEmployed}
           onLeaveNotEmployed={() => setNotEmployed(false)}
+          bare
         />
       ) : (
-        <AttendanceView groupId={groupId} embedded />
+        <AttendanceView groupId={groupId} embedded bare />
       )}
       {view.isOwner ? (
         <DepartmentSheet

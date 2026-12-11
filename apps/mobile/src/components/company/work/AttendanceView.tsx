@@ -45,10 +45,13 @@ type StatusFilter = AttendanceStatus | 'unmarked';
 export default function AttendanceView({
   groupId: id,
   embedded = false,
+  bare = false,
 }: {
   groupId: string;
   /** Inside the Team shell, which draws the header and segment: no header of its own. */
   embedded?: boolean;
+  /** Inside the dashboard shell, which scrolls: no scroll view or body padding of its own. */
+  bare?: boolean;
 }) {
   const access = useWorkdayAccess(id),
     marks = useAttendance(id),
@@ -326,141 +329,119 @@ export default function AttendanceView({
         hoursPayload(),
       );
   };
-  return (
+  const body = (
     <>
-      <ScrollView
-        contentContainerStyle={{ paddingBottom: clearance + 80 }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <ScenicBody flush={embedded}>
-          <ReadOnlyWhenSuspended groupId={id}>
-            {!access.enabled ? (
-              <Text tone="muted">{t.company.attendanceEmpty}</Text>
-            ) : access.canManage ? (
-              <View style={{ gap: 14 }}>
-                <AttendanceToolbar
-                  dayLabel={
-                    period === 'monthly'
-                      ? dateTimeFormat(locale, {
-                          month: 'long',
-                          year: 'numeric',
-                          timeZone: 'UTC',
-                        }).format(new Date(`${date.slice(0, 7)}-01T00:00:00Z`))
-                      : labelDate
-                  }
-                  onDay={openDate}
-                  saveState={saveState}
-                  query={search}
-                  onQueryChange={setSearch}
-                  onMenu={(a) => setMenuAnchor(a ?? 'open')}
-                  menuLabel={t.company.attendanceMore}
+      <ReadOnlyWhenSuspended groupId={id}>
+        {!access.enabled ? (
+          <Text tone="muted">{t.company.attendanceEmpty}</Text>
+        ) : access.canManage ? (
+          <View style={{ gap: 14 }}>
+            <AttendanceToolbar
+              dayLabel={
+                period === 'monthly'
+                  ? dateTimeFormat(locale, {
+                      month: 'long',
+                      year: 'numeric',
+                      timeZone: 'UTC',
+                    }).format(new Date(`${date.slice(0, 7)}-01T00:00:00Z`))
+                  : labelDate
+              }
+              onDay={openDate}
+              saveState={saveState}
+              query={search}
+              onQueryChange={setSearch}
+              onMenu={(a) => setMenuAnchor(a ?? 'open')}
+              menuLabel={t.company.attendanceMore}
+            />
+            {period === 'daily' ? (
+              people.length === 0 && access.people.length > 0 ? (
+                <EmptyCard
+                  icon="search-outline"
+                  title={t.company.attendanceNoMatch}
+                  helper={t.company.attendanceNoMatchBody}
+                  action={{
+                    label: t.company.attendanceClearFilters,
+                    onPress: () => {
+                      setSearch('');
+                      setDepartment(null);
+                      setManager(null);
+                      setSite(null);
+                      setStatusFilter(null);
+                    },
+                  }}
                 />
-                {period === 'daily' ? (
-                  people.length === 0 && access.people.length > 0 ? (
-                    <EmptyCard
-                      icon="search-outline"
-                      title={t.company.attendanceNoMatch}
-                      helper={t.company.attendanceNoMatchBody}
-                      action={{
-                        label: t.company.attendanceClearFilters,
-                        onPress: () => {
-                          setSearch('');
-                          setDepartment(null);
-                          setManager(null);
-                          setSite(null);
-                          setStatusFilter(null);
-                        },
-                      }}
+              ) : (
+                <>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <ValueTick value={String(presentCount)}>
+                      <Text variant="caption" style={{ fontWeight: '700' }}>
+                        {fill(t.company.attendancePresentCount, { n: String(presentCount) })}
+                      </Text>
+                    </ValueTick>
+                    <Button
+                      label={t.company.attendanceMarkAll}
+                      size="sm"
+                      variant="secondary"
+                      disabled={busy || date > today}
+                      onPress={() => void markAll('present')}
                     />
-                  ) : (
-                    <>
-                      <View
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                        }}
-                      >
-                        <ValueTick value={String(presentCount)}>
-                          <Text variant="caption" style={{ fontWeight: '700' }}>
-                            {fill(t.company.attendancePresentCount, { n: String(presentCount) })}
-                          </Text>
-                        </ValueTick>
-                        <Button
-                          label={t.company.attendanceMarkAll}
-                          size="sm"
-                          variant="secondary"
-                          disabled={busy || date > today}
-                          onPress={() => void markAll('present')}
+                  </View>
+                  <StandardCard style={{ padding: 0, overflow: 'hidden' }}>
+                    {people.map((person, index) => {
+                      const mark = marks.get(`${person.id}|${date}`);
+                      const lv = leaveOf(person.id);
+                      return (
+                        <AttendanceRow
+                          key={person.id}
+                          member={person}
+                          name={displayName(person)}
+                          ghost={isGhost(person)}
+                          subtitle={person.employee_id ?? ''}
+                          status={mark?.status}
+                          leave={lv}
+                          chip={
+                            [
+                              mark?.status === 'half' ? t.company.attendanceHalfDay : null,
+                              mark?.hours
+                                ? fill(t.company.attendanceHoursTag, { h: mark.hours })
+                                : null,
+                              mark?.otHours
+                                ? fill(t.company.attendanceOtTag, { ot: mark.otHours })
+                                : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ') || null
+                          }
+                          hasNote={!!mark?.note}
+                          canEdit={!busy && date <= today}
+                          labels={{
+                            present: t.company.attendancePresent,
+                            absent: t.company.attendanceAbsent,
+                            onLeave: t.company.attendanceOnLeave,
+                            leaveApplied: t.company.attendanceLeaveApplied,
+                            leave: t.company.attendanceLeave,
+                          }}
+                          onMark={(status) => write(person.id, status, mark?.note ?? null)}
+                          onOpen={() => openPick(person.id)}
+                          divider={index < people.length - 1}
                         />
-                      </View>
-                      <StandardCard style={{ padding: 0, overflow: 'hidden' }}>
-                        {people.map((person, index) => {
-                          const mark = marks.get(`${person.id}|${date}`);
-                          const lv = leaveOf(person.id);
-                          return (
-                            <AttendanceRow
-                              key={person.id}
-                              member={person}
-                              name={displayName(person)}
-                              ghost={isGhost(person)}
-                              subtitle={person.employee_id ?? ''}
-                              status={mark?.status}
-                              leave={lv}
-                              chip={
-                                [
-                                  mark?.status === 'half' ? t.company.attendanceHalfDay : null,
-                                  mark?.hours
-                                    ? fill(t.company.attendanceHoursTag, { h: mark.hours })
-                                    : null,
-                                  mark?.otHours
-                                    ? fill(t.company.attendanceOtTag, { ot: mark.otHours })
-                                    : null,
-                                ]
-                                  .filter(Boolean)
-                                  .join(' · ') || null
-                              }
-                              hasNote={!!mark?.note}
-                              canEdit={!busy && date <= today}
-                              labels={{
-                                present: t.company.attendancePresent,
-                                absent: t.company.attendanceAbsent,
-                                onLeave: t.company.attendanceOnLeave,
-                                leaveApplied: t.company.attendanceLeaveApplied,
-                                leave: t.company.attendanceLeave,
-                              }}
-                              onMark={(status) => write(person.id, status, mark?.note ?? null)}
-                              onOpen={() => openPick(person.id)}
-                              divider={index < people.length - 1}
-                            />
-                          );
-                        })}
-                      </StandardCard>
-                    </>
-                  )
-                ) : (
-                  <AttendanceReadOnly
-                    period={period}
-                    date={date}
-                    days={days}
-                    people={people}
-                    marks={marks}
-                    leave={leave}
-                    holidays={holidays}
-                    departments={departments}
-                    locale={locale}
-                    onDate={(d) => setDate(d > today ? today : d)}
-                    groupId={id}
-                  />
-                )}
-              </View>
-            ) : access.isEmployee && access.me ? (
+                      );
+                    })}
+                  </StandardCard>
+                </>
+              )
+            ) : (
               <AttendanceReadOnly
-                period="monthly"
+                period={period}
                 date={date}
                 days={days}
-                people={[access.me]}
+                people={people}
                 marks={marks}
                 leave={leave}
                 holidays={holidays}
@@ -469,11 +450,40 @@ export default function AttendanceView({
                 onDate={(d) => setDate(d > today ? today : d)}
                 groupId={id}
               />
-            ) : null}
-            {error ? <Text tone="negative">{t.company.workSaveError}</Text> : null}
-          </ReadOnlyWhenSuspended>
-        </ScenicBody>
-      </ScrollView>
+            )}
+          </View>
+        ) : access.isEmployee && access.me ? (
+          <AttendanceReadOnly
+            period="monthly"
+            date={date}
+            days={days}
+            people={[access.me]}
+            marks={marks}
+            leave={leave}
+            holidays={holidays}
+            departments={departments}
+            locale={locale}
+            onDate={(d) => setDate(d > today ? today : d)}
+            groupId={id}
+          />
+        ) : null}
+        {error ? <Text tone="negative">{t.company.workSaveError}</Text> : null}
+      </ReadOnlyWhenSuspended>
+    </>
+  );
+  return (
+    <>
+      {bare ? (
+        <View style={{ gap: theme.spacing.lg }}>{body}</View>
+      ) : (
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: clearance + 80 }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <ScenicBody flush={embedded}>{body}</ScenicBody>
+        </ScrollView>
+      )}
       <HolidayFormSheet
         key={`${date}|${holidayOn?.id ?? ''}`}
         groupId={id}

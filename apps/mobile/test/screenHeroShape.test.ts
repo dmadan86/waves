@@ -30,7 +30,7 @@ const SRC = join(__dirname, '../src');
 const source = (relativePath: string): string => readFileSync(join(SRC, relativePath), 'utf8');
 
 describe('every hero is a deliberate shape, not a drift from the shared one', () => {
-  it('a split group wears the original photo hero; a household ledger wears the Personal tab header', () => {
+  it('a split group wears the original photo hero; a household ledger wears its Home dashboard', () => {
     const hero = source('components/GroupHero.tsx');
     expect(hero).toMatch(/export function GroupHero\b/);
     expect(hero).toMatch(/HOME_HERO_PHOTOS/);
@@ -39,8 +39,8 @@ describe('every hero is a deliberate shape, not a drift from the shared one', ()
     const screen = source('app/group/[id]/index.tsx');
     expect(screen).toMatch(/<GroupHero\b/);
     expect(screen).toMatch(/const classic = !hasHouseholdHome\(groupData\)/);
-    // The household ledger view draws the same header bar as the household Home.
-    expect(screen).toMatch(/<HouseholdTabHeader\b/);
+    // The household ledger view wears the same dashboard shell as the household Home.
+    expect(screen).toMatch(/<HouseholdTabScreen\b/);
     expect(screen).not.toMatch(/<ScenicScreen\b/);
   });
 
