@@ -33,3 +33,16 @@ describe('clipProps', () => {
     expect(word(undefined)).toBe('');
   });
 });
+
+describe('clipProps lang', () => {
+  it('carries the requested tag, lowercased', () => {
+    const props = clipProps({ engine: 'phone', platform: 'ios', lang: 'en_CN', firstWordMs: null });
+    expect(props.lang).toBe('en-cn');
+    expect(sanitizeProps(props)).toEqual(props);
+  });
+  it('omits a tag that is not one', () => {
+    expect(
+      clipProps({ engine: 'phone', platform: 'ios', lang: 'hello world', firstWordMs: null }),
+    ).not.toHaveProperty('lang');
+  });
+});

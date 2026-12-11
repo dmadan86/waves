@@ -14,11 +14,17 @@ export class VoiceClip {
   private service: string | undefined;
   private firstWordMs: number | null = null;
   private error: string | null = null;
+  private lang: string | undefined;
   private sent = false;
 
   setEngine(engine: ClipEngine, service?: string): void {
     this.engine = engine;
     this.service = service;
+  }
+
+  /** The tag last handed to the recogniser (a retry replaces it). */
+  setLang(lang: string): void {
+    this.lang = lang;
   }
 
   /** Call with each partial; the first non-empty one stamps the time. */
@@ -46,6 +52,7 @@ export class VoiceClip {
           osVersion: Device.osVersion,
           make: Device.manufacturer,
           error: this.error,
+          lang: this.lang,
           firstWordMs: this.firstWordMs,
         }),
       );

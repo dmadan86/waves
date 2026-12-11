@@ -16,6 +16,8 @@ import { connect, expectDenied } from './helpers';
 
 let client: Client;
 const tag = `v${randomUUID().slice(0, 8).replace(/[0-9]/g, 'x')}`;
+// A language word no other run uses: two or three letters.
+const lt = `q${tag.slice(1, 3).replace(/[0-9]/g, 'x')}`;
 const real = randomUUID();
 const test = randomUUID();
 
@@ -202,6 +204,7 @@ describe('access', () => {
       `SELECT * FROM public.waves_admin_voice_daily(7)`,
       `SELECT * FROM public.waves_admin_voice_engines(7)`,
       `SELECT * FROM public.waves_admin_voice_breakdown('make', 7)`,
+      `SELECT * FROM public.waves_admin_voice_error_langs(7)`,
       `SELECT * FROM public.waves_admin_voice_top_users(7)`,
       `SELECT public.waves_admin_user_voice('${real}', 7)`,
     ];
@@ -216,5 +219,40 @@ describe('access', () => {
         }
       }
     }
+  });
+});
+
+describe('language in the voice breakdowns', () => {
+  // Inserted here, not above, so the earlier suites' counts stay as they are.
+  beforeAll(async () => {
+    await client.query(
+      `INSERT INTO public.app_events (install_id, profile_id, name, platform, props) VALUES ($1, $2, 'voice_clip', 'ios', $3)`,
+      [
+        randomUUID(),
+        real,
+        JSON.stringify({ engine: 'phone', make: tag, error: tag, lang: `${lt}-cn` }),
+      ],
+    );
+  });
+
+  it('breaks clips down by lang, old clips as unknown', async () => {
+    const { rows } = await client.query(
+      `SELECT * FROM public.waves_admin_voice_breakdown('lang', 7, false, 50)`,
+    );
+    expect(rows.find((r) => r.value === `${lt}-cn`)).toMatchObject({ clips: '1', errors: '1' });
+    expect(rows.find((r) => r.value === 'unknown')).toBeTruthy();
+  });
+
+  it('gives error by language, unknown when the clip had none', async () => {
+    const { rows } = await client.query(
+      `SELECT * FROM public.waves_admin_voice_error_langs(7, false, 100) WHERE error = $1`,
+      [tag],
+    );
+    expect(rows.map((r) => [r.lang, Number(r.clips)]).sort()).toEqual(
+      [
+        [`${lt}-cn`, 1],
+        ['unknown', 1],
+      ].sort(),
+    );
   });
 });

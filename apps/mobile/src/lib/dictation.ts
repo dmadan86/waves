@@ -85,6 +85,70 @@ export function recogniserLocale(
   return same.find((tag) => norm(tag) === want) ?? same[0] ?? english;
 }
 
+/** The region to try first for a language when its exact tag is not supported. */
+const COMMON_REGION: Readonly<Record<string, string>> = {
+  en: 'US',
+  ta: 'IN',
+  hi: 'IN',
+  bn: 'IN',
+  te: 'IN',
+  mr: 'IN',
+  gu: 'IN',
+  kn: 'IN',
+  ml: 'IN',
+  pa: 'IN',
+  ur: 'PK',
+  zh: 'CN',
+  ar: 'SA',
+  es: 'ES',
+  fr: 'FR',
+  de: 'DE',
+  pt: 'BR',
+  ja: 'JP',
+  ko: 'KR',
+  ms: 'MY',
+  id: 'ID',
+};
+
+/**
+ * The nearest tag the recogniser can take when it rejects `tag` (en-CN has no
+ * recogniser): the same language with its common region, else the bare
+ * language. With the phone's supported list the answer is one it really has;
+ * without one it is a best guess from a small static map. Returns `tag`
+ * unchanged when it is already supported.
+ */
+export function fallbackLocale(tag: string, supported?: readonly string[] | null): string {
+  const norm = (t: string): string => t.replace('_', '-').toLowerCase();
+  const [language = ''] = norm(tag).split('-');
+  const region = COMMON_REGION[language];
+  const guess = region ? `${language}-${region}` : language;
+  if (!supported?.length) return guess.toLowerCase() === norm(tag) ? tag : guess;
+  const exact = supported.find((t) => norm(t) === norm(tag));
+  if (exact) return exact;
+  const same = supported.filter((t) => norm(t).split('-')[0] === language);
+  return (
+    same.find((t) => norm(t) === norm(guess)) ??
+    supported.find((t) => norm(t) === language) ??
+    same[0] ??
+    guess
+  );
+}
+
+/**
+ * The tag to retry with after a `language-not-supported` error, or null when
+ * no retry is due: another error, a retry already spent, or no nearer tag.
+ */
+export function languageRetry(
+  tag: string,
+  error: string,
+  alreadyRetried: boolean,
+  supported?: readonly string[] | null,
+): string | null {
+  if (error !== 'language-not-supported' || alreadyRetried) return null;
+  const next = fallbackLocale(tag, supported);
+  return next.toLowerCase() === tag.toLowerCase() ? null : next;
+}
+
 /**
  * What the field should read while somebody is speaking.
  *

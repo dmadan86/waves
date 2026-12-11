@@ -90,6 +90,8 @@ export const PROP_KEYS = [
   'make',
   'error',
   'ms',
+  // The BCP-47 tag a voice clip asked the recogniser for, e.g. `en-us`.
+  'lang',
   // The previous screen's route template, on `screen_viewed`.
   'from',
 ] as const;
@@ -103,6 +105,9 @@ const SAFE_VALUE = /^[a-z0-9_-]{1,32}$/;
 
 /** Campaign tags (`source`, `medium`, `campaign`) may run to 40 characters. */
 const TAG_VALUE = /^[a-z0-9_-]{1,40}$/;
+/** `lang` is a lowercase BCP-47 tag, 2 to 15 characters: `en-us`, `zh-hans-cn`. */
+const LANG_VALUE = /^[a-z]{2,3}(-[a-z0-9]{2,8}){0,2}$/;
+
 const TAG_KEYS: readonly string[] = ['source', 'medium', 'campaign'];
 
 /** `screen` and `from` carry a route template such as `group/[id]/settings`. */
@@ -153,7 +158,9 @@ export function sanitizeProps(props: unknown): EventProps {
     if (typeof value !== 'string') continue;
     const ok = ROUTE_KEYS.includes(key)
       ? isRouteTemplate(value)
-      : (TAG_KEYS.includes(key) ? TAG_VALUE : SAFE_VALUE).test(value);
+      : key === 'lang'
+        ? value.length <= 15 && LANG_VALUE.test(value)
+        : (TAG_KEYS.includes(key) ? TAG_VALUE : SAFE_VALUE).test(value);
     if (ok) clean[key] = value;
   }
   return clean;

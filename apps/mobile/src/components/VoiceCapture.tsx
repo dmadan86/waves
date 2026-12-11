@@ -24,7 +24,7 @@ import { useStrings } from '@/i18n';
 import { readVoiceLanguages } from '@/lib/voiceLanguages';
 import { todayIso } from '@/lib/expenseForm';
 import { ensureMicPermission } from '@/lib/micPermission';
-import { dictationError, isPermissionError } from '@/lib/dictation';
+import { dictationError, isPermissionError, languageRetry } from '@/lib/dictation';
 import { speechMic } from '@/lib/speechMic';
 import { androidSpeechService, listenLocale } from '@/lib/speechService';
 import { shouldRetryWithDefault } from '@/lib/speechServicePure';
@@ -408,6 +408,9 @@ export function VoiceCapture({
   const clip = useRef<VoiceClip | null>(null);
   const usedPkg = useRef<string | undefined>(undefined);
   const serviceRetried = useRef(false);
+  // The tag the recogniser last got, and the fallback once it rejects one.
+  const usedLang = useRef('');
+  const langOverride = useRef<string | null>(null);
   const onDone = useCallback(
     (said: string, info: VoiceDoneInfo): void => {
       clip.current?.send();
@@ -585,8 +588,14 @@ export function VoiceCapture({
       serviceRetried.current = true;
       usedPkg.current = undefined;
     }
+    // The recogniser has no such language-region (en-CN): once, the nearest it has.
+    const langNext = gotResult.current
+      ? null
+      : languageRetry(usedLang.current, event.error, langOverride.current !== null);
+    if (langNext) langOverride.current = langNext;
     const early =
       serviceRetry ||
+      langNext !== null ||
       ((event.error === 'no-speech' || event.error === 'speech-timeout') &&
         !gotResult.current &&
         !latest.current.trim() &&
@@ -833,6 +842,7 @@ export function VoiceCapture({
     if (!autoRetrying.current) {
       earlyRetryUsed.current = false;
       serviceRetried.current = false;
+      langOverride.current = null;
       clip.current = new VoiceClip();
     }
     autoRetrying.current = false;
@@ -1019,11 +1029,15 @@ export function VoiceCapture({
     }
 
     // The app language when the phone can hear it, else English (the parser reads every script).
-    const listenIn = await listenLocale(
-      language,
-      locale,
-      (language as string) === 'en' ? true : await checkOnline(),
-    );
+    const listenIn =
+      langOverride.current ??
+      (await listenLocale(
+        language,
+        locale,
+        (language as string) === 'en' ? true : await checkOnline(),
+      ));
+    usedLang.current = listenIn;
+    clip.current?.setLang(listenIn);
     if (!mounted.current) return give();
 
     try {
