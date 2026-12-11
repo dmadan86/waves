@@ -13,21 +13,12 @@ import { StandardCard } from '@/components/standard';
 import { useWealthMoney } from '@/components/wealth/parts';
 import { fill, plural, useStrings } from '@/i18n';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
-import {
-  calendarYear,
-  otherCurrencySpend,
-  paidVsDue,
-  savedVsNeeded,
-  schoolYear,
-  spendBy,
-  upcomingByMonth,
-  type DayRange,
-} from '@/lib/kidsPlan';
+import { kidsReportFigures } from '@/lib/kidsPlan';
 
 export function KidsReport({
   kids,
   txns,
-  currency,
+  currency: reportCurrency,
   today,
 }: {
   kids: readonly PersonalChild[];
@@ -40,22 +31,14 @@ export function KidsReport({
   const { t, locale } = useStrings();
   const k = t.kids;
   const fmt = useWealthMoney();
-  const cal = calendarYear(today);
-  // One school year for the whole report only when every child starts on the same month.
-  const months = [...new Set(kids.map((c) => c.yearStartMonth))];
-  const startMonth = months.length === 1 ? months[0] : null;
-  const school: DayRange | null = startMonth ? schoolYear(today, startMonth) : null;
-  const year = spendBy(txns, cal, currency, k.otherLabel);
-  const term = school ? spendBy(txns, school, currency, k.otherLabel) : null;
-  const others = otherCurrencySpend(txns, school ?? cal, currency);
-  const byItem = (term ?? year).rows;
-  const upcoming = upcomingByMonth(kids, today, currency).filter((m) => m.total > 0n);
-  const pvd = paidVsDue(
+  // Settled to a code that formats, whatever the caller passed.
+  const { currency, year, term, others, byItem, upcoming, pvd, saved } = kidsReportFigures(
     kids,
-    (c) => (c.yearStartMonth ? schoolYear(today, c.yearStartMonth) : cal),
-    currency,
+    txns,
+    reportCurrency,
+    today,
+    k.otherLabel,
   );
-  const saved = savedVsNeeded(kids, currency, today);
   const monthName = (m: string): string =>
     dateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
       new Date(`${m}-01T00:00:00Z`),

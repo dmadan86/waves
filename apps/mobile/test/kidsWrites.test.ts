@@ -27,6 +27,7 @@ const h = vi.hoisted(() => ({
 vi.mock('expo-crypto', () => ({ randomUUID: () => 'minted-uuid' }));
 vi.mock('@/data/personalWealth', () => ({
   useRentalStore: () => ({ records: [], upsert: h.upsert, del: h.del, isPending: false }),
+  useSpaceCurrency: () => 'INR',
 }));
 
 const { useKidWrites } = await import('@/data/kids');
@@ -114,6 +115,21 @@ describe('payTerm', () => {
     const w = useKidWrites();
     await Promise.all([w.payTerm(c, 'i', 't', pay), w.payTerm(c, 'i', 't', pay)]);
     expect(h.upsert.mock.calls.map((x) => x[1])).toEqual(['txn', 'child']);
+  });
+});
+
+describe('a child with no currency of its own', () => {
+  it('is created in the space currency, never an empty code', async () => {
+    const { id: _id, items: _i, notes: _n, customFields: _f, ...draft } = child([]);
+    await useKidWrites().createChild({ ...draft, currency: '' });
+    expect(lastChild('minted-uuid').currency).toBe('INR');
+  });
+
+  it('pays a term onto the ledger in the space currency', async () => {
+    const c = { ...child([item('i', { terms: [term('t')] })]), currency: '' };
+    await useKidWrites().payTerm(c, 'i', 't', pay);
+    const txn = h.upsert.mock.calls.find((x) => x[1] === 'txn')?.[2];
+    expect(txn?.currency).toBe('INR');
   });
 });
 

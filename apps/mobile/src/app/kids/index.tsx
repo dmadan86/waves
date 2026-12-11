@@ -26,7 +26,7 @@ import { useKids } from '@/data/kids';
 import { isFormer } from '@/e2ee/space';
 import { plural, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
-import { childTxns, dueSoon, spendBy, calendarYear, unpaidTerms } from '@/lib/kidsPlan';
+import { childTxns, dueSoon, kidRowFigures } from '@/lib/kidsPlan';
 import { dueText } from '@/lib/kidsText';
 import { router } from '@/lib/navigation';
 import { spaceParams } from '@/lib/rentalScope';
@@ -128,9 +128,12 @@ function KidsBody() {
         renderItem={({ item: c, index }) => {
           const first = index === 0;
           const last = index === kids.length - 1;
-          const cur = c.currency || dc;
-          const next = unpaidTerms([c], today)[0];
-          const spent = spendBy(childTxns(tagged, c.id), calendarYear(today), cur, '').total;
+          const {
+            currency: cur,
+            next,
+            spent,
+            initial,
+          } = kidRowFigures(c, tagged, today, dc, locale);
           return (
             <ListItem
               position={first ? (last ? 'only' : 'first') : last ? 'last' : 'middle'}
@@ -146,7 +149,7 @@ function KidsBody() {
                   }}
                 >
                   <Text variant="body" style={{ color: theme.color.brand, fontWeight: '800' }}>
-                    {(c.name.trim()[0] ?? '?').toLocaleUpperCase(locale)}
+                    {initial}
                   </Text>
                 </View>
               }

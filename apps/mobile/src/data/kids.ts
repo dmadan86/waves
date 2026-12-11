@@ -11,7 +11,7 @@ import {
   type PersonalChild,
 } from '@waves/core';
 
-import { useRentalStore, type RentalStore } from '@/data/personalWealth';
+import { useRentalStore, useSpaceCurrency, type RentalStore } from '@/data/personalWealth';
 import {
   assertWithinCaps,
   forgetWritten,
@@ -20,17 +20,22 @@ import {
   noteWritten,
   serialise,
 } from '@/lib/kidWrites';
-import { KIDS_CATEGORY, setTermPaid, termNote } from '@/lib/kidsPlan';
+import { KIDS_CATEGORY, kidCurrency, setTermPaid, termNote, withKidCurrency } from '@/lib/kidsPlan';
 
+/**
+ * The space's children, each with a currency every screen can format in: a record with none
+ * (empty decodes as '') reads as the space's own, so no reader meets an empty code.
+ */
 export function useKids(groupId?: string): readonly PersonalChild[] {
   const { records } = useRentalStore(groupId);
+  const spaceCurrency = useSpaceCurrency(groupId);
   return useMemo(
     () =>
       records
         .filter((r) => r.record_kind === 'child')
-        .map((r) => decodeChild(r.id, r.data))
+        .map((r) => withKidCurrency(decodeChild(r.id, r.data), spaceCurrency))
         .sort((a, b) => a.name.localeCompare(b.name)),
-    [records],
+    [records, spaceCurrency],
   );
 }
 
@@ -50,6 +55,7 @@ const replaceItem = (c: PersonalChild, item: ChildItem): PersonalChild => ({
 
 export function useKidWrites(groupId?: string) {
   const store = useRentalStore(groupId);
+  const spaceCurrency = useSpaceCurrency(groupId);
   /**
    * Change a child, one write at a time per child, starting from the newest copy this phone has
    * (see lib/kidWrites): `change` gets that copy, never the one a screen rendered. Returning null
@@ -78,7 +84,14 @@ export function useKidWrites(groupId?: string) {
   return {
     async createChild(d: ChildDraft): Promise<string> {
       const id = randomUUID();
-      await putChild(store, { id, ...d, notes: null, customFields: [], items: [] });
+      await putChild(store, {
+        id,
+        ...d,
+        currency: kidCurrency(d.currency, spaceCurrency),
+        notes: null,
+        customFields: [],
+        items: [],
+      });
       return id;
     },
     /** Change a child's own details (name, school, notes...) on the newest copy; items untouched. */
@@ -132,7 +145,8 @@ export function useKidWrites(groupId?: string) {
           encodeTxn({
             kind: 'expense',
             amount: pay.amount,
-            currency: c.currency,
+            // Never an empty code onto the ledger, where every screen formats it.
+            currency: kidCurrency(c.currency, spaceCurrency),
             category: KIDS_CATEGORY,
             note: termNote(pay.itemName, term.name, c.name),
             date: pay.date,
