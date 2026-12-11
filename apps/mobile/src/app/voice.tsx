@@ -252,7 +252,11 @@ import {
 import { ReviewQuestionCard } from '@/components/voice/ReviewQuestion';
 import { VoiceFooter, type FooterSpec } from '@/components/voice/VoiceFooter';
 import { VoiceScene } from '@/components/voice/VoiceScene';
-import { VoiceHeader, VoiceSheetBody, VoiceTop } from '@/components/voice/VoiceStage';
+import { VoiceTop } from '@/components/voice/VoiceStage';
+import { ChatBubble } from '@/components/chat/ChatBubble';
+import { ChatCard, ChatHeaderAction } from '@/components/chat/ChatCard';
+import { PlainHeader } from '@/components/standard';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import type { MicMode as StageMicMode } from '@/components/voice/FloatingMicrophone';
 import { suggestionWords, type Suggestion } from '@/components/voice/VoiceSuggestions';
 import { useReducedMotion } from '@/lib/reducedMotion';
@@ -482,32 +486,9 @@ function planWho(
   };
 }
 
-/** A plain icon button in the header (the ✕, the keypad): no circle behind it. */
-function IconButton({
-  label,
-  onPress,
-  children,
-}: {
-  label: string;
-  onPress: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        width: 44,
-        height: 44,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: pressed ? 0.6 : 1,
-      })}
-    >
-      {children}
-    </Pressable>
-  );
+/** The wall clock, read when a sentence arrives (an event, never a render). */
+function clockNow(): number {
+  return Date.now();
 }
 
 export default function VoiceScreen() {
@@ -704,6 +685,8 @@ export default function VoiceScreen() {
   // The last sentence handed to be read — spoken or typed — so the processing
   // step and the preview can show what was heard, and Edit can correct it.
   const [heardText, setHeardText] = useState('');
+  // When the sentence arrived: the time under its bubble, as Ask shows under a question.
+  const [heardAt, setHeardAt] = useState(0);
   // Where the Pro agent's panel is, reported by it, for the stage above it.
   const [agentStage, setAgentStage] = useState<AgentStage>('working');
   // The agent panel's own footer button (Add, Add all, or Done), reported up.
@@ -1741,6 +1724,7 @@ export default function VoiceScreen() {
     captureActive.current = false;
     heardTyped.current = typed;
     setHeardText(transcript);
+    setHeardAt(clockNow());
     setEditingDraft(false);
     setDetailsOpen(true);
     // "Delete the expense I just added": the last one of this session, behind a
@@ -3742,6 +3726,11 @@ export default function VoiceScreen() {
       setTypedMode(false);
     } else onStageMic();
   };
+  // The heard sentence's time, in the reader's locale, as Ask times a question.
+  const heardTime = useMemo(() => {
+    const f = dateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
+    return (at: number): string => f.format(new Date(at));
+  }, [locale]);
   // A card is answering (a question, the review, the agent's proposal, an answer,
   // the saved summary): the headline, mic, status and wave give way and the
   // heard words sit right under the header, with the card after them.
@@ -3764,9 +3753,29 @@ export default function VoiceScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
-      {/* The shared lavender backdrop and waves; everything else
-          scrolls over it. */}
-      <VoiceScene />
+      {/* The shared lavender backdrop and waves while the mic stage is up; once a
+          card answers, the page is Ask's plain chat page. */}
+      {stageSettled ? null : <VoiceScene />}
+      {/* Ask's header: back at the start, the title, the one action at the end. Typing
+          stays one tap away while listening; speaking another expense is the mic's job. */}
+      <PlainHeader
+        title={t.voice.title}
+        subtitle={phase === 'answer' ? t.voiceScreen.askSubtitle : undefined}
+        onBack={dismiss}
+        trailing={
+          phase === 'listening' && !typedMode ? (
+            <ChatHeaderAction
+              icon="keypad-outline"
+              label={t.assistant.composerTypeInstead}
+              onPress={() => {
+                hapticSelect();
+                captureActive.current = false;
+                setTypedMode(true);
+              }}
+            />
+          ) : undefined
+        }
+      />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
@@ -3781,7 +3790,7 @@ export default function VoiceScreen() {
           onContentSizeChange={(_width, height) => setContentHeight(height)}
           contentContainerStyle={{
             paddingHorizontal: theme.spacing.lg,
-            paddingTop: insets.top + theme.spacing.sm,
+            paddingTop: theme.spacing.xs,
             paddingBottom: theme.spacing.lg,
             gap: theme.spacing.md,
             flexGrow: 1,
@@ -3789,25 +3798,6 @@ export default function VoiceScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Just the ✕ (and typing, while listening). Speaking another expense is
-              one job with one home — the mic — so there is no second mic here. */}
-          <VoiceHeader subtitle={phase === 'answer' ? t.voiceScreen.askSubtitle : undefined}>
-            {phase === 'listening' && !typedMode ? (
-              <IconButton
-                label={t.assistant.composerTypeInstead}
-                onPress={() => {
-                  hapticSelect();
-                  captureActive.current = false;
-                  setTypedMode(true);
-                }}
-              >
-                <Ionicons name="keypad-outline" size={iconSize.lg} color={theme.color.text} />
-              </IconButton>
-            ) : null}
-            <IconButton label={t.common.close} onPress={dismiss}>
-              <Ionicons name="close" size={iconSize.xl} color={theme.color.text} />
-            </IconButton>
-          </VoiceHeader>
           {phase === 'answer' ? null : (
             <StageStrip
               tab={stripTab}
@@ -3854,12 +3844,11 @@ export default function VoiceScreen() {
               cards below it change in place. The listening phase draws the same
               transcript inside the mic panel. */}
             {phase !== 'listening' ? (
-              <VoiceSheetBody
-                transcript={heardText}
-                final
-                tinted={phase === 'saved'}
-                outlined={phase === 'answer'}
-                onEditTranscript={
+              <ChatBubble
+                text={heardText}
+                time={heardAt ? heardTime(heardAt) : undefined}
+                editLabel={t.voiceScreen.editHeard}
+                onEdit={
                   phase === 'review' || phase === 'agent' || phase === 'saved' || phase === 'answer'
                     ? editHeard
                     : undefined
@@ -4209,13 +4198,7 @@ export default function VoiceScreen() {
               // The Undo window, as one small card under what was heard: what is about
               // to be written and Undo beside it. The stage's status line already says
               // "Adding…", so the card carries no spinner of its own.
-              <View
-                style={{
-                  padding: theme.spacing.md,
-                  borderRadius: theme.radius.lg,
-                  backgroundColor: theme.color.surface,
-                }}
-              >
+              <ChatCard>
                 <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
                   <Ionicons
                     name="checkmark-circle-outline"
@@ -4235,7 +4218,7 @@ export default function VoiceScreen() {
                     />
                   ) : null}
                 </Row>
-              </View>
+              </ChatCard>
             ) : phase === 'answer' ? (
               // Read-only answers with a next question or an explicit handoff.
               <View
@@ -4264,11 +4247,9 @@ export default function VoiceScreen() {
                   : (() => {
                       const line = answerLine();
                       return 'text' in line ? (
-                        <Card>
-                          <Text style={{ fontWeight: '700', textAlign: 'center' }}>
-                            {line.text}
-                          </Text>
-                        </Card>
+                        <ChatCard>
+                          <Text style={{ fontWeight: '700' }}>{line.text}</Text>
+                        </ChatCard>
                       ) : null;
                     })()}
                 {renderAnswerFollowUps(answer)}
