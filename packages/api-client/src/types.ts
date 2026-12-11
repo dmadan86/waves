@@ -7,6 +7,7 @@
  */
 
 import type {
+  FamilyInviteAnswer,
   CategoryMeta,
   ExpenseLocation,
   FxRecord,
@@ -131,6 +132,21 @@ export interface PendingClaim {
   ghost_name: string | null;
   requester_name: string | null;
   requested_name: string | null;
+  created_at: string;
+}
+
+/**
+ * What `waves_invite_family_by_phone` answers: a verdict, never a throw for an
+ * ordinary refusal (`reason`: NOT_FAMILY, SELF, COUPLE_FULL, TOO_MANY_PENDING,
+ * PHONE_NEEDS_COUNTRY_CODE, NOT_A_MEMBER).
+ */
+export type FamilyInviteResult = FamilyInviteAnswer;
+
+/** A phone number a Family or Couple group is waiting on. */
+export interface GroupFamilyInvite {
+  id: string;
+  phone: string;
+  invited_by_name: string | null;
   created_at: string;
 }
 

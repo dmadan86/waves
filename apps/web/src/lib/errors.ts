@@ -24,6 +24,8 @@
 import * as Sentry from '@sentry/nextjs';
 import { companyErrorText } from '@waves/core';
 import { errorLanguage } from '@/lib/errorLanguage';
+import { familyRefusalKind } from '@waves/core';
+import { groupsFamilyByLanguage, groupsFamilyEn } from '@/i18n-groups-family';
 
 /** The shape supabase-js hands back on a failed rpc or auth call. */
 interface Postgrestish {
@@ -70,6 +72,15 @@ export function friendlyError(caught: unknown, where: string, words: ErrorWords)
   const own =
     companyErrorText(error.code, errorLanguage()) ?? companyErrorText(message, errorLanguage());
   if (own) return own;
+
+  // Family and Couple groups take only real accounts with a verified phone
+  // (20270408090000_family_verified_members). The trigger's code, or the join
+  // function's PHONE_REQUIRED, is never shown: say what to do instead.
+  const family = familyRefusalKind(caught);
+  if (family) {
+    const copy = groupsFamilyByLanguage[errorLanguage()] ?? groupsFamilyEn;
+    return family === 'needsAccount' ? copy.refusalNeedsAccount : copy.refusalNeedsPhone;
+  }
 
   // Too many requests in too short a window — the sign-in buttons hit
   // Supabase's send-rate limit if tapped repeatedly. "Could not sign in" reads
