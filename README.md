@@ -83,7 +83,7 @@ the edge function beside it removes the `auth.users` row with the service key
 ## Layout
 
 ```
-apps/mobile/       Expo (SDK 57, React 19, Expo Router, TypeScript strict)
+apps/mobile/       Expo (SDK 58, React 19, Expo Router, TypeScript strict)
 apps/web/          The app in a browser, and the guest invite view (Next)
 apps/admin/        The operator console (Next)
 apps/api/          The public developer API — tokens, OAuth 2.1, /v1 (Next + Hono)

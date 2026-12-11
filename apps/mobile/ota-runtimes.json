@@ -1,4 +1,10 @@
 {
+  "native-7": {
+    "platforms": {
+      "android": {},
+      "ios": {}
+    }
+  },
   "native-6": {
     "paths": ["apps/mobile/app.json", "apps/mobile/plugins", "apps/mobile/targets"],
     "ignoreSources": ["node_modules/balanced-match/"],

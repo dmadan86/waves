@@ -23,7 +23,9 @@
 import { useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useGlobalSearchParams, usePathname, type Href } from 'expo-router';
-import { Animated, AppState, InteractionManager, Pressable, View } from 'react-native';
+import { Animated, AppState, Pressable, View } from 'react-native';
+
+import { InteractionManager } from '@/lib/afterInteractions';
 
 import { directionalIcon, Gradient, iconSize, Row, Text, useTheme } from '@waves/ui';
 
