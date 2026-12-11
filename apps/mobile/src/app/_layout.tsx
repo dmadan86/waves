@@ -126,6 +126,7 @@ import { syncE2ee } from '@/e2ee/runtime';
 import { ensureAndroidChannel, pushSupported, routeForNotification } from '@/lib/push';
 import { applyStoredSessionReplayConsent } from '@/lib/sessionReplay';
 import { holdPhonesUpright } from '@/lib/phoneOrientation';
+import { AppCaptureGuard } from '@/lib/screenshots';
 import { SyncProvider, useSync } from '@/sync';
 
 // Before the first screen draws, so a phone never shows a sideways frame.
@@ -309,6 +310,7 @@ function RootLayout() {
     // Outermost, above even the gesture root: every string in the app below it
     // reads from here, and the root view's own direction is one of them.
     <LanguageProvider>
+      <AppCaptureGuard />
       <DirectionRoot>
         <SafeAreaProvider>
           <QueryClientProvider client={queryClient}>

@@ -193,17 +193,13 @@ describe('the app lock', () => {
     expect(value().locked).toBe(false);
   });
 
-  it('comes up locked on a cold start when it was turned on, with the stored grace', async () => {
+  it('comes up locked on a cold start when it was turned on, always with the fixed 2 minutes', async () => {
     env.secure.set('waves.app_lock_enabled', 'true');
-    env.secure.set('waves.app_lock_grace_seconds', '60');
+    // An old build's stored choice no longer counts.
+    env.secure.set('waves.app_lock_grace_seconds', '15');
     const { value } = await mountLock();
-    expect(value()).toMatchObject({ enabled: true, locked: true, graceSeconds: 60 });
-  });
-
-  it('ignores a stored grace that is not a usable number', async () => {
-    env.secure.set('waves.app_lock_grace_seconds', '-4');
-    const { value } = await mountLock();
-    expect(value().graceSeconds).toBe(DEFAULT_GRACE_SECONDS);
+    expect(value()).toMatchObject({ enabled: true, locked: true, graceSeconds: 120 });
+    expect(DEFAULT_GRACE_SECONDS).toBe(120);
   });
 
   it('is unsupported and never reads SecureStore on web', async () => {
@@ -249,16 +245,7 @@ describe('the app lock', () => {
     env.os = 'web';
     const { value } = await mountLock();
     await value().setEnabled(false);
-    await value().setGraceSeconds(15);
     expect(env.secure.size).toBe(0);
-    expect(value().graceSeconds).toBe(15);
-  });
-
-  it('stores a new grace window', async () => {
-    const { value } = await mountLock();
-    await value().setGraceSeconds(300);
-    expect(value().graceSeconds).toBe(300);
-    expect(env.secure.get('waves.app_lock_grace_seconds')).toBe('300');
   });
 
   it('unlocks only on a successful check', async () => {
@@ -277,7 +264,6 @@ describe('the app lock', () => {
   it('re-locks after being away at least the grace window, timed from the first departure', async () => {
     vi.useFakeTimers({ now: 1_000_000, toFake: ['Date'] });
     env.secure.set('waves.app_lock_enabled', 'true');
-    env.secure.set('waves.app_lock_grace_seconds', '30');
     env.authResults = [true];
     const { value } = await mountLock();
     await value().unlock();
@@ -294,9 +280,9 @@ describe('the app lock', () => {
     // A long one: the clock starts at the first departure, not the second.
     vi.setSystemTime(2_000_000);
     emit('inactive');
-    vi.setSystemTime(2_025_000);
+    vi.setSystemTime(2_100_000);
     emit('background');
-    vi.setSystemTime(2_030_000);
+    vi.setSystemTime(2_120_000);
     emit('active');
     expect(value().locked).toBe(true);
   });

@@ -42,7 +42,8 @@ import { useAuth } from '@/lib/auth';
 import { connectedAppsRowHint } from '@/lib/connectedApps';
 import { loadBackupSettings } from '@/lib/backup/settings';
 import { deviceId } from '@/lib/device';
-import { describeGrace, GRACE_CHOICES, useLock } from '@/lib/lock';
+import { useLock } from '@/lib/lock';
+import { useScreenshotsAllowed } from '@/lib/screenshots';
 import { router } from '@/lib/navigation';
 import { useConnectedApps } from '@/lib/useConnectedApps';
 import { useTwoStepAvailable } from '@/lib/useTwoStep';
@@ -58,10 +59,10 @@ export default function LockSettingsScreen() {
   const { space } = useLocalSearchParams<{ space?: string }>();
   const connectedApps = useConnectedApps();
   const twoStepAvailable = useTwoStepAvailable();
-  const { enabled, supported, graceSeconds, setEnabled, setGraceSeconds } = useLock();
+  const { enabled, supported, setEnabled } = useLock();
+  const { allowed: screenshotsAllowed, toggle: toggleScreenshots } = useScreenshotsAllowed();
   const { session } = useAuth();
   const { hidden: amountsHidden, toggle: toggleAmounts } = usePersonalAmountsHidden();
-  const [graceOpen, setGraceOpen] = useState(false);
   const [learnOpen, setLearnOpen] = useState(false);
 
   const user = session?.user;
@@ -170,7 +171,7 @@ export default function LockSettingsScreen() {
                   accessibilityLabel={t.lock.appLock}
                 />
               }
-              divider={!supported || enabled}
+              divider
             />
             {!supported ? <Badge label={t.lock.unsupported} /> : null}
             {!supported ? (
@@ -181,14 +182,21 @@ export default function LockSettingsScreen() {
                 onPress={() => void Linking.openSettings().catch(() => undefined)}
               />
             ) : null}
-            {supported && enabled ? (
-              <ListRow
-                leading={tile('time-outline')}
-                title={t.lock.askAgainAfter}
-                subtitle={describeGrace(graceSeconds, t, locale)}
-                onPress={() => setGraceOpen(true)}
-              />
-            ) : null}
+            <ListRow
+              divider
+              leading={tile('camera-outline')}
+              title={t.lock.allowScreenshots}
+              subtitle={t.lock.allowScreenshotsHint}
+              titleLines={2}
+              subtitleLines={3}
+              trailing={
+                <Toggle
+                  value={screenshotsAllowed}
+                  onValueChange={toggleScreenshots}
+                  accessibilityLabel={t.lock.allowScreenshots}
+                />
+              }
+            />
             <Row
               style={{
                 gap: theme.spacing.sm,
@@ -367,49 +375,6 @@ export default function LockSettingsScreen() {
         </ScenicBody>
       </ScrollView>
 
-      <Sheet visible={graceOpen} onClose={() => setGraceOpen(false)} closeLabel={t.common.close}>
-        <View style={{ gap: theme.spacing.xs }}>
-          <Text variant="heading">{t.lock.askAgainAfter}</Text>
-          <Text variant="caption" tone="muted" style={{ marginBottom: theme.spacing.sm }}>
-            {t.lock.askAgainShort}
-          </Text>
-          {GRACE_CHOICES.map((seconds) => {
-            const selected = graceSeconds === seconds;
-            return (
-              <View
-                key={seconds}
-                style={{
-                  borderRadius: theme.radius.lg,
-                  borderWidth: 1.5,
-                  borderColor: selected ? theme.color.brand : 'transparent',
-                  backgroundColor: selected ? theme.color.brandSoft : undefined,
-                  paddingHorizontal: theme.spacing.md,
-                }}
-              >
-                <ListRow
-                  compact
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  title={describeGrace(seconds, t, locale)}
-                  trailing={
-                    <Ionicons
-                      name={selected ? 'radio-button-on' : 'radio-button-off'}
-                      size={iconSize.lg}
-                      color={selected ? theme.color.brand : theme.color.textFaint}
-                    />
-                  }
-                  onPress={() => void setGraceSeconds(seconds)}
-                  // Picking a value, not opening anything: every tap counts.
-                  repeatable
-                />
-              </View>
-            );
-          })}
-          <Text variant="micro" tone="muted" style={{ marginTop: theme.spacing.xs }}>
-            {t.lock.reopenShort}
-          </Text>
-        </View>
-      </Sheet>
 
       <Sheet visible={learnOpen} onClose={() => setLearnOpen(false)} closeLabel={t.common.close}>
         <View style={{ gap: theme.spacing.md }}>

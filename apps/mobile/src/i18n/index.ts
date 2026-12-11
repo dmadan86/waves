@@ -1554,6 +1554,8 @@ export interface UiStrings {
     askFaceAndroid: string;
     askPasscode: string;
     unsupported: string;
+    allowScreenshots: string;
+    allowScreenshotsHint: string;
     askAgainAfter: string;
     graceImmediate: string;
     graceSeconds: PluralForms;
@@ -11770,6 +11772,8 @@ const en: UiStrings = {
     askFaceAndroid: 'Face unlock',
     askPasscode: 'Phone passcode',
     unsupported: 'No Face ID, fingerprint or screen lock is set up on this device.',
+    allowScreenshots: 'Allow screenshots',
+    allowScreenshotsHint: 'Off: screenshots and screen recordings of Waves come out blank.',
     askAgainAfter: 'Ask again after',
     graceImmediate: 'Straight away',
     graceSeconds: { one: 'After {n} second', other: 'After {n} seconds' },
@@ -21148,6 +21152,8 @@ const ta: UiStrings = {
     askFaceAndroid: 'முக அன்லாக்',
     askPasscode: 'போன் பாஸ்கோடு',
     unsupported: 'இந்தச் சாதனத்தில் Face ID, கைரேகை அல்லது திரைப் பூட்டு அமைக்கப்படவில்லை.',
+    allowScreenshots: 'ஸ்கிரீன்ஷாட் அனுமதி',
+    allowScreenshotsHint: 'அணைத்தால்: Waves-இன் ஸ்கிரீன்ஷாட்களும் திரைப் பதிவுகளும் வெறுமையாக வரும்.',
     askAgainAfter: 'மீண்டும் கேட்க',
     graceImmediate: 'உடனடியாக',
     graceSeconds: { one: '{n} வினாடி கழித்து', other: '{n} வினாடிகள் கழித்து' },
@@ -30579,6 +30585,8 @@ const hi: UiStrings = {
     askFaceAndroid: 'फ़ेस अनलॉक',
     askPasscode: 'फ़ोन पासकोड',
     unsupported: 'इस डिवाइस पर Face ID, फ़िंगरप्रिंट या स्क्रीन लॉक सेट नहीं है।',
+    allowScreenshots: 'स्क्रीनशॉट की अनुमति',
+    allowScreenshotsHint: 'बंद होने पर Waves के स्क्रीनशॉट और स्क्रीन रिकॉर्डिंग खाली आते हैं।',
     askAgainAfter: 'दोबारा पूछें',
     graceImmediate: 'तुरंत',
     graceSeconds: { one: '{n} सेकंड बाद', other: '{n} सेकंड बाद' },
@@ -39922,6 +39930,8 @@ const ar: UiStrings = {
     askFaceAndroid: 'فتح بالوجه',
     askPasscode: 'رمز مرور الهاتف',
     unsupported: 'لم يتم إعداد Face ID أو بصمة الإصبع أو قفل الشاشة على هذا الجهاز.',
+    allowScreenshots: 'السماح بلقطات الشاشة',
+    allowScreenshotsHint: 'عند الإيقاف تظهر لقطات الشاشة وتسجيلات الشاشة في Waves فارغة.',
     askAgainAfter: 'اسأل مرة أخرى بعد',
     graceImmediate: 'فورًا',
     graceSeconds: {

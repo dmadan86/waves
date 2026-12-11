@@ -4,8 +4,11 @@
  * unit-tested (test/appLock.test.ts).
  */
 
-/** Seconds away before the lock asks again, when the user has not chosen. */
-export const DEFAULT_GRACE_SECONDS = 30;
+/**
+ * Seconds away before the lock asks again. Fixed, not a choice (owner, 2026-12-11):
+ * long enough to pay in a UPI app and come back, short enough to guard a phone left out.
+ */
+export const DEFAULT_GRACE_SECONDS = 120;
 
 /** Can this device lock at all: biometric hardware AND biometrics or a passcode set up. */
 export function canDeviceLock(

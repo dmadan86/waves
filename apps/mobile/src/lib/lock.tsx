@@ -29,17 +29,6 @@ import { legacyKeysMigrated } from '@/lib/legacyKeys';
 export { DEFAULT_GRACE_SECONDS };
 
 const KEY = 'waves.app_lock_enabled';
-const GRACE_KEY = 'waves.app_lock_grace_seconds';
-
-/**
- * How long the app may stay open after being backgrounded before it asks again.
- *
- * A lock that re-authenticates the instant you glance at a notification is a
- * lock people turn off, and one that never re-authenticates is decoration. The
- * default is thirty seconds: long enough to be sent to a UPI app and come back,
- * short enough that a phone left on a table is not an open ledger.
- */
-export const GRACE_CHOICES = [0, 15, 30, 60, 300] as const;
 interface LockValue {
   /** Whether the lock is on (off until the user says yes). */
   enabled: boolean;
@@ -63,7 +52,6 @@ interface LockValue {
   /** Seconds in the background before the lock comes back. */
   graceSeconds: number;
   setEnabled: (value: boolean) => Promise<void>;
-  setGraceSeconds: (value: number) => Promise<void>;
   unlock: () => Promise<boolean>;
 }
 
@@ -84,7 +72,7 @@ export function LockProvider({ children }: { children: ReactNode }) {
   const userId = session?.user?.id ?? null;
   const [enabled, setEnabledState] = useState(false);
   const [supported, setSupported] = useState(false);
-  const [graceSeconds, setGraceState] = useState(DEFAULT_GRACE_SECONDS);
+  const graceSeconds = DEFAULT_GRACE_SECONDS;
   const [ready, setReady] = useState(false);
   /** Nothing stored yet: the user has not answered the one-time ask. */
   const [unasked, setUnasked] = useState(false);
@@ -138,10 +126,8 @@ export function LockProvider({ children }: { children: ReactNode }) {
       }
       await legacyKeysMigrated;
       let stored: string | null = null;
-      let storedGrace: string | null = null;
       try {
         stored = native ? await SecureStore.getItemAsync(KEY) : null;
-        storedGrace = native ? await SecureStore.getItemAsync(GRACE_KEY) : null;
       } catch {
         // Can't read the setting: keep the lock on, and never leave the gate blank.
         stored = 'true';
@@ -151,8 +137,6 @@ export function LockProvider({ children }: { children: ReactNode }) {
       setSupported(canLock);
       setUnasked(stored === null);
       setEnabledState(queryFailed ? stored === 'true' : resolveLockEnabled(stored, canLock));
-      const parsed = Number(storedGrace);
-      if (storedGrace !== null && Number.isFinite(parsed) && parsed >= 0) setGraceState(parsed);
       setReady(true);
     })();
     return () => {
@@ -226,11 +210,6 @@ export function LockProvider({ children }: { children: ReactNode }) {
     [authenticate, supported, enabled, t],
   );
 
-  const setGraceSeconds = useCallback(async (value: number) => {
-    if (Platform.OS !== 'web') await SecureStore.setItemAsync(GRACE_KEY, String(value));
-    setGraceState(value);
-  }, []);
-
   const shouldAsk = ready && supported && unasked && userId !== null && userId === coldUser;
   // Memoised: every `useLock` consumer (lock gate, prompts, settings) re-renders
   // whenever this identity changes, and a fresh literal changed it every render.
@@ -243,7 +222,6 @@ export function LockProvider({ children }: { children: ReactNode }) {
       ready,
       graceSeconds,
       setEnabled,
-      setGraceSeconds,
       unlock,
     }),
     [
@@ -254,7 +232,6 @@ export function LockProvider({ children }: { children: ReactNode }) {
       ready,
       graceSeconds,
       setEnabled,
-      setGraceSeconds,
       unlock,
     ],
   );
