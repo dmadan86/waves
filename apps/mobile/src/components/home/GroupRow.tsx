@@ -169,11 +169,13 @@ export function GroupRow({
             ? undefined
             : tone === 'positive'
               ? 'positive'
-              : tone === 'negative'
-                ? 'negative'
-                : hidden
-                  ? 'muted'
-                  : undefined
+              : tone === 'owe'
+                ? 'owe'
+                : tone === 'negative'
+                  ? 'negative'
+                  : hidden
+                    ? 'muted'
+                    : undefined
         }
         caption={directionLabel}
         captionTone={directionTone}

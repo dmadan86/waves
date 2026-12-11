@@ -170,12 +170,12 @@ export function SettleGroupList({
               amount={item.balance}
               currency={item.currency}
               locale={locale}
-              color={owed ? theme.color.positive : theme.color.negative}
+              color={owed ? theme.color.positive : theme.color.oweText}
               fontSize={16}
             />
           }
           caption={status}
-          captionColor={owed ? undefined : theme.color.negative}
+          captionColor={owed ? undefined : theme.color.oweText}
         />
       </View>
     );

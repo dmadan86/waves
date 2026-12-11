@@ -222,7 +222,7 @@ export function HomeBalanceCard({
               iconDisc
               uniformDecimals
               icon="arrow-up"
-              color={theme.color.negative}
+              color={theme.color.owe}
               amount={owing}
               label={t.homeDash.youOwe}
               detail={owingDetail ?? plural(locale, owingGroups, t.homeDash.acrossGroups)}

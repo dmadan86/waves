@@ -58,8 +58,8 @@
   /* The two money colours, and nothing else may use them. */
   --color-owed: var(--w-positive);
   --color-owed-soft: var(--w-positive-soft);
-  --color-owe: var(--w-negative);
-  --color-owe-soft: var(--w-negative-soft);
+  --color-owe: var(--w-owe);
+  --color-owe-soft: var(--w-owe-soft);
   --color-warn: var(--w-warning);
   --color-warn-soft: var(--w-warning-soft);
 
@@ -952,7 +952,7 @@
     color: var(--w-positive);
   }
   .hero-owe .hero-amount {
-    color: var(--w-negative-text);
+    color: var(--w-owe-text);
   }
   .hero-label {
     font-size: var(--w-font-caption);
@@ -1953,7 +1953,7 @@
   }
   .amount.neg,
   .money.owe {
-    color: var(--w-negative-text);
+    color: var(--w-owe-text);
   }
   .amount.zero {
     font-weight: 600;
