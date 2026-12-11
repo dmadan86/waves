@@ -29,6 +29,8 @@ import {
   isMeWord,
   nameKey,
   createSpokenGroupResolver,
+  groupEndsInNumber,
+  numberHomophone,
   resolveSpokenName,
   type GroupResolution,
   type LearnedName,
@@ -1145,12 +1147,22 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
   for (let g = 0; g < n && !groupHint; g += 1) {
     if (!free(g) || at(g) !== 'group') continue;
     let left = g;
+    // "trip to group" may be "Trip 2 group": a number heard as "to"/"for", right
+    // before "group", is part of the name — but only if a group ends in that number.
+    const heardNumber = (word: string): boolean => {
+      const digits = numberHomophone(word);
+      return digits !== undefined && groupEndsInNumber(groups, digits);
+    };
     while (
       left > 0 &&
       g - left < 4 &&
       free(left - 1) &&
       isAlpha(at(left - 1)) &&
-      !GROUP_LEFT_STOP.has(at(left - 1))
+      (!GROUP_LEFT_STOP.has(at(left - 1)) ||
+        (left === g &&
+          left >= 2 &&
+          heardNumber(at(left - 1)) &&
+          !GROUP_LEFT_STOP.has(at(left - 2))))
     )
       left -= 1;
     let phrase = tok.slice(left, g).join(' ');

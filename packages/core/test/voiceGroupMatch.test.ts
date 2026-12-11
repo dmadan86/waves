@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveSpokenGroup } from '../src/voice/names';
+import { rankSpokenGroups, resolveSpokenGroup } from '../src/voice/names';
 import { parseVoiceIntent } from '../src/voice/intent';
 const groups = [
   { id: 'goa', name: 'Goa Trip' },
@@ -133,4 +133,88 @@ it('masks leftover identifier digits after extracting the group', () => {
   expect(intent.targetGroupId).toBe('goa');
   expect(intent.remainder).toContain('300 rupees for room');
   expect(intent.remainder).not.toMatch(/4b/i);
+});
+
+describe('spoken numbers in group names', () => {
+  const numbered = [
+    { id: 't1', name: 'testing 1' },
+    { id: 'test', name: 'Test' },
+    { id: 'trip2', name: 'Trip 2' },
+    { id: 'trip3', name: 'Trip 3' },
+  ];
+  it.each(['testing one', 'Testing-One group', 'testing1', 'the testing one', 'Testing 1'])(
+    'reads %s as "testing 1"',
+    (phrase) => {
+      expect(resolveSpokenGroup(phrase, numbered, false)).toMatchObject({
+        status: 'resolved',
+        id: 't1',
+      });
+    },
+  );
+  it('picks the numbered trip that was said', () => {
+    expect(resolveSpokenGroup('trip two', numbered, false)).toMatchObject({ id: 'trip2' });
+    expect(resolveSpokenGroup('trip three', numbered, false)).toMatchObject({ id: 'trip3' });
+  });
+  it('reads compound numbers', () => {
+    expect(
+      resolveSpokenGroup('batch twenty one', [{ id: 'b', name: 'Batch 21' }], false),
+    ).toMatchObject({ status: 'resolved', id: 'b' });
+  });
+  it('finds "Goa 2025" from "goa"', () => {
+    expect(resolveSpokenGroup('goa', [{ id: 'goa', name: 'Goa 2025' }])).toMatchObject({
+      status: 'resolved',
+      id: 'goa',
+    });
+  });
+  it('prefers the exact name over a longer one', () => {
+    expect(resolveSpokenGroup('test', numbered, false)).toMatchObject({
+      status: 'resolved',
+      id: 'test',
+    });
+  });
+  it('reads a trailing "to" as 2 only when a group ends in 2', () => {
+    expect(resolveSpokenGroup('trip to', numbered, false)).toMatchObject({ id: 'trip2' });
+    expect(resolveSpokenGroup('trip to', [{ id: 'trip3', name: 'Trip 3' }], false).status).toBe(
+      'unresolved',
+    );
+  });
+  it('never reads "for" as 4 without a group ending in 4', () => {
+    expect(resolveSpokenGroup('trip for', numbered, false).status).not.toBe('resolved');
+    expect(
+      resolveSpokenGroup('trip for', [...numbered, { id: 'trip4', name: 'Trip 4' }], false),
+    ).toMatchObject({ id: 'trip4' });
+  });
+  it('picks a near spelling when one group is clearly closest', () => {
+    expect(resolveSpokenGroup('testng one', numbered, false)).toMatchObject({
+      status: 'resolved',
+      id: 't1',
+    });
+    expect(resolveSpokenGroup('wifi', [{ id: 'w', name: 'Wi-Fi' }], false)).toMatchObject({
+      id: 'w',
+    });
+  });
+  it('ranks look-alike groups first for the chooser', () => {
+    const rows = [
+      { id: 'a', name: 'Office' },
+      { id: 'b', name: 'Flat' },
+      { id: 't1', name: 'testing 1' },
+    ];
+    expect(rankSpokenGroups('testing won', rows).map((g) => g.id)).toEqual(['t1', 'a', 'b']);
+  });
+  it('resolves the group in the sentence heard on a phone', () => {
+    const intent = parseVoiceIntent(
+      'add expense 8000 for my food and 3000 for ventilation add to testing one group',
+      { groups: numbered },
+    );
+    expect(intent.targetGroupId).toBe('t1');
+    expect(intent.items?.map((item) => item.amountMinor)).toEqual([800000n, 300000n]);
+  });
+  it('hears "trip to group" as Trip 2 only when Trip 2 exists', () => {
+    expect(
+      parseVoiceIntent('500 for dinner in trip to group', { groups: numbered }).targetGroupId,
+    ).toBe('trip2');
+    expect(
+      parseVoiceIntent('500 for dinner trip for group', { groups: numbered }).targetGroupId,
+    ).toBeUndefined();
+  });
 });

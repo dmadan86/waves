@@ -1512,20 +1512,166 @@ export function resolveSpokenGroup(
   return createSpokenGroupResolver(groups)(heard, allowExtraWords);
 }
 
+/**
+ * Spoken number words, per language, as they appear in group names: speech
+ * recognisers write "testing one" for a group typed "testing 1". Only English
+ * for now; another language adds its own table here.
+ */
+const GROUP_NUMBER_WORDS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  en: {
+    zero: 0,
+    one: 1,
+    two: 2,
+    three: 3,
+    four: 4,
+    five: 5,
+    six: 6,
+    seven: 7,
+    eight: 8,
+    nine: 9,
+    ten: 10,
+    eleven: 11,
+    twelve: 12,
+    thirteen: 13,
+    fourteen: 14,
+    fifteen: 15,
+    sixteen: 16,
+    seventeen: 17,
+    eighteen: 18,
+    nineteen: 19,
+    twenty: 20,
+    thirty: 30,
+    forty: 40,
+    fifty: 50,
+    sixty: 60,
+    seventy: 70,
+    eighty: 80,
+    ninety: 90,
+    hundred: 100,
+  },
+};
+const NUMBER_WORD = new Map<string, number>(
+  Object.values(GROUP_NUMBER_WORDS).flatMap((table) => Object.entries(table)),
+);
+/**
+ * Words a recogniser writes for a number it heard: "trip to" for "trip 2".
+ * Trusted only as the last word of the name, and only when a group ends in that number.
+ */
+const NUMBER_HOMOPHONES: Readonly<Record<string, string>> = { to: '2', too: '2', for: '4' };
+
+/** "twenty one" → "21", "one" → "1"; digits stay as they are. */
+function numberWordsToDigits(tokens: readonly string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i] ?? '';
+    const value = NUMBER_WORD.get(token);
+    if (value === undefined) {
+      out.push(token);
+      continue;
+    }
+    const next = NUMBER_WORD.get(tokens[i + 1] ?? '');
+    if (
+      value >= 20 &&
+      value < 100 &&
+      value % 10 === 0 &&
+      next !== undefined &&
+      next < 10 &&
+      next > 0
+    ) {
+      out.push(String(value + next));
+      i++;
+    } else out.push(String(value));
+  }
+  return out;
+}
+
+/**
+ * A group name as comparable words: lower case, accents and punctuation out,
+ * "testing-one" and "testing1" both "testing 1", number words as digits.
+ */
+export function groupNameWords(text: string): string[] {
+  // Keep combining marks in scripts such as Tamil; dropping them collapses names.
+  const words = romanise(text.normalize('NFKC'))
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    // Hyphens, slashes and dots separate words; apostrophes don't ("raj's").
+    .replace(/[-_/.,:;+&]+/g, ' ')
+    // "testing1" is "testing 1"; "4b" stays one identifier.
+    .replace(/(\p{L})(\p{N})/gu, '$1 $2')
+    .split(/\s+/)
+    .map((word) => word.replace(/[^\p{L}\p{M}\p{N}]/gu, ''))
+    .filter(Boolean);
+  return numberWordsToDigits(words);
+}
+
+/** Levenshtein distance, early-out above `max`. */
+function editDistance(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    let low = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      const value = Math.min((prev[j] ?? 0) + 1, (row[j - 1] ?? 0) + 1, (prev[j - 1] ?? 0) + cost);
+      row.push(value);
+      low = Math.min(low, value);
+    }
+    if (low > max) return max + 1;
+    prev = row;
+  }
+  return prev[b.length] ?? max + 1;
+}
+
+const digitsOf = (text: string): string => (text.match(/\p{N}+/gu) ?? []).join(' ');
+
+/**
+ * Groups ordered by how much they look like a heard name, for a chooser when
+ * nothing matched outright. Groups that look nothing like it keep their order
+ * after the ones that do.
+ */
+export function rankSpokenGroups<T extends VoiceGroupCandidate>(
+  heard: string,
+  groups: readonly T[],
+): T[] {
+  const spoken = groupNameWords(heard)
+    .filter((t) => !FILLER.has(t))
+    .join('');
+  if (!spoken) return [...groups];
+  const scored = groups.map((group, index) => {
+    const name = groupNameWords(group.name ?? '')
+      .filter((t) => !FILLER.has(t))
+      .join('');
+    const close = name ? jaroWinkler(spoken, name) : 0;
+    const contains = name && (name.includes(spoken) || spoken.includes(name)) ? 0.1 : 0;
+    return { group, index, score: Math.min(1, close + contains) };
+  });
+  const LIKE = 0.75;
+  return scored
+    .sort((a, b) => {
+      const al = a.score >= LIKE;
+      const bl = b.score >= LIKE;
+      if (al !== bl) return al ? -1 : 1;
+      if (al && b.score !== a.score) return b.score - a.score;
+      return a.index - b.index;
+    })
+    .map((entry) => entry.group);
+}
+
+/** Does any group's name end in this number? ("Trip 2" for a heard "trip to"). */
+export function groupEndsInNumber(groups: readonly VoiceGroupCandidate[], digits: string): boolean {
+  return groups.some((group) => groupNameWords(group.name ?? '').at(-1) === digits);
+}
+
+/** The number a recogniser may have written as this word ("to" → "2"), if any. */
+export function numberHomophone(word: string): string | undefined {
+  return NUMBER_HOMOPHONES[word];
+}
+
 /** Compile once per parse; span trials reuse normalized group names. */
 export function createSpokenGroupResolver(groups: readonly VoiceGroupCandidate[]) {
-  // Keep combining marks in scripts such as Tamil; dropping them collapses names.
-  const groupTokens = (text: string): string[] =>
-    text
-      .split(/\s+/)
-      .map((word) =>
-        romanise(word.normalize('NFKC'))
-          .normalize('NFD')
-          .replace(/[̀-ͯ]/g, '')
-          .toLowerCase()
-          .replace(/[^\p{L}\p{M}\p{N}]/gu, ''),
-      )
-      .filter(Boolean);
+  const groupTokens = groupNameWords;
   const entries = groups
     .map((item) => ({
       item,
@@ -1533,9 +1679,45 @@ export function createSpokenGroupResolver(groups: readonly VoiceGroupCandidate[]
     }))
     .filter((entry) => entry.words.length > 0);
   const vocabulary = new Set(entries.flatMap((entry) => entry.words));
+  const endings = new Set(entries.map((entry) => entry.words.at(-1)));
+  const compact = entries.map((entry) => ({ ...entry, spelled: entry.words.join('') }));
+  /**
+   * Last resort, the whole name spelled near-alike ("testng 1", "wifi" for "Wi-Fi"):
+   * one edit per five letters, at most two, the numbers exactly the same, and one
+   * group clearly closest — otherwise nothing.
+   */
+  const spelledClose = (tokens: readonly string[]): GroupResolution => {
+    const spelled = tokens.join('');
+    const letters = spelled.replace(/\p{N}/gu, '').length;
+    const max = Math.min(2, Math.floor(spelled.length / 5));
+    // Short names must be spelled the same ("wifi" for "Wi-Fi"); no edits below five letters.
+    if (letters < 3) return { status: 'unresolved' };
+    const digits = digitsOf(tokens.join(' '));
+    const near = compact
+      .filter((entry) => digitsOf(entry.words.join(' ')) === digits)
+      .map((entry) => ({ entry, distance: editDistance(spelled, entry.spelled, max) }))
+      .filter((fit) => fit.distance <= max)
+      .sort((a, b) => a.distance - b.distance);
+    const [best, second] = near;
+    if (!best || (second && second.distance === best.distance)) return { status: 'unresolved' };
+    return {
+      status: 'resolved',
+      id: best.entry.item.id,
+      name: best.entry.item.name ?? '',
+      exact: best.distance === 0,
+      // A near spelling is no anchor after a weak "for": that is usually the description.
+      distinctiveAnchor: best.distance === 0,
+    };
+  };
   return (heard: string, allowExtraWords = true): GroupResolution => {
     // Join adjacent ASR fragments before fillers remove the "a" in "go a".
     const raw = groupTokens(heard);
+    // A trailing "group"/"the" is not part of the name; under it may sit "trip to" for "Trip 2".
+    while (raw.length > 1 && (raw.at(-1) === 'group' || raw.at(-1) === 'the')) raw.pop();
+    if (raw.length > 1) {
+      const digit = NUMBER_HOMOPHONES[raw.at(-1) ?? ''];
+      if (digit && endings.has(digit)) raw[raw.length - 1] = digit;
+    }
     const literal = raw.filter((t) => !FILLER.has(t) && t !== 'group').join(' ');
     const hasLiteral = entries.some(({ words }) => words.join(' ') === literal);
     for (let i = 0; i < raw.length - 1; i++) {
@@ -1605,7 +1787,7 @@ export function createSpokenGroupResolver(groups: readonly VoiceGroupCandidate[]
         (a.item.id < b.item.id ? -1 : a.item.id > b.item.id ? 1 : 0),
     );
     const top = scored[0];
-    if (!top) return { status: 'unresolved' };
+    if (!top) return spelledClose(tokens);
     const close = scored.filter((c) => (!top.exact || c.exact) && top.score - c.score < 0.15);
     if (close.length > 1 || top.score < 0.8)
       return {

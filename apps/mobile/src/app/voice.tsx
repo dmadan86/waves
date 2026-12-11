@@ -59,6 +59,7 @@ import {
   nameKey,
   peopleSignatureKey,
   dropRemovedParticipants,
+  rankSpokenGroups,
   readsAsUndoLast,
   resolveIntentPeople,
   type ExpenseLocation,
@@ -3619,8 +3620,10 @@ export default function VoiceScreen() {
                   key: candidate.id,
                   label: candidate.name ?? '',
                 }))
-              : // Nothing like it was found: still one tap away, the groups used most recently.
-                groupRows.slice(0, 3).map((group) => ({ key: group.id, label: group.name ?? '' }))
+              : // Nothing matched outright: the look-alikes first, then the groups used most recently.
+                rankSpokenGroups(intent.groupHint?.name ?? '', groupRows)
+                  .slice(0, 3)
+                  .map((group) => ({ key: group.id, label: group.name ?? '' }))
           }
           onSelect={chooseGroup}
           action={{ label: t.voice.chooseGroup, onPress: () => setPickerOpen(true) }}
