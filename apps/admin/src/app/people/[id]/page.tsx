@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { Icon } from '@/components/icons';
 import { Badge, Card, Empty, Lede, PageHeader, Stat, TableScroll } from '@/components/ui';
 import { countryLabel } from '@/lib/country';
-import { userHistory, userUsage, userVoice, type UserHistoryCost } from '@/lib/data';
+import { userHistory, userNotif, userUsage, userVoice, type UserHistoryCost } from '@/lib/data';
+import { devicesLine } from '@/lib/notifUsage';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,10 +50,11 @@ export default async function PersonPage({
   const { id } = await params;
   const asked = Number((await searchParams).days);
   const days = (PERIODS as readonly number[]).includes(asked) ? asked : DEFAULT_PERIOD;
-  const [history, usage, voice] = await Promise.all([
+  const [history, usage, voice, notif] = await Promise.all([
     userHistory(id, days),
     userUsage(id, days),
     userVoice(id, days),
+    userNotif(id, days),
   ]);
   const person = history?.person ?? null;
 
@@ -129,6 +131,19 @@ export default async function PersonPage({
           {num(voice.fixes)} {voice.fixes === 1 ? 'fix' : 'fixes'} in the last {days} days
           {voice.last_at ? ` · last used ${dateOnly(voice.last_at)}` : ' · never used'}.{' '}
           <Link href="/voice-usage">Voice usage →</Link>
+        </p>
+      ) : null}
+
+      {notif ? (
+        <p className="muted">
+          <strong>Notifications:</strong> {devicesLine(notif.devices)} · {num(notif.delivered)} of{' '}
+          {num(notif.created)} pushes delivered in the last {days} days
+          {notif.no_token > 0 ? `, ${num(notif.no_token)} not sent for lack of a token` : ''}
+          {notif.failed_with_token > 0 ? `, ${num(notif.failed_with_token)} failed` : ''}
+          {notif.last_delivered_at
+            ? ` · last delivered ${dateOnly(notif.last_delivered_at)}`
+            : ' · none ever delivered'}
+          . <Link href="/notifications">Notifications →</Link>
         </p>
       ) : null}
 

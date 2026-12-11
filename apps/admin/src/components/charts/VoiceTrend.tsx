@@ -1,19 +1,9 @@
 'use client';
 
-import type { EChartsOption } from 'echarts';
-import { useMemo } from 'react';
-
 import type { VoiceTrendPoint } from '@/lib/voiceUsage';
 
-import { ReactEChartsCore } from './echarts-core';
+import { LineTrend, type LineSeries } from './LineTrend';
 import { PALETTE } from './palette';
-import { useChartInk } from './useChartInk';
-
-const SERIES = [
-  { key: 'clips', color: PALETTE.purple, area: true },
-  { key: 'people', color: PALETTE.blue, area: false },
-  { key: 'expenses', color: PALETTE.green, area: false },
-] as const;
 
 export interface TrendLabels {
   clips: string;
@@ -41,81 +31,12 @@ export function VoiceTrend({
   points: VoiceTrendPoint[];
   labels?: TrendLabels;
 }) {
-  const ink = useChartInk();
-  const summary = describe(points, labels.noun);
-
-  const option = useMemo<EChartsOption>(() => {
-    const every = Math.max(0, Math.ceil(points.length / 8) - 1);
-    return {
-      grid: { left: 4, right: 12, top: 28, bottom: 0, containLabel: true },
-      legend: {
-        top: 0,
-        right: 0,
-        textStyle: { color: ink.label, fontSize: 11 },
-        itemWidth: 12,
-        itemHeight: 8,
-      },
-      tooltip: {
-        trigger: 'axis',
-        backgroundColor: ink.tooltipBg,
-        borderColor: ink.tooltipBorder,
-        textStyle: { color: ink.ink, fontSize: 12 },
-        axisPointer: { type: 'line', lineStyle: { color: ink.line } },
-      },
-      xAxis: {
-        type: 'category',
-        boundaryGap: false,
-        data: points.map((p) => p.day.slice(5)),
-        axisLine: { lineStyle: { color: ink.line } },
-        axisTick: { show: false },
-        axisLabel: { color: ink.label, fontSize: 11, interval: every },
-      },
-      yAxis: {
-        type: 'value',
-        minInterval: 1,
-        splitLine: { lineStyle: { color: ink.grid } },
-        axisLabel: { color: ink.label, fontSize: 11 },
-      },
-      series: SERIES.map((s) => ({
-        type: 'line' as const,
-        name: labels[s.key],
-        smooth: true,
-        symbol: 'none',
-        data: points.map((p) => p[s.key]),
-        lineStyle: { width: 2, color: s.color },
-        itemStyle: { color: s.color },
-        ...(s.area
-          ? {
-              areaStyle: {
-                color: {
-                  type: 'linear' as const,
-                  x: 0,
-                  y: 0,
-                  x2: 0,
-                  y2: 1,
-                  colorStops: [
-                    { offset: 0, color: `${s.color}45` },
-                    { offset: 1, color: `${s.color}00` },
-                  ],
-                },
-              },
-            }
-          : {}),
-      })),
-    };
-  }, [ink, points, labels]);
-
-  return (
-    <figure className="echart" role="img" aria-label={summary}>
-      <ReactEChartsCore
-        option={option}
-        style={{ height: 260 }}
-        opts={{ renderer: 'svg' }}
-        notMerge
-      />
-      <figcaption className="sr-only">{summary}</figcaption>
-    </figure>
-  );
+  const series: readonly LineSeries<'clips' | 'people' | 'expenses'>[] = [
+    { key: 'clips', label: labels.clips, color: PALETTE.purple, area: true },
+    { key: 'people', label: labels.people, color: PALETTE.blue },
+    { key: 'expenses', label: labels.expenses, color: PALETTE.green },
+  ];
+  return <LineTrend points={points} series={series} summary={describe(points, labels.noun)} />;
 }
 
 function describe(points: readonly VoiceTrendPoint[], noun: string): string {

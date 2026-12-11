@@ -39,6 +39,7 @@ export const NAV: NavSection[] = [
     items: [
       { href: '/kpis', label: 'Activation & retention', icon: Icon.activity },
       { href: '/usage', label: 'Usage', icon: Icon.activity },
+      { href: '/notifications', label: 'Notifications', icon: Icon.inbox },
       { href: '/voice-usage', label: 'Voice usage', icon: Icon.mic },
       { href: '/retention', label: 'Uninstalls', icon: Icon.smartphone },
       { href: '/updates', label: 'App updates', icon: Icon.smartphone },
