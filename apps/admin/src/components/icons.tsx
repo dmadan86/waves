@@ -301,6 +301,30 @@ export const Icon = {
       <line x1="8" y1="12" x2="16" y2="12" />
     </svg>
   ),
+  folder: (
+    <svg {...box}>
+      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+    </svg>
+  ),
+  barChart: (
+    <svg {...box}>
+      <line x1="18" y1="20" x2="18" y2="10" />
+      <line x1="12" y1="20" x2="12" y2="4" />
+      <line x1="6" y1="20" x2="6" y2="14" />
+    </svg>
+  ),
+  moreVertical: (
+    <svg {...box}>
+      <circle cx="12" cy="5" r="1" />
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="12" cy="19" r="1" />
+    </svg>
+  ),
+  chevronDown: (
+    <svg {...box}>
+      <polyline points="6 9 12 15 18 9" />
+    </svg>
+  ),
   arrowLeft: (
     <svg {...box}>
       <line x1="19" y1="12" x2="5" y2="12" />

@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
 import { Icon } from './icons';
 import { locate, Sidebar } from './Sidebar';
@@ -26,6 +26,22 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
+
+  // Ctrl+K / Cmd+K jumps to the people search from anywhere in the console.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        const box = document.getElementById('console-search');
+        if (box instanceof HTMLInputElement) {
+          event.preventDefault();
+          box.focus();
+          box.select();
+        }
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // The login page renders its own centred card and must not gain a rail.
   if (path === '/login') return <>{children}</>;
@@ -76,8 +92,17 @@ export function Shell({ children }: { children: ReactNode }) {
             <label htmlFor="console-search" className="sr-only">
               Search people by name or email
             </label>
-            <input id="console-search" type="search" name="q" placeholder="Search people…" />
+            <input
+              id="console-search"
+              type="search"
+              name="q"
+              placeholder="Search people…"
+              aria-keyshortcuts="Control+K Meta+K"
+            />
             {Icon.search}
+            <kbd className="searchbox-kbd" aria-hidden>
+              Ctrl K
+            </kbd>
           </form>
         </div>
 
