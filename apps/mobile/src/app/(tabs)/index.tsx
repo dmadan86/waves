@@ -49,6 +49,7 @@ import { THEME_HIDDEN } from '@/lib/theme';
 import { useDefaultCurrency } from '@/lib/currency';
 import { QuickAddSheet, useQuickAddActions } from '@/components/QuickAddSheet';
 import { QuickExpenseSheet } from '@/components/QuickExpenseSheet';
+import { WidgetIntroHost } from '@/components/widgetIntro/WidgetIntroHost';
 import { HomeBalanceCard } from '@/components/home/ScenicBalanceCard';
 import { SpaceSwitchSheet } from '@/components/SpaceSwitcher';
 import { COMPANIES_ENABLED } from '@/lib/companiesEnabled';
@@ -614,6 +615,8 @@ function HomeScreen() {
             visible={quickExpenseOpen}
             onClose={() => setQuickExpenseOpen(false)}
           />
+
+          <WidgetIntroHost />
         </>
       }
       header={(ink, solid) => (

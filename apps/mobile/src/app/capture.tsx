@@ -56,6 +56,7 @@ import {
   useUpdateCapture,
 } from '@/data/hooks';
 import { useUpsertPersonalRecord } from '@/data/personal';
+import { noteTypedExpense } from '@/lib/widgetIntro';
 import {
   groupLabel,
   GroupType,
@@ -721,6 +722,8 @@ export default function CaptureScreen() {
         // record is queued: a draft closed before its record exists is a spend
         // that quietly disappeared.
         if (isEditing) await deleteCapture.mutateAsync(captureId);
+        // Typed into the form (a scanned receipt is not typing).
+        if (!parsed) noteTypedExpense();
         toast.show(t.captures.savedPersonal, 'positive', {
           label: t.captures.openSaved,
           onPress: () => router.navigate('/(tabs)/me'),
@@ -782,7 +785,10 @@ export default function CaptureScreen() {
         location,
       };
       if (isEditing) await updateCapture.mutateAsync({ ...input, captureId });
-      else await createCapture.mutateAsync(input);
+      else {
+        await createCapture.mutateAsync(input);
+        if (!parsed) noteTypedExpense();
+      }
 
       // The capture is saved — its fields are the point. If the bill *photo*
       // could not be stored (over the storage cap, or no signal), say so and

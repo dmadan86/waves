@@ -129,6 +129,7 @@ import { fill, plural, useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { useViewerIdentity } from '@/lib/viewerIdentity';
 import { isWidgetSrc, WIDGET_SRC } from '@/lib/captureSource';
+import { markWidgetUsed } from '@/lib/widgetIntro';
 import { useDefaultCurrency } from '@/lib/currency';
 import { voiceNewGroupCurrency, voiceSaveCurrency } from '@/lib/voiceCurrency';
 import { resolveVoiceSpace } from '@/lib/voiceSpace';
@@ -570,6 +571,10 @@ export default function VoiceScreen() {
   // Opened from a home-screen widget (`?src=widget` — only that exact value): every
   // draft this visit files carries `parsed.source = 'widget'`, the mark Review shows.
   const draftSource = isWidgetSrc(params.src) ? WIDGET_SRC : null;
+  // The Speak widget is on the home screen: the widget intro never needs to show.
+  useEffect(() => {
+    if (draftSource) markWidgetUsed();
+  }, [draftSource]);
 
   const createCapture = useCreateCapture();
   const updateCapture = useUpdateCapture();
