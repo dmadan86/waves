@@ -125,7 +125,8 @@ vi.mock('expo-auth-session', () => ({
 const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
 const { chooseProvider, defaultProviderId, restoreOrder, providerFor } =
   await import('../src/lib/cloud/providers');
-const { iCloud, setNativeICloudForTests, setICloudKilled } = await import('../src/lib/cloud/iCloud');
+const { iCloud, setNativeICloudForTests, setICloudKilled } =
+  await import('../src/lib/cloud/iCloud');
 setNativeICloudForTests(fakeNative as never);
 const { isAuthFailure, CloudHttpError } = await import('../src/lib/cloud/http');
 const { runBackup, scanBackup, backupFileName, PRIMARY_PROVIDER } =
