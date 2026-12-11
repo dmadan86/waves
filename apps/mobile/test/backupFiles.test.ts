@@ -95,6 +95,7 @@ const { buildBody, parseBody, backupAad } = await import('../src/lib/backup/payl
 const {
   BLOB_PREFIX,
   ownsProperty,
+  propertyIdOfPath,
   blobName,
   hashBytes,
   orphanBlobs,
@@ -317,11 +318,32 @@ describe('two accounts on one phone', () => {
     expect(hoisted.folder.has(blobName(key, hashBytes(enc('theirs'))))).toBe(false);
   });
 
-  it('owns a property through a couple space it is in', () => {
-    const couple = [{ groupId: 'g1', records: '{"rental-9":1}' }];
+  it('owns a property through a couple space it is still in, by exact id', () => {
+    const couple = [{ groupId: 'g1', name: 'x', records: '[{"id":"rental-9"}]' }];
     expect(ownsProperty('g1', [], couple)).toBe(true);
     expect(ownsProperty('rental-9', [], couple)).toBe(true);
     expect(ownsProperty('rental-8', [], couple)).toBe(false);
+    expect(ownsProperty('rental-9', [], [{ ...couple[0]!, former: true }])).toBe(false);
+  });
+
+  it('a substring of another record, an empty id or a malformed couple never counts as owned', () => {
+    const couple = [{ groupId: 'g1', name: 'x', records: '[{"id":"rental-99","note":"abc"}]' }];
+    expect(ownsProperty('rental-9', [], couple)).toBe(false);
+    expect(ownsProperty('abc', [], couple)).toBe(false);
+    expect(ownsProperty('', [], couple)).toBe(false);
+    expect(ownsProperty('x', [], [{ groupId: 'g', name: 'x', records: 'not json' }])).toBe(false);
+    expect(ownsProperty('', [{ id: '' }], [])).toBe(false);
+  });
+
+  it('rejects document paths with an empty or extra segment', () => {
+    expect(propertyIdOfPath('property-docs/a/d.pdf')).toBe('a');
+    for (const bad of [
+      'property-docs//d.pdf',
+      'property-docs/a/',
+      'property-docs/a/b/d.pdf',
+      'property-docs/a',
+    ])
+      expect(propertyIdOfPath(bad)).toBeNull();
   });
 });
 

@@ -15,7 +15,8 @@ import { base64ToBytes, bytesToBase64 } from '@/sync/rowCipher';
 
 import type { CloudFile } from '../cloud/types';
 import type { DocIndex, LocalDoc } from '../propertyDocsPure';
-import { BACKUP_FORMAT, type BackupFileRef } from './payload';
+import { coupleStructure } from './coupleStructure';
+import { BACKUP_FORMAT, type BackupCouple, type BackupFileRef } from './payload';
 import { backupNonce, bytesToHex, openBackup, sealBackup } from './recoveryKey';
 
 /** Every file blob starts with this, so the sweep can never touch the backup or the key file. */
@@ -155,19 +156,42 @@ export function indexFor(
   return out;
 }
 
+/** A property id is a plain, non-empty id; anything else never matches an account. */
+const SAFE_ID = /^[A-Za-z0-9-]{1,64}$/;
+
 /**
- * Whether a `property-docs/<propertyId>/...` folder belongs to this account: its id is one of the
- * account's personal records, or a couple space it is in, or appears in that space's records.
- * The documents folder is shared by every account that has used the phone, so anything else
- * is somebody else's and must never go into this account's cloud.
+ * The property id of a `property-docs/<propertyId>/<file>` path, or null when the path is not
+ * exactly that shape (an empty segment, extra depth, odd characters).
+ */
+export function propertyIdOfPath(path: string): string | null {
+  const parts = path.split('/');
+  const [root, id, file] = parts;
+  return parts.length === 3 && root === 'property-docs' && id && SAFE_ID.test(id) && file
+    ? id
+    : null;
+}
+
+/**
+ * Whether a property folder belongs to this account: its id is exactly one of the account's
+ * personal records, a couple space it is still in, or a live record inside such a space. The
+ * documents folder is shared by every account that has used the phone, so anything else is
+ * somebody else's and must never go into this account's cloud.
  */
 export function ownsProperty(
   propertyId: string,
   records: readonly { readonly id: string }[],
-  couple: readonly { readonly groupId: string; readonly records: string }[],
+  couple: readonly BackupCouple[],
 ): boolean {
-  return (
-    records.some((r) => r.id === propertyId) ||
-    couple.some((c) => c.groupId === propertyId || c.records.includes(propertyId))
-  );
+  if (!SAFE_ID.test(propertyId)) return false;
+  if (records.some((r) => r.id === propertyId)) return true;
+  return couple.some((c) => {
+    if (c.former) return false;
+    if (c.groupId === propertyId) return true;
+    try {
+      // Exact membership in the decoded records, never a text search.
+      return coupleStructure([c]).byGroup[c.groupId]?.recordIds.includes(propertyId) ?? false;
+    } catch {
+      return false;
+    }
+  });
 }

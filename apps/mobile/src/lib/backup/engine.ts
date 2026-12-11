@@ -60,6 +60,7 @@ import {
   openFile,
   orphanBlobs,
   ownsProperty,
+  propertyIdOfPath,
   sealFile,
   type LocalFilesPort,
 } from './files';
@@ -594,11 +595,10 @@ async function stageFiles(
   for (const info of await port.list(input.ownerId)) {
     checkCancelled();
     // Documents of another account on this phone are never ours to send.
-    if (
-      info.kind === 'propertyDoc' &&
-      !ownsProperty(info.path.split('/')[1] ?? '', input.records, input.couple ?? [])
-    )
-      continue;
+    if (info.kind === 'propertyDoc') {
+      const owner = propertyIdOfPath(info.path);
+      if (!owner || !ownsProperty(owner, input.records, input.couple ?? [])) continue;
+    }
     if (info.size > MAX_FILE_BYTES) {
       skipped += 1;
       continue;
