@@ -15,7 +15,8 @@ CREATE FUNCTION public.waves_admin_email_of(p_user uuid) RETURNS text
     AS $_$
 DECLARE v text;
 BEGIN
-  IF to_regclass('auth.users') IS NULL THEN RETURN NULL; END IF;
+  -- Test databases stub auth.users with fewer columns.
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'auth' AND table_name = 'users' AND column_name = 'email') THEN RETURN NULL; END IF;
   EXECUTE 'SELECT email FROM auth.users WHERE id = $1' INTO v USING p_user;
   RETURN v;
 END
@@ -71,11 +72,13 @@ BEGIN
   IF v_person IS NULL THEN
     RETURN jsonb_build_object('person', NULL, 'days', '[]'::jsonb);
   END IF;
-  IF to_regclass('auth.users') IS NOT NULL THEN
+  -- CI's stub auth.users has no created_at; hosted Supabase does.
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'auth' AND table_name = 'users' AND column_name = 'created_at') THEN
     EXECUTE 'SELECT created_at FROM auth.users WHERE id = $1' INTO v_signed_up USING p_user;
     v_person := v_person || jsonb_build_object('signed_up_at', v_signed_up);
   END IF;
-  IF to_regclass('auth.sessions') IS NOT NULL THEN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'auth' AND table_name = 'sessions' AND column_name = 'created_at') THEN
     EXECUTE format(
       $q$SELECT COALESCE(jsonb_agg(jsonb_build_object('day', d, 'n', n)), '[]'::jsonb)
            FROM (SELECT s.created_at::date AS d, count(*) AS n FROM auth.sessions s
