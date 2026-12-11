@@ -11,7 +11,7 @@ const text = (d) => JSON.stringify(d);
 // no env: the rendered copy is the legacy wavs.co.in text
 const legacy = text(fillTokens(en, publicTokens({})));
 assert.ok(legacy.includes('Open app.wavs.co.in in any browser'));
-assert.ok(legacy.includes('https://app.wavs.co.in/api/mcp'));
+assert.match(legacy, /add waves --url https:\/\/app\.wavs\.co\.in\/api\/mcp"/);
 assert.ok(legacy.includes('hello@wavs.co.in'));
 assert.ok(!/\{(appHost|appUrl|siteHost|supportEmail)\}/.test(legacy));
 
@@ -27,7 +27,7 @@ const configured = text(
   ),
 );
 assert.ok(configured.includes('Open app.example.org in any browser'));
-assert.ok(configured.includes('https://app.example.org/api/mcp'));
+assert.match(configured, /add waves --url https:\/\/app\.example\.org\/api\/mcp"/);
 assert.ok(configured.includes('hi@example.org'));
 assert.ok(!configured.includes('wavs.co.in'));
 
