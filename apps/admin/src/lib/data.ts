@@ -2779,7 +2779,13 @@ export interface VoiceTopUserRow {
   fixes: number | string;
   last_at: string;
 }
-export type VoiceDimension = 'platform' | 'error' | 'service' | 'make';
+export type VoiceDimension = 'platform' | 'error' | 'service' | 'make' | 'lang';
+export interface VoiceErrorLangRow {
+  error: string;
+  lang: string;
+  clips: number | string;
+  people: number | string;
+}
 
 const voiceArgs = (days: number, includeTest: boolean) => ({
   p_days: days,
@@ -2807,6 +2813,12 @@ export const voiceEngines = (days = 30, includeTest = false) =>
 export const voiceBreakdown = (dim: VoiceDimension, days = 30, includeTest = false, limit = 10) =>
   call<VoiceBreakdownRow>('waves_admin_voice_breakdown', {
     p_dim: dim,
+    ...voiceArgs(days, includeTest),
+    p_limit: limit,
+  });
+/** Failed clips by error and requested language (20270407090000_voice_clip_lang). */
+export const voiceErrorLangs = (days = 30, includeTest = false, limit = 10) =>
+  call<VoiceErrorLangRow>('waves_admin_voice_error_langs', {
     ...voiceArgs(days, includeTest),
     p_limit: limit,
   });

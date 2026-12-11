@@ -9,7 +9,7 @@ import { Platform } from 'react-native';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 
 import { useStrings } from '@/i18n';
-import { speechLocale } from '@/lib/dictation';
+import { languageRetry, speechLocale } from '@/lib/dictation';
 import { speechMic } from '@/lib/speechMic';
 import { androidSpeechService } from '@/lib/speechService';
 import { shouldRetryWithDefault } from '@/lib/speechServicePure';
@@ -90,6 +90,8 @@ export function HoldRecorder({
   const usedPkg = useRef<string | undefined>(undefined);
   const serviceRetried = useRef(false);
   const retryPending = useRef(false);
+  const usedLang = useRef('');
+  const langOverride = useRef<string | null>(null);
   const restarts = useRef(0);
   const prefix = useRef('');
   const report = (patch: Partial<VoiceDiag>): void => {
@@ -231,8 +233,11 @@ export function HoldRecorder({
         speechMic.release(session);
         return;
       }
+      const lang = langOverride.current ?? speechLocale(language, locale);
+      usedLang.current = lang;
+      clip.setLang(lang);
       ExpoSpeechRecognitionModule.start({
-        lang: speechLocale(language, locale),
+        lang,
         interimResults: true,
         maxAlternatives: 5,
         continuous: Platform.OS !== 'android',
@@ -270,14 +275,22 @@ export function HoldRecorder({
       retryPending.current = true;
       usedPkg.current = undefined;
     }
+    // No such language-region (en-CN) in the recogniser: once, the nearest it has.
+    const langNext = heard.current
+      ? null
+      : languageRetry(usedLang.current, event.error, langOverride.current !== null);
+    if (langNext) {
+      langOverride.current = langNext;
+      retryPending.current = true;
+    }
     speechMic.errored(session);
   });
   useSpeechRecognitionEvent('end', () => {
     if (!speechMic.ended(session)) return;
     if (live.current && retryPending.current) {
       retryPending.current = false;
-      clip.setEngine('phone', undefined);
-      void beginPhone(undefined);
+      clip.setEngine('phone', usedPkg.current);
+      void beginPhone(usedPkg.current);
       return;
     }
     // A pause ended the (non-continuous) Android session with the finger still down.

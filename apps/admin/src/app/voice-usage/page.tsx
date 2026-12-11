@@ -12,6 +12,7 @@ import {
   voiceBreakdown,
   voiceDaily,
   voiceEngines,
+  voiceErrorLangs,
   voiceSummary,
   voiceTopUsers,
   type CaptureSourceName,
@@ -35,6 +36,8 @@ export const dynamic = 'force-dynamic';
 const PERIODS = [7, 30, 90] as const;
 /** The migration that adds the waves_admin_voice_* functions. */
 const MIGRATION = '20270402090000_admin_voice_usage';
+/** The migration that adds the Language breakdown and error x language. */
+const LANG_MIGRATION = '20270407090000_voice_clip_lang';
 
 const num = (v: number | string) => n(v).toLocaleString('en-IN');
 
@@ -71,20 +74,45 @@ export default async function VoiceUsagePage({
   const asked = Number(sp.days);
   const days = (PERIODS as readonly number[]).includes(asked) ? asked : 30;
   const show = showTest(sp.test);
-  const [summary, daily, engines, platforms, errors, services, makes, top, watch, widget] =
-    await Promise.all([
-      voiceSummary(days, show),
-      voiceDaily(days, show),
-      voiceEngines(days, show),
-      voiceBreakdown('platform', days, show),
-      voiceBreakdown('error', days, show),
-      voiceBreakdown('service', days, show),
-      voiceBreakdown('make', days, show),
-      voiceTopUsers(days, show),
-      sourceData('watch', days, show),
-      sourceData('widget', days, show),
-    ]);
+  const [
+    summary,
+    daily,
+    engines,
+    platforms,
+    errors,
+    services,
+    makes,
+    langs,
+    errorLangs,
+    top,
+    watch,
+    widget,
+  ] = await Promise.all([
+    voiceSummary(days, show),
+    voiceDaily(days, show),
+    voiceEngines(days, show),
+    voiceBreakdown('platform', days, show),
+    voiceBreakdown('error', days, show),
+    voiceBreakdown('service', days, show),
+    voiceBreakdown('make', days, show),
+    voiceBreakdown('lang', days, show),
+    voiceErrorLangs(days, show),
+    voiceTopUsers(days, show),
+    sourceData('watch', days, show),
+    sourceData('widget', days, show),
+  ]);
   const clips = n(summary?.clips);
+  // Error x language when the language migration is in; else the plain error list.
+  const errorRows: BreakdownRow[] =
+    errorLangs.length > 0
+      ? errorLangs.map((r) => ({
+          value: r.error,
+          sub: r.lang,
+          clips: r.clips,
+          people: r.people,
+          errors: r.clips,
+        }))
+      : errors;
   const points = trendPoints(daily);
   const classes = engineClasses(engines);
   const query = (p: number) => `/voice-usage?days=${p}${show ? '&test=show' : ''}`;
@@ -235,11 +263,19 @@ export default async function VoiceUsagePage({
         />
         <Breakdown
           title="Top errors"
-          rows={errors}
+          rows={errorRows}
           total={n(summary?.errors)}
           period={period}
           empty="No errors"
           hideErrors
+        />
+        <Breakdown
+          title="Language"
+          rows={langs}
+          total={clips}
+          period={`Top 10, ${period.toLowerCase()}`}
+          empty="No languages yet"
+          note={`The BCP-47 tag the recogniser was asked for. unknown is a clip from an app version that did not send it. (${LANG_MIGRATION})`}
         />
         <Breakdown
           title="Android speech service"
@@ -312,6 +348,9 @@ export default async function VoiceUsagePage({
   );
 }
 
+/** A breakdown row; `sub` is a second word beside the value (the language on an error). */
+type BreakdownRow = VoiceBreakdownRow & { sub?: string };
+
 function Breakdown({
   title,
   rows,
@@ -322,7 +361,7 @@ function Breakdown({
   hideErrors,
 }: {
   title: string;
-  rows: VoiceBreakdownRow[];
+  rows: BreakdownRow[];
   total: number;
   period: string;
   empty: string;
@@ -358,9 +397,15 @@ function Breakdown({
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.value}>
+                <tr key={`${r.value}|${r.sub ?? ''}`}>
                   <th scope="row">
                     <code>{wordLabel(r.value)}</code>
+                    {r.sub ? (
+                      <>
+                        {' '}
+                        <code>{r.sub}</code>
+                      </>
+                    ) : null}
                   </th>
                   <td className="n">{num(r.clips)}</td>
                   <td className="n">{num(r.people)}</td>

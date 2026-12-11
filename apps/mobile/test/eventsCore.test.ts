@@ -48,6 +48,23 @@ describe('event names', () => {
 });
 
 describe('sanitizeProps', () => {
+  it('keeps a lowercase BCP-47 lang and drops junk', () => {
+    expect(sanitizeProps({ lang: 'en-us' })).toEqual({ lang: 'en-us' });
+    expect(sanitizeProps({ lang: 'zh-hans-cn' })).toEqual({ lang: 'zh-hans-cn' });
+    for (const lang of [
+      'EN-US',
+      'e',
+      'en_us',
+      'en us',
+      'en-us-abcdefghij',
+      '12-34',
+      'hello world',
+      5,
+    ]) {
+      expect(sanitizeProps({ lang })).toEqual({});
+    }
+  });
+
   it('keeps small enum words under known keys', () => {
     expect(sanitizeProps({ method: 'phone' })).toEqual({ method: 'phone' });
     expect(sanitizeProps({ screen: 'paywall', source: 'settings' })).toEqual({

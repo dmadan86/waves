@@ -155,3 +155,16 @@ describe('usage admin functions', () => {
     }
   });
 });
+
+describe('voice_clip lang in waves_track_event', () => {
+  it('keeps a BCP-47 tag and drops junk', async () => {
+    const good = randomUUID();
+    await track(good, 'voice_clip', { engine: 'phone', lang: 'zh-hans-cn' });
+    expect((await stored(good))[0].props).toEqual({ engine: 'phone', lang: 'zh-hans-cn' });
+    for (const lang of ['EN-US', 'e', 'en_US', 'en-us-abcdefghij', 'en us', '12-34', 5]) {
+      const id = randomUUID();
+      await track(id, 'voice_clip', { engine: 'phone', lang });
+      expect((await stored(id))[0].props).toEqual({ engine: 'phone' });
+    }
+  });
+});

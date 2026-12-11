@@ -11,6 +11,8 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   dictationError,
   englishSpeechLocale,
+  fallbackLocale,
+  languageRetry,
   isPermissionError,
   mergeTranscript,
   speechLocale,
@@ -147,5 +149,36 @@ describe('isPermissionError', () => {
     for (const code of ['network', 'no-speech', 'audio-capture', 'aborted', 'whatever']) {
       expect(isPermissionError(code)).toBe(false);
     }
+  });
+});
+
+describe('fallbackLocale', () => {
+  it('keeps a tag the recogniser supports, whatever its case', () => {
+    expect(fallbackLocale('en_GB', ['en-US', 'en-GB'])).toBe('en-GB');
+  });
+  it('moves an unsupported region to the language common one', () => {
+    expect(fallbackLocale('en-CN', ['en-US', 'en-GB'])).toBe('en-US');
+    expect(fallbackLocale('ta-SG', ['ta-IN', 'ta-LK'])).toBe('ta-IN');
+    expect(fallbackLocale('zh-SG', ['zh-CN', 'zh-TW'])).toBe('zh-CN');
+  });
+  it('takes the bare language, then any same-language tag, when the common region is missing', () => {
+    expect(fallbackLocale('en-CN', ['en'])).toBe('en');
+    expect(fallbackLocale('en-CN', ['en-GB', 'fr-FR'])).toBe('en-GB');
+  });
+  it('guesses from the static map when the phone gives no list', () => {
+    expect(fallbackLocale('en-CN')).toBe('en-US');
+    expect(fallbackLocale('ta-SG', [])).toBe('ta-IN');
+    expect(fallbackLocale('xx-YY')).toBe('xx');
+  });
+});
+
+describe('languageRetry', () => {
+  it('retries once, on language-not-supported only', () => {
+    expect(languageRetry('en-CN', 'language-not-supported', false)).toBe('en-US');
+    expect(languageRetry('en-CN', 'language-not-supported', true)).toBeNull();
+    expect(languageRetry('en-CN', 'no-speech', false)).toBeNull();
+  });
+  it('does not retry with the tag that just failed', () => {
+    expect(languageRetry('en-US', 'language-not-supported', false)).toBeNull();
   });
 });

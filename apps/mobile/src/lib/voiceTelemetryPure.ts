@@ -19,6 +19,13 @@ export function word(value: unknown): string {
     .slice(0, 32);
 }
 
+/** A BCP-47 tag as the events allow it: lowercase letters, digits, `-`, 2 to 15 characters; '' otherwise. */
+export function langWord(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const tag = value.trim().replace('_', '-').toLowerCase();
+  return /^[a-z]{2,3}(-[a-z0-9]{2,8}){0,2}$/.test(tag) && tag.length <= 15 ? tag : '';
+}
+
 export interface ClipFacts {
   engine: ClipEngine | null;
   /** The Android service package used by the phone recogniser. */
@@ -27,6 +34,8 @@ export interface ClipFacts {
   osVersion?: string | null;
   make?: string | null;
   error?: string | null;
+  /** The BCP-47 tag actually requested of the recogniser. */
+  lang?: string | null;
   firstWordMs: number | null;
 }
 
@@ -41,6 +50,7 @@ export function clipProps(f: ClipFacts): EventProps {
   set('os', word(f.osVersion?.split('.')[0]));
   set('make', word(f.make));
   set('error', word(f.error));
+  set('lang', langWord(f.lang));
   if (f.firstWordMs !== null) set('ms', String(Math.max(0, Math.round(f.firstWordMs))));
   return props;
 }
