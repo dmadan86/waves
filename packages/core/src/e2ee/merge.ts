@@ -183,7 +183,12 @@ const FIELDS: Record<string, ReadonlySet<string>> = {
     'updated_at',
     'note',
   ]),
+  // Group settlements add `st_<status>` flags (monotone state machine, see ./shared) and `method`.
   settlement: new Set([
+    'v',
+    'method',
+    'rail',
+    'paidAt',
     'amount',
     'currency',
     'date',
@@ -195,6 +200,72 @@ const FIELDS: Record<string, ReadonlySet<string>> = {
     'created_at',
     'updated_at',
   ]),
+  // Shared-space kinds (Couple + Family). Payloads carry `v` (schema version). Fields outside these
+  // sets still travel and merge, so an old phone never drops a newer phone's fields. Money is integer
+  // minor units. Per-member maps (expense shares and payers) are flat `sh_<id>` / `pd_<id>` fields,
+  // so each member's entry is its own LWW register (see ./shared).
+  expense: new Set([
+    'v',
+    'description',
+    'category',
+    'categoryMeta',
+    'expenseDate',
+    'currency',
+    'amount',
+    'splitType',
+    'splitParams',
+    'fx',
+    'notes',
+    'paymentMethod',
+    'receiptKey',
+    'location',
+    'eventSub',
+    'shares',
+  ]),
+  income_plan: new Set([
+    'v',
+    'memberId',
+    'label',
+    'kind',
+    'amountMinor',
+    'currency',
+    'dayOfMonth',
+    'active',
+  ]),
+  plan_item: new Set([
+    'v',
+    'day',
+    'startsAt',
+    'title',
+    'note',
+    'category',
+    'plannedMinor',
+    'currency',
+    'doneAt',
+    'expenseId',
+    'position',
+  ]),
+  group_recurring: new Set([
+    'v',
+    'description',
+    'category',
+    'currency',
+    'amount',
+    'splitType',
+    'splitParams',
+    'notes',
+    'cadence',
+    'interval',
+    'secondDay',
+    'anchorDate',
+    'nextDate',
+    'endDate',
+    'status',
+    'lastGeneratedOn',
+  ]),
+  note: new Set(['v', 'title', 'text', 'pinned']),
+  // A real account claims a ghost member. One record per (ghost, account); see ./shared resolveClaims.
+  member_claim: new Set(['v', 'ghostId', 'account', 'displayName']),
   tenancy: new Set([
     'propertyId',
     'unit',
@@ -282,6 +353,10 @@ const FIELDS: Record<string, ReadonlySet<string>> = {
   ]),
 };
 
+/** Shared-space kinds whose money fields must be integer minor units. */
+const INTEGER_KINDS = new Set(['expense', 'income_plan', 'plan_item', 'group_recurring']);
+const MONEY_FIELDS = new Set(['amount', 'amountMinor', 'plannedMinor']);
+
 export function validateOp(
   input: unknown,
 ): { ok: true; op: MergeOp } | { ok: false; reason: string } {
@@ -334,6 +409,23 @@ export function validateOp(
         !/^\d{4}-\d{2}-\d{2}$/.test(value)
       )
         return { ok: false, reason: 'field' };
+      if (
+        typeof value === 'number' &&
+        INTEGER_KINDS.has(op.kind as string) &&
+        (MONEY_FIELDS.has(name) || /^(sh|pd)_/.test(name)) &&
+        !Number.isInteger(value)
+      )
+        return { ok: false, reason: 'value' };
+      // Settlement status flags are grow-only: clearing one would un-cancel or un-confirm money.
+      if (op.kind === 'settlement' && /^st_/.test(name) && value !== true)
+        return { ok: false, reason: 'value' };
+      if (
+        (name === 'v' || (/^(sh|pd)_/.test(name) && value !== null)) &&
+        INTEGER_KINDS.has(op.kind as string) &&
+        typeof value !== 'bigint' &&
+        !(typeof value === 'number' && Number.isInteger(value) && (name !== 'v' || value >= 1))
+      )
+        return { ok: false, reason: 'value' };
       // Objects and arrays (contacts, custom fields, carried future fields) are JSON-safe, size-bounded below.
       const isEncodedObject = value !== null && typeof value === 'object';
       if (!(
@@ -409,6 +501,14 @@ const minHlc = (fields: Readonly<Record<string, Field>>): string | undefined =>
 const newer = (a: string, b: string | undefined): boolean =>
   b === undefined || compareHlc(a, b) > 0;
 
+const enc = (v: unknown): string =>
+  JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? `${x}n` : x)) ?? 'null';
+/** Field LWW: newer hlc wins; an identical hlc (replayed or forged stamp) breaks on the value, so order never matters. */
+const beats = (f: Field, cur: Field | undefined): boolean =>
+  !cur ||
+  compareHlc(f[1], cur[1]) > 0 ||
+  (compareHlc(f[1], cur[1]) === 0 && enc(f[0]) > enc(cur[0]));
+
 export interface MergeOpts {
   trusted?: boolean;
   /** `fields` are the record's merged fields, so a restarted phone can recognise a shared id. */
@@ -452,7 +552,7 @@ export function applyOps(
     // Classify with the fields field-LWW will keep, not the raw incoming overlay.
     const kept: Record<string, Field> = Object.assign(Object.create(null), cur?.fields);
     for (const [k, f] of Object.entries(op.fields))
-      if (!Object.hasOwn(kept, k) || newer(f[1], kept[k]![1])) kept[k] = f;
+      if (!Object.hasOwn(kept, k) || beats(f, kept[k])) kept[k] = f;
     const shared = opts.isSharedId?.(op.id, kept) ?? false;
     if (
       !opts.trusted &&
@@ -466,7 +566,7 @@ export function applyOps(
       continue;
     const fields: Record<string, Field> = Object.assign(Object.create(null), cur?.fields);
     for (const [k, f] of Object.entries(op.fields))
-      if (!Object.hasOwn(fields, k) || newer(f[1], fields[k]![1])) fields[k] = f;
+      if (!Object.hasOwn(fields, k) || beats(f, fields[k])) fields[k] = f;
     let createdBy = op.createdBy;
     // Only authenticated creates set the creation clock; an edit never lowers it.
     let createdHlc = op.create === true ? (op.createdHlc ?? minHlc(op.fields)) : undefined;
