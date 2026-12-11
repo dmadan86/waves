@@ -10,15 +10,39 @@ import { PALETTE } from './palette';
 import { useChartInk } from './useChartInk';
 
 const SERIES = [
-  { key: 'clips', label: 'Clips', color: PALETTE.purple, area: true },
-  { key: 'people', label: 'People', color: PALETTE.blue, area: false },
-  { key: 'expenses', label: 'Voice expenses', color: PALETTE.green, area: false },
+  { key: 'clips', color: PALETTE.purple, area: true },
+  { key: 'people', color: PALETTE.blue, area: false },
+  { key: 'expenses', color: PALETTE.green, area: false },
 ] as const;
 
-/** Voice clips per day (area), with people and voice-saved expenses as lines. */
-export function VoiceTrend({ points }: { points: VoiceTrendPoint[] }) {
+export interface TrendLabels {
+  clips: string;
+  people: string;
+  expenses: string;
+  /** What the area counts, for the screen-reader summary. */
+  noun: string;
+}
+
+const VOICE_LABELS: TrendLabels = {
+  clips: 'Clips',
+  people: 'People',
+  expenses: 'Voice expenses',
+  noun: 'Voice clips',
+};
+
+/**
+ * Voice clips per day (area), with people and voice-saved expenses as lines.
+ * `labels` renames the three series, so the watch and widget trends reuse it.
+ */
+export function VoiceTrend({
+  points,
+  labels = VOICE_LABELS,
+}: {
+  points: VoiceTrendPoint[];
+  labels?: TrendLabels;
+}) {
   const ink = useChartInk();
-  const summary = describe(points);
+  const summary = describe(points, labels.noun);
 
   const option = useMemo<EChartsOption>(() => {
     const every = Math.max(0, Math.ceil(points.length / 8) - 1);
@@ -54,7 +78,7 @@ export function VoiceTrend({ points }: { points: VoiceTrendPoint[] }) {
       },
       series: SERIES.map((s) => ({
         type: 'line' as const,
-        name: s.label,
+        name: labels[s.key],
         smooth: true,
         symbol: 'none',
         data: points.map((p) => p[s.key]),
@@ -79,7 +103,7 @@ export function VoiceTrend({ points }: { points: VoiceTrendPoint[] }) {
           : {}),
       })),
     };
-  }, [ink, points]);
+  }, [ink, points, labels]);
 
   return (
     <figure className="echart" role="img" aria-label={summary}>
@@ -94,9 +118,9 @@ export function VoiceTrend({ points }: { points: VoiceTrendPoint[] }) {
   );
 }
 
-function describe(points: readonly VoiceTrendPoint[]): string {
-  if (points.length === 0) return 'Voice clips: no data';
+function describe(points: readonly VoiceTrendPoint[], noun: string): string {
+  if (points.length === 0) return `${noun}: no data`;
   const total = points.reduce((sum, p) => sum + p.clips, 0);
   const peak = points.reduce((best, p) => (p.clips > best.clips ? p : best), points[0]!);
-  return `Voice clips: ${total.toLocaleString('en-IN')} across ${points.length} days, highest ${peak.day} with ${peak.clips.toLocaleString('en-IN')}`;
+  return `${noun}: ${total.toLocaleString('en-IN')} across ${points.length} days, highest ${peak.day} with ${peak.clips.toLocaleString('en-IN')}`;
 }

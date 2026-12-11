@@ -45,7 +45,10 @@ const h = vi.hoisted(() => ({
   session: { user: { id: 'me' } } as { user: { id: string } } | null,
   currency: 'INR',
   rows: [] as unknown[],
+  trackFeatureDaily: vi.fn(),
 }));
+
+vi.mock('@/lib/events', () => ({ trackFeatureDaily: h.trackFeatureDaily }));
 
 vi.mock('@/lib/watch/nativeModule', () => ({
   watchAvailable: () => h.available,
@@ -451,6 +454,17 @@ describe('WatchBridgeProvider', () => {
       await settle();
       expect(h.mutateAsync).not.toHaveBeenCalled();
       expect(sentOf('ack')).toEqual([{ t: 'ack', ok: false, error: 'unsupported' }]);
+      // Unreadable, so it proves nothing about the watch app: not counted as paired.
+      expect(h.trackFeatureDaily).not.toHaveBeenCalled();
+    });
+
+    it('reports watch_paired (daily, no content) whenever the watch app speaks', async () => {
+      renderHook(() => WatchBridgeProvider({}));
+      expect(h.trackFeatureDaily).not.toHaveBeenCalled();
+      h.messageHandler!({ t: 'requestRecent', count: 5 });
+      await settle();
+      expect(h.trackFeatureDaily).toHaveBeenCalledWith('watch_paired');
+      expect(h.trackFeatureDaily.mock.calls.every((c) => c.length === 1)).toBe(true);
     });
 
     it("books the wearer's day and place from the watch, not the phone's", async () => {

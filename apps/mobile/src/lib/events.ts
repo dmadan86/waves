@@ -24,6 +24,7 @@ import { Platform } from 'react-native';
 
 import { backend, backendConfigured } from '@/lib/backend';
 import { buildIdentity } from '@/lib/buildIdentity';
+import type { WidgetTapKind } from '@/lib/captureSource';
 import { installCampaign } from '@/lib/installReferrer';
 
 import {
@@ -87,6 +88,45 @@ export function track(name: EventName, props?: EventProps): void {
 /** `feature_used`: a key action happened. Which one, never its content. */
 export function trackFeature(what: FeatureName): void {
   track('feature_used', { what });
+}
+
+/** Local calendar day (YYYY-MM-DD): a "once a day" marker turns over at local midnight. */
+export function localDay(now: number): string {
+  const d = new Date(now);
+  const pad = (v: number) => (v < 10 ? `0${v}` : String(v));
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+const DAILY_PREFIX = 'waves.analytics.daily.';
+/** Days already sent (or being sent) this run, so a burst of calls sends once. */
+const dailySeen = new Map<string, string>();
+
+/**
+ * `feature_used` at most once per local day per install. The day marker is kept
+ * in app storage and only written once the server took the event, so a day that
+ * was offline tries again on the next call. Same rules as `track`: nothing on
+ * web or with no backend, never throws, never waits.
+ */
+export function trackFeatureDaily(what: FeatureName, now: number = Date.now()): void {
+  if (!enabled) return;
+  const day = localDay(now);
+  if (dailySeen.get(what) === day) return;
+  dailySeen.set(what, day);
+  void (async () => {
+    try {
+      const key = DAILY_PREFIX + what;
+      if ((await AsyncStorage.getItem(key)) === day) return;
+      if (await send('feature_used', { what })) await AsyncStorage.setItem(key, day);
+      else dailySeen.delete(what);
+    } catch {
+      dailySeen.delete(what);
+    }
+  })();
+}
+
+/** `feature_used` `widget_tap`: a widget, tile or control opened the app. Which kind, nothing else. */
+export function trackWidgetTap(kind: WidgetTapKind): void {
+  track('feature_used', { what: 'widget_tap', kind });
 }
 
 /**
