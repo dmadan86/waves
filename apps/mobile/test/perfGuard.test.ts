@@ -94,7 +94,7 @@ describe('cold-start import graph', () => {
     // 476: i18n/family.ts (the family and couple invite strings; i18n/index registers every locale's table).
     // 477: lib/afterInteractions.ts (RN 0.88 removed InteractionManager; the shim keeps its call shape).
     // 478: lib/cloud/iCloud.ts (the iCloud backup provider; its native module loads lazily).
-    // 480: lib/backup/files.ts, lib/backup/localFiles.ts (a lazy shell; the expo-file-system code loads on first use) and lib/propertyDocsPure.ts (pure): the backup carries photos and documents.
+    // 481: lib/backup/files.ts, lib/backup/localFiles.ts (a lazy shell; the expo-file-system code loads on first use) and lib/propertyDocsPure.ts (pure): the backup carries photos and documents.
     expect(modules.size).toBeLessThanOrEqual(481);
   });
 
