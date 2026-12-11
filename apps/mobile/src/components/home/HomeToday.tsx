@@ -43,6 +43,7 @@ import { useNudge } from '@/lib/nudge';
 import { useUndoableAction } from '@/lib/useUndoableAction';
 import { useToast } from '@/lib/toast';
 import { IconButton } from '@/components/company/dashboard/parts';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 interface Ledger {
   readonly txns: readonly PersonalTxn[];
@@ -53,7 +54,7 @@ interface Ledger {
 
 /** Day and month in the reader's language, e.g. "29 Nov". */
 const shortDate = (date: string, locale: string): string =>
-  new Date(`${date}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+  dateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(`${date}T12:00:00`));
 
 // ───────────────────────────────────────────────────────────── Needs you ──
 

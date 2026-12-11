@@ -47,6 +47,7 @@ import { friendlyError } from '@/lib/errors';
 import { useBottomClearance } from '@/lib/clearance';
 import { useEntitlement } from '@/lib/useEntitlement';
 import { useDialog } from '@/lib/dialog';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** The green of a live session's dot and its "Last active" line. */
 const LIVE_GREEN = '#16A34A';
@@ -90,11 +91,11 @@ function lastSeenText(
     if (ago < 24 * 60 * MINUTE) return rtf.format(-Math.floor(ago / (60 * MINUTE)), 'hour');
     return rtf.format(-Math.floor(ago / (24 * 60 * MINUTE)), 'day');
   }
-  return new Date(iso).toLocaleDateString(locale, {
+  return dateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-  });
+  }).format(new Date(iso));
 }
 
 type SortBy = 'last' | 'name';

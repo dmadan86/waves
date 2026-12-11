@@ -47,6 +47,7 @@ import {
   type ConfirmFields,
   type SplitOverride,
 } from '@/lib/voiceConfirmPure';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export interface VoiceConfirmCardProps {
   action: ConfirmableAction;
@@ -170,11 +171,11 @@ export function VoiceConfirmCard({
       : dateIso === yesterdayIso
         ? t.voice.confirmYesterday
         : null;
-  const dateText = dayFromIso(dateIso).toLocaleDateString(locale, {
+  const dateText = dateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-  });
+  }).format(dayFromIso(dateIso));
   const dateLabel = dayWord ? `${dayWord}, ${dateText}` : dateText;
   const applyDate = (event: DateTimePickerEvent, picked?: Date): void => {
     if (Platform.OS === 'ios') setIosDateOpen(false);

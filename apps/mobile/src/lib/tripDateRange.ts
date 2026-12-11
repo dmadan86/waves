@@ -8,6 +8,8 @@
  * local evening is.
  */
 
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
+
 export interface TripDateRangePatch {
   readonly start_date: string;
   readonly end_date: string;
@@ -76,18 +78,18 @@ export function formatShortDateRange(
   if (!start || !end) return null;
   const [from, to] = start <= end ? [start, end] : [end, start];
   const dayMonth = (d: Date): string =>
-    d.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+    dateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(d);
   if (from.getFullYear() !== to.getFullYear()) {
     const full = (d: Date): string =>
-      d.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+      dateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
     return `${full(from)} – ${full(to)}`;
   }
   if (from.getMonth() !== to.getMonth()) return `${dayMonth(from)} – ${dayMonth(to)}`;
   if (from.getDate() === to.getDate()) return dayMonth(to);
-  const day = from.toLocaleDateString(locale, { day: 'numeric' });
+  const day = dateTimeFormat(locale, { day: 'numeric' }).format(from);
   // Month-first locales (en-US) print "Oct 21" — the range is "Oct 21–23", not "21–Oct 23".
   if (!/^\d/.test(dayMonth(to))) {
-    return `${dayMonth(from)}–${to.toLocaleDateString(locale, { day: 'numeric' })}`;
+    return `${dayMonth(from)}–${dateTimeFormat(locale, { day: 'numeric' }).format(to)}`;
   }
   return `${day}–${dayMonth(to)}`;
 }

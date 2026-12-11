@@ -63,6 +63,7 @@ import { friendlyError } from '@/lib/errors';
 import { router, useGoBack } from '@/lib/navigation';
 import { companyInk } from '@/components/company/ink';
 import { StatusScrollView } from '@/components/standard/StatusScrollView';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 type Tab = 'activity' | 'bills' | 'docs';
 interface Event {
@@ -135,7 +136,7 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
     : '';
   const assignees = view.owners.filter((m) => view.assigneeIds(clientId).includes(m.id));
   const shortDay = (day: string) =>
-    new Date(`${day}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+    dateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(`${day}T12:00:00`));
 
   const move = (stage: 'inquiry' | 'lost', lostReason: string | null = null) =>
     client && setClient.mutate(stageChange(client, stage, lostReason), { onError: failed });

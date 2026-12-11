@@ -22,6 +22,7 @@ import { watchCreditAd } from '@/lib/watchCreditAd';
 import { useEntitlement } from '@/lib/useEntitlement';
 import { router } from '@/lib/navigation';
 import { useDialog } from '@/lib/dialog';
+import { formatDateTime } from '@/lib/dates/format';
 
 const USES = [
   { kind: 'voice', icon: 'mic-outline', sub: 'voiceSub', tint: 'lilac' },
@@ -58,7 +59,7 @@ export default function CreditsScreen() {
         key === 'unavailable'
           ? t.adGates.blockedBody
           : s?.nextAt
-            ? fill(t.credits.nextAt, { time: new Date(s.nextAt).toLocaleString(locale) })
+            ? fill(t.credits.nextAt, { time: formatDateTime(new Date(s.nextAt), locale) })
             : t.credits.earn,
     });
 

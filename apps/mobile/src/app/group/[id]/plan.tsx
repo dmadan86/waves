@@ -80,6 +80,7 @@ import { EventPlanHeader, EventPlanSummary, type PlanScope } from '@/components/
 import { fill, useStrings, type UiStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { useDialog } from '@/lib/dialog';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** Today where the trip is, not where the server is. */
 function todayIn(timeZone: string): string {
@@ -94,7 +95,7 @@ function todayIn(timeZone: string): string {
 function dayLabel(day: string, locale: string): string {
   const [year, month, date] = day.split('-').map(Number);
   const moment = new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, date ?? 1));
-  return new Intl.DateTimeFormat(locale, {
+  return dateTimeFormat(locale, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

@@ -30,6 +30,7 @@ import {
   type SyncStats,
   type NetPurpose,
 } from '@/lib/netLogCore';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 type PurposeKey = keyof UiStrings['netlog']['purposes'];
 
@@ -84,11 +85,11 @@ function withDays(entries: readonly NetLogEntry[], t: UiStrings, locale: string)
             ? t.netlog.today
             : key === yesterday
               ? t.netlog.yesterday
-              : new Date(entry.t).toLocaleDateString(locale, {
+              : dateTimeFormat(locale, {
                   weekday: 'short',
                   day: 'numeric',
                   month: 'short',
-                }),
+                }).format(new Date(entry.t)),
       });
     }
     items.push({ kind: 'call', key: `${entry.t}-${i}`, entry });
@@ -165,7 +166,7 @@ export default function NetworkActivityScreen() {
     [recent, active, t, locale],
   );
   const timeFormat = useMemo(
-    () => new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }),
+    () => dateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }),
     [locale],
   );
 

@@ -21,6 +21,7 @@ import { format, minorUnitScale, toMajorString, type CurrencyCode } from '@waves
 import type { ExpenseRow, SettlementRow } from './types';
 import { safeBig } from '@/lib/safeBig';
 import { exportDescription } from '@waves/core';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /**
  * Which sections the export keeps. The summary band and the member list always
@@ -258,7 +259,7 @@ function formatDate(iso: string | null, locale: string): string {
   if (!iso) return '';
   const parsed = Date.parse(iso);
   if (!Number.isFinite(parsed)) return iso;
-  return new Intl.DateTimeFormat(locale, {
+  return dateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

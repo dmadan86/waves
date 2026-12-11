@@ -23,6 +23,7 @@ import { awaitingApprovals } from '@/lib/companyPending';
 import { buildComingUp, buildNeedRows, taskFacts } from '@/lib/overviewHome';
 import { clockText, compactMoney } from '@/lib/overviewMath';
 import { companyInk } from '@/components/company/ink';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** Everything the blocks read, once per block: the viewer's tasks, claims awaiting them and what the company owes. */
 export function useOverviewHome(groupId: string) {
@@ -169,11 +170,11 @@ export function ComingUpRow({ groupId }: { groupId: string }) {
   const when = (day: string, time: string | null) =>
     day === today
       ? [t.calendar.today, time ? clockText(time, locale) : null].filter(Boolean).join(', ')
-      : new Date(`${day}T00:00:00Z`).toLocaleDateString(locale, {
+      : dateTimeFormat(locale, {
           month: 'short',
           day: 'numeric',
           timeZone: 'UTC',
-        });
+        }).format(new Date(`${day}T00:00:00Z`));
   return (
     <StandardCard style={{ gap: theme.spacing.sm }}>
       <SectionHeader

@@ -21,6 +21,8 @@ import { useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
 import { todayIso } from '@/lib/expenseForm';
 import { router } from '@/lib/navigation';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
+import { clockText } from '@/lib/overviewMath';
 
 export function CompanyCalendarAgenda({
   groupId,
@@ -55,11 +57,11 @@ export function CompanyCalendarAgenda({
   const title = selectedDay
     ? t.calendar.agendaFor.replace(
         '{date}',
-        new Date(`${selectedDay}T00:00:00Z`).toLocaleDateString(locale, {
+        dateTimeFormat(locale, {
           month: 'short',
           day: 'numeric',
           timeZone: 'UTC',
-        }),
+        }).format(new Date(`${selectedDay}T00:00:00Z`)),
       )
     : t.calendar.upcoming;
   const icons: Record<CalendarItem['subKind'], keyof typeof Ionicons.glyphMap> = {
@@ -197,7 +199,7 @@ export function CompanyCalendarAgenda({
             : undefined;
           const subtitle = [
             labels[item.subKind],
-            item.time,
+            item.time ? clockText(item.time, locale) : null,
             person ? displayName(person) : null,
             item.status === 'pending'
               ? t.calendar.statusPending

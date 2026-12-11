@@ -8,6 +8,8 @@
  * what "the same day" means.
  */
 
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
+
 /**
  * Parsed as local noon rather than midnight: a date-only string turned into
  * midnight UTC lands on the previous day west of Greenwich (the same trap
@@ -27,11 +29,11 @@ export function isoDate(value: Date): string {
 
 /** The same day, said in the reader's language. */
 export function showDate(iso: string, locale: string): string {
-  return dateFrom(iso).toLocaleDateString(locale, {
+  return dateTimeFormat(locale, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
-  });
+  }).format(dateFrom(iso));
 }
 
 /**
@@ -69,7 +71,7 @@ export function pickerTime(shownMs: number | null, nowMs: number): Date {
 
 /** The time of day, said in the reader's language and clock. */
 export function showTime(ms: number, locale: string): string {
-  return new Date(ms).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  return dateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(new Date(ms));
 }
 
 /**

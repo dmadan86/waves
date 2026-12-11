@@ -82,6 +82,7 @@ import { dateFrom, isoDate } from '@/lib/expenseDay';
 import { entryDayLimits } from '@/lib/companyEntryDays';
 import { router } from '@/lib/navigation';
 import { StatusScrollView } from '@/components/standard/StatusScrollView';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 type Direction = 'company_to_employee' | 'employee_to_company';
 
@@ -535,11 +536,11 @@ function CompanyEntryScreenInner() {
     !paidByCompany && moneyKinds ? kinds.filter((k) => k === 'allowance' || k === 'wages') : [];
   const hasMore = otherKinds.length > 0 || projects.length > 0 || showGst;
   const canPickPerson = view.isOwner || view.isManager;
-  const dateText = dateFrom(date).toLocaleDateString(locale, {
+  const dateText = dateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-  });
+  }).format(dateFrom(date));
   const photoRoom = photos.length < MAX_COMPANY_PHOTOS;
   const pickPhoto = async (): Promise<void> => {
     const source = await choose({

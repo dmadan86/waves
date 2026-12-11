@@ -24,6 +24,7 @@ import {
   upcomingLayout,
   type UpcomingKind,
 } from '@/lib/overviewMath';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 const kindLook = (
   ci: CompanyInk,
@@ -72,12 +73,12 @@ export function OverviewUpcoming({ groupId }: { groupId: string }) {
   // Two and a bit across, so a scrolling row shows the next card peeking in.
   const cardWidth = Math.max(132, (width - 2 * theme.spacing.lg - 8) / 2.3);
   const date = (iso: string, year: boolean) =>
-    new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, {
+    dateTimeFormat(locale, {
       month: 'short',
       day: 'numeric',
       ...(year ? { year: 'numeric' } : {}),
       timeZone: 'UTC',
-    });
+    }).format(new Date(`${iso}T00:00:00Z`));
   const open = () => router.push(`/group/${groupId}/company-calendar`);
   const renderCard = (c: (typeof cards)[number], single: boolean) => {
     const { icon, ink } = kindLook(companyInk(theme))[c.kind];

@@ -21,6 +21,7 @@ import { birthdayToDate, dateToBirthday } from '@/lib/birthday';
 import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 const NEEDS_NAME: readonly DateLabelKind[] = ['family_birthday', 'other'];
 
@@ -159,7 +160,7 @@ function EditDateForm() {
           <Row style={{ gap: theme.spacing.md }}>
             {tile(String(when.day), t.dates.day)}
             {tile(
-              birthdayToDate(when).toLocaleDateString(locale, { month: 'long' }),
+              dateTimeFormat(locale, { month: 'long' }).format(birthdayToDate(when)),
               t.dates.month,
             )}
           </Row>

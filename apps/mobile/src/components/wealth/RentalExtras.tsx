@@ -70,6 +70,7 @@ import {
   type LocalDoc,
 } from '@/lib/propertyDocsPure';
 import type { IconName } from '@/lib/wizardIcons';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** Digits (and a leading +) only, so a pasted "98765 43210" still dials. */
 export const dialable = (phone: string): string => phone.replace(/(?!^\+)[^\d]/g, '');
@@ -532,7 +533,7 @@ export function DocumentsCard({
       ? (slotNames?.[s.id] ?? w[SLOT_KEY[s.id as keyof typeof SLOT_KEY]])
       : (s.label ?? w.docSlotOther);
   const dateOf = (ms: number): string =>
-    new Date(ms).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+    dateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(ms));
   const kindOf = (s: DocSlot): string => {
     const n = s.docs.length;
     if (n === 1) return isImage(s.docs[0]!) ? w.docPhotoOne : w.docPdf;

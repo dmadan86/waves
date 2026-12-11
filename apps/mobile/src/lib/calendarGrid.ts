@@ -15,6 +15,8 @@
  * crossed.
  */
 
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
+
 /** A calendar day at local noon — the anchor the whole grid works in. */
 export function dayAt(year: number, month: number, date: number): Date {
   return new Date(year, month, date, 12, 0, 0, 0);
@@ -65,10 +67,10 @@ export function gregorianFormatter(
   options: Intl.DateTimeFormatOptions,
 ): Intl.DateTimeFormat | null {
   try {
-    return new Intl.DateTimeFormat(locale, { ...options, calendar: 'gregory' });
+    return dateTimeFormat(locale, { ...options, calendar: 'gregory' });
   } catch {
     try {
-      return new Intl.DateTimeFormat(locale, options);
+      return dateTimeFormat(locale, options);
     } catch {
       return null;
     }

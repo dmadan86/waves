@@ -30,6 +30,7 @@ import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
 import { SyncStatus, useSync } from '@/sync';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** Re-split a departed member's bills among the people still in: one sheet, one confirm. */
 export function DepartedResplitSheet({
@@ -455,11 +456,11 @@ export function DepartedResplitSheet({
                       }}
                     >
                       <Text variant="caption" style={{ flex: 1, fontWeight: '700' }}>
-                        {new Date(`${date}T12:00:00`).toLocaleDateString(locale, {
+                        {dateTimeFormat(locale, {
                           day: 'numeric',
                           month: 'short',
                           year: 'numeric',
-                        })}
+                        }).format(new Date(`${date}T12:00:00`))}
                       </Text>
                       <Text variant="micro" tone="muted">
                         {expenseCount(dayRows.length)} ·{' '}

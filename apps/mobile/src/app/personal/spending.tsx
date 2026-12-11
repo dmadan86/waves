@@ -73,6 +73,7 @@ import { periodOf } from '@/lib/period';
 import { periodFigures } from '@/lib/personalPeriod';
 import { personalTxnCategoryLabel } from '@/lib/personalTxnCategoryLabel';
 import { SPEC_ACCENT, SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** How many columns the chart draws. Six is two quarters: long enough for a
  *  quarterly bill to appear twice, short enough to read at phone width. */
@@ -603,7 +604,7 @@ function SplitRow({
 // into the month before. Falls back to the raw key if the locale is unknown.
 function monthLabel(month: string, locale: string): string {
   try {
-    return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(
+    return dateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(
       new Date(`${month}-01T00:00:00`),
     );
   } catch {
@@ -613,9 +614,7 @@ function monthLabel(month: string, locale: string): string {
 
 function monthShort(month: string, locale: string): string {
   try {
-    return new Intl.DateTimeFormat(locale, { month: 'short' }).format(
-      new Date(`${month}-01T00:00:00`),
-    );
+    return dateTimeFormat(locale, { month: 'short' }).format(new Date(`${month}-01T00:00:00`));
   } catch {
     return month;
   }

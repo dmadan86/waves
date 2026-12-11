@@ -36,6 +36,7 @@ import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
 import { PLAN_CHANGE_QUERY_KEYS } from '@/lib/planChangeKeys';
 import { SPEC_ACCENT, SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /**
  * The same shape the `promo_codes_shape` constraint enforces.
@@ -122,11 +123,11 @@ export default function RedeemScreen() {
             </Text>
             <Text style={{ fontSize: 14, lineHeight: 20, color: muted, textAlign: 'center' }}>
               {fill(t.promo.grantedBody, {
-                until: new Date(granted.until).toLocaleDateString(locale, {
+                until: dateTimeFormat(locale, {
                   day: 'numeric',
                   month: 'short',
                   year: 'numeric',
-                }),
+                }).format(new Date(granted.until)),
               })}
             </Text>
             <Button label={t.common.close} variant="secondary" onPress={() => router.back()} />

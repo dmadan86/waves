@@ -39,11 +39,11 @@ export function CompanyCalendarGrid({
   const start = firstWeekday(locale, deviceCountry());
   const lead = (first.getUTCDay() - start + 7) % 7;
   const count = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const monthTitle = first.toLocaleDateString(locale, {
+  const monthTitle = dateTimeFormat(locale, {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
-  });
+  }).format(first);
   const move = (by: number) => {
     const next = new Date(Date.UTC(year, month - 1 + by, 1));
     onMonthChange(next.getUTCFullYear(), next.getUTCMonth() + 1);

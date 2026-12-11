@@ -81,6 +81,7 @@ import {
   type SetupContext,
   type SetupStep,
 } from '@/lib/personalSetup';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 type S = UiStrings['personalSetup'];
 type PlainKey = { [K in keyof S]: S[K] extends string ? K : never }[keyof S];
@@ -900,7 +901,7 @@ function Reveal({
   const sum = setupSummary(ledger.recurrings, today, currency);
   const perDay = setupDailyPace(ledger, sum.free, currency, today) ?? sum.perDay;
   const f = (v: bigint): string => format(money(v, currency), { locale });
-  const month = new Date(`${today}T12:00:00`).toLocaleDateString(locale, { month: 'long' });
+  const month = dateTimeFormat(locale, { month: 'long' }).format(new Date(`${today}T12:00:00`));
   const next = sum.next;
   const nextLine = !next
     ? null

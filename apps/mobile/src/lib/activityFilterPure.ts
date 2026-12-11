@@ -10,6 +10,7 @@
  */
 
 import { dayHeading } from '@/data/activity';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** A chip in the filter row. `all` is every event, the rest a kind each. */
 export type ActivityFilter = 'all' | 'added' | 'edited' | 'deleted' | 'split';
@@ -180,7 +181,7 @@ export function dayTitle(locale: string, iso: string, now: number = Date.now()):
   const midnight = (date: Date): number =>
     new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   const days = Math.round((midnight(new Date(now)) - midnight(when)) / 86_400_000);
-  const full = new Intl.DateTimeFormat(locale, {
+  const full = dateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
