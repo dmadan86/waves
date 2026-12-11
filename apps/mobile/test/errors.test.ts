@@ -80,18 +80,3 @@ describe('friendlyError', () => {
     expect(friendly(undefined)).toBe(FALLBACK);
   });
 });
-
-describe('family and couple refusals', () => {
-  it('says why a name-only member cannot be added', () => {
-    expect(friendly({ message: 'FAMILY_NEEDS_ACCOUNT: family members need an account' })).toMatch(
-      /own Waves account/,
-    );
-  });
-
-  it('says a verified number is needed', () => {
-    expect(friendly({ message: 'FAMILY_NEEDS_PHONE: verify a phone number first' })).toMatch(
-      /verified phone number/,
-    );
-    expect(friendly({ code: 'PHONE_REQUIRED', message: 'x' })).toMatch(/verified phone number/);
-  });
-});

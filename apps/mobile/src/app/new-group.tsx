@@ -68,19 +68,12 @@ import { TripDates, type TripDatesValue } from '@/components/TripDates';
 import { CurrencyRate } from '@/components/CurrencyRate';
 import { RateAttribution } from '@/components/RateAttribution';
 import { CurrencySheet } from '@/components/expense/CurrencySheet';
-import {
-  canUploadGroupPhoto,
-  fetchFxRate,
-  inviteFamilyByPhone,
-  uploadGroupPhoto,
-} from '@/data/api';
+import { canUploadGroupPhoto, fetchFxRate, uploadGroupPhoto } from '@/data/api';
 import { CompanyLogoField } from '@/components/company/CompanyLogoField';
 import type { PickedImage } from '@/lib/image';
 import { uploadWhenAllowed } from '@/lib/logoUploadWhenReady';
 import { type TripRateRow, tripCurrencyValue, tripRateFor } from '@/lib/tripRates';
 import { requestContacts } from '@/lib/contactPickerBridge';
-import { hasVerifiedPhone, inviteOutcome, isFamilyType } from '@/lib/familyMembers';
-import { FamilyPeopleStep } from '@/components/FamilyPeopleStep';
 import { useCaptures, useCreateGroup, useGroup, useGroups } from '@/data/hooks';
 import { useKnownContacts } from '@/data/knownContacts';
 import { sameHuman, suggestPeople } from '@/lib/addFromAnotherGroup';
@@ -173,7 +166,7 @@ function NewGroupScreen() {
   const createGroup = useCreateGroup();
   const lock = useLock();
   const { confirm } = useDialog();
-  const { profile, session } = useAuth();
+  const { profile } = useAuth();
   // Identity for "which member am I", from the session rather than the profile:
   // the session is on the device at launch, the profile is a fetch that lands
   // later, and in the gap `profile?.id` is undefined — which `isViewer` refuses
@@ -185,7 +178,7 @@ function NewGroupScreen() {
   const [pickedCur, setCompanyCur] = useState<string | null>(null);
   const currency = pickedCur ?? defaultCurrency;
   const guard = useGuestGuard();
-  const { mutate, status, flush } = useSync();
+  const { mutate, status } = useSync();
   const toast = useToast();
 
   // Cloning: `?from=<groupId>` opens this screen filled from an existing group.
@@ -300,8 +293,6 @@ function NewGroupScreen() {
     return () => clearTimeout(id);
   }, [openAttr]);
   const [ghostName, setGhostName] = useState('');
-  // Family and Couple: the numbers to invite once the group exists.
-  const [familyPhones, setFamilyPhones] = useState<readonly string[]>([]);
   const ghostInput = useRef<TextInput>(null);
   // The note on what an added name is (a placeholder until they join), under
   // the Add friends title when its ⓘ is tapped.
@@ -531,7 +522,6 @@ function NewGroupScreen() {
   // groups are trips, so that is what the picker starts on.
   const type: GroupType =
     pickedType ?? (guessGroupType(name) as GroupType | null) ?? GroupType.Trip;
-  const familyGroup = isFamilyType(type);
   // The icon is a reading of the name, unless somebody has chosen one; it
   // changes under the caret as they type "Goa" and again if they change the
   // kind of group.
@@ -599,12 +589,6 @@ function NewGroupScreen() {
     // would refuse anyway.
     if (guard.blockAddGroup()) return;
     setError(null);
-    // Family and Couple: the person making it needs a verified number too; the
-    // server would refuse the create (FAMILY_NEEDS_PHONE) and drop the group.
-    if (familyGroup && !hasVerifiedPhone(session?.user)) {
-      setError(t.family.creatorNeedsPhoneBody);
-      return;
-    }
     // Set once the group exists, so a later failed write cannot invite a second Create.
     let created: string | null = null;
     try {
@@ -656,9 +640,7 @@ function NewGroupScreen() {
       // so a direct add would race a group the server does not know yet and fail
       // its membership check (NOT_A_MEMBER). Behind the create, each applies
       // after the group it belongs to exists.
-      // Family and Couple invite numbers instead (below, once the group is on
-      // the server); a name-only member would be refused there.
-      for (const ghost of familyGroup ? [] : ghosts) {
+      for (const ghost of ghosts) {
         await mutate(MutationKind.MemberAddGhost, groupId, {
           memberId: randomUUID(),
           name: ghost.name,
@@ -793,30 +775,6 @@ function NewGroupScreen() {
         t,
       });
 
-      // Family and Couple: invite each number. The invite is a direct call, so
-      // the group has to reach the server first: flush it (twice, as the join
-      // screen does, so a flush already in flight is not the only one), bounded
-      // so a slow network cannot hold the screen. Anything that fails is said,
-      // and the Members page can send it again.
-      let shareNeeded = false;
-      if (familyGroup && familyPhones.length > 0) {
-        const invited = await inviteFamilyPhones(groupId, familyPhones);
-        shareNeeded = invited.shareNeeded;
-        toast.show(
-          invited.failed > 0
-            ? t.family.invitesLater
-            : fill(t.family.invitesSent, { n: String(invited.sent) }),
-          invited.failed > 0 ? 'negative' : 'positive',
-        );
-        if (shareNeeded && !assignCaptureId) {
-          // Somebody is not on Waves yet: open Members, where each waiting
-          // number has its share link.
-          router.replace(`/group/${groupId}/members`);
-          requestJoinPushPrompt(name.trim());
-          return;
-        }
-      }
-
       // Made to hold a waiting capture: hand that capture to this group's
       // add-expense form instead of opening the group, so the person lands where
       // they were headed — placing the spend — with the new group already chosen.
@@ -856,32 +814,6 @@ function NewGroupScreen() {
           : friendlyError(caught, t.couldNotSave, 'newGroup.create'),
       );
     }
-  };
-
-  /** Send the family invites once the new group has reached the server. */
-  const inviteFamilyPhones = async (
-    groupId: string,
-    phones: readonly string[],
-  ): Promise<{ sent: number; failed: number; shareNeeded: boolean }> => {
-    const pull = async (): Promise<void> => {
-      await flush([groupId]).catch(() => undefined);
-      await flush([groupId]).catch(() => undefined);
-    };
-    await Promise.race([pull(), new Promise<void>((done) => setTimeout(done, 6_000))]);
-    let sent = 0;
-    let failed = 0;
-    let shareNeeded = false;
-    for (const phone of phones) {
-      try {
-        const outcome = inviteOutcome(await inviteFamilyByPhone(groupId, phone));
-        if (outcome.kind === 'refused') failed += 1;
-        else sent += 1;
-        if (outcome.kind === 'share') shareNeeded = true;
-      } catch {
-        failed += 1;
-      }
-    }
-    return { sent, failed, shareNeeded };
   };
 
   // The address first, because that is what tells two people of the same name
@@ -1104,198 +1036,183 @@ function NewGroupScreen() {
           {/* People sit directly under the name — they are the group. Contacts
               is a real button on the title row; typing a name is the quieter
               second way in. Nobody's address book is uploaded (ADR-006). */}
-          {/* Family and Couple: phone numbers, not names — everyone joins with
-              their own Waves account (lib/familyMembers). */}
-          {familyGroup ? (
-            <FormCard style={{ gap: theme.spacing.sm }}>
-              <FamilyPeopleStep
-                phones={familyPhones}
-                onChange={setFamilyPhones}
-                couple={type === GroupType.Couple}
+          <FormCard style={{ gap: theme.spacing.sm }}>
+            <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t.extras.addPeopleByName}. ${t.extras.ghostNote}`}
+                onPress={() => setShowGhostNote((open) => !open)}
+                style={{ flex: 1, minWidth: 0 }}
+              >
+                <SectionLabel icon="people">{t.extras.addPeopleByName}</SectionLabel>
+              </Pressable>
+              {contactsInline ? (
+                <AddContactsButton label={t.newGroupForm.addContacts} onPress={openContactPicker} />
+              ) : null}
+            </Row>
+            {/* On a narrow phone the pill would squeeze the title to an
+                ellipsis, so it takes a line of its own under it. */}
+            {contactsInline ? null : (
+              <AddContactsButton
+                label={t.newGroupForm.addContacts}
+                onPress={openContactPicker}
+                fullWidth
               />
-            </FormCard>
-          ) : (
-            <FormCard style={{ gap: theme.spacing.sm }}>
-              <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+            )}
+            {showGhostNote ? (
+              <Text variant="caption" tone="muted">
+                {t.extras.ghostNote}
+              </Text>
+            ) : null}
+
+            <Row
+              style={{
+                alignItems: 'center',
+                gap: theme.spacing.sm,
+                height: 40,
+                paddingHorizontal: theme.spacing.md,
+                borderRadius: theme.radius.xxl,
+                backgroundColor: theme.color.surfaceMuted,
+              }}
+            >
+              <Ionicons name="search" size={16} color={theme.color.textMuted} />
+              <TextInput
+                ref={ghostInput}
+                value={ghostName}
+                onChangeText={setGhostName}
+                placeholder={t.newGroupForm.personPlaceholder}
+                placeholderTextColor={theme.color.textFaint}
+                accessibilityLabel={t.misc.personName}
+                onSubmitEditing={addTypedGhost}
+                returnKeyType="done"
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  fontSize: theme.typography.body.fontSize,
+                  color: ink(theme),
+                  paddingVertical: 0,
+                  includeFontPadding: false,
+                  textAlignVertical: 'center',
+                }}
+              />
+              {/* Say the names instead of typing them: "Anu, Ravi and Priya". */}
+              <DictateButton compact value={ghostName} onChange={setGhostName} />
+              {ghostName.trim() ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`${t.extras.addPeopleByName}. ${t.extras.ghostNote}`}
-                  onPress={() => setShowGhostNote((open) => !open)}
-                  style={{ flex: 1, minWidth: 0 }}
+                  accessibilityLabel={t.add}
+                  onPress={addTypedGhost}
+                  hitSlop={8}
+                  style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
                 >
-                  <SectionLabel icon="people">{t.extras.addPeopleByName}</SectionLabel>
-                </Pressable>
-                {contactsInline ? (
-                  <AddContactsButton
-                    label={t.newGroupForm.addContacts}
-                    onPress={openContactPicker}
-                  />
-                ) : null}
-              </Row>
-              {/* On a narrow phone the pill would squeeze the title to an
-                ellipsis, so it takes a line of its own under it. */}
-              {contactsInline ? null : (
-                <AddContactsButton
-                  label={t.newGroupForm.addContacts}
-                  onPress={openContactPicker}
-                  fullWidth
-                />
-              )}
-              {showGhostNote ? (
-                <Text variant="caption" tone="muted">
-                  {t.extras.ghostNote}
-                </Text>
-              ) : null}
-
-              <Row
-                style={{
-                  alignItems: 'center',
-                  gap: theme.spacing.sm,
-                  height: 40,
-                  paddingHorizontal: theme.spacing.md,
-                  borderRadius: theme.radius.xxl,
-                  backgroundColor: theme.color.surfaceMuted,
-                }}
-              >
-                <Ionicons name="search" size={16} color={theme.color.textMuted} />
-                <TextInput
-                  ref={ghostInput}
-                  value={ghostName}
-                  onChangeText={setGhostName}
-                  placeholder={t.newGroupForm.personPlaceholder}
-                  placeholderTextColor={theme.color.textFaint}
-                  accessibilityLabel={t.misc.personName}
-                  onSubmitEditing={addTypedGhost}
-                  returnKeyType="done"
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    fontSize: theme.typography.body.fontSize,
-                    color: ink(theme),
-                    paddingVertical: 0,
-                    includeFontPadding: false,
-                    textAlignVertical: 'center',
-                  }}
-                />
-                {/* Say the names instead of typing them: "Anu, Ravi and Priya". */}
-                <DictateButton compact value={ghostName} onChange={setGhostName} />
-                {ghostName.trim() ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t.add}
-                    onPress={addTypedGhost}
-                    hitSlop={8}
-                    style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
+                  <Text
+                    style={{
+                      fontSize: theme.typography.body.fontSize,
+                      fontWeight: '700',
+                      color: accent(theme),
+                    }}
                   >
-                    <Text
-                      style={{
-                        fontSize: theme.typography.body.fontSize,
-                        fontWeight: '700',
-                        color: accent(theme),
-                      }}
-                    >
-                      {t.add}
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </Row>
+                    {t.add}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </Row>
 
-              {/* People from your other groups, one tap to add — and whoever has
+            {/* People from your other groups, one tap to add — and whoever has
                 already been added, as the same small inline faces — kept to
                 one dense strip rather than a tall block. Only placeholders are
                 offered as suggestions: a real account joins a group by invite. */}
-              {
-                <View style={{ gap: theme.spacing.xs }}>
-                  {shownSuggestions.length > 0 ? (
-                    <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
+            {
+              <View style={{ gap: theme.spacing.xs }}>
+                {shownSuggestions.length > 0 ? (
+                  <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Text
+                      style={{
+                        fontSize: theme.typography.caption.fontSize,
+                        fontWeight: '600',
+                        color: muted(theme),
+                      }}
+                    >
+                      {t.newGroupForm.suggested}
+                    </Text>
+                    {/* Everyone else is in the address book. */}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t.people.browseContacts}
+                      onPress={openContactPicker}
+                      hitSlop={8}
+                      style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
+                    >
                       <Text
                         style={{
                           fontSize: theme.typography.caption.fontSize,
                           fontWeight: '600',
-                          color: muted(theme),
+                          color: accent(theme),
                         }}
                       >
-                        {t.newGroupForm.suggested}
+                        {t.newGroupForm.seeAll}
                       </Text>
-                      {/* Everyone else is in the address book. */}
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={t.people.browseContacts}
-                        onPress={openContactPicker}
-                        hitSlop={8}
-                        style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
-                      >
-                        <Text
-                          style={{
-                            fontSize: theme.typography.caption.fontSize,
-                            fontWeight: '600',
-                            color: accent(theme),
-                          }}
-                        >
-                          {t.newGroupForm.seeAll}
-                        </Text>
-                      </Pressable>
-                    </Row>
-                  ) : null}
-                  {/* Scrolls sideways inside the card: the list runs to the card's
+                    </Pressable>
+                  </Row>
+                ) : null}
+                {/* Scrolls sideways inside the card: the list runs to the card's
                     own edges (the negative margin undoes the card's padding) so a
                     face is cut by the card, never by the padding, and the page
                     itself never scrolls sideways. */}
-                  {
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
-                      keyboardShouldPersistTaps="handled"
-                      style={{ marginHorizontal: -theme.spacing.md }}
-                      contentContainerStyle={{
-                        gap: theme.spacing.sm,
-                        paddingHorizontal: theme.spacing.md,
-                      }}
-                    >
-                      {shownSuggestions.map(({ person, label, picked }, index) => (
-                        <SuggestedPersonButton
-                          key={person.key}
-                          name={label}
-                          index={index}
-                          picked={picked}
-                          label={fill(
-                            picked ? t.itemize.removeItem : t.voice.addNamed,
-                            picked ? { label: person.name } : { name: person.name },
-                          )}
-                          onPress={() =>
-                            setGhosts((current) =>
-                              picked
-                                ? current.filter((ghost) => !sameHuman(ghost, person))
-                                : [
-                                    ...current,
-                                    { name: person.name, email: person.email, phone: person.phone },
-                                  ],
-                            )
-                          }
-                        />
-                      ))}
-                    </ScrollView>
-                  }
-                  {chipGhosts.length > 0 ? (
-                    <Row style={{ flexWrap: 'wrap', gap: theme.spacing.xs }}>
-                      {chipGhosts.map((ghost, index) => (
-                        <PersonChip
-                          key={`${keyOfGhost(ghost)}-${index}`}
-                          name={ghost.name}
-                          index={index}
-                          removeLabel={fill(t.itemize.removeItem, { label: ghost.name })}
-                          onRemove={() =>
-                            setGhosts((current) => current.filter((it) => it !== ghost))
-                          }
-                        />
-                      ))}
-                    </Row>
-                  ) : null}
-                  {coupleFull ? <Callout tone="negative">{coupleFullText}</Callout> : null}
-                </View>
-              }
-            </FormCard>
-          )}
+                {
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                    style={{ marginHorizontal: -theme.spacing.md }}
+                    contentContainerStyle={{
+                      gap: theme.spacing.sm,
+                      paddingHorizontal: theme.spacing.md,
+                    }}
+                  >
+                    {shownSuggestions.map(({ person, label, picked }, index) => (
+                      <SuggestedPersonButton
+                        key={person.key}
+                        name={label}
+                        index={index}
+                        picked={picked}
+                        label={fill(
+                          picked ? t.itemize.removeItem : t.voice.addNamed,
+                          picked ? { label: person.name } : { name: person.name },
+                        )}
+                        onPress={() =>
+                          setGhosts((current) =>
+                            picked
+                              ? current.filter((ghost) => !sameHuman(ghost, person))
+                              : [
+                                  ...current,
+                                  { name: person.name, email: person.email, phone: person.phone },
+                                ],
+                          )
+                        }
+                      />
+                    ))}
+                  </ScrollView>
+                }
+                {chipGhosts.length > 0 ? (
+                  <Row style={{ flexWrap: 'wrap', gap: theme.spacing.xs }}>
+                    {chipGhosts.map((ghost, index) => (
+                      <PersonChip
+                        key={`${keyOfGhost(ghost)}-${index}`}
+                        name={ghost.name}
+                        index={index}
+                        removeLabel={fill(t.itemize.removeItem, { label: ghost.name })}
+                        onRemove={() =>
+                          setGhosts((current) => current.filter((it) => it !== ghost))
+                        }
+                      />
+                    ))}
+                  </Row>
+                ) : null}
+                {coupleFull ? <Callout tone="negative">{coupleFullText}</Callout> : null}
+              </View>
+            }
+          </FormCard>
 
           {/* What kind of group, as one row of compact pills — the same chip
               row group settings wears for the same choice, so picking a kind

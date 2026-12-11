@@ -72,13 +72,7 @@ import { useAuth } from '@/lib/auth';
 import { useIdentityTaken } from '@/lib/useIdentityTaken';
 import { router } from '@/lib/navigation';
 import { SPEC_ACCENT, SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
-import {
-  PhoneSignInUnavailable,
-  PhoneVerifyError,
-  phoneErrorKind,
-  phoneSignInAvailable,
-} from '@/lib/phoneAuth';
-import { phoneChangeOpensAt } from '@/lib/familyMembers';
+import { PhoneSignInUnavailable, phoneErrorKind, phoneSignInAvailable } from '@/lib/phoneAuth';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export default function AccountScreen() {
@@ -123,9 +117,7 @@ function AccountForm() {
   // Set when a guest was sent here by a limit rather than arriving on their own
   // (ADR-006 addendum). It only changes the explainer at the top; the linking
   // below is the same either way.
-  const { reason } = useLocalSearchParams<{
-    reason?: 'group_limit' | 'trial_expired' | 'join' | 'family';
-  }>();
+  const { reason } = useLocalSearchParams<{ reason?: 'group_limit' | 'trial_expired' | 'join' }>();
   const gateBody =
     reason === 'group_limit'
       ? t.contact.gateGroupBody
@@ -133,9 +125,7 @@ function AccountForm() {
         ? t.contact.gateExpiredBody
         : reason === 'join'
           ? t.contact.gateJoinBody
-          : reason === 'family'
-            ? t.family.gateFamilyBody
-            : null;
+          : null;
 
   // The display name lives here now — "You" folded into "Your account", since
   // both were the same thing edited on two screens. Seeded once from the
@@ -183,14 +173,6 @@ function AccountForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  // Changing the number in one step: the form below proves the NEW number with
-  // a code and `phone-verify` (attach) swaps it in. Not Supabase's
-  // updateUser({ phone }) + verifyOtp('phone_change'): this app proves numbers
-  // with Firebase, never GoTrue's SMS, so both ways in stay one path. Open a
-  // week after the current number was confirmed, the same lock as Unlink; the
-  // server enforces it (CHANGE_TOO_SOON / CONTACT_CHANGE_TOO_SOON).
-  const [changingPhone, setChangingPhone] = useState(false);
-  const [changed, setChanged] = useState(false);
 
   // A stable subtitle for the identity header: the account's own contact,
   // independent of which channel the form below is currently pointed at, so it
@@ -259,33 +241,11 @@ function AccountForm() {
   const onlyWayIn = waysIn <= 1;
   const addable = [
     ...(user?.email ? [] : [ContactChannel.Email]),
-    ...((user?.phone && !changingPhone) || !phoneSignInAvailable() ? [] : [ContactChannel.Phone]),
+    ...(user?.phone || !phoneSignInAvailable() ? [] : [ContactChannel.Phone]),
   ];
   // The form follows whatever is left to add: once email is linked, it is the
   // phone form, and the other way round.
-  const channel = changingPhone
-    ? ContactChannel.Phone
-    : addable.includes(pickedChannel)
-      ? pickedChannel
-      : (addable[0] ?? pickedChannel);
-  const phoneChangeAt = phoneChangeOpensAt(user?.phone_confirmed_at);
-  const startChange = (): void => {
-    setChangingPhone(true);
-    setChanged(false);
-    setSent(false);
-    setDone(false);
-    setError(null);
-    setValue('');
-    setCode('');
-  };
-  const stopChange = (): void => {
-    if (busy) return;
-    setChangingPhone(false);
-    setSent(false);
-    setError(null);
-    setValue('');
-    setCode('');
-  };
+  const channel = addable.includes(pickedChannel) ? pickedChannel : (addable[0] ?? pickedChannel);
   const unlinkedAt = unlinks[channel];
   const relinkAt = unlinkedAt ? Date.parse(unlinkedAt) + WEEK : null;
   const shortDate = (at: number): string =>
@@ -442,13 +402,6 @@ function AccountForm() {
   // through to the generic sentence.
   const phoneMessage = (caught: unknown): string | null => {
     if (caught instanceof PhoneSignInUnavailable) return t.contact.phoneErrors.unavailable;
-    if (caught instanceof PhoneVerifyError) {
-      if (caught.serverCode === 'CHANGE_TOO_SOON') return t.family.changeTooSoon;
-      if (caught.serverCode === 'PHONE_TAKEN') return t.family.phoneTaken;
-    }
-    if (/CONTACT_CHANGE_TOO_SOON|CHANGE_TOO_SOON/.test((caught as Error | null)?.message ?? '')) {
-      return t.family.changeTooSoon;
-    }
     const kind = phoneErrorKind(caught);
     return kind ? t.contact.phoneErrors[kind] : null;
   };
@@ -474,11 +427,6 @@ function AccountForm() {
     try {
       await confirmContact(channel, normalised, code);
       await refresh();
-      if (changingPhone) {
-        setChangingPhone(false);
-        setChanged(true);
-        setValue('');
-      }
       setDone(true);
       setSent(false);
       setCode('');
@@ -707,19 +655,6 @@ function AccountForm() {
                   busy={unlinking === contact.channel}
                   label={t.contact.unlink}
                   onUnlink={() => void unlink(contact.channel)}
-                  // Changing keeps a way in, so it is offered even when the
-                  // number is the only one; only the week's lock holds it back.
-                  change={
-                    contact.channel === ContactChannel.Phone &&
-                    phoneSignInAvailable() &&
-                    !changingPhone
-                      ? phoneChangeAt <= now
-                        ? { label: t.family.changeNumber, onPress: startChange }
-                        : {
-                            note: fill(t.family.changeFrom, { date: shortDate(phoneChangeAt) }),
-                          }
-                      : undefined
-                  }
                 />
               </View>
             ))}
@@ -740,13 +675,11 @@ function AccountForm() {
                         color: ink,
                       }}
                     >
-                      {changingPhone
-                        ? t.family.changeTitle
-                        : linkedContacts.length > 0
-                          ? t.contact.addAnother
-                          : channel === ContactChannel.Email
-                            ? t.contact.email
-                            : t.contact.phone}
+                      {linkedContacts.length > 0
+                        ? t.contact.addAnother
+                        : channel === ContactChannel.Email
+                          ? t.contact.email
+                          : t.contact.phone}
                     </Text>
                     <Text
                       numberOfLines={1}
@@ -758,7 +691,7 @@ function AccountForm() {
                     </Text>
                     {channel === ContactChannel.Phone ? (
                       <Text style={{ fontSize: theme.typography.micro.fontSize, color: muted }}>
-                        {changingPhone ? t.family.changeBody : t.phonePrompt.discoveryHint}
+                        {t.phonePrompt.discoveryHint}
                       </Text>
                     ) : null}
                   </View>
@@ -766,17 +699,7 @@ function AccountForm() {
 
                 {/* Only the channels not linked yet — and phone only where the
                   build can prove one: the code comes from a native module. */}
-                {changingPhone ? (
-                  <Button
-                    label={t.common.cancel}
-                    variant="ghost"
-                    size="sm"
-                    disabled={busy}
-                    onPress={stopChange}
-                  />
-                ) : null}
-
-                {addable.length > 1 && !changingPhone ? (
+                {addable.length > 1 ? (
                   <ChipRow<ContactChannel>
                     value={channel}
                     onChange={(next) => {
@@ -911,7 +834,7 @@ function AccountForm() {
 
             {done ? (
               <Text variant="caption" tone="positive">
-                {changed ? t.family.changed : t.contact.added}
+                {t.contact.added}
               </Text>
             ) : null}
             {error ? <Callout tone="negative">{error}</Callout> : null}
@@ -1085,7 +1008,6 @@ function LinkedContactRow({
   busy,
   label,
   onUnlink,
-  change,
 }: {
   icon: IconName;
   title: string;
@@ -1095,8 +1017,6 @@ function LinkedContactRow({
   busy: boolean;
   label: string;
   onUnlink: () => void;
-  /** The phone row: a Change number button, or the line saying from when. */
-  change?: { label: string; onPress: () => void } | { note: string };
 }) {
   const theme = useTheme();
   const dark = theme.scheme === 'dark';
@@ -1115,23 +1035,7 @@ function LinkedContactRow({
         {note ? (
           <Text style={{ fontSize: theme.typography.micro.fontSize, color: muted }}>{note}</Text>
         ) : null}
-        {change && 'note' in change ? (
-          <Text style={{ fontSize: theme.typography.micro.fontSize, color: muted }}>
-            {change.note}
-          </Text>
-        ) : null}
       </View>
-      {change && 'onPress' in change ? (
-        <Button
-          label={change.label}
-          accessibilityLabel={`${change.label} ${value}`}
-          variant="ghost"
-          size="sm"
-          disabled={busy}
-          hitSlop={8}
-          onPress={change.onPress}
-        />
-      ) : null}
       {canUnlink ? (
         <Button
           label={label}

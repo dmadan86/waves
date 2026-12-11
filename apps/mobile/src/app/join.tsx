@@ -48,7 +48,6 @@ import { nameForField, nameFromEmail } from '@/lib/firstRunFlow';
 import { joinActions, routeForJoinAction, type JoinAction } from '@/lib/joinActions';
 import { joinFailureKind, type JoinFailure } from '@/lib/joinFailure';
 import { pendingInvite } from '@/lib/pendingInvite';
-import { familyRefusalKind, hasVerifiedPhone, isFamilyType } from '@/lib/familyMembers';
 import { expectGroup } from '@/lib/groupArrival';
 import { useRememberSpace } from '@/lib/useSpaces';
 import { requestPhonePrompt } from '@/lib/phonePrompt';
@@ -94,11 +93,6 @@ export default function JoinScreen() {
   const myGroups = useGroups();
 
   const [preview, setPreview] = useState<InvitePreview | null>(null);
-  // A family or couple group, and this account has no verified number yet.
-  const familyNeedsPhone =
-    gate === JoinGate.Ready &&
-    isFamilyType(preview?.group?.type) &&
-    !hasVerifiedPhone(session?.user);
   // undefined = not chosen yet: then the placeholder whose name best fits the joiner's own is
   // the default. Only a default: the claim still needs an admin, and "I'm new" or another
   // name replaces it.
@@ -172,10 +166,6 @@ export default function JoinScreen() {
     // this is the same rule for any other caller, and the server enforces it
     // regardless (`ACCOUNT_REQUIRED`).
     if (gate !== JoinGate.Ready) return;
-    // Family and couple groups take only an account with a verified number;
-    // the button below sends them to add one first, and the server refuses
-    // regardless (`PHONE_REQUIRED`).
-    if (familyNeedsPhone) return;
     if (!COMPANIES_ENABLED && preview?.group?.type === 'company') return;
     setJoining(true);
     setError(null);
@@ -227,21 +217,19 @@ export default function JoinScreen() {
       setError(
         isAccountRequired(caught)
           ? t.misc.joinAccountRequired
-          : familyRefusalKind(caught) === 'needsPhone'
-            ? t.family.joinNeedsPhone
-            : isNotEmployedFailure(caught)
-              ? t.misc.joinNotEmployed
-              : isRemovedFromGroup(caught)
+          : isNotEmployedFailure(caught)
+            ? t.misc.joinNotEmployed
+            : isRemovedFromGroup(caught)
+              ? preview?.group?.type === 'company'
+                ? t.misc.joinRemovedCompany
+                : t.misc.joinRemoved
+              : isLeftGroup(caught)
                 ? preview?.group?.type === 'company'
-                  ? t.misc.joinRemovedCompany
-                  : t.misc.joinRemoved
-                : isLeftGroup(caught)
-                  ? preview?.group?.type === 'company'
-                    ? t.misc.joinLeftCompany
-                    : t.misc.joinLeft
-                  : isVendorInviteForMember(caught)
-                    ? t.misc.joinVendorForMember
-                    : friendlyError(caught, t.misc.couldNotJoin, 'join.accept'),
+                  ? t.misc.joinLeftCompany
+                  : t.misc.joinLeft
+                : isVendorInviteForMember(caught)
+                  ? t.misc.joinVendorForMember
+                  : friendlyError(caught, t.misc.couldNotJoin, 'join.accept'),
       );
     } finally {
       setJoining(false);
@@ -604,25 +592,7 @@ export default function JoinScreen() {
 
           {shown ? <Callout tone="negative">{shown}</Callout> : null}
 
-          {gate === JoinGate.Ready && familyNeedsPhone && !alreadyIn ? (
-            <>
-              {/* Family and couple: everyone joins with their own account and a
-                  verified number. Account settings is pushed, so this screen is
-                  still here to Join from once the number is added. */}
-              <View style={{ gap: 2 }}>
-                <Text variant="subheading">{t.family.joinNeedsPhoneTitle}</Text>
-                <Text variant="caption" tone="muted">
-                  {t.family.joinNeedsPhoneBody}
-                </Text>
-              </View>
-              <Button
-                label={t.family.addMyNumber}
-                size="lg"
-                fullWidth
-                onPress={() => router.push('/settings/account?reason=family')}
-              />
-            </>
-          ) : gate === JoinGate.Ready ? (
+          {gate === JoinGate.Ready ? (
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ disabled: joining, busy: joining }}

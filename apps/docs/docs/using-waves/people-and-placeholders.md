@@ -17,11 +17,6 @@ real balances against them:
 > they join later with this email or number they claim everything already
 > sitting there.
 
-Not in a **Home** (family) or **Couple** group: everybody there joins with their
-own Waves account and a verified phone number, so you invite them by number
-instead (see
-[Family and Couple groups](../getting-started/your-first-group.md#family-and-couple-groups)).
-
 An email or phone number is optional, and only there so you can send them the
 join link. The member list marks them **not joined yet**, and counts them:
 _"{n} yet to join"_.

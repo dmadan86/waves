@@ -1,17 +1,18 @@
 /**
  * Small pieces the household home and its forms share: a selectable chip and
- * the "Add family member" card (an invite to a phone number; they join with
- * their own Waves account).
+ * the "Add family member" card (a ghost member with a relation, who can claim
+ * their profile later).
  */
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
-import { iconSize, Row, Text, useTheme } from '@waves/ui';
+import { Button, iconSize, Row, Text, useTheme } from '@waves/ui';
 
-import { FamilyInviteForm } from '@/components/FamilyInviteForm';
+import { useAddGhostMember } from '@/data/hooks';
 import { StandardCard } from '@/components/standard';
 import { useStrings } from '@/i18n';
+import { friendlyError } from '@/lib/errors';
 
 export function Chip({
   label,
@@ -59,17 +60,12 @@ export function Chip({
   );
 }
 
-/**
- * Collapsed to a "+ Add family member" row; opens to the invite-by-number form.
- *
- * Family members join with their own Waves account (a verified phone number),
- * so this never adds a name-only placeholder: the server refuses one in a
- * family or couple group (20270408090000_family_verified_members). The person
- * becomes a member when they accept, so there is no member id to hand back
- * here; `onAdded` is kept for callers and is not called.
- */
+const RELATIONS = ['Partner', 'Father', 'Mother', 'Son', 'Daughter', 'Other'] as const;
+
+/** Collapsed to a "+ Add family member" row; opens to a name and a relation chip. */
 export function AddFamilyMember({
   groupId,
+  onAdded,
 }: {
   groupId: string;
   onAdded?: (memberId: string) => void;
@@ -77,7 +73,12 @@ export function AddFamilyMember({
   const theme = useTheme();
   const { t } = useStrings();
   const h = t.hhome;
+  const addGhost = useAddGhostMember(groupId);
   const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [relation, setRelation] = useState<(typeof RELATIONS)[number] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const relationLabel = (r: (typeof RELATIONS)[number]): string => h[`rel${r}` as 'relOther'];
 
   if (!open) {
     return (
@@ -97,9 +98,66 @@ export function AddFamilyMember({
     );
   }
 
+  // Blank name falls back to the relation word, so "Father" alone is enough.
+  const finalName = name.trim() || (relation ? relationLabel(relation) : '');
+  const save = async (): Promise<void> => {
+    if (!finalName || addGhost.isPending) return;
+    setError(null);
+    try {
+      const memberId = await addGhost.mutateAsync({ name: finalName });
+      setOpen(false);
+      setName('');
+      setRelation(null);
+      onAdded?.(memberId);
+    } catch (caught) {
+      setError(friendlyError(caught, t.misc.couldNotAddGeneric, 'household.addMember'));
+    }
+  };
+
   return (
-    <StandardCard>
-      <FamilyInviteForm groupId={groupId} onCancel={() => setOpen(false)} />
+    <StandardCard style={{ gap: theme.spacing.md }}>
+      <Text variant="subheading" accessibilityRole="header">
+        {h.addMember}
+      </Text>
+      <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
+        {RELATIONS.map((r) => (
+          <Chip
+            key={r}
+            label={relationLabel(r)}
+            selected={relation === r}
+            onPress={() => setRelation(relation === r ? null : r)}
+          />
+        ))}
+      </Row>
+      <TextInput
+        value={name}
+        onChangeText={setName}
+        placeholder={h.memberName}
+        placeholderTextColor={theme.color.textFaint}
+        accessibilityLabel={h.memberName}
+        maxLength={40}
+        returnKeyType="done"
+        onSubmitEditing={() => void save()}
+        style={{
+          fontSize: 16,
+          color: theme.color.text,
+          minHeight: 44,
+          borderBottomWidth: 1,
+          borderBottomColor: theme.color.border,
+        }}
+      />
+      <Text variant="caption" tone="muted">
+        {h.memberHint}
+      </Text>
+      {error ? (
+        <Text variant="caption" tone="negative">
+          {error}
+        </Text>
+      ) : null}
+      <View style={{ gap: theme.spacing.xs }}>
+        <Button label={h.memberAdd} disabled={!finalName || addGhost.isPending} onPress={save} />
+        <Button label={t.common.cancel} variant="ghost" onPress={() => setOpen(false)} />
+      </View>
     </StandardCard>
   );
 }

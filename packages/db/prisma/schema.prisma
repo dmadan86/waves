@@ -210,8 +210,6 @@ model Profile {
   notifications             Notification[]
   emailEvents               EmailEvent[]
   createdInvites            Invite[]                   @relation("InviteCreatedBy")
-  familyInvitesSent         FamilyInvite[]             @relation("FamilyInviteInvitedBy")
-  familyInvitesAnswered     FamilyInvite[]             @relation("FamilyInviteAnsweredBy")
   usageEvents               UsageEvent[]
   subscriptions             Subscription[]
   promoRedemptions          PromoRedemption[]
@@ -414,7 +412,6 @@ model Group {
 
   members              GroupMember[]
   invites              Invite[]
-  familyInvites        FamilyInvite[]
   expenses             Expense[]
   receipts             Receipt[]
   settlements          Settlement[]
@@ -712,35 +709,6 @@ model MemberLinkRequest {
   @@index([requestedBy, kind, createdAt], map: "member_link_requests_requested_by_kind_created_at_idx")
   @@index([groupId, status], map: "member_link_requests_group_id_status_idx")
   @@map("member_link_requests")
-  @@schema("public")
-}
-
-/// A phone number asked into a Family or Couple group (20270408090000). The
-/// holder of that verified number joins or declines; nobody is added for them.
-/// Read and written only through `waves_invite_family_by_phone` and its
-/// siblings. `phone` is E.164 with its '+'; `status` is 'pending' | 'accepted'
-/// | 'declined' | 'cancelled' (CHECK constraints in migration SQL). "One
-/// pending invite per (group, number)" is kept by those functions under a lock
-/// on the group row, not by a partial unique index (see MemberClaim).
-model FamilyInvite {
-  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  groupId    String    @map("group_id") @db.Uuid
-  phone      String
-  invitedBy  String?   @map("invited_by") @db.Uuid
-  status     String    @default("pending")
-  answeredBy String?   @map("answered_by") @db.Uuid
-  decidedAt  DateTime? @map("decided_at") @db.Timestamptz(6)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-
-  group    Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  inviter  Profile? @relation("FamilyInviteInvitedBy", fields: [invitedBy], references: [id])
-  answerer Profile? @relation("FamilyInviteAnsweredBy", fields: [answeredBy], references: [id])
-
-  @@index([groupId, status], map: "family_invites_group_id_status_idx")
-  @@index([phone, status], map: "family_invites_phone_status_idx")
-  @@index([invitedBy], map: "family_invites_invited_by_idx")
-  @@index([answeredBy], map: "family_invites_answered_by_idx")
-  @@map("family_invites")
   @@schema("public")
 }
 

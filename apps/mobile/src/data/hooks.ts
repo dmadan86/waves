@@ -131,11 +131,6 @@ import {
   fetchMyMemberLinks,
   fetchGroupInvites,
   answerGroupInvite,
-  answerFamilyInvite,
-  cancelFamilyInvite,
-  fetchGroupFamilyInvites,
-  fetchMyFamilyInvites,
-  inviteFamilyByPhone,
   mergeMemberInto,
   requestMemberLink,
   type LinkVerdict,
@@ -206,8 +201,6 @@ export const keys = {
   memberLinks: (id: string) => ['group', id, 'member-links'] as const,
   myMemberLinks: ['member-links', 'mine'] as const,
   groupInvites: (id: string) => ['group', id, 'invites'] as const,
-  familyInvites: (id: string) => ['group', id, 'family-invites'] as const,
-  myFamilyInvites: ['family-invites', 'mine'] as const,
   linkCandidates: (id: string) => ['group', id, 'link-candidates'] as const,
   memberBudgets: (id: string) => ['group', id, 'member-budgets'] as const,
   groupBudget: (id: string) => ['group', id, 'budget'] as const,
@@ -3483,61 +3476,6 @@ export function useGroupInvites(groupId: string) {
     queryFn: () => fetchGroupInvites(groupId),
     enabled: groupId !== '' && !isDemoGroupId(groupId),
     retry: false,
-  });
-}
-
-// ─────────────── family and couple members, invited by a verified number ──
-
-/** Numbers this family group has invited and is waiting on. Fetched, never mirrored. */
-export function useGroupFamilyInvites(groupId: string, enabled = true) {
-  return useQuery({
-    queryKey: keys.familyInvites(groupId),
-    queryFn: () => fetchGroupFamilyInvites(groupId),
-    enabled: enabled && groupId !== '' && !isDemoGroupId(groupId),
-    retry: false,
-  });
-}
-
-/** Invite a number (E.164) into a family or couple group. Online only. */
-export function useInviteFamilyByPhone(groupId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (phone: string) =>
-      isDemoGroupId(groupId)
-        ? rejectDemoWrite<Awaited<ReturnType<typeof inviteFamilyByPhone>>>()
-        : inviteFamilyByPhone(groupId, phone),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.familyInvites(groupId) }),
-  });
-}
-
-export function useCancelFamilyInvite(groupId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (inviteId: string) => cancelFamilyInvite(inviteId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.familyInvites(groupId) }),
-  });
-}
-
-/** Family invites addressed to my verified number, for the card on Home. */
-export function useMyFamilyInvites(enabled = true) {
-  const viewerId = useViewerId();
-  return useQuery({
-    queryKey: keys.myFamilyInvites,
-    queryFn: fetchMyFamilyInvites,
-    enabled: enabled && viewerId !== null,
-  });
-}
-
-/** Join or decline a family invite. Joining brings the group into my list. */
-export function useAnswerFamilyInvite() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ inviteId, accept }: { inviteId: string; accept: boolean }) =>
-      answerFamilyInvite(inviteId, accept),
-    onSuccess: async (verdict, { accept }) => {
-      await queryClient.invalidateQueries({ queryKey: keys.myFamilyInvites });
-      if (accept && verdict.ok) await queryClient.invalidateQueries({ queryKey: keys.groups });
-    },
   });
 }
 

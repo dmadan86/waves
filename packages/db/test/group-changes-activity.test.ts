@@ -16,7 +16,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Client } from 'pg';
 
-import { connect, seedGroup, seedVerifiedGroup } from './helpers.js';
+import { connect, seedGroup } from './helpers.js';
 
 let client: Client;
 
@@ -113,7 +113,7 @@ describe('a setting changed through a plain UPDATE', () => {
   });
 
   it('turns a multi-column patch into one row per thing the reader would notice', async () => {
-    const { groupId, profileIds } = await seedVerifiedGroup(client, { memberCount: 1 });
+    const { groupId, profileIds } = await seedGroup(client, { memberCount: 1 });
     const admin = id(profileIds[0], 'admin');
 
     // Type, both dates, the tag and all three cover columns in one PATCH (the

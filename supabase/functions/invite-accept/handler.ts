@@ -53,14 +53,6 @@ export const REMOVED_FROM_GROUP = 'REMOVED_FROM_GROUP';
 export const VENDOR_INVITE_FOR_MEMBER = 'VENDOR_INVITE_FOR_MEMBER';
 const VENDOR_INVITE_FOR_MEMBER_MESSAGE =
   "You're already in this company with this account, so it can't also be the vendor's login. Ask the owner to send the vendor link to the vendor's own account.";
-/**
- * A Family ('home') or Couple joiner whose account has no verified phone number.
- * Stable: the app sends them to add one, then back to join.
- */
-export const PHONE_REQUIRED = 'PHONE_REQUIRED';
-const PHONE_REQUIRED_MESSAGE =
-  'Family members join with their own Waves account and a verified phone number. Add your number, then join.';
-const FAMILY_TYPES = new Set(['home', 'couple']);
 /** Somebody who left by themselves and presents an invite from before they left. */
 export const LEFT_GROUP = 'LEFT_GROUP';
 const LEFT_GROUP_MESSAGE = 'You left this group. Ask a member to send you a new invite link.';
@@ -230,24 +222,6 @@ export async function handleInviteAccept(
       throw new HttpError(403, ACCOUNT_REQUIRED, ACCOUNT_REQUIRED_MESSAGE);
     }
 
-    // A Family or a Couple is people on their own account with a proved phone
-    // number (20270408090000). The membership trigger refuses anybody else
-    // (FAMILY_NEEDS_PHONE); asking here first means no use of the link is
-    // spent and the app gets a code it can act on: add a number, then join.
-    // Only once the `family_verified_members` flag is on (off until the minimum
-    // app version is 1.4.0): older apps cannot show this, so they are never
-    // refused, and the trigger holds off with the same flag.
-    if (FAMILY_TYPES.has(group.type) && !(user.user.phone && user.user.phone_confirmed_at)) {
-      const { data: flag } = await service
-        .from('feature_flags')
-        .select('enabled')
-        .eq('key', 'family_verified_members')
-        .maybeSingle();
-      if ((flag as { enabled?: boolean } | null)?.enabled === true) {
-        throw new HttpError(403, PHONE_REQUIRED, PHONE_REQUIRED_MESSAGE);
-      }
-    }
-
     let memberId: string;
     /** The join took the placeholder added with the caller's own address. */
     let tookPlaceholder = false;
@@ -357,9 +331,6 @@ export async function handleInviteAccept(
         // The membership trigger is the backstop behind the function above.
         if (/ACCOUNT_REQUIRED/.test(joinError.message)) {
           throw new HttpError(403, ACCOUNT_REQUIRED, ACCOUNT_REQUIRED_MESSAGE);
-        }
-        if (/FAMILY_NEEDS_PHONE/.test(joinError.message)) {
-          throw new HttpError(403, PHONE_REQUIRED, PHONE_REQUIRED_MESSAGE);
         }
         throw new HttpError(500, 'INTERNAL', joinError.message);
       }

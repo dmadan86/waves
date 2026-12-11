@@ -91,8 +91,7 @@ describe('cold-start import graph', () => {
     //      (sync/localWipe wipes the Ask day sessions at sign-out; the base already measured 469).
     // 474: lib/useScreenViews.ts (the one hook behind `screen_viewed`; events and eventsCore were already here).
     // 475: lib/backup/failedAt.ts (AsyncStorage only): an interrupted backup is remembered as failed.
-    // 476: i18n/family.ts (the family and couple invite strings; i18n/index registers every locale's table).
-    expect(modules.size).toBeLessThanOrEqual(476);
+    expect(modules.size).toBeLessThanOrEqual(475);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {

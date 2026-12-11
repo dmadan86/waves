@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 
 import { Client } from 'pg';
 import 'dotenv/config';
@@ -398,42 +398,4 @@ export function delta(
 /** Widen (or restore) how far back a non-owner may date a company entry, for suites whose fixtures use fixed dates. */
 export async function setCompanyEntryBackDays(client: Client, days: number): Promise<void> {
   await client.query("UPDATE app_config SET value=$1 WHERE key='company_entry_back_days'", [days]);
-}
-
-/**
- * Give these profiles an account with a confirmed phone number, the way GoTrue
- * holds it. Family ('home') and Couple groups take only such members
- * (20270408090000_family_verified_members), so a suite that makes one says so.
- * Stands up the smallest `auth.users` that answers the question when the
- * database has none (CI migrates a bare Postgres). Idempotent.
- */
-export async function verifyPhones(client: Client, profileIds: readonly string[]): Promise<void> {
-  await client.query(`CREATE SCHEMA IF NOT EXISTS auth`);
-  await client.query(`CREATE TABLE IF NOT EXISTS auth.users (id uuid PRIMARY KEY)`);
-  await client.query(`
-    ALTER TABLE auth.users
-      ADD COLUMN IF NOT EXISTS phone text,
-      ADD COLUMN IF NOT EXISTS phone_confirmed_at timestamptz
-  `);
-  for (const id of profileIds) {
-    const phone = `4477${String(randomInt(1e8)).padStart(8, '0')}`;
-    await client.query(
-      `INSERT INTO auth.users (id, phone, phone_confirmed_at)
-       VALUES ($1, $2, now() - interval '30 days')
-       ON CONFLICT (id) DO UPDATE
-         SET phone = coalesce(auth.users.phone, EXCLUDED.phone),
-             phone_confirmed_at = coalesce(auth.users.phone_confirmed_at, EXCLUDED.phone_confirmed_at)`,
-      [id, phone],
-    );
-  }
-}
-
-/** `seedGroup`, every account in it holding a verified phone (for a Family or Couple). */
-export async function seedVerifiedGroup(
-  client: Client,
-  options: { memberCount?: number; ghostCount?: number; name?: string } = {},
-): Promise<SeededGroup> {
-  const seeded = await seedGroup(client, options);
-  await verifyPhones(client, seeded.profileIds);
-  return seeded;
 }

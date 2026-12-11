@@ -75,16 +75,6 @@ place in anybody else's group.
   app. _Waves never handles the money._
 - **Address** — optional, and only if you want it stored.
 
-### Changing your phone number
-
-Under **Your account**, the phone row has **Change number**. Enter the new
-number, type the code sent to it, and the new number replaces the old one in one
-step. Your groups, including Family and Couple groups, stay as they are.
-
-You can change it a week after the current number was added (until then the row
-says from when). The same week applies to **Unlink**: it gives you time to notice
-and take the account back if somebody else has your unlocked phone.
-
 Language and the privacy controls live beside it; see
 [How people find you](../privacy/discovery-settings.md).
 

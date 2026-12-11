@@ -37,8 +37,6 @@ const ENV: Record<string, string> = {
  * so nothing was reachable — but a routing mock that matches loosely also hides
  * a typo in the URL under test by quietly falling through to another branch.
  */
-const DAY = 24 * 60 * 60 * 1000;
-
 const JWKS_URL =
   'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 
@@ -71,8 +69,6 @@ function deps(
     attachError?: { message: string };
     /** The number already on the caller's account, as GoTrue stores it: no `+`. */
     callerPhone?: string | null;
-    /** When that number was confirmed (ISO); absent means never. */
-    callerPhoneConfirmedAt?: string | null;
     /** False makes the proof a replay — the same Firebase sign-in, seen twice. */
     firstUse?: boolean;
     assertionErrored?: boolean;
@@ -171,13 +167,7 @@ function deps(
    */
   const getUserById = vi.fn(() =>
     Promise.resolve({
-      data: {
-        user: {
-          id: overrides.callerId ?? 'user-1',
-          phone: overrides.callerPhone ?? null,
-          phone_confirmed_at: overrides.callerPhoneConfirmedAt ?? null,
-        },
-      },
+      data: { user: { id: overrides.callerId ?? 'user-1', phone: overrides.callerPhone ?? null } },
       error: null,
     }),
   );
@@ -528,49 +518,6 @@ describe('attaching a number to an account', () => {
     await handlePhoneVerify(request({ idToken: 'a.b.c' }), d);
 
     expect(d.updateUserById).not.toHaveBeenCalled();
-  });
-
-  it('changes a number confirmed a week or more ago', async () => {
-    const d = deps({
-      callerId: 'user-1',
-      callerPhone: '447700900001',
-      callerPhoneConfirmedAt: new Date(Date.now() - 8 * DAY).toISOString(),
-    });
-    const response = await handlePhoneVerify(attach(), d);
-
-    expect(response.status).toBe(200);
-    expect(d.updateUserById).toHaveBeenCalledWith('user-1', {
-      phone: '+919876543210',
-      phone_confirm: true,
-    });
-  });
-
-  it('waits a week before changing a number, and spends nothing to say so', async () => {
-    const confirmed = Date.now() - 2 * DAY;
-    const d = deps({
-      callerId: 'user-1',
-      callerPhone: '447700900001',
-      callerPhoneConfirmedAt: new Date(confirmed).toISOString(),
-    });
-    const response = await handlePhoneVerify(attach(), d);
-
-    expect(response.status).toBe(409);
-    const body = await response.json();
-    expect(body.code).toBe('CHANGE_TOO_SOON');
-    expect(Date.parse(body.unlockAt)).toBe(confirmed + 7 * DAY);
-    expect(d.updateUserById).not.toHaveBeenCalled();
-    expect(rpcNames(d)).not.toContain('waves_phone_gate');
-  });
-
-  it('says the same when the database refuses the change', async () => {
-    const d = deps({
-      callerId: 'user-1',
-      attachError: { message: 'CONTACT_CHANGE_TOO_SOON: the number can be changed from …' },
-    });
-    const response = await handlePhoneVerify(attach(), d);
-
-    expect(response.status).toBe(409);
-    expect((await response.json()).code).toBe('CHANGE_TOO_SOON');
   });
 
   it('still counts against the daily gate', async () => {

@@ -85,8 +85,6 @@ import { router } from '@/lib/navigation';
 import { isPhoneCountryError } from '@/lib/phone';
 import { useBottomClearance } from '@/lib/clearance';
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { FamilyInviteForm } from '@/components/FamilyInviteForm';
-import { isFamilyType } from '@/lib/familyMembers';
 
 const TEAM = require('../../../../assets/images/company/team.webp') as number;
 
@@ -147,7 +145,6 @@ function MembersScreen() {
   // A company's roster is private: only its admins add people (the server
   // refuses anybody else). Normal groups are unchanged — any member adds.
   const isCompany = group.data?.type === GroupType.Company;
-  const isFamily = isFamilyType(group.data?.type);
   // A vendor's login has no name of its own: it carries the vendor's.
   const vendorNames = new Map(
     useCompanyVendors(groupId).vendors.flatMap((v) =>
@@ -618,13 +615,7 @@ function MembersScreen() {
             link and our QR are the same screen. A third tile pointing at the
             same place would be the second door that this app keeps deciding not
             to build. */}
-          {/* Family and couple: by phone number only — everyone joins with their
-            own Waves account, so the name-only form below is never offered. */}
-          {canAdd && isFamily ? (
-            <Card style={{ padding: 14 }}>
-              <FamilyInviteForm groupId={groupId} />
-            </Card>
-          ) : canAdd ? (
+          {canAdd ? (
             <Card style={{ gap: theme.spacing.md, padding: 14 }}>
               <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
                 <View style={{ flex: 1 }}>
@@ -921,7 +912,7 @@ function MembersScreen() {
             </Card>
           ) : null}
 
-          {canAdd && !isFamily && ghosts.length > 0 ? (
+          {canAdd && ghosts.length > 0 ? (
             <Row style={{ justifyContent: 'space-between' }}>
               <Badge label={plural(locale, ghosts.length, t.people.yetToJoin)} />
               <Text
