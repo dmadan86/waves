@@ -32,3 +32,17 @@ describe('stored Home frame uses the live layout', () => {
     expect(home).toContain('if (showStale) return;');
   });
 });
+
+describe('Ask Waves sits right under the hero on every space', () => {
+  it('Personal/Family/Couple: AskCard follows the VerdictCard, before everything else', () => {
+    const today = read('components/personal/PersonalToday.tsx');
+    expect(today.match(/<AskCard/g)).toHaveLength(1);
+    const ask = today.indexOf('<AskCard');
+    const hero = today.indexOf('<VerdictCard');
+    expect(hero).toBeGreaterThan(0);
+    expect(ask).toBeGreaterThan(hero);
+    // Nothing but the hero card sits between the hero and Ask.
+    const between = today.slice(hero, ask).match(/<[A-Z][A-Za-z]*/g) ?? [];
+    expect(between.filter((t) => !['<VerdictCard'].includes(t))).toEqual([]);
+  });
+});
