@@ -21,6 +21,8 @@ const MIGRATION = '20270325090000_ask_conversation_log';
 const SOURCE_LABEL: Record<AskSource, string> = {
   chip: 'chip',
   phone: 'on phone',
+  action: 'action',
+  export: 'export',
   ai: 'AI',
   pro_prompt: 'Pro prompt',
   no_match: 'no match',
@@ -29,6 +31,8 @@ const SOURCE_LABEL: Record<AskSource, string> = {
 const SOURCE_TONE: Record<AskSource, Tone> = {
   chip: 'ok',
   phone: 'ok',
+  action: 'ok',
+  export: 'ok',
   ai: 'accent',
   pro_prompt: 'warn',
   no_match: 'danger',
@@ -102,7 +106,7 @@ export default async function AskLogPage({
   };
 
   const src = summary.by_source;
-  const onPhone = (src.chip ?? 0) + (src.phone ?? 0);
+  const onPhone = (src.chip ?? 0) + (src.phone ?? 0) + (src.action ?? 0) + (src.export ?? 0);
   const chats = byChat(page.rows);
   const from = page.total === 0 ? 0 : offset + 1;
   const to = Math.min(offset + PAGE, page.total);
@@ -112,7 +116,14 @@ export default async function AskLogPage({
       <PageHeader
         eyebrow="Signals"
         title="Ask log"
-        actions={<span className="small muted">last {days} days</span>}
+        actions={
+          <span className="row" style={{ gap: '0.75rem' }}>
+            <span className="small muted">last {days} days</span>
+            <a className="btn btn-quiet btn-sm" href={`/ask-costs?days=${days}`}>
+              Usage and cost
+            </a>
+          </span>
+        }
       />
 
       <Lede>
@@ -128,7 +139,11 @@ export default async function AskLogPage({
           value={summary.total.toLocaleString('en-IN')}
           sub={`${summary.chats.toLocaleString('en-IN')} chats`}
         />
-        <Tile label="Answered on phone" value={pct(onPhone, summary.total)} sub="chip or phone" />
+        <Tile
+          label="Answered on phone"
+          value={pct(onPhone, summary.total)}
+          sub="chip, phone, action or export"
+        />
         <Tile label="AI" value={pct(src.ai ?? 0, summary.total)} sub="answered by the model" />
         <Tile
           label="No match"

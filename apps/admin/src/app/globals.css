@@ -1240,7 +1240,8 @@ td strong,
   border-radius: var(--r-card);
 }
 
-.seg button {
+.seg button,
+.seg a {
   font: inherit;
   font-size: 0.75rem;
   font-weight: 700;
@@ -1252,13 +1253,16 @@ td strong,
   padding: 0.25rem 0.625rem;
   border-radius: 0.375rem;
   cursor: pointer;
+  text-decoration: none;
 }
 
-.seg button:hover {
+.seg button:hover,
+.seg a:hover {
   color: var(--accent-strong);
 }
 
-.seg button[aria-pressed='true'] {
+.seg button[aria-pressed='true'],
+.seg a[aria-current='page'] {
   background: var(--surface);
   color: var(--accent-strong);
   box-shadow: var(--shadow-pop);

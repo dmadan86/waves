@@ -12,6 +12,7 @@ import { cookies } from 'next/headers';
 import { cache } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
+import type { AskCostDay, AskTopUser } from './askCosts';
 import { countDevices, type DeviceSeen } from './deviceCounts';
 import { adoption, type AdoptionRow } from './otaAdoption';
 import type { OtaInstall } from './otaUpdates';
@@ -2348,7 +2349,15 @@ export async function otaInstalls(days = 30): Promise<OtaInstall[]> {
 
 /* ── Ask log ───────────────────────────────────────────────────────────── */
 
-export const ASK_SOURCES = ['chip', 'phone', 'ai', 'pro_prompt', 'no_match'] as const;
+export const ASK_SOURCES = [
+  'chip',
+  'phone',
+  'action',
+  'export',
+  'ai',
+  'pro_prompt',
+  'no_match',
+] as const;
 export type AskSource = (typeof ASK_SOURCES)[number];
 
 /** One Ask exchange, masked on the phone. No account id: `chat_id` is random per conversation. */
@@ -2367,6 +2376,12 @@ export interface AskLogRow {
   app_version: string | null;
   feedback: 'up' | 'down' | null;
   created_at: string;
+  /** Ask v2: the model's cost for this row (US cents); null on rows logged before it. */
+  cost_minor?: number | string | null;
+  cost_currency?: string | null;
+  model?: string | null;
+  /** Who paid for the model: Pro's allowance or the person's credits. */
+  charge_source?: 'plan' | 'credits' | null;
 }
 
 export interface AskLogPage {
@@ -2392,6 +2407,8 @@ export interface AskLogFilter {
   feedback?: string;
   limit: number;
   offset: number;
+  /** Include test accounts. Left out of the call when unset, so the RPC's default (hide) applies. */
+  includeTest?: boolean;
 }
 
 /** Ask exchanges, grouped by chat (newest chat first, its turns in order). Empty before the migration. */
@@ -2404,6 +2421,7 @@ export async function askLog(f: AskLogFilter): Promise<AskLogPage> {
     p_feedback: f.feedback ?? null,
     p_limit: f.limit,
     p_offset: f.offset,
+    ...(f.includeTest === undefined ? {} : { p_include_test: f.includeTest }),
   });
   if (error) {
     if (isMissing(error.code, FUNCTION_MISSING)) return { total: 0, rows: [] };
@@ -2441,3 +2459,17 @@ export async function askLogSummary(days: number): Promise<AskLogSummary> {
     top_unanswered: (s.top_unanswered ?? []).map((u) => ({ ...u, n: Number(u.n) })),
   };
 }
+
+/* ── Ask usage and cost (Ask v2) ───────────────────────────────────────── */
+
+/** Per UTC day: questions, counts per source, model calls, tokens, cost, credits, people. */
+export const askCosts = (days: number, includeTest = false) =>
+  call<AskCostDay>('waves_admin_ask_costs', { p_days: days, p_include_test: includeTest });
+
+/** The people whose Ask questions cost the most in the period. */
+export const askTopUsers = (days: number, includeTest = false, limit = 50) =>
+  call<AskTopUser>('waves_admin_ask_top_users', {
+    p_days: days,
+    p_include_test: includeTest,
+    p_limit: limit,
+  });

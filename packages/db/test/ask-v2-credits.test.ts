@@ -398,7 +398,7 @@ describe('cost record and the chat log', () => {
     const top = (
       await client.query(`SELECT * FROM public.waves_admin_ask_top_users(1, false, 500)`)
     ).rows.find((r) => r.profile_id === me);
-    expect(top).toMatchObject({ questions: '1', ai_calls: '1' });
+    expect(top).toMatchObject({ display_name: 'Asker', questions: '1', ai_calls: '1' });
     expect(Number(top.credits_spent)).toBe(1);
     await client.query(`INSERT INTO test_accounts(user_id) VALUES($1)`, [me]);
     const hidden = (
@@ -409,6 +409,31 @@ describe('cost record and the chat log', () => {
       await client.query(`SELECT * FROM public.waves_admin_ask_top_users(1, true, 500)`)
     ).rows.find((r) => r.profile_id === me);
     expect(shown).toBeDefined();
+  });
+
+  it("the admin log returns each row's cost, model and payer, and skips test accounts", async () => {
+    const event = randomUUID();
+    await RECORD(event, true, 0.002);
+    const log = async (includeTest?: boolean) => {
+      const sql =
+        includeTest === undefined
+          ? `SELECT public.waves_admin_ask_log(1, 'ai', NULL, NULL, 500, 0) AS r`
+          : `SELECT public.waves_admin_ask_log(1, 'ai', NULL, NULL, 500, 0, $1) AS r`;
+      const { rows } = await client.query(sql, includeTest === undefined ? [] : [includeTest]);
+      return rows[0].r as { total: number; rows: Record<string, unknown>[] };
+    };
+    const mine = (page: { rows: Record<string, unknown>[] }) =>
+      page.rows.filter((r) => r.model === 'model/a' && r.charge_source === 'credits');
+    const row = mine(await log()).find((r) => Number(r.cost_minor) > 0);
+    expect(row).toMatchObject({ cost_currency: 'USD', model: 'model/a', charge_source: 'credits' });
+    expect(Number(row?.cost_minor)).toBeCloseTo(0.2);
+
+    await client.query(`UPDATE ask_log SET test_account = true WHERE event_id = $1`, [event]);
+    const hiddenByDefault = mine(await log()).length;
+    const hidden = mine(await log(false)).length;
+    const shown = mine(await log(true)).length;
+    expect(hiddenByDefault).toBe(hidden);
+    expect(shown).toBe(hidden + 1);
   });
 });
 
@@ -423,6 +448,7 @@ describe('grants', () => {
         `SELECT public.waves_spending_ask_record('${randomUUID()}', '${randomUUID()}', 'm', 1, 1, 0, 1, 'plan', true)`,
         `SELECT * FROM public.waves_admin_ask_costs(7, false)`,
         `SELECT * FROM public.waves_admin_ask_top_users(7, false, 10)`,
+        `SELECT public.waves_admin_ask_log(7, NULL, NULL, NULL, 100, 0, true)`,
         `SELECT * FROM public.ask_charges`,
       ];
       for (const sql of calls) {
