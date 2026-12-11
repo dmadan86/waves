@@ -20,7 +20,7 @@
     "@react-native-google-signin/google-signin": "^16.1.5",
     "@sentry/react-native": "~8.38.0",
     "@shopify/flash-list": "2.3.3",
-    "@siteed/audio-studio": "3.2.2",
+    "@siteed/audio-studio": "4.0.0",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.6",
     "@waves/core": "workspace:*",
