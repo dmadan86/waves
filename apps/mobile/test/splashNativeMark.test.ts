@@ -90,9 +90,11 @@ describe('the native half of the launch', () => {
     expect(Number(attr('android:translateX'))).toBeCloseTo((viewport - GEOM.canvas) / 2, 2);
   });
 
-  it('is the same ink as the JS mark', () => {
+  it('is the same ink as the JS mark: pale stroke while drawing, white dot', () => {
     const ink = /const INK = '(#[0-9A-Fa-f]{6})'/.exec(markSource)?.[1];
-    expect(xml).toContain(`android:strokeColor="${ink}"`);
+    const drawInk = /export const DRAW_INK = '(#[0-9A-Fa-f]{6})'/.exec(markSource)?.[1];
+    expect(drawInk).toBe('#B9D6F3');
+    expect(xml).toContain(`android:strokeColor="${drawInk}"`);
     expect(xml).toContain(`android:fillColor="${ink}"`);
   });
 
