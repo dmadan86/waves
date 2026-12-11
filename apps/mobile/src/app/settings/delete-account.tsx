@@ -23,6 +23,7 @@ import {
 } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { deleteMyAccount, erasurePreview, lastOwnerCompany } from '@/data/api';
 import { useGroup } from '@/data/hooks';
 import { fill, plural, useStrings } from '@/i18n';
@@ -58,6 +59,7 @@ export default function DeleteAccountScreen() {
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
   const { session, signOut } = useAuth();
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   const [reason, setReason] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -188,12 +190,14 @@ export default function DeleteAccountScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.privacy.deleteTitle} />
+      <PlainHeader title={t.privacy.deleteTitle} collapse={collapse} />
 
       {/* The keyboard lifts the page, as on Add vehicle, so the fields at the foot stay in view
           while typing. */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           contentContainerStyle={{
             paddingHorizontal: theme.spacing.lg,
@@ -205,6 +209,7 @@ export default function DeleteAccountScreen() {
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
+          <LargeTitle collapse={collapse} title={t.privacy.deleteTitle} />
           {/* The warning, with a basket of your things and a shield drawn beside it. */}
           <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
             <View style={{ flex: 1, gap: theme.spacing.xs }}>

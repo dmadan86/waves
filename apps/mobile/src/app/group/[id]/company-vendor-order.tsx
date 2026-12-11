@@ -33,6 +33,7 @@ import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
 import { StatusScrollView } from '@/components/standard/StatusScrollView';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 
 interface Row {
   key: string;
@@ -65,6 +66,7 @@ function OrderForm() {
   }>();
   const theme = useTheme();
   const clearance = useBottomClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t } = useStrings();
   const s = t.companyVendors;
   const view = useCompanyVendors(id);
@@ -114,16 +116,19 @@ function OrderForm() {
   };
   return (
     <Screen edges={[]}>
+      <PlainHeader title={existing ? s.editOrder : s.orderTitle} collapse={collapse} />
       {/* The keyboard lifts the form, as on Add vehicle, so the order fields stay in view while
           typing. The Save bar floats over the screen and stays outside. */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <StatusScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           contentContainerStyle={{ paddingBottom: clearance + 96 }}
         >
-          <PlainHeader title={existing ? s.editOrder : s.orderTitle} />
+          <LargeTitle collapse={collapse} title={existing ? s.editOrder : s.orderTitle} padded />
           <ScenicBody flush>
             <StandardCard style={{ gap: theme.spacing.md }}>
               <FieldLabel>{s.vendorLabel}</FieldLabel>

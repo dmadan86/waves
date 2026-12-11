@@ -27,6 +27,7 @@ import {
   type SimplifyItem,
 } from '@waves/core';
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { LIST_TILE, ListItem, PlainHeader } from '@/components/standard';
 import { SharedPlanCard, PLAN_CARD_WIDTH } from '@/components/invite/SharedPlanCard';
 import { ensureGroupJoinToken, groupJoinLink } from '@/data/api';
@@ -127,6 +128,7 @@ function SimplifyScreen() {
   const { t, locale } = useStrings();
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = id ?? '';
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   // Identity for "which member am I", from the session rather than the profile:
   // the session is on the device at launch, the profile is a fetch that lands
@@ -384,6 +386,7 @@ function SimplifyScreen() {
       <PlainHeader
         title={t.whoPaysWhom}
         subtitle={groupName}
+        collapse={collapse}
         trailing={
           planRows.length > 0 || planRecap ? (
             <IconButton label={t.common.share} onPress={() => void sharePlan()}>
@@ -397,6 +400,8 @@ function SimplifyScreen() {
           thirty people proposes a few hundred payments, and mounting all of them
           at once was the other half of why this screen felt heavy. */}
       <FlashList
+        ref={collapseRef}
+        scrollEventThrottle={16}
         data={items}
         // A row's destination is not in its own data — it comes from who you are
         // in this group, from the ghost merges on this phone, and from who you
@@ -422,23 +427,26 @@ function SimplifyScreen() {
           />
         }
         ListHeaderComponent={
-          <View style={{ paddingTop: theme.spacing.lg, paddingBottom: theme.spacing.md }}>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityHint={t.group.settings}
-              onPress={() => router.push(`/group/${groupId}/settings`)}
-            >
-              <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text variant="caption" tone="muted" style={{ flex: 1 }}>
-                  {group.data?.simplify_debts ? t.simplifyOn : t.simplifyOff}
-                </Text>
-                <Badge
-                  label={plural(locale, transfers.length, t.simplifyPaymentsCount)}
-                  tone="brand"
-                />
-              </Row>
-            </Pressable>
-          </View>
+          <>
+            <LargeTitle collapse={collapse} title={t.whoPaysWhom} subtitle={groupName} />
+            <View style={{ paddingTop: theme.spacing.lg, paddingBottom: theme.spacing.md }}>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityHint={t.group.settings}
+                onPress={() => router.push(`/group/${groupId}/settings`)}
+              >
+                <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text variant="caption" tone="muted" style={{ flex: 1 }}>
+                    {group.data?.simplify_debts ? t.simplifyOn : t.simplifyOff}
+                  </Text>
+                  <Badge
+                    label={plural(locale, transfers.length, t.simplifyPaymentsCount)}
+                    tone="brand"
+                  />
+                </Row>
+              </Pressable>
+            </View>
+          </>
         }
         ListEmptyComponent={
           group.isLoading ? null : <EmptyState title={t.allSettled} body={t.group.nobodyOwes} />

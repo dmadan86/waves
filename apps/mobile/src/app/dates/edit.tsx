@@ -13,6 +13,7 @@ import { Button, Chip, iconSize, Row, Screen, Text, useTabBarClearance, useTheme
 import { DATE_LABEL_KINDS, type DateLabelKind } from '@waves/core';
 
 import { PlainHeader } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { RecordMissing } from '@/components/wealth/parts';
 import { usePersonalDates, useSaveDate } from '@/data/personalDates';
 import { useDeletePersonalRecord } from '@/data/personal';
@@ -35,6 +36,7 @@ function EditDateForm() {
   const { save, isPending } = useSaveDate();
   const toast = useToast();
   const remove = useDeletePersonalRecord();
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   const [label, setLabel] = useState<DateLabelKind>(existing?.label ?? 'family_birthday');
   const [name, setName] = useState(existing?.name ?? '');
@@ -113,11 +115,13 @@ function EditDateForm() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={existing ? t.dates.editExisting : t.dates.editNew} />
+      <PlainHeader title={existing ? t.dates.editExisting : t.dates.editNew} collapse={collapse} />
       {/* The keyboard lifts the form, as on Add vehicle, so the field being typed in stays in view.
        */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -127,6 +131,10 @@ function EditDateForm() {
             gap: theme.spacing.md,
           }}
         >
+          <LargeTitle
+            collapse={collapse}
+            title={existing ? t.dates.editExisting : t.dates.editNew}
+          />
           <Row style={{ gap: theme.spacing.sm, flexWrap: 'wrap' }}>
             {DATE_LABEL_KINDS.map((kind) => (
               <Chip

@@ -18,6 +18,7 @@ import { AmountField, Button, Callout, iconSize, Screen, Sheet, Text, useTheme }
 
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { FieldLabel, SelectField } from '@/components/company/EntryForm';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard';
 import { DateAnswer, TextAnswer } from '@/components/wealth/parts';
 import { keepPhotosOnPhone, PendingPhotos } from '@/components/wealth/PendingPhotos';
@@ -76,6 +77,7 @@ function AddBody() {
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const loaded = writesReady(space, memberId);
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   const save = async (): Promise<void> => {
     if (saving.current || picking) return;
@@ -171,10 +173,12 @@ function AddBody() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={v.addVehicle} subtitle={subtitle} />
+      <PlainHeader title={v.addVehicle} subtitle={subtitle} collapse={collapse} />
       {/* The keyboard lifts the pinned Save bar; dragging the form dismisses it (also on Android: edge-to-edge). */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -184,6 +188,7 @@ function AddBody() {
             gap: theme.spacing.md,
           }}
         >
+          <LargeTitle collapse={collapse} title={v.addVehicle} subtitle={subtitle} />
           <FieldLabel>{v.typeLabel}</FieldLabel>
           <SelectField
             label={v.typeLabel}

@@ -42,6 +42,7 @@ import {
   SectionHeader,
   StandardCard,
 } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { DayStepper } from '@/components/RepeatPicker';
 import { PastTenantSheet } from '@/components/wealth/PastTenantSheet';
 import { TenantHistory } from '@/components/wealth/TenantHistory';
@@ -223,6 +224,7 @@ function StripBadge({ mark }: { mark: string }) {
 }
 
 function DetailBody() {
+  const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
@@ -532,16 +534,20 @@ function DetailBody() {
       ? v.rule.amount + (v.rule.amount * BigInt(Math.round(tn.escalationPct * 100))) / 10_000n
       : (v.rule?.amount ?? 0n);
 
+  const headerSubtitle = spaceName
+    ? `${w.propertyTypes[prop.type]} · ${spaceName}`
+    : w.propertyTypes[prop.type];
+  const headerIcon = (
+    <Ionicons name={PROPERTY_ICON[prop.type]} size={iconSize.sm} color={theme.color.brand} />
+  );
+
   return (
     <Screen edges={[]}>
       <PlainHeader
         title={prop.name}
-        subtitle={
-          spaceName ? `${w.propertyTypes[prop.type]} · ${spaceName}` : w.propertyTypes[prop.type]
-        }
-        subtitleIcon={
-          <Ionicons name={PROPERTY_ICON[prop.type]} size={iconSize.sm} color={theme.color.brand} />
-        }
+        subtitle={headerSubtitle}
+        subtitleIcon={headerIcon}
+        collapse={collapse}
         trailing={
           // The page's two everyday actions sit as icons in the top bar, beside ⋮.
           <Row style={{ alignItems: 'center' }}>
@@ -569,12 +575,20 @@ function DetailBody() {
       />
       <DetailEnter>
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           contentContainerStyle={{
             paddingHorizontal: theme.spacing.lg,
             paddingBottom: clearance + theme.spacing.lg,
             gap: theme.spacing.md,
           }}
         >
+          <LargeTitle
+            collapse={collapse}
+            title={prop.name}
+            subtitle={headerSubtitle}
+            subtitleIcon={headerIcon}
+          />
           {readOnly ? (
             <Text variant="caption" tone="muted">
               {w.readOnlyCopy}

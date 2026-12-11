@@ -14,6 +14,7 @@ import {
 } from '@waves/ui';
 import { defaultFestivals } from '@waves/core';
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { DatesHeroArt } from '@/components/dates/DatesHeroArt';
 import { ListCard, ListItem, LIST_TILE, PlainHeader, SectionHeader } from '@/components/standard';
 import { usePersonalDates } from '@/data/personalDates';
@@ -43,20 +44,24 @@ export default function DatesScreen() {
   const { profile } = useAuth();
   const dates = usePersonalDates();
   const { festivalsOn } = useDatePrefs();
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   const label = (d: (typeof dates)[number]): string =>
     d.name ? `${d.name} · ${t.dates.kinds[d.label]}` : t.dates.kinds[d.label];
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.dates.title} />
+      <PlainHeader title={t.dates.title} collapse={collapse} />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: clearance,
           gap: theme.spacing.lg,
         }}
       >
+        <LargeTitle collapse={collapse} title={t.dates.title} />
         <Row
           style={{
             alignItems: 'center',

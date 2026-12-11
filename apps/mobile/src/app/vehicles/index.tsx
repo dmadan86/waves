@@ -10,6 +10,7 @@ import { directionalIcon, iconSize, Row, Screen, Text, useTheme } from '@waves/u
 
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { LIST_TILE, ListCard, ListItem, PlainHeader, StandardCard } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useWealthMoney } from '@/components/wealth/parts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { useSpaceName, useSpaceCurrency } from '@/data/personalWealth';
@@ -31,6 +32,7 @@ import { VEHICLE_ICON } from '@/lib/wizardIcons';
 function VehiclesBody() {
   const theme = useTheme();
   const clearance = useBottomClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const v = t.vehicles;
   const fmt = useWealthMoney();
@@ -142,14 +144,22 @@ function VehiclesBody() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={v.vehicles} subtitle={subtitle} trailing={addButton} />
+      <PlainHeader
+        title={v.vehicles}
+        subtitle={subtitle}
+        trailing={addButton}
+        collapse={collapse}
+      />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: clearance + theme.spacing.xl,
           gap: theme.spacing.md,
         }}
       >
+        <LargeTitle collapse={collapse} title={v.vehicles} subtitle={subtitle} />
         <Stagger index={0}>{licenceRow}</Stagger>
         <Stagger index={1}>
           <StandardCard style={{ gap: theme.spacing.xs }}>

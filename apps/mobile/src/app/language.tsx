@@ -22,6 +22,7 @@ import { Screen, useTheme } from '@waves/ui';
 
 import { LanguageChoiceList } from '@/components/LanguageChoiceList';
 import { PlainHeader } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useStrings } from '@/i18n';
 import { useGoBack } from '@/lib/navigation';
 
@@ -30,12 +31,15 @@ export default function LanguageScreen() {
   const insets = useSafeAreaInsets();
   const { t } = useStrings();
   const goBack = useGoBack('/welcome');
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.language} onBack={goBack} />
+      <PlainHeader title={t.language} onBack={goBack} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
@@ -45,6 +49,7 @@ export default function LanguageScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.language} />
         <LanguageChoiceList />
       </ScrollView>
     </Screen>

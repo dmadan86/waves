@@ -25,6 +25,7 @@ import {
 } from '@waves/ui';
 
 import { ListRow, PlainHeader, RowTile, SectionHeader, StandardCard } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { fill, useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { backend } from '@/lib/backend';
@@ -58,6 +59,7 @@ const PILL_TONE: Record<PurchaseStatus, 'positive' | 'negative' | 'brand' | 'neu
 };
 
 export default function PurchasesScreen() {
+  const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
@@ -160,8 +162,10 @@ export default function PurchasesScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
-      <PlainHeader title={p.title} />
+      <PlainHeader title={p.title} collapse={collapse} />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -170,6 +174,7 @@ export default function PurchasesScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={p.title} />
         {status === null && query.isLoading ? (
           <ActivityIndicator style={{ marginTop: theme.spacing.xl }} />
         ) : status === null && query.isError ? (

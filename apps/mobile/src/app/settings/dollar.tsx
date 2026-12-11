@@ -9,12 +9,14 @@ import { Card, iconSize, ListRow, Screen, Text, useTabBarClearance, useTheme } f
 
 import { DOLLAR_ASK, DOLLAR_CURRENCY_CODES } from '@waves/core';
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { useStrings } from '@/i18n';
 import { useDollarMeans } from '@/lib/dollarMeansStore';
 import { currencyName } from '@/lib/tripRates';
 
 export default function DollarSettingsScreen() {
+  const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
@@ -31,9 +33,11 @@ export default function DollarSettingsScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.account.dollarRow} />
+      <PlainHeader title={t.account.dollarRow} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
@@ -43,6 +47,7 @@ export default function DollarSettingsScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.account.dollarRow} />
         <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
           {rows.map((row, index) => {
             const chosen = means === row.key;

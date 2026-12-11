@@ -23,6 +23,7 @@ import { iconSize, Row, Screen, Text, useTabBarClearance, useTheme } from '@wave
 
 import { PLAN_CHANGE_QUERY_KEYS } from '@/lib/planChangeKeys';
 import { fill, useStrings } from '@/i18n';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { RowTile, StandardCard } from '@/components/standard';
 import { quietAdsFor } from '@/lib/adSensitiveMoment';
@@ -68,6 +69,7 @@ export default function UpgradeScreen() {
   const { t, language } = useStrings();
   const toast = useToast();
   const entitlement = useEntitlement();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { info } = useCustomerTier();
 
   const plansLive = useFlagEnabled('paywall') && purchasesAvailable();
@@ -214,10 +216,12 @@ export default function UpgradeScreen() {
 
   return (
     // PlainHeader already supplies the top safe-area inset.
-    <Screen edges={Platform.OS === 'android' ? ['bottom'] : ['top', 'bottom']}>
-      <PlainHeader title={t.planScreen.title} />
+    <Screen edges={['bottom']}>
+      <PlainHeader title={t.planScreen.title} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -227,6 +231,7 @@ export default function UpgradeScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.planScreen.title} />
         {/* ── Hero row ──────────────────────────────────────────────── */}
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
           <View style={{ flex: 1, gap: 6 }}>

@@ -34,6 +34,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { CategoryBadge, useLabelledCategoryCatalog } from '@/components/Category';
 import { TagEditorSheet } from '@/components/TagEditorSheet';
@@ -48,6 +49,7 @@ export default function CategoriesSettingsScreen() {
   const { t } = useStrings();
   const toast = useToast();
   const upsertTag = useUpsertTag();
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   // Stable across renders, so the order resync below runs only when the
   // catalog really changes (see useLabelledCategoryCatalog).
@@ -201,6 +203,7 @@ export default function CategoriesSettingsScreen() {
             tags scroll under it. Padded to line up with the rows below. */}
         <PlainHeader
           title={t.tags.manageTitle}
+          collapse={collapse}
           trailing={
             <IconButton label={t.tags.newTag} onPress={() => setCreating(true)}>
               <Ionicons name="add" size={iconSize.xxl} color={theme.color.brand} />
@@ -208,6 +211,7 @@ export default function CategoriesSettingsScreen() {
           }
         />
         <DraggableFlatList
+          ref={collapseRef}
           data={order}
           keyExtractor={(entry) => entry.key}
           renderItem={renderItem}
@@ -222,16 +226,19 @@ export default function CategoriesSettingsScreen() {
           }}
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
-            // Hugs the (now fixed) header rather than sitting a full gap below it,
-            // so the intro reads as a subtitle of the title above.
-            <Text
-              variant="caption"
-              tone="muted"
-              align="center"
-              style={{ marginTop: theme.spacing.sm, marginBottom: theme.spacing.lg }}
-            >
-              {t.tags.manageSubtitle}
-            </Text>
+            <>
+              <LargeTitle collapse={collapse} title={t.tags.manageTitle} />
+              {/* Hugs the title rather than sitting a full gap below it, so the intro
+                  reads as a subtitle of the title above. */}
+              <Text
+                variant="caption"
+                tone="muted"
+                align="center"
+                style={{ marginTop: theme.spacing.sm, marginBottom: theme.spacing.lg }}
+              >
+                {t.tags.manageSubtitle}
+              </Text>
+            </>
           }
           ListFooterComponent={
             <View style={{ gap: theme.spacing.xl, marginTop: theme.spacing.md }}>

@@ -35,6 +35,7 @@ import {
   SectionHeader,
   StandardCard,
 } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { fetchDevices } from '@/data/api';
 import { plural, useStrings } from '@/i18n';
 import { usePersonalAmountsHidden } from '@/lib/amountsHidden';
@@ -64,6 +65,7 @@ export default function LockSettingsScreen() {
   const { session } = useAuth();
   const { hidden: amountsHidden, toggle: toggleAmounts } = usePersonalAmountsHidden();
   const [learnOpen, setLearnOpen] = useState(false);
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   const user = session?.user;
   const ownerId = user?.id ?? '';
@@ -149,12 +151,15 @@ export default function LockSettingsScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.lock.title} subtitle={t.lock.subtitle} />
+      <PlainHeader title={t.lock.title} subtitle={t.lock.subtitle} collapse={collapse} />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: clearance }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.lock.title} subtitle={t.lock.subtitle} padded />
         <ScenicBody>
           <StandardCard style={{ paddingVertical: theme.spacing.sm }}>
             <ListRow

@@ -18,6 +18,7 @@ import { Button, Callout, iconSize, Row, Screen, Sheet, Text, Toggle, useTheme }
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { FieldLabel, SelectField } from '@/components/company/EntryForm';
 import { PlainHeader } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { MoneyBox, YesNoPills } from '@/components/wealth/FormParts';
 import { DateAnswer, TextAnswer } from '@/components/wealth/parts';
 import { todayIso } from '@/data/personal';
@@ -51,6 +52,7 @@ const FREQS: readonly RentFrequency[] = ['weekly', 'fortnightly', 'monthly', 'qu
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 
 function AddBody() {
+  const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t } = useStrings();
@@ -128,8 +130,10 @@ function AddBody() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={w.addInvestment} subtitle={subtitle} />
+      <PlainHeader title={w.addInvestment} subtitle={subtitle} collapse={collapse} />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -137,6 +141,7 @@ function AddBody() {
           gap: theme.spacing.md,
         }}
       >
+        <LargeTitle collapse={collapse} title={w.addInvestment} subtitle={subtitle} />
         <FieldLabel>{w.investmentTypeLabel}</FieldLabel>
         <SelectField
           label={w.investmentTypeLabel}

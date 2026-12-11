@@ -7,6 +7,7 @@ import { ScrollView, View } from 'react-native';
 import { useTabBarClearance, useTheme } from '@waves/ui';
 
 import { NeedsYouCard } from '@/components/home/HomeToday';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { useStrings } from '@/i18n';
@@ -25,24 +26,26 @@ export default function NeedsScreen() {
   const currency = useDefaultCurrency();
   const { hidden } = usePersonalAmountsHidden();
   const [today] = useState(() => todayIso());
+  const [collapseRef, collapse] = useCollapsingTitle();
+  const title =
+    only === 'owed'
+      ? t.homeDash.toCollect
+      : only === 'owe'
+        ? t.homeDash.toPay
+        : t.homeToday.needsYou;
 
   return (
     <View style={{ flex: 1 }}>
-      <PlainHeader
-        title={
-          only === 'owed'
-            ? t.homeDash.toCollect
-            : only === 'owe'
-              ? t.homeDash.toPay
-              : t.homeToday.needsYou
-        }
-      />
+      <PlainHeader title={title} collapse={collapse} />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: clearance + theme.spacing.lg,
         }}
       >
+        <LargeTitle collapse={collapse} title={title} />
         <NeedsYouCard
           all
           only={only}

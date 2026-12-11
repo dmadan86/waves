@@ -19,6 +19,7 @@ import { useViewerId } from '@/lib/auth';
 import { DetailRow, DetailRows } from '@/components/DetailRows';
 import { CurrencySheet } from '@/components/expense/CurrencySheet';
 import { PlainHeader, ScenicBody, StandardCard } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { canUploadGroupPhoto, uploadGroupPhoto } from '@/data/api';
 import { useCreateGroup, useGroups } from '@/data/hooks';
 import { GroupType } from '@/data/types';
@@ -36,6 +37,7 @@ import { useRememberSpace } from '@/lib/useSpaces';
 
 function NewCompanyScreenBody() {
   const theme = useTheme();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t } = useStrings();
   const createGroup = useCreateGroup();
   const defaultCurrency = useDefaultCurrency();
@@ -118,12 +120,15 @@ function NewCompanyScreenBody() {
 
   return (
     <Screen edges={['bottom']}>
-      <PlainHeader title={t.company.newTitle} />
+      <PlainHeader title={t.company.newTitle} collapse={collapse} />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.company.newTitle} padded />
         <ScenicBody>
           <StandardCard>
             <Text style={{ fontSize: 13, fontWeight: '600', marginBottom: theme.spacing.xs }}>

@@ -25,6 +25,31 @@ export function heroFrame(
   return { height: full, translateY: -p * Math.max(0, full - slimH) };
 }
 
+/**
+ * The two layers' opacities at progress `p`. Sequential, never both at once: the
+ * full header's words are gone by 45% of the fold and the slim bar's arrive after
+ * 55%, so nothing ghosts through the middle. Shared by the photo hero and the
+ * plain large-title header so every folding screen fades the same way.
+ */
+export function foldOpacity(p: number): { full: number; slim: number } {
+  'worklet';
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+  // In percent, so the ends land exactly on 0 and 1.
+  const pct = p * 100;
+  return { full: 1 - clamp(pct / 45), slim: clamp((pct - 55) / 45) };
+}
+
+/**
+ * The plain large-title fold: how far the large title has gone under the bar. Before
+ * the title has measured itself (`range` 0) there is nothing to fold, so the bar keeps
+ * showing nothing and the large title shows in full.
+ */
+export function titleProgress(y: number, range: number, reduce = false): number {
+  'worklet';
+  if (range <= 0) return 0;
+  return collapseProgress(y, range, { reduce });
+}
+
 /** Where a scroll that ended at `y` settles: under half way folded returns to full, else slim. */
 export function snapOffset(y: number, range: number): number | null {
   'worklet';

@@ -25,6 +25,7 @@ import {
 } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import type { BlockedUser } from '@/data/blocked';
 import { useBlockedUsers } from '@/data/blocked';
 import { useStrings, type UiStrings } from '@/i18n';
@@ -35,12 +36,15 @@ export default function BlockedScreen() {
   const clearance = useTabBarClearance();
   const { t } = useStrings();
   const { blocked, unblock } = useBlockedUsers();
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.blocked.title} />
+      <PlainHeader title={t.blocked.title} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
@@ -50,6 +54,7 @@ export default function BlockedScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.blocked.title} />
         {blocked.length > 0 ? (
           <Text variant="caption" tone="muted">
             {t.blocked.note}

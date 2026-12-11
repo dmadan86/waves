@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { SearchToggle } from '@/components/SearchToggle';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -82,6 +83,7 @@ type Edit =
 export default function CompanyFilesScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = id ?? '';
+  const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const ci = companyInk(theme);
   const clearance = useTabBarClearance();
@@ -371,7 +373,7 @@ export default function CompanyFilesScreen() {
   ];
 
   return (
-    <Screen>
+    <Screen edges={[]}>
       <PlainHeader
         title={folder ? folder.name : s.title}
         onBack={() => (folder ? setFolderId(null) : router.back())}
@@ -382,8 +384,11 @@ export default function CompanyFilesScreen() {
             <RowMenu icon="add" label={s.upload} items={addItems} />
           ) : undefined
         }
+        collapse={collapse}
       />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
@@ -393,6 +398,7 @@ export default function CompanyFilesScreen() {
           gap: theme.spacing.sm,
         }}
       >
+        <LargeTitle collapse={collapse} title={folder ? folder.name : s.title} />
         <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
           <SearchToggle
             value={query}

@@ -15,6 +15,7 @@ import { ScrollView, View } from 'react-native';
 import { EmptyState, MoneyText, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { PlainHeader, StandardCard } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { displayName } from '@/data/types';
 import { useGroup } from '@/data/hooks';
@@ -27,6 +28,7 @@ import { recapCategoryLabel, tripRecap } from '@/lib/tripRecap';
 function RecapScreen() {
   const theme = useTheme();
   const clearance = useBottomClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = id ?? '';
@@ -52,9 +54,15 @@ function RecapScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.tripInsights.recap} subtitle={group.data?.name ?? undefined} />
+      <PlainHeader
+        title={t.tripInsights.recap}
+        subtitle={group.data?.name ?? undefined}
+        collapse={collapse}
+      />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
@@ -64,6 +72,11 @@ function RecapScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle
+          collapse={collapse}
+          title={t.tripInsights.recap}
+          subtitle={group.data?.name ?? undefined}
+        />
         {loading ? (
           <InsightsSkeleton />
         ) : recapData.byCurrency.length === 0 ? (

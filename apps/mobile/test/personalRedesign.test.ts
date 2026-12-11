@@ -137,7 +137,7 @@ describe('Personal redesign 3: names, one empty state, insets', () => {
 describe('All actions screen', () => {
   const actions = read('app/actions.tsx');
   it('has the standard header, no greeting, no raw hex', () => {
-    expect(actions).toContain('<PlainHeader title={a.open} />');
+    expect(actions).toContain('<PlainHeader title={a.open} collapse={collapse} />');
     expect(actions).not.toContain('a.title');
     expect(actions).not.toMatch(/#[0-9A-Fa-f]{3,6}\b/);
   });

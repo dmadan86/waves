@@ -31,6 +31,7 @@ import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HEADER_BUTTON } from '@/components/standard/HeaderBar';
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { MINUS, TxnRow } from '@/components/personal/TxnRow';
 import { PersonalTabScreen } from '@/components/personal/PersonalTabScreen';
 import type { DashboardListParts } from '@/components/dashboard/DashboardScreen';
@@ -136,6 +137,7 @@ function PersonalTransactionsScreenBody() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const clearance = useBottomClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const { txns } = usePersonalLedger();
   const dark = theme.scheme === 'dark';
@@ -628,6 +630,7 @@ function PersonalTransactionsScreenBody() {
     scroll?: Pick<DashboardListParts, 'onScroll' | 'refreshControl'>,
   ) => (
     <AnimatedFlashList
+      ref={collapseRef}
       // Sort, filter and search swap rows under a scrolled list; FlashList v2's
       // default anchoring then chases a row and scrolls the screen away.
       maintainVisibleContentPosition={{ disabled: true }}
@@ -651,6 +654,10 @@ function PersonalTransactionsScreenBody() {
       // ledger gets the whole screen (owner, 2026-12-09).
       ListHeaderComponent={
         <View style={{ gap: 10, paddingBottom: 10 }}>
+          {/* Only the pushed (drill-in) header folds; the tab root keeps its own header. */}
+          {drillIn && !search.open ? (
+            <LargeTitle collapse={collapse} title={t.personal.transactions} subtitle={subtitle} />
+          ) : null}
           {top}
           <Row style={{ alignItems: 'center', gap: 8 }}>
             <ScrollView
@@ -1119,6 +1126,7 @@ function PersonalTransactionsScreenBody() {
                 : router.back()
             }
             trailing={<Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>{actions}</Row>}
+            collapse={collapse}
           />
         )}
         {renderList(summaryCard)}

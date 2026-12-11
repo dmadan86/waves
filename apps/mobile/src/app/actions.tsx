@@ -19,6 +19,7 @@ import {
   SectionHeader,
   actionTileWidth,
 } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useAllGroupMembers, useGroups } from '@/data/hooks';
 import { groupLabel, isViewer } from '@/data/types';
 import { useStrings } from '@/i18n';
@@ -51,6 +52,7 @@ function open(target: ActionTarget): void {
 export default function AllActionsScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { width } = useWindowDimensions();
   const { t } = useStrings();
   const a = t.allActions;
@@ -116,8 +118,10 @@ export default function AllActionsScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={a.open} />
+      <PlainHeader title={a.open} collapse={collapse} />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: PAD,
           paddingBottom: clearance + 24,
@@ -126,6 +130,7 @@ export default function AllActionsScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={a.open} />
         <ActionSearch value={query} onChange={setQuery} placeholder={a.search} />
         <ScrollView
           horizontal

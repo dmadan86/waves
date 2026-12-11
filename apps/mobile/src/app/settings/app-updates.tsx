@@ -7,6 +7,7 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { directionalIcon, iconSize, Row, Text, useTabBarClearance, useTheme } from '@waves/ui';
 
 import { ListRow, PlainHeader, RowTile, SectionHeader, StandardCard } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { describeUpdate } from '@/lib/otaStatus';
@@ -27,6 +28,7 @@ type Phase = 'idle' | 'checking' | 'downloading' | 'upToDate' | 'ready' | 'faile
 export default function AppUpdatesScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t } = useStrings();
   const updates = loadUpdates();
   const enabled = updates?.isEnabled === true;
@@ -106,9 +108,11 @@ export default function AppUpdatesScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
-      <PlainHeader title={t.otaUpdates.row} />
+      <PlainHeader title={t.otaUpdates.row} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -117,6 +121,7 @@ export default function AppUpdatesScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.otaUpdates.row} />
         <StandardCard style={{ backgroundColor: theme.color.brandSoft, borderWidth: 0 }}>
           <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
             <View style={{ flex: 1, gap: theme.spacing.sm }}>

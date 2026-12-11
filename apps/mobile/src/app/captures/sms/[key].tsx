@@ -71,6 +71,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { CategoryBadge, CategorySheet } from '@/components/Category';
 import { DestinationPicker, type DestinationChoice } from '@/components/DestinationPicker';
@@ -112,6 +113,7 @@ export default function SmsMessageScreen(): React.JSX.Element | null {
   const reader = useSmsInboxReader();
   const toast = useToast();
   const { confirm } = useDialog();
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   const params = useLocalSearchParams<{ key?: string }>();
   const dedupeKey = typeof params.key === 'string' ? params.key : '';
@@ -184,7 +186,7 @@ export default function SmsMessageScreen(): React.JSX.Element | null {
     // the row was deleted on this device, or the link points at a message this
     // account does not have: say so, and offer the way back to the list.
     return (
-      <Screen edges={['top']}>
+      <Screen edges={[]}>
         <PlainHeader title={t.smsInbox.detailTitle} />
         <View style={{ paddingHorizontal: theme.spacing.xl }}>
           {loading ? (
@@ -313,9 +315,10 @@ export default function SmsMessageScreen(): React.JSX.Element | null {
   };
 
   return (
-    <Screen edges={['top']}>
+    <Screen edges={[]}>
       <PlainHeader
         title={t.smsInbox.detailTitle}
+        collapse={collapse}
         trailing={
           <IconButton label={t.smsInbox.forget} onPress={() => void forget()}>
             <Ionicons name="trash-outline" size={iconSize.md} color={theme.color.negative} />
@@ -324,6 +327,8 @@ export default function SmsMessageScreen(): React.JSX.Element | null {
       />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
@@ -332,6 +337,7 @@ export default function SmsMessageScreen(): React.JSX.Element | null {
           gap: theme.spacing.lg,
         }}
       >
+        <LargeTitle collapse={collapse} title={t.smsInbox.detailTitle} />
         {/* The summary: what the app made of it, and what it is for. */}
         <Card style={{ gap: theme.spacing.md }}>
           <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>

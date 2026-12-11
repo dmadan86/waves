@@ -2,11 +2,18 @@
  * A plain page header for a screen that opens straight onto cards. Renders the one `HeaderBar`
  * (round back button, title, optional subtitle, one control at the far end). The body that
  * follows supplies its own gutters.
+ *
+ * A screen whose body scrolls passes `collapse` (useCollapsingTitle) and puts a LargeTitle first
+ * in that body: the title then sits large at rest and folds into this bar on scroll, the same
+ * fold as CollapsingHeader. This bar applies the status-bar inset itself, so the `Screen` around
+ * it takes no top edge (`edges={[]}`). `test/collapsingHeaderAudit.test.ts` holds every pushed
+ * screen to both.
  */
 
 import type { ReactNode } from 'react';
 
 import { HeaderBar } from '@/components/standard/HeaderBar';
+import type { TitleCollapse } from '@/components/standard/CollapsingTitle';
 
 export function PlainHeader({
   title,
@@ -15,6 +22,7 @@ export function PlainHeader({
   onBack,
   hideBack = false,
   trailing,
+  collapse,
 }: {
   title: string;
   /** A muted line under the title (a document's number and status). */
@@ -26,6 +34,8 @@ export function PlainHeader({
   /** A tab root has no way back: the bar is the navigation. */
   hideBack?: boolean;
   trailing?: ReactNode;
+  /** The body scrolls: the title lives in its LargeTitle and folds into this bar. */
+  collapse?: TitleCollapse;
 }) {
   return (
     <HeaderBar
@@ -35,6 +45,7 @@ export function PlainHeader({
       onBack={onBack}
       hideBack={hideBack}
       action={trailing}
+      collapse={collapse}
     />
   );
 }

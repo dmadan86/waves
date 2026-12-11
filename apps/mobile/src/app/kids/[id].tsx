@@ -20,6 +20,7 @@ import {
   SectionHeader,
   StandardCard,
 } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { RecordMissing, useWealthMoney } from '@/components/wealth/parts';
 import { DocumentsCard } from '@/components/wealth/RentalExtras';
 import { FieldsSheet } from '@/components/wealth/VehicleSheets';
@@ -76,6 +77,7 @@ function DetailBody() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [menu, setMenu] = useState(false);
   const menuAnchor = useOverflowAnchor();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const [today] = useState(todayIso);
   const child = kids.find((c) => c.id === id);
   const txns = useMemo(() => childTxns(ledger.txns, id ?? ''), [ledger.txns, id]);
@@ -178,14 +180,22 @@ function DetailBody() {
             </IconButton>
           ) : undefined
         }
+        collapse={collapse}
       />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: clearance + theme.spacing.lg,
           gap: theme.spacing.md,
         }}
       >
+        <LargeTitle
+          collapse={collapse}
+          title={child.name}
+          subtitle={[child.school, child.grade, spaceName].filter(Boolean).join(' · ')}
+        />
         <SectionHeader title={k.upcomingTitle} />
         {upcoming.length === 0 ? (
           <StandardCard>

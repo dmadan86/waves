@@ -48,6 +48,7 @@ import {
   SectionHeader,
   StandardCard,
 } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { CompanySettingsTop } from '@/components/company/CompanySettingsTop';
 import { type PickedContact } from '@/components/ContactPicker';
 import { offerFromOtherGroups } from '@/lib/addFromAnotherGroup';
@@ -156,6 +157,7 @@ function GroupSettingsScreen() {
   // bar, not just the system inset — with the plain inset the last of the exit
   // rows sat behind the bar and could not be reached.
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const { confirm, choose, notify } = useDialog();
   // Why the group is still here. It sits under the delete row rather than
@@ -1225,7 +1227,13 @@ function GroupSettingsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
+      {/* A company's photo hero scrolls away with the body; the plain header stays pinned. */}
+      {isCompany ? null : (
+        <PlainHeader title={t.group.settings} trailing={exitButton} collapse={collapse} />
+      )}
       <StatusScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: clearance }}
         keyboardShouldPersistTaps="handled"
@@ -1234,7 +1242,7 @@ function GroupSettingsScreen() {
         {isCompany ? (
           <ScenicHeader title={t.company.companySettings} action={exitButton} />
         ) : (
-          <PlainHeader title={t.group.settings} trailing={exitButton} />
+          <LargeTitle collapse={collapse} title={t.group.settings} padded />
         )}
 
         <View

@@ -12,6 +12,7 @@ import { iconSize, Screen, Text, useTheme } from '@waves/ui';
 
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { ListRow, PlainHeader, RowTile, StandardCard } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { router } from '@/lib/navigation';
@@ -38,6 +39,7 @@ function ImportChooser() {
   const { t } = useStrings();
   const s = t.ledgerImport.chooser;
   const clearance = useBottomClearance() + theme.spacing.xl;
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   const ways: readonly Way[] = [
     {
@@ -65,8 +67,10 @@ function ImportChooser() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={s.title} />
+      <PlainHeader title={s.title} collapse={collapse} />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: clearance,
@@ -74,6 +78,7 @@ function ImportChooser() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={s.title} />
         <Text variant="body" style={{ color: theme.color.textMuted }}>
           {s.intro}
         </Text>

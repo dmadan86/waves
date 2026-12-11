@@ -28,6 +28,7 @@ import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { ListCard, ListItem, PlainHeader, RowTile } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useGroupRecurring, useUpdateGroupRecurring } from '@/data/groupRecurring';
 import { useGroup } from '@/data/hooks';
 import { useCompanyGroupGuard } from '@/lib/useCompanyGroupGuard';
@@ -46,6 +47,7 @@ function GroupRecurringScreen() {
   useCompanyGroupGuard(groupId);
   const theme = useTheme();
   const clearance = useBottomClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const { confirm } = useDialog();
   const { group, members } = useGroup(groupId);
@@ -79,12 +81,14 @@ function GroupRecurringScreen() {
 
   const live = rules.filter((rule) => recurringDisplayStatus(rule) !== 'ended');
   const ended = rules.filter((rule) => recurringDisplayStatus(rule) === 'ended');
+  const groupName = group.data ? groupLabel(group.data, members.data ?? []) : undefined;
 
   return (
-    <Screen>
+    <Screen edges={[]}>
       <PlainHeader
         title={t.groupRecurring.title}
-        subtitle={group.data ? groupLabel(group.data, members.data ?? []) : undefined}
+        subtitle={groupName}
+        collapse={collapse}
         trailing={
           <IconButton
             label={t.addExpense}
@@ -96,6 +100,8 @@ function GroupRecurringScreen() {
       />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
           paddingBottom: clearance,
@@ -103,6 +109,7 @@ function GroupRecurringScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.groupRecurring.title} subtitle={groupName} />
         <Text variant="caption" tone="muted" align="center" style={{ marginTop: theme.spacing.sm }}>
           {t.groupRecurring.sub}
         </Text>

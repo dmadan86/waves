@@ -12,6 +12,7 @@ import { PersonalGuard } from '@/components/PersonalGuard';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { ListRow, PlainHeader, SectionHeader, StandardCard } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { AmountSheet, RecordMissing, RenameSheet, useWealthMoney } from '@/components/wealth/parts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import {
@@ -33,6 +34,7 @@ type Sheet = 'in' | 'out' | 'value' | null;
 function DetailBody() {
   const theme = useTheme();
   const clearance = useBottomClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const { confirm } = useDialog();
   const toast = useToast();
@@ -85,14 +87,22 @@ function DetailBody() {
             <Ionicons name="ellipsis-vertical" size={iconSize.md} color={theme.color.text} />
           </IconButton>
         }
+        collapse={collapse}
       />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: clearance + theme.spacing.xl,
           gap: theme.spacing.lg,
         }}
       >
+        <LargeTitle
+          collapse={collapse}
+          title={inv.name}
+          subtitle={[w.types[inv.type], spaceName].filter(Boolean).join(' · ')}
+        />
         <StandardCard style={{ gap: theme.spacing.sm }}>
           <Text variant="body">
             {inv.currentValue !== null && inv.valueAsOf

@@ -2,6 +2,7 @@ import { ScrollView } from 'react-native';
 
 import { Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { ListCard, ListItem } from '@/components/standard';
 import { useStrings } from '@/i18n';
@@ -129,13 +130,16 @@ const ARTWORK: readonly { name: string; license: string }[] = [
 export default function LicensesScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t } = useStrings();
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.privacy.licensesTitle} />
+      <PlainHeader title={t.privacy.licensesTitle} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
@@ -145,6 +149,7 @@ export default function LicensesScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.privacy.licensesTitle} />
         <Text variant="body" tone="muted">
           {t.privacy.licensesIntro}
         </Text>

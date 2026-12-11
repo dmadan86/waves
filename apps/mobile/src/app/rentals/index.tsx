@@ -19,6 +19,7 @@ import {
   PlainHeader,
   SegmentedPills,
 } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { HEADER_BUTTON } from '@/components/standard/HeaderBar';
 import { DueCard, RentSummaryCard } from '@/components/rentals/RentalsParts';
 import { NudgeRow } from '@/components/calm/NudgeRow';
@@ -81,6 +82,7 @@ function RentalsBody() {
   const actions = useRentActions(space, today);
   const [showAll, setShowAll] = useState(false);
   const toast = useToast();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const [mode, setMode] = useState<'month' | 'year'>('month');
   const [month, setMonth] = useState(() => todayIso().slice(0, 7));
   const [year, setYear] = useState(() => Number(todayIso().slice(0, 4)));
@@ -219,14 +221,22 @@ function RentalsBody() {
             </Pressable>
           )
         }
+        collapse={collapse}
       />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: clearance + theme.spacing.xl,
           gap: theme.spacing.md,
         }}
       >
+        <LargeTitle
+          collapse={collapse}
+          title={w.rentals}
+          subtitle={subtitle ?? c.manageProperties}
+        />
         {lock}
         <NewPhoneNotice groupId={space} />
         <SegmentedPills

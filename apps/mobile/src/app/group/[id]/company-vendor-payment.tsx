@@ -36,6 +36,7 @@ import { useBottomClearance } from '@/lib/clearance';
 import { useToast } from '@/lib/toast';
 import { router } from '@/lib/navigation';
 import { StatusScrollView } from '@/components/standard/StatusScrollView';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 
 /** Record a payment (or an advance) against a vendor. It records; it never sends money. */
 export default function CompanyVendorPaymentScreen() {
@@ -56,6 +57,7 @@ function PaymentForm() {
   const view = useCompanyVendors(id);
   const { money } = useVendorFormat(view.currency);
   const toast = useToast();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const add = useAddVendorLine(id);
   const vendor = view.vendors.find((v) => v.id === vendorId);
   const lines = view.lines.filter((l) => l.vendorId === vendorId);
@@ -113,16 +115,19 @@ function PaymentForm() {
   };
   return (
     <Screen edges={[]}>
+      <PlainHeader title={s.recordPayment} collapse={collapse} />
       {/* The keyboard lifts the form, as on Add vehicle, so the amount stays in view while typing.
           The Save bar floats over the screen and stays outside. */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <StatusScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           contentContainerStyle={{ paddingBottom: clearance + 96 }}
         >
-          <PlainHeader title={s.recordPayment} />
+          <LargeTitle collapse={collapse} title={s.recordPayment} padded />
           <ScenicBody flush>
             <StandardCard style={{ gap: theme.spacing.md }}>
               <Text style={{ fontWeight: '600' }}>{vendor?.name ?? s.notFound}</Text>

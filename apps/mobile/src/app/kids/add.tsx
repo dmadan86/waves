@@ -7,6 +7,7 @@ import { useLocalSearchParams } from 'expo-router';
 import type { PersonalChild } from '@waves/core';
 import { Button, Callout, iconSize, Screen, Sheet, Text, useTheme } from '@waves/ui';
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { FieldLabel, SelectField } from '@/components/company/EntryForm';
 import { CurrencyPickField } from '@/components/personal/CurrencyPickField';
@@ -47,6 +48,7 @@ function ChildForm({ existing, space }: { existing: PersonalChild | null; space?
   const subtitle = useSpaceName(space);
   const memberId = useMyMemberId(space);
   const loaded = writesReady(space, memberId);
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   const [name, setName] = useState(existing?.name ?? '');
   const [birthDate, setBirthDate] = useState<string | null>(existing?.birthDate ?? null);
@@ -96,9 +98,15 @@ function ChildForm({ existing, space }: { existing: PersonalChild | null; space?
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={existing ? t.personal.editDetails : k.addChild} subtitle={subtitle} />
+      <PlainHeader
+        title={existing ? t.personal.editDetails : k.addChild}
+        subtitle={subtitle}
+        collapse={collapse}
+      />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -108,6 +116,11 @@ function ChildForm({ existing, space }: { existing: PersonalChild | null; space?
             gap: theme.spacing.md,
           }}
         >
+          <LargeTitle
+            collapse={collapse}
+            title={existing ? t.personal.editDetails : k.addChild}
+            subtitle={subtitle}
+          />
           <FieldLabel>{k.nameLabel}</FieldLabel>
           <TextAnswer
             value={name}

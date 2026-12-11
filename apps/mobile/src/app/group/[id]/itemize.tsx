@@ -42,6 +42,7 @@ import {
   useScreenClearance,
 } from '@waves/ui';
 import { PlainHeader } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 
 import { captureReceipt } from '@/lib/image';
 import { friendlyError } from '@/lib/errors';
@@ -111,6 +112,7 @@ interface DraftItem {
 function ItemizeScreen() {
   const theme = useTheme();
   const clearance = useScreenClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const {
     id,
@@ -543,12 +545,18 @@ function ItemizeScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.itemize.title} subtitle={groupLabel(group.data, members.data ?? [])} />
+      <PlainHeader
+        title={t.itemize.title}
+        subtitle={groupLabel(group.data, members.data ?? [])}
+        collapse={collapse}
+      />
 
       {/* The keyboard lifts the form, as on Add vehicle, so the item rows stay in view while
           typing. */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           contentContainerStyle={{
             paddingHorizontal: theme.spacing.xl,
@@ -560,6 +568,11 @@ function ItemizeScreen() {
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
+          <LargeTitle
+            collapse={collapse}
+            title={t.itemize.title}
+            subtitle={groupLabel(group.data, members.data ?? [])}
+          />
           {isShared ? (
             /* A shared bill: the lines are settled, and the only thing left to do
              is say who had what. Everybody sees everybody else's taps. */

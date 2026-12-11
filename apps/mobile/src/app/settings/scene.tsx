@@ -13,6 +13,7 @@ import { Card, iconSize, ListRow, Screen, Text, useTabBarClearance, useTheme } f
 
 import { withScenic } from '@/components/ScenicScope';
 import { HOME_HERO_PHOTOS } from '@/components/home/HomeHeroBackground';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { useStrings } from '@/i18n';
 import { useHeroScenePreference } from '@/lib/heroScenePreference';
@@ -23,6 +24,7 @@ function SceneSettingsScreen() {
   const clearance = useTabBarClearance();
   const { t } = useStrings();
   const { preference, setPreference } = useHeroScenePreference();
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   const rows: {
     key: string;
@@ -41,9 +43,11 @@ function SceneSettingsScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.heroScene.title} />
+      <PlainHeader title={t.heroScene.title} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
@@ -53,6 +57,7 @@ function SceneSettingsScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.heroScene.title} />
         <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
           {rows.map((row, index) => {
             const chosen = preference === row.value;

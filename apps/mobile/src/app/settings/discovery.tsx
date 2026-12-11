@@ -43,6 +43,7 @@ import {
 
 import { fetchDiscoverySettings, saveDiscoverySettings, type DiscoverySettings } from '@/data/api';
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
@@ -51,6 +52,7 @@ import { useLoadedPrefs } from '@/lib/useLoadedPrefs';
 export default function DiscoveryScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t } = useStrings();
   const { profile, profileSettled, reloadProfile } = useAuth();
 
@@ -85,9 +87,11 @@ export default function DiscoveryScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.person.discoveryTitle} />
+      <PlainHeader title={t.person.discoveryTitle} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
@@ -97,6 +101,7 @@ export default function DiscoveryScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.person.discoveryTitle} />
         <Text tone="muted">{t.person.discoveryIntro}</Text>
 
         {loadMessage ? (

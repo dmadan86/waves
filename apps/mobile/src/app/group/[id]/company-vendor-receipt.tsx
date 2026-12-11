@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { Linking, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 
 import { buildReceipt, receiptLabel, receiptStatus } from '@waves/core';
 import { Button, Screen, Text, useTheme } from '@waves/ui';
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { Pill, useMethodLabels, useVendorFormat } from '@/components/company/vendors/parts';
 import { PlainHeader, ScenicBody, StandardCard } from '@/components/standard';
 import { StalledSyncBanner } from '@/components/SyncBanner';
@@ -14,7 +15,6 @@ import { fill, useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { reminderUrls } from '@/lib/paymentProof';
 import { renderReceiptHtml, shareHtmlAsPdf } from '@/lib/vendorPdf';
-import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 export default function CompanyVendorReceiptScreen() {
   const { id = '', entryId = '' } = useLocalSearchParams<{ id: string; entryId?: string }>();
@@ -26,6 +26,7 @@ export default function CompanyVendorReceiptScreen() {
   const f = useVendorFormat(view.currency);
   const methods = useMethodLabels();
   const [error, setError] = useState(false);
+  const [collapseRef, collapse] = useCollapsingTitle();
   const line = view.lines.find((l) => l.id === entryId && l.kind === 'payment');
   const vendor = line ? view.vendors.find((v) => v.id === line.vendorId) : undefined;
   if (!line || !vendor)
@@ -93,8 +94,13 @@ export default function CompanyVendorReceiptScreen() {
   };
   return (
     <Screen edges={[]}>
-      <StatusScrollView contentContainerStyle={{ paddingBottom: theme.spacing.xxl }}>
-        <PlainHeader title={s.receiptTitle} />
+      <PlainHeader title={s.receiptTitle} collapse={collapse} />
+      <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingBottom: theme.spacing.xxl }}
+      >
+        <LargeTitle collapse={collapse} title={s.receiptTitle} padded />
         <ScenicBody flush>
           <StandardCard style={{ gap: theme.spacing.md }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -143,7 +149,7 @@ export default function CompanyVendorReceiptScreen() {
             </Text>
           ) : null}
         </ScenicBody>
-      </StatusScrollView>
+      </ScrollView>
     </Screen>
   );
 }

@@ -47,6 +47,7 @@ import {
   resolveCurrency,
 } from '@waves/core';
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { CountryCodePicker } from '@/components/CountryCodePicker';
 import { DismissibleCallout } from '@/components/DismissibleCallout';
@@ -120,6 +121,7 @@ function AccountForm() {
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
   const { session, profile, isGuest, refresh, updateProfile, withGoogle, withApple } = useAuth();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const resolveIdentityTaken = useIdentityTaken();
 
   // Set when a guest was sent here by a limit rather than arriving on their own
@@ -542,12 +544,14 @@ function AccountForm() {
         />
       </View>
 
-      <PlainHeader title={t.contact.title} />
+      <PlainHeader title={t.contact.title} collapse={collapse} />
 
       {/* The keyboard lifts the page, as on Add vehicle, so the inline fields stay in view while
           typing. */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           contentContainerStyle={{
             paddingHorizontal: theme.spacing.lg,
@@ -558,6 +562,7 @@ function AccountForm() {
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
+          <LargeTitle collapse={collapse} title={t.contact.title} />
           {/* Who this account is. The portrait carries the camera badge and opens
             the same sheet the Settings portrait does (`useAvatarEditor`), so
             there is one behaviour and not two that drift. */}

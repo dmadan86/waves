@@ -28,6 +28,7 @@ import { Chip } from '@/components/household/HouseholdParts';
 import { DayStepper } from '@/components/RepeatPicker';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { PlainHeader } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useCreateGroupRecurring } from '@/data/groupRecurring';
 import { useGroup, useSetCategoryBudget } from '@/data/hooks';
 import { todayIso } from '@/data/personal';
@@ -55,6 +56,7 @@ function AddBillsScreen() {
   const groupId = id ?? '';
   const theme = useTheme();
   const clearance = useBottomClearance(theme.spacing.md);
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const h = t.hhome;
   const viewerId = useViewerId();
@@ -141,11 +143,14 @@ function AddBillsScreen() {
       <PlainHeader
         title={h.pickTitle}
         onBack={() => (details ? setDetails(false) : router.back())}
+        collapse={collapse}
       />
       {/* The keyboard lifts the list and the pinned Save bar, as on Add vehicle, so the amount
           fields stay in view while typing. */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -156,6 +161,7 @@ function AddBillsScreen() {
           }}
           showsVerticalScrollIndicator={false}
         >
+          <LargeTitle collapse={collapse} title={h.pickTitle} />
           {details ? (
             <>
               <Text variant="heading" accessibilityRole="header">
