@@ -8,9 +8,11 @@
 
 import {
   addPlanDays,
+  isCurrencyCode,
   monthKey,
   stepOccurrence,
   type ChildItem,
+  type CurrencyCode,
   type ChildTerm,
   type PersonalChild,
   type PersonalTxn,
@@ -44,6 +46,44 @@ export const defaultYearStart = (region: Region): number =>
 export const spaceQuery = (space?: string): string => (space ? `?space=${space}` : '');
 export const childHref = (childId: string, space?: string): string =>
   `/kids/${childId}${spaceQuery(space)}`;
+
+// ──────────────────────────────────────────────────────── currency ──
+
+/** The phone's own last resort when nothing names a currency (see `deviceDefaultCurrency`). */
+const LAST_RESORT_CURRENCY = 'USD' as CurrencyCode;
+
+/**
+ * The currency a child's money is shown and totalled in: its own, else the space's. A child's
+ * currency reads back empty when the record has none (an older record, or one saved while the
+ * space's was blank), and formatting a figure in an empty code throws, so this never returns one.
+ */
+export function kidCurrency(
+  own: string | null | undefined,
+  fallback: string | null | undefined,
+): CurrencyCode {
+  if (own && isCurrencyCode(own)) return own;
+  if (fallback && isCurrencyCode(fallback)) return fallback;
+  return LAST_RESORT_CURRENCY;
+}
+
+/** The child with its currency settled (see `kidCurrency`); the same object when it already was. */
+export function withKidCurrency<T extends PersonalChild>(c: T, fallback: string): T {
+  const currency = kidCurrency(c.currency, fallback);
+  return currency === c.currency ? c : { ...c, currency };
+}
+
+/** The letter on a child's tile: the name's first character in capitals, '?' when there is none. */
+export function kidInitial(name: string, locale?: string): string {
+  const first = name.trim().codePointAt(0);
+  if (first === undefined) return '?';
+  const ch = String.fromCodePoint(first);
+  try {
+    return ch.toLocaleUpperCase(locale);
+  } catch {
+    // A locale tag the engine will not take is not a reason to lose the screen.
+    return ch.toUpperCase();
+  }
+}
 
 // ─────────────────────────────────────────────────────────── terms ──
 
@@ -445,4 +485,59 @@ export function savedVsNeeded(
     }
   }
   return { saved, needed, plans };
+}
+
+// ───────────────────────────────────────────────────────── screens ──
+
+/** What one row of the Kids list shows: the next unpaid term, this year's spend, the tile letter. */
+export function kidRowFigures(
+  c: PersonalChild,
+  tagged: readonly PersonalTxn[],
+  today: string,
+  spaceCurrency: string,
+  locale?: string,
+): { currency: CurrencyCode; next: DueTerm | null; spent: bigint; initial: string } {
+  const child = withKidCurrency(c, spaceCurrency);
+  return {
+    currency: child.currency,
+    next: unpaidTerms([child], today)[0] ?? null,
+    spent: spendBy(childTxns(tagged, c.id), calendarYear(today), child.currency, '').total,
+    initial: kidInitial(c.name, locale),
+  };
+}
+
+/**
+ * The Kids report's figures, for one child or all of them, in one currency. A child with no
+ * currency of its own counts in the report's, the one its own screens show it in.
+ */
+export function kidsReportFigures(
+  kids: readonly PersonalChild[],
+  txns: readonly PersonalTxn[],
+  reportCurrency: string,
+  today: string,
+  otherLabel: string,
+) {
+  const currency = kidCurrency(reportCurrency, reportCurrency);
+  const all = kids.map((c) => withKidCurrency(c, currency));
+  const cal = calendarYear(today);
+  // One school year for the whole report only when every child starts on the same month.
+  const months = [...new Set(all.map((c) => c.yearStartMonth))];
+  const startMonth = months.length === 1 ? months[0] : null;
+  const school: DayRange | null = startMonth ? schoolYear(today, startMonth) : null;
+  const year = spendBy(txns, cal, currency, otherLabel);
+  const term = school ? spendBy(txns, school, currency, otherLabel) : null;
+  return {
+    currency,
+    year,
+    term,
+    others: otherCurrencySpend(txns, school ?? cal, currency),
+    byItem: (term ?? year).rows,
+    upcoming: upcomingByMonth(all, today, currency).filter((m) => m.total > 0n),
+    pvd: paidVsDue(
+      all,
+      (c) => (c.yearStartMonth ? schoolYear(today, c.yearStartMonth) : cal),
+      currency,
+    ),
+    saved: savedVsNeeded(all, currency, today),
+  };
 }

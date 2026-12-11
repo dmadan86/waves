@@ -190,7 +190,8 @@ export function useSpaceName(groupId?: string): string | undefined {
 export function useSpaceCurrency(groupId?: string): CurrencyCode {
   const mine = useDefaultCurrency();
   const { group } = useGroup(isFormer(groupId ?? '') ? '' : (groupId ?? ''));
-  return (groupId ? (group.data?.default_currency as CurrencyCode | undefined) : undefined) ?? mine;
+  // `||`, not `??`: a blank household currency is no currency, and formatting in '' throws.
+  return (groupId ? (group.data?.default_currency as CurrencyCode | undefined) : undefined) || mine;
 }
 
 export function useSpaceType(groupId?: string): string | undefined {
