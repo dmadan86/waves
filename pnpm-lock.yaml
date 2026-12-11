@@ -249,6 +249,9 @@ importers:
       '@noble/ciphers':
         specifier: ^2.4.0
         version: 2.4.0
+      '@noble/hashes':
+        specifier: 2.5.0
+        version: 2.5.0
       '@react-native-async-storage/async-storage':
         specifier: 3.1.1
         version: 3.1.1(react-native@0.88.2(@babel/core@7.29.17(supports-color@8.1.1))(@react-native/metro-config@0.88.2(@babel/core@7.29.17(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)

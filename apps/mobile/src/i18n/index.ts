@@ -6359,6 +6359,10 @@ export interface UiStrings {
     backgroundHint: string;
     interruptedHint: string;
     backedUp: PluralForms;
+    filesBackedUp: PluralForms;
+    filesNotSent: PluralForms;
+    filesRestored: PluralForms;
+    filesNotRestored: PluralForms;
     backupFailed: string;
     failReconnect: string;
     failFull: string;
@@ -16329,6 +16333,22 @@ const en: UiStrings = {
       one: '{n} record backed up',
       other: '{n} records backed up',
     },
+    filesBackedUp: {
+      one: '{n} photo or document',
+      other: '{n} photos and documents',
+    },
+    filesNotSent: {
+      one: '{n} could not be sent and will be tried again',
+      other: '{n} could not be sent and will be tried again',
+    },
+    filesRestored: {
+      one: '{n} photo or document restored',
+      other: '{n} photos and documents restored',
+    },
+    filesNotRestored: {
+      one: '{n} could not be restored',
+      other: '{n} could not be restored',
+    },
     backupFailed: 'The backup did not finish. Try again in a moment.',
     failReconnect: 'Reconnect Google Drive',
     failFull: 'Your Google Drive is full',
@@ -25788,6 +25808,22 @@ const ta: UiStrings = {
       one: '{n} பதிவு காப்பு செய்யப்பட்டது',
       other: '{n} பதிவுகள் காப்பு செய்யப்பட்டன',
     },
+    filesBackedUp: {
+      one: '{n} புகைப்படம் அல்லது ஆவணம்',
+      other: '{n} புகைப்படங்கள் மற்றும் ஆவணங்கள்',
+    },
+    filesNotSent: {
+      one: '{n} அனுப்ப முடியவில்லை, மீண்டும் முயலப்படும்',
+      other: '{n} அனுப்ப முடியவில்லை, மீண்டும் முயலப்படும்',
+    },
+    filesRestored: {
+      one: '{n} புகைப்படம் அல்லது ஆவணம் மீட்கப்பட்டது',
+      other: '{n} புகைப்படங்கள் மற்றும் ஆவணங்கள் மீட்கப்பட்டன',
+    },
+    filesNotRestored: {
+      one: '{n} மீட்க முடியவில்லை',
+      other: '{n} மீட்க முடியவில்லை',
+    },
     backupFailed: 'காப்புப்பிரதி முடியவில்லை. சிறிது நேரம் கழித்து முயலுங்கள்.',
     failReconnect: 'Google Drive-ஐ மீண்டும் இணைக்கவும்',
     failFull: 'உங்கள் Google Drive நிரம்பிவிட்டது',
@@ -35222,6 +35258,22 @@ const hi: UiStrings = {
     backedUp: {
       one: '{n} रिकॉर्ड का बैकअप हो गया',
       other: '{n} रिकॉर्ड का बैकअप हो गया',
+    },
+    filesBackedUp: {
+      one: '{n} फ़ोटो या दस्तावेज़',
+      other: '{n} फ़ोटो और दस्तावेज़',
+    },
+    filesNotSent: {
+      one: '{n} नहीं भेजा जा सका, फिर कोशिश होगी',
+      other: '{n} नहीं भेजे जा सके, फिर कोशिश होगी',
+    },
+    filesRestored: {
+      one: '{n} फ़ोटो या दस्तावेज़ वापस आया',
+      other: '{n} फ़ोटो और दस्तावेज़ वापस आए',
+    },
+    filesNotRestored: {
+      one: '{n} वापस नहीं आ सका',
+      other: '{n} वापस नहीं आ सके',
     },
     backupFailed: 'बैकअप पूरा नहीं हुआ। थोड़ी देर में फिर कोशिश करें।',
     failReconnect: 'Google Drive फिर से कनेक्ट करें',
@@ -44958,6 +45010,35 @@ const ar: UiStrings = {
       few: 'نُسخت {n} سجلات',
       many: 'نُسخ {n} سجلًا',
       other: 'نُسخ {n} سجل',
+    },
+    filesBackedUp: {
+      zero: 'لا صور أو مستندات',
+      one: 'صورة أو مستند واحد',
+      two: 'صورتان أو مستندان',
+      few: '{n} صور ومستندات',
+      many: '{n} صورة ومستندًا',
+      other: '{n} صورة ومستند',
+    },
+    filesNotSent: {
+      one: 'تعذر إرسال ملف واحد وستتم المحاولة مجددًا',
+      two: 'تعذر إرسال ملفين وستتم المحاولة مجددًا',
+      few: 'تعذر إرسال {n} ملفات وستتم المحاولة مجددًا',
+      many: 'تعذر إرسال {n} ملفًا وستتم المحاولة مجددًا',
+      other: 'تعذر إرسال {n} ملف وستتم المحاولة مجددًا',
+    },
+    filesRestored: {
+      one: 'استُعيد ملف واحد',
+      two: 'استُعيد ملفان',
+      few: 'استُعيدت {n} ملفات',
+      many: 'استُعيد {n} ملفًا',
+      other: 'استُعيد {n} ملف',
+    },
+    filesNotRestored: {
+      one: 'تعذرت استعادة ملف واحد',
+      two: 'تعذرت استعادة ملفين',
+      few: 'تعذرت استعادة {n} ملفات',
+      many: 'تعذرت استعادة {n} ملفًا',
+      other: 'تعذرت استعادة {n} ملف',
     },
     backupFailed: 'لم يكتمل النسخ. حاول بعد قليل.',
     failReconnect: 'أعِد ربط Google Drive',

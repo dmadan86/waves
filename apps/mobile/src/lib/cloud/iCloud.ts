@@ -129,6 +129,9 @@ export const iCloud: CloudProvider = {
     const found = files.find((f) => f.name === name);
     return found ? toFile(found) : null;
   },
+  async list(_tokens, prefix) {
+    return (await call(() => native().list())).filter((f) => f.name.startsWith(prefix)).map(toFile);
+  },
   async put(_tokens, name, content, existingId) {
     // An overwrite keeps the file's name; nothing else to do natively.
     void existingId;
