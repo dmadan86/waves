@@ -126,6 +126,8 @@ export interface AskExpenseLine {
   date: string;
   minor: string;
   currency: string;
+  /** A group row whose amount is my share of a bigger bill: the card says "Your share". */
+  share?: boolean;
 }
 
 export interface AskDueLine {
@@ -144,6 +146,25 @@ export interface AskBudgetLine {
   remaining: string;
 }
 
+/**
+ * One "By where" line of a big list: Personal, one group, one category, or
+ * the rest folded into one. Amounts are per currency (never mixed), the
+ * biggest first; `label` is null where the screen words it (Personal, the rest).
+ */
+export interface AskBucket {
+  key: string;
+  kind: 'personal' | 'group' | 'category' | 'rest';
+  label: string | null;
+  /** The stored category key, for a category bucket's badge; null otherwise. */
+  category: string | null;
+  amounts: AskAmount[];
+  count: number;
+  /** How many buckets the rest folds together; 0 for the others. */
+  folded: number;
+  /** Where "Go" opens. */
+  link: AskCardLink;
+}
+
 export type AskCard =
   | { kind: 'text'; text: string; link?: AskCardLink }
   | {
@@ -158,6 +179,25 @@ export type AskCard =
   | { kind: 'progress'; text: string; lines: AskBudgetLine[]; link?: AskCardLink }
   | { kind: 'people'; text: string; people: AskPersonLine[] }
   | { kind: 'rows'; text: string; rows: AskExpenseLine[]; more: number; link?: AskCardLink }
+  /**
+   * A big list, summed up instead of dumped: the total and count, where the
+   * money went (Personal and each group, or each category when the list has one
+   * source), the latest few rows, and "See all" into the full results screen.
+   */
+  | {
+      kind: 'summaryList';
+      text: string;
+      totals: AskAmount[];
+      count: number;
+      /** The earliest and latest row dates (YYYY-MM-DD). */
+      first: string;
+      last: string;
+      mode: 'source' | 'category';
+      buckets: AskBucket[];
+      latest: AskExpenseLine[];
+      /** The full list: `/ask/results?req=…`. */
+      seeAll: AskCardLink;
+    }
   | { kind: 'dated'; text: string; rows: AskDueLine[] }
   | { kind: 'upsell'; text: string; body: string; chips: AskChipSpec[] }
   | { kind: 'ai'; answer: AskAnswer }
