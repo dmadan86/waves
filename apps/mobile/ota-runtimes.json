@@ -6,14 +6,8 @@
     }
   },
   "native-6": {
-    "paths": [
-      "apps/mobile/app.json",
-      "apps/mobile/plugins",
-      "apps/mobile/targets"
-    ],
-    "ignoreSources": [
-      "node_modules/balanced-match/"
-    ],
+    "paths": ["apps/mobile/app.json", "apps/mobile/plugins", "apps/mobile/targets"],
+    "ignoreSources": ["node_modules/balanced-match/"],
     "deps": {
       "@sentry/react-native": "~8.37.0",
       "react-native-google-mobile-ads": "17.4.0"
