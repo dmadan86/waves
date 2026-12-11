@@ -40,7 +40,7 @@ import {
 } from '@waves/core';
 import { EmptyState, iconSize, Row, Text, useTheme } from '@waves/ui';
 
-import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
+import { HouseholdTabScreen } from '@/components/household/HouseholdTabScreen';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { CategoryBadge } from '@/components/Category';
 import { ChoiceRow, SheetOverlay } from '@/components/expense/SheetOverlay';
@@ -165,88 +165,41 @@ function InsightsScreen() {
   const loading = group.isLoading || members.isLoading || expenses.isLoading;
   const empty = !loading && currencies.length === 0;
 
-  return (
-    <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
-      <StatusScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: clearance }}
-        showsVerticalScrollIndicator={false}
-      >
-        {household ? (
-          <>
-            <HouseholdTabHeader
-              groupId={groupId}
-              title={t.personalHome.navReports}
-              actions={
-                month ? (
-                  <PillButton
-                    icon="calendar-outline"
-                    label={monthLabel(month, locale, true)}
-                    accessibilityLabel={`${t.spendPickMonth}: ${monthLabel(month, locale, true)}`}
-                    onPress={() => setSheet('month')}
-                  />
-                ) : null
-              }
-            />
-            <View style={{ paddingHorizontal: theme.spacing.lg }}>
-              <SegmentedPills<Scope>
-                value={scope}
-                onChange={setScope}
-                options={[
-                  { value: Scope.Group, label: t.extras.theGroup },
-                  { value: Scope.Mine, label: t.extras.justMe },
-                ]}
-              />
-            </View>
-          </>
-        ) : (
-          <ScenicHeader
-            title={t.spending}
-            trailing={
-              month ? (
-                <PillButton
-                  icon="calendar-outline"
-                  label={monthLabel(month, locale, true)}
-                  accessibilityLabel={`${t.spendPickMonth}: ${monthLabel(month, locale, true)}`}
-                  onPress={() => setSheet('month')}
-                />
-              ) : null
-            }
-          >
-            <SegmentedPills<Scope>
-              value={scope}
-              onChange={setScope}
-              options={[
-                { value: Scope.Group, label: t.extras.theGroup },
-                { value: Scope.Mine, label: t.extras.justMe },
-              ]}
-            />
-          </ScenicHeader>
-        )}
-
-        <ScenicBody>
-          {loading ? (
-            <InsightsSkeleton />
-          ) : empty || !month ? (
-            <EmptyState title={t.nothingYet} body={t.nothingToChart} />
-          ) : (
-            <SpendingBody
-              groupId={groupId}
-              scope={scope}
-              currency={currency}
-              hasSeveralCurrencies={currencies.length > 1}
-              onPickCurrency={() => setSheet('currency')}
-              locale={locale}
-              rows={rows}
-              allMonths={allMonths}
-              month={month}
-              onSelectMonth={setPickedMonth}
-              labels={t.categories}
-            />
-          )}
-        </ScenicBody>
-      </StatusScrollView>
-
+  const scopePills = (
+    <SegmentedPills<Scope>
+      value={scope}
+      onChange={setScope}
+      options={[
+        { value: Scope.Group, label: t.extras.theGroup },
+        { value: Scope.Mine, label: t.extras.justMe },
+      ]}
+    />
+  );
+  const body = (
+    <>
+      {loading ? (
+        <InsightsSkeleton />
+      ) : empty || !month ? (
+        <EmptyState title={t.nothingYet} body={t.nothingToChart} />
+      ) : (
+        <SpendingBody
+          groupId={groupId}
+          scope={scope}
+          currency={currency}
+          hasSeveralCurrencies={currencies.length > 1}
+          onPickCurrency={() => setSheet('currency')}
+          locale={locale}
+          rows={rows}
+          allMonths={allMonths}
+          month={month}
+          onSelectMonth={setPickedMonth}
+          labels={t.categories}
+        />
+      )}
+    </>
+  );
+  const sheets = (
+    <>
       {sheet === 'month' ? (
         <SheetOverlay title={t.spendPickMonth} onClose={() => setSheet(null)}>
           {[...allMonths].reverse().map((entry) => (
@@ -287,6 +240,70 @@ function InsightsScreen() {
           ))}
         </SheetOverlay>
       ) : null}
+    </>
+  );
+
+  // A household's Reports tab wears its Home's dashboard: the Group | Just me switch rides on the
+  // photo, the month moves to a round header button, the charts scroll under it.
+  if (household)
+    return (
+      <HouseholdTabScreen
+        groupId={groupId}
+        title={t.personalHome.navReports}
+        icon="bar-chart"
+        actions={
+          month
+            ? [
+                {
+                  key: 'month',
+                  icon: 'calendar-outline',
+                  label: `${t.spendPickMonth}: ${monthLabel(month, locale, true)}`,
+                  onPress: () => setSheet('month'),
+                },
+              ]
+            : []
+        }
+        card={() => scopePills}
+        overlays={sheets}
+      >
+        {body}
+      </HouseholdTabScreen>
+    );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
+      <StatusScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: clearance }}
+        showsVerticalScrollIndicator={false}
+      >
+        <ScenicHeader
+          title={t.spending}
+          trailing={
+            month ? (
+              <PillButton
+                icon="calendar-outline"
+                label={monthLabel(month, locale, true)}
+                accessibilityLabel={`${t.spendPickMonth}: ${monthLabel(month, locale, true)}`}
+                onPress={() => setSheet('month')}
+              />
+            ) : null
+          }
+        >
+          <SegmentedPills<Scope>
+            value={scope}
+            onChange={setScope}
+            options={[
+              { value: Scope.Group, label: t.extras.theGroup },
+              { value: Scope.Mine, label: t.extras.justMe },
+            ]}
+          />
+        </ScenicHeader>
+
+        <ScenicBody>{body}</ScenicBody>
+      </StatusScrollView>
+
+      {sheets}
     </View>
   );
 }

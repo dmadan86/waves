@@ -63,7 +63,7 @@ import {
   SectionHeader,
   StandardCard,
 } from '@/components/standard';
-import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
+import { PersonalTabScreen } from '@/components/personal/PersonalTabScreen';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { useBottomClearance } from '@/lib/clearance';
 import { CategoryRows } from '@/components/personal/CategoryRows';
@@ -153,140 +153,147 @@ function SpendingScreenBody() {
   const dark = theme.scheme === 'dark';
   const ink = dark ? theme.color.text : SPEC_INK;
 
-  return (
-    <Screen edges={[]}>
-      {/* A tab root wears the Personal tab header; opened from another screen (returnTo) it keeps a back one. */}
-      {returnTo ? (
-        <PlainHeader title={t.personalHome.navReports} subtitle={t.personalHome.reportsSub} />
-      ) : (
-        <PersonalTabHeader title={t.personalHome.navReports} />
-      )}
-      <ScrollView
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingBottom: clearance + theme.spacing.xl,
-          gap: theme.spacing.md,
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        {txns.length === 0 ? (
-          // A first run, not a chart of zeroes. Six empty columns and four rows
-          // reading nought look like a screen that failed to load; they also ask
-          // for work without saying what the work is for.
-          <View style={{ paddingTop: theme.spacing.xxl }}>
-            <PersonalEmpty
-              title={t.personal.spendingEmpty}
-              body={t.personal.spendingEmptyBody}
-              action={t.personal.add}
-              onAction={() =>
-                router.push({ pathname: '/personal/entry', params: { kind: 'expense' } })
-              }
-            />
-          </View>
-        ) : (
-          <>
-            <StandardCard style={{ gap: theme.spacing.sm }}>
-              <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={{ fontSize: 16, fontWeight: '700', color: ink, flexShrink: 1 }}>
-                  {t.personal.last6Months}
-                </Text>
-                <Legend earned={t.personal.earned} spent={t.personal.spent} />
-              </Row>
+  // The first card rides on the dashboard photo (the chart, or the first-run note); the rest
+  // scrolls under it.
+  const card =
+    txns.length === 0 ? (
+      <StandardCard>
+        <PersonalEmpty
+          title={t.personal.spendingEmpty}
+          body={t.personal.spendingEmptyBody}
+          action={t.personal.add}
+          onAction={() => router.push({ pathname: '/personal/entry', params: { kind: 'expense' } })}
+        />
+      </StandardCard>
+    ) : (
+      <StandardCard style={{ gap: theme.spacing.sm }}>
+        <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontSize: 16, fontWeight: '700', color: ink, flexShrink: 1 }}>
+            {t.personal.last6Months}
+          </Text>
+          <Legend earned={t.personal.earned} spent={t.personal.spent} />
+        </Row>
 
-              <EarnedSpentChart
-                trend={trend}
-                selected={month}
-                onSelect={setMonth}
-                labelFor={(key) => monthShort(key, locale)}
-                accessibleAmount={fmt}
-                earnedLabel={t.personal.earned}
-                spentLabel={t.personal.spent}
-                scale={dcScale}
-                locale={locale}
-              />
-            </StandardCard>
+        <EarnedSpentChart
+          trend={trend}
+          selected={month}
+          onSelect={setMonth}
+          labelFor={(key) => monthShort(key, locale)}
+          accessibleAmount={fmt}
+          earnedLabel={t.personal.earned}
+          spentLabel={t.personal.spent}
+          scale={dcScale}
+          locale={locale}
+        />
+      </StandardCard>
+    );
+  const body =
+    txns.length === 0 ? null : (
+      <>
+        <MonthSwitcher
+          label={monthLabel(month, locale)}
+          prevLabel={t.personal.prevMonth}
+          nextLabel={t.personal.nextMonth}
+          prevDisabled={index <= 0}
+          nextDisabled={index < 0 || index >= months.length - 1}
+          onPrev={() => setMonth(months[index - 1] ?? month)}
+          onNext={() => setMonth(months[index + 1] ?? month)}
+        />
 
-            <MonthSwitcher
-              label={monthLabel(month, locale)}
-              prevLabel={t.personal.prevMonth}
-              nextLabel={t.personal.nextMonth}
-              prevDisabled={index <= 0}
-              nextDisabled={index < 0 || index >= months.length - 1}
-              onPrev={() => setMonth(months[index - 1] ?? month)}
-              onNext={() => setMonth(months[index + 1] ?? month)}
-            />
+        <ListCard>
+          <SplitRow
+            divider={false}
+            icon="wallet"
+            tint={theme.tint.lilac}
+            label={t.personal.income}
+            sub={t.personal.incomeSub}
+            amount={fmt(split.income)}
+            onPress={() => openMonth('income')}
+          />
+          <SplitRow
+            icon="cart"
+            tint={theme.tint.coral}
+            label={t.personal.everyday}
+            sub={t.personal.everydaySub}
+            amount={fmt(split.spending)}
+            onPress={() => openMonth('expense')}
+          />
 
+          {/* Not "saved": the app cannot see a savings account, and the caption says so. */}
+          <SplitRow
+            icon="pie-chart"
+            tint={{
+              bg: dark ? 'rgba(40,180,110,0.18)' : '#DDF1E4',
+              ink: LEFT_OVER_GREEN,
+            }}
+            label={t.personal.leftOver}
+            sub={t.personal.leftOverHint}
+            amount={`${split.leftOver < 0n ? '−' : ''}${fmt(
+              split.leftOver < 0n ? -split.leftOver : split.leftOver,
+            )}`}
+            amountColor={split.leftOver < 0n ? theme.color.negative : LEFT_OVER_GREEN}
+          />
+        </ListCard>
+
+        {categories.length > 0 ? (
+          <View style={{ gap: theme.spacing.sm }}>
+            <SectionHeader title={t.personal.byCategory} />
             <ListCard>
-              <SplitRow
-                divider={false}
-                icon="wallet"
-                tint={theme.tint.lilac}
-                label={t.personal.income}
-                sub={t.personal.incomeSub}
-                amount={fmt(split.income)}
-                onPress={() => openMonth('income')}
-              />
-              <SplitRow
-                icon="cart"
-                tint={theme.tint.coral}
-                label={t.personal.everyday}
-                sub={t.personal.everydaySub}
-                amount={fmt(split.spending)}
-                onPress={() => openMonth('expense')}
-              />
-
-              {/* Not "saved": the app cannot see a savings account, and the caption says so. */}
-              <SplitRow
-                icon="pie-chart"
-                tint={{
-                  bg: dark ? 'rgba(40,180,110,0.18)' : '#DDF1E4',
-                  ink: LEFT_OVER_GREEN,
-                }}
-                label={t.personal.leftOver}
-                sub={t.personal.leftOverHint}
-                amount={`${split.leftOver < 0n ? '−' : ''}${fmt(
-                  split.leftOver < 0n ? -split.leftOver : split.leftOver,
-                )}`}
-                amountColor={split.leftOver < 0n ? theme.color.negative : LEFT_OVER_GREEN}
+              <CategoryRows
+                rows={categories}
+                locale={locale}
+                labelFor={categoryLabel}
+                amountFor={fmt}
+                onPressRow={(category) =>
+                  router.push({
+                    pathname: '/personal/transactions',
+                    params: {
+                      kind: 'expense',
+                      month,
+                      currency: dc,
+                      loans: 'none',
+                      returnTo: '/personal/spending',
+                      ...(category === null ? { uncategorized: '1' } : { category }),
+                    },
+                  })
+                }
               />
             </ListCard>
+          </View>
+        ) : null}
 
-            {categories.length > 0 ? (
-              <View style={{ gap: theme.spacing.sm }}>
-                <SectionHeader title={t.personal.byCategory} />
-                <ListCard>
-                  <CategoryRows
-                    rows={categories}
-                    locale={locale}
-                    labelFor={categoryLabel}
-                    amountFor={fmt}
-                    onPressRow={(category) =>
-                      router.push({
-                        pathname: '/personal/transactions',
-                        params: {
-                          kind: 'expense',
-                          month,
-                          currency: dc,
-                          loans: 'none',
-                          returnTo: '/personal/spending',
-                          ...(category === null ? { uncategorized: '1' } : { category }),
-                        },
-                      })
-                    }
-                  />
-                </ListCard>
-              </View>
-            ) : null}
+        {others.length > 0 ? (
+          <Text variant="micro" tone="muted" align="center">
+            {fill(t.personal.onlyCurrency, { currency: dc, others: others.join(', ') })}
+          </Text>
+        ) : null}
+      </>
+    );
 
-            {others.length > 0 ? (
-              <Text variant="micro" tone="muted" align="center">
-                {fill(t.personal.onlyCurrency, { currency: dc, others: others.join(', ') })}
-              </Text>
-            ) : null}
-          </>
-        )}
-      </ScrollView>
-    </Screen>
+  // Opened from another screen (returnTo) it keeps a back header on the plain page.
+  if (returnTo)
+    return (
+      <Screen edges={[]}>
+        <PlainHeader title={t.personalHome.navReports} subtitle={t.personalHome.reportsSub} />
+        <ScrollView
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: clearance + theme.spacing.xl,
+            gap: theme.spacing.md,
+          }}
+          showsVerticalScrollIndicator={false}
+        >
+          {card}
+          {body}
+        </ScrollView>
+      </Screen>
+    );
+
+  // The tab root wears Personal Home's dashboard, like every Personal bar tab.
+  return (
+    <PersonalTabScreen title={t.personalHome.navReports} icon="bar-chart" card={() => card}>
+      {body}
+    </PersonalTabScreen>
   );
 }
 

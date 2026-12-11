@@ -4,18 +4,14 @@
  * are siblings, so Back leaves Planning instead of walking through every tab.
  */
 
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useMemo, useState } from 'react';
-import { Pressable } from 'react-native';
-
-import { iconSize, useTheme } from '@waves/ui';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { PersonalPlanCards } from '@/components/PersonalPlanCards';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { useViewerId } from '@/lib/auth';
 import { useDefaultCurrency } from '@/lib/currency';
 import { SegmentedPills } from '@/components/standard';
-import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
+import { PersonalTabScreen } from '@/components/personal/PersonalTabScreen';
 import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { PLANNING_ROUTE, type PlanningSegment } from '@/lib/openPlanning';
@@ -29,35 +25,40 @@ type Tab = PlanningSegment;
 let lastShown: Tab | null = null;
 
 /** The three siblings are the Planning tab, however they were opened: the Personal tab header, never a back button. */
-export function PlanningHeader({ addLabel, onAdd }: { addLabel?: string; onAdd?: () => void }) {
+/**
+ * The Planning tab root, whichever of the three it shows: Personal Home's dashboard (like every
+ * Personal bar tab), the Recurring | Budgets | Loans switch riding on its photo, the tab's add
+ * button in the header row, and `children` scrolling underneath.
+ */
+export function PlanningScreen({
+  value,
+  addLabel,
+  onAdd,
+  overlays,
+  children,
+}: {
+  value: Tab;
+  addLabel?: string;
+  onAdd?: () => void;
+  /** Sheets and menus, drawn over the screen outside the scroll. */
+  overlays?: ReactNode;
+  children?: ReactNode;
+}) {
   const { t } = useStrings();
-  const theme = useTheme();
   return (
-    <PersonalTabHeader
+    <PersonalTabScreen
       title={t.personalHome.navPlanning}
-      subtitle={t.planMonth.subtitle}
+      icon="calendar"
       actions={
-        onAdd ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={addLabel ?? ''}
-            onPress={onAdd}
-            hitSlop={4}
-            style={({ pressed }) => ({
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: theme.color.brand,
-              opacity: pressed ? 0.7 : 1,
-            })}
-          >
-            <Ionicons name="add" size={iconSize.lg} color={theme.color.onBrand} />
-          </Pressable>
-        ) : undefined
+        onAdd
+          ? [{ key: 'add', icon: 'add', label: addLabel ?? t.personal.add, onPress: onAdd }]
+          : []
       }
-    />
+      card={() => <PlanningTabs value={value} />}
+      overlays={overlays}
+    >
+      {children}
+    </PersonalTabScreen>
   );
 }
 

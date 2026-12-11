@@ -115,8 +115,17 @@ describe('one dashboard for every front screen', () => {
       'components/household/HouseholdScreen.tsx',
     ]) {
       expect(read(f), f).toMatch(/<DashboardScreen/);
-      expect(read(f), f).toMatch(/<DashboardHeader/);
+      // Personal's and a household's Home build their row with the hook their bar tabs share.
+      const row =
+        f === 'app/(tabs)/me.tsx'
+          ? /usePersonalDashboardHeader\(/
+          : f === 'components/household/HouseholdScreen.tsx'
+            ? /useHouseholdDashboardHeader\(/
+            : /<DashboardHeader/;
+      expect(read(f), f).toMatch(row);
     }
+    expect(read('components/personal/PersonalTabHeader.tsx')).toMatch(/<DashboardHeader/);
+    expect(read('components/household/HouseholdTabScreen.tsx')).toMatch(/<DashboardHeader/);
     for (const f of [
       'app/(tabs)/me.tsx',
       'components/company/dashboard/CompanyHero.tsx',
@@ -144,7 +153,8 @@ describe('one dashboard for every front screen', () => {
   it("a household's Home asks Waves about that household; a vendor's home is a company dashboard", () => {
     const hh = read('components/household/HouseholdScreen.tsx');
     expect(hh).toContain('/personal/ask?space=${groupId}');
-    expect(hh).toMatch(/useHouseholdHeader\(/);
+    expect(hh).toMatch(/useHouseholdDashboardHeader\(/);
+    expect(read('components/household/HouseholdTabScreen.tsx')).toMatch(/useHouseholdHeader\(/);
     expect(hh).toMatch(/<PersonalToday[^>]*scope=\{scope\}[^>]*bare/);
     expect(read('components/company/vendors/VendorHome.tsx')).toMatch(/<CompanyDashboardScreen/);
   });

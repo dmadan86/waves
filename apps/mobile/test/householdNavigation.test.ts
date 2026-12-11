@@ -208,11 +208,9 @@ describe('bug a: the household Transactions tab is the plain-header ledger', () 
     expect(search.view).toBe('ledger');
     expect(householdBarActiveKey(segments, search)).toBe('transactions');
   });
-  it('the household ledger draws the Personal header bar and no ScenicScreen; only split groups keep the scenic hero', () => {
+  it('the household ledger wears its Home dashboard (HouseholdTabScreen); only split groups keep the GroupHero', () => {
     const screen = src('app/group/[id]/index.tsx');
-    expect(screen).toMatch(
-      /if \(!classic\)\s+return \(\s*<Screen edges=\{\[\]\}>\s*<HouseholdTabHeader/,
-    );
+    expect(screen).toMatch(/if \(!classic\) \{[\s\S]*?<HouseholdTabScreen\b/);
     expect(screen).not.toMatch(/<ScenicScreen\b/);
     expect(screen).toMatch(/const classic = !hasHouseholdHome\(groupData\)/);
     expect(screen).toMatch(/<GroupHero\b/);

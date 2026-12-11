@@ -5,6 +5,7 @@
  */
 
 import { useState, type ReactNode, type RefObject } from 'react';
+import type Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { NestableScrollContainer } from 'react-native-draggable-flatlist';
@@ -14,6 +15,7 @@ import { Screen, useTheme } from '@waves/ui';
 
 import { CompanyDashboardScreen } from '@/components/company/dashboard/CompanyDashboardScreen';
 import { DashBody, DashHeader, useCompanyCounts } from '@/components/company/dashboard/parts';
+import type { DashboardHeaderAction } from '@/components/dashboard/DashboardHeader';
 import { useCompanyRefresh } from '@/components/company/useCompanyRefresh';
 import type { OverflowMenuItem } from '@/components/OverflowMenu';
 import type { CompanyView } from '@/data/companyEntries';
@@ -35,6 +37,10 @@ export function SectionShell({
   actions,
   tab = false,
   hero,
+  card,
+  title,
+  icon,
+  headerActions,
   children,
 }: {
   groupId: string;
@@ -62,6 +68,18 @@ export function SectionShell({
    * dashboard Home and Personal open on; Edit layout keeps the plain frame the drag list needs.
    */
   hero?: (blurTarget: RefObject<View | null>) => ReactNode;
+  /**
+   * A bar tab root (Team, Payments, Vendors, More): its first card. With it the tab wears the
+   * same dashboard as the Overview (owner, 2026-12-12), the card riding on the photo, `title`
+   * on the line under the company's name, and `children` scrolling underneath (never a list
+   * that scrolls itself).
+   */
+  card?: (blurTarget: RefObject<View | null>) => ReactNode;
+  /** With `card`: the tab's name and glyph, under the company's name. */
+  title?: string;
+  icon?: keyof typeof Ionicons.glyphMap;
+  /** With `card`: the tab's own round buttons (Team's add), before the bell. */
+  headerActions?: readonly DashboardHeaderAction[];
   children: ReactNode;
 }) {
   const clearance = useBottomClearance();
@@ -89,6 +107,23 @@ export function SectionShell({
         subtitle={t.company.ovGlance}
         pill={manager ? t.company.manager : undefined}
         hero={hero}
+      >
+        {children}
+      </CompanyDashboardScreen>
+    );
+  if (card && !overview && !editing)
+    return (
+      <CompanyDashboardScreen
+        groupId={groupId}
+        view={view}
+        showGear={view.isOwner}
+        menuItems={menuItems}
+        subtitle={title ?? ''}
+        subtitleIcon={icon}
+        pill={manager ? t.company.manager : undefined}
+        bell
+        actions={headerActions}
+        hero={card}
       >
         {children}
       </CompanyDashboardScreen>

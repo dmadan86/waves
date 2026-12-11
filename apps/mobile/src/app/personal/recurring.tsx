@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 // Native confirmation Alert explicitly required for recurring deletion.
 // eslint-disable-next-line no-restricted-imports
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import {
   encodeRecurring,
@@ -14,9 +14,9 @@ import {
   type PersonalRecurring,
   skipOverdueOccurrences,
 } from '@waves/core';
-import { IconButton, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
+import { IconButton, iconSize, Row, Text, useTheme } from '@waves/ui';
 
-import { PlanningHeader, PlanningTabs } from '@/components/PlanningTabs';
+import { PlanningScreen } from '@/components/PlanningTabs';
 import { CategoryBadge } from '@/components/Category';
 import { FoldHeader } from '@/components/plan/FoldHeader';
 import { PlannedCard } from '@/components/plan/PlannedCard';
@@ -46,7 +46,6 @@ import {
 } from '@/data/personal';
 import { fill, useStrings } from '@/i18n';
 import { PersonalGuard } from '@/components/PersonalGuard';
-import { useBottomClearance } from '@/lib/clearance';
 import { useDefaultCurrency } from '@/lib/currency';
 import { router } from '@/lib/navigation';
 import { frequencyLabel } from '@/lib/frequencyLabel';
@@ -57,7 +56,6 @@ import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 
 function RecurringScreenBody() {
   const theme = useTheme();
-  const clearance = useBottomClearance();
   const { t, locale } = useStrings();
   const { recurrings, txns } = usePersonalLedger();
   const sourceLabel = useSourceLabel();
@@ -232,107 +230,97 @@ function RecurringScreenBody() {
     }))
     .sort((a, b) => a.date.localeCompare(b.date));
   return (
-    <Screen edges={[]}>
-      <PlanningHeader
-        addLabel={t.personal.addRecurringItem.replace(/^\+\s*/, '')}
-        onAdd={recurrings.length > 0 ? () => addRule() : undefined}
-      />
-      <ScrollView
-        contentContainerStyle={{
-          paddingHorizontal: theme.spacing.lg,
-          paddingBottom: clearance,
-          gap: theme.spacing.md,
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        <PlanningTabs value="recurring" />
-        <ListCard>
-          <ListItem
-            title={t.personalTools.subs.link}
-            leading={<Ionicons name="repeat" size={iconSize.md} color={theme.color.brand} />}
-            chevron
-            onPress={() => router.push('/personal/subscriptions')}
+    <PlanningScreen
+      value="recurring"
+      addLabel={t.personal.addRecurringItem.replace(/^\+\s*/, '')}
+      onAdd={recurrings.length > 0 ? () => addRule() : undefined}
+    >
+      <ListCard>
+        <ListItem
+          title={t.personalTools.subs.link}
+          leading={<Ionicons name="repeat" size={iconSize.md} color={theme.color.brand} />}
+          chevron
+          onPress={() => router.push('/personal/subscriptions')}
+        />
+      </ListCard>
+      {recurrings.length > 0 ? (
+        <>
+          <PlanMonthRow period={period} today={today} monthsAhead={12} onChange={setPeriod} />
+          {items.length > 0 ? (
+            <>
+              <PlannedCard
+                items={items.filter((i) => i.rule.currency === totalCurrency)}
+                moneyText={moneyText}
+                onAddIncome={() => addRule('income', totalCurrency)}
+              />
+              {items.some((i) => i.rule.currency !== totalCurrency) ? (
+                <Text variant="caption" tone="muted" style={{ textAlign: 'center' }}>
+                  {t.personal.otherCurrencies}
+                </Text>
+              ) : null}
+            </>
+          ) : (
+            <Text tone="muted" style={{ textAlign: 'center' }}>
+              {t.planMonth.nothingPlanned}
+            </Text>
+          )}
+          <SegmentedPills
+            options={[
+              { value: 'upcoming', label: `${t.planMonth.upcoming} · ${due.length}` },
+              { value: 'all', label: `${t.planMonth.all} · ${items.length}` },
+            ]}
+            value={view}
+            onChange={setView}
           />
-        </ListCard>
-        {recurrings.length > 0 ? (
-          <>
-            <PlanMonthRow period={period} today={today} monthsAhead={12} onChange={setPeriod} />
-            {items.length > 0 ? (
-              <>
-                <PlannedCard
-                  items={items.filter((i) => i.rule.currency === totalCurrency)}
-                  moneyText={moneyText}
-                  onAddIncome={() => addRule('income', totalCurrency)}
-                />
-                {items.some((i) => i.rule.currency !== totalCurrency) ? (
-                  <Text variant="caption" tone="muted" style={{ textAlign: 'center' }}>
-                    {t.personal.otherCurrencies}
-                  </Text>
-                ) : null}
-              </>
-            ) : (
-              <Text tone="muted" style={{ textAlign: 'center' }}>
-                {t.planMonth.nothingPlanned}
-              </Text>
-            )}
-            <SegmentedPills
-              options={[
-                { value: 'upcoming', label: `${t.planMonth.upcoming} · ${due.length}` },
-                { value: 'all', label: `${t.planMonth.all} · ${items.length}` },
-              ]}
-              value={view}
-              onChange={setView}
-            />
-            {view === 'upcoming' ? (
-              <>
-                {section('up-out', t.personal.moneyOut, out(due), true)}
-                {section('up-in', t.personal.moneyIn, inn(due), false)}
-                {paid.length > 0 ? (
-                  <View style={{ gap: theme.spacing.sm }}>
-                    <FoldHeader
-                      title={`${t.planMonth.paidThisMonth} · ${paid.length}`}
-                      total={totalText(paid)}
-                      icon="checkmark"
-                      tint={theme.color.brandSoft}
-                      card={!isOpen('paid', false)}
-                      open={isOpen('paid', false)}
-                      onToggle={() => toggle('paid', false)}
-                    />
-                    {isOpen('paid', false) ? (
-                      <ListCard>{paid.map((item, i) => rowOf(item, i > 0))}</ListCard>
-                    ) : null}
-                  </View>
-                ) : null}
-              </>
-            ) : (
-              <>
-                {section('all-out', t.personal.moneyOut, out(items), true)}
-                {section('all-in', t.personal.moneyIn, inn(items), false)}
-                {pausedItems.length > 0 ? (
-                  <View style={{ gap: theme.spacing.sm }}>
-                    <FoldHeader
-                      title={`${t.personal.paused} · ${pausedItems.length}`}
-                      open={isOpen('paused', false)}
-                      onToggle={() => toggle('paused', false)}
-                    />
-                    {isOpen('paused', false) ? (
-                      <ListCard>{pausedItems.map((item, i) => rowOf(item, i > 0))}</ListCard>
-                    ) : null}
-                  </View>
-                ) : null}
-              </>
-            )}
-          </>
-        ) : (
-          <PersonalEmpty
-            title={t.personal.noRecurringExpense}
-            body={t.personal.recurringEmptyBody}
-            action={t.personal.addRecurringItem.replace(/^\+\s*/, '')}
-            onAction={() => addRule()}
-          />
-        )}
-      </ScrollView>
-    </Screen>
+          {view === 'upcoming' ? (
+            <>
+              {section('up-out', t.personal.moneyOut, out(due), true)}
+              {section('up-in', t.personal.moneyIn, inn(due), false)}
+              {paid.length > 0 ? (
+                <View style={{ gap: theme.spacing.sm }}>
+                  <FoldHeader
+                    title={`${t.planMonth.paidThisMonth} · ${paid.length}`}
+                    total={totalText(paid)}
+                    icon="checkmark"
+                    tint={theme.color.brandSoft}
+                    card={!isOpen('paid', false)}
+                    open={isOpen('paid', false)}
+                    onToggle={() => toggle('paid', false)}
+                  />
+                  {isOpen('paid', false) ? (
+                    <ListCard>{paid.map((item, i) => rowOf(item, i > 0))}</ListCard>
+                  ) : null}
+                </View>
+              ) : null}
+            </>
+          ) : (
+            <>
+              {section('all-out', t.personal.moneyOut, out(items), true)}
+              {section('all-in', t.personal.moneyIn, inn(items), false)}
+              {pausedItems.length > 0 ? (
+                <View style={{ gap: theme.spacing.sm }}>
+                  <FoldHeader
+                    title={`${t.personal.paused} · ${pausedItems.length}`}
+                    open={isOpen('paused', false)}
+                    onToggle={() => toggle('paused', false)}
+                  />
+                  {isOpen('paused', false) ? (
+                    <ListCard>{pausedItems.map((item, i) => rowOf(item, i > 0))}</ListCard>
+                  ) : null}
+                </View>
+              ) : null}
+            </>
+          )}
+        </>
+      ) : (
+        <PersonalEmpty
+          title={t.personal.noRecurringExpense}
+          body={t.personal.recurringEmptyBody}
+          action={t.personal.addRecurringItem.replace(/^\+\s*/, '')}
+          onAction={() => addRule()}
+        />
+      )}
+    </PlanningScreen>
   );
 }
 

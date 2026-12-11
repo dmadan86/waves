@@ -67,7 +67,7 @@ describe('budgetsOverview', () => {
 describe('budgets screen shape', () => {
   const src = readFileSync(join(__dirname, '../src/app/personal/budgets.tsx'), 'utf8');
   it('matches the calm After structure', () => {
-    expect(src).toMatch(/<PlanningTabs/);
+    expect(src).toMatch(/<PlanningScreen\s+value="budgets"/);
     expect(src).toMatch(/t\.planMonth\.byCategory/);
     expect(src).toMatch(/c\.manage/);
     expect(src).toMatch(/'\/settings\/categories'/);
@@ -78,7 +78,7 @@ describe('budgets screen shape', () => {
     expect(tabs).not.toMatch(/router\.push/);
     for (const f of ['recurring', 'loans']) {
       expect(readFileSync(join(__dirname, `../src/app/personal/${f}.tsx`), 'utf8')).toMatch(
-        /<PlanningTabs/,
+        new RegExp(`<PlanningScreen\\s+value="${f}"`),
       );
     }
   });
