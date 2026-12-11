@@ -2,11 +2,13 @@
  * The receipt row of a personal entry: add a photo, see it full screen, replace
  * or remove it.
  *
- * It owns the bytes, not the entry. Uploading puts the photo in R2 straight
- * away and reports the new key; the screen decides whether to keep it when the
- * person taps Save. A photo that was added and then replaced or removed before
- * saving is deleted here at once; the one the entry already had is deleted by
- * the screen after the save lands (`staleReceiptKeys`).
+ * It owns the bytes, not the entry. Adding copies the photo into this phone's
+ * private folder (never uploaded: Personal photos live only on the phone) and
+ * reports the new ref; the screen decides whether to keep it when the person
+ * taps Save. A photo that was added and then replaced or removed before saving
+ * is deleted here at once; the one the entry already had is deleted by the
+ * screen after the save lands (`staleReceiptKeys`). On another of the owner's
+ * devices the entry says the photo is on another phone.
  */
 
 import { useEffect, useState } from 'react';
@@ -24,21 +26,20 @@ import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import { captureReceipt, pickReceiptImage } from '@/lib/image';
 import {
-  personalReceiptUrl,
   removePersonalReceipt,
-  uploadPersonalReceipt,
-  WifiOnlyError,
+  resolvePersonalReceipt,
+  savePersonalReceipt,
+  type ResolvedReceipt,
 } from '@/lib/personalReceipt';
-import { StoragePaidOnlyError, StorageCapError } from '@/lib/storage';
 
 export function PersonalReceiptRow({
   value,
   savedKey,
   onChange,
 }: {
-  /** The key the form currently holds, or null. */
+  /** The ref the form currently holds, or null. */
   value: string | null;
-  /** The key the saved entry holds; never deleted from here. */
+  /** The ref the saved entry holds; never deleted from here. */
   savedKey: string | null;
   onChange: (key: string | null) => void;
 }) {
@@ -48,20 +49,20 @@ export function PersonalReceiptRow({
   const ownerId = useViewerId();
   const [busy, setBusy] = useState(false);
   const [viewing, setViewing] = useState(false);
-  const [url, setUrl] = useState<{ key: string; url: string | null } | null>(null);
+  const [url, setUrl] = useState<{ key: string; resolved: ResolvedReceipt } | null>(null);
 
   // Resolve the photo only while it is open: a list of entries must not sign a
-  // URL per row, and the form should not fetch bytes nobody asked to see.
+  // URL (older, server-kept photos) per row, nor touch files nobody asked to see.
   useEffect(() => {
     if (!viewing || !value) return;
     let live = true;
-    void personalReceiptUrl(value).then((resolved) => {
-      if (live) setUrl({ key: value, url: resolved });
+    void resolvePersonalReceipt(ownerId, value).then((resolved) => {
+      if (live) setUrl({ key: value, resolved });
     });
     return () => {
       live = false;
     };
-  }, [viewing, value]);
+  }, [viewing, value, ownerId]);
 
   /** A photo added in this form and never saved has no other owner: drop it now. */
   const dropIfUnsaved = (key: string | null): void => {
@@ -82,22 +83,15 @@ export function PersonalReceiptRow({
     try {
       const picked = way === 'camera' ? await captureReceipt() : await pickReceiptImage();
       if (!picked) return;
-      const key = await uploadPersonalReceipt({
+      const key = await savePersonalReceipt({
         ownerId,
-        base64: picked.base64,
+        uri: picked.uri,
         mimeType: picked.mimeType,
       });
       dropIfUnsaved(value);
       onChange(key);
     } catch (caught) {
-      const body =
-        caught instanceof WifiOnlyError
-          ? t.personalReceipt.waitingWifi
-          : caught instanceof StoragePaidOnlyError
-            ? t.personalReceipt.paidOnly
-            : caught instanceof StorageCapError
-              ? t.personalReceipt.storageFull
-              : friendlyError(caught, t.personalReceipt.couldNotAdd, 'personalReceipt.add');
+      const body = friendlyError(caught, t.personalReceipt.couldNotAdd, 'personalReceipt.add');
       await notify({ title: t.personalReceipt.title, body });
     } finally {
       setBusy(false);
@@ -122,7 +116,8 @@ export function PersonalReceiptRow({
     await add();
   };
 
-  const page = value && url?.key === value ? url.url : null;
+  const shown = value && url?.key === value ? url.resolved : null;
+  const page = shown?.kind === 'image' ? shown.uri : null;
 
   return (
     <>
@@ -171,12 +166,16 @@ export function PersonalReceiptRow({
             <View style={{ flex: 1 }}>
               {page ? (
                 <ZoomableGallery pages={[{ url: page }]} index={0} onIndexChange={() => {}} />
-              ) : url?.key === value ? (
+              ) : shown ? (
                 <Pressable
                   accessible={false}
                   style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <Text tone="muted">{t.personalReceipt.unavailable}</Text>
+                  <Text tone="muted">
+                    {shown.kind === 'elsewhere'
+                      ? t.personalReceipt.onAnotherPhone
+                      : t.personalReceipt.unavailable}
+                  </Text>
                 </Pressable>
               ) : (
                 <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
