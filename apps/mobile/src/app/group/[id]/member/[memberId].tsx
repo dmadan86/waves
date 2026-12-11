@@ -967,7 +967,9 @@ function MemberScreen() {
   );
 
   return (
-    <Screen>
+    // No top edge: PlainHeader's HeaderBar already pads itself by the status-bar inset, so
+    // the default ['top'] here doubled it and left an empty band above the header.
+    <Screen edges={[]}>
       <OverflowMenu
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}

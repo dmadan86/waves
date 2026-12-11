@@ -162,6 +162,13 @@ import {
   groupsToolsAr,
   type GroupsToolsStrings,
 } from './i18n-groups-tools';
+import {
+  groupsFamilyEn,
+  groupsFamilyTa,
+  groupsFamilyHi,
+  groupsFamilyAr,
+  type GroupsFamilyStrings,
+} from './i18n-groups-family';
 
 export interface WebStrings {
   /** Export, invite and join depth (web parity batch 4). */
@@ -174,6 +181,8 @@ export interface WebStrings {
   groupsPeople: GroupsPeopleStrings;
   /** Recurring create/edit, import, trip budgets, plan share (web parity batch 4). */
   groupsTools: GroupsToolsStrings;
+  /** Family and Couple: invited by a verified phone number, never by name. */
+  groupsFamily: GroupsFamilyStrings;
   company: CompanyStrings;
   me: MeStrings;
   parity: ParityStrings;
@@ -1568,6 +1577,7 @@ const en: WebStrings = {
   groupsList: groupsListEn,
   groupsPeople: groupsPeopleEn,
   groupsTools: groupsToolsEn,
+  groupsFamily: groupsFamilyEn,
   company: companyEn,
   me: meEn,
   parity: parityEn,
@@ -2746,6 +2756,7 @@ const ta: WebStrings = {
   groupsList: groupsListTa,
   groupsPeople: groupsPeopleTa,
   groupsTools: groupsToolsTa,
+  groupsFamily: groupsFamilyTa,
   company: companyTa,
   me: meTa,
   parity: parityTa,
@@ -3936,6 +3947,7 @@ const hi: WebStrings = {
   groupsList: groupsListHi,
   groupsPeople: groupsPeopleHi,
   groupsTools: groupsToolsHi,
+  groupsFamily: groupsFamilyHi,
   company: companyHi,
   me: meHi,
   parity: parityHi,
@@ -5091,6 +5103,7 @@ const ar: WebStrings = {
   groupsList: groupsListAr,
   groupsPeople: groupsPeopleAr,
   groupsTools: groupsToolsAr,
+  groupsFamily: groupsFamilyAr,
   company: companyAr,
   me: meAr,
   parity: parityAr,

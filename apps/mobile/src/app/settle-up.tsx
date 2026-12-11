@@ -4,10 +4,10 @@ import { useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { TextInput, View } from 'react-native';
 
-import { ChipRow, IconButton, iconSize, Screen, Text, useTheme } from '@waves/ui';
+import { IconButton, iconSize, Screen, Text, useTheme } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard/PlainHeader';
-import { StandardCard } from '@/components/standard';
+import { SegmentedPills } from '@/components/standard';
 import { SplitMoney } from '@/components/SplitMoney';
 import { SettleGroupList } from '@/components/home/SettleGroupList';
 import { useStrings } from '@/i18n';
@@ -38,28 +38,15 @@ export default function SettleUpScreen() {
   const square = groups.length === 0;
 
   const options = [
-    {
-      value: 'all' as const,
-      label: t.homeDash.settleAllGroups,
-      icon: (c: string) => <Ionicons name="people" size={iconSize.base} color={c} />,
-    },
-    {
-      value: 'owed' as const,
-      label: t.youAreOwed,
-      icon: () => <Ionicons name="arrow-up" size={iconSize.base} color={theme.color.positive} />,
-    },
-    {
-      value: 'owe' as const,
-      label: t.youOwe,
-      icon: () => <Ionicons name="arrow-down" size={iconSize.base} color={theme.color.negative} />,
-    },
+    { value: 'all' as const, label: t.homeDash.settleAllGroups },
+    { value: 'owed' as const, label: t.youAreOwed },
+    { value: 'owe' as const, label: t.youOwe },
   ];
 
-  return (
-    <Screen>
+  const top = (
+    <>
       <PlainHeader
         title={t.homeDash.settleTitle}
-        subtitle={t.homeDash.settleSubtitle}
         trailing={
           <IconButton
             label={searchOpen ? t.common.close : t.searchGroups}
@@ -123,84 +110,60 @@ export default function SettleUpScreen() {
         </View>
       ) : null}
 
-      <StandardCard
+      <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
+          justifyContent: 'space-between',
           gap: theme.spacing.md,
           marginHorizontal: theme.spacing.lg,
           marginBottom: theme.spacing.sm,
-          backgroundColor: theme.color.brandSoft,
         }}
       >
-        <View
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: theme.radius.pill,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: square ? theme.color.positive : theme.color.surface,
-          }}
-        >
-          <Ionicons
-            name={square ? 'checkmark' : 'swap-vertical'}
-            size={iconSize.lg}
-            color={square ? theme.color.onBrand : theme.color.brand}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          {square ? (
-            <>
-              <Text style={{ fontWeight: '700' }}>{t.homeDash.settleEmpty}</Text>
-              <Text variant="caption" tone="muted">
-                {t.homeDash.settleSquareBody}
-              </Text>
-            </>
-          ) : sameCurrency ? (
-            <>
-              {[
-                { label: t.youAreOwed, amount: owedTotal, color: theme.color.positive },
-                { label: t.youOwe, amount: oweTotal, color: theme.color.negative },
-              ]
-                .filter((x) => x.amount > 0n)
-                .map((x) => (
-                  <View
-                    key={x.label}
-                    style={{ flexDirection: 'row', justifyContent: 'space-between' }}
-                  >
-                    <Text variant="caption" tone="muted">
-                      {x.label}
-                    </Text>
-                    <SplitMoney
-                      amount={x.amount}
-                      currency={groups[0]!.currency}
-                      locale={locale}
-                      color={x.color}
-                      fontSize={16}
-                    />
-                  </View>
-                ))}
-            </>
-          ) : (
-            <Text style={{ fontWeight: '700' }}>
-              {t.homeDash.acrossGroups.other.replace('{n}', String(groups.length))}
-            </Text>
-          )}
-        </View>
-      </StandardCard>
-
-      <View style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm }}>
-        <ChipRow
-          options={options}
-          value={filter}
-          onChange={setFilter}
-          variant="brand"
-          onCard
-          wrap
-        />
+        {square ? (
+          <Text variant="caption" tone="muted">
+            {t.homeDash.settleEmpty}
+          </Text>
+        ) : sameCurrency ? (
+          [
+            { label: t.youAreOwed, amount: owedTotal, color: theme.color.positive },
+            { label: t.youOwe, amount: oweTotal, color: theme.color.oweText },
+          ]
+            .filter((x) => x.amount > 0n)
+            .map((x) => (
+              <View key={x.label} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+                <Text variant="caption" tone="muted">
+                  {x.label}
+                </Text>
+                <SplitMoney
+                  amount={x.amount}
+                  currency={groups[0]!.currency}
+                  locale={locale}
+                  color={x.color}
+                  fontSize={16}
+                />
+              </View>
+            ))
+        ) : (
+          <Text variant="caption" tone="muted">
+            {t.homeDash.acrossGroups.other.replace('{n}', String(groups.length))}
+          </Text>
+        )}
       </View>
-      <SettleGroupList groups={shown} narrowed={groups.length > 0 && shown.length === 0} />
+
+      <View style={{ marginHorizontal: theme.spacing.lg, marginBottom: theme.spacing.sm }}>
+        <SegmentedPills options={options} value={filter} onChange={setFilter} />
+      </View>
+    </>
+  );
+
+  return (
+    <Screen edges={[]}>
+      <SettleGroupList
+        header={top}
+        groups={shown}
+        narrowed={groups.length > 0 && shown.length === 0}
+      />
     </Screen>
   );
 }

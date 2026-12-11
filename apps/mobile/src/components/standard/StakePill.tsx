@@ -1,56 +1,37 @@
 /**
- * The standard "Lent" / "Borrowed" pill, and the colour of the stake it sits
+ * The standard "Lent" / "Borrowed" label, and the colour of the stake it sits
  * under. Every expense-row-like place (a group's expense row, the timeline)
- * shows your stake as a bold amount in this colour plus this pill, never as the
- * long "you lent ₹X" sentence; that stays in the accessibility label only.
+ * shows your stake as an amount in this colour plus this small plain secondary
+ * line (no tinted pill: borrowing is normal, not an alarm), never as the long
+ * "you lent ₹X" sentence; that stays in the accessibility label only.
  */
-
-import { View } from 'react-native';
 
 import { Text, useTheme, type Theme } from '@waves/ui';
 
 import { expenseCaption, type CaptionKind, type CaptionStrings } from '@/lib/expenseCaption';
 
-/** Blue when you lent, the negative red when you borrowed, muted when even. */
+/** Blue when you lent, the calm amber when you borrowed, muted when even. */
 export function stakeColorFor(stake: bigint | null, theme: Theme): string {
   if (stake === null || stake === 0n) return theme.color.textMuted;
   if (stake > 0n) return theme.scheme === 'dark' ? '#7AA2FF' : '#2563EB';
-  return theme.color.negative;
+  return theme.color.oweText;
 }
 
-export function StakePill({
-  label,
-  kind,
-  color,
-}: {
-  label: string;
-  kind: CaptionKind;
-  color: string;
-}) {
+export function StakePill({ label }: { label: string; kind?: CaptionKind; color?: string }) {
   const theme = useTheme();
   return (
-    <View
+    <Text
+      numberOfLines={1}
       style={{
         flexShrink: 1,
         minWidth: 0,
-        paddingHorizontal: 6,
-        paddingVertical: 2,
-        borderRadius: 999,
-        backgroundColor: kind === 'neutral' ? theme.color.border : `${color}1F`,
+        fontSize: 11,
+        lineHeight: 14,
+        color: theme.color.textMuted,
       }}
     >
-      <Text
-        numberOfLines={1}
-        style={{
-          fontSize: 11,
-          lineHeight: 14,
-          fontWeight: '600',
-          color: kind === 'neutral' ? theme.color.textMuted : color,
-        }}
-      >
-        {label}
-      </Text>
-    </View>
+      {label}
+    </Text>
   );
 }
 

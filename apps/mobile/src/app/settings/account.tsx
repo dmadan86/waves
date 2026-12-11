@@ -35,6 +35,8 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { SectionHeader } from '@/components/standard';
+
 import {
   countryFlag,
   countryName,
@@ -671,17 +673,7 @@ function AccountForm() {
             </DismissibleCallout>
           ) : null}
 
-          <View style={{ marginTop: theme.spacing.xs, paddingHorizontal: 4 }}>
-            <Text
-              accessibilityRole="header"
-              style={{ fontSize: theme.typography.heading.fontSize, fontWeight: '800', color: ink }}
-            >
-              {t.contact.securityTitle}
-            </Text>
-            <Text style={{ fontSize: theme.typography.caption.fontSize, color: muted }}>
-              {t.contact.securitySub}
-            </Text>
-          </View>
+          <SectionHeader title={t.contact.securityTitle} subtitle={t.contact.securitySub} />
 
           {/* An email or phone — either signs you back in on another phone. What
             is linked shows as a plain row with Unlink (a week after it was

@@ -34,6 +34,9 @@
   --w-negative: #E84A66;
   --w-negative-text: #BE1E3C;
   --w-negative-soft: #F8D7DA;
+  --w-owe: #C2570C;
+  --w-owe-text: #9A4308;
+  --w-owe-soft: #FDEBD3;
   --w-warning: #A35B00;
   --w-warning-soft: #FBE0C4;
   --w-picked-soft: #FFF3E4;
@@ -47,7 +50,7 @@
   --w-gradient-brand: linear-gradient(135deg, #00305F, #004182, #0A66C2);
   --w-gradient-accent: linear-gradient(135deg, #C2410C, #EA580C, #F97316);
   --w-gradient-positive: linear-gradient(135deg, #1E3A8A, #1D4ED8, #2563EB);
-  --w-gradient-negative: linear-gradient(135deg, #8C1D3F, #B01D50, #D22C63);
+  --w-gradient-owe: linear-gradient(135deg, #78350F, #92400E, #B45309);
   --w-tint-lilac: #DCD9FB;
   --w-tint-lilac-ink: #413792;
   --w-tint-lilac-ink-muted: #4B3FA8;
@@ -102,6 +105,9 @@
     --w-negative: #FF7088;
     --w-negative-text: #FF7088;
     --w-negative-soft: #4A2A31;
+    --w-owe: #F2B36B;
+    --w-owe-text: #F2B36B;
+    --w-owe-soft: #3F2D1C;
     --w-warning: #E8A54B;
     --w-warning-soft: #463020;
     --w-picked-soft: #3A2A1B;
@@ -115,7 +121,7 @@
     --w-gradient-brand: linear-gradient(135deg, #001F3D, #00305F, #004182);
     --w-gradient-accent: linear-gradient(135deg, #7C2D12, #B4471C, #EA580C);
     --w-gradient-positive: linear-gradient(135deg, #13275E, #1E40AF, #2563EB);
-    --w-gradient-negative: linear-gradient(135deg, #611228, #8C1D3F, #A81F4C);
+    --w-gradient-owe: linear-gradient(135deg, #3F1D0A, #6B2F0C, #8F4410);
     --w-tint-lilac: #2E2A57;
     --w-tint-lilac-ink: #C9C2FF;
     --w-tint-lilac-ink-muted: #9993CB;
@@ -170,6 +176,9 @@
   --w-negative: #FF7088;
   --w-negative-text: #FF7088;
   --w-negative-soft: #4A2A31;
+  --w-owe: #F2B36B;
+  --w-owe-text: #F2B36B;
+  --w-owe-soft: #3F2D1C;
   --w-warning: #E8A54B;
   --w-warning-soft: #463020;
   --w-picked-soft: #3A2A1B;
@@ -183,7 +192,7 @@
   --w-gradient-brand: linear-gradient(135deg, #001F3D, #00305F, #004182);
   --w-gradient-accent: linear-gradient(135deg, #7C2D12, #B4471C, #EA580C);
   --w-gradient-positive: linear-gradient(135deg, #13275E, #1E40AF, #2563EB);
-  --w-gradient-negative: linear-gradient(135deg, #611228, #8C1D3F, #A81F4C);
+  --w-gradient-owe: linear-gradient(135deg, #3F1D0A, #6B2F0C, #8F4410);
   --w-tint-lilac: #2E2A57;
   --w-tint-lilac-ink: #C9C2FF;
   --w-tint-lilac-ink-muted: #9993CB;

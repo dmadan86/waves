@@ -319,14 +319,14 @@ function LoansScreenBody() {
                             alignItems: 'center',
                             justifyContent: 'center',
                             backgroundColor: borrowed
-                              ? theme.color.negativeSoft
+                              ? theme.color.oweSoft
                               : theme.color.positiveSoft,
                           }}
                         >
                           <Ionicons
                             name="cash-outline"
                             size={iconSize.md}
-                            color={borrowed ? theme.color.negativeText : theme.color.positive}
+                            color={borrowed ? theme.color.oweText : theme.color.positive}
                           />
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>

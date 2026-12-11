@@ -25,6 +25,7 @@ import type { GroupRow, Member, PendingClaim } from '@waves/api-client';
 
 import { AppFrame } from '@/components/AppFrame';
 import { AddFromGroup } from '@/components/AddFromGroup';
+import { FamilyInvitePanel } from '@/components/FamilyInvitePanel';
 import { Section } from '@/components/Shell';
 import { SkeletonRows } from '@/components/Skeleton';
 import { initialOf } from '@/lib/memberLabel';
@@ -35,6 +36,7 @@ import { friendlyError } from '@/lib/errors';
 import { showFlash } from '@/lib/flash';
 import { removeMember } from '@/lib/groupWrites';
 import { useFlagEnabled } from '@/lib/flags';
+import { addOptionsFor } from '@waves/core';
 import { familyOf } from '@waves/core';
 
 export default function MembersPage() {
@@ -122,6 +124,10 @@ function Members({ profileId }: { profileId: string }) {
 
   const me = members.find((member) => member.profile_id === profileId) ?? null;
   const iAmAdmin = me?.role === 'admin';
+  // Family and Couple take only real accounts with a verified number: no
+  // add-by-name there, an invite by phone instead. Nothing is offered until the
+  // group's type is known, so a name form never flashes up on a family.
+  const adds = group ? addOptionsFor(group.type) : null;
 
   const claimReason: Record<string, string> = {
     HAS_HISTORY: t.groupsPeople.claimHasHistory,
@@ -259,7 +265,7 @@ function Members({ profileId }: { profileId: string }) {
           </p>
         </section>
 
-        {iAmAdmin ? (
+        {iAmAdmin && adds?.fromGroup ? (
           <AddFromGroup
             groupId={groupId}
             profileId={profileId}
@@ -330,63 +336,74 @@ function Members({ profileId }: { profileId: string }) {
           </section>
         ) : null}
 
-        <section className="panel">
-          <h2>{t.members.addTitle}</h2>
-          <label className="field">
-            <span className="field-label">{t.members.namePlaceholder}</span>
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder={t.members.namePlaceholder}
-              autoComplete="off"
-            />
-          </label>
-          <label className="field">
-            <span className="field-label">{t.members.emailPlaceholder}</span>
-            <input
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder={t.members.emailPlaceholder}
-              inputMode="email"
-              autoComplete="off"
-            />
-          </label>
-          <label className="field">
-            <span className="field-label">{t.members.phonePlaceholder}</span>
-            <input
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              placeholder={t.members.phonePlaceholder}
-              inputMode="tel"
-              autoComplete="off"
-            />
-          </label>
-          <button
-            type="button"
-            className="btn"
-            disabled={busy || !name.trim()}
-            onClick={() =>
-              void run(
-                () =>
-                  waves
-                    .addGhostMember({
-                      groupId,
-                      name,
-                      email: email || null,
-                      phone: phone || null,
-                    })
-                    .then(() => undefined),
-                () => {
-                  setName('');
-                  setEmail('');
-                  setPhone('');
-                },
-              )
-            }
-          >
-            {t.members.add}
-          </button>
-        </section>
+        {adds?.byPhone && group && me ? (
+          <FamilyInvitePanel
+            groupId={groupId}
+            groupName={group.name?.trim() || t.join.aGroup}
+            couple={group.type === 'couple'}
+            members={members}
+          />
+        ) : null}
+
+        {adds?.byName ? (
+          <section className="panel">
+            <h2>{t.members.addTitle}</h2>
+            <label className="field">
+              <span className="field-label">{t.members.namePlaceholder}</span>
+              <input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder={t.members.namePlaceholder}
+                autoComplete="off"
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">{t.members.emailPlaceholder}</span>
+              <input
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder={t.members.emailPlaceholder}
+                inputMode="email"
+                autoComplete="off"
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">{t.members.phonePlaceholder}</span>
+              <input
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                placeholder={t.members.phonePlaceholder}
+                inputMode="tel"
+                autoComplete="off"
+              />
+            </label>
+            <button
+              type="button"
+              className="btn"
+              disabled={busy || !name.trim()}
+              onClick={() =>
+                void run(
+                  () =>
+                    waves
+                      .addGhostMember({
+                        groupId,
+                        name,
+                        email: email || null,
+                        phone: phone || null,
+                      })
+                      .then(() => undefined),
+                  () => {
+                    setName('');
+                    setEmail('');
+                    setPhone('');
+                  },
+                )
+              }
+            >
+              {t.members.add}
+            </button>
+          </section>
+        ) : null}
 
         {error ? <p className="error">{error}</p> : null}
         {notice ? <p role="status">{notice}</p> : null}

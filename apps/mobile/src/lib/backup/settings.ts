@@ -55,6 +55,8 @@ const RESTORE_PROMPT_KEY = 'waves.backup.restore_prompt';
  * Here for the same reason as the restore flag: it joins the sign-out wipe.
  */
 const REMINDER_DAY_KEY = 'waves.backup.reminder_day';
+/** '1' while a restore left some backed-up files un-downloaded: backups then keep their blobs. */
+const FILES_OPEN_KEY = 'waves.backup.files_open';
 
 /**
  * 'pending' once this phone has been seen empty after sign-in (so a Drive backup
@@ -75,6 +77,7 @@ const ALL_KEYS = [
   RESTORE_PROMPT_KEY,
   REMINDER_DAY_KEY,
   RESTORE_PENDING_KEY,
+  FILES_OPEN_KEY,
 ] as const;
 
 const scoped = (base: string, ownerId: string): string => `${base}.${ownerId}`;
@@ -94,6 +97,10 @@ export interface LastBackup {
   readonly size: number;
   /** How many records it held. */
   readonly records: number;
+  /** How many photos and documents it held. Absent on backups taken before files. */
+  readonly files?: number;
+  /** How many could not be sent this run (retried on the next one). */
+  readonly filesFailed?: number;
 }
 
 export interface BackupSettings {
@@ -125,6 +132,10 @@ function parseLast(raw: string | null): LastBackup | null {
       at: parsed.at,
       size: typeof parsed.size === 'number' && parsed.size >= 0 ? parsed.size : 0,
       records: typeof parsed.records === 'number' && parsed.records >= 0 ? parsed.records : 0,
+      ...(typeof parsed.files === 'number' && parsed.files > 0 ? { files: parsed.files } : {}),
+      ...(typeof parsed.filesFailed === 'number' && parsed.filesFailed > 0
+        ? { filesFailed: parsed.filesFailed }
+        : {}),
     };
   } catch {
     return null;
@@ -193,6 +204,17 @@ export async function saveLastBackup(ownerId: string, last: LastBackup): Promise
   await AsyncStorage.setItem(scoped(LAST_KEY, ownerId), JSON.stringify(last));
   // A success supersedes whatever broke before it.
   await clearBackupFailure(ownerId).catch(() => undefined);
+}
+
+export async function loadFilesRestoreOpen(ownerId: string): Promise<boolean> {
+  if (!ownerId) return false;
+  return (await AsyncStorage.getItem(scoped(FILES_OPEN_KEY, ownerId)).catch(() => null)) === '1';
+}
+
+export async function saveFilesRestoreOpen(ownerId: string, open: boolean): Promise<void> {
+  if (!ownerId) return;
+  if (open) await AsyncStorage.setItem(scoped(FILES_OPEN_KEY, ownerId), '1');
+  else await AsyncStorage.removeItem(scoped(FILES_OPEN_KEY, ownerId));
 }
 
 export { loadBackupFailure, saveBackupFailure } from './failedAt';

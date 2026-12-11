@@ -17,6 +17,8 @@ import {
   type TintName,
 } from '@waves/ui';
 
+import { SectionHeader } from '@/components/standard';
+
 import { fetchNotificationPrefs, saveNotificationPrefs, type NotificationPrefs } from '@/data/api';
 import { useStrings, type UiStrings } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
@@ -479,14 +481,14 @@ export default function NotificationSettingsScreen() {
           )
         ) : (
           <>
-            <SectionHead title={t.notifications.pushSection} sub={t.notifications.pushSub} />
+            <SectionHeader title={t.notifications.pushSection} subtitle={t.notifications.pushSub} />
             <PrefSection rows={pushRows(t)} prefs={prefs} onToggle={toggle} />
 
             {/* Its own card because it is a different promise. Everything above
                 is something our servers send; this is the phone setting an
                 alarm on itself, out of what it already holds — nothing about
                 these drafts is read by anything but this device. */}
-            <SectionHead title={t.notifications.localSection} />
+            <SectionHeader title={t.notifications.localSection} />
             <SoftCard style={{ paddingVertical: 4 }}>
               <PrefLine
                 icon="file-tray-outline"
@@ -529,7 +531,10 @@ export default function NotificationSettingsScreen() {
               />
             </SoftCard>
 
-            <SectionHead title={t.notifications.emailSection} sub={t.notifications.emailSub} />
+            <SectionHeader
+              title={t.notifications.emailSection}
+              subtitle={t.notifications.emailSub}
+            />
             <PrefSection rows={emailRows(t)} prefs={prefs} onToggle={toggle} />
           </>
         )}
@@ -597,24 +602,6 @@ function Disc({ icon, color, bg }: { icon: IconName; color: string; bg: string }
       }}
     >
       <Ionicons name={icon} size={20} color={color} />
-    </View>
-  );
-}
-
-/** A section's bold title with its line under it, above its card. */
-function SectionHead({ title, sub }: { title: string; sub?: string }) {
-  const theme = useTheme();
-  const dark = theme.scheme === 'dark';
-  return (
-    <View style={{ marginTop: theme.spacing.sm, paddingHorizontal: 4 }}>
-      <Text style={{ fontSize: 18, fontWeight: '800', color: dark ? theme.color.text : SPEC_INK }}>
-        {title}
-      </Text>
-      {sub ? (
-        <Text style={{ fontSize: 13, color: dark ? theme.color.textMuted : SPEC_MUTED }}>
-          {sub}
-        </Text>
-      ) : null}
     </View>
   );
 }

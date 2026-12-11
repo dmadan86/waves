@@ -347,7 +347,18 @@ export default function BackupSettingsScreen() {
 
   /** The one sentence for a refusal — each has a different way out. */
   const refusalLine = (outcome: BackupOutcome): string => {
-    if (outcome.kind === 'ok') return plural(locale, outcome.records, t.backup.backedUp);
+    if (outcome.kind === 'ok') {
+      // "N records backed up, M photos and documents" plus a retry note when some did not go.
+      return [
+        plural(locale, outcome.records, t.backup.backedUp),
+        (outcome.files ?? 0) > 0 ? plural(locale, outcome.files ?? 0, t.backup.filesBackedUp) : '',
+        (outcome.filesFailed ?? 0) > 0
+          ? plural(locale, outcome.filesFailed ?? 0, t.backup.filesNotSent)
+          : '',
+      ]
+        .filter(Boolean)
+        .join(', ');
+    }
     const e2eeLoading = backupRefusalText(outcome.refusal, {
       e2eeLoading: t.backup.refusedE2eeLoading,
     });
@@ -1246,7 +1257,7 @@ export default function BackupSettingsScreen() {
             <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
               <IconDisc icon="key" fg={theme.color.brand} bg={theme.color.brandSoft} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text variant="subheading">{t.backup.keySection}</Text>
+                <Text>{t.backup.keySection}</Text>
                 <Text variant="caption" tone="muted">
                   {t.backup.keyPresent}
                 </Text>
@@ -1288,7 +1299,7 @@ export default function BackupSettingsScreen() {
           <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
             <IconDisc icon="calendar-outline" fg={theme.color.brand} bg={theme.color.brandSoft} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text variant="subheading">{t.backup.autoTitle}</Text>
+              <Text>{t.backup.autoTitle}</Text>
               <Text variant="caption" tone="muted">
                 {t.backup.frequencyNote}
               </Text>
@@ -1320,7 +1331,7 @@ export default function BackupSettingsScreen() {
           <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
             <IconDisc icon="wifi" fg={theme.color.brand} bg={theme.color.brandSoft} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text variant="subheading">{t.backup.networkWifi}</Text>
+              <Text>{t.backup.networkWifi}</Text>
               <Text variant="caption" tone="muted">
                 {t.backup.wifiOnlySub}
               </Text>
@@ -1367,7 +1378,7 @@ export default function BackupSettingsScreen() {
                   bg={theme.color.positiveSoft}
                 />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text variant="subheading">{t.backup.restoreSection}</Text>
+                  <Text>{t.backup.restoreSection}</Text>
                   <Text variant="caption" tone="muted">
                     {t.backup.restoreRowSub}
                   </Text>
@@ -1393,7 +1404,22 @@ export default function BackupSettingsScreen() {
               </Text>
             ) : restored !== null ? (
               <Text variant="micro" tone="muted">
-                {plural(locale, restored, t.backup.restoreDone)}
+                {[
+                  plural(locale, restored, t.backup.restoreDone),
+                  backup.restoredFiles && backup.restoredFiles.restored > 0
+                    ? plural(locale, backup.restoredFiles.restored, t.backup.filesRestored)
+                    : '',
+                  backup.restoredFiles &&
+                  backup.restoredFiles.skipped + backup.restoredFiles.failed > 0
+                    ? plural(
+                        locale,
+                        backup.restoredFiles.skipped + backup.restoredFiles.failed,
+                        t.backup.filesNotRestored,
+                      )
+                    : '',
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
               </Text>
             ) : null}
           </View>

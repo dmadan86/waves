@@ -14,7 +14,9 @@ import {
 } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { InteractionManager, Pressable, RefreshControl, View } from 'react-native';
+import { Pressable, RefreshControl, View } from 'react-native';
+
+import { InteractionManager } from '@/lib/afterInteractions';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import Animated from 'react-native-reanimated';
 

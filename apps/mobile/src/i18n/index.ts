@@ -6359,6 +6359,10 @@ export interface UiStrings {
     backgroundHint: string;
     interruptedHint: string;
     backedUp: PluralForms;
+    filesBackedUp: PluralForms;
+    filesNotSent: PluralForms;
+    filesRestored: PluralForms;
+    filesNotRestored: PluralForms;
     backupFailed: string;
     failReconnect: string;
     failFull: string;
@@ -7390,6 +7394,10 @@ export interface UiStrings {
     scanDeniedTitle: string;
     scanCameraFailedTitle: string;
     scanCameraFailed: string;
+    scanModelTitle: string;
+    scanModelBody: string;
+    scanModelFailed: string;
+    scanModelRetry: string;
     scanFound: string;
     scanViewfinder: string;
     scanTorchOn: string;
@@ -15807,8 +15815,8 @@ const en: UiStrings = {
     settleCreate: 'Create group',
     settleScan: 'Scan & add bill',
     settleInvite: 'Invite members',
-    settleMeta: '{members} · Last activity {when}',
-    settleAllGroups: 'All groups',
+    settleMeta: '{members} · {when}',
+    settleAllGroups: 'All',
     acrossGroups: { one: 'Across {n} group', other: 'Across {n} groups' },
     acrossPeople: { one: 'From {n} person', other: 'From {n} people' },
     toPeople: { one: 'To {n} person', other: 'To {n} people' },
@@ -16324,6 +16332,22 @@ const en: UiStrings = {
     backedUp: {
       one: '{n} record backed up',
       other: '{n} records backed up',
+    },
+    filesBackedUp: {
+      one: '{n} photo or document',
+      other: '{n} photos and documents',
+    },
+    filesNotSent: {
+      one: '{n} could not be sent and will be tried again',
+      other: '{n} could not be sent and will be tried again',
+    },
+    filesRestored: {
+      one: '{n} photo or document restored',
+      other: '{n} photos and documents restored',
+    },
+    filesNotRestored: {
+      one: '{n} could not be restored',
+      other: '{n} could not be restored',
     },
     backupFailed: 'The backup did not finish. Try again in a moment.',
     failReconnect: 'Reconnect Google Drive',
@@ -17170,6 +17194,11 @@ const en: UiStrings = {
     scanCameraFailedTitle: 'The camera would not start',
     scanCameraFailed:
       'Another app may be using it. Close this and try again, or paste the invite link instead.',
+    scanModelTitle: 'Getting the scanner ready',
+    scanModelBody: 'This takes a moment the first time. You can paste the invite link instead.',
+    scanModelFailed:
+      'The scanner could not get ready. Check your connection and try again, or paste the invite link.',
+    scanModelRetry: 'Try again',
     scanFound: 'Invite code found',
     scanViewfinder: 'Camera viewfinder. Point it at an invite QR code — it reads by itself.',
     scanTorchOn: 'Turn the light on',
@@ -18930,8 +18959,8 @@ const en: UiStrings = {
     typeFriends: 'Friends',
     typeOther: 'Other',
     typeCompany: 'Business',
-    tagLabel: 'Tag (optional)',
-    tagPlaceholder: 'e.g. Office offsite',
+    tagLabel: 'Label on your lists',
+    tagPlaceholder: 'Shown instead of the type, e.g. Office offsite',
     tagSheetSubtitle: "Add a tag so it's easy to find later.",
     tagPopular: 'Popular tags',
     saveTag: 'Save tag',
@@ -25247,7 +25276,7 @@ const ta: UiStrings = {
     settleCreate: 'குழுவை உருவாக்கு',
     settleScan: 'பில் ஸ்கேன் செய்து சேர்',
     settleInvite: 'உறுப்பினர்களை அழை',
-    settleMeta: '{members} · கடைசி செயல்பாடு {when}',
+    settleMeta: '{members} · {when}',
     settleAllGroups: 'எல்லா குழுக்களும்',
     acrossGroups: { one: '{n} குழுவில்', other: '{n} குழுக்களில்' },
     acrossPeople: { one: '{n} நபரிடம்', other: '{n} நபர்களிடம்' },
@@ -25778,6 +25807,22 @@ const ta: UiStrings = {
     backedUp: {
       one: '{n} பதிவு காப்பு செய்யப்பட்டது',
       other: '{n} பதிவுகள் காப்பு செய்யப்பட்டன',
+    },
+    filesBackedUp: {
+      one: '{n} புகைப்படம் அல்லது ஆவணம்',
+      other: '{n} புகைப்படங்கள் மற்றும் ஆவணங்கள்',
+    },
+    filesNotSent: {
+      one: '{n} அனுப்ப முடியவில்லை, மீண்டும் முயலப்படும்',
+      other: '{n} அனுப்ப முடியவில்லை, மீண்டும் முயலப்படும்',
+    },
+    filesRestored: {
+      one: '{n} புகைப்படம் அல்லது ஆவணம் மீட்கப்பட்டது',
+      other: '{n} புகைப்படங்கள் மற்றும் ஆவணங்கள் மீட்கப்பட்டன',
+    },
+    filesNotRestored: {
+      one: '{n} மீட்க முடியவில்லை',
+      other: '{n} மீட்க முடியவில்லை',
     },
     backupFailed: 'காப்புப்பிரதி முடியவில்லை. சிறிது நேரம் கழித்து முயலுங்கள்.',
     failReconnect: 'Google Drive-ஐ மீண்டும் இணைக்கவும்',
@@ -26639,6 +26684,11 @@ const ta: UiStrings = {
     scanCameraFailedTitle: 'கேமரா தொடங்கவில்லை',
     scanCameraFailed:
       'வேறு ஒரு செயலி அதைப் பயன்படுத்தலாம். இதை மூடி மீண்டும் முயற்சிக்கவும், அல்லது அழைப்பு இணைப்பை ஒட்டவும்.',
+    scanModelTitle: 'ஸ்கேனரைத் தயார் செய்கிறது',
+    scanModelBody: 'முதல் முறை சிறிது நேரம் ஆகும். அதற்குப் பதிலாக அழைப்பு இணைப்பை ஒட்டலாம்.',
+    scanModelFailed:
+      'ஸ்கேனர் தயாராகவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள், அல்லது அழைப்பு இணைப்பை ஒட்டுங்கள்.',
+    scanModelRetry: 'மீண்டும் முயல்க',
     scanFound: 'அழைப்புக் குறியீடு கிடைத்தது',
     scanViewfinder: 'கேமரா காட்சி. அழைப்பு QR குறியீட்டை நோக்கிக் காட்டவும் — அது தானாகவே படிக்கும்.',
     scanTorchOn: 'விளக்கை இயக்கு',
@@ -34691,7 +34741,7 @@ const hi: UiStrings = {
     settleCreate: 'ग्रुप बनाएँ',
     settleScan: 'बिल स्कैन करके जोड़ें',
     settleInvite: 'सदस्यों को आमंत्रित करें',
-    settleMeta: '{members} · आखिरी गतिविधि {when}',
+    settleMeta: '{members} · {when}',
     settleAllGroups: 'सभी ग्रुप',
     acrossGroups: { one: '{n} ग्रुप में', other: '{n} ग्रुप में' },
     acrossPeople: { one: '{n} व्यक्ति से', other: '{n} लोगों से' },
@@ -35208,6 +35258,22 @@ const hi: UiStrings = {
     backedUp: {
       one: '{n} रिकॉर्ड का बैकअप हो गया',
       other: '{n} रिकॉर्ड का बैकअप हो गया',
+    },
+    filesBackedUp: {
+      one: '{n} फ़ोटो या दस्तावेज़',
+      other: '{n} फ़ोटो और दस्तावेज़',
+    },
+    filesNotSent: {
+      one: '{n} नहीं भेजा जा सका, फिर कोशिश होगी',
+      other: '{n} नहीं भेजे जा सके, फिर कोशिश होगी',
+    },
+    filesRestored: {
+      one: '{n} फ़ोटो या दस्तावेज़ वापस आया',
+      other: '{n} फ़ोटो और दस्तावेज़ वापस आए',
+    },
+    filesNotRestored: {
+      one: '{n} वापस नहीं आ सका',
+      other: '{n} वापस नहीं आ सके',
     },
     backupFailed: 'बैकअप पूरा नहीं हुआ। थोड़ी देर में फिर कोशिश करें।',
     failReconnect: 'Google Drive फिर से कनेक्ट करें',
@@ -36040,6 +36106,10 @@ const hi: UiStrings = {
     scanCameraFailedTitle: 'कैमरा शुरू नहीं हो सका',
     scanCameraFailed:
       'हो सकता है कोई दूसरा ऐप उसे इस्तेमाल कर रहा हो। इसे बंद करके फिर कोशिश करें, या इनवाइट लिंक पेस्ट करें।',
+    scanModelTitle: 'स्कैनर तैयार हो रहा है',
+    scanModelBody: 'पहली बार में थोड़ा समय लगता है। चाहें तो इसके बजाय आमंत्रण लिंक पेस्ट करें।',
+    scanModelFailed: 'स्कैनर तैयार नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें, या आमंत्रण लिंक पेस्ट करें।',
+    scanModelRetry: 'फिर कोशिश करें',
     scanFound: 'इनवाइट कोड मिल गया',
     scanViewfinder: 'कैमरा व्यूफ़ाइंडर। इनवाइट QR कोड की ओर करें — यह अपने आप पढ़ लेता है।',
     scanTorchOn: 'लाइट चालू करें',
@@ -44321,7 +44391,7 @@ const ar: UiStrings = {
     settleCreate: 'إنشاء مجموعة',
     settleScan: 'امسح فاتورة وأضفها',
     settleInvite: 'دعوة أعضاء',
-    settleMeta: '{members} · آخر نشاط {when}',
+    settleMeta: '{members} · {when}',
     settleAllGroups: 'كل المجموعات',
     acrossGroups: {
       zero: 'في {n} مجموعة',
@@ -44940,6 +45010,35 @@ const ar: UiStrings = {
       few: 'نُسخت {n} سجلات',
       many: 'نُسخ {n} سجلًا',
       other: 'نُسخ {n} سجل',
+    },
+    filesBackedUp: {
+      zero: 'لا صور أو مستندات',
+      one: 'صورة أو مستند واحد',
+      two: 'صورتان أو مستندان',
+      few: '{n} صور ومستندات',
+      many: '{n} صورة ومستندًا',
+      other: '{n} صورة ومستند',
+    },
+    filesNotSent: {
+      one: 'تعذر إرسال ملف واحد وستتم المحاولة مجددًا',
+      two: 'تعذر إرسال ملفين وستتم المحاولة مجددًا',
+      few: 'تعذر إرسال {n} ملفات وستتم المحاولة مجددًا',
+      many: 'تعذر إرسال {n} ملفًا وستتم المحاولة مجددًا',
+      other: 'تعذر إرسال {n} ملف وستتم المحاولة مجددًا',
+    },
+    filesRestored: {
+      one: 'استُعيد ملف واحد',
+      two: 'استُعيد ملفان',
+      few: 'استُعيدت {n} ملفات',
+      many: 'استُعيد {n} ملفًا',
+      other: 'استُعيد {n} ملف',
+    },
+    filesNotRestored: {
+      one: 'تعذرت استعادة ملف واحد',
+      two: 'تعذرت استعادة ملفين',
+      few: 'تعذرت استعادة {n} ملفات',
+      many: 'تعذرت استعادة {n} ملفًا',
+      other: 'تعذرت استعادة {n} ملف',
     },
     backupFailed: 'لم يكتمل النسخ. حاول بعد قليل.',
     failReconnect: 'أعِد ربط Google Drive',
@@ -45867,6 +45966,10 @@ const ar: UiStrings = {
     scanDeniedTitle: 'الكاميرا متوقفة',
     scanCameraFailedTitle: 'تعذّر تشغيل الكاميرا',
     scanCameraFailed: 'قد يستخدمها تطبيق آخر. أغلق هذه الشاشة وحاول مرة أخرى، أو ألصق رابط الدعوة.',
+    scanModelTitle: 'جارٍ تجهيز الماسح',
+    scanModelBody: 'يستغرق الأمر لحظة في المرة الأولى. يمكنك لصق رابط الدعوة بدلًا من ذلك.',
+    scanModelFailed: 'تعذّر تجهيز الماسح. تحقق من الاتصال وحاول مرة أخرى، أو ألصق رابط الدعوة.',
+    scanModelRetry: 'حاول مرة أخرى',
     scanFound: 'تم العثور على رمز الدعوة',
     scanViewfinder: 'عدسة الكاميرا. وجّهها إلى رمز QR الخاص بالدعوة — يُقرأ تلقائيًا.',
     scanTorchOn: 'شغّل الضوء',

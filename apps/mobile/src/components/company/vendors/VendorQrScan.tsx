@@ -6,6 +6,7 @@ import { Modal, View } from 'react-native';
 import { Button, MODAL_ORIENTATIONS, palette, Text, useTheme } from '@waves/ui';
 
 import { useStrings } from '@/i18n';
+import { useBarcodeModel } from '@/lib/qrScan';
 
 export default function VendorQrScan({
   onRead,
@@ -18,6 +19,7 @@ export default function VendorQrScan({
   const { t } = useStrings();
   const [permission, ask] = useCameraPermissions();
   const done = useRef(false);
+  const model = useBarcodeModel();
   return (
     <Modal
       visible
@@ -26,7 +28,23 @@ export default function VendorQrScan({
       onRequestClose={onClose}
     >
       <View style={{ flex: 1, backgroundColor: palette.ink900, justifyContent: 'flex-end' }}>
-        {permission?.granted ? (
+        {permission?.granted && model.state !== 'ready' ? (
+          <View
+            style={{
+              flex: 1,
+              justifyContent: 'center',
+              padding: theme.spacing.xl,
+              gap: theme.spacing.md,
+            }}
+          >
+            <Text style={{ color: palette.white, textAlign: 'center' }}>
+              {model.state === 'failed' ? t.misc.scanModelFailed : t.misc.scanModelTitle}
+            </Text>
+            {model.state === 'failed' ? (
+              <Button label={t.misc.scanModelRetry} onPress={model.retry} />
+            ) : null}
+          </View>
+        ) : permission?.granted ? (
           <CameraView
             style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }}
             barcodeScannerSettings={{ barcodeTypes: ['qr'] }}

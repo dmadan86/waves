@@ -109,7 +109,12 @@ vi.mock('@/lib/cloud/providers', async () => {
     read: hoisted.read,
     remove: hoisted.remove,
   };
-  return { providerFor: () => provider, allProviders: () => [provider] };
+  return {
+    providerFor: () => provider,
+    allProviders: () => [provider],
+    defaultProviderId: () => 'gdrive',
+    restoreOrder: () => ['gdrive'],
+  };
 });
 
 const { loadTokens, saveTokens } = await import('../src/lib/cloud/tokens');
