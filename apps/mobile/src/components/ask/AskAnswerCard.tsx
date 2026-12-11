@@ -47,6 +47,8 @@ export interface AskAnswerCardProps {
   onShareAgain?: () => void;
   /** Whether this build has the Kids screens (kids links are dropped without them). */
   kidsScreens?: boolean;
+  /** A past day's answer: shown as it was, with no feedback to give. */
+  readOnly?: boolean;
 }
 
 function useMoney() {
@@ -716,7 +718,14 @@ function FeedbackButton({
   );
 }
 
-export function AskAnswerCard({ message, onChip, onFeedback, busy, ...extra }: AskAnswerCardProps) {
+export function AskAnswerCard({
+  message,
+  onChip,
+  onFeedback,
+  busy,
+  readOnly,
+  ...extra
+}: AskAnswerCardProps) {
   const theme = useTheme();
   const { t } = useStrings();
   const card = message.card;
@@ -727,7 +736,7 @@ export function AskAnswerCard({ message, onChip, onFeedback, busy, ...extra }: A
       <ChatCard label={fromModel ? { icon: 'sparkles', text: t.askChat.ai } : undefined}>
         <CardBody card={card} onChip={onChip} busy={busy} extra={extra} />
         {link ? <LinkButton link={link} /> : null}
-        {card.kind !== 'upsell' && card.kind !== 'error' && card.kind !== 'topup' ? (
+        {!readOnly && card.kind !== 'upsell' && card.kind !== 'error' && card.kind !== 'topup' ? (
           <Row style={{ justifyContent: 'flex-end', gap: theme.spacing.xs }}>
             <FeedbackButton
               value="up"

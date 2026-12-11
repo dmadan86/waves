@@ -1,6 +1,7 @@
 /**
- * The Ask Waves chat, bound to the phone: its history (AsyncStorage, this phone
- * only, never synced) with any attached statement, the on-device answers, the
+ * The Ask Waves chat, bound to the phone: today's session (one per local day,
+ * sealed in AsyncStorage on this phone only, never synced; `sessionStore`) with
+ * any attached statement, the on-device answers, the
  * model call with its consent sheet and its price, the top-up when credits run
  * out, exports, and the masked log. The decisions are the pure modules beside
  * this one (`route`, `answer`, `records`, `credits`, `exportAsk`, `chips`);
@@ -8,9 +9,10 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState } from 'react-native';
 import Constants from 'expo-constants';
 import { randomUUID } from 'expo-crypto';
+import { useFocusEffect } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { loanOutstanding, parseStatementDigest, type StatementDigest } from '@waves/core';
@@ -30,6 +32,7 @@ import type { MaskContext } from '@/lib/askLog/mask';
 import { compactMoney, shortDate } from '@/lib/assistantAnswers';
 import { useViewerId } from '@/lib/auth';
 import { useDefaultCurrency } from '@/lib/currency';
+import { localDayKey } from '@/lib/dates/day';
 import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
 import { billRows } from '@/lib/personalUpcoming';
@@ -73,17 +76,11 @@ import {
   shareFile,
   type PreparedFile,
 } from './exportShare';
-import {
-  capMessages,
-  historyKey,
-  mergeLoaded,
-  nextTurn,
-  parseChat,
-  updateTopup,
-  withAttachment,
-} from './history';
+import { capMessages, mergeLoaded, nextTurn, updateTopup, withAttachment } from './history';
 import { readChildRecord, type AskRecords } from './records';
 import { baseQuery, intentOf, routeAsk } from './route';
+import { openAskToday, saveAskDay } from './sessionStore';
+import { shouldTurnDay } from './sessions';
 import type {
   AskAnswerMessage,
   AskCard,
@@ -143,17 +140,26 @@ export function useAskChat(options: { space?: string; householdName?: string } =
   const consentAnswer = useRef<((yes: boolean) => void) | null>(null);
   const chatRef = useRef<AskChat | null>(null);
 
-  // History: read once per account; a fresh random chat id when there is none.
+  // The day the chat on screen belongs to. Saves go to it, so an answer that
+  // lands after midnight stays with its question.
+  const dayRef = useRef<string | null>(null);
+  // Bumped when the day has turned while the screen was away: today is read afresh.
+  const [dayTick, setDayTick] = useState(0);
+  const [day, setDay] = useState<string | null>(null);
+
+  // Today's session: read once per account and per day; a fresh random chat id when there is none.
   useEffect(() => {
     if (!viewerId) return;
     let live = true;
-    void AsyncStorage.getItem(historyKey(viewerId))
+    const today = localDayKey(Date.now());
+    dayRef.current = today;
+    void openAskToday(viewerId, today, randomUUID)
       .catch(() => null)
-      .then((raw) => {
+      .then((stored) => {
         if (!live) return;
-        const stored = parseChat(raw);
+        setDay(today);
         const pending = chatRef.current;
-        // A question asked before the history finished loading is kept, after it.
+        // A question asked before the session finished loading is kept, after it.
         if (!stored) {
           const fresh = pending ?? { chatId: randomUUID(), messages: [] };
           chatRef.current = fresh;
@@ -163,25 +169,18 @@ export function useAskChat(options: { space?: string; householdName?: string } =
         const merged = mergeLoaded(stored, pending);
         chatRef.current = merged;
         setChat(merged);
-        if (merged !== stored)
-          void AsyncStorage.setItem(historyKey(viewerId), JSON.stringify(merged)).catch(
-            () => undefined,
-          );
+        if (merged !== stored) void saveAskDay(viewerId, today, merged);
       });
     return () => {
       live = false;
     };
-  }, [viewerId]);
+  }, [viewerId, dayTick]);
 
   const save = useCallback(
     (next: AskChat) => {
       chatRef.current = next;
       setChat(next);
-      if (viewerId) {
-        void AsyncStorage.setItem(historyKey(viewerId), JSON.stringify(next)).catch(
-          () => undefined,
-        );
-      }
+      if (viewerId && dayRef.current) void saveAskDay(viewerId, dayRef.current, next);
     },
     [viewerId],
   );
@@ -790,6 +789,30 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     setLowBalance(null);
   };
 
+  /**
+   * The day turned while the screen was away (past midnight): today starts
+   * empty and the day before joins the earlier sessions. Checked when the
+   * screen gains focus or the app comes back, never in the middle of an answer.
+   */
+  const busyRef = useRef(false);
+  useEffect(() => {
+    busyRef.current = thinking || watching;
+  }, [thinking, watching]);
+  const turnDay = useCallback((): void => {
+    if (!shouldTurnDay(dayRef.current, localDayKey(Date.now()), busyRef.current)) return;
+    chatRef.current = null;
+    setChat(null);
+    setLowBalance(null);
+    setDayTick((n) => n + 1);
+  }, []);
+  useFocusEffect(turnDay);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') turnDay();
+    });
+    return () => sub.remove();
+  }, [turnDay]);
+
   /** The price line for what is typed now; null when the phone answers it for free. */
   const costFor = useCallback(
     (text: string): string | null => {
@@ -804,6 +827,8 @@ export function useAskChat(options: { space?: string; householdName?: string } =
 
   return {
     ready: chat !== null,
+    /** The local day the chat on screen belongs to (today, unless it turned while open). */
+    day,
     messages: chat?.messages ?? [],
     attachment: chat?.attachment ?? null,
     chips,

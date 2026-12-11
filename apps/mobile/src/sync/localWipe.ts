@@ -6,9 +6,7 @@
  * that breaks silently, so it earns a test of its own.
  */
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
-import { historyKey as askChatKey } from '@/lib/ask/history';
+import { forgetAskSessions } from '@/lib/ask/sessionStore';
 import { forgetAskLogSetting } from '@/lib/askLog/setting';
 import { clearBackupState } from '@/lib/backup/engine';
 import { clearHomeSnapshot } from '@/lib/homeSnapshotStore';
@@ -50,11 +48,10 @@ export async function clearLocalPrivateData(ownerId: string): Promise<void> {
   await forgetSmsDraftsForOwner(ownerId).catch((error: unknown) => failures.push(error));
   await clearHomeSnapshot(ownerId).catch((error: unknown) => failures.push(error));
   await clearBackupState(ownerId).catch((error: unknown) => failures.push(error));
-  // The Ask Waves chat (questions about this person's money, kept on this phone
-  // only) and the "Help improve Ask" choice.
-  await AsyncStorage.removeItem(askChatKey(ownerId)).catch((error: unknown) =>
-    failures.push(error),
-  );
+  // The Ask Waves day sessions (questions about this person's money, kept on
+  // this phone only, the last 14 days), the old single chat if it was never
+  // moved, and the "Help improve Ask" choice.
+  await forgetAskSessions(ownerId).catch((error: unknown) => failures.push(error));
   await forgetAskLogSetting().catch((error: unknown) => failures.push(error));
   try {
     clearImageCache();
