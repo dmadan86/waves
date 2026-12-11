@@ -6,9 +6,9 @@ const src = readFileSync(join(__dirname, '../src/app/personal/budgets.tsx'), 'ut
 const i18n = readFileSync(join(__dirname, '../src/i18n/index.ts'), 'utf8');
 
 describe('calm Budgets screen', () => {
-  it('keeps the shared Planning header and switch', () => {
-    expect(src).toMatch(/<PlanningHeader/);
-    expect(src).toMatch(/<PlanningTabs value="budgets"/);
+  it('keeps the shared Planning screen and switch', () => {
+    // The Plan tab root: the dashboard shell with the Recurring | Budgets | Loans switch on it.
+    expect(src).toMatch(/<PlanningScreen\s+value="budgets"/);
   });
   it('shows the month ring card and sorted flat rows', () => {
     expect(src).toMatch(/<Ring/);

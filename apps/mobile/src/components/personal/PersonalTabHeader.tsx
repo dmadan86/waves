@@ -11,10 +11,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { directionalIcon, Row, Text, useTheme } from '@waves/ui';
 
+import type Ionicons from '@expo/vector-icons/Ionicons';
+
 import { CalmIconButton } from '@/components/calm/CalmHeader';
+import {
+  DashboardHeader,
+  useDashboardSwitch,
+  type DashboardHeaderAction,
+} from '@/components/dashboard/DashboardHeader';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { PersonAvatar } from '@/components/PersonAvatar';
 import { useHeroStatusBar } from '@/components/ScreenHero';
-import { SpacePill } from '@/components/SpaceSwitcher';
+import { SpacePill, SpaceSwitchSheet } from '@/components/SpaceSwitcher';
 import { usePersonalUpcoming } from '@/components/personal/PersonalHomeParts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { personalHomeIdentity } from '@/data/personalHomeIdentity';
@@ -26,6 +34,103 @@ import { PERSONAL_MENU, type PersonalMenuKey } from '@/lib/personalMenu';
 import { hasDue } from '@/lib/personalUpcoming';
 import { useProfileForDisplay } from '@/lib/profileCache';
 import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
+
+/** Round buttons before the ⋮, as on Home: the tab's own first, then the bell and the mic. */
+const HEADER_BUTTONS = 2;
+
+/**
+ * Personal Home's header row and the sheets it opens. `header` goes to `DashboardScreen`'s
+ * `header`, `overlays` into its `overlays` (drawn once, outside the scroll).
+ */
+export function usePersonalDashboardHeader({
+  subtitle,
+  subtitleIcon,
+  actions = [],
+}: {
+  subtitle: string;
+  subtitleIcon: keyof typeof Ionicons.glyphMap;
+  /** The tab's own round buttons (search, add); they come before the bell and the mic. */
+  actions?: readonly DashboardHeaderAction[];
+}): { header: (ink: string, solid: boolean) => ReactNode; overlays: ReactNode } {
+  const { t } = useStrings();
+  const personal = usePersonalHeader();
+  const menu = useOverflowAnchor();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const spaceSwitch = useDashboardSwitch();
+  const profile = useProfileForDisplay();
+  const ledger = usePersonalLedger();
+  const deviceCurrency = useDefaultCurrency();
+  const identity = personalHomeIdentity(
+    profile,
+    ledger.txns,
+    ledger.budgets,
+    deviceCurrency,
+    t.account.you,
+  );
+  const fallback: DashboardHeaderAction[] = [
+    {
+      key: 'bell',
+      icon: 'notifications-outline',
+      label: personal.bell.label,
+      dot: personal.bell.dot,
+      onPress: personal.bell.onPress,
+    },
+    {
+      key: 'mic',
+      icon: 'mic-outline',
+      label: personal.mic.label,
+      onPress: personal.mic.onPress,
+    },
+  ];
+  const buttons = [...actions, ...fallback].slice(0, Math.max(HEADER_BUTTONS, actions.length));
+  buttons.push({
+    key: 'more',
+    icon: 'ellipsis-vertical',
+    label: t.group.more,
+    buttonRef: menu.ref,
+    onPress: () => menu.open(() => setMenuOpen(true)),
+  });
+  return {
+    header: (ink, solid) => (
+      <DashboardHeader
+        ink={ink}
+        solid={solid}
+        leading={
+          <PersonAvatar
+            name={identity.name}
+            avatarUrl={profile?.avatar_url}
+            size={44}
+            accessibilityLabel={t.account.faceSettings}
+            onPress={() => router.navigate('/profile?space=personal')}
+          />
+        }
+        title={t.spaces.personal}
+        titleRef={spaceSwitch.ref}
+        onTitlePress={spaceSwitch.toggle}
+        expanded={spaceSwitch.open}
+        subtitleIcon={subtitleIcon}
+        subtitle={subtitle}
+        actions={buttons}
+      />
+    ),
+    overlays: (
+      <>
+        <OverflowMenu
+          visible={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          anchor={menu.anchor}
+          items={personal.items}
+        />
+        <SpaceSwitchSheet
+          current="money"
+          open={spaceSwitch.open}
+          anchorBottom={spaceSwitch.anchorBottom}
+          onClose={spaceSwitch.close}
+        />
+      </>
+    ),
+  };
+}
 
 export function PersonalTabHeader({
   title,

@@ -115,8 +115,12 @@ describe('one dashboard for every front screen', () => {
       'components/household/HouseholdScreen.tsx',
     ]) {
       expect(read(f), f).toMatch(/<DashboardScreen/);
-      expect(read(f), f).toMatch(/<DashboardHeader/);
+      // Personal's Home builds its row with the hook every Personal bar tab shares.
+      expect(read(f), f).toMatch(
+        f === 'app/(tabs)/me.tsx' ? /usePersonalDashboardHeader\(/ : /<DashboardHeader/,
+      );
     }
+    expect(read('components/personal/PersonalTabHeader.tsx')).toMatch(/<DashboardHeader/);
     for (const f of [
       'app/(tabs)/me.tsx',
       'components/company/dashboard/CompanyHero.tsx',

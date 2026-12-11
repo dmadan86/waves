@@ -12,8 +12,10 @@ describe('Personal Today screen', () => {
     const header = read('../src/components/personal/PersonalTabHeader.tsx');
     // Personal's Home wears Home's dashboard (owner, 2026-12-10); its bell, mic and menu
     // are the same ones every other Personal tab's header carries.
-    expect(me).toMatch(/<DashboardHeader/);
-    expect(me).toMatch(/usePersonalHeader\(\)/);
+    // The dashboard row is shared with every Personal bar tab (usePersonalDashboardHeader).
+    expect(me).toMatch(/usePersonalDashboardHeader\(/);
+    expect(header).toMatch(/<DashboardHeader/);
+    expect(header).toMatch(/usePersonalHeader\(\)/);
     expect(me).not.toMatch(/<CalmHeader/);
     expect(me).toMatch(/<PersonalToday /);
     expect(header).toMatch(/<SpacePill/);

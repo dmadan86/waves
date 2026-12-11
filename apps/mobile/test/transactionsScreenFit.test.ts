@@ -11,8 +11,10 @@ const i18n = read('../src/i18n/index.ts');
 
 describe('personal transactions screen', () => {
   it('shows the standard back button only when pushed, with the actions at the far end', () => {
-    expect(src).toMatch(/drillIn \?/);
-    expect(src).toMatch(/<PersonalTabHeader/);
+    // Pushed (a drill-in): the plain back header with the actions. The tab root: the dashboard.
+    expect(src).toMatch(/if \(drillIn\)/);
+    expect(src).toMatch(/<PlainHeader/);
+    expect(src).toMatch(/<PersonalTabScreen/);
     expect(src).toMatch(/const actions/);
   });
   it('keeps the type chip labels whole: the chips scroll sideways, the filter is icon-only', () => {

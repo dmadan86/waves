@@ -12,7 +12,7 @@ import { iconSize, Screen, Text, useTheme } from '@waves/ui';
 
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
-import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
+import { PersonalTabScreen } from '@/components/personal/PersonalTabScreen';
 import { ListCard, ListItem, RowTile, SectionHeader } from '@/components/standard';
 import { useWealthMoney } from '@/components/wealth/parts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
@@ -92,12 +92,19 @@ export interface MoneyTool {
 export function AccountsBody({
   space,
   header,
+  frame,
   tools: spaceTools,
   currency,
   wealth = true,
 }: {
   space?: string;
-  header: ReactNode;
+  /** The plain header over the page (a household). Without it, `frame` draws the screen. */
+  header?: ReactNode;
+  /**
+   * Personal's tab root: the first card (what you hold) and the rest, handed to the dashboard
+   * shell the other Personal tabs wear (`PersonalTabScreen`).
+   */
+  frame?: (card: ReactNode, rest: ReactNode) => ReactNode;
   tools?: readonly MoneyTool[];
   currency?: string;
   /** False for a space with nothing to hold (a trip-like household): only the tools. */
@@ -220,6 +227,72 @@ export function AccountsBody({
     },
   ];
 
+  const holdCard = wealth ? (
+    <ListCard>
+      <AccountCard
+        divider={false}
+        icon="trending-up-outline"
+        title={h.accInvestments}
+        line={lines.investments.line}
+        note={lines.investments.note}
+        onPress={() => router.push({ pathname: '/investments', params: spaceParams(space) })}
+      />
+      <AccountCard
+        icon="car-outline"
+        title={t.vehicles.vehicles}
+        line={lines.vehicles.line}
+        note={null}
+        onPress={() => router.push({ pathname: '/vehicles', params: spaceParams(space) })}
+      />
+      <AccountCard
+        icon="school-outline"
+        title={t.kids.kids}
+        line={lines.kids.line}
+        note={null}
+        onPress={() => router.push({ pathname: '/kids', params: spaceParams(space) })}
+      />
+      <AccountCard
+        icon="home-outline"
+        title={h.accRentals}
+        line={lines.rentals.line}
+        note={lines.rentals.note}
+        onPress={() => router.push({ pathname: '/rentals', params: spaceParams(space) })}
+      />
+    </ListCard>
+  ) : null;
+  const toolsCard = (
+    <ListCard>
+      {(spaceTools ?? personalTools).map((tool, i) => (
+        <ListItem
+          key={tool.title}
+          divider={i > 0}
+          onPress={tool.onPress}
+          accessibilityLabel={tool.title}
+          leading={
+            <RowTile tint={theme.color.brandSoft}>
+              <Ionicons name={tool.icon} size={iconSize.lg} color={theme.color.brand} />
+            </RowTile>
+          }
+          title={tool.title}
+          chevron
+        />
+      ))}
+    </ListCard>
+  );
+  const toolsTitle = <SectionHeader title={h.sectionTools} />;
+
+  if (frame)
+    return frame(
+      holdCard ?? toolsCard,
+      holdCard ? (
+        <>
+          {/* The tools that used to live in Home's ⋮ menu: one row each, so nothing is orphaned. */}
+          {toolsTitle}
+          {toolsCard}
+        </>
+      ) : null,
+    );
+
   return (
     <Screen edges={[]}>
       {header}
@@ -232,58 +305,10 @@ export function AccountsBody({
         showsVerticalScrollIndicator={false}
       >
         {wealth ? <SectionHeader title={h.sectionHold} /> : null}
-        {wealth ? (
-          <ListCard>
-            <AccountCard
-              divider={false}
-              icon="trending-up-outline"
-              title={h.accInvestments}
-              line={lines.investments.line}
-              note={lines.investments.note}
-              onPress={() => router.push({ pathname: '/investments', params: spaceParams(space) })}
-            />
-            <AccountCard
-              icon="car-outline"
-              title={t.vehicles.vehicles}
-              line={lines.vehicles.line}
-              note={null}
-              onPress={() => router.push({ pathname: '/vehicles', params: spaceParams(space) })}
-            />
-            <AccountCard
-              icon="school-outline"
-              title={t.kids.kids}
-              line={lines.kids.line}
-              note={null}
-              onPress={() => router.push({ pathname: '/kids', params: spaceParams(space) })}
-            />
-            <AccountCard
-              icon="home-outline"
-              title={h.accRentals}
-              line={lines.rentals.line}
-              note={lines.rentals.note}
-              onPress={() => router.push({ pathname: '/rentals', params: spaceParams(space) })}
-            />
-          </ListCard>
-        ) : null}
+        {holdCard}
         {/* The tools that used to live in Home's ⋮ menu: one row each, so nothing is orphaned. */}
-        <SectionHeader title={h.sectionTools} />
-        <ListCard>
-          {(spaceTools ?? personalTools).map((tool, i) => (
-            <ListItem
-              key={tool.title}
-              divider={i > 0}
-              onPress={tool.onPress}
-              accessibilityLabel={tool.title}
-              leading={
-                <RowTile tint={theme.color.brandSoft}>
-                  <Ionicons name={tool.icon} size={iconSize.lg} color={theme.color.brand} />
-                </RowTile>
-              }
-              title={tool.title}
-              chevron
-            />
-          ))}
-        </ListCard>
+        {toolsTitle}
+        {toolsCard}
       </ScrollView>
     </Screen>
   );
@@ -293,7 +318,14 @@ export default function AccountsScreen() {
   const { t } = useStrings();
   return (
     <PersonalGuard>
-      <AccountsBody header={<PersonalTabHeader title={t.personalHome.navAccounts} />} />
+      {/* The tab root wears Personal Home's dashboard, like every Personal bar tab. */}
+      <AccountsBody
+        frame={(card, rest) => (
+          <PersonalTabScreen title={t.personalHome.navAccounts} icon="wallet" card={() => card}>
+            {rest}
+          </PersonalTabScreen>
+        )}
+      />
     </PersonalGuard>
   );
 }
