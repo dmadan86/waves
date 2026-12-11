@@ -44,7 +44,7 @@ import {
 } from '../syncNetwork';
 import { reportHandled } from '../observability';
 import { isAuthFailure } from '../cloud/http';
-import { providerFor } from '../cloud/providers';
+import { defaultProviderId, providerFor, restoreOrder } from '../cloud/providers';
 import { clearTokens, loadTokens, saveTokens } from '../cloud/tokens';
 import type { CloudFile, CloudProvider, CloudProviderId, CloudTokens } from '../cloud/types';
 import {
@@ -113,8 +113,8 @@ export function backupFileName(ownerId: string): string {
   return `waves-personal-backup-${safe}.json`;
 }
 
-/** Only Drive today; named so the rest of the module never hardcodes it. */
-export const PRIMARY_PROVIDER: CloudProviderId = 'gdrive';
+/** iCloud on a signed-in iPhone, Drive otherwise; fixed for the life of the process. */
+export const PRIMARY_PROVIDER: CloudProviderId = defaultProviderId();
 
 /** Where a run has got to, for the progress line under "Back up now". */
 export type BackupPhase = 'collecting' | 'sealing' | 'uploading';
@@ -238,7 +238,7 @@ type TokenLookup =
  * dead link, and the caller launders the message before anybody sees it.
  */
 async function freshTokens(id: CloudProviderId, ownerId: string): Promise<TokenLookup> {
-  const stored = await loadTokens(id, ownerId);
+  const stored = (await loadTokens(id, ownerId)) ?? providerFor(id).ambient?.() ?? null;
   if (!stored) return { kind: 'none' };
   try {
     const tokens = await providerFor(id).ensureValid(stored);
@@ -848,13 +848,29 @@ export interface RestoreScanInput {
  * up and may well not be on Wi‑Fi yet.
  */
 export async function scanBackup(input: RestoreScanInput): Promise<RestoreScan> {
-  const provider = providerFor(PRIMARY_PROVIDER);
+  // Default provider first; carry on to the next only when there is nothing
+  // there (no file, not linked, not set up), never past a real answer.
+  // The answer reported is the default provider's, unless it was not set up.
+  let first: RestoreScan | null = null;
+  for (const id of restoreOrder()) {
+    const result = await scanWith(id, input);
+    if (result.ok) return result;
+    if (first === null || first.refusal === 'not-configured') first = result;
+    if (!['no-backup', 'not-connected', 'not-configured', 'auth'].includes(result.refusal)) {
+      return result;
+    }
+  }
+  return first ?? { ok: false, refusal: 'not-configured' };
+}
+
+async function scanWith(id: CloudProviderId, input: RestoreScanInput): Promise<RestoreScan> {
+  const provider = providerFor(id);
   if (!provider.isConfigured()) return { ok: false, refusal: 'not-configured' };
 
   const net = await connection();
   if (!net.online) return { ok: false, refusal: 'offline' };
 
-  const lookup = await freshTokens(PRIMARY_PROVIDER, input.ownerId);
+  const lookup = await freshTokens(id, input.ownerId);
   if (lookup.kind !== 'ok') {
     return { ok: false, refusal: lookup.kind === 'auth' ? 'auth' : 'not-connected' };
   }
@@ -905,7 +921,7 @@ export async function scanBackup(input: RestoreScanInput): Promise<RestoreScan> 
     };
   } catch (error) {
     if (isAuthFailure(error)) {
-      await clearTokens(PRIMARY_PROVIDER, input.ownerId).catch(() => undefined);
+      await clearTokens(id, input.ownerId).catch(() => undefined);
       return { ok: false, refusal: 'auth' };
     }
     throw error;

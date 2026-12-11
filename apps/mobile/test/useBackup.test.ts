@@ -70,7 +70,11 @@ vi.mock('@/data/personal', () => ({
   usePersonalRecords: () => h.records,
   usePersonalRecordIds: () => h.localIds,
 }));
-vi.mock('@/lib/cloud/providers', () => ({ providerFor: () => h.provider }));
+vi.mock('@/lib/cloud/providers', () => ({
+  providerFor: () => h.provider,
+  defaultProviderId: () => 'gdrive',
+  restoreOrder: () => ['gdrive'],
+}));
 vi.mock('@/lib/cloud/tokens', () => ({
   loadTokens: async (_p: string, owner: string) => h.tokens.get(owner) ?? null,
   saveTokens: async (_p: string, owner: string, tokens: unknown) =>
