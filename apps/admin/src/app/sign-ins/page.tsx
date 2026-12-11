@@ -4,7 +4,7 @@ import { Bars } from '@/components/Bars';
 import { Icon } from '@/components/icons';
 import { Badge, Card, Empty, Lede, PageHeader, Stat, TableScroll } from '@/components/ui';
 import { countryLabel } from '@/lib/country';
-import { logins, signInPeople, type SignInPerson } from '@/lib/data';
+import { logins, signInPeople } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,12 +71,6 @@ function href(days: number, day?: string): string {
   if (day) p.set('day', day);
   const qs = p.toString();
   return qs ? `/sign-ins?${qs}` : '/sign-ins';
-}
-
-/** What to type into the Users search to land on this person. */
-function userSearch(person: SignInPerson): string | null {
-  const key = person.email ?? person.display_name;
-  return key ? `/users?name=${encodeURIComponent(key)}` : null;
 }
 
 export default async function SignIns({ searchParams }: { searchParams: Promise<Params> }) {
@@ -212,12 +206,11 @@ export default async function SignIns({ searchParams }: { searchParams: Promise<
                   </thead>
                   <tbody>
                     {people.rows.map((person) => {
-                      const link = userSearch(person);
                       const name = person.display_name || person.email || 'No name';
                       return (
                         <tr key={person.id}>
                           <th scope="row" style={{ fontWeight: 600 }}>
-                            {link ? <Link href={link}>{name}</Link> : name}{' '}
+                            <Link href={`/people/${person.id}`}>{name}</Link>{' '}
                             {person.is_anonymous ? <Badge>guest</Badge> : null}
                             {person.email && person.display_name ? (
                               <div className="small muted">{person.email}</div>

@@ -1112,6 +1112,62 @@ export const geo = () => call<GeoRow>('waves_admin_geo');
 export const money = () => call<MoneyRow>('waves_admin_money');
 export const aiCost = (days = 30, includeTest = false) =>
   call<AiCostRow>('waves_admin_ai_cost', { p_days: days, p_include_test: includeTest });
+export interface AiCostByUserRow {
+  profile_id: string;
+  display_name: string | null;
+  email: string | null;
+  currency: string;
+  scans: number;
+  input_tokens: number;
+  output_tokens: number;
+  cost_minor: string;
+  last_used_at: string;
+}
+/** Who used how much: per person and currency, dearest first, top 100. */
+export const aiCostByUser = (days = 30, includeTest = false) =>
+  call<AiCostByUserRow>('waves_admin_ai_cost_by_user', {
+    p_days: days,
+    p_include_test: includeTest,
+  });
+
+export interface UserHistoryCost {
+  currency: string;
+  cost_minor: string;
+}
+export interface UserHistoryDay {
+  day: string;
+  sign_ins: number;
+  scans: number;
+  scan_costs: UserHistoryCost[];
+  asks: number;
+  ask_costs: UserHistoryCost[];
+}
+export interface UserHistory {
+  person: {
+    id: string;
+    display_name: string | null;
+    email: string | null;
+    country_code: string | null;
+    signed_up_at?: string;
+    is_test: boolean;
+  } | null;
+  days: UserHistoryDay[];
+}
+/** One person's activity, a row per day with any (newest first). `null` when the function is not deployed. */
+export async function userHistory(id: string, days = 30): Promise<UserHistory | null> {
+  await requireSession();
+  if (!UUID.test(id.trim())) return { person: null, days: [] };
+  const { data, error } = await client().rpc('waves_admin_user_history', {
+    p_user: id,
+    p_days: days,
+  });
+  if (error) {
+    if (isMissing(error.code, FUNCTION_MISSING)) return null;
+    throw new Error(`waves_admin_user_history failed: ${error.message}`);
+  }
+  return (data ?? { person: null, days: [] }) as UserHistory;
+}
+
 /**
  * Sign-ins, and the one panel allowed to fail on its own.
  *
