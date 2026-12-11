@@ -23,6 +23,7 @@ import {
   isCurrencyCode,
   isVoiceAmountClear,
   majorToMinor,
+  bindGroupNameNumbers,
   maskNonMoneyNumbers,
   maskRestatedShares,
   minorToDecimal,
@@ -34,6 +35,7 @@ import {
   readVoiceAmounts,
   resolveSpokenDollar,
   spokenNumberValue,
+  unbindGroupNameNumbers,
   unmaskDigits,
   CategoryId,
   nameMatches,
@@ -797,8 +799,13 @@ export function parseVoiceExpense(
   // Tamil and Arabic amount/currency words are folded into the same vocabulary
   // before this step, so the deterministic path works offline in the app locales.
   // Dates, times, labels and quantities are then hidden from the amount readers.
-  const said = maskNonMoneyNumbers(stripAssignmentLeadIn(normalizeTranscript(transcript)));
-  const tokens = tokenize(said);
+  // A group's own number ("testing 1") is bound to its name first, so it is never money.
+  const said = maskNonMoneyNumbers(
+    stripAssignmentLeadIn(normalizeTranscript(bindGroupNameNumbers(transcript, groups))),
+  );
+  // The group and the note read the name with its number back in place.
+  const named = unbindGroupNameNumbers(said);
+  const tokens = tokenize(named);
   const spokenMajor = extractAmount(said);
   const spokenCurrency = detectCurrency(said);
   const dollar = spokenCurrency === 'USD' ? resolveSpokenDollar(said, null) : null;
@@ -830,7 +837,7 @@ export function parseVoiceExpense(
     amountMinor,
     amountMajor,
     currency,
-    note: buildNote(said, matchedName),
+    note: buildNote(named, matchedName),
     groupId,
     splitCount,
     amount,

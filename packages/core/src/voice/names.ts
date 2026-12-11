@@ -19,6 +19,8 @@
  * before, and how sure the sentence is that the words are a person at all.
  */
 
+import { maskDigits, unmaskDigits } from './amounts';
+
 export interface VoiceNameCandidate {
   readonly id: string;
   readonly name: string;
@@ -1591,7 +1593,8 @@ function numberWordsToDigits(tokens: readonly string[]): string[] {
  */
 export function groupNameWords(text: string): string[] {
   // Keep combining marks in scripts such as Tamil; dropping them collapses names.
-  const words = romanise(text.normalize('NFKC'))
+  // A number bound to a group name ({@link bindGroupNameNumbers}) reads as its digits again.
+  const words = romanise(unmaskDigits(text).normalize('NFKC'))
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
@@ -1603,6 +1606,63 @@ export function groupNameWords(text: string): string[] {
     .map((word) => word.replace(/[^\p{L}\p{M}\p{N}]/gu, ''))
     .filter(Boolean);
   return numberWordsToDigits(words);
+}
+
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * "add 500 for food to testing 1 group": the "1" belongs to the group
+ * "testing 1", not to the money. Where a group whose name carries a number
+ * (after a word: "Trip 2", "testing 1") is said in full, its digits are glued
+ * to the word before them and masked, so no amount reader takes them and the
+ * group resolver still reads the name. Every voice parser runs this first.
+ */
+export function bindGroupNameNumbers(text: string, groups: readonly VoiceGroupCandidate[]): string {
+  // Longest names first, so "Trip 21" binds before "Trip 2" could.
+  const names = groups
+    .map((group) => groupNameWords(group.name ?? ''))
+    .filter((words) => words.slice(1).some((w) => /^\p{N}+$/u.test(w)))
+    .sort((a, b) => b.join(' ').length - a.join(' ').length);
+  let out = text;
+  for (const words of names) {
+    const parts = words.map((word, i) =>
+      i > 0 && /^\p{N}+$/u.test(word)
+        ? // The digits, plain or already bound.
+          `(${escapeRegExp(word)}|${escapeRegExp(maskDigits(word))})`
+        : `(${escapeRegExp(word)})`,
+    );
+    // Words apart by spaces or hyphens; a number may also be glued on ("testing1").
+    const source = parts
+      .map((part, i) =>
+        i === 0 ? part : `[\\s\\-_]${/^\p{N}+$/u.test(words[i] ?? '') ? '*' : '+'}${part}`,
+      )
+      .join('');
+    const pattern = new RegExp(
+      `(?<![\\p{L}\\p{N}])${source}(?![\\p{L}\\p{N}\\uE000-\\uE009])`,
+      'giu',
+    );
+    out = out.replace(pattern, (...match: unknown[]) => {
+      const groupsHeard = match.slice(1, words.length + 1) as string[];
+      return groupsHeard
+        .map((heard, i) =>
+          i > 0 && /^\p{N}+$/u.test(words[i] ?? '')
+            ? maskDigits(heard)
+            : i === 0
+              ? heard
+              : ` ${heard}`,
+        )
+        .join('');
+    });
+  }
+  return out;
+}
+
+/** {@link bindGroupNameNumbers} undone: "testing" reads "testing 1" again. */
+export function unbindGroupNameNumbers(text: string): string {
+  return text.replace(
+    /(\p{L})([-]+)/gu,
+    (_m, letter: string, digits: string) => `${letter} ${unmaskDigits(digits)}`,
+  );
 }
 
 /** Levenshtein distance, early-out above `max`. */

@@ -28,6 +28,7 @@ import { foldSpokenAmountWords, majorToMinor, maskNonMoneyNumbers } from './amou
 import {
   isMeWord,
   nameKey,
+  bindGroupNameNumbers,
   createSpokenGroupResolver,
   groupEndsInNumber,
   numberHomophone,
@@ -654,7 +655,9 @@ function prepare(raw: string): string {
   );
 }
 
-const TOKEN_RE = /\d+[\p{L}\p{M}][\p{L}\p{M}\p{N}]*|\d+(?:\.\d+)?|[\p{L}\p{M}]+|[,:%₹$€£&+]/gu;
+// A word may carry a group name's bound number: "testing\uE001" (see bindGroupNameNumbers).
+const TOKEN_RE =
+  /\d+[\p{L}\p{M}][\p{L}\p{M}\p{N}]*|\d+(?:\.\d+)?|[\p{L}\p{M}][\p{L}\p{M}\uE000-\uE009]*|[,:%₹$€£&+]/gu;
 
 function tokenise(text: string): string[] {
   return text.match(TOKEN_RE) ?? [];
@@ -854,7 +857,9 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
         return found;
       }
     : null;
-  const tok = repairMisheard(unglueFor(tokenise(prepare(transcript)), fit), fit);
+  // A number that is part of a group's name ("testing 1") is never money.
+  const bound = bindGroupNameNumbers(transcript, groups);
+  const tok = repairMisheard(unglueFor(tokenise(prepare(bound)), fit), fit);
   const n = tok.length;
   /** The token at `i`, or an empty string past either end. */
   const at = (i: number): string => tok[i] ?? '';

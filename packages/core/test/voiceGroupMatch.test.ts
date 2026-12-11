@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { rankSpokenGroups, resolveSpokenGroup } from '../src/voice/names';
+import {
+  bindGroupNameNumbers,
+  rankSpokenGroups,
+  resolveSpokenGroup,
+  unbindGroupNameNumbers,
+} from '../src/voice/names';
 import { parseVoiceIntent } from '../src/voice/intent';
 const groups = [
   { id: 'goa', name: 'Goa Trip' },
@@ -208,6 +213,34 @@ describe('spoken numbers in group names', () => {
     );
     expect(intent.targetGroupId).toBe('t1');
     expect(intent.items?.map((item) => item.amountMinor)).toEqual([800000n, 300000n]);
+  });
+  it.each([
+    ['add 500 for food to testing 1 group', 't1'],
+    ['add 500 for food to testing1 group', 't1'],
+    ['add 500 for food in Trip 2', 'trip2'],
+  ])('never reads the group number in "%s" as money', (transcript, id) => {
+    const intent = parseVoiceIntent(transcript, { groups: numbered });
+    expect(intent.targetGroupId).toBe(id);
+    expect(intent.amountMinor).toBe(50000n);
+    expect(intent.items).toBeUndefined();
+    expect(intent.remainder).toBe('500 for food');
+  });
+  it('still reads an amount said after the group', () => {
+    const intent = parseVoiceIntent('add 500 for food to testing 1 group 300 for taxi', {
+      groups: numbered,
+    });
+    expect(intent.targetGroupId).toBe('t1');
+    expect(intent.items?.map((item) => [item.amountMinor, item.description])).toEqual([
+      [50000n, 'food'],
+      [30000n, 'taxi'],
+    ]);
+  });
+  it('leaves a number alone when it does not complete a group name', () => {
+    expect(bindGroupNameNumbers('testing 12 for tea', numbered)).toBe('testing 12 for tea');
+    expect(bindGroupNameNumbers('trip 2000 dinner', numbered)).toBe('trip 2000 dinner');
+    expect(unbindGroupNameNumbers(bindGroupNameNumbers('to Trip 2 now', numbered))).toBe(
+      'to Trip 2 now',
+    );
   });
   it('hears "trip to group" as Trip 2 only when Trip 2 exists', () => {
     expect(

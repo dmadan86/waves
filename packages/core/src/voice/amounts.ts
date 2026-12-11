@@ -983,6 +983,11 @@ export function maskRestatedShares(text: string): string {
   return out + text.slice(cursor);
 }
 
+/** ASCII digits hidden from every amount reader; {@link unmaskDigits} undoes it. */
+export function maskDigits(text: string): string {
+  return text.replace(/\d/g, (digit) => String.fromCharCode(MASK_BASE + digit.charCodeAt(0) - 48));
+}
+
 /** Masked digits back to ASCII. */
 export function unmaskDigits(text: string): string {
   return text.replace(/[-]/g, (char) => String.fromCharCode(48 + char.charCodeAt(0) - MASK_BASE));
