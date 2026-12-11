@@ -95,7 +95,8 @@ describe('cold-start import graph', () => {
     // 477: lib/afterInteractions.ts (RN 0.88 removed InteractionManager; the shim keeps its call shape).
     // 478: lib/cloud/iCloud.ts (the iCloud backup provider; its native module loads lazily).
     // 481: lib/backup/files.ts, lib/backup/localFiles.ts (a lazy shell; the expo-file-system code loads on first use) and lib/propertyDocsPure.ts (pure): the backup carries photos and documents.
-    expect(modules.size).toBeLessThanOrEqual(481);
+    // 482: @waves/core group/familyMembers.ts (pure): the family rule moved out of the app so the web shares it.
+    expect(modules.size).toBeLessThanOrEqual(482);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {
