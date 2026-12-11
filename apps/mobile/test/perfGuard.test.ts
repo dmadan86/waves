@@ -22,6 +22,16 @@ describe('list guards', () => {
     expect(bad).toEqual([]);
   });
 
+  it("Ask's results list is a FlashList with the group ledger's settings", () => {
+    const screen = readFileSync(join(SRC, 'app/ask/results.tsx'), 'utf8');
+    expect(screen).toMatch(/<FlashList/);
+    expect(screen).toMatch(/drawDistance=\{1500\}/);
+    expect(screen).toMatch(/getItemType=/);
+    expect(screen).toMatch(/keyExtractor=\{\(item\) => item\.key\}/);
+    // Rows are never mounted all at once.
+    expect(screen).not.toMatch(/\.map\(\(?(item|row)\)? => \(?\s*<ResultRowView/);
+  });
+
   it('the root provider values are memoised, not fresh literals', () => {
     const lock = readFileSync(join(SRC, 'lib/lock.tsx'), 'utf8');
     expect(lock).not.toMatch(/LockContext\.Provider\s+value=\{\{/);

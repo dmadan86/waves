@@ -13,7 +13,7 @@ import Constants from 'expo-constants';
 import { randomUUID } from 'expo-crypto';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { loanOutstanding } from '@waves/core';
+import { loanOutstanding, parseStatementDigest, type StatementDigest } from '@waves/core';
 import { isRtlLayout } from '@waves/ui';
 
 import { useGroups, useOwedByGroup, usePeopleBalances } from '@/data/hooks';
@@ -84,7 +84,6 @@ import {
 } from './history';
 import { readChildRecord, type AskRecords } from './records';
 import { baseQuery, intentOf, routeAsk } from './route';
-import { sendableDigest, type StatementDigest } from './statementDigest';
 import type {
   AskAnswerMessage,
   AskCard,
@@ -491,7 +490,7 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     setThinking(true);
     const eventId = opts.eventId ?? randomUUID();
     const range = defaultAskRange(todayIso(), 'this');
-    const attachment = space ? null : sendableDigest(chatRef.current?.attachment);
+    const attachment = space ? null : parseStatementDigest(chatRef.current?.attachment ?? null);
     const result = await callSpendingAsk({
       question,
       ...range,

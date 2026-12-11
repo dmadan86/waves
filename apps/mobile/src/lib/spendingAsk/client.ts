@@ -6,7 +6,7 @@
  */
 
 import { parseAskLinks, type AskLink } from '@/lib/ask/links';
-import type { StatementDigest } from '@/lib/ask/statementDigest';
+import type { StatementDigest } from '@waves/core';
 import { backend } from '@/lib/backend';
 
 export interface AskFact {

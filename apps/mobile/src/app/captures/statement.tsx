@@ -26,6 +26,8 @@ import * as FileSystem from 'expo-file-system';
 import { ActivityIndicator, Platform, Pressable, TextInput, View } from 'react-native';
 
 import {
+  buildStatementDigest,
+  categoriseMerchant,
   decodeBytes,
   format,
   looksLikeOfx,
@@ -60,7 +62,6 @@ import { useBottomClearance } from '@/lib/clearance';
 import { tableFromBytes, GroupImportFileError } from '@/lib/groupImport/file';
 import { ensureAiConsent } from '@/lib/aiConsent';
 import { offerAttachment } from '@/lib/ask/attachmentHandoff';
-import { buildStatementDigest } from '@/lib/ask/statementDigest';
 import { pickReceiptImage } from '@/lib/image';
 import { router } from '@/lib/navigation';
 import { smsCaptureId } from '@/lib/smsCaptureId';
@@ -253,7 +254,16 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   /** For the chat: the rows' digest goes back to it, and this screen closes. */
   const handToChat = useCallback(
     (rows: StatementRow[], rowsCurrency: string) => {
-      offerAttachment(buildStatementDigest(fileName.current, rows, rowsCurrency, region.country));
+      // Core's digest (the one the server reads); the category is the import's own guess.
+      offerAttachment(
+        buildStatementDigest(
+          rows.map((r) => ({
+            ...r,
+            category: categoriseMerchant(r.description, region.country) ?? null,
+          })),
+          { name: fileName.current, currency: rowsCurrency },
+        ),
+      );
       setStage({ name: 'pick' });
       router.back();
     },

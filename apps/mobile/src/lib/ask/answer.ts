@@ -25,11 +25,13 @@ import {
   compactMoney,
   groupExpensesForViewer,
   periodPhrase,
+  storedCategoryKey,
   type AnswerContext,
   type SpendingLink,
 } from '@/lib/assistantAnswers';
 import { matchMemberNames } from '@/lib/voiceExpense';
 
+import { expenseLineOf, SUMMARY_THRESHOLD, summaryList, viewerShareKeys } from './bigList';
 import type { AskChatStrings } from './chips';
 import { recordsCard, type AskRecords } from './records';
 import type {
@@ -157,7 +159,7 @@ function spendCard(query: SpendQuery, data: AskData): AskCard {
     return {
       kind: 'rows',
       text: said.text,
-      rows: rows.slice(0, shown).map(expenseLine),
+      rows: rows.slice(0, shown).map(lineWithShare(data)),
       more: Math.max(0, rows.length - shown),
       ...(link ? { link } : {}),
     };
@@ -182,16 +184,12 @@ function spendCard(query: SpendQuery, data: AskData): AskCard {
   };
 }
 
-function expenseLine(row: ReturnType<typeof spendRows>[number]): AskExpenseLine {
-  return {
-    id: row.id,
-    groupId: row.groupId ?? null,
-    title: row.description,
-    sub: row.groupName ?? null,
-    date: row.date,
-    minor: row.minor.toString(),
-    currency: row.currency,
-  };
+/** Rows as card lines, a group row marked when it is my share of a bigger bill. */
+function lineWithShare(
+  data: AskData,
+): (row: ReturnType<typeof spendRows>[number]) => AskExpenseLine {
+  const shares = viewerShareKeys(data.answer.data.groups);
+  return (row) => expenseLineOf(row, shares);
 }
 
 /** Category slices of one currency; the biggest four named, the rest as one. */
@@ -248,11 +246,23 @@ function listCard(query: SpendQuery, data: AskData): AskCard {
   const rows = spendRows(query, ledgerOf(data), mirrorRows(data), catalogOf(data));
   const when = periodPhrase(query, data.answer);
   if (!rows.length) return { kind: 'text', text: fill(data.answer.strings.sqNothingAll, { when }) };
+  const text = fill(data.strings.listText, { n: rows.length, when });
+  // A long list is summed up, with "See all" into the full results screen.
+  if (rows.length > SUMMARY_THRESHOLD) {
+    return summaryList(rows, {
+      query,
+      text,
+      seeAllLabel: data.strings.followShowAll,
+      categoryKey: storedCategoryKey(query, data.answer.data.catalog),
+      labelFor: (category, snapshot) => categoryLabel(category, snapshot, data),
+      shares: viewerShareKeys(data.answer.data.groups),
+    });
+  }
   const byDate = [...rows].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   return {
     kind: 'rows',
-    text: fill(data.strings.listText, { n: rows.length, when }),
-    rows: byDate.slice(0, LIST_LIMIT).map(expenseLine),
+    text,
+    rows: byDate.slice(0, LIST_LIMIT).map(lineWithShare(data)),
     more: Math.max(0, rows.length - LIST_LIMIT),
   };
 }

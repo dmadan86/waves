@@ -9,6 +9,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  buildStatementDigest,
+  parseStatementDigest,
   spendRows,
   type PersonalLicence,
   type PersonalTxn,
@@ -45,12 +47,7 @@ import {
   type AskRecords,
 } from '../src/lib/ask/records';
 import { readQuestion, routeAsk } from '../src/lib/ask/route';
-import {
-  buildStatementDigest,
-  parseStatementDigest,
-  sendableDigest,
-} from '../src/lib/ask/statementDigest';
-import type { AskAnswerMessage, AskCard, AskRequest } from '../src/lib/ask/types';
+import type { AskAnswerMessage, AskCard, AskExportTarget, AskRequest } from '../src/lib/ask/types';
 import { exchangeParams, legacyRetry } from '../src/lib/askLog/params';
 import { parseCredits, type CreditsStatus } from '../src/lib/adCreditsPure';
 import { backend } from '@/lib/backend';
@@ -684,7 +681,7 @@ describe('statement attachment', () => {
       warnings: [],
     },
   ];
-  const digest = buildStatementDigest('HDFC Mar 2026', rows, 'INR', 'IN');
+  const digest = buildStatementDigest(rows, { name: 'HDFC Mar 2026', currency: 'INR' });
   it('boils the rows down, digits and handles gone from merchants', () => {
     expect(digest).toMatchObject({
       name: 'HDFC Mar 2026',
@@ -694,13 +691,14 @@ describe('statement attachment', () => {
       totalOut: '165000',
       totalIn: '9000000',
       monthly: [
-        { month: '2026-09', out: '45000', in: '9000000' },
-        { month: '2026-10', out: '120000', in: '0' },
+        { month: '2026-09', outMinor: '45000', inMinor: '9000000' },
+        { month: '2026-10', outMinor: '120000', inMinor: '0' },
       ],
     });
     expect(digest.largest[0]).toMatchObject({ amount: '120000' });
     expect(JSON.stringify(digest)).not.toMatch(/12345678|99887766|@okhdfc/);
-    expect(sendableDigest(digest)).toBe(digest);
+    // The server's strict reader takes what the chat sends.
+    expect(parseStatementDigest(digest)).toEqual(digest);
   });
   it('is stored with the chat and read back', () => {
     const chat = withAttachment({ chatId: 'c', messages: [] }, digest);
@@ -910,6 +908,26 @@ describe('export from the chat', () => {
     expect(figures).toEqual([
       { date: '', description: 'Food', where: '', category: '', minor: 120000n, currency: 'INR' },
     ]);
+  });
+  it('"this" after a summed-up big list exports every row, not the few shown', () => {
+    const many = Array.from({ length: 30 }, (_, i) =>
+      txn({
+        id: `m${i}`,
+        amount: BigInt(1000 + i),
+        date: `2026-10-${String((i % 19) + 1).padStart(2, '0')}`,
+      }),
+    );
+    const d = data({
+      answer: { ...data().answer, data: { ...data().answer.data, txns: many } },
+    });
+    const request = readQuestion('list all expenses this month', TODAY) as AskRequest;
+    const card = answerRequest(request, d);
+    expect(card.kind).toBe('summaryList');
+    const target = previousExport([answer('a', request, card)]);
+    expect(target).toMatchObject({ kind: 'request', request: { kind: 'list' } });
+    const rows = exportRows(target as AskExportTarget, d, 'Personal');
+    expect(rows).toHaveLength(30);
+    expect(rows).toHaveLength((card as Extract<AskCard, { kind: 'summaryList' }>).count);
   });
   it('exports exactly the rows the question reads', () => {
     const d = data();

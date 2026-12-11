@@ -4,7 +4,7 @@
  * owns AsyncStorage and the random chat id.
  */
 
-import { parseStatementDigest, type StatementDigest } from './statementDigest';
+import { parseStatementDigest, type StatementDigest } from '@waves/core';
 import type { AskChat, AskMessage } from './types';
 
 /** The newest messages kept; older ones fall off the top. */

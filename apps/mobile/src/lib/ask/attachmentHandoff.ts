@@ -5,7 +5,7 @@
  * app, and nothing is written to disk until the chat stores it with its history.
  */
 
-import type { StatementDigest } from './statementDigest';
+import type { StatementDigest } from '@waves/core';
 
 let pending: StatementDigest | null = null;
 const listeners = new Set<() => void>();
