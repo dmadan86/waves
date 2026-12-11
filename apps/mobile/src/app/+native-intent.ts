@@ -7,6 +7,24 @@ import { noteExternalLink } from '@/lib/deepLink';
 import { tokenFromScan } from '@/lib/inviteLink';
 import { referralCodeFromUrl } from '@/lib/referral';
 import { isShareLaunchUrl } from '@/lib/sharedReceipt';
+import { widgetTapGate, widgetTapKind } from '@/lib/captureSource';
+
+const widgetTapIsNew = widgetTapGate();
+
+/**
+ * Count a widget, tile or control tap (`feature_used` `widget_tap` with its kind).
+ * Every widget link crosses this boundary, cold or warm. Analytics is loaded
+ * lazily so it adds nothing to link handling, and nothing here can throw.
+ */
+function noteWidgetTap(path: string, url: URL): void {
+  try {
+    const kind = widgetTapKind(url);
+    if (!kind || !widgetTapIsNew(path, kind, Date.now())) return;
+    void import('@/lib/events').then((m) => m.trackWidgetTap(kind)).catch(() => {});
+  } catch {
+    // Counting a tap must never stand in the way of opening it.
+  }
+}
 
 export { stripResumeParam };
 
@@ -132,6 +150,7 @@ function rewriteSystemPath({ path, initial }: { path: string; initial: boolean }
     // A tap from a widget, tile or control carries `src=widget`, kept through the
     // rewrite (that exact value only) so the draft it makes says where it came from.
     const fromWidget = url.searchParams.get('src') === 'widget' ? '&src=widget' : '';
+    noteWidgetTap(path, url);
     if (
       (url.hostname === 'capture' || firstSegment === 'capture') &&
       url.searchParams.has('scan')

@@ -55,6 +55,11 @@ export const FEATURES = [
   'export',
   'budget_set',
   'space_switched',
+  // At most once a day per install: the phone heard from its watch app, so a
+  // watch with Waves on it is paired (see `trackFeatureDaily`).
+  'watch_paired',
+  // A home-screen widget, tile or control opened the app; `kind` says which.
+  'widget_tap',
 ] as const;
 
 export type FeatureName = (typeof FEATURES)[number];

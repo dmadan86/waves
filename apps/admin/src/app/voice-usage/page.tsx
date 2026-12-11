@@ -6,11 +6,15 @@ import { ShareBar } from '@/components/ShareBar';
 import { showTest, TestSwitch } from '@/components/TestSwitch';
 import { Card, Empty, Lede, PageHeader, TableScroll, Tile } from '@/components/ui';
 import {
+  sourceBreakdown,
+  sourceDaily,
+  sourceSummary,
   voiceBreakdown,
   voiceDaily,
   voiceEngines,
   voiceSummary,
   voiceTopUsers,
+  type CaptureSourceName,
   type VoiceBreakdownRow,
 } from '@/lib/data';
 import {
@@ -24,6 +28,8 @@ import {
   wordLabel,
 } from '@/lib/voiceUsage';
 
+import { SourceSection, type SourceData } from './SourceSection';
+
 export const dynamic = 'force-dynamic';
 
 const PERIODS = [7, 30, 90] as const;
@@ -31,6 +37,22 @@ const PERIODS = [7, 30, 90] as const;
 const MIGRATION = '20270402090000_admin_voice_usage';
 
 const num = (v: number | string) => n(v).toLocaleString('en-IN');
+
+/** Everything one Watch or Widgets section shows, read in parallel. */
+async function sourceData(
+  source: CaptureSourceName,
+  days: number,
+  show: boolean,
+): Promise<SourceData> {
+  const [summary, daily, platforms, versions, kinds] = await Promise.all([
+    sourceSummary(source, days, show),
+    sourceDaily(source, days, show),
+    sourceBreakdown(source, 'platform', days, show),
+    sourceBreakdown(source, 'version', days, show),
+    source === 'widget' ? sourceBreakdown(source, 'kind', days, show) : Promise.resolve([]),
+  ]);
+  return { summary, daily, platforms, versions, kinds };
+}
 
 function dateOnly(iso: string): string {
   return new Date(iso).toLocaleDateString('en-IN', {
@@ -49,16 +71,19 @@ export default async function VoiceUsagePage({
   const asked = Number(sp.days);
   const days = (PERIODS as readonly number[]).includes(asked) ? asked : 30;
   const show = showTest(sp.test);
-  const [summary, daily, engines, platforms, errors, services, makes, top] = await Promise.all([
-    voiceSummary(days, show),
-    voiceDaily(days, show),
-    voiceEngines(days, show),
-    voiceBreakdown('platform', days, show),
-    voiceBreakdown('error', days, show),
-    voiceBreakdown('service', days, show),
-    voiceBreakdown('make', days, show),
-    voiceTopUsers(days, show),
-  ]);
+  const [summary, daily, engines, platforms, errors, services, makes, top, watch, widget] =
+    await Promise.all([
+      voiceSummary(days, show),
+      voiceDaily(days, show),
+      voiceEngines(days, show),
+      voiceBreakdown('platform', days, show),
+      voiceBreakdown('error', days, show),
+      voiceBreakdown('service', days, show),
+      voiceBreakdown('make', days, show),
+      voiceTopUsers(days, show),
+      sourceData('watch', days, show),
+      sourceData('widget', days, show),
+    ]);
   const clips = n(summary?.clips);
   const points = trendPoints(daily);
   const classes = engineClasses(engines);
@@ -73,9 +98,10 @@ export default async function VoiceUsagePage({
         actions={<TestSwitch path="/voice-usage" show={show} query={{ days: String(days) }} />}
       />
       <Lede>
-        How much people speak to Waves, and how well it hears them. Counts and engine facts only:
-        never a transcript. Phones on an older version send nothing. For what the voice agent did
-        with each request, see <Link href="/voice-attempts">Voice attempts</Link>.
+        How much people speak to Waves, and how well it hears them, and how much comes in from a
+        watch or a home-screen widget. Counts and engine facts only: never a transcript. Phones on
+        an older version send nothing. For what the voice agent did with each request, see{' '}
+        <Link href="/voice-attempts">Voice attempts</Link>.
       </Lede>
 
       <nav className="tabs" aria-label="Period">
@@ -279,6 +305,9 @@ export default async function VoiceUsagePage({
           </TableScroll>
         )}
       </Card>
+
+      <SourceSection source="watch" data={watch} days={days} />
+      <SourceSection source="widget" data={widget} days={days} />
     </main>
   );
 }

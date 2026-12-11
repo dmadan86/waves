@@ -2817,6 +2817,68 @@ export const voiceTopUsers = (days = 30, includeTest = false, limit = 20) =>
     p_limit: limit,
   });
 
+/* ── Watch and widget usage (20270403090000_admin_watch_usage) ────────── */
+
+export type CaptureSourceName = 'watch' | 'widget';
+export interface SourceSummaryRow {
+  signal_people: number | string;
+  signal_people_all: number | string;
+  signal_events: number | string;
+  senders: number | string;
+  senders_all: number | string;
+  entries: number | string;
+  voice_entries: number | string;
+  made_expense: number | string;
+}
+export interface SourceDailyRow {
+  day: string;
+  signal_people: number | string;
+  senders: number | string;
+  entries: number | string;
+  voice_entries: number | string;
+}
+export interface SourceBreakdownRow {
+  value: string;
+  signal_people: number | string;
+  signal_events: number | string;
+  senders: number | string;
+  entries: number | string;
+}
+export type SourceDimension = 'platform' | 'version' | 'kind';
+
+/** Headline watch or widget counts; `null` when the function is not deployed or returned none. */
+export async function sourceSummary(
+  source: CaptureSourceName,
+  days = 30,
+  includeTest = false,
+): Promise<SourceSummaryRow | null> {
+  const rows = await call<SourceSummaryRow>('waves_admin_source_summary', {
+    p_source: source,
+    ...voiceArgs(days, includeTest),
+  });
+  return rows[0] ?? null;
+}
+/** Per UTC day: signal people, people with an entry, entries, voice entries. */
+export const sourceDaily = (source: CaptureSourceName, days = 30, includeTest = false) =>
+  call<SourceDailyRow>('waves_admin_source_daily', {
+    p_source: source,
+    ...voiceArgs(days, includeTest),
+  });
+/** People and entries by platform, app version or (widget taps) kind. */
+export const sourceBreakdown = (
+  source: CaptureSourceName,
+  dim: SourceDimension,
+  days = 30,
+  includeTest = false,
+  limit = 10,
+) =>
+  call<SourceBreakdownRow>('waves_admin_source_breakdown', {
+    p_source: source,
+    p_dim: dim,
+    ...voiceArgs(days, includeTest),
+    p_limit: limit,
+  });
+
 export interface UserVoice {
   clips: number;
   voice_expenses: number;
