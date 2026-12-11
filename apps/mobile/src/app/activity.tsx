@@ -150,8 +150,8 @@ type RowContext = {
 };
 
 /** Left-to-right isolate: an amount keeps its digit order inside an Arabic line. */
-const LRI = '⁦';
-const PDI = '⁩';
+const LRI = '\u2066';
+const PDI = '\u2069';
 
 /** The pill of each chip kind, and the chip's own leading glyph. */
 const KIND_ICON: Record<ActivityKind, keyof typeof Ionicons.glyphMap> = {
