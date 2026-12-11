@@ -8556,6 +8556,8 @@ export interface UiStrings {
     nounExpenses: string;
     nounMember: string;
     nounResplit: string;
+    /** What a bill row is, leading its sub-line: "Expense · Lunch · Goa trip". */
+    rowExpense: string;
     /** Who did it, ending a row's sub-line: "by {who}". */
     by: string;
     /** A chip that matches nothing in the feed (or the picked dates). */
@@ -18171,6 +18173,7 @@ const en: UiStrings = {
     nounExpenses: 'expenses',
     nounMember: 'member',
     nounResplit: 're-split',
+    rowExpense: 'Expense',
     by: 'by {who}',
     noneTitle: 'Nothing of this kind',
     noneBody: 'No activity here matches this filter yet.',
@@ -27628,6 +27631,7 @@ const ta: UiStrings = {
     nounExpenses: 'செலவுகள்',
     nounMember: 'உறுப்பினர்',
     nounResplit: 'மறுபிரிப்பு',
+    rowExpense: 'செலவு',
     by: '{who} மூலம்',
     noneTitle: 'இந்த வகையில் எதுவும் இல்லை',
     noneBody: 'இந்த வடிகட்டிக்குப் பொருந்தும் செயல்பாடு இன்னும் இல்லை.',
@@ -36915,6 +36919,7 @@ const hi: UiStrings = {
     nounExpenses: 'खर्च',
     nounMember: 'सदस्य',
     nounResplit: 'दोबारा बँटवारा',
+    rowExpense: 'खर्च',
     by: '{who} द्वारा',
     noneTitle: 'इस तरह का कुछ नहीं',
     noneBody: 'इस फ़िल्टर से मेल खाती कोई गतिविधि अभी नहीं है.',
@@ -47028,6 +47033,7 @@ const ar: UiStrings = {
     nounExpenses: 'مصروفات',
     nounMember: 'عضو',
     nounResplit: 'إعادة التقسيم',
+    rowExpense: 'مصروف',
     by: 'بواسطة {who}',
     noneTitle: 'لا شيء من هذا النوع',
     noneBody: 'لا يوجد نشاط يطابق هذه التصفية بعد.',
