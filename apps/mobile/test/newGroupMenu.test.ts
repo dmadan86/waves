@@ -123,11 +123,10 @@ describe('the create-group screen uses Home’s card edge', () => {
     expect(body).not.toMatch(/shadow|borderRadius|elevation/);
   });
 
-  it('no heavier-than-hairline borders on the screen or its ledger cards', () => {
+  it('no heavier-than-hairline borders on the screen', () => {
     const screen = read('app/new-group.tsx');
     // The type tiles and the Add contacts button: a 1pt edge, as Home's cards.
     expect(screen).not.toMatch(/borderWidth:\s*1\.5,\s*borderColor:\s*(selected|accent)/);
     expect(screen).not.toMatch(/borderWidth:\s*more \? 1\.5/);
-    expect(read('components/LedgerModeCards.tsx')).not.toMatch(/borderWidth:\s*2\b/);
   });
 });

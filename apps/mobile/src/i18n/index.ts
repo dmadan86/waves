@@ -4066,14 +4066,9 @@ export interface UiStrings {
     };
   };
   household: {
-    askTitle: string;
-    askTitleNoName: string;
-    askSub: string;
     splitTitle: string;
-    splitBody: string;
     shareTitle: string;
     shareBody: string;
-    continue: string;
     settingsTitle: string;
     openBalancesNote: string;
     adminOnly: string;
@@ -14346,15 +14341,10 @@ const en: UiStrings = {
     },
   },
   household: {
-    askTitle: 'How do you handle money in “{name}”?',
-    askTitleNoName: 'How do you handle money here?',
-    askSub: 'You can change this later in settings.',
-    splitTitle: 'Split it',
-    splitBody: 'Track who paid and who owes. Best for flatmates and trips.',
-    shareTitle: 'Share it',
-    shareBody: 'One pot for the home. Nobody owes anybody. Add bills and a budget together.',
-    continue: 'Continue',
-    settingsTitle: 'How you handle money',
+    splitTitle: 'Track who owes whom',
+    shareTitle: 'Keep one shared pot',
+    shareBody: 'Nobody owes anybody here.',
+    settingsTitle: 'Shared pot',
     openBalancesNote: 'Open balances stay until settled.',
     adminOnly: 'Only an admin can change this.',
     ourMonth: 'Our {month}',
@@ -23753,15 +23743,10 @@ const ta: UiStrings = {
     },
   },
   household: {
-    askTitle: '“{name}” குழுவில் பணத்தை எப்படி கையாள்கிறீர்கள்?',
-    askTitleNoName: 'இங்கே பணத்தை எப்படி கையாள்கிறீர்கள்?',
-    askSub: 'இதை பின்னர் அமைப்புகளில் மாற்றலாம்.',
     splitTitle: 'பிரித்துக்கொள்ளுங்கள்',
-    splitBody: 'யார் கொடுத்தார், யார் தர வேண்டும் எனக் கண்காணிக்கவும். அறைத்தோழர்கள், பயணங்களுக்கு ஏற்றது.',
     shareTitle: 'பகிர்ந்துகொள்ளுங்கள்',
     shareBody:
       'வீட்டுக்கு ஒரே பணப்பை. யாரும் யாருக்கும் கடன் இல்லை. பில்கள், பட்ஜெட், சேர்ந்து சேமிக்கும் இலக்குகளைச் சேர்க்கலாம்.',
-    continue: 'தொடரவும்',
     settingsTitle: 'பணத்தை எப்படி கையாள்வது',
     openBalancesNote: 'நிலுவைத் தொகைகள் தீர்க்கப்படும் வரை அப்படியே இருக்கும்.',
     adminOnly: 'நிர்வாகி மட்டுமே இதை மாற்ற முடியும்.',
@@ -33197,14 +33182,9 @@ const hi: UiStrings = {
     },
   },
   household: {
-    askTitle: '“{name}” में पैसे कैसे संभालते हैं?',
-    askTitleNoName: 'यहाँ पैसे कैसे संभालते हैं?',
-    askSub: 'इसे बाद में सेटिंग्स में बदल सकते हैं।',
     splitTitle: 'बाँटें',
-    splitBody: 'देखें किसने दिया और किसे देना है। रूममेट्स और ट्रिप के लिए बढ़िया।',
     shareTitle: 'साझा करें',
     shareBody: 'घर के लिए एक साझा पॉट। किसी का किसी पर बकाया नहीं। बिल, बजट और साथ में बचत के लक्ष्य जोड़ें।',
-    continue: 'आगे बढ़ें',
     settingsTitle: 'पैसे कैसे संभालें',
     openBalancesNote: 'बकाया हिसाब चुकता होने तक बने रहते हैं।',
     adminOnly: 'इसे सिर्फ़ एडमिन बदल सकता है।',
@@ -42702,15 +42682,10 @@ const ar: UiStrings = {
     },
   },
   household: {
-    askTitle: 'كيف تتعاملون مع المال في «{name}»؟',
-    askTitleNoName: 'كيف تتعاملون مع المال هنا؟',
-    askSub: 'يمكنك تغيير هذا لاحقًا من الإعدادات.',
     splitTitle: 'قسّموه',
-    splitBody: 'تابعوا من دفع ومن عليه. الأنسب لزملاء السكن والرحلات.',
     shareTitle: 'شاركوه',
     shareBody:
       'صندوق واحد للبيت. لا أحد مدين لأحد. أضيفوا الفواتير والميزانية وأهدافًا تدّخرون لها معًا.',
-    continue: 'متابعة',
     settingsTitle: 'كيف تتعاملون مع المال',
     openBalancesNote: 'تبقى الأرصدة المفتوحة حتى تتم تسويتها.',
     adminOnly: 'المشرف فقط يمكنه تغيير هذا.',

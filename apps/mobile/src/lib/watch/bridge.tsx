@@ -34,6 +34,7 @@ import {
   type RecentActivityRow,
 } from '@/data/hooks';
 import { recentActivity } from '@/data/recentActivity';
+import { trackFeatureDaily } from '@/lib/events';
 import { useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useDefaultCurrency } from '@/lib/currency';
@@ -313,6 +314,9 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
         }
         return;
       }
+      // Hearing from the watch app proves it is installed and paired. Counted
+      // once a day per install, never with anything the watch said.
+      trackFeatureDaily('watch_paired');
       sendSettings();
       void (async () => {
         const s = stateRef.current;
@@ -483,6 +487,7 @@ export function WatchBridgeProvider({ children }: { children?: ReactNode }) {
         if (typeof uri === 'string') deleteClip(uri);
         return;
       }
+      trackFeatureDaily('watch_paired');
       sendSettings();
       // A queued transfer can be redelivered; one clip is one outcome, but the
       // watch may have missed it, so a finished clip's answer is sent again.
