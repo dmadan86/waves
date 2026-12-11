@@ -437,43 +437,28 @@ const ActivityFeedRow = memo(function ActivityFeedRow({
         : undefined;
   const muted = theme.color.textMuted;
 
-  // The sub-line as one Text of spans, so it truncates as a single line and an
-  // RTL reader gets the pieces in their own order. A dot between each piece.
+  // Compact two-line row: what it was (the bill's name) with the amount at the
+  // end, then "<verb> • group • by whom" with the time at the end. The verb keeps
+  // its kind's colour; nothing the row is about gets cut off by the chevron.
+  const leadWithDetail = !!(view.parts && view.detail);
   const pieces: React.ReactNode[] = [];
+  if (leadWithDetail && view.parts) {
+    pieces.push(
+      <Text key="verb" style={verbColor ? { color: verbColor, fontWeight: '700' } : null}>
+        {view.parts.verb}
+      </Text>,
+    );
+  }
   if (view.groupName && view.showGroup) {
-    // The cross-group feed leads with where it happened; one group's own feed
+    // The cross-group feed says where it happened; one group's own feed
     // (opened from its hero) already says which group it is.
     pieces.push(
-      <Text key="group" style={{ fontWeight: '700', color: theme.color.text }}>
+      <Text key="group" style={{ fontWeight: '600', color: theme.color.text }}>
         {view.groupName}
       </Text>,
     );
   }
-  if (view.detail) pieces.push(<Text key="detail">{view.detail}</Text>);
-  if (view.amountText) {
-    pieces.push(
-      view.prevAmountText ? (
-        // "₹1,200 → ₹1,400": the arrow points the way the line reads.
-        <Text key="amount">
-          {`${view.prevAmountText} ${I18nManager.isRTL ? '←' : '→'} ${view.amountText}`}
-        </Text>
-      ) : view.amountStrike ? (
-        // A deleted bill's amount is struck through in red: it no longer counts.
-        <Text
-          key="amount"
-          style={{
-            color: theme.color.negativeText,
-            fontWeight: '700',
-            textDecorationLine: 'line-through',
-          }}
-        >
-          {view.amountText}
-        </Text>
-      ) : (
-        <Text key="amount">{view.amountText}</Text>
-      ),
-    );
-  }
+  if (view.detail && !leadWithDetail) pieces.push(<Text key="detail">{view.detail}</Text>);
   if (view.who) {
     pieces.push(<Text key="who">{t.activityFeed.by.replaceAll('{who}', view.who)}</Text>);
   }
@@ -485,21 +470,41 @@ const ActivityFeedRow = memo(function ActivityFeedRow({
     </Text>
   ) : undefined;
 
+  const amount = !view.amountText ? undefined : view.prevAmountText ? (
+    // "₹1,200 → ₹1,400": the arrow points the way the line reads.
+    <Text numberOfLines={1} style={{ fontWeight: '700' }}>
+      {`${view.prevAmountText} ${I18nManager.isRTL ? '←' : '→'} ${view.amountText}`}
+    </Text>
+  ) : view.amountStrike ? (
+    // A deleted bill's amount is struck through in red: it no longer counts.
+    <Text
+      numberOfLines={1}
+      style={{
+        color: theme.color.negativeText,
+        fontWeight: '700',
+        textDecorationLine: 'line-through',
+      }}
+    >
+      {view.amountText}
+    </Text>
+  ) : (
+    view.amountText
+  );
+
   return (
     <ListItem
       position={first && last ? 'only' : first ? 'first' : last ? 'last' : 'middle'}
       // One button per row: the whole sentence, then when.
       accessibilityLabel={`${view.label}, ${view.timestamp}`}
       onPress={view.unavailable ? undefined : () => router.push(view.href)}
-      chevron={!view.unavailable}
       leading={
-        <RowTile tint={tile.bg}>
-          <GlyphIcon family={view.glyph.family} name={view.glyph.name} size={22} color={tile.ink} />
+        <RowTile tint={tile.bg} size={36}>
+          <GlyphIcon family={view.glyph.family} name={view.glyph.name} size={18} color={tile.ink} />
         </RowTile>
       }
-      title={view.headline}
+      title={leadWithDetail && view.detail ? view.detail : view.headline}
       richTitle={
-        view.parts
+        !leadWithDetail && view.parts
           ? headlineParts(t.activityFeed.headline, view.parts.verb, view.parts.noun).map(
               (part, i) => (
                 <Text
@@ -520,6 +525,7 @@ const ActivityFeedRow = memo(function ActivityFeedRow({
         ) : undefined
       }
       subtitle={subtitle}
+      amount={amount}
       caption={view.timestamp}
     />
   );
@@ -558,16 +564,16 @@ function DayHeader({
         flexDirection: 'row',
         alignItems: 'center',
         gap: theme.spacing.sm,
-        minHeight: 44,
+        minHeight: 36,
         paddingHorizontal: theme.spacing.md,
-        marginTop: first ? theme.spacing.md : theme.spacing.sm,
+        marginTop: first ? theme.spacing.xs : theme.spacing.sm,
         marginBottom: expanded ? theme.spacing.xs : 0,
         borderRadius: theme.radius.lg,
         backgroundColor: theme.color.brandSoft,
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, fontWeight: '700' }}>
+      <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, fontWeight: '700' }}>
         {title}
       </Text>
       <Text variant="caption" tone="muted" numberOfLines={1}>
@@ -587,7 +593,7 @@ function DayHeader({
 const PHOTO_W = 1440;
 const PHOTO_H = 640;
 /** The band's height below the status bar, and how far the sheet rides over it. */
-const HERO_BODY = 112;
+const HERO_BODY = 92;
 const SHEET_OVERLAP = 20;
 
 function ActivityScreen() {

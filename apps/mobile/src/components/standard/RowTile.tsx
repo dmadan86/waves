@@ -1,14 +1,22 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-/** The 44dp circular tinted tile that leads a row in a settings card. */
-export function RowTile({ tint, children }: { tint: string; children: ReactNode }) {
+/** The circular tinted tile that leads a row: 44dp, or smaller for a dense feed (Activity). */
+export function RowTile({
+  tint,
+  size = 44,
+  children,
+}: {
+  tint: string;
+  size?: number;
+  children: ReactNode;
+}) {
   return (
     <View
       style={{
-        width: 44,
-        height: 44,
-        borderRadius: 22,
+        width: size,
+        height: size,
+        borderRadius: size / 2,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: tint,
