@@ -117,6 +117,24 @@ export function reportHandled(error: unknown, where: string): void {
   });
 }
 
+/**
+ * Report a failure whose original error must not leave the phone (it may quote a
+ * bank statement): the caller passes only an already-scrubbed summary, plus
+ * tags that say where it happened. Logged to the console in development.
+ */
+export function reportScrubbed(
+  summary: { name: string; code: string | null; message: string },
+  where: string,
+  tags: Record<string, string>,
+): void {
+  const line = `${summary.name}${summary.code ? ` [${summary.code}]` : ''}: ${summary.message}`;
+  if (__DEV__) console.warn(`[handled] ${where}:`, line, tags);
+  if (!reportingEnabled) return;
+  const error = new Error(line);
+  error.name = summary.name;
+  Sentry.captureException(error, { tags: { where, ...tags } });
+}
+
 /** Rentals and e2ee errors can carry decrypted tenant data in their message. */
 export const isSensitivePath = (where: string): boolean =>
   where.startsWith('rentals.') || where.startsWith('e2ee') || where.startsWith('couple');

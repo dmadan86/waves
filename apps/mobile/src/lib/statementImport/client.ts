@@ -12,6 +12,43 @@ import type { ParseCallResult, ParseRequest } from './run';
 
 const TIMEOUT_MS = 120_000;
 
+/**
+ * Why the last call came back as `error`: the HTTP status and the server's code
+ * (both fixed vocabularies, never page text), or `NETWORK` when no response
+ * arrived. Read by the screen for its failure report.
+ */
+export interface ParseFailureDetail {
+  readonly status: number | null;
+  readonly code: string;
+}
+let lastFailure: ParseFailureDetail | null = null;
+export const lastParseFailure = (): ParseFailureDetail | null => lastFailure;
+
+/** A refusal's status and code to the result kind the screen has a sentence for. */
+export function refusalKind(
+  status: number,
+  code: string,
+  body: { used?: unknown; limit?: unknown } | null = null,
+): ParseCallResult {
+  if (status === 402 || code === 'STATEMENT_IMPORT_PAID') return { kind: 'paid' };
+  if (code === 'STATEMENT_QUOTA_REACHED') {
+    return { kind: 'quota', used: Number(body?.used ?? 0), limit: Number(body?.limit ?? 0) };
+  }
+  if (code === 'INVALID_CONTINUATION') return { kind: 'expired' };
+  // Too much text for one request: the reader splits the chunk and tries again.
+  if (
+    code === 'TOO_MANY_ROWS_IN_PAGES' ||
+    code === 'PAGES_TOO_LARGE' ||
+    code === 'BODY_TOO_LARGE'
+  ) {
+    return { kind: 'dense' };
+  }
+  if (code === 'STATEMENT_SCAN_REFUSED') return { kind: 'refused' };
+  if (status === 429) return { kind: 'rate' };
+  if (status === 503) return { kind: 'unavailable' };
+  return { kind: 'error' };
+}
+
 async function refusal(error: unknown): Promise<ParseCallResult> {
   const response = (error as { context?: unknown })?.context;
   if (typeof Response !== 'undefined' && response instanceof Response) {
@@ -20,20 +57,18 @@ async function refusal(error: unknown): Promise<ParseCallResult> {
       .json()
       .catch(() => null)) as { code?: unknown; used?: unknown; limit?: unknown } | null;
     const code = typeof body?.code === 'string' ? body.code : '';
-    if (response.status === 402 || code === 'STATEMENT_IMPORT_PAID') return { kind: 'paid' };
-    if (code === 'STATEMENT_QUOTA_REACHED') {
-      return { kind: 'quota', used: Number(body?.used ?? 0), limit: Number(body?.limit ?? 0) };
+    const result = refusalKind(response.status, code, body);
+    if (result.kind === 'error') {
+      lastFailure = { status: response.status, code: /^[A-Z_]{1,64}$/.test(code) ? code : '' };
     }
-    if (code === 'INVALID_CONTINUATION') return { kind: 'expired' };
-    if (code === 'TOO_MANY_ROWS_IN_PAGES') return { kind: 'dense' };
-    if (code === 'STATEMENT_SCAN_REFUSED') return { kind: 'refused' };
-    if (response.status === 429) return { kind: 'rate' };
-    if (response.status === 503) return { kind: 'unavailable' };
+    return result;
   }
+  lastFailure = { status: null, code: 'NETWORK' };
   return { kind: 'error' };
 }
 
 export async function callParseStatement(request: ParseRequest): Promise<ParseCallResult> {
+  lastFailure = null;
   try {
     const { data, error } = await backend.functions.invoke('parse-statement', {
       body: {
@@ -59,7 +94,10 @@ export async function callParseStatement(request: ParseRequest): Promise<ParseCa
       openingBalance: answer?.openingBalance,
       rows: answer?.rows,
     });
-    if (!checked.ok) return { kind: 'error' };
+    if (!checked.ok) {
+      lastFailure = { status: 200, code: 'INVALID_RESPONSE' };
+      return { kind: 'error' };
+    }
     return {
       kind: 'ok',
       rows: [...checked.extraction.rows],
@@ -73,6 +111,7 @@ export async function callParseStatement(request: ParseRequest): Promise<ParseCa
           : null,
     };
   } catch {
+    lastFailure = { status: null, code: 'EXCEPTION' };
     return { kind: 'error' };
   }
 }

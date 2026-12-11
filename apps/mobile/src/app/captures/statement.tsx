@@ -68,7 +68,16 @@ import { smsCaptureId } from '@/lib/smsCaptureId';
 import { smsDrafts } from '@/lib/smsDraftStore';
 import { dedupeKeyOf } from '@/lib/smsLocalDrafts';
 import { useEntitlement } from '@/lib/useEntitlement';
-import { callParseStatement } from '@/lib/statementImport/client';
+import { callParseStatement, lastParseFailure } from '@/lib/statementImport/client';
+import {
+  classifyStatementError,
+  fileExtension,
+  safeErrorSummary,
+  sizeBucket,
+  statementErrorText,
+  type StatementStage,
+} from '@/lib/statementImport/failure';
+import { reportScrubbed } from '@/lib/observability';
 import { importMode, pickerNote } from '@/lib/statementImport/freeFirst';
 import { useFreeFirst } from '@/lib/statementImport/useFreeFirst';
 import { applyStatementPlan, draftDescription } from '@/lib/statementImport/drafts';
@@ -213,6 +222,27 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   const setError = useCallback((next: string | null) => {
     if (!cancelled.current) setErrorRaw(next);
   }, []);
+  // What is known about the file being read, for a failure report: never its name or contents.
+  const fileMeta = useRef<{ ext: string; size: string; kind: string }>({
+    ext: 'none',
+    size: 'unknown',
+    kind: 'none',
+  });
+  /** A caught error: reported without its content, and shown as the most specific sentence. */
+  const failed = useCallback(
+    (stage: StatementStage, caught: unknown) => {
+      const kind = classifyStatementError(stage, caught);
+      reportScrubbed(safeErrorSummary(caught), 'statement.import', {
+        stage,
+        failure: kind,
+        platform: Platform.OS,
+        ...fileMeta.current,
+      });
+      setStage({ name: 'pick' });
+      setError(statementErrorText(kind, s));
+    },
+    [s, setError, setStage],
+  );
   const [plan, setPlan] = useState<StatementPlan | null>(null);
   // The rows behind the plan, kept so a changed currency can plan them again.
   const [planRows, setPlanRows] = useState<StatementRow[]>([]);
@@ -337,6 +367,25 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
           router.push('/settings/upgrade');
           setStage({ name: 'pick' });
           return;
+        }
+        if (outcome.reason === 'error') {
+          // The server's status and code (fixed vocabularies), so "something went wrong" has a why.
+          const detail = lastParseFailure();
+          reportScrubbed(
+            {
+              name: 'ParseStatementError',
+              code: detail?.code || null,
+              message: `parse-statement ${detail?.status ?? 'no response'}`,
+            },
+            'statement.import',
+            {
+              stage: 'ai',
+              failure: 'server',
+              status: String(detail?.status ?? 'none'),
+              platform: Platform.OS,
+              ...fileMeta.current,
+            },
+          );
         }
         setError(failureText(outcome.reason, s));
         setStage({ name: 'pick' });
@@ -515,11 +564,10 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
     setStage({ name: 'working', label: s.reading });
     try {
       await afterPdf(await pdf.unlock(typed));
-    } catch {
-      setStage({ name: 'pick' });
-      setError(s.errGeneric);
+    } catch (caught) {
+      failed('password', caught);
     }
-  }, [setError, setStage, afterPdf, password, pdf, s]);
+  }, [setStage, afterPdf, password, pdf, s, failed]);
 
   const cancelReading = useCallback(() => {
     cancelled.current = true;
@@ -531,6 +579,9 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   const pickFile = useCallback(async () => {
     cancelled.current = false;
     setError(null);
+    fileMeta.current = { ext: 'none', size: 'unknown', kind: 'none' };
+    // The step under way, so a failure says where it happened.
+    let step: StatementStage = 'pick';
     try {
       const picked = await DocumentPicker.getDocumentAsync({
         type: [
@@ -552,6 +603,11 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       fileName.current = asset.name.replace(/\.[^.]+$/, '');
 
       const kind = statementFileKind(asset.name, asset.mimeType);
+      fileMeta.current = {
+        ext: fileExtension(asset.name),
+        size: sizeBucket(asset.size),
+        kind: kind ?? 'none',
+      };
       if (kind === 'pdf' && !PDF_READING_AVAILABLE) {
         setError(s.pdfNotYet);
         return;
@@ -566,6 +622,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       }
 
       setStage({ name: 'working', label: s.reading });
+      step = 'read';
       const file = new FileSystem.File(asset.uri);
       const bytes = await file.bytes();
       try {
@@ -574,12 +631,14 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
         // Best-effort cleanup; the bytes are already in memory.
       }
 
+      step = 'parse';
       if (kind === 'pdf') {
         if (!looksLikePdf(bytes)) {
           setStage({ name: 'pick' });
           setError(s.errPdfNotPdf);
           return;
         }
+        step = 'pdf';
         await afterPdf(await pdf.read(bytes));
         return;
       }
@@ -635,17 +694,19 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
         } else failure = parsed.reason;
       }
 
-      await finishRead(read, failure, table ? tableToPages(table.rows) : []);
-    } catch {
-      setStage({ name: 'pick' });
-      setError(s.errGeneric);
+      const aiPages = table ? tableToPages(table.rows) : [];
+      step = 'finish';
+      await finishRead(read, failure, aiPages);
+    } catch (caught) {
+      failed(step, caught);
     }
-  }, [setError, setStage, afterPdf, finishRead, pdf, region, s, today]);
+  }, [setError, setStage, afterPdf, finishRead, pdf, region, s, today, failed]);
 
   const pickPhoto = useCallback(async () => {
     cancelled.current = false;
     setError(null);
     fileName.current = '';
+    fileMeta.current = { ext: 'none', size: 'unknown', kind: 'image' };
     if (forAsk && !paidPlan) {
       setError(t.askV2.attachNeedsPro);
       return;
@@ -667,11 +728,10 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
           ? image.mimeType
           : 'image/jpeg';
       await readWithAi([{ kind: 'image', page: 1, base64: image.base64, mimeType }]);
-    } catch {
-      setStage({ name: 'pick' });
-      setError(s.errGeneric);
+    } catch (caught) {
+      failed('photo', caught);
     }
-  }, [setError, setStage, isPaid, readWithAi, s, forAsk, paidPlan, t, ownerId, askConsent]);
+  }, [setError, isPaid, readWithAi, s, forAsk, paidPlan, t, ownerId, askConsent, failed]);
 
   /** The person says the dates run the other way: read the same table again. */
   const switchOrder = useCallback(async () => {
