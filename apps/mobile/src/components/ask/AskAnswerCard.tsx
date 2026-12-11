@@ -20,7 +20,13 @@ import { Donut, RANK_COLORS, REST_COLOR } from '@/components/SpendingCharts';
 import { ListCard, ListItem } from '@/components/standard';
 import { fill, plural, useStrings } from '@/i18n';
 import type { AskAnswerMessage, AskCard, AskCardLink, AskChipSpec } from '@/lib/ask/types';
-import { answerParts, changePercent, factTiles } from '@/lib/askDisplay';
+import {
+  answerParts,
+  capitalizeFirst,
+  changePercent,
+  factTiles,
+  localizeIsoDates,
+} from '@/lib/askDisplay';
 import { compactMoney, shortDate } from '@/lib/assistantAnswers';
 import { router } from '@/lib/navigation';
 import { askTileLabel } from '@/lib/spendingAsk/useSpendingAsk';
@@ -499,7 +505,7 @@ function AiBody({ card, kids }: { card: Extract<AskCard, { kind: 'ai' }>; kids: 
   return (
     <View style={{ gap: theme.spacing.sm }}>
       <Text style={{ lineHeight: 22 }}>
-        {answerParts(card.answer.answer, locale).map((part, i) => (
+        {answerParts(localizeIsoDates(card.answer.answer, locale), locale).map((part, i) => (
           <Text key={i} style={part.bold ? { fontWeight: '700' } : undefined}>
             {part.text}
           </Text>
@@ -519,7 +525,10 @@ function AiBody({ card, kids }: { card: Extract<AskCard, { kind: 'ai' }>; kids: 
             <ListItem
               key={`${tile.kind}:${i}`}
               divider={i > 0}
-              title={askTileLabel(t.spendingAsk, tile)}
+              title={capitalizeFirst(
+                localizeIsoDates(askTileLabel(t.spendingAsk, tile), locale),
+                locale,
+              )}
               amount={money(tile.amountMinor, tile.currency)}
             />
           ))}
@@ -616,6 +625,17 @@ function ActionBody({ card, busy }: { card: Extract<AskCard, { kind: 'action' }>
   );
 }
 
+/** A sentence card. Any ISO date in it (a model's fallback text) takes the phone's format. */
+function PlainBody({ card }: { card: Extract<AskCard, { kind: 'text' | 'error' }> }) {
+  const { locale } = useStrings();
+  const text = localizeIsoDates(card.text, locale);
+  return card.kind === 'error' ? (
+    <Text tone={card.declined ? 'muted' : 'negative'}>{text}</Text>
+  ) : (
+    <Text>{text}</Text>
+  );
+}
+
 function CardBody({
   card,
   onChip,
@@ -647,9 +667,8 @@ function CardBody({
     case 'upsell':
       return <UpsellBody card={card} onChip={onChip} busy={busy} />;
     case 'error':
-      return <Text tone={card.declined ? 'muted' : 'negative'}>{card.text}</Text>;
     case 'text':
-      return <Text>{card.text}</Text>;
+      return <PlainBody card={card} />;
     case 'action':
       return <ActionBody card={card} busy={busy} />;
     case 'topup':
