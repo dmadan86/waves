@@ -30,6 +30,7 @@ export * from './components/Skeleton';
 export * from './components/ProgressBar';
 export * from './components/Toggle';
 export * from './components/PillTabBar';
+export * from './labelFit';
 export * from './components/SegmentedTabs';
 export * from './components/AmountKeypad';
 export * from './components/AmountField';

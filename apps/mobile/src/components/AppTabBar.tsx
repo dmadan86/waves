@@ -120,26 +120,27 @@ import { useVoiceWarmup } from '@/lib/voiceWarmup';
  */
 const CANCEL_DISTANCE = 72;
 
-/** Each item reads the same clock, so a stagger never schedules React work. */
+/**
+ * Each item reads the same clock, so a stagger never schedules React work.
+ *
+ * The bar-swap motion only: the selected tab gets no scale or fade of its own
+ * here. It used to grow 3.5% about its centre, which pushed its label about
+ * two pixels below the others' and its icon above theirs. Selection is the
+ * tab's colour and weight (`PillTabBar`), never its position.
+ */
 function ModeItem({
   children,
   p,
   index,
   personal,
   reduced,
-  focused,
 }: {
   children: ReactNode;
   p: SharedValue<number>;
   index: number;
   personal: boolean;
   reduced: boolean;
-  focused: boolean;
 }) {
-  const focus = useSharedValue(focused ? 1 : 0);
-  useEffect(() => {
-    focus.value = reduced ? (focused ? 1 : 0) : withTiming(focused ? 1 : 0, { duration: 160 });
-  }, [focus, focused, reduced]);
   const style = useAnimatedStyle(() => {
     const progress = reduced
       ? p.value
@@ -151,10 +152,9 @@ function ModeItem({
         );
     const visible = personal ? progress : 1 - progress;
     return {
-      opacity: reduced ? 1 : visible * (0.92 + focus.value * 0.08),
-      transform: reduced
-        ? []
-        : [{ translateY: (1 - visible) * 10 }, { scale: 1 + focus.value * 0.035 }],
+      opacity: reduced ? 1 : visible,
+      // Zero once the swap settles, so every tab rests on the same line.
+      transform: reduced ? [] : [{ translateY: (1 - visible) * 10 }],
     };
   });
   return (
@@ -702,15 +702,7 @@ export function AppTabBar() {
             reserveCenterSpace
             centerAction={mode ? undefined : voice}
             renderItem={(content, index) => (
-              <ModeItem
-                p={p}
-                index={index}
-                personal={mode}
-                reduced={reduced}
-                focused={
-                  (mode ? altItems : sharedItems)[index]?.key === (mode ? altActive : sharedActive)
-                }
-              >
+              <ModeItem p={p} index={index} personal={mode} reduced={reduced}>
                 {content}
               </ModeItem>
             )}

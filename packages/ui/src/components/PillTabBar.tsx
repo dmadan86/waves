@@ -1,7 +1,8 @@
-import { memo, useRef, useSyncExternalStore, type ReactNode } from 'react';
-import { Animated, Pressable, View } from 'react-native';
+import { memo, useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Animated, Pressable, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { sharedLabelScale } from '../labelFit';
 import { useReducedMotion } from '../reducedMotion';
 import { useTheme } from '../theme';
 import { spacing } from '../tokens';
@@ -100,6 +101,16 @@ const CENTER_SEAT = (BAR_HEIGHT - CENTER_SIZE) / 2;
 /** The rounded active indicator behind the selected icon (Material 3). */
 const INDICATOR_WIDTH = 56;
 const INDICATOR_HEIGHT = 24;
+
+/** The label's breath either side inside its column. */
+const LABEL_INSET = spacing.xs / 2;
+/** The labels grow with the system text size up to here; past it they would clip the fixed bar. */
+const LABEL_MAX_SCALE = 1.3;
+/**
+ * Wide enough that no label wraps while it is measured: the measuring copies
+ * sit in an invisible box this wide so each reports its natural one-line width.
+ */
+const MEASURE_WIDTH = 2000;
 
 /**
  * How much room a screen under the bar has to leave at its foot.
@@ -220,6 +231,23 @@ export function PillTabBar({
   const left = items.slice(0, middle);
   const right = items.slice(middle);
 
+  // Every label draws at one size: the size the widest of them needs to fit its
+  // column (see `sharedLabelScale`). Each label is measured at full size in an
+  // invisible copy below; the column's width comes from the bar's own layout.
+  const [natural, setNatural] = useState<Record<string, number>>({});
+  const [barWidth, setBarWidth] = useState(0);
+  const onBarLayout = useCallback((e: LayoutChangeEvent) => {
+    setBarWidth(e.nativeEvent.layout.width);
+  }, []);
+  const measured = useCallback((key: string, width: number) => {
+    setNatural((prev) => (prev[key] === width ? prev : { ...prev, [key]: width }));
+  }, []);
+  const columns = items.length + (centerAction ? 1 : 0);
+  const labelScale = sharedLabelScale(
+    items.map((item) => natural[item.key] ?? 0),
+    columns > 0 ? barWidth / columns - LABEL_INSET * 2 : 0,
+  );
+
   const renderTab = (item: PillTabItem): ReactNode => {
     const content = (
       <TabItem
@@ -228,6 +256,7 @@ export function PillTabBar({
         focused={item.key === activeKey}
         animated={animated}
         onSelect={onSelect}
+        labelScale={labelScale}
       />
     );
     return renderItem ? (
@@ -262,8 +291,38 @@ export function PillTabBar({
         height: BAR_HEIGHT + insets.bottom + raise,
       }}
     >
+      {/* The measuring copies: invisible, out of the flow, unreachable by touch
+          or a screen reader. Bold, the heavier of the two weights, so the
+          selected tab's label is the one that fits. */}
+      <View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{
+          position: 'absolute',
+          top: 0,
+          start: 0,
+          width: MEASURE_WIDTH,
+          opacity: 0,
+          alignItems: 'flex-start',
+        }}
+      >
+        {items.map((item) => (
+          <Text
+            key={item.key}
+            variant="micro"
+            maxFontSizeMultiplier={LABEL_MAX_SCALE}
+            numberOfLines={1}
+            style={{ fontWeight: '700' }}
+            onLayout={(e) => measured(item.key, e.nativeEvent.layout.width)}
+          >
+            {item.label}
+          </Text>
+        ))}
+      </View>
       <View
         accessibilityRole="tablist"
+        onLayout={onBarLayout}
         style={{
           position: 'absolute',
           left: 0,
@@ -452,11 +511,14 @@ const TabItem = memo(function TabItem({
   focused,
   animated: animatedProp,
   onSelect,
+  labelScale,
 }: {
   item: PillTabItem;
   focused: boolean;
   animated: boolean;
   onSelect: (key: string) => void;
+  /** The row's one label size, as a share of full size (see `sharedLabelScale`). */
+  labelScale: number;
 }) {
   const theme = useTheme();
   const animated = animatedProp && !useReducedMotion();
@@ -533,7 +595,9 @@ const TabItem = memo(function TabItem({
               style={{
                 position: 'absolute',
                 top: -4,
-                right: INDICATOR_WIDTH / 2 - 16,
+                // `end`, not `right`: the badge rides the glyph's trailing corner,
+                // which is its left one in Arabic.
+                end: INDICATOR_WIDTH / 2 - 16,
                 minWidth: 16,
                 height: 16,
                 borderRadius: 8,
@@ -547,23 +611,40 @@ const TabItem = memo(function TabItem({
             >
               <Text
                 variant="micro"
-                style={{ color: '#FFFFFF', fontSize: 9, lineHeight: 11, fontWeight: '800' }}
+                maxFontSizeMultiplier={LABEL_MAX_SCALE}
+                style={{
+                  color: theme.color.onButtonPrimary,
+                  fontSize: 9,
+                  lineHeight: 11,
+                  fontWeight: '800',
+                }}
               >
                 {item.badge > 99 ? '99+' : String(item.badge)}
               </Text>
             </View>
           ) : null}
         </View>
+        {/* Selected or not, the label is the same box at the same size: only its
+            colour and weight change, so it never moves. The size is the row's
+            shared one, never this label's own shrink-to-fit, and the line height
+            stays put whatever the size, so a smaller row of words keeps every
+            icon above it on the same line. A label too long even at the floor
+            ends in an ellipsis rather than shrinking further. */}
         <Text
           variant="micro"
-          // The bar is a fixed height: past 1.3x the label would clip, not grow.
-          maxFontSizeMultiplier={1.3}
+          // The bar is a fixed height: past this the label would clip, not grow.
+          maxFontSizeMultiplier={LABEL_MAX_SCALE}
           numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.65}
+          ellipsizeMode="tail"
           tone={focused ? 'brand' : 'muted'}
-          // maxWidth: without a bounded width Android never shrinks a long label, it clips it.
-          style={{ fontWeight: focused ? '700' : '600', maxWidth: '100%' }}
+          align="center"
+          style={{
+            alignSelf: 'stretch',
+            paddingHorizontal: LABEL_INSET,
+            fontSize: theme.typography.micro.fontSize * labelScale,
+            lineHeight: theme.typography.micro.lineHeight,
+            fontWeight: focused ? '700' : '600',
+          }}
         >
           {item.label}
         </Text>
