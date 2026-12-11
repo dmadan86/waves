@@ -11,6 +11,7 @@ import {
   TextInput,
   useWindowDimensions,
   View,
+  type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -42,7 +43,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
-import { SectionLabel } from '@/components/standard';
+import { SectionLabel, StandardCard } from '@/components/standard';
 import { DetailRow, DetailRows } from '@/components/DetailRows';
 import { DictateButton } from '@/components/DictateButton';
 import { GroupPhoto } from '@/components/GroupPhoto';
@@ -1688,27 +1689,16 @@ function fieldBox(theme: Theme) {
   };
 }
 
-/** A white card with the spec's 22pt corners, 16pt padding and a soft lift. */
-function FormCard({ children, style }: { children: ReactNode; style?: object }) {
+/**
+ * One of the form's cards: Home's own card (`StandardCard`: its corner, its
+ * hairline, no shadow), so the cards here and on Home read as one set. Only the
+ * padding is the form's own, a touch tighter so the cover and both fields fit
+ * a narrow phone on one line.
+ */
+function FormCard({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const theme = useTheme();
   return (
-    <View
-      style={[
-        {
-          backgroundColor: theme.color.surface,
-          borderRadius: theme.radius.xxl,
-          padding: theme.spacing.md - 2,
-          shadowColor: theme.color.text,
-          shadowOpacity: 0.06,
-          shadowRadius: 12,
-          shadowOffset: { width: 0, height: 4 },
-          elevation: 1,
-        },
-        style,
-      ]}
-    >
-      {children}
-    </View>
+    <StandardCard style={{ padding: theme.spacing.md - 2, ...style }}>{children}</StandardCard>
   );
 }
 
@@ -1792,11 +1782,11 @@ function TypeTile({
         flex: 1,
         minWidth: 0,
         height: 64,
-        borderRadius: theme.radius.xxl,
+        borderRadius: theme.radius.lg,
         alignItems: 'center',
         justifyContent: 'center',
         gap: 4,
-        borderWidth: 1.5,
+        borderWidth: 1,
         borderColor: selected ? accent(theme) : 'transparent',
         backgroundColor: selected ? theme.color.brandSoft : theme.color.surfaceMuted,
         opacity: pressed ? 0.7 : 1,
@@ -1980,7 +1970,7 @@ function SuggestedPersonButton({
           height: 44,
           borderRadius: theme.radius.pill,
           backgroundColor: more ? theme.color.surface : tint.bg,
-          borderWidth: more ? 1.5 : 0,
+          borderWidth: more ? 1 : 0,
           borderStyle: more ? 'dashed' : 'solid',
           borderColor: more ? accent(theme) : 'transparent',
           alignItems: 'center',
@@ -2068,8 +2058,8 @@ function AddContactsButton({
         gap: 4,
         height: fullWidth ? 36 : 30,
         paddingHorizontal: 12,
-        borderRadius: theme.radius.xxl,
-        borderWidth: 1.5,
+        borderRadius: theme.radius.pill,
+        borderWidth: 1,
         borderColor: accent(theme),
         opacity: pressed ? 0.6 : 1,
       })}

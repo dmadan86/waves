@@ -694,10 +694,11 @@ function HomeScreen() {
                 onAddExpenseLong={whenLive(() => setQuickAddOpen(true))}
                 onSettleUp={() => router.push('/settle-up')}
                 onRemind={() => switchTab('/(tabs)/friends')}
-                // The menu covers create, scan and join.
-                onCreateGroup={() => {
+                // The menu covers create, scan and join, and drops from the
+                // button that was tapped (measured by HomeQuickActions).
+                onCreateGroup={(anchor) => {
                   if (guard.blockAddGroup()) return;
-                  openNewGroupMenu(null);
+                  openNewGroupMenu(anchor);
                 }}
                 canSettle={canSettle}
                 radius={theme.radius.xl}

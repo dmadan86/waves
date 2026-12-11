@@ -4,6 +4,7 @@
  * one is the main action, filled and under the thumb. Home, Personal and a company's
  * Overview each pass their own.
  */
+import type { RefObject } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
@@ -24,6 +25,8 @@ export interface DashboardAction {
   readonly onLongPress?: () => void;
   /** A first-run tour step anchors here. */
   readonly tourId?: string;
+  /** Measured for a menu that drops from this action (Home's "New group"). */
+  readonly ref?: RefObject<View | null>;
 }
 
 export function DashboardActions({ items }: { items: readonly DashboardAction[] }) {
@@ -43,6 +46,7 @@ export function DashboardActions({ items }: { items: readonly DashboardAction[] 
         const button = (
           <Pressable
             key={a.key}
+            ref={a.ref}
             accessibilityRole="button"
             accessibilityLabel={a.label}
             onPress={a.onPress}
