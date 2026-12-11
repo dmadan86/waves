@@ -38,6 +38,7 @@ const h = vi.hoisted(() => ({
   uuid: 0,
 }));
 
+vi.mock('@/lib/events', () => ({ track: vi.fn(), trackFeature: vi.fn() }));
 vi.mock('expo-crypto', () => ({ randomUUID: () => `uuid-${++h.uuid}` }));
 vi.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'en' }] }));
 vi.mock('@/lib/phoneAuth', () => ({
