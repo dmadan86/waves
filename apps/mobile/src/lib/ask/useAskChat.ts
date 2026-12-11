@@ -19,6 +19,7 @@ import { loanOutstanding, parseStatementDigest, type StatementDigest } from '@wa
 import { isRtlLayout } from '@waves/ui';
 
 import { useGroups, useOwedByGroup, usePeopleBalances } from '@/data/hooks';
+import { trackFeature } from '@/lib/events';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { usePersonalDates } from '@/data/personalDates';
 import { useRentalStore } from '@/data/personalWealth';
@@ -613,6 +614,7 @@ export function useAskChat(options: { space?: string; householdName?: string } =
   const ask = async (raw: string): Promise<void> => {
     const question = raw.trim();
     if (!question || thinking) return;
+    trackFeature('ask_question');
     const turn = nextTurn(chatRef.current?.messages ?? []);
     append({ id: randomUUID(), role: 'question', text: question, at: Date.now() });
     const today = todayIso();

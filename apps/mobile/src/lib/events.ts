@@ -26,7 +26,13 @@ import { backend, backendConfigured } from '@/lib/backend';
 import { buildIdentity } from '@/lib/buildIdentity';
 import { installCampaign } from '@/lib/installReferrer';
 
-import { buildPayload, isInstallId, type EventName, type EventProps } from './eventsCore';
+import {
+  buildPayload,
+  isInstallId,
+  type EventName,
+  type EventProps,
+  type FeatureName,
+} from './eventsCore';
 
 const INSTALL_ID_KEY = 'waves.analytics.installId';
 const INSTALL_SENT_KEY = 'waves.analytics.installSent';
@@ -76,6 +82,11 @@ export function track(name: EventName, props?: EventProps): void {
   } catch {
     // Never reaches the caller.
   }
+}
+
+/** `feature_used`: a key action happened. Which one, never its content. */
+export function trackFeature(what: FeatureName): void {
+  track('feature_used', { what });
 }
 
 /**

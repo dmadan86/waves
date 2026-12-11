@@ -46,6 +46,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { trackFeature } from '@/lib/events';
 import { SearchToggle } from '@/components/SearchToggle';
 import { InboxSkeleton } from '@/components/Skeletons';
 import { useFocusEffect } from 'expo-router';
@@ -343,6 +344,7 @@ export default function SmsInboxScreen(): React.JSX.Element | null {
         for (const write of plan.writes) {
           try {
             await mutate(MutationKind.ExpenseCreate, input.groupId, write.payload);
+            trackFeature('expense_sms');
             if (openCaptureIds.has(write.captureId)) {
               // Only once the expense is on the queue: a draft closed before
               // its expense exists is a spend that quietly disappeared.

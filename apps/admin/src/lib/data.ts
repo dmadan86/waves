@@ -2679,3 +2679,62 @@ export async function deleteImportReport(id: string): Promise<'now' | 'queued'> 
     return 'queued';
   }
 }
+
+export interface UsageScreenRow {
+  screen: string;
+  views: number;
+  users: number;
+}
+export interface UsageFeatureRow {
+  what: string;
+  uses: number;
+  users: number;
+}
+export interface UsagePathRow {
+  from_screen: string;
+  to_screen: string;
+  moves: number;
+  users: number;
+}
+export interface UsagePlatformRow {
+  platform: string;
+  views: number;
+  feature_uses: number;
+  users: number;
+}
+/** Screens by views and people, from `screen_viewed` (route templates only). */
+export const usageScreens = (days = 30, includeTest = false) =>
+  call<UsageScreenRow>('waves_admin_usage_screens', { p_days: days, p_include_test: includeTest });
+/** Key actions by uses and people, from `feature_used`. */
+export const usageFeatures = (days = 30, includeTest = false) =>
+  call<UsageFeatureRow>('waves_admin_usage_features', {
+    p_days: days,
+    p_include_test: includeTest,
+  });
+/** Top screen-to-screen moves. */
+export const usagePaths = (days = 30, includeTest = false) =>
+  call<UsagePathRow>('waves_admin_usage_paths', { p_days: days, p_include_test: includeTest });
+export const usageByPlatform = (days = 30, includeTest = false) =>
+  call<UsagePlatformRow>('waves_admin_usage_by_platform', {
+    p_days: days,
+    p_include_test: includeTest,
+  });
+
+export interface UserUsage {
+  screens: { screen: string; views: number }[];
+  features: { what: string; uses: number }[];
+}
+/** One person's top screens and features; `null` when the function is not deployed. */
+export async function userUsage(id: string, days = 30): Promise<UserUsage | null> {
+  await requireSession();
+  if (!UUID.test(id.trim())) return { screens: [], features: [] };
+  const { data, error } = await client().rpc('waves_admin_user_usage', {
+    p_user: id,
+    p_days: days,
+  });
+  if (error) {
+    if (isMissing(error.code, FUNCTION_MISSING)) return null;
+    throw new Error(`waves_admin_user_usage failed: ${error.message}`);
+  }
+  return (data ?? { screens: [], features: [] }) as UserUsage;
+}

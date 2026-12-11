@@ -1,4 +1,5 @@
 import { safeBig } from '@/lib/safeBig';
+import { trackFeature } from '@/lib/events';
 import { owedByGroup, viewerEdge, type OwedDirection, type OwedGroupMeta } from '@/lib/owedByGroup';
 import { COMPANIES_ENABLED, visibleGroups } from '@/lib/companiesEnabled';
 import { requestActionAd, AdGateCancelledError } from '@/lib/adGateBridge';
@@ -2008,6 +2009,7 @@ export function useCreateGroup() {
         creatorProfileId: profile?.id ?? null,
         creatorName: profile?.display_name ?? null,
       });
+      trackFeature('group_created');
       return groupId;
     },
   });
@@ -2036,6 +2038,7 @@ export function useWriteExpense(groupId: string) {
       } else {
         // Every new group expense (quick sheet, itemize, voice) can be the first shared one.
         void requestFirstExpensePushPrompt();
+        trackFeature('expense_group');
       }
       return expenseId;
     },
@@ -2087,7 +2090,7 @@ export function useRecordSettlement(groupId: string) {
       const viewerIsPayee = (
         materialiseMembers(mirror, queue, { groupId: input.groupId }) as unknown as MemberRow[]
       ).some((member) => member.id === input.toMemberId && isViewer(member, profile?.id));
-      return mutate(
+      const saved = await mutate(
         MutationKind.SettlementCreate,
         input.groupId,
         {
@@ -2116,6 +2119,8 @@ export function useRecordSettlement(groupId: string) {
         },
         input.clientMutationId,
       );
+      trackFeature('settle_up');
+      return saved;
     },
   });
 }
@@ -2802,11 +2807,14 @@ export function useClearMyTripBudget(groupId: string) {
 export function useSetGroupBudget(groupId: string) {
   const { mutate } = useSync();
   return useMutation({
-    mutationFn: (input: { amountMinor: bigint | null; currency?: string | null }) =>
-      mutate(MutationKind.GroupBudgetSet, groupId, {
+    mutationFn: async (input: { amountMinor: bigint | null; currency?: string | null }) => {
+      const result = await mutate(MutationKind.GroupBudgetSet, groupId, {
         amountMinor: input.amountMinor === null ? null : input.amountMinor.toString(),
         currency: input.currency ?? null,
-      }),
+      });
+      trackFeature('budget_set');
+      return result;
+    },
   });
 }
 

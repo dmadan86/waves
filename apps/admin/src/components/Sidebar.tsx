@@ -38,6 +38,7 @@ export const NAV: NavSection[] = [
     heading: 'Growth',
     items: [
       { href: '/kpis', label: 'Activation & retention', icon: Icon.activity },
+      { href: '/usage', label: 'Usage', icon: Icon.activity },
       { href: '/retention', label: 'Uninstalls', icon: Icon.smartphone },
       { href: '/updates', label: 'App updates', icon: Icon.smartphone },
       { href: '/website', label: 'Website', icon: Icon.globe },

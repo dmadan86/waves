@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
   imageUrl: vi.fn(),
 }));
 
+vi.mock('@/lib/events', () => ({ track: vi.fn(), trackFeature: vi.fn() }));
 vi.mock('expo-crypto', () => ({ randomUUID: () => 'uuid' }));
 vi.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'en' }] }));
 vi.mock('@/lib/phoneAuth', () => ({ attachPhoneCode: vi.fn(), sendPhoneCode: vi.fn() }));

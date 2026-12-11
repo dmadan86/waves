@@ -20,6 +20,7 @@ const h = vi.hoisted(() => ({
   invoke: vi.fn(),
 }));
 
+vi.mock('@/lib/events', () => ({ track: vi.fn(), trackFeature: vi.fn() }));
 vi.mock('expo-crypto', () => ({ randomUUID: () => globalThis.crypto.randomUUID() }));
 vi.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'en' }] }));
 vi.mock('@/lib/phoneAuth', () => ({ attachPhoneCode: vi.fn(), sendPhoneCode: vi.fn() }));

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGlobalSearchParams, useSegments } from 'expo-router';
 
 import { useViewerId } from '@/lib/auth';
+import { trackFeature } from '@/lib/events';
 import { holdLaunch } from '@/lib/launchReady';
 import { useViewerCompanyIds } from '@/lib/useCompanyTab';
 import { router } from '@/lib/navigation';
@@ -22,7 +23,10 @@ import {
 export function useRememberSpace(): (space: Space, isCompany?: boolean) => void {
   const viewerId = useViewerId();
   return useCallback(
-    (space, isCompany) => void rememberSpace(viewerId, space, isCompany),
+    (space, isCompany) => {
+      trackFeature('space_switched');
+      void rememberSpace(viewerId, space, isCompany);
+    },
     [viewerId],
   );
 }

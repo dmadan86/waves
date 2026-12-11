@@ -1,8 +1,10 @@
 /** Writes CSV text to a temp file and opens the share sheet, as Settings > Export does. */
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { trackFeature } from '@/lib/events';
 
 export async function shareCsv(filename: string, text: string, dialogTitle: string): Promise<void> {
+  trackFeature('export');
   const file = new FileSystem.File(FileSystem.Paths.cache, filename);
   if (file.exists) file.delete();
   file.create();

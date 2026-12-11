@@ -8,6 +8,7 @@
  */
 
 import { withoutCoMemberEmail } from '@/lib/personPrivacy';
+import { trackFeature } from '@/lib/events';
 import {
   parseClaimOutcome,
   parseMyReferral,
@@ -1860,6 +1861,7 @@ export async function scanReceiptNoGroup(input: {
     },
   });
   if (error) throw new Error(await readFunctionError(error));
+  trackFeature('receipt_scan');
   return data as Omit<ScanResult, 'receiptId'>;
 }
 

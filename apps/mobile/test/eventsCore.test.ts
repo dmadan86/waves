@@ -8,6 +8,9 @@ import {
   normalizePlatform,
   normalizeVersion,
   sanitizeProps,
+  FEATURES,
+  isRouteTemplate,
+  screenTemplate,
 } from '../src/lib/eventsCore';
 
 const ID = '3f2b8c1e-5d4a-4e7b-9c6a-1b2c3d4e5f60';
@@ -31,6 +34,8 @@ describe('event names', () => {
       'assistant_teaser_viewed',
       'voice_clip',
       'voice_fix',
+      'screen_viewed',
+      'feature_used',
     ]);
   });
 
@@ -158,5 +163,91 @@ describe('buildPayload', () => {
     expect(
       buildPayload({ installId: 'nope', name: 'app_installed', platform: 'ios', version: '1.0.0' }),
     ).toBeNull();
+  });
+});
+
+describe('usage events', () => {
+  it('keeps a route template on screen and from, as a template', () => {
+    expect(
+      sanitizeProps({ screen: 'group/[id]/settings', from: '(tabs)/index'.replace('(tabs)/', '') }),
+    ).toEqual({
+      screen: 'group/[id]/settings',
+      from: 'index',
+    });
+    expect(sanitizeProps({ screen: 'paywall' })).toEqual({ screen: 'paywall' });
+  });
+
+  it('drops a screen or from that holds a real id, a name or a path with data', () => {
+    for (const bad of [
+      'group/3f2b8c1e-5d4a-4e7b-9c6a-1b2c3d4e5f60/settings',
+      'group/12345',
+      'group/Goa trip',
+      'group/[id]/../x',
+      '/group',
+      'a'.repeat(65),
+    ]) {
+      expect(sanitizeProps({ screen: bad, from: bad })).toEqual({});
+    }
+  });
+
+  it('feature words are short lowercase words the server takes', () => {
+    for (const what of FEATURES) expect(sanitizeProps({ what })).toEqual({ what });
+    expect(new Set(FEATURES).size).toBe(FEATURES.length);
+  });
+
+  it('builds a payload for both names and refuses none of their props', () => {
+    const view = buildPayload({
+      installId: ID,
+      name: 'screen_viewed',
+      props: { screen: 'friends', from: 'index' },
+      platform: 'ios',
+      version: '1.4.0',
+    });
+    expect(view?.p_props).toEqual({ screen: 'friends', from: 'index' });
+    expect(
+      buildPayload({
+        installId: ID,
+        name: 'feature_used',
+        props: { what: 'settle_up' },
+        platform: 'android',
+        version: '1',
+      })?.p_props,
+    ).toEqual({ what: 'settle_up' });
+  });
+});
+
+describe('screenTemplate', () => {
+  it('uses the placeholder, never the value, and drops (group) segments', () => {
+    expect(screenTemplate(['(tabs)', 'friends'])).toBe('friends');
+    expect(screenTemplate(['group', '[id]', 'settings'])).toBe('group/[id]/settings');
+    expect(screenTemplate(['(tabs)'])).toBe('index');
+    expect(screenTemplate([])).toBe('index');
+  });
+
+  it('returns null for a segment that looks like data, so nothing is sent', () => {
+    expect(screenTemplate(['group', '3f2b8c1e-5d4a-4e7b-9c6a-1b2c3d4e5f60'])).toBeNull();
+    expect(screenTemplate(['r', '48213977'])).toBeNull();
+    expect(screenTemplate(['group', 'Goa Trip'])).toBeNull();
+    expect(isRouteTemplate('group/[id]')).toBe(true);
+  });
+
+  it('every route file in src/app yields a clean template', async () => {
+    const { readdirSync, statSync } = await import('node:fs');
+    const { join, relative } = await import('node:path');
+    const root = join(__dirname, '../src/app');
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const full = join(dir, name);
+        if (statSync(full).isDirectory()) walk(full);
+        else if (/\.tsx?$/.test(name)) files.push(relative(root, full).replace(/\.tsx?$/, ''));
+      }
+    };
+    walk(root);
+    expect(files.length).toBeGreaterThan(50);
+    for (const file of files) {
+      const segments = file.split('/').filter((part) => part !== '_layout');
+      expect(screenTemplate(segments), file).not.toBeNull();
+    }
   });
 });

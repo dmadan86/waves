@@ -2138,3 +2138,23 @@ body:has(.login-page) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Usage page: a share-of-total bar inside a table cell. */
+.share {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 8rem;
+}
+.share-bar {
+  display: block;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--blue-500, #3b82f6);
+  min-width: 2px;
+}
+.share-n {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted, #64748b);
+  font-size: 0.8125rem;
+}

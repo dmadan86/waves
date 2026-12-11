@@ -111,6 +111,7 @@ import { AppStatusProvider } from '@/lib/appStatus';
 import { StoreUpdateProvider } from '@/lib/storeUpdate';
 import { initClarity } from '@/lib/clarity';
 import { trackInstallOnce } from '@/lib/events';
+import { useScreenViews } from '@/lib/useScreenViews';
 import { initObservability, withObservability } from '@/lib/observability';
 import { purchasesAvailable, useCustomerTier } from '@/lib/purchases';
 import { PLAN_CHANGE_QUERY_KEYS } from '@/lib/planChangeKeys';
@@ -732,6 +733,7 @@ function LockScreenGate({ children }: { children: React.ReactNode }) {
 function AuthGate() {
   const { session, loading } = useAuth();
   const segments = useSegments();
+  useScreenViews();
   const router = useRouter();
   const theme = useTheme();
   const reduceMotion = useReducedMotion();

@@ -30,6 +30,7 @@ import {
   type CapturedQuery,
 } from './support/hookHarness';
 
+vi.mock('@/lib/events', () => ({ track: vi.fn(), trackFeature: vi.fn() }));
 vi.mock('react', async () => {
   const harness = await import('./support/hookHarness');
   return { ...harness.fakeReact, default: harness.fakeReact };

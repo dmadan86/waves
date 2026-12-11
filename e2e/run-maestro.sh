@@ -51,6 +51,7 @@ FLOWS=(
   widget-deeplinks
   auth-providers
   welcome-door
+  usage-analytics
 )
 
 # The Waves Assistant flows (docs/assistant-qa-checklist.md has the manual half).
@@ -121,10 +122,15 @@ for flow in ${FLOWS[@]+"${FLOWS[@]}"}; do
     echo "::endgroup::"
     continue
   fi
+  started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   maestro test \
     --env E2E_EMAIL="${E2E_EMAIL}" \
     --env E2E_PASSWORD="${E2E_PASSWORD}" \
     "e2e/${flow}.yaml" || status=1
+  # The flow only drives the app; this reads the staging app_events rows it made.
+  if [ "${flow}" = "usage-analytics" ]; then
+    node e2e/usage-events.mjs "${started}" || status=1
+  fi
   echo "::endgroup::"
 done
 
