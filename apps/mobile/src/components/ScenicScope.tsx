@@ -1,7 +1,9 @@
 /**
  * Where the scenic look applies. The personal social screens (Home, Friends,
  * groups, people) keep the photo-and-glass design; company screens, the
- * Personal money tab and settings use the calm system. `ScenicTheme` serves the
+ * Personal money tab and settings use the calm system. Their front screens (Personal's
+ * Home, a company's Overview) wear Home's dashboard, which brings its own scenic tokens
+ * (`components/dashboard/DashboardScreen`). `ScenicTheme` serves the
  * old tokens to one subtree, so a screen opts in by wrapping its default export.
  */
 

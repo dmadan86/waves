@@ -41,7 +41,8 @@ describe('shared top switcher', () => {
     expect(read('app/(tabs)/index.tsx')).toContain('SpaceSwitchSheet');
     expect(read('components/company/dashboard/parts.tsx')).toContain('SpacePill');
     // The name in Home's header opens it; the hero card no longer carries a pill.
-    expect(read('app/(tabs)/index.tsx')).toContain('measureAnchor(nameRef');
+    expect(read('app/(tabs)/index.tsx')).toContain('useDashboardSwitch()');
+    expect(read('components/dashboard/DashboardHeader.tsx')).toContain('measureAnchor(ref');
     expect(read('components/home/ScenicBalanceCard.tsx')).not.toContain('onLabelPress');
   });
 

@@ -248,6 +248,26 @@ function WidgetVoiceInbox() {
   return Handler ? <Handler /> : null;
 }
 
+type OtaUpdateBannerModule = typeof import('@/components/OtaUpdateBanner');
+
+/**
+ * "Latest update ready — Restart", and putting the person back where they were
+ * after that restart. Required lazily, on first mount, so it stays off the
+ * cold-start import graph (perfGuard); web has no OTA updates and never loads it.
+ */
+function OtaUpdate() {
+  const [Banner] = useState<OtaUpdateBannerModule['OtaUpdateBanner'] | null>(() => {
+    if (Platform.OS === 'web') return null;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      return (require('@/components/OtaUpdateBanner') as OtaUpdateBannerModule).OtaUpdateBanner;
+    } catch {
+      return null;
+    }
+  });
+  return Banner ? <Banner /> : null;
+}
+
 /**
  * The screen a misconfigured build shows instead of crashing.
  *
@@ -423,6 +443,11 @@ function RootLayout() {
                                         friends can find this account. */}
                                               <PhoneLinkPrompt />
                                             </DeviceSessionProvider>
+                                            {/* The OTA "update ready" card and the
+                                return to the same screen after its restart.
+                                Inside the lock: it must not paint over the
+                                lock screen, and it reopens a ledger screen. */}
+                                            <OtaUpdate />
                                           </LockGate>
                                           {/* The coach-mark tour, over the whole app but
                                     only ever started from Home. Above the gate
@@ -1110,6 +1135,7 @@ function AuthGate() {
           <Stack.Screen name="scan" options={slide} />
           <Stack.Screen name="personal/spending" options={{ animation: 'none' }} />
           <Stack.Screen name="personal/ask" options={slide} />
+          <Stack.Screen name="ask/results" options={slide} />
           <Stack.Screen name="personal/transactions" options={{ animation: 'none' }} />
           <Stack.Screen name="personal/entry" options={slide} />
           {/* Plan's three tabs (Recurring | Budgets | Loans) swap in place, no slide. */}

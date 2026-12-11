@@ -10,8 +10,10 @@ describe('Personal redesign: header and menu', () => {
   const header = read('components/personal/PersonalTabHeader.tsx');
   it('every Personal tab root wears the one header with the space pill', () => {
     expect(header).toContain('<SpacePill current="money"');
+    // Personal's Home is the dashboard (DashboardHeader), fed by the same usePersonalHeader.
+    expect(read('app/(tabs)/me.tsx')).toContain('usePersonalHeader()');
+    expect(header).toContain('export function usePersonalHeader');
     for (const f of [
-      'app/(tabs)/me.tsx',
       'app/personal/transactions.tsx',
       'app/personal/spending.tsx',
       'app/personal/accounts.tsx',

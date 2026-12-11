@@ -43,7 +43,11 @@ export const ownActiveVehicles = (
 export function renewalHint(kind: RenewalKind, region: Region): string | null {
   switch (region) {
     case 'IN':
-      return kind === 'emission_test' ? 'Pollution (PUC)' : null;
+      return kind === 'emission_test'
+        ? 'Pollution (PUC)'
+        : kind === 'inspection'
+          ? 'Fitness (FC)'
+          : null;
     case 'GB':
       return kind === 'inspection' ? 'MOT' : null;
     case 'US':

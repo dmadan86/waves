@@ -1,15 +1,16 @@
 /**
- * An employee's company home: one balance in words, three small numbers, their own
- * entries and one big +. No tabs, no other people, no budgets.
+ * An employee's company home, on the dashboard Home and Personal open on: the hero carries
+ * their wages this month, advances and spend, and their actions (add an entry, ask for
+ * leave, their dates); below sit their day, attendance, leave and their own entries.
+ * No tabs, no other people, no budgets.
  */
 
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { router } from '@/lib/navigation';
-import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { companyStatement } from '@waves/core';
-import { Screen, Text, iconSize, useTheme } from '@waves/ui';
+import { Row, Text, useTheme } from '@waves/ui';
 
 import { AttendanceMonth } from '@/components/company/AttendanceMonth';
 import { MyWorkTodayCard } from '@/components/company/WorkdayEntries';
@@ -20,26 +21,26 @@ import { LeaveBalanceCard } from '@/components/company/LeaveBalances';
 import { UpcomingTimeOff } from '@/components/company/UpcomingTimeOff';
 import { TermInfo } from '@/components/company/TermInfo';
 import { VoiceAddedStrip } from '@/components/VoiceAddedStrip';
-import { DashBody, DashHeader, useMoney } from '@/components/company/dashboard/parts';
-import { useCompanyRefresh } from '@/components/company/useCompanyRefresh';
+import { useMoney } from '@/components/company/dashboard/parts';
+import { CompanyDashboardScreen } from '@/components/company/dashboard/CompanyDashboardScreen';
+import { DashboardActions } from '@/components/dashboard/DashboardActions';
+import { DashboardStats } from '@/components/dashboard/DashboardStats';
+import { HomeBalanceCard } from '@/components/home/ScenicBalanceCard';
 import { ValueTick } from '@/components/standard/ValueTick';
 import { CompanyStatementView } from '@/components/company/CompanyStatementView';
-import { ListRow, StandardCard } from '@/components/standard';
 import { useCompanyEntries, useCompanyPeople, useCompanySuspended } from '@/data/companyEntries';
 import { usePayRule } from '@/data/companyCalendar';
 import { useAttendance } from '@/data/companyWorkday';
 import { advanceLeft } from '@/lib/advanceLeftPure';
 import { todayIso } from '@/data/personal';
 import { deviceCountry, fill, useStrings } from '@/i18n';
-import { useBottomClearance } from '@/lib/clearance';
+import { useBalanceHidden } from '@/lib/balanceHidden';
 import { earnedThisWeek } from '@/lib/earnedThisWeek';
 import { firstWeekday } from '@/lib/weekStart';
-import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 export function EmployeeHome({ groupId }: { groupId: string }) {
   const theme = useTheme();
-  const clearance = useBottomClearance();
-  const refresh = useCompanyRefresh();
+  const eye = useBalanceHidden();
   const { t, locale } = useStrings();
   const view = useCompanyEntries(groupId);
   const suspended = useCompanySuspended(groupId);
@@ -100,131 +101,135 @@ export function EmployeeHome({ groupId }: { groupId: string }) {
     };
   }, [view.entries, me, month]);
 
+  const masked = eye.hidden || !eye.ready;
   return (
-    <Screen edges={[]}>
-      <StatusScrollView
-        refreshControl={refresh}
-        contentContainerStyle={{ paddingBottom: clearance + 24 }}
-        showsVerticalScrollIndicator={false}
-      >
-        <DashHeader
-          groupId={groupId}
-          view={view}
-          showGear={false}
-          voice
-          exportMenu
-          subtitle={
-            boss ? fill(t.company.yourManager, { name: boss.display_name }) : t.company.yourOwners
+    <CompanyDashboardScreen
+      groupId={groupId}
+      view={view}
+      showGear={false}
+      mic
+      subtitle={
+        boss ? fill(t.company.yourManager, { name: boss.display_name }) : t.company.yourOwners
+      }
+      overlays={
+        <>
+          <LeaveFormSheet
+            groupId={groupId}
+            visible={leaveForm && !suspended}
+            onClose={() => setLeaveForm(false)}
+            mode="request"
+          />
+          <MyDatesSheet
+            groupId={groupId}
+            visible={dates && !suspended}
+            onClose={() => setDates(false)}
+            memberId={me?.id}
+          />
+        </>
+      }
+      hero={(blurTarget) => (
+        <HomeBalanceCard
+          net={0n}
+          owed={0n}
+          owing={0n}
+          owedGroups={0}
+          owingGroups={0}
+          label={t.company.wagesThisMonth}
+          amountText={fmt(sums.wages)}
+          currency={view.currency}
+          locale={locale}
+          hidden={masked}
+          onToggleHide={eye.toggle}
+          settling={false}
+          loading={!view.ready || !eye.ready}
+          blurTarget={blurTarget}
+          sides={
+            <DashboardStats
+              hidden={masked}
+              loading={!view.ready}
+              items={[
+                {
+                  key: 'advances',
+                  icon: 'time-outline',
+                  tone: 'warning',
+                  label: t.company.advancesLabel,
+                  value: fmt(sums.advances),
+                },
+                {
+                  key: 'spent',
+                  icon: 'receipt-outline',
+                  tone: 'brand',
+                  label: t.company.spentLabel,
+                  value: fmt(sums.spent),
+                },
+              ]}
+            />
           }
-        />
-        <DashBody>
-          <VoiceAddedStrip groupId={groupId} />
-          {view.entries.length === 0 ? (
-            <Text variant="body" tone="muted">
-              {t.company.welcomeEmployee}
-            </Text>
-          ) : null}
-          <StandardCard style={{ gap: theme.spacing.sm }}>
-            <View style={{ flexDirection: 'row', gap: theme.spacing.md }}>
-              {(
-                [
-                  [t.company.advancesLabel, sums.advances],
-                  [t.company.spentLabel, sums.spent],
-                  [t.company.wagesThisMonth, sums.wages],
-                ] as const
-              ).map(([label, value]) => (
-                <View key={label} style={{ flex: 1 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <Text variant="micro" tone="muted" numberOfLines={2} style={{ flexShrink: 1 }}>
-                      {label}
-                    </Text>
-                    {label === t.company.advancesLabel ? (
-                      <TermInfo title={label} body={t.company.termAdvanceBody} />
-                    ) : null}
-                  </View>
-                  <Text
-                    variant="body"
-                    style={{ fontWeight: '700' }}
-                    adjustsFontSizeToFit
-                    numberOfLines={1}
-                  >
-                    {fmt(value)}
-                  </Text>
-                </View>
-              ))}
-            </View>
-            <View style={{ gap: 2 }}>
-              <Text variant="micro" tone="muted">
-                {t.company.tilesHint}
-              </Text>
-              {earned ? (
+          extra={
+            <View style={{ gap: 2, paddingHorizontal: theme.spacing.lg }}>
+              <Row style={{ alignItems: 'center', gap: 4 }}>
+                <Text variant="micro" tone="muted" style={{ flexShrink: 1 }}>
+                  {t.company.tilesHint}
+                </Text>
+                <TermInfo title={t.company.advancesLabel} body={t.company.termAdvanceBody} />
+              </Row>
+              {earned && !masked ? (
                 <ValueTick value={earnedText}>
                   <Text variant="caption" style={{ fontWeight: '600' }}>
                     {earnedText}
                   </Text>
                 </ValueTick>
               ) : null}
-              {sums.advanceLeft > 0n ? (
+              {sums.advanceLeft > 0n && !masked ? (
                 <Text variant="caption" style={{ fontWeight: '600' }}>
                   {fill(t.company.advanceLeft, { amount: fmt(sums.advanceLeft) })}
                 </Text>
               ) : null}
             </View>
-          </StandardCard>
-          <MyWorkTodayCard groupId={groupId} />
-          {me ? <AttendanceMonth groupId={groupId} memberId={me.id} /> : null}
-          <LeaveBalanceCard groupId={groupId} memberId={me?.id ?? null} />
-          <UpcomingTimeOff groupId={groupId} memberId={me?.id ?? null} />
-          <CompanyOwnersCard groupId={groupId} myMemberId={me?.id} />
-          {!suspended ? (
-            <StandardCard>
-              <ListRow
-                leading={
-                  <Ionicons
-                    name="add-circle-outline"
-                    size={iconSize.md}
-                    color={theme.color.brand}
-                  />
-                }
-                title={t.company.addEntry}
-                onPress={() => router.push(`/group/${groupId}/company-entry`)}
-                divider
+          }
+          footer={
+            suspended ? undefined : (
+              <DashboardActions
+                items={[
+                  {
+                    key: 'dates',
+                    label: t.dashboard.myDates,
+                    icon: 'calendar-outline',
+                    onPress: () => setDates(true),
+                  },
+                  {
+                    key: 'leave',
+                    label: t.dashboard.leave,
+                    icon: 'airplane-outline',
+                    onPress: () => setLeaveForm(true),
+                  },
+                  {
+                    key: 'add',
+                    label: t.company.addEntry,
+                    icon: 'add',
+                    primary: true,
+                    onPress: () => router.push(`/group/${groupId}/company-entry`),
+                  },
+                ]}
               />
-              <ListRow
-                leading={
-                  <Ionicons name="airplane-outline" size={iconSize.md} color={theme.color.brand} />
-                }
-                title={t.calendar.requestLeave}
-                onPress={() => setLeaveForm(true)}
-                divider
-              />
-              <ListRow
-                leading={
-                  <Ionicons name="calendar-outline" size={iconSize.md} color={theme.color.brand} />
-                }
-                title={t.calendar.myDates}
-                onPress={() => setDates(true)}
-              />
-            </StandardCard>
-          ) : null}
-          <CompanyUpcomingCard groupId={groupId} />
-          {me ? (
-            <CompanyStatementView view={view} member={me} period="all" groupId={groupId} />
-          ) : null}
-        </DashBody>
-      </StatusScrollView>
-      <LeaveFormSheet
-        groupId={groupId}
-        visible={leaveForm && !suspended}
-        onClose={() => setLeaveForm(false)}
-        mode="request"
-      />
-      <MyDatesSheet
-        groupId={groupId}
-        visible={dates && !suspended}
-        onClose={() => setDates(false)}
-        memberId={me?.id}
-      />
-    </Screen>
+            )
+          }
+        />
+      )}
+    >
+      <VoiceAddedStrip groupId={groupId} />
+      {view.entries.length === 0 ? (
+        <Text variant="body" tone="muted">
+          {t.company.welcomeEmployee}
+        </Text>
+      ) : null}
+      <MyWorkTodayCard groupId={groupId} />
+      {me ? <AttendanceMonth groupId={groupId} memberId={me.id} /> : null}
+      <LeaveBalanceCard groupId={groupId} memberId={me?.id ?? null} />
+      <UpcomingTimeOff groupId={groupId} memberId={me?.id ?? null} />
+      <CompanyOwnersCard groupId={groupId} myMemberId={me?.id} />
+      <CompanyUpcomingCard groupId={groupId} />
+      {me ? <CompanyStatementView view={view} member={me} period="all" groupId={groupId} /> : null}
+    </CompanyDashboardScreen>
   );
 }

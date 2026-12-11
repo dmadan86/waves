@@ -34,6 +34,34 @@ export function HouseholdTabHeader({
   /** Home opens Upcoming in place; every other tab goes to it. */
   onBell?: () => void;
 }) {
+  const { name, items, bell, mic } = useHouseholdHeader(groupId, onBell);
+  return (
+    <TabHeaderBar
+      pill={<SpacePill plain current={groupId} label={name} />}
+      onBack={onBack}
+      bell={bell}
+      mic={mic}
+      items={items}
+      title={title}
+      actions={actions}
+    />
+  );
+}
+
+/**
+ * What a household's header carries, whichever way it is drawn (this bar on its tabs, the
+ * dashboard row on its Home): its name, the ⋮ menu, the bell (dotted while a bill is due)
+ * and the mic.
+ */
+export function useHouseholdHeader(
+  groupId: string,
+  onBell?: () => void,
+): {
+  name: string;
+  items: OverflowMenuItem[];
+  bell: { label: string; dot: boolean; onPress: () => void };
+  mic: { label: string; onPress: () => void };
+} {
   const { t } = useStrings();
   const viewerId = useViewerId();
   const { group, everyone } = useGroup(groupId);
@@ -121,22 +149,17 @@ export function HouseholdTabHeader({
       route: '/settings/lock' as never,
     },
   ];
-  return (
-    <TabHeaderBar
-      pill={<SpacePill plain current={groupId} label={name} />}
-      onBack={onBack}
-      bell={{
-        label: t.personalHome.reminders,
-        dot: due,
-        onPress: onBell ?? (() => router.push(householdUpcomingRoute(groupId) as never)),
-      }}
-      mic={{
-        label: t.personalHome.moreVoice,
-        onPress: () => router.push({ pathname: '/voice', params: { group: groupId } }),
-      }}
-      items={items}
-      title={title}
-      actions={actions}
-    />
-  );
+  return {
+    name,
+    items,
+    bell: {
+      label: t.personalHome.reminders,
+      dot: due,
+      onPress: onBell ?? (() => router.push(householdUpcomingRoute(groupId) as never)),
+    },
+    mic: {
+      label: t.personalHome.moreVoice,
+      onPress: () => router.push({ pathname: '/voice', params: { group: groupId } }),
+    },
+  };
 }

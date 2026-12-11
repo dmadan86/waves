@@ -108,10 +108,13 @@ export function PersonalToday({
   today,
   currency,
   scope,
+  bare = false,
 }: {
   today: string;
   currency: string;
   scope?: PeriodScope;
+  /** Inside a dashboard's padded column: no gutters of its own. */
+  bare?: boolean;
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -327,7 +330,7 @@ export function PersonalToday({
     .slice(0, period.kind === 'day' ? 5 : 3);
 
   return (
-    <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
+    <View style={{ paddingHorizontal: bare ? 0 : theme.spacing.lg, gap: theme.spacing.md }}>
       <VerdictCard
         verdict={verdict}
         currency={currency}

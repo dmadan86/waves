@@ -8,9 +8,12 @@ const today = read('../src/components/personal/PersonalToday.tsx');
 const i18n = read('../src/i18n/index.ts');
 
 describe('Personal Today screen', () => {
-  it('is the Personal tab header (space pill, bell, mic, ⋮) plus the Today body', () => {
+  it('is the dashboard header (Personal name, bell, mic, ⋮ from the Personal header) plus the Today body', () => {
     const header = read('../src/components/personal/PersonalTabHeader.tsx');
-    expect(me).toMatch(/<PersonalTabHeader/);
+    // Personal's Home wears Home's dashboard (owner, 2026-12-10); its bell, mic and menu
+    // are the same ones every other Personal tab's header carries.
+    expect(me).toMatch(/<DashboardHeader/);
+    expect(me).toMatch(/usePersonalHeader\(\)/);
     expect(me).not.toMatch(/<CalmHeader/);
     expect(me).toMatch(/<PersonalToday /);
     expect(header).toMatch(/<SpacePill/);

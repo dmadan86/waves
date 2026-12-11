@@ -33,6 +33,7 @@ const base: Omit<PersonalVehicle, 'id'> = {
       remindDaysBefore: 15,
       policyNumber: 'P-1',
       provider: 'Acko',
+      amount: 1_250_000,
     },
   ],
 };
@@ -56,6 +57,19 @@ describe('vehicle codec', () => {
     expect(d.year).toBeNull();
     expect(d.renewals).toHaveLength(1);
     expect(d.renewals[0]).toMatchObject({ kind: 'other', remindDaysBefore: 15 });
+  });
+  it('reads a renewal written before amounts existed as no amount', () => {
+    const d = decodeVehicle('v', {
+      renewals: [{ id: 'a', kind: 'insurance', dueDate: '2027-01-02' }],
+    });
+    expect(d.renewals[0]?.amount).toBeNull();
+  });
+  it('keeps only a whole, non-negative amount', () => {
+    const amounts = [0, 999, -1, 12.5, '500', Number.NaN, 2 ** 60, null];
+    const d = decodeVehicle('v', {
+      renewals: amounts.map((amount, i) => ({ id: `r${i}`, dueDate: '2027-01-02', amount })),
+    });
+    expect(d.renewals.map((r) => r.amount)).toEqual([0, 999, null, null, null, null, null, null]);
   });
   it('caps and trims custom fields', () => {
     const many = Array.from({ length: 50 }, (_, i) => ({ key: ` k${i} `, value: 'v' }));

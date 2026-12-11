@@ -16,6 +16,7 @@
 
 import {
   detectPersonalRecord,
+  isQuestionPhrase,
   resolveIntentPeople,
   type LearnedName,
   type VoiceIntent,
@@ -311,6 +312,9 @@ export function explainLocalParse(local: LocalParse, context: FastPathContext): 
   const now = context.now ?? new Date();
   const todayLocal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   if (detectPersonalRecord(text, todayLocal)) return no('personal-record');
+  // A question ("was 5000 credited yesterday?") is never an expense to book;
+  // only a balance or settle reader may take one.
+  if (isQuestionPhrase(text) && !local.money && !local.balance) return no('question');
 
   // Intents the fast path does not take (adding a member, making a group) and
   // the parser's own refusals are never confident.

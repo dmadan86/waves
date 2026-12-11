@@ -1015,7 +1015,16 @@ export interface VehicleRenewal {
   readonly remindDaysBefore: number;
   readonly policyNumber: string | null;
   readonly provider: string | null;
+  /**
+   * What it costs (an insurance premium, a service bill), in minor units (paise, cents) of the
+   * vehicle's currency. Optional: rows written before this field existed read back as null.
+   */
+  readonly amount: number | null;
 }
+
+/** A non-negative whole number of minor units, or null: anything else (a string, a fraction, NaN) is dropped. */
+const renewalAmount = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null;
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const cleanRenewals = (v: unknown): VehicleRenewal[] => {
@@ -1037,6 +1046,7 @@ const cleanRenewals = (v: unknown): VehicleRenewal[] => {
           : DEFAULT_REMIND_DAYS,
       policyNumber: str(r.policyNumber)?.slice(0, 60) ?? null,
       provider: str(r.provider)?.slice(0, 60) ?? null,
+      amount: renewalAmount(r.amount),
     });
     if (out.length >= MAX_RENEWALS) break;
   }

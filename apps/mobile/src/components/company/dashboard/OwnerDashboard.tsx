@@ -11,17 +11,10 @@ import { View } from 'react-native';
 import { RecentCompanyActivity } from '@/components/company/CompanyActivityFeed';
 import { SectionShell } from '@/components/company/bar/SectionShell';
 import { LayoutEditor, OverviewCards } from '@/components/company/dashboard/OverviewGrid';
-import {
-  ComingUpRow,
-  GlanceTiles,
-  NeedsAttention,
-} from '@/components/company/dashboard/OverviewHome';
+import { OwnerHero } from '@/components/company/dashboard/CompanyHero';
+import { ComingUpRow, NeedsAttention } from '@/components/company/dashboard/OverviewHome';
 import { MoneyCards } from '@/components/company/dashboard/OverviewMoney';
-import {
-  CompanyChips,
-  QuickActions,
-  TaskBoard,
-} from '@/components/company/dashboard/OverviewTaskBoard';
+import { CompanyChips, TaskBoard } from '@/components/company/dashboard/OverviewTaskBoard';
 import { WorkingCapitalCard } from '@/components/company/dashboard/WorkingCapital';
 import { OverviewTop } from '@/components/company/dashboard/OverviewTop';
 import { OverviewUpcoming } from '@/components/company/dashboard/OverviewUpcoming';
@@ -43,6 +36,8 @@ export function OwnerDashboard({ groupId }: { groupId: string }) {
       view={view}
       overview
       editing={editing}
+      // The dashboard hero: payments due, paid, advances, open tasks and the money actions.
+      hero={(blurTarget) => <OwnerHero groupId={groupId} blurTarget={blurTarget} />}
       menuItems={[
         { icon: 'grid-outline', label: t.company.ovEditLayout, onPress: () => setEditing(true) },
       ]}
@@ -69,19 +64,16 @@ export function OwnerDashboard({ groupId }: { groupId: string }) {
                 layout={layout}
                 onEdit={() => setEditing(true)}
                 cards={{
-                  glance: (
-                    <View style={{ gap: 12 }}>
-                      <CompanyChips groupId={groupId} />
-                      <GlanceTiles groupId={groupId} />
-                    </View>
-                  ),
+                  // The stat tiles moved into the hero; the chips stay.
+                  glance: <CompanyChips groupId={groupId} />,
                   needs: (
                     <View style={{ gap: 12 }}>
                       <TaskBoard groupId={groupId} />
                       <NeedsAttention groupId={groupId} approvalsOnly />
                     </View>
                   ),
-                  moneyActions: <QuickActions groupId={groupId} />,
+                  // The money actions ride along the hero's foot now (`OwnerHero`).
+                  moneyActions: null,
                   comingUp: <ComingUpRow groupId={groupId} />,
                   attendance: own.attendance,
                   attention: own.attention,

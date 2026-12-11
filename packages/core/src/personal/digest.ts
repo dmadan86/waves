@@ -372,18 +372,51 @@ function toMinor(written: string, exp: number): bigint | null {
 }
 
 /**
- * True when every number in `answer` is one the digest holds: an amount (in
+ * Numbers and dates from the rest of the context (the records digest, an attached
+ * statement) that an answer may also quote. Amounts carry their own currency, so an
+ * amount in another currency is read with that currency's exponent.
+ */
+export interface GroundingExtra {
+  readonly amounts?: readonly { readonly minor: string; readonly currency: string }[];
+  /** Plain numbers as written in the context: counts, years, odometer readings. */
+  readonly numbers?: readonly string[];
+  /** 'YYYY-MM-DD' dates in the context. With `extra`, an ISO date or month in the answer must be one of these (or the digest's). */
+  readonly dates?: readonly string[];
+  readonly percents?: readonly number[];
+}
+
+const safeExponent = (currency: string): number | null => {
+  try {
+    return minorUnitExponent(currency);
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * True when every number in `answer` is one the context holds: an amount (in
  * major units, any grouping), a count, a date part, or a percentage it computed.
  * Small bare integers (≤ 31, as in "3 charges", "the 5th") and plain years pass
- * as counts and dates; anything else must match a digest amount exactly. Used
+ * as counts and dates; anything else must match a context amount exactly. Used
  * to refuse a model that makes up a figure.
+ *
+ * Without `extra` only the spending digest counts and ISO dates are skipped (the
+ * original behaviour). With it, the records and statement numbers count too, and
+ * an ISO date or month must be one the context holds.
  */
-export function answerAmountsAreGrounded(answer: string, digest: SpendingDigest): boolean {
-  const exp = minorUnitExponent(digest.currency);
-  const allowed = new Set<string>();
-  const add = (minor: string): void => {
-    allowed.add(minor.replace('-', ''));
+export function answerAmountsAreGrounded(
+  answer: string,
+  digest: SpendingDigest,
+  extra?: GroundingExtra,
+): boolean {
+  const allowedByExp = new Map<number, Set<string>>();
+  const addIn = (exp: number, minor: string): void => {
+    let set = allowedByExp.get(exp);
+    if (!set) allowedByExp.set(exp, (set = new Set()));
+    set.add(minor.replace('-', ''));
   };
+  const exp = minorUnitExponent(digest.currency);
+  const add = (minor: string): void => addIn(exp, minor);
   [digest.spentMinor, digest.incomeMinor, digest.previousSpentMinor, digest.deltaMinor].forEach(
     add,
   );
@@ -401,7 +434,26 @@ export function answerAmountsAreGrounded(answer: string, digest: SpendingDigest)
   add(digest.recurring.reduce((s, r) => s + monthlyEquivalentMinor(r), 0n).toString());
   const percents = new Set<string>();
   if (digest.deltaPercent !== null) percents.add(String(Math.abs(digest.deltaPercent)));
+  const numbers = new Set<string>();
+  const dates = new Set<string>([digest.from, digest.to, digest.previous.from, digest.previous.to]);
+  digest.byCategoryByMonth.forEach((r) => dates.add(`${r.month}-01`));
+  digest.recurring.forEach((r) => dates.add(r.lastDate));
+  if (extra) {
+    for (const a of extra.amounts ?? []) {
+      const e = safeExponent(a.currency);
+      if (e !== null && /^-?\d+$/.test(a.minor)) addIn(e, a.minor);
+    }
+    for (const n of extra.numbers ?? []) numbers.add(n);
+    for (const d of extra.dates ?? []) dates.add(d);
+    for (const p of extra.percents ?? []) percents.add(String(Math.abs(p)));
+  }
+  const months = new Set([...dates].map((d) => d.slice(0, 7)));
 
+  if (extra) {
+    for (const m of answer.matchAll(/\b(\d{4}-\d{2})(-\d{2})?\b/g)) {
+      if (m[2] ? !dates.has(m[0]) : !months.has(m[1]!)) return false;
+    }
+  }
   // Dates and months in the text ("2026-10-03", "2026-10") are not amounts.
   const text = answer.replace(/\b\d{4}-\d{2}(?:-\d{2})?\b/g, ' ');
   for (const match of text.matchAll(NUMBER)) {
@@ -414,8 +466,16 @@ export function answerAmountsAreGrounded(answer: string, digest: SpendingDigest)
       if (!percents.has(written)) return false;
       continue;
     }
-    const minor = toMinor(written, exp);
-    if (minor !== null && allowed.has(minor.toString())) continue;
+    let found = false;
+    for (const [e, set] of allowedByExp) {
+      const minor = toMinor(written, e);
+      if (minor !== null && set.has(minor.toString())) {
+        found = true;
+        break;
+      }
+    }
+    if (found) continue;
+    if (numbers.has(written.replace(/,/g, ''))) continue;
     const before = text.slice(Math.max(0, (match.index ?? 0) - 4), match.index ?? 0);
     const bare = /^\d+$/.test(written) && !/(₹|rs\.?|inr|[$€£])\s*$/i.test(before);
     if (bare && Number(written) <= 31) continue;

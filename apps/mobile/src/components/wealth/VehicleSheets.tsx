@@ -74,11 +74,14 @@ const REMIND_CHOICES = [7, 15, 30, 60] as const;
 
 export function RenewalSheet({
   initial,
+  currency,
   onSave,
   onDelete,
   onClose,
 }: {
   initial: VehicleRenewal | null;
+  /** The vehicle's currency: the amount is typed and stored in it. */
+  currency: CurrencyCode;
   onSave: (r: VehicleRenewal) => void;
   onDelete?: () => void;
   onClose: () => void;
@@ -94,6 +97,7 @@ export function RenewalSheet({
   const [days, setDays] = useState(initial?.remindDaysBefore ?? DEFAULT_REMIND_DAYS);
   const [policy, setPolicy] = useState(initial?.policyNumber ?? '');
   const [provider, setProvider] = useState(initial?.provider ?? '');
+  const [amount, setAmount] = useState(() => BigInt(initial?.amount ?? 0));
   const choices = [...new Set([...REMIND_CHOICES, days])].sort((a, b) => a - b);
   return (
     <Sheet visible onClose={onClose} title={v.renewalsTitle} closeLabel={t.common.close}>
@@ -139,6 +143,18 @@ export function RenewalSheet({
           placeholder={v.provider}
           label={v.provider}
         />
+        <Text variant="caption" tone="muted">
+          {v.renewalAmount}
+        </Text>
+        <AmountField
+          currency={currency}
+          value={amount}
+          onChange={setAmount}
+          label={v.renewalAmount}
+          size="compact"
+          align="start"
+          framed
+        />
         <Button
           fullWidth
           label={t.common.save}
@@ -153,6 +169,8 @@ export function RenewalSheet({
               remindDaysBefore: days,
               policyNumber: policy.trim() || null,
               provider: provider.trim() || null,
+              amount:
+                amount > 0n && amount <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(amount) : null,
             })
           }
         />

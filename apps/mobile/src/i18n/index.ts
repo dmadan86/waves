@@ -197,10 +197,115 @@ export function plural(locale: string, count: number, forms: PluralForms): strin
   return (forms[rule] ?? forms.other).replaceAll('{n}', shown);
 }
 
+/**
+ * Copy for Ask Waves' big lists: the summary card in the chat and the full
+ * results screen behind its "See all". English first (2026-09-20 phase): Tamil,
+ * Hindi and Arabic translate the sentences; the headline words wait for the catch-up pass.
+ * Kept in this file, not its own module, to stay out of the cold-start budget.
+ */
+export interface AskResultsStrings {
+  /** The summary card's breakdown headings. */
+  byWhere: string;
+  byCategory: string;
+  latest: string;
+  /** {n}: every row the question matched. */
+  seeAll: string;
+  personal: string;
+  /** {n}: how many groups are folded together. */
+  otherGroups: string;
+  /** {n}: how many categories are folded together. */
+  otherCategories: string;
+  /** The bucket's chevron, read aloud: "Open Goa trip". {name} */
+  open: string;
+  /** {n} */
+  expenses: PluralForms;
+  /** {from} – {to} */
+  range: string;
+  title: string;
+  search: string;
+  all: string;
+  allCategories: string;
+  sources: string;
+  categories: string;
+  noMatchTitle: string;
+  noMatchBody: string;
+  clearFilters: string;
+  badTitle: string;
+  badBody: string;
+  emptyTitle: string;
+  emptyBody: string;
+  backToChat: string;
+  /** Under a group row's amount when it is my share of a bigger bill. */
+  yourShare: string;
+  /** The results screen's way into the group it is filtered to. */
+  openGroup: string;
+}
+
+const askResultsEn: AskResultsStrings = {
+  byWhere: 'By where',
+  byCategory: 'By category',
+  latest: 'Latest',
+  seeAll: 'See all {n}',
+  personal: 'Personal',
+  otherGroups: 'Other groups ({n})',
+  otherCategories: 'Other categories ({n})',
+  open: 'Open {name}',
+  expenses: { one: '{n} expense', other: '{n} expenses' },
+  range: '{from} – {to}',
+  title: 'Results',
+  search: 'Search these expenses',
+  all: 'All',
+  allCategories: 'All categories',
+  sources: 'Where',
+  categories: 'Category',
+  noMatchTitle: 'Nothing matches',
+  noMatchBody: 'Try another filter, or clear the search.',
+  clearFilters: 'Clear filters',
+  badTitle: 'This list can’t be opened',
+  badBody: 'Ask again in the chat to see it.',
+  emptyTitle: 'No expenses here any more',
+  emptyBody: 'They may have been deleted or moved since you asked.',
+  backToChat: 'Back to the chat',
+  yourShare: 'Your share',
+  openGroup: 'Open group',
+};
+
+// English placeholders until the catch-up translation pass.
+// The headline words stay English until the catch-up pass; the sentences are translated
+// now because the hygiene test refuses a whole English sentence in another language.
+const askResultsTa: AskResultsStrings = {
+  ...askResultsEn,
+  noMatchBody: 'வேறு வடிகட்டியை முயலுங்கள், அல்லது தேடலை அழியுங்கள்.',
+  badTitle: 'இந்தப் பட்டியலைத் திறக்க முடியவில்லை',
+  badBody: 'இதைப் பார்க்க அரட்டையில் மீண்டும் கேளுங்கள்.',
+  emptyTitle: 'இங்கே செலவுகள் இல்லை',
+  emptyBody: 'நீங்கள் கேட்ட பிறகு அவை நீக்கப்பட்டிருக்கலாம் அல்லது நகர்த்தப்பட்டிருக்கலாம்.',
+  backToChat: 'அரட்டைக்குத் திரும்பு',
+};
+const askResultsHi: AskResultsStrings = {
+  ...askResultsEn,
+  noMatchBody: 'कोई दूसरा फ़िल्टर आज़माएँ, या खोज साफ़ करें।',
+  badTitle: 'यह सूची नहीं खुल सकी',
+  badBody: 'इसे देखने के लिए चैट में फिर से पूछें।',
+  emptyTitle: 'यहाँ अब कोई ख़र्च नहीं है',
+  emptyBody: 'आपके पूछने के बाद शायद इन्हें हटा दिया गया या कहीं और ले जाया गया।',
+  backToChat: 'चैट पर वापस जाएँ',
+};
+const askResultsAr: AskResultsStrings = {
+  ...askResultsEn,
+  noMatchBody: 'جرّب عامل تصفية آخر، أو امسح البحث.',
+  badTitle: 'تعذّر فتح هذه القائمة',
+  badBody: 'اسأل مرة أخرى في المحادثة لرؤيتها.',
+  emptyTitle: 'لم تعد هناك مصروفات هنا',
+  emptyBody: 'ربما حُذفت أو نُقلت بعد أن سألت.',
+  backToChat: 'العودة إلى المحادثة',
+};
+
 export interface UiStrings {
   wealth: WealthStrings;
   vehicles: VehicleStrings;
   kids: KidsStrings;
+  askResults: AskResultsStrings;
   personalTools: PersonalToolStrings;
   calendar: {
     title: string;
@@ -1178,6 +1283,12 @@ export interface UiStrings {
     restart: string;
     failed: string;
     unavailable: string;
+    /** The root banner once an update has downloaded in the background. */
+    bannerTitle: string;
+    bannerBody: string;
+    bannerRestart: string;
+    bannerRestartA11y: string;
+    bannerDismiss: string;
   };
   /** Settings > Pending changes: every queued change, with why it is waiting. */
   pendingChanges: {
@@ -7551,7 +7662,7 @@ export interface UiStrings {
    * phone reads for itself — searched, narrowed by date, ticked in batches. The
    * two were one screen and should not have been.
    */
-  /** "Ask about my spending" (Me tab): a question, answered from a digest of your own ledger. */
+  /** "Ask Waves" (Me tab): a question, answered from a digest of your own ledger. */
   askCard: {
     shortSpent: string;
     shortPrevious: string;
@@ -7679,6 +7790,22 @@ export interface UiStrings {
     notHelpful: string;
     improveRow: string;
     improveHint: string;
+    actionCreateGroup: string;
+    actionCreateGroupWith: string;
+    actionAddMember: string;
+    actionAddMemberLatest: string;
+    actionExpense: string;
+    actionExpenseFor: string;
+    actionInGroup: string;
+    actionSettle: string;
+    actionSettleAmount: string;
+    actionRemind: string;
+    actionIncome: string;
+    actionIncomeFrom: string;
+    actionBill: string;
+    actionAnd: string;
+    actionNote: string;
+    actionReview: string;
   };
   allActions: {
     title: string;
@@ -9512,6 +9639,17 @@ export interface UiStrings {
     thisYear: string;
     done: string;
   };
+  dashboard: {
+    personalSubtitle: string;
+    dueWeek: string;
+    dueCount: PluralForms;
+    history: string;
+    plan: string;
+    ask: string;
+    myDates: string;
+    leave: string;
+    vendorBalance: string;
+  };
   personalMenu: {
     reminders: string;
     settingsTitle: string;
@@ -10265,9 +10403,10 @@ const askChatEn: UiStrings['askChat'] = {
   pro: 'Pro',
   ai: 'AI',
   newChat: 'New chat',
-  emptyTitle: 'Ask about your money',
-  emptyBody: 'Answers come from what is on this phone. Tap a question or type your own.',
-  placeholder: 'Ask about your money',
+  emptyTitle: 'Ask Waves anything',
+  emptyBody:
+    'Answers come from what is on this phone. Tap a question, type your own, or say what to add, like "Create group Goa trip with Ravi".',
+  placeholder: 'Ask or tell Waves…',
   send: 'Send',
   thinking: 'Thinking…',
   chipsLabel: 'Suggested questions',
@@ -10329,14 +10468,30 @@ const askChatEn: UiStrings['askChat'] = {
   improveRow: 'Help improve Ask',
   improveHint:
     'Keeps your Ask questions, with amounts and names hidden, so more can be answered on the phone.',
+  actionCreateGroup: 'Create the group {name}',
+  actionCreateGroupWith: 'Create the group {name} with {people}',
+  actionAddMember: 'Add {people} to {group}',
+  actionAddMemberLatest: 'Add {people} to your latest group',
+  actionExpense: 'Add an expense of {amount}',
+  actionExpenseFor: 'Add {amount} for {note}',
+  actionInGroup: '{action} in {group}',
+  actionSettle: 'Settle up with {name}',
+  actionSettleAmount: 'Settle {amount} with {name}',
+  actionRemind: 'Remind {name} to pay you back',
+  actionIncome: 'Add income {amount}',
+  actionIncomeFrom: 'Add income {amount} from {note}',
+  actionBill: 'Add a bill: {note} {amount} due {date}',
+  actionAnd: 'and',
+  actionNote: 'You can check and change it before it is added.',
+  actionReview: 'Review and save',
 };
 
 const askChatTa: UiStrings['askChat'] = {
   ...askChatEn,
-  emptyTitle: 'உங்கள் பணத்தைப் பற்றி கேளுங்கள்',
+  emptyTitle: 'Waves-இடம் எதையும் கேளுங்கள்',
   emptyBody:
     'பதில்கள் இந்த ஃபோனில் உள்ளவற்றிலிருந்து வருகின்றன. ஒரு கேள்வியைத் தட்டவும் அல்லது உங்கள் கேள்வியைத் தட்டச்சு செய்யவும்.',
-  placeholder: 'உங்கள் பணத்தைப் பற்றி கேளுங்கள்',
+  placeholder: 'Waves-இடம் கேளுங்கள் அல்லது சொல்லுங்கள்…',
   chipWhere: 'என் பணம் எங்கே போனது',
   followWhoIOwe: 'நான் யாருக்குத் தர வேண்டும்?',
   allSettled: 'எல்லோருடனும் கணக்கு தீர்ந்தது',
@@ -10348,13 +10503,29 @@ const askChatTa: UiStrings['askChat'] = {
   noMatchBody: 'இவற்றில் ஒன்றை முயற்சிக்கவும், அல்லது Pro-வில் கேளுங்கள்.',
   improveHint:
     'தொகைகளும் பெயர்களும் மறைக்கப்பட்ட நிலையில் உங்கள் கேள்விகளை வைத்திருக்கும், இதனால் அதிகமானவற்றுக்கு ஃபோனிலேயே பதில் கிடைக்கும்.',
+  actionCreateGroup: '{name} குழுவை உருவாக்கு',
+  actionCreateGroupWith: '{people} உடன் {name} குழுவை உருவாக்கு',
+  actionAddMember: '{people} ஐ {group} இல் சேர்',
+  actionAddMemberLatest: '{people} ஐ உங்கள் சமீபத்திய குழுவில் சேர்',
+  actionExpense: '{amount} செலவைச் சேர்',
+  actionExpenseFor: '{note} க்கு {amount} சேர்',
+  actionInGroup: '{group} இல் {action}',
+  actionSettle: '{name} உடன் கணக்கைத் தீர்',
+  actionSettleAmount: '{name} உடன் {amount} தீர்',
+  actionRemind: 'பணத்தைத் திருப்பித் தர {name} க்கு நினைவூட்டு',
+  actionIncome: '{amount} வருமானத்தைச் சேர்',
+  actionIncomeFrom: '{note} இலிருந்து {amount} வருமானத்தைச் சேர்',
+  actionBill: 'பில் சேர்: {note} {amount}, செலுத்த வேண்டிய நாள் {date}',
+  actionAnd: 'மற்றும்',
+  actionNote: 'சேர்க்கும் முன் இதைச் சரிபார்த்து மாற்றலாம்.',
+  actionReview: 'சரிபார்த்து சேமி',
 };
 
 const askChatHi: UiStrings['askChat'] = {
   ...askChatEn,
-  emptyTitle: 'अपने पैसों के बारे में पूछें',
+  emptyTitle: 'Waves से कुछ भी पूछें',
   emptyBody: 'जवाब इसी फ़ोन पर मौजूद जानकारी से आते हैं। कोई सवाल चुनें या अपना सवाल लिखें।',
-  placeholder: 'अपने पैसों के बारे में पूछें',
+  placeholder: 'Waves से पूछें या कहें…',
   chipWhere: 'मेरा पैसा कहाँ गया',
   followWhoIOwe: 'मुझे किसे पैसे देने हैं?',
   allSettled: 'सबके साथ हिसाब बराबर है',
@@ -10364,13 +10535,29 @@ const askChatHi: UiStrings['askChat'] = {
   noMatchTitle: 'इसका जवाब अभी फ़ोन पर नहीं मिलता',
   noMatchBody: 'इनमें से कोई आज़माएँ, या Pro से पूछें।',
   improveHint: 'आपके सवाल रखे जाते हैं, रकम और नाम छिपाकर, ताकि ज़्यादा सवालों के जवाब फ़ोन पर ही मिलें।',
+  actionCreateGroup: '{name} ग्रुप बनाएँ',
+  actionCreateGroupWith: '{people} के साथ {name} ग्रुप बनाएँ',
+  actionAddMember: '{people} को {group} में जोड़ें',
+  actionAddMemberLatest: '{people} को अपने सबसे नए ग्रुप में जोड़ें',
+  actionExpense: '{amount} का खर्च जोड़ें',
+  actionExpenseFor: '{note} के लिए {amount} जोड़ें',
+  actionInGroup: '{group} में: {action}',
+  actionSettle: '{name} के साथ हिसाब बराबर करें',
+  actionSettleAmount: '{name} के साथ {amount} चुकाएँ',
+  actionRemind: '{name} को पैसे लौटाने की याद दिलाएँ',
+  actionIncome: '{amount} की आय जोड़ें',
+  actionIncomeFrom: '{note} से {amount} की आय जोड़ें',
+  actionBill: 'बिल जोड़ें: {note} {amount}, देय {date}',
+  actionAnd: 'और',
+  actionNote: 'जोड़ने से पहले आप इसे देख और बदल सकते हैं।',
+  actionReview: 'देखें और सेव करें',
 };
 
 const askChatAr: UiStrings['askChat'] = {
   ...askChatEn,
-  emptyTitle: 'اسأل عن أموالك',
+  emptyTitle: 'اسأل Waves أي شيء',
   emptyBody: 'تأتي الإجابات مما هو موجود على هذا الهاتف. اضغط على سؤال أو اكتب سؤالك.',
-  placeholder: 'اسأل عن أموالك',
+  placeholder: 'اسأل Waves أو أخبره…',
   chipWhere: 'أين ذهبت أموالي',
   followWhoIOwe: 'لمن أنا مدين؟',
   allSettled: 'حساباتك مسوّاة مع الجميع',
@@ -10380,11 +10567,28 @@ const askChatAr: UiStrings['askChat'] = {
   noMatchTitle: 'لا توجد إجابة لهذا على الهاتف بعد',
   noMatchBody: 'جرّب أحد هذه، أو اسأل مع Pro.',
   improveHint: 'يحتفظ بأسئلتك مع إخفاء المبالغ والأسماء، لتتم الإجابة عن المزيد على الهاتف.',
+  actionCreateGroup: 'إنشاء المجموعة {name}',
+  actionCreateGroupWith: 'إنشاء المجموعة {name} مع {people}',
+  actionAddMember: 'إضافة {people} إلى {group}',
+  actionAddMemberLatest: 'إضافة {people} إلى أحدث مجموعة لديك',
+  actionExpense: 'إضافة مصروف بقيمة {amount}',
+  actionExpenseFor: 'إضافة {amount} مقابل {note}',
+  actionInGroup: '{action} في {group}',
+  actionSettle: 'تسوية الحساب مع {name}',
+  actionSettleAmount: 'تسوية {amount} مع {name}',
+  actionRemind: 'تذكير {name} بإعادة المال',
+  actionIncome: 'إضافة دخل بقيمة {amount}',
+  actionIncomeFrom: 'إضافة دخل بقيمة {amount} من {note}',
+  actionBill: 'إضافة فاتورة: {note} {amount} مستحقة في {date}',
+  actionAnd: 'و',
+  actionNote: 'يمكنك مراجعته وتعديله قبل إضافته.',
+  actionReview: 'مراجعة وحفظ',
 };
 const en: UiStrings = {
   wealth: wealthEn,
   vehicles: vehiclesEn,
   kids: kidsEn,
+  askResults: askResultsEn,
   personalTools: personalToolsEn,
   calendar: {
     title: 'Calendar',
@@ -11225,6 +11429,11 @@ const en: UiStrings = {
     restart: 'Restart now',
     failed: 'Could not check for updates. Try again later.',
     unavailable: 'Updates are not available in this build.',
+    bannerTitle: 'Latest update ready',
+    bannerBody: "Restart to use it. You'll come back right here.",
+    bannerRestart: 'Restart',
+    bannerRestartA11y: 'Restart Waves to use the latest update',
+    bannerDismiss: 'Not now',
   },
   pendingChanges: {
     row: 'Pending changes',
@@ -17179,9 +17388,9 @@ const en: UiStrings = {
   askCard: {
     shortSpent: 'This period',
     shortPrevious: 'Before',
-    title: 'Ask about your spending',
+    title: 'Ask Waves',
     pro: 'PRO',
-    placeholder: 'Ask anything about your money…',
+    placeholder: 'Ask or tell Waves anything…',
     speak: 'Speak your question',
     chipUp: 'Why is {category} up {pct}%?',
     chipWhere: 'Where did most go this month?',
@@ -17193,7 +17402,7 @@ const en: UiStrings = {
     tryPro: 'Try Pro',
   },
   spendingAsk: {
-    title: 'Ask about my spending',
+    title: 'Ask Waves',
     tileSub: 'Ask in plain words',
     sub: 'Ask a question about your own money.',
     ledgerNote:
@@ -17205,7 +17414,7 @@ const en: UiStrings = {
     q1: 'Where did my money go this month?',
     q2: 'Which subscriptions am I paying for?',
     q3: 'Am I spending more on food than last month?',
-    placeholder: 'Ask about your spending',
+    placeholder: 'Ask Waves anything',
     send: 'Ask',
     asking: 'Looking at your ledger',
     counter: '{n} of {max}',
@@ -17232,7 +17441,7 @@ const en: UiStrings = {
     rate: 'Too many questions at once. Wait a moment and try again.',
     unavailable: 'Asking is not available right now.',
     quota: 'You have used all {limit} questions this month.',
-    paywallTitle: 'Ask about your spending',
+    paywallTitle: 'Ask Waves',
     paywallBody:
       'Waves Pro answers questions like where your money went and which subscriptions you pay for.',
     unlock: 'Unlock with Pro',
@@ -18993,6 +19202,17 @@ const en: UiStrings = {
     thisYear: 'This year',
     done: 'Done',
   },
+  dashboard: {
+    personalSubtitle: 'Only you can see this',
+    dueWeek: 'Due this week',
+    dueCount: { one: '{n} bill', other: '{n} bills' },
+    history: 'History',
+    plan: 'Plan',
+    ask: 'Ask',
+    myDates: 'My dates',
+    leave: 'Leave',
+    vendorBalance: 'Your balance',
+  },
   personalMenu: {
     reminders: 'Reminders',
     settingsTitle: 'Personal',
@@ -19743,6 +19963,7 @@ const ta: UiStrings = {
   wealth: wealthTa,
   vehicles: vehiclesTa,
   kids: kidsTa,
+  askResults: askResultsTa,
   personalTools: personalToolsTa,
   calendar: {
     title: 'நாட்காட்டி',
@@ -20589,6 +20810,11 @@ const ta: UiStrings = {
     restart: 'இப்போது மீண்டும் தொடங்கு',
     failed: 'புதுப்பிப்புகளைச் சரிபார்க்க முடியவில்லை. பிறகு முயற்சிக்கவும்.',
     unavailable: 'இந்த பதிப்பில் புதுப்பிப்புகள் கிடைக்காது.',
+    bannerTitle: 'புதிய புதுப்பிப்பு தயார்',
+    bannerBody: 'பயன்படுத்த மீண்டும் தொடங்கவும். இதே இடத்திற்குத் திரும்புவீர்கள்.',
+    bannerRestart: 'மீண்டும் தொடங்கு',
+    bannerRestartA11y: 'புதிய புதுப்பிப்பைப் பயன்படுத்த Waves-ஐ மீண்டும் தொடங்கு',
+    bannerDismiss: 'இப்போது வேண்டாம்',
   },
   pendingChanges: {
     row: 'நிலுவை மாற்றங்கள்',
@@ -26586,9 +26812,9 @@ const ta: UiStrings = {
   askCard: {
     shortSpent: 'இந்தக் காலம்',
     shortPrevious: 'முன்பு',
-    title: 'உங்கள் செலவுகளைப் பற்றி கேளுங்கள்',
+    title: 'Waves-இடம் கேளுங்கள்',
     pro: 'PRO',
-    placeholder: 'உங்கள் பணத்தைப் பற்றி எதையும் கேளுங்கள்…',
+    placeholder: 'Waves-இடம் எதையும் கேளுங்கள் அல்லது சொல்லுங்கள்…',
     speak: 'கேள்வியைப் பேசுங்கள்',
     chipUp: '{category} ஏன் {pct}% உயர்ந்தது?',
     chipWhere: 'இந்த மாதம் அதிகம் எங்கே சென்றது?',
@@ -26600,7 +26826,7 @@ const ta: UiStrings = {
     tryPro: 'Pro முயற்சிக்கவும்',
   },
   spendingAsk: {
-    title: 'என் செலவைப் பற்றிக் கேளுங்கள்',
+    title: 'Waves-இடம் கேளுங்கள்',
     tileSub: 'எளிய வார்த்தைகளில் கேளுங்கள்',
     sub: 'உங்கள் பணத்தைப் பற்றிக் கேள்வி கேளுங்கள்.',
     ledgerNote: 'உங்கள் தனிப்பட்ட கணக்கை மட்டும் வைத்து. தொகைகளை செயலி கணக்கிடுகிறது, ஊகிப்பதில்லை.',
@@ -28430,6 +28656,17 @@ const ta: UiStrings = {
     thisYear: 'இந்த ஆண்டு',
     done: 'முடிந்தது',
   },
+  dashboard: {
+    personalSubtitle: 'உங்களுக்கு மட்டும் தெரியும்',
+    dueWeek: 'இந்த வாரம் செலுத்த வேண்டியவை',
+    dueCount: { one: '{n} பில்', other: '{n} பில்கள்' },
+    history: 'வரலாறு',
+    plan: 'திட்டம்',
+    ask: 'கேள்',
+    myDates: 'என் தேதிகள்',
+    leave: 'விடுப்பு',
+    vendorBalance: 'உங்கள் இருப்பு',
+  },
   personalMenu: {
     reminders: 'நினைவூட்டல்கள்',
     settingsTitle: 'தனிப்பட்டது',
@@ -29170,6 +29407,7 @@ const hi: UiStrings = {
   wealth: wealthHi,
   vehicles: vehiclesHi,
   kids: kidsHi,
+  askResults: askResultsHi,
   personalTools: personalToolsHi,
   calendar: {
     title: 'कैलेंडर',
@@ -30003,6 +30241,11 @@ const hi: UiStrings = {
     restart: 'अभी रीस्टार्ट करें',
     failed: 'अपडेट जाँचे नहीं जा सके। बाद में फिर कोशिश करें।',
     unavailable: 'इस बिल्ड में अपडेट उपलब्ध नहीं हैं।',
+    bannerTitle: 'नया अपडेट तैयार है',
+    bannerBody: 'इस्तेमाल के लिए रीस्टार्ट करें। आप यहीं वापस आएँगे।',
+    bannerRestart: 'रीस्टार्ट',
+    bannerRestartA11y: 'नया अपडेट इस्तेमाल करने के लिए Waves रीस्टार्ट करें',
+    bannerDismiss: 'अभी नहीं',
   },
   pendingChanges: {
     row: 'लंबित बदलाव',
@@ -35885,9 +36128,9 @@ const hi: UiStrings = {
   askCard: {
     shortSpent: 'इस अवधि',
     shortPrevious: 'पहले',
-    title: 'अपने खर्च के बारे में पूछें',
+    title: 'Waves से पूछें',
     pro: 'PRO',
-    placeholder: 'अपने पैसों के बारे में कुछ भी पूछें…',
+    placeholder: 'Waves से कुछ भी पूछें या कहें…',
     speak: 'सवाल बोलकर पूछें',
     chipUp: '{category} {pct}% क्यों बढ़ा?',
     chipWhere: 'इस महीने ज़्यादातर पैसा कहाँ गया?',
@@ -35899,7 +36142,7 @@ const hi: UiStrings = {
     tryPro: 'Pro आज़माएँ',
   },
   spendingAsk: {
-    title: 'मेरे खर्च के बारे में पूछें',
+    title: 'Waves से पूछें',
     tileSub: 'सरल शब्दों में पूछें',
     sub: 'अपने पैसे के बारे में सवाल पूछें।',
     ledgerNote: 'सिर्फ़ आपके निजी खाते के आधार पर। रकम ऐप गिनता है, अंदाज़ा नहीं लगाता।',
@@ -37665,6 +37908,17 @@ const hi: UiStrings = {
     thisYear: 'इस वर्ष',
     done: 'हो गया',
   },
+  dashboard: {
+    personalSubtitle: 'सिर्फ़ आपको दिखता है',
+    dueWeek: 'इस हफ़्ते देय',
+    dueCount: { one: '{n} बिल', other: '{n} बिल' },
+    history: 'इतिहास',
+    plan: 'योजना',
+    ask: 'पूछें',
+    myDates: 'मेरी तारीखें',
+    leave: 'छुट्टी',
+    vendorBalance: 'आपका बैलेंस',
+  },
   personalMenu: {
     reminders: 'रिमाइंडर',
     settingsTitle: 'निजी',
@@ -38397,6 +38651,7 @@ const ar: UiStrings = {
   wealth: wealthAr,
   vehicles: vehiclesAr,
   kids: kidsAr,
+  askResults: askResultsAr,
   personalTools: personalToolsAr,
   calendar: {
     title: 'التقويم',
@@ -39277,6 +39532,11 @@ const ar: UiStrings = {
     restart: 'إعادة التشغيل الآن',
     failed: 'تعذّر التحقق من التحديثات. حاول لاحقًا.',
     unavailable: 'التحديثات غير متاحة في هذا الإصدار.',
+    bannerTitle: 'أحدث تحديث جاهز',
+    bannerBody: 'أعد التشغيل لاستخدامه. ستعود إلى هنا مباشرةً.',
+    bannerRestart: 'إعادة التشغيل',
+    bannerRestartA11y: 'أعد تشغيل Waves لاستخدام أحدث تحديث',
+    bannerDismiss: 'ليس الآن',
   },
   pendingChanges: {
     row: 'التغييرات المعلّقة',
@@ -45716,9 +45976,9 @@ const ar: UiStrings = {
   askCard: {
     shortSpent: 'هذه الفترة',
     shortPrevious: 'قبل',
-    title: 'اسأل عن إنفاقك',
+    title: 'اسأل Waves',
     pro: 'PRO',
-    placeholder: 'اسأل أي شيء عن أموالك…',
+    placeholder: 'اسأل Waves أو أخبره بأي شيء…',
     speak: 'انطق سؤالك',
     chipUp: 'لماذا ارتفع {category} بنسبة {pct}%؟',
     chipWhere: 'أين ذهب معظم المال هذا الشهر؟',
@@ -45730,7 +45990,7 @@ const ar: UiStrings = {
     tryPro: 'جرّب Pro',
   },
   spendingAsk: {
-    title: 'اسأل عن مصروفاتي',
+    title: 'اسأل Waves',
     tileSub: 'اسأل بكلمات بسيطة',
     sub: 'اطرح سؤالاً عن أموالك.',
     ledgerNote: 'بناءً على دفترك الشخصي فقط. التطبيق يحسب المبالغ ولا يخمّنها.',
@@ -47912,6 +48172,24 @@ const ar: UiStrings = {
     thisMonth: 'هذا الشهر',
     thisYear: 'هذه السنة',
     done: 'تم',
+  },
+  dashboard: {
+    personalSubtitle: 'مرئي لك وحدك',
+    dueWeek: 'مستحق هذا الأسبوع',
+    dueCount: {
+      zero: 'لا فواتير',
+      one: 'فاتورة واحدة',
+      two: 'فاتورتان',
+      few: '{n} فواتير',
+      many: '{n} فاتورة',
+      other: '{n} فاتورة',
+    },
+    history: 'السجل',
+    plan: 'الخطة',
+    ask: 'اسأل',
+    myDates: 'تواريخي',
+    leave: 'إجازة',
+    vendorBalance: 'رصيدك',
   },
   personalMenu: {
     reminders: 'التذكيرات',

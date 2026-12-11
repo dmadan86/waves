@@ -25,13 +25,16 @@ import {
   compactMoney,
   groupExpensesForViewer,
   periodPhrase,
+  storedCategoryKey,
   type AnswerContext,
   type SpendingLink,
 } from '@/lib/assistantAnswers';
 import { matchMemberNames } from '@/lib/voiceExpense';
 
+import { expenseLineOf, SUMMARY_THRESHOLD, summaryList, viewerShareKeys } from './bigList';
 import type { AskChatStrings } from './chips';
 import type {
+  AskAction,
   AskCard,
   AskCardLink,
   AskDonutSlice,
@@ -153,7 +156,7 @@ function spendCard(query: SpendQuery, data: AskData): AskCard {
     return {
       kind: 'rows',
       text: said.text,
-      rows: rows.slice(0, shown).map(expenseLine),
+      rows: rows.slice(0, shown).map(lineWithShare(data)),
       more: Math.max(0, rows.length - shown),
       ...(link ? { link } : {}),
     };
@@ -178,16 +181,12 @@ function spendCard(query: SpendQuery, data: AskData): AskCard {
   };
 }
 
-function expenseLine(row: ReturnType<typeof spendRows>[number]): AskExpenseLine {
-  return {
-    id: row.id,
-    groupId: row.groupId ?? null,
-    title: row.description,
-    sub: row.groupName ?? null,
-    date: row.date,
-    minor: row.minor.toString(),
-    currency: row.currency,
-  };
+/** Rows as card lines, a group row marked when it is my share of a bigger bill. */
+function lineWithShare(
+  data: AskData,
+): (row: ReturnType<typeof spendRows>[number]) => AskExpenseLine {
+  const shares = viewerShareKeys(data.answer.data.groups);
+  return (row) => expenseLineOf(row, shares);
 }
 
 /** Category slices of one currency; the biggest four named, the rest as one. */
@@ -244,11 +243,23 @@ function listCard(query: SpendQuery, data: AskData): AskCard {
   const rows = spendRows(query, ledgerOf(data), mirrorRows(data), catalogOf(data));
   const when = periodPhrase(query, data.answer);
   if (!rows.length) return { kind: 'text', text: fill(data.answer.strings.sqNothingAll, { when }) };
+  const text = fill(data.strings.listText, { n: rows.length, when });
+  // A long list is summed up, with "See all" into the full results screen.
+  if (rows.length > SUMMARY_THRESHOLD) {
+    return summaryList(rows, {
+      query,
+      text,
+      seeAllLabel: data.strings.followShowAll,
+      categoryKey: storedCategoryKey(query, data.answer.data.catalog),
+      labelFor: (category, snapshot) => categoryLabel(category, snapshot, data),
+      shares: viewerShareKeys(data.answer.data.groups),
+    });
+  }
   const byDate = [...rows].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   return {
     kind: 'rows',
-    text: fill(data.strings.listText, { n: rows.length, when }),
-    rows: byDate.slice(0, LIST_LIMIT).map(expenseLine),
+    text,
+    rows: byDate.slice(0, LIST_LIMIT).map(lineWithShare(data)),
     more: Math.max(0, rows.length - LIST_LIMIT),
   };
 }
@@ -377,4 +388,71 @@ export function answerRequest(request: AskRequest, data: AskData): AskCard {
     case 'addExpense':
       return { kind: 'text', text: '' };
   }
+}
+
+/** Names as one phrase: "Ravi", "Ravi and Sam", "Ravi, Sam and Anu". */
+function namesPhrase(names: readonly string[], and: string): string {
+  if (names.length <= 1) return names[0] ?? '';
+  return `${names.slice(0, -1).join(', ')} ${and} ${names[names.length - 1]}`;
+}
+
+/**
+ * The card for a command: one sentence saying what was understood, and the
+ * sentence itself, which the card's button hands to the voice screen's review.
+ * Nothing is written here or by the card. `money` formats a minor amount; a
+ * currency the sentence did not name takes `currency`. `date` formats a bill's
+ * due date.
+ */
+export function actionCard(
+  action: AskAction,
+  s: AskChatStrings,
+  money: (minor: bigint, currency: string) => string,
+  currency: string,
+  date: (iso: string) => string = (iso) => iso,
+): AskCard {
+  const people = namesPhrase(action.names, s.actionAnd);
+  const amount = action.amount
+    ? money(BigInt(action.amount.minor), action.amount.currency ?? currency)
+    : '';
+  let text: string;
+  switch (action.kind) {
+    case 'createGroup':
+      text = people
+        ? fill(s.actionCreateGroupWith, { name: action.group ?? '', people })
+        : fill(s.actionCreateGroup, { name: action.group ?? '' });
+      break;
+    case 'addMember':
+      text = action.group
+        ? fill(s.actionAddMember, { people, group: action.group })
+        : fill(s.actionAddMemberLatest, { people });
+      break;
+    case 'settle':
+      text = amount
+        ? fill(s.actionSettleAmount, { name: people, amount })
+        : fill(s.actionSettle, { name: people });
+      break;
+    case 'remind':
+      text = fill(s.actionRemind, { name: people });
+      break;
+    case 'income':
+      text = action.note
+        ? fill(s.actionIncomeFrom, { amount, note: action.note })
+        : fill(s.actionIncome, { amount });
+      break;
+    case 'bill':
+      text = fill(s.actionBill, {
+        note: action.note ?? '',
+        amount,
+        date: action.due ? date(action.due) : '',
+      });
+      break;
+    case 'addExpense': {
+      const what = action.note
+        ? fill(s.actionExpenseFor, { amount, note: action.note })
+        : fill(s.actionExpense, { amount });
+      text = action.group ? fill(s.actionInGroup, { action: what, group: action.group }) : what;
+      break;
+    }
+  }
+  return { kind: 'action', action: action.kind, text, heard: action.text };
 }

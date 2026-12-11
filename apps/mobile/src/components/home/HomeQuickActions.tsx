@@ -12,17 +12,12 @@
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, View } from 'react-native';
+import { useTheme } from '@waves/ui';
 
-import { Row, Text, useTheme } from '@waves/ui';
-
+import { DashboardActions, type DashboardAction } from '@/components/dashboard/DashboardActions';
 import { QuickActionsRow, type QuickAction } from '@/components/home/QuickActionsRow';
 import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
-import { TourTarget } from '@/lib/tour';
-
-/** One box for every icon in the inline row, so all five labels share a baseline. */
-export const ICON_SLOT = 30;
 
 export function HomeQuickActions({
   onAddExpense,
@@ -117,15 +112,7 @@ export function HomeQuickActions({
   ).filter((a): a is QuickAction => a !== null);
 
   if (inline) {
-    const items: {
-      key: string;
-      label: string;
-      icon: keyof typeof Ionicons.glyphMap;
-      primary?: boolean;
-      onPress: () => void;
-      onLongPress?: () => void;
-      tourId?: string;
-    }[] = [
+    const items: DashboardAction[] = [
       {
         key: 'remind',
         label: t.homeToday.remind,
@@ -169,89 +156,7 @@ export function HomeQuickActions({
         tourId: 'addExpense',
       },
     ];
-    return (
-      <Row
-        style={{
-          borderTopWidth: 1,
-          borderTopColor: theme.color.border,
-          marginTop: theme.spacing.xs,
-          paddingVertical: theme.spacing.sm,
-          // A breath at both ends, so the last label never touches the card's edge.
-          paddingHorizontal: theme.spacing.xs,
-        }}
-      >
-        {items.map((a) => {
-          const button = (
-            <Pressable
-              key={a.key}
-              accessibilityRole="button"
-              accessibilityLabel={a.label}
-              onPress={a.onPress}
-              onLongPress={a.onLongPress}
-              hitSlop={4}
-              style={({ pressed }) => ({
-                flex: 1,
-                alignItems: 'center',
-                gap: 3,
-                opacity: pressed ? 0.6 : 1,
-              })}
-            >
-              {/* Every icon sits in the same ICON_SLOT box, the filled Add circle
-                  included: a taller primary glyph used to push its label below
-                  the other four. */}
-              <View
-                style={{
-                  width: ICON_SLOT,
-                  height: ICON_SLOT,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {a.primary ? (
-                  <View
-                    style={{
-                      width: ICON_SLOT,
-                      height: ICON_SLOT,
-                      borderRadius: ICON_SLOT / 2,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: theme.color.brand,
-                    }}
-                  >
-                    <Ionicons name={a.icon} size={20} color={theme.color.onBrand} />
-                  </View>
-                ) : (
-                  <Ionicons name={a.icon} size={22} color={theme.color.brand} />
-                )}
-              </View>
-              {/* One line, shrunk to fit rather than cut to "Add expe…". */}
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.75}
-                style={{
-                  maxWidth: '100%',
-                  fontSize: 12,
-                  fontWeight: '700',
-                  color: theme.color.brand,
-                  textAlign: 'center',
-                }}
-              >
-                {a.label}
-              </Text>
-            </Pressable>
-          );
-          // The first-run tour spotlights Add expense; without the target the step falls back to a centred card.
-          return a.tourId ? (
-            <TourTarget key={a.key} id={a.tourId} style={{ flex: 1 }}>
-              {button}
-            </TourTarget>
-          ) : (
-            button
-          );
-        })}
-      </Row>
-    );
+    return <DashboardActions items={items} />;
   }
 
   return (

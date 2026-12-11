@@ -9,8 +9,21 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PersonalBudget, PersonalTxn } from '@waves/core';
 
 import { STRINGS_BY_LANGUAGE } from '../src/i18n';
-import { answerRequest, peopleLines, percentChange, type AskData } from '../src/lib/ask/answer';
-import { followUpsFor, freeCatalog, topChips } from '../src/lib/ask/chips';
+import {
+  actionCard,
+  answerRequest,
+  peopleLines,
+  percentChange,
+  type AskData,
+} from '../src/lib/ask/answer';
+import {
+  followUpsFor,
+  freeCatalog,
+  homeChipParams,
+  homeChipRequest,
+  topChips,
+} from '../src/lib/ask/chips';
+import { personalRecordResponse } from '../src/lib/voiceAgentPlan';
 import {
   capMessages,
   MAX_MESSAGES,
@@ -23,6 +36,7 @@ import {
   findGroupName,
   intentOf,
   nearestChips,
+  readAction,
   readQuestion,
   routeAsk,
 } from '../src/lib/ask/route';
@@ -187,6 +201,226 @@ describe('routeAsk: phone first, AI last', () => {
   it('takes "show all" as a list over the period asked', () => {
     const read = readQuestion('show all expenses last month', TODAY);
     expect(read).toMatchObject({ kind: 'list', query: { periodKey: 'lastMonth' } });
+  });
+});
+
+describe('commands: read on the phone, never written from the chat', () => {
+  const free = { today: TODAY, isPro: false, groupNames: ['Goa trip'] };
+  const pro = { ...free, isPro: true };
+
+  it('reads each command as its action, on free and Pro alike', () => {
+    const cases: [string, string][] = [
+      ['create group Goa trip with Ravi and Sam', 'createGroup'],
+      ['make a new group called Flatmates', 'createGroup'],
+      ['add Priya to Goa trip', 'addMember'],
+      ['lunch 500 split with Ravi', 'addExpense'],
+      ['add 300 petrol', 'addExpense'],
+      ['spent 500 on lunch', 'addExpense'],
+      ['500 for taxi in Goa trip', 'addExpense'],
+      ['settle up with Ravi', 'settle'],
+      ['settle 200 with Ravi', 'settle'],
+      ['remind Sam', 'remind'],
+      ['got 20000 salary', 'income'],
+      ['received 5000 from Kumar', 'income'],
+      ['electricity 2400 due on the 10th', 'bill'],
+    ];
+    for (const [text, kind] of cases) {
+      for (const ctx of [free, pro]) {
+        expect(routeAsk(text, ctx), text).toMatchObject({
+          source: 'action',
+          action: { kind, text },
+          intent: `action:${kind}`,
+        });
+      }
+    }
+  });
+
+  it('keeps what it understood: the group, the people, the amount', () => {
+    expect(readAction('create group Goa trip with Ravi and Sam', TODAY)).toMatchObject({
+      group: 'Goa trip',
+      names: ['Ravi', 'Sam'],
+    });
+    expect(readAction('add Priya to Goa trip', TODAY, ['Goa trip'])).toMatchObject({
+      group: 'Goa trip',
+      names: ['Priya'],
+    });
+    expect(readAction('add 300 petrol', TODAY)).toMatchObject({
+      amount: { minor: '30000', currency: null },
+      note: 'petrol',
+    });
+    expect(readAction('500 for taxi in Goa trip', TODAY, ['Goa trip'])).toMatchObject({
+      group: 'Goa trip',
+    });
+  });
+
+  it('every catalog question stays a question', () => {
+    for (const question of [
+      'how much did I spend this month',
+      'how much did I spend on food this month',
+      'where did my money go this month',
+      'how much food budget is left',
+      'what was my biggest expense this month',
+      'how many expenses this week',
+      'who owes me',
+      'do I owe Ravi',
+      "what's my balance in Goa trip",
+      'what bills are due',
+      'how much did I spend yesterday',
+      'am I settled with Ravi',
+    ]) {
+      expect(routeAsk(question, free).source, question).toBe('phone');
+      expect(readAction(question, TODAY, ['Goa trip']), question).toBeNull();
+    }
+  });
+
+  it('a question with an amount in it is never a command', () => {
+    for (const question of [
+      'how much did I spend on lunch 500',
+      'did I add 300 petrol',
+      'can you add 500 for lunch',
+      'lunch 500?',
+      'show me lunch 500',
+    ]) {
+      expect(readAction(question, TODAY), question).toBeNull();
+      expect(routeAsk(question, free).source, question).not.toBe('action');
+    }
+  });
+
+  it('text with no amount or no clear verb is not a command', () => {
+    for (const text of ['dinner with Ravi', 'hello', 'add Ravi', 'Goa trip', 'lunch']) {
+      expect(readAction(text, TODAY, ['Goa trip']), text).toBeNull();
+    }
+    // A group the voice screen could not find is not offered.
+    expect(readAction('add Priya to Bali', TODAY, ['Goa trip'])).toBeNull();
+  });
+
+  it('scales an amount with no currency by the default one', () => {
+    expect(readAction('got 20000 salary', TODAY, [], 'JPY')).toMatchObject({
+      amount: { minor: '20000', currency: null },
+    });
+    expect(readAction('add 300 petrol', TODAY, [], 'JPY')).toMatchObject({
+      amount: { minor: '300', currency: null },
+    });
+    expect(readAction('settle 200 with Ravi', TODAY, [], 'JPY')).toMatchObject({
+      amount: { minor: '200', currency: null },
+    });
+    // A currency the sentence names keeps its own scale.
+    expect(readAction('got 50 USD salary', TODAY, [], 'JPY')).toMatchObject({
+      amount: { minor: '5000', currency: 'USD' },
+    });
+  });
+
+  it('never turns a question about income into a record (#2559)', () => {
+    expect(readAction('Was 5000 credited yesterday?', TODAY)).toBeNull();
+    expect(readAction('was 5000 credited yesterday', TODAY)).toBeNull();
+    // The voice screen's reader answers the same way: no Income card for a question.
+    expect(personalRecordResponse('Was 5000 credited yesterday?', TODAY, 'INR')).toBeNull();
+  });
+
+  it('settles in the currency the sentence names, at its own scale (#2559)', () => {
+    expect(readAction('settle 200 USD with Ravi', TODAY, [], 'INR')).toMatchObject({
+      kind: 'settle',
+      amount: { minor: '20000', currency: 'USD' },
+    });
+    expect(readAction('settle 200 dollars with Ravi', TODAY, [], 'JPY')).toMatchObject({
+      amount: { minor: '20000', currency: 'USD' },
+    });
+    expect(readAction('settle 1.234 KWD with Ravi', TODAY, [], 'INR')).toMatchObject({
+      amount: { minor: '1234', currency: 'KWD' },
+    });
+  });
+
+  it('offers no card for an amount the currency cannot hold (#2559)', () => {
+    expect(readAction('got 0.1 salary', TODAY, [], 'JPY')).toBeNull();
+    expect(readAction('electricity 0.4 due on the 10th', TODAY, [], 'JPY')).toBeNull();
+    expect(readAction('add 0.1 petrol', TODAY, [], 'JPY')).toBeNull();
+  });
+
+  it("keeps a three-decimal default currency's last place (#2559)", () => {
+    expect(readAction('add 1.234 petrol', TODAY, [], 'KWD')).toMatchObject({
+      kind: 'addExpense',
+      amount: { minor: '1234', currency: null },
+    });
+    expect(readAction('got 1.234 salary', TODAY, [], 'KWD')).toMatchObject({
+      amount: { minor: '1234', currency: null },
+    });
+  });
+
+  it('a Home chip carries its request, not its translated words (#2559)', () => {
+    expect(homeChipRequest(homeChipParams({ kind: 'where' }), TODAY)).toMatchObject({
+      kind: 'where',
+    });
+    expect(homeChipRequest(homeChipParams({ kind: 'subs' }), TODAY)).toEqual({ kind: 'upcoming' });
+    expect(
+      homeChipRequest(homeChipParams({ kind: 'up', category: 'food', pct: 30 }), TODAY),
+    ).toMatchObject({ kind: 'spend', query: { category: 'food', periodKey: 'thisMonth' } });
+    expect(homeChipRequest({}, TODAY)).toBeNull();
+  });
+
+  it('reads income and a bill with their amount, source and due date', () => {
+    expect(readAction('got 20000 salary', TODAY)).toMatchObject({
+      kind: 'income',
+      amount: { minor: '2000000', currency: null },
+      note: 'salary',
+    });
+    expect(readAction('electricity 2400 due on the 10th', TODAY)).toMatchObject({
+      kind: 'bill',
+      amount: { minor: '240000', currency: null },
+      note: 'electricity',
+      // Said on the 19th: the next 10th.
+      due: '2026-11-10',
+    });
+  });
+
+  it('a question about dues stays the upcoming question', () => {
+    for (const question of [
+      "what's due",
+      'what bills are due',
+      'upcoming dues',
+      'what is due on the 10th',
+      'is electricity 2400 due on the 10th?',
+    ]) {
+      expect(routeAsk(question, free), question).toMatchObject({
+        source: 'phone',
+        intent: 'upcoming',
+      });
+    }
+  });
+
+  it('the card says what was understood and carries the sentence', () => {
+    const money = (minor: bigint, currency: string): string => `${currency} ${minor / 100n}`;
+    const card = (text: string) =>
+      actionCard(readAction(text, TODAY, ['Goa trip'])!, s, money, 'INR');
+    expect(card('create group Goa trip with Ravi and Sam')).toEqual({
+      kind: 'action',
+      action: 'createGroup',
+      text: 'Create the group Goa trip with Ravi and Sam',
+      heard: 'create group Goa trip with Ravi and Sam',
+    });
+    expect(card('add Priya to Goa trip')).toMatchObject({ text: 'Add Priya to Goa trip' });
+    expect(card('add 300 petrol')).toMatchObject({ text: 'Add INR 300 for petrol' });
+    expect(card('500 for taxi in Goa trip')).toMatchObject({
+      text: 'Add INR 500 for taxi in Goa trip',
+    });
+    expect(card('settle up with Ravi')).toMatchObject({ text: 'Settle up with Ravi' });
+    expect(card('remind Sam')).toMatchObject({ text: 'Remind Sam to pay you back' });
+    expect(card('got 20000 salary')).toMatchObject({
+      action: 'income',
+      text: 'Add income INR 20000 from salary',
+      heard: 'got 20000 salary',
+    });
+    expect(
+      actionCard(
+        readAction('electricity 2400 due on the 10th', TODAY)!,
+        s,
+        money,
+        'INR',
+        (iso) => `on ${iso}`,
+      ),
+    ).toMatchObject({
+      action: 'bill',
+      text: 'Add a bill: electricity INR 2400 due on 2026-11-10',
+    });
   });
 });
 
@@ -386,6 +620,28 @@ describe('history', () => {
     expect(nextTurn(chat!.messages)).toBe(2);
     expect(parseChat('not json')).toBeNull();
     expect(parseChat(null)).toBeNull();
+  });
+
+  it('keeps a command answer, and drops one that lost its sentence', () => {
+    const action: AskMessage = {
+      id: 'a1',
+      role: 'answer',
+      at: 2,
+      turn: 1,
+      source: 'phone',
+      intent: 'action:createGroup',
+      request: null,
+      card: {
+        kind: 'action',
+        action: 'createGroup',
+        text: 'Create the group Goa trip',
+        heard: 'create group Goa trip',
+      },
+      followUps: [],
+    };
+    const broken = { ...action, id: 'a2', card: { kind: 'action', text: 'x' } };
+    const chat = parseChat(JSON.stringify({ chatId: 'c1', messages: [q(1), action, broken] }));
+    expect(chat?.messages).toEqual([q(1), action]);
   });
 
   it('keeps only the newest messages', () => {

@@ -18,6 +18,7 @@ import { ensureAiConsent } from '@/lib/aiConsent';
 import { chooseChatChips } from '@/lib/askChips';
 import { logAskExchange, logAskFeedback } from '@/lib/askLog/client';
 import type { MaskContext } from '@/lib/askLog/mask';
+import { compactMoney, shortDate } from '@/lib/assistantAnswers';
 import { useViewerId } from '@/lib/auth';
 import { useDefaultCurrency } from '@/lib/currency';
 import { router } from '@/lib/navigation';
@@ -27,7 +28,7 @@ import { defaultAskRange } from '@/lib/spendingAsk/useSpendingAsk';
 import { useAssistantAnswerer } from '@/lib/useAssistantAnswerer';
 import { useEntitlement } from '@/lib/useEntitlement';
 
-import { answerRequest, type AskData } from './answer';
+import { actionCard, answerRequest, type AskData } from './answer';
 import { followUpsFor, freeCatalog, topChips } from './chips';
 import { capMessages, historyKey, mergeLoaded, nextTurn, parseChat } from './history';
 import { intentOf, nearestChips, routeAsk } from './route';
@@ -342,8 +343,21 @@ export function useAskChat(options: { space?: string; householdName?: string } =
       log({ turn, question, chip: null, intent: null, source: 'pro_prompt', card });
       return;
     }
-    const route = routeAsk(question, { today, isPro: isPaid, groupNames });
+    const route = routeAsk(question, { today, isPro: isPaid, groupNames, currency });
     if (route.source === 'ai') return askModel(question, turn);
+    // A command: what was understood, and a way into the voice screen's review. Never written here.
+    if (route.source === 'action') {
+      const card = actionCard(
+        route.action,
+        s,
+        (minor, cur) => compactMoney(minor, cur, locale),
+        currency,
+        (iso) => shortDate(iso, locale),
+      );
+      append(answerMessage(turn, 'phone', route.intent, null, card, []));
+      log({ turn, question, chip: null, intent: route.intent, source: 'phone', card });
+      return;
+    }
     let card: AskCard;
     let followUps: AskChipSpec[] = [];
     let request: AskRequest | null = null;

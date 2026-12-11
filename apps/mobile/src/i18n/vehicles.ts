@@ -31,6 +31,19 @@ export interface VehicleStrings {
   fuelLabel: string;
   insuranceExpiry: string;
   emissionExpiry: string;
+  /** Shown under the insurance date once one is picked. */
+  insuranceAmount: string;
+  nextService: string;
+  /** The renewal sheet's cost field (premium, bill). */
+  renewalAmount: string;
+  /** Add forms: photos kept only on this phone. */
+  photosTitle: string;
+  photosHint: string;
+  /** {n} */
+  removePhoto: string;
+  /** The saved file's name, before the date. */
+  photoName: string;
+  photosNotSaved: string;
   notSet: string;
   saveVehicle: string;
   addExpense: string;
@@ -161,6 +174,14 @@ export const vehiclesEn: VehicleStrings = {
   fuelLabel: 'Fuel',
   insuranceExpiry: 'Insurance expires (optional)',
   emissionExpiry: 'Emission test due (optional)',
+  insuranceAmount: 'Insurance amount (optional)',
+  nextService: 'Next service due (optional)',
+  renewalAmount: 'Amount paid (optional)',
+  photosTitle: 'Photos & documents (optional)',
+  photosHint: 'Kept only on this phone. Never uploaded.',
+  removePhoto: 'Remove photo {n}',
+  photoName: 'Photo',
+  photosNotSaved: 'Saved. Some photos could not be kept on this phone.',
   notSet: 'Not set',
   saveVehicle: 'Save vehicle',
   addExpense: 'Add expense',
@@ -281,6 +302,14 @@ export const vehiclesTa: VehicleStrings = {
   fuelLabel: 'எரிபொருள்',
   insuranceExpiry: 'காப்பீடு முடியும் நாள் (விருப்பம்)',
   emissionExpiry: 'புகை பரிசோதனை நாள் (விருப்பம்)',
+  insuranceAmount: 'காப்பீட்டுத் தொகை (விருப்பம்)',
+  nextService: 'அடுத்த சர்வீஸ் நாள் (விருப்பம்)',
+  renewalAmount: 'செலுத்திய தொகை (விருப்பம்)',
+  photosTitle: 'படங்கள் & ஆவணங்கள் (விருப்பம்)',
+  photosHint: 'இந்த போனில் மட்டும் இருக்கும். பதிவேற்றப்படாது.',
+  removePhoto: 'படம் {n} நீக்கு',
+  photoName: 'படம்',
+  photosNotSaved: 'சேமிக்கப்பட்டது. சில படங்களை இந்த போனில் வைக்க முடியவில்லை.',
   notSet: 'அமைக்கப்படவில்லை',
   saveVehicle: 'வாகனத்தைச் சேமி',
   addExpense: 'செலவு சேர்',
@@ -401,6 +430,14 @@ export const vehiclesHi: VehicleStrings = {
   fuelLabel: 'ईंधन',
   insuranceExpiry: 'बीमा कब खत्म होगा (वैकल्पिक)',
   emissionExpiry: 'प्रदूषण जाँच की तारीख़ (वैकल्पिक)',
+  insuranceAmount: 'बीमा राशि (वैकल्पिक)',
+  nextService: 'अगली सर्विस की तारीख़ (वैकल्पिक)',
+  renewalAmount: 'चुकाई गई राशि (वैकल्पिक)',
+  photosTitle: 'फ़ोटो और दस्तावेज़ (वैकल्पिक)',
+  photosHint: 'सिर्फ़ इसी फ़ोन पर रहते हैं। कभी अपलोड नहीं होते।',
+  removePhoto: 'फ़ोटो {n} हटाएँ',
+  photoName: 'फ़ोटो',
+  photosNotSaved: 'सेव हो गया। कुछ फ़ोटो इस फ़ोन पर नहीं रखी जा सकीं।',
   notSet: 'तय नहीं',
   saveVehicle: 'वाहन सहेजें',
   addExpense: 'खर्च जोड़ें',
@@ -518,6 +555,14 @@ export const vehiclesAr: VehicleStrings = {
   fuelLabel: 'الوقود',
   insuranceExpiry: 'انتهاء التأمين (اختياري)',
   emissionExpiry: 'موعد فحص العوادم (اختياري)',
+  insuranceAmount: 'مبلغ التأمين (اختياري)',
+  nextService: 'موعد الصيانة القادمة (اختياري)',
+  renewalAmount: 'المبلغ المدفوع (اختياري)',
+  photosTitle: 'الصور والمستندات (اختياري)',
+  photosHint: 'تبقى على هذا الهاتف فقط ولا تُرفع أبدًا.',
+  removePhoto: 'إزالة الصورة {n}',
+  photoName: 'صورة',
+  photosNotSaved: 'تم الحفظ. تعذّر الاحتفاظ ببعض الصور على هذا الهاتف.',
   notSet: 'غير محدد',
   saveVehicle: 'حفظ المركبة',
   addExpense: 'إضافة مصروف',
