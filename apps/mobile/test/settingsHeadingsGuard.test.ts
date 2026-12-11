@@ -33,6 +33,13 @@ describe('settings screens', () => {
         /<Text\s+accessibilityRole="header"\s+style=\{\{[^}]*fontWeight: '[6-8]00'/,
       );
     });
+    it(`${file}: row titles use the standard ListRow weight`, () => {
+      // A row title is set by ListRow; a Text beside it must not pick its own bold weight.
+      expect(text).not.toMatch(
+        /<Text variant="subheading"(?![^>]*tone=)[^>]*>\{t\.(backup|group)\.\w+\}<\/Text>/,
+      );
+      expect(text).not.toMatch(/ListRow as PlainListRow/);
+    });
     it(`${file}: one divider style, none after the last row`, () => {
       expect(text).not.toMatch(
         /height: StyleSheet\.hairlineWidth,\s*backgroundColor: theme\.color\.border/,

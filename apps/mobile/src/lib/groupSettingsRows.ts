@@ -4,7 +4,7 @@
  * couple) is hidden by the same rule everywhere. Hiding a row never touches the
  * stored setting: a group already on a shared pot or simplified debts keeps them.
  */
-import { hasHouseholdHome } from '@waves/core';
+import { hasHouseholdHome, ledgerModeOf } from '@waves/core';
 
 export interface GroupSettingsRows {
   /** Organise several households inside a trip or event (`groups.units`). */
@@ -28,7 +28,8 @@ export function groupSettingsRows(
   return {
     families: !company && !household,
     tag: !company && !homeOrCouple,
-    sharedPot: !company && !homeOrCouple,
+    // Family/Couple keep the row only while already pooled, so they can see the mode and switch back.
+    sharedPot: !company && (!homeOrCouple || ledgerModeOf(group) === 'pool'),
     simplify: !company && !homeOrCouple,
     duplicate: !company && !homeOrCouple,
   };

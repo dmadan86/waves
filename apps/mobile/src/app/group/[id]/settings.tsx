@@ -10,7 +10,6 @@ import {
   directionalIcon,
   Divider,
   iconSize,
-  ListRow as PlainListRow,
   MoneyText,
   Row,
   Sheet,
@@ -1395,7 +1394,7 @@ function GroupSettingsScreen() {
               {hasDates ? (
                 <>
                   {divider}
-                  <PlainListRow
+                  <ListRow
                     leading={
                       <RowTile tint={theme.color.positiveSoft}>
                         <Ionicons
@@ -1416,7 +1415,7 @@ function GroupSettingsScreen() {
               {/* The currencies this group is also paid in, beside its own: one per
               pinned rate. Any kind of group — a flat with a bill in dollars
               counts as much as a trip — and the same sheet of rates behind it. */}
-              <PlainListRow
+              <ListRow
                 leading={
                   <RowTile tint={theme.color.warningSoft}>
                     <Ionicons name="cash-outline" size={iconSize.lg} color={theme.color.warning} />
@@ -1434,7 +1433,7 @@ function GroupSettingsScreen() {
               {familiesOn && shows.families ? (
                 <>
                   {divider}
-                  <PlainListRow
+                  <ListRow
                     leading={
                       <RowTile tint={theme.color.brandSoft}>
                         <Ionicons
@@ -1464,7 +1463,7 @@ function GroupSettingsScreen() {
                   {divider}
                   {/* The member's own short tag, shown instead of the automatic type tag
               on Home and the group header: one row here, edited in a sheet. */}
-                  <PlainListRow
+                  <ListRow
                     leading={
                       <RowTile tint={theme.color.brandSoft}>
                         <Ionicons
@@ -2109,7 +2108,7 @@ function GroupSettingsScreen() {
                   {index > 0 ? (
                     <View style={{ height: 1, backgroundColor: theme.color.border }} />
                   ) : null}
-                  <PlainListRow
+                  <ListRow
                     title={route.title}
                     subtitle={route.hint}
                     // The name alone says a place, not an act. A reader hears

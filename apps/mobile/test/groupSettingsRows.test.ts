@@ -22,6 +22,7 @@ describe('groupSettingsRows', () => {
         false,
         false,
       ]);
+      expect(groupSettingsRows({ type, ledger_mode: 'pool' }).sharedPot).toBe(true);
     }
     const trip = groupSettingsRows({ type: 'trip' });
     expect([trip.tag, trip.simplify, trip.duplicate]).toEqual([true, true, true]);
