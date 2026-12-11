@@ -24,7 +24,7 @@ import {
   json,
   type SupabaseClient,
 } from '../_shared/auth.ts';
-import { objectUrl, r2, r2Configured, type LogicalBucket } from '../_shared/r2.ts';
+import { objectUrl, r2, r2Configured, rawObjectUrl, type LogicalBucket } from '../_shared/r2.ts';
 import { cronAuthorised } from '../_shared/cronAuth.ts';
 
 /** How many queued keys one invocation reclaims. Well inside an edge wall clock. */
@@ -71,7 +71,41 @@ async function sweep(service: SupabaseClient): Promise<{ expired: number; delete
     if (!clearError) deleted += 1;
   }
 
+  deleted += await sweepImportReports(service);
+
   return { expired: Number(expired ?? 0) + Number(unattached ?? 0), deleted };
+}
+
+/**
+ * Failed-import reports (`import-report`): delete rows past their 30 days, then
+ * remove every queued key from R2 — expired, deleted by the admin, or cascaded
+ * from an erased account. Same rule as above: forget a key only once R2 took it.
+ * A missing function (migration not deployed yet) is skipped, not fatal.
+ */
+async function sweepImportReports(service: SupabaseClient): Promise<number> {
+  const { error: expireError } = await service.rpc('waves_import_reports_expire');
+  if (expireError) {
+    console.error('import report expiry failed:', expireError.message);
+    return 0;
+  }
+  const { data, error } = await service.rpc('waves_import_report_orphans', {
+    p_limit: SWEEP_BATCH,
+  });
+  if (error) {
+    console.error('import report orphans failed:', error.message);
+    return 0;
+  }
+  let deleted = 0;
+  for (const row of (data ?? []) as { r2_key: string }[]) {
+    if (!row.r2_key.startsWith('import-reports/')) continue;
+    const response = await r2().client.fetch(rawObjectUrl(row.r2_key), { method: 'DELETE' });
+    if (!response.ok && response.status !== 404) continue;
+    const { error: clearError } = await service.rpc('waves_import_report_orphan_clear', {
+      p_r2_key: row.r2_key,
+    });
+    if (!clearError) deleted += 1;
+  }
+  return deleted;
 }
 
 serveWithCors(async (request) => {

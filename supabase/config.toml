@@ -475,5 +475,13 @@ verify_jwt = false
 [functions.telegram-bot]
 verify_jwt = false
 
+# `import-report` has two callers: the app (a user's JWT, checked by the
+# function itself with auth.getUser before anything is read past the body size)
+# and the admin console, whose bearer is IMPORT_REPORT_ADMIN_SECRET or the
+# service role key, compared in constant time. The new-style secret key is not
+# a JWT, so the gateway check would refuse the console.
+[functions.import-report]
+verify_jwt = false
+
 [analytics]
 enabled = false

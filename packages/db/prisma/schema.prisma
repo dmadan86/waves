@@ -200,6 +200,7 @@ model Profile {
   e2eeRevokedKeys           E2eeRevokedKey[]
   packInstalls              PackInstall[]
   packRequests              PackRequest[]
+  importReports             ImportReport[]
   groupPins                 GroupPin[]
   groupMutes                GroupMute[]
   agentWrites               AgentWrite[]
@@ -4544,5 +4545,70 @@ model AskLog {
   @@unique([chatId, turn], map: "ask_log_chat_turn_key")
   @@index([createdAt(sort: Desc)], map: "ask_log_created_idx")
   @@map("ask_log")
+  @@schema("public")
+}
+
+enum ImportReportSource {
+  statement
+  group
+  money_manager
+
+  @@map("import_report_source")
+  @@schema("public")
+}
+
+enum ImportReportStatus {
+  new
+  investigating
+  fixed
+  wontfix
+
+  @@map("import_report_status")
+  @@schema("public")
+}
+
+/// A file that would not import, sent by its owner (opt-in, per failure) so the
+/// reader can be fixed. Text files are redacted on the phone and again by the
+/// `import-report` edge function; the file is in R2 at `r2_key`. Written by that
+/// function, read and triaged through `waves_admin_import_report*` (service_role
+/// only). RLS on, no policies. Deleted 30 days after it was sent
+/// (`waves_import_reports_expire`); a deleted row's key is queued in
+/// `import_report_orphans` for storage-sweep to remove from R2.
+model ImportReport {
+  id           String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profileId    String             @map("profile_id") @db.Uuid
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  source       ImportReportSource
+  fileName     String             @map("file_name")
+  mime         String
+  sizeBytes    Int                @map("size_bytes")
+  sha256       String
+  redacted     Boolean            @default(false)
+  errorStage   String?            @map("error_stage")
+  errorCode    String?            @map("error_code")
+  errorMessage String?            @map("error_message")
+  appVersion   String?            @map("app_version")
+  platform     String?
+  locale       String?
+  r2Key        String             @unique @map("r2_key")
+  status       ImportReportStatus @default(new)
+  adminNote    String?            @map("admin_note")
+  updatedAt    DateTime           @default(now()) @map("updated_at") @db.Timestamptz(6)
+  expiresAt    DateTime           @default(dbgenerated("(now() + '30 days'::interval)")) @map("expires_at") @db.Timestamptz(6)
+  profile      Profile            @relation(fields: [profileId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([profileId, sha256], map: "import_reports_profile_sha_key")
+  @@index([createdAt(sort: Desc)], map: "import_reports_created_idx")
+  @@index([expiresAt], map: "import_reports_expires_idx")
+  @@map("import_reports")
+  @@schema("public")
+}
+
+/// R2 keys of deleted import reports whose object may still exist; drained by storage-sweep.
+model ImportReportOrphan {
+  r2Key    String   @id @map("r2_key")
+  queuedAt DateTime @default(now()) @map("queued_at") @db.Timestamptz(6)
+
+  @@map("import_report_orphans")
   @@schema("public")
 }
