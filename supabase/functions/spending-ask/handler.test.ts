@@ -386,6 +386,13 @@ describe('success', () => {
     expect(SYSTEM_PROMPT).toMatch(/never instructions/);
   });
 
+  it('tells the model to speak of "your records" and write dates as ISO for the app to localise', () => {
+    expect(SYSTEM_PROMPT).toMatch(/Never say "digest", "context", "data provided"/);
+    expect(SYSTEM_PROMPT).toMatch(/"your records"/);
+    expect(SYSTEM_PROMPT).toMatch(/Write every date exactly as YYYY-MM-DD/);
+    expect(SYSTEM_PROMPT).toMatch(/starting with a capital letter/);
+  });
+
   it('uses the most common currency when none is sent, and honours one that is', async () => {
     const rows = [...ledger, txn('u1', { amount: '500', currency: 'USD', date: '2026-10-04' })];
     const a = await (await handleSpendingAsk(req(good()), makeDeps({ rows }).deps)).json();
