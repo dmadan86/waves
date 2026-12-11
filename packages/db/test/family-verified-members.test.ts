@@ -32,7 +32,10 @@ afterEach(async () => {
 
 /** The family_verified_members switch; shipped off for apps older than 1.4.0. */
 async function setFlag(on: boolean): Promise<void> {
-  await client.query(`UPDATE feature_flags SET enabled = $1 WHERE key = 'family_verified_members'`, [on]);
+  await client.query(
+    `UPDATE feature_flags SET enabled = $1 WHERE key = 'family_verified_members'`,
+    [on],
+  );
 }
 
 /** The GoTrue columns these functions read, inside the rolled-back transaction. */

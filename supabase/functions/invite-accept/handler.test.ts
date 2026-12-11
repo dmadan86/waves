@@ -90,16 +90,16 @@ function harness(options: Options = {}) {
             : state.name === 'feature_flags'
               ? { enabled: !options.familyFlagOff }
               : state.name === 'invites'
-              ? { ...INVITE, company_vendor_id: options.vendorInvite ? 'v-1' : null }
-              : state.name === 'company_vendors'
-                ? { member_id: options.vendorMemberId ?? null }
-                : {
-                    id: 'g-1',
-                    name: 'Goa',
-                    cover_emoji: null,
-                    default_currency: 'INR',
-                    type: options.company ? 'company' : (options.groupType ?? 'trip'),
-                  },
+                ? { ...INVITE, company_vendor_id: options.vendorInvite ? 'v-1' : null }
+                : state.name === 'company_vendors'
+                  ? { member_id: options.vendorMemberId ?? null }
+                  : {
+                      id: 'g-1',
+                      name: 'Goa',
+                      cover_emoji: null,
+                      default_currency: 'INR',
+                      type: options.company ? 'company' : (options.groupType ?? 'trip'),
+                    },
         error: null,
       }),
       insert: async (row: unknown) => {
