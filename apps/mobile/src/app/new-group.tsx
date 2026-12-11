@@ -80,6 +80,7 @@ import { sameHuman, suggestPeople } from '@/lib/addFromAnotherGroup';
 import { mergePeople } from '@/lib/mergePeople';
 import { membersToClone } from '@/lib/cloneMembers';
 import { NEW_GROUP_TILES, tileForType } from '@/lib/newGroupType';
+import { coupleOverflow } from '@/lib/coupleCap';
 import { COMPANIES_ENABLED } from '@/lib/companiesEnabled';
 import { HomeHeroBackground } from '@/components/home/HomeHeroBackground';
 import { useHeroStatusBar } from '@/components/ScenicScreenHero';
@@ -572,7 +573,17 @@ function NewGroupScreen() {
     return `${currencySymbol(currency)}${major}`;
   })();
 
+  // A couple is two people: no third pick, or the server refuses that add.
+  const coupleFull = coupleOverflow(type, ghosts) > 0;
+  const coupleFullText = fill(t.newGroupForm.coupleFull, {
+    type: tileLabels[GroupType.Home] ?? '',
+  });
+
   const submit = async (): Promise<void> => {
+    if (coupleFull) {
+      setError(coupleFullText);
+      return;
+    }
     // A guest gets one group and ten days (ADR-006 addendum). Past either, this
     // sends them to the upgrade screen instead of making a group the server
     // would refuse anyway.
@@ -1198,6 +1209,7 @@ function NewGroupScreen() {
                     ))}
                   </Row>
                 ) : null}
+                {coupleFull ? <Callout tone="negative">{coupleFullText}</Callout> : null}
               </View>
             }
           </FormCard>
@@ -1631,7 +1643,7 @@ function NewGroupScreen() {
         {createGroup.isPending ? <ActivityIndicator color={theme.color.brand} /> : null}
         <CreateButton
           label={t.misc.createGroup}
-          disabled={createGroup.isPending}
+          disabled={createGroup.isPending || coupleFull}
           // Every kind is made straight away on the split ledger (the column
           // default): no "how do you handle money" question, nothing restricted.
           onPress={() => void submit()}

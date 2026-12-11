@@ -54,7 +54,7 @@ import {
   useUpdateMember,
 } from '@/data/hooks';
 import { inviteLabel, inviteStatusByMember } from '@/lib/groupInvite';
-import { syncEngine } from '@/sync';
+import { syncEngine, useSync } from '@/sync';
 import { classifyDepartedExpenses, departedIds } from '@/lib/departedExpenses';
 import { friendlyError } from '@/lib/errors';
 import { directionForViewer } from '@/lib/groupBalanceList';
@@ -74,6 +74,7 @@ import {
   type RoleTarget,
 } from '@/lib/companyRoles';
 import { linkReasonText, membersAsPeople, type LinkPerson } from '@/lib/linkMember';
+import { canRetryRefusedAdd, memberSaveState, refusedAddText } from '@/lib/memberSaveState';
 import { router } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
 import { useDialog } from '@/lib/dialog';
@@ -260,6 +261,7 @@ function MemberScreen() {
   const cancelLink = useCancelMemberLink(groupId);
   const { blockedIds, block, unblock } = useBlockedUsers();
   const mergePersonIds = useGhostMergePersonIds();
+  const { retry: retryQueued, discard: discardQueued } = useSync();
 
   const member = everyone.data?.find((row) => row.id === memberId);
   const isMe = member ? isViewer(member, viewerId) : false;
@@ -311,6 +313,11 @@ function MemberScreen() {
   }
 
   const ghost = isGhost(member);
+  // Only on the server can anybody act on this person: a row drawn from a
+  // queued add (on its way, or refused) has nothing there for the claim, link,
+  // role or remove calls to find, and the server's one NOT_ALLOWED answer for
+  // "no such member" would read as "only an admin can do this".
+  const saveState = memberSaveState(member);
   const blocked = isBlockedMember(member, blockedIds);
   // A blocked person wears the ghost look and the ghost name here too — the one
   // exception is the block card below, which needs their real name to name the
@@ -435,7 +442,10 @@ function MemberScreen() {
       {
         onSuccess: (verdict) => {
           if (!verdict.ok) {
-            setLinkNote({ ok: false, text: linkReasonText(verdict.reason, t) });
+            setLinkNote({
+              ok: false,
+              text: linkReasonText(verdict.reason, t, { viewerIsAdmin: iAmAdmin }),
+            });
             return;
           }
           // The placeholder is gone; the person it became is the page to be on.
@@ -476,7 +486,10 @@ function MemberScreen() {
             void confirmMerge({ memberId: verdict.member_id, name: person.name });
             return;
           }
-          setLinkNote({ ok: false, text: linkReasonText(verdict.reason, t) });
+          setLinkNote({
+            ok: false,
+            text: linkReasonText(verdict.reason, t, { viewerIsAdmin: iAmAdmin }),
+          });
         },
         onError: (caught) =>
           setLinkNote({ ok: false, text: friendlyError(caught, t.link.failed, 'member.link') }),
@@ -656,7 +669,7 @@ function MemberScreen() {
           },
     };
   };
-  const manageRows: SettingsRow[] = [
+  const serverRows: SettingsRow[] = [
     ...(iAmAdmin &&
     !myRow?.left_at &&
     member.left_at &&
@@ -779,6 +792,27 @@ function MemberScreen() {
       : []),
   ];
 
+  // Not on the server: no server action is offered, the note below says why.
+  const manageRows: SettingsRow[] = saveState === 'saved' ? serverRows : [];
+
+  /**
+   * Let a refused add go. Nothing reached the server, so this only drops the
+   * queued add (and the row drawn from it) from this phone, after one ask.
+   */
+  const removeRefused = async (): Promise<void> => {
+    const queued = member.queued_mutation_id;
+    if (!queued) return;
+    const ok = await confirm({
+      title: fill(t.people.memberRefusedRemoveTitle, { name: realName }),
+      body: t.people.memberRefusedRemoveBody,
+      confirmLabel: t.people.memberRefusedRemove,
+      tone: 'danger',
+    });
+    if (!ok) return;
+    await discardQueued(queued);
+    router.back();
+  };
+
   // Expenses this person is actually part of.
   const involved = expenses.rows.filter((expense) =>
     expense.currentVersion?.shares.some((share) => share.member_id === member.id),
@@ -874,7 +908,11 @@ function MemberScreen() {
           ) : null}
         </Row>
         <Row style={{ gap: theme.spacing.xs, flexWrap: 'wrap' }}>
-          {ghost ? (
+          {saveState === 'refused' ? (
+            <Badge label={t.people.memberRefused} />
+          ) : saveState === 'pending' && !isMe ? (
+            <Badge label={t.people.memberNotSaved} />
+          ) : ghost ? (
             <Badge label={inviteLabel(inviteStates.get(member.id), t) ?? t.notJoinedYet} />
           ) : null}
           {blocked ? <Badge label={t.blocked.badge} /> : null}
@@ -1137,6 +1175,35 @@ function MemberScreen() {
           />
         ) : null}
 
+        {/* A person this phone added who is not on the server: why nothing
+            can be done to them yet, and for a refused add, the two ways out. */}
+        {saveState !== 'saved' && !isMe ? (
+          <Card style={{ padding: theme.spacing.md, gap: theme.spacing.sm }}>
+            <Text variant="subheading">
+              {saveState === 'refused' ? t.people.memberRefused : t.people.memberNotSaved}
+            </Text>
+            <Text variant="caption" tone="muted">
+              {member.refused ? refusedAddText(member.refused, t) : t.people.memberNotSavedBody}
+            </Text>
+            {member.refused && member.queued_mutation_id ? (
+              <Row style={{ gap: theme.spacing.sm, flexWrap: 'wrap' }}>
+                {canRetryRefusedAdd(member.refused) ? (
+                  <Button
+                    label={t.people.memberRefusedRetry}
+                    variant="secondary"
+                    onPress={() => void retryQueued(member.queued_mutation_id!)}
+                  />
+                ) : null}
+                <Button
+                  label={t.people.memberRefusedRemove}
+                  variant="danger"
+                  onPress={() => void removeRefused()}
+                />
+              </Row>
+            ) : null}
+          </Card>
+        ) : null}
+
         {/* Managing this person: one section of rows rather than a card each.
 
             These were two cards, each a caption over a button over a note, at
@@ -1159,7 +1226,7 @@ function MemberScreen() {
               scrollRef.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: false });
             }}
           >
-            <SettingsSection title={t.people.manageTitle} rows={manageRows} />
+            <SettingsSection title={t.people.manageTitle} rows={manageRows} lines={2} />
           </View>
         ) : null}
 

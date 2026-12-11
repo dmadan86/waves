@@ -660,6 +660,15 @@ export interface MirrorMember extends MirrorRow {
   /** Company: full_time | part_time | contractor (null/absent = not set). */
   readonly employment_type?: string | null;
   readonly pending?: boolean;
+  /**
+   * Only on a row drawn from a queued "add member": the server's refusal of
+   * that add, or null while it is still on its way. A refused add stays in the
+   * queue (a refusal is not a deletion), so without this the person read as an
+   * ordinary member that every server action then failed on.
+   */
+  readonly refused?: { readonly code: string; readonly message: string } | null;
+  /** Only on a queue-drawn row: the queued mutation that made it, to retry or let go. */
+  readonly queued_mutation_id?: string;
 }
 
 export function materialiseMembers(
@@ -773,6 +782,10 @@ export function materialiseMembers(
       invite_phone: payload.phone ?? null,
       role: 'member',
       pending: true,
+      refused: mutation.rejection
+        ? { code: mutation.rejection.code, message: mutation.rejection.message }
+        : null,
+      queued_mutation_id: mutation.clientMutationId,
     });
   }
 
