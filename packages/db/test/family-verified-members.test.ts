@@ -3,7 +3,7 @@
  * Waves account with a phone number proved by a code, nobody is added by name
  * alone, and joining is by an invite to a number that the holder accepts.
  * Also: swapping a confirmed number for another waits the same week as
- * taking it off. Fails before 20270407090000_family_verified_members.
+ * taking it off. Fails before 20270408090000_family_verified_members.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -24,10 +24,16 @@ afterAll(async () => {
 beforeEach(async () => {
   await client.query('BEGIN');
   await standUpAuth();
+  await setFlag(true);
 });
 afterEach(async () => {
   await client.query('ROLLBACK');
 });
+
+/** The family_verified_members switch; shipped off for apps older than 1.4.0. */
+async function setFlag(on: boolean): Promise<void> {
+  await client.query(`UPDATE feature_flags SET enabled = $1 WHERE key = 'family_verified_members'`, [on]);
+}
 
 /** The GoTrue columns these functions read, inside the rolled-back transaction. */
 async function standUpAuth(): Promise<void> {
@@ -181,6 +187,49 @@ async function isLiveMember(groupId: string, profileId: string): Promise<boolean
   );
   return rows.length > 0;
 }
+
+describe('older apps while the flag is off', () => {
+  it('ships off', async () => {
+    const { rows } = await client.query(
+      `SELECT enabled FROM feature_flags WHERE key = 'family_verified_members'`,
+    );
+    expect(rows).toHaveLength(1);
+    await client.query('ROLLBACK');
+    await client.query('BEGIN');
+    const fresh = await client.query(
+      `SELECT enabled FROM feature_flags WHERE key = 'family_verified_members'`,
+    );
+    expect(fresh.rows[0].enabled).toBe(false);
+  });
+
+  it('still takes name-only members and unverified accounts into a family and a couple', async () => {
+    await setFlag(false);
+    const me = await account();
+    const ghost = `INSERT INTO group_members (group_id, ghost_name, joined_via) VALUES ($1, 'Amma', 'ghost')`;
+    await client.query(ghost, [await group('home', me)]);
+    await client.query(ghost, [await group('couple', me)]);
+    const unproved = await account({ confirmed: false });
+    const noNumber = await account({ phone: null });
+    const g = await group('home', me);
+    for (const who of [unproved, noNumber]) {
+      await client.query(
+        `INSERT INTO group_members (group_id, profile_id, role) VALUES ($1, $2, 'member')`,
+        [g, who.id],
+      );
+    }
+  });
+
+  it('still lets a trip with placeholders become a family', async () => {
+    await setFlag(false);
+    const me = await account();
+    const g = await group('trip', me);
+    await client.query(
+      `INSERT INTO group_members (group_id, ghost_name, joined_via) VALUES ($1, 'Amma', 'ghost')`,
+      [g],
+    );
+    await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [g]);
+  });
+});
 
 describe('who may be a member of a family or a couple', () => {
   it('refuses a name-only placeholder in a family and a couple, not in a trip', async () => {

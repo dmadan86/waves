@@ -33,7 +33,11 @@
 --      phone_change) skipped that week. Now the swap waits the same week.
 --
 -- Old apps cannot route around any of this: the triggers fire whoever writes
--- the row (sync, RPC, edge function or a direct insert).
+-- the row (sync, RPC, edge function or a direct insert) ... once the flag
+-- `family_verified_members` is switched on. It ships OFF: apps older than 1.4.0
+-- keep adding name-only members and joining without a phone, and are never
+-- refused. Turn it on when app_releases.min_version is 1.4.0 (1.4.0 apps
+-- enforce the same rule in their own screens regardless of the flag).
 
 -- ─────────────────────────────────────────────── reading the proved number ──
 
@@ -93,6 +97,22 @@ GRANT EXECUTE ON FUNCTION public.waves_has_verified_phone(uuid) TO service_role;
 
 -- ─────────────────────────────────────────────── who may be a member there ──
 
+INSERT INTO public.feature_flags (key, description, enabled, rollout_percent)
+VALUES ('family_verified_members',
+        'Family and Couple take only members with a verified phone number. Off until the minimum app version is 1.4.0.',
+        false, 100)
+ON CONFLICT (key) DO NOTHING;
+
+CREATE OR REPLACE FUNCTION public.waves_family_verification_on() RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+  SELECT coalesce((SELECT enabled FROM public.feature_flags WHERE key = 'family_verified_members'), false);
+$$;
+
+REVOKE ALL ON FUNCTION public.waves_family_verification_on() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_family_verification_on() TO service_role;
+
 CREATE OR REPLACE FUNCTION public.waves_guard_family_member() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public', 'pg_temp'
@@ -102,7 +122,8 @@ DECLARE
   v_becomes     boolean;
   v_new_profile boolean := false;
 BEGIN
-  IF NOT v_live_now OR NEW.merged_into_member_id IS NOT NULL THEN
+  IF NOT v_live_now OR NEW.merged_into_member_id IS NOT NULL
+     OR NOT public.waves_family_verification_on() THEN
     RETURN NEW;
   END IF;
 
@@ -158,7 +179,8 @@ CREATE OR REPLACE FUNCTION public.waves_guard_family_type() RETURNS trigger
     SET search_path TO 'public', 'pg_temp'
     AS $$
 BEGIN
-  IF NEW.type::text NOT IN ('home', 'couple') OR OLD.type::text IN ('home', 'couple') THEN
+  IF NEW.type::text NOT IN ('home', 'couple') OR OLD.type::text IN ('home', 'couple')
+     OR NOT public.waves_family_verification_on() THEN
     RETURN NEW;
   END IF;
 

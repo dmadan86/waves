@@ -231,11 +231,21 @@ export async function handleInviteAccept(
     }
 
     // A Family or a Couple is people on their own account with a proved phone
-    // number (20270407090000). The membership trigger refuses anybody else
+    // number (20270408090000). The membership trigger refuses anybody else
     // (FAMILY_NEEDS_PHONE); asking here first means no use of the link is
     // spent and the app gets a code it can act on: add a number, then join.
+    // Only once the `family_verified_members` flag is on (off until the minimum
+    // app version is 1.4.0): older apps cannot show this, so they are never
+    // refused, and the trigger holds off with the same flag.
     if (FAMILY_TYPES.has(group.type) && !(user.user.phone && user.user.phone_confirmed_at)) {
-      throw new HttpError(403, PHONE_REQUIRED, PHONE_REQUIRED_MESSAGE);
+      const { data: flag } = await service
+        .from('feature_flags')
+        .select('enabled')
+        .eq('key', 'family_verified_members')
+        .maybeSingle();
+      if ((flag as { enabled?: boolean } | null)?.enabled === true) {
+        throw new HttpError(403, PHONE_REQUIRED, PHONE_REQUIRED_MESSAGE);
+      }
     }
 
     let memberId: string;

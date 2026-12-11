@@ -42,6 +42,8 @@ interface Options {
   phone?: string | null;
   phoneConfirmedAt?: string | null;
   vendorInvite?: boolean;
+  /** The family_verified_members flag; on unless a test says it is off. */
+  familyFlagOff?: boolean;
   anonymous?: boolean | null;
   noUser?: boolean;
   telegramChat?: number;
@@ -85,7 +87,9 @@ function harness(options: Options = {}) {
             ? options.telegramChat === undefined
               ? null
               : { chat_id: options.telegramChat, source: options.telegramSource ?? null }
-            : state.name === 'invites'
+            : state.name === 'feature_flags'
+              ? { enabled: !options.familyFlagOff }
+              : state.name === 'invites'
               ? { ...INVITE, company_vendor_id: options.vendorInvite ? 'v-1' : null }
               : state.name === 'company_vendors'
                 ? { member_id: options.vendorMemberId ?? null }
@@ -537,6 +541,15 @@ describe('a family or a couple needs a verified phone number to join', () => {
     expect(response.status).toBe(200);
     expect(rpc).toHaveBeenCalledWith('waves_join_via_invite', expect.anything());
   });
+
+  for (const groupType of ['home', 'couple']) {
+    it(`lets an older app join a ${groupType} without a number while the flag is off`, async () => {
+      const { deps, rpc } = harness({ groupType, phone: '', familyFlagOff: true });
+      const response = await handleInviteAccept(post({ token: 't', mode: 'join' }), deps);
+      expect(response.status).toBe(200);
+      expect(rpc).toHaveBeenCalledWith('waves_join_via_invite', expect.anything());
+    });
+  }
 
   it('does not ask for a number to join a trip', async () => {
     const { deps } = harness({ groupType: 'trip' });

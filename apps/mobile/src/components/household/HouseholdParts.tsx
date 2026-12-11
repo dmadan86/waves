@@ -64,7 +64,7 @@ export function Chip({
  *
  * Family members join with their own Waves account (a verified phone number),
  * so this never adds a name-only placeholder: the server refuses one in a
- * family or couple group (20270407090000_family_verified_members). The person
+ * family or couple group (20270408090000_family_verified_members). The person
  * becomes a member when they accept, so there is no member id to hand back
  * here; `onAdded` is kept for callers and is not called.
  */

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 
 import { Client } from 'pg';
 import 'dotenv/config';
@@ -403,7 +403,7 @@ export async function setCompanyEntryBackDays(client: Client, days: number): Pro
 /**
  * Give these profiles an account with a confirmed phone number, the way GoTrue
  * holds it. Family ('home') and Couple groups take only such members
- * (20270407090000_family_verified_members), so a suite that makes one says so.
+ * (20270408090000_family_verified_members), so a suite that makes one says so.
  * Stands up the smallest `auth.users` that answers the question when the
  * database has none (CI migrates a bare Postgres). Idempotent.
  */
@@ -416,7 +416,7 @@ export async function verifyPhones(client: Client, profileIds: readonly string[]
       ADD COLUMN IF NOT EXISTS phone_confirmed_at timestamptz
   `);
   for (const id of profileIds) {
-    const phone = `4477${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`;
+    const phone = `4477${String(randomInt(1e8)).padStart(8, '0')}`;
     await client.query(
       `INSERT INTO auth.users (id, phone, phone_confirmed_at)
        VALUES ($1, $2, now() - interval '30 days')

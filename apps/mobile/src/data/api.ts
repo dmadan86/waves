@@ -1233,7 +1233,7 @@ export async function fetchGroupInvites(groupId: string): Promise<GroupInviteSta
 // ─────────────── family and couple members: invited by a verified number ──
 // Nobody joins a family or couple group by name alone. Adding somebody is an
 // invite to their phone number; they accept it from their own Waves account,
-// whose number was proved with a code (20270407090000_family_verified_members).
+// whose number was proved with a code (20270408090000_family_verified_members).
 
 /** What the invite answered: see `inviteOutcome` in lib/familyMembers. */
 export interface FamilyInviteAnswer {

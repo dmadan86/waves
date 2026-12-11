@@ -55,7 +55,7 @@ async function couple(members = 2, ghosts = 0) {
     ghostCount: ghosts,
     name: 'Us',
   });
-  // Placeholders in a couple are old data now (20270407090000 refuses new
+  // Placeholders in a couple are old data now (20270408090000 refuses new
   // ones), so the conversion that would bring them in runs with that guard off.
   await client.query(`ALTER TABLE groups DISABLE TRIGGER groups_family_verified`);
   await client.query(`UPDATE groups SET type = 'couple' WHERE id = $1`, [g.groupId]);
