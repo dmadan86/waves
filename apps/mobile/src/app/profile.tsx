@@ -5,9 +5,9 @@ import { useQuery } from '@tanstack/react-query';
 import { queryCredits } from '@/lib/adCredits';
 import { showCreditsRow } from '@/lib/adCreditsPure';
 import { useEntitlement } from '@/lib/useEntitlement';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { AppState, Linking, ScrollView, View } from 'react-native';
+import { AppState, Linking, Platform, ScrollView, View } from 'react-native';
 
 import {
   Badge,
@@ -43,6 +43,11 @@ import { r2Enabled } from '@/lib/storage';
 import { describeGrace, useLock } from '@/lib/lock';
 import { SyncNetworkPreference, useSyncNetwork } from '@/lib/syncNetwork';
 import { THEME_HIDDEN, useThemePreference } from '@/lib/theme';
+import { markIntroDone } from '@/lib/widgetIntro';
+
+// Loaded on tap: the widget intro's film is not worth a module on this screen's open.
+const WidgetIntroSheet = lazy(() => import('@/components/widgetIntro/WidgetIntroSheet'));
+const HAS_WIDGETS = Platform.OS === 'ios' || Platform.OS === 'android';
 
 /**
  * Settings: everything you can change, and the two things you can end.
@@ -164,6 +169,7 @@ function ProfileForm() {
   // account screen — see `lib/avatarEditor`.
   const photo = useAvatarEditor();
   const [signingOut, setSigningOut] = useState(false);
+  const [widgetIntro, setWidgetIntro] = useState<'closed' | 'open' | 'closing'>('closed');
 
   /**
    * Pick, shrink, upload, then tell the profile where it landed. The upload
@@ -494,6 +500,17 @@ function ProfileForm() {
               hint: t.recent.watchHint,
               route: '/settings/recent',
             },
+            // The Speak widget intro, on demand (it also offers itself once, from Home).
+            ...(HAS_WIDGETS
+              ? [
+                  {
+                    icon: 'mic-outline' as const,
+                    label: t.widgetIntro.settingsRow,
+                    hint: t.widgetIntro.settingsHint,
+                    onPress: () => setWidgetIntro('open'),
+                  },
+                ]
+              : []),
           ]}
         />
 
@@ -660,6 +677,20 @@ function ProfileForm() {
             void signOut();
           }}
         />
+      ) : null}
+      {/* Mounted only while open, for the same reason as the sign-out sheet. */}
+      {widgetIntro !== 'closed' ? (
+        <Suspense fallback={null}>
+          <WidgetIntroSheet
+            visible={widgetIntro === 'open'}
+            mode="manual"
+            onAdd={markIntroDone}
+            onNotNow={() => setWidgetIntro('closing')}
+            onNever={() => setWidgetIntro('closing')}
+            onDone={() => setWidgetIntro('closing')}
+            onClosed={() => setWidgetIntro('closed')}
+          />
+        </Suspense>
       ) : null}
     </Screen>
   );

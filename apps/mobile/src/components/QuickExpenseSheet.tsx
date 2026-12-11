@@ -109,6 +109,7 @@ import {
 } from '@/lib/recentDestinations';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { defaultDestination, quickSummary } from '@/lib/quickExpense';
+import { noteTypedExpense } from '@/lib/widgetIntro';
 
 // Only pulled in when the in-app camera opens (and only reachable when the
 // binary has the native module — see `useQuickReceipt`).
@@ -1011,6 +1012,7 @@ function QuickExpenseFooter({
             category,
             categoryMeta,
           });
+        noteTypedExpense();
         play(onSaved);
       } finally {
         setSaving(false);
@@ -1160,6 +1162,7 @@ function QuickPersonalFooter({
             category: null,
             categoryMeta: null,
           });
+        noteTypedExpense();
         play(onSaved);
       } finally {
         setSaving(false);

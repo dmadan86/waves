@@ -1598,6 +1598,25 @@ export interface UiStrings {
     deleteHint: string;
   };
   /** Home's reminder for a permission that is off and matters (`lib/permissionReminders`). */
+  /** The Speak widget intro sheet (`components/widgetIntro`) and its Settings row. */
+  widgetIntro: {
+    title: string;
+    body: string;
+    addWidget: string;
+    notNow: string;
+    dontShowAgain: string;
+    done: string;
+    stepsTitle: string;
+    stepsAndroid: readonly string[];
+    stepsIos: readonly string[];
+    /** What the person says in the film. */
+    spoken: string;
+    /** The expense row the film saves. */
+    rowTitle: string;
+    filmLabel: string;
+    settingsRow: string;
+    settingsHint: string;
+  };
   permissionReminder: {
     notifications: { title: string; body: string; missing: string };
     location: { title: string; body: string; missing: string };
@@ -11821,6 +11840,33 @@ const en: UiStrings = {
     deleteRow: 'Delete account',
     deleteHint: 'Permanently delete your account and data',
   },
+  widgetIntro: {
+    title: 'Add expenses without opening Waves',
+    body: "Put the Speak widget on your home screen. Tap it, say 'Lunch 250', done.",
+    addWidget: 'Add widget',
+    notNow: 'Not now',
+    dontShowAgain: "Don't show again",
+    done: 'Done',
+    stepsTitle: 'How to add it',
+    stepsAndroid: [
+      'Long-press an empty spot on your home screen',
+      'Tap Widgets',
+      'Find Waves',
+      'Hold Speak and drop it on your home screen',
+    ],
+    stepsIos: [
+      'Long-press an empty spot on your home screen',
+      'Tap + in the top corner',
+      'Search for Waves',
+      'Pick Speak, then tap Add Widget',
+    ],
+    spoken: 'Lunch 250',
+    rowTitle: 'Lunch',
+    filmLabel:
+      'A finger taps the Speak widget on a home screen, Waves listens to "Lunch 250", and the expense appears.',
+    settingsRow: 'Home screen widget',
+    settingsHint: 'Add expenses by voice without opening Waves',
+  },
   permissionReminder: {
     notifications: {
       title: 'Notifications are off',
@@ -21203,6 +21249,33 @@ const ta: UiStrings = {
     hideAmountsHint: 'உங்கள் தனிப்பட்ட டாஷ்போர்டில் உள்ள தொகைகளை மறைக்கும்',
     deleteRow: 'கணக்கை நீக்கு',
     deleteHint: 'உங்கள் கணக்கையும் தரவையும் நிரந்தரமாக நீக்கவும்',
+  },
+  widgetIntro: {
+    title: 'Waves-ஐத் திறக்காமலே செலவுகளைச் சேர்க்கலாம்',
+    body: "Speak விட்ஜெட்டை முகப்புத் திரையில் வையுங்கள். அதைத் தட்டி, 'மதிய உணவு 250' என்று சொல்லுங்கள், முடிந்தது.",
+    addWidget: 'விட்ஜெட்டைச் சேர்',
+    notNow: 'இப்போது வேண்டாம்',
+    dontShowAgain: 'மீண்டும் காட்ட வேண்டாம்',
+    done: 'முடிந்தது',
+    stepsTitle: 'எப்படிச் சேர்ப்பது',
+    stepsAndroid: [
+      'முகப்புத் திரையில் ஒரு காலி இடத்தை நீண்ட நேரம் அழுத்துங்கள்',
+      'விட்ஜெட்டுகள் என்பதைத் தட்டுங்கள்',
+      'Waves-ஐக் கண்டறியுங்கள்',
+      'Speak-ஐப் பிடித்து முகப்புத் திரையில் விடுங்கள்',
+    ],
+    stepsIos: [
+      'முகப்புத் திரையில் ஒரு காலி இடத்தை நீண்ட நேரம் அழுத்துங்கள்',
+      'மேல் மூலையில் உள்ள + ஐத் தட்டுங்கள்',
+      'Waves எனத் தேடுங்கள்',
+      'Speak-ஐத் தேர்ந்தெடுத்து, Add Widget-ஐத் தட்டுங்கள்',
+    ],
+    spoken: 'மதிய உணவு 250',
+    rowTitle: 'மதிய உணவு',
+    filmLabel:
+      'முகப்புத் திரையில் Speak விட்ஜெட் தட்டப்படுகிறது, Waves "மதிய உணவு 250" என்பதைக் கேட்கிறது, செலவு தோன்றுகிறது.',
+    settingsRow: 'முகப்புத் திரை விட்ஜெட்',
+    settingsHint: 'Waves-ஐத் திறக்காமல் குரலால் செலவுகளைச் சேர்க்கலாம்',
   },
   permissionReminder: {
     notifications: {
@@ -30637,6 +30710,32 @@ const hi: UiStrings = {
     deleteRow: 'खाता मिटाएँ',
     deleteHint: 'अपना खाता और डेटा हमेशा के लिए मिटाएँ',
   },
+  widgetIntro: {
+    title: 'Waves खोले बिना खर्च जोड़ें',
+    body: "Speak विजेट को होम स्क्रीन पर रखें। उसे टैप करें, 'लंच 250' बोलें, हो गया।",
+    addWidget: 'विजेट जोड़ें',
+    notNow: 'अभी नहीं',
+    dontShowAgain: 'फिर से न दिखाएँ',
+    done: 'हो गया',
+    stepsTitle: 'इसे कैसे जोड़ें',
+    stepsAndroid: [
+      'होम स्क्रीन पर किसी खाली जगह को देर तक दबाएँ',
+      'विजेट पर टैप करें',
+      'Waves ढूँढें',
+      'Speak को पकड़कर होम स्क्रीन पर छोड़ें',
+    ],
+    stepsIos: [
+      'होम स्क्रीन पर किसी खाली जगह को देर तक दबाएँ',
+      'ऊपर कोने में + पर टैप करें',
+      'Waves खोजें',
+      'Speak चुनें, फिर Add Widget पर टैप करें',
+    ],
+    spoken: 'लंच 250',
+    rowTitle: 'लंच',
+    filmLabel: 'होम स्क्रीन पर Speak विजेट टैप होता है, Waves "लंच 250" सुनता है, और खर्च दिख जाता है।',
+    settingsRow: 'होम स्क्रीन विजेट',
+    settingsHint: 'Waves खोले बिना आवाज़ से खर्च जोड़ें',
+  },
   permissionReminder: {
     notifications: {
       title: 'सूचनाएँ बंद हैं',
@@ -39997,6 +40096,33 @@ const ar: UiStrings = {
     hideAmountsHint: 'يخفي الأرقام في لوحة حسابك الشخصي',
     deleteRow: 'حذف الحساب',
     deleteHint: 'احذف حسابك وبياناتك نهائيًا',
+  },
+  widgetIntro: {
+    title: 'أضف المصروفات دون فتح Waves',
+    body: "ضع أداة Speak على شاشتك الرئيسية. انقر عليها، وقل 'غداء 250'، وانتهى الأمر.",
+    addWidget: 'إضافة الأداة',
+    notNow: 'ليس الآن',
+    dontShowAgain: 'لا تعرض هذا مجددًا',
+    done: 'تم',
+    stepsTitle: 'طريقة الإضافة',
+    stepsAndroid: [
+      'اضغط مطولًا على مكان فارغ في الشاشة الرئيسية',
+      'انقر على الأدوات',
+      'ابحث عن Waves',
+      'اسحب Speak وأفلته على الشاشة الرئيسية',
+    ],
+    stepsIos: [
+      'اضغط مطولًا على مكان فارغ في الشاشة الرئيسية',
+      'انقر على + في الزاوية العلوية',
+      'ابحث عن Waves',
+      'اختر Speak ثم انقر على Add Widget',
+    ],
+    spoken: 'غداء 250',
+    rowTitle: 'غداء',
+    filmLabel:
+      'يُنقر على أداة Speak في الشاشة الرئيسية، ويستمع Waves إلى "غداء 250"، ويظهر المصروف.',
+    settingsRow: 'أداة الشاشة الرئيسية',
+    settingsHint: 'أضف المصروفات بصوتك دون فتح Waves',
   },
   permissionReminder: {
     notifications: {

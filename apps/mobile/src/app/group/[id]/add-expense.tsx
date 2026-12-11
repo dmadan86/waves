@@ -128,6 +128,7 @@ import { fill, plural, useStrings } from '@/i18n';
 import { isQueuedOffline, saveToastText } from '@/lib/saveToast';
 import { useToast } from '@/lib/toast';
 import { lastPaymentFor, noteLastPayment } from '@/lib/captureDefaults';
+import { noteTypedExpense } from '@/lib/widgetIntro';
 import { typedDuplicate } from '@/lib/typedDuplicate';
 import { settleEntering } from '@/lib/anim';
 import { useReducedMotion } from '@/lib/reducedMotion';
@@ -1763,6 +1764,7 @@ function AddExpenseScreen() {
         );
         await clearDraft(draftKey);
         toast.show(t.spacePrivacy.savedToPersonal, 'positive');
+        if (!expenseId) noteTypedExpense();
         if (viewerId) void noteLastPayment(viewerId, 'personal', paymentMethod);
         saveMoment.play(() => router.back());
       } catch (caught) {
@@ -2004,6 +2006,7 @@ function AddExpenseScreen() {
         leftNote ? 7000 : undefined,
       );
       if (viewerId) void noteLastPayment(viewerId, groupId, paymentMethod);
+      if (!expenseId) noteTypedExpense();
       saveMoment.play(() => {
         router.back();
         if (!expenseId) void requestFirstExpensePushPrompt();
