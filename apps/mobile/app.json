@@ -208,6 +208,7 @@
       "./plugins/withEdgeToEdgeTheme",
       "./plugins/withReleaseSigning",
       "./plugins/withSmsReader",
+      "./plugins/withUnbundledBarcodeScanner",
       "./plugins/withWavesWidgets",
       "./plugins/withWavesWear",
       "@bacons/apple-targets",

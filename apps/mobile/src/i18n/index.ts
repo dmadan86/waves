@@ -7390,6 +7390,10 @@ export interface UiStrings {
     scanDeniedTitle: string;
     scanCameraFailedTitle: string;
     scanCameraFailed: string;
+    scanModelTitle: string;
+    scanModelBody: string;
+    scanModelFailed: string;
+    scanModelRetry: string;
     scanFound: string;
     scanViewfinder: string;
     scanTorchOn: string;
@@ -17170,6 +17174,11 @@ const en: UiStrings = {
     scanCameraFailedTitle: 'The camera would not start',
     scanCameraFailed:
       'Another app may be using it. Close this and try again, or paste the invite link instead.',
+    scanModelTitle: 'Getting the scanner ready',
+    scanModelBody: 'This takes a moment the first time. You can paste the invite link instead.',
+    scanModelFailed:
+      'The scanner could not get ready. Check your connection and try again, or paste the invite link.',
+    scanModelRetry: 'Try again',
     scanFound: 'Invite code found',
     scanViewfinder: 'Camera viewfinder. Point it at an invite QR code — it reads by itself.',
     scanTorchOn: 'Turn the light on',
@@ -26639,6 +26648,11 @@ const ta: UiStrings = {
     scanCameraFailedTitle: 'கேமரா தொடங்கவில்லை',
     scanCameraFailed:
       'வேறு ஒரு செயலி அதைப் பயன்படுத்தலாம். இதை மூடி மீண்டும் முயற்சிக்கவும், அல்லது அழைப்பு இணைப்பை ஒட்டவும்.',
+    scanModelTitle: 'ஸ்கேனரைத் தயார் செய்கிறது',
+    scanModelBody: 'முதல் முறை சிறிது நேரம் ஆகும். அதற்குப் பதிலாக அழைப்பு இணைப்பை ஒட்டலாம்.',
+    scanModelFailed:
+      'ஸ்கேனர் தயாராகவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள், அல்லது அழைப்பு இணைப்பை ஒட்டுங்கள்.',
+    scanModelRetry: 'மீண்டும் முயல்க',
     scanFound: 'அழைப்புக் குறியீடு கிடைத்தது',
     scanViewfinder: 'கேமரா காட்சி. அழைப்பு QR குறியீட்டை நோக்கிக் காட்டவும் — அது தானாகவே படிக்கும்.',
     scanTorchOn: 'விளக்கை இயக்கு',
@@ -36040,6 +36054,10 @@ const hi: UiStrings = {
     scanCameraFailedTitle: 'कैमरा शुरू नहीं हो सका',
     scanCameraFailed:
       'हो सकता है कोई दूसरा ऐप उसे इस्तेमाल कर रहा हो। इसे बंद करके फिर कोशिश करें, या इनवाइट लिंक पेस्ट करें।',
+    scanModelTitle: 'स्कैनर तैयार हो रहा है',
+    scanModelBody: 'पहली बार में थोड़ा समय लगता है। चाहें तो इसके बजाय आमंत्रण लिंक पेस्ट करें।',
+    scanModelFailed: 'स्कैनर तैयार नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें, या आमंत्रण लिंक पेस्ट करें।',
+    scanModelRetry: 'फिर कोशिश करें',
     scanFound: 'इनवाइट कोड मिल गया',
     scanViewfinder: 'कैमरा व्यूफ़ाइंडर। इनवाइट QR कोड की ओर करें — यह अपने आप पढ़ लेता है।',
     scanTorchOn: 'लाइट चालू करें',
@@ -45867,6 +45885,10 @@ const ar: UiStrings = {
     scanDeniedTitle: 'الكاميرا متوقفة',
     scanCameraFailedTitle: 'تعذّر تشغيل الكاميرا',
     scanCameraFailed: 'قد يستخدمها تطبيق آخر. أغلق هذه الشاشة وحاول مرة أخرى، أو ألصق رابط الدعوة.',
+    scanModelTitle: 'جارٍ تجهيز الماسح',
+    scanModelBody: 'يستغرق الأمر لحظة في المرة الأولى. يمكنك لصق رابط الدعوة بدلًا من ذلك.',
+    scanModelFailed: 'تعذّر تجهيز الماسح. تحقق من الاتصال وحاول مرة أخرى، أو ألصق رابط الدعوة.',
+    scanModelRetry: 'حاول مرة أخرى',
     scanFound: 'تم العثور على رمز الدعوة',
     scanViewfinder: 'عدسة الكاميرا. وجّهها إلى رمز QR الخاص بالدعوة — يُقرأ تلقائيًا.',
     scanTorchOn: 'شغّل الضوء',

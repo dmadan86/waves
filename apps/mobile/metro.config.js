@@ -30,10 +30,24 @@ const config = getSentryExpoConfig(__dirname, { includeWebReplay: false });
 // imports expo-symbols, which bundles the ~1 MB Material Symbols font into
 // every Android build. Resolve that font to an empty module so it is not
 // shipped; nothing here renders an expo-symbols icon on Android.
+// Size: the full Ionicons and MaterialCommunityIcons fonts are ~1.7 MB; Android
+// gets subsets holding only the glyphs the code names (scripts/subset-icon-fonts.mjs,
+// guarded by test/iconFontSubset.test.ts). Codepoints are unchanged.
+const path = require('path');
+const ICON_FONTS = /Fonts\/(Ionicons|MaterialCommunityIcons)\.ttf$/;
 const resolveRequest = config.resolver.resolveRequest;
-config.resolver.resolveRequest = (context, moduleName, platform) =>
-  platform === 'android' && moduleName.startsWith('@expo-google-fonts/material-symbols')
-    ? { type: 'empty' }
-    : (resolveRequest ?? context.resolveRequest)(context, moduleName, platform);
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (platform === 'android') {
+    if (moduleName.startsWith('@expo-google-fonts/material-symbols')) return { type: 'empty' };
+    const font = ICON_FONTS.exec(moduleName);
+    if (font) {
+      return {
+        type: 'sourceFile',
+        filePath: path.join(__dirname, 'assets/icon-fonts', `${font[1]}.ttf`),
+      };
+    }
+  }
+  return (resolveRequest ?? context.resolveRequest)(context, moduleName, platform);
+};
 
 module.exports = config;

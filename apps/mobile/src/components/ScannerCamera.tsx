@@ -42,7 +42,7 @@ import { Button, Callout, iconSize, palette, Row, Text, useTheme } from '@waves/
 import ScanInviteAsk from '@/components/ScanInviteAsk';
 import { useStrings } from '@/i18n';
 import { devicePhotoQrDeps, readInviteFromPhoto } from '@/lib/qrPhoto';
-import { tokenFromScan } from '@/lib/qrScan';
+import { tokenFromScan, useBarcodeModel } from '@/lib/qrScan';
 
 /** The wash over everything that is not the viewfinder. Dark enough to say
  *  "aim here", light enough that the rest of the shot is still visible — a
@@ -266,6 +266,7 @@ export default function ScannerCamera({
   const [reading, setReading] = useState<Reading>('idle');
   const [torch, setTorch] = useState(false);
   const [mountFailed, setMountFailed] = useState(false);
+  const model = useBarcodeModel();
 
   // Both the celebration and the "not a Waves code" notice are timed, and both
   // are still pending if the person backs out mid-read. One ref holds whichever
@@ -391,6 +392,31 @@ export default function ScannerCamera({
             size="lg"
             onPress={() => void Linking.openSettings()}
           />
+        }
+        onClose={onClose}
+        onPasteLink={onPasteLink}
+        onPickPhoto={pickPhoto}
+        photoError={photoError}
+        closeLabel={t.common.close}
+        pasteLabel={t.misc.scanPasteLink}
+        photoLabel={t.misc.scanFromPhotos}
+      />
+    );
+  }
+
+  if (model.state !== 'ready') {
+    // Play services is still fetching the QR reader (first use only).
+    const failed = model.state === 'failed';
+    return (
+      <DarkState
+        title={t.misc.scanModelTitle}
+        body={failed ? t.misc.scanModelFailed : t.misc.scanModelBody}
+        action={
+          failed ? (
+            <Button label={t.misc.scanModelRetry} onPress={model.retry} />
+          ) : (
+            <ActivityIndicator color={palette.white} />
+          )
         }
         onClose={onClose}
         onPasteLink={onPasteLink}
