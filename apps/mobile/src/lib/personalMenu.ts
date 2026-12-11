@@ -13,6 +13,7 @@ export type PersonalMenuKey =
   | 'calendar'
   | 'bigBills'
   | 'statement'
+  | 'moneyManager'
   | 'categories'
   | 'dates'
   | 'settings';
@@ -28,6 +29,7 @@ export const PERSONAL_MENU: readonly { key: PersonalMenuKey; section: string }[]
   { key: 'calendar', section: 'plan' },
   { key: 'bigBills', section: 'plan' },
   { key: 'statement', section: 'tools' },
+  { key: 'moneyManager', section: 'tools' },
   { key: 'categories', section: 'tools' },
   { key: 'dates', section: 'tools' },
   { key: 'settings', section: 'settings' },
