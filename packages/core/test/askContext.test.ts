@@ -259,6 +259,13 @@ describe('buildRecordsDigest', () => {
     expect(d.vehicles[0]!.name.length).toBeLessThanOrEqual(40);
     expect(d.vehicles[0]!.name).not.toContain('<');
     expect(askText('mail me at a@b.co or +91 98450 12345 now')).toBe('mail me at or now');
+    expect(askText('see https://x.io/a or www.y.com ok')).toBe('see or ok');
+  });
+
+  it('stays fast on hostile input (no quadratic regex)', () => {
+    const t0 = Date.now();
+    for (const s of ['!'.repeat(200_000), 'a'.repeat(200_000), '1 '.repeat(100_000)]) askText(s);
+    expect(Date.now() - t0).toBeLessThan(200);
   });
 
   it('is empty with nothing recorded', () => {

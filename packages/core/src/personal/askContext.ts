@@ -52,6 +52,8 @@ export const ASK_RECORD_CAPS = {
   groups: 20,
 } as const;
 export const ASK_TEXT_MAX = 40;
+/** How much of a raw string is ever looked at; record text is short, this only stops abuse. */
+const ASK_TEXT_SCAN_MAX = 512;
 
 const YMD = /^(\d{4})-(\d{2})-(\d{2})$/;
 const isDay = (v: unknown): v is string => typeof v === 'string' && YMD.test(v);
@@ -65,12 +67,17 @@ const isRealDay = (v: unknown): v is string => {
 /** Trimmed, collapsed, capped; anything that looks like contact data is dropped. */
 export function askText(v: unknown, max: number = ASK_TEXT_MAX): string | null {
   if (typeof v !== 'string') return null;
-  const s = v
+  // Bounded before any regex runs, and emails/links dropped per whitespace token rather
+  // than with `\S+@\S+`, which backtracks quadratically on a long run with no '@'.
+  const tokens = v
+    .slice(0, ASK_TEXT_SCAN_MAX)
     .replace(/[\u0000-\u001f\u007f<>]/g, ' ')
-    .replace(/\S+@\S+/g, ' ')
-    .replace(/\+?\d[\d\s-]{7,}\d/g, ' ')
-    .replace(/https?:\S*|www\.\S*/gi, ' ')
-    .replace(/\s+/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t && !t.includes('@') && !/^(https?:|www\.)/i.test(t));
+  const s = tokens
+    .join(' ')
+    .replace(/\+?\d[\d -]{7,}\d/g, ' ')
+    .replace(/ {2,}/g, ' ')
     .trim();
   return s ? s.slice(0, max) : null;
 }

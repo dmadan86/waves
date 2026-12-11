@@ -140,9 +140,10 @@ describe('waves_spending_ask_enabled', () => {
     expect(await enabled(b)).toBe(false);
   });
 
-  it('is off for a free person even at full rollout', async () => {
+  // Ask v2 (20270326090000): free people reach the model too; credits pay for it.
+  it('is on for a free person at full rollout', async () => {
     await flagOn();
-    expect(await enabled(a)).toBe(false);
+    expect(await enabled(a)).toBe(true);
   });
 
   it('is on for a paid person at full rollout and follows rollout_percent', async () => {
@@ -155,7 +156,7 @@ describe('waves_spending_ask_enabled', () => {
     expect(await enabled(a)).toBe(false);
   });
 
-  it('is off for a lapsed or cancelled subscription', async () => {
+  it('does not depend on a lapsed or cancelled subscription', async () => {
     await flagOn();
     await subscribe(a, 'pro', 'play', `now() - interval '1 day'`);
     await client.query(
@@ -163,8 +164,8 @@ describe('waves_spending_ask_enabled', () => {
        VALUES ($1, 'pro', 'monthly', 'cancelled', now() + interval '30 days', 'appstore')`,
       [b],
     );
-    expect(await enabled(a)).toBe(false);
-    expect(await enabled(b)).toBe(false);
+    expect(await enabled(a)).toBe(true);
+    expect(await enabled(b)).toBe(true);
   });
 
   it('is off for no one at all', async () => {
