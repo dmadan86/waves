@@ -2838,3 +2838,102 @@ export async function userVoice(id: string, days = 30): Promise<UserVoice | null
   }
   return (data ?? NO_VOICE) as UserVoice;
 }
+
+/* ── Notifications (20270404090000_admin_notifications_usage) ─────────── */
+
+export interface NotifSummaryRow {
+  people_on: number | string;
+  active_people: number | string;
+  active_people_on: number | string;
+  created: number | string;
+  delivered: number | string;
+  failed_with_token: number | string;
+  no_token: number | string;
+  suppressed: number | string;
+  not_sent: number | string;
+  emails_sent: number | string;
+}
+export interface NotifDailyRow {
+  day: string;
+  created: number | string;
+  delivered: number | string;
+  failed_with_token: number | string;
+  no_token: number | string;
+}
+export interface NotifKindRow {
+  kind: string;
+  created: number | string;
+  people: number | string;
+  delivered: number | string;
+  failed_with_token: number | string;
+  no_token: number | string;
+  suppressed: number | string;
+  emails_sent: number | string;
+}
+export interface NotifDeviceRow {
+  value: string;
+  devices: number | string;
+  people: number | string;
+}
+export type NotifDeviceDimension = 'platform' | 'model' | 'app_version';
+
+const notifArgs = (days: number, includeTest: boolean) => ({
+  p_days: days,
+  p_include_test: includeTest,
+});
+
+/** Headline counts: people with notifications on, and what happened to each push. */
+export async function notifSummary(
+  days = 30,
+  includeTest = false,
+): Promise<NotifSummaryRow | null> {
+  const rows = await call<NotifSummaryRow>(
+    'waves_admin_notif_summary',
+    notifArgs(days, includeTest),
+  );
+  return rows[0] ?? null;
+}
+/** Delivered, failed with a token and no token per UTC day, zeros filled in. */
+export const notifDaily = (days = 30, includeTest = false) =>
+  call<NotifDailyRow>('waves_admin_notif_daily', notifArgs(days, includeTest));
+/** The same split per notification kind. */
+export const notifByKind = (days = 30, includeTest = false) =>
+  call<NotifKindRow>('waves_admin_notif_by_kind', notifArgs(days, includeTest));
+/** Live tokens now by platform, device model (no owner names) or app version. */
+export const notifDevices = (dim: NotifDeviceDimension, includeTest = false, limit = 15) =>
+  call<NotifDeviceRow>('waves_admin_notif_devices', {
+    p_dim: dim,
+    p_include_test: includeTest,
+    p_limit: limit,
+  });
+
+export interface UserNotif {
+  devices: { platform: string; model: string; last_seen_at: string }[];
+  created: number;
+  delivered: number;
+  failed_with_token: number;
+  no_token: number;
+  last_delivered_at: string | null;
+}
+const NO_NOTIF: UserNotif = {
+  devices: [],
+  created: 0,
+  delivered: 0,
+  failed_with_token: 0,
+  no_token: 0,
+  last_delivered_at: null,
+};
+/** One person's devices with a live token and their pushes; `null` when not deployed. */
+export async function userNotif(id: string, days = 30): Promise<UserNotif | null> {
+  await requireSession();
+  if (!UUID.test(id.trim())) return NO_NOTIF;
+  const { data, error } = await client().rpc('waves_admin_user_notif', {
+    p_user: id,
+    p_days: days,
+  });
+  if (error) {
+    if (isMissing(error.code, FUNCTION_MISSING)) return null;
+    throw new Error(`waves_admin_user_notif failed: ${error.message}`);
+  }
+  return (data ?? NO_NOTIF) as UserNotif;
+}
