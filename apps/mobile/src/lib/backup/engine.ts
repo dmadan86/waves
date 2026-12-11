@@ -44,9 +44,26 @@ import {
 } from '../syncNetwork';
 import { reportHandled } from '../observability';
 import { isAuthFailure } from '../cloud/http';
-import { providerFor } from '../cloud/providers';
+import { defaultProviderId, providerFor, restoreOrder } from '../cloud/providers';
 import { clearTokens, loadTokens, saveTokens } from '../cloud/tokens';
 import type { CloudFile, CloudProvider, CloudProviderId, CloudTokens } from '../cloud/types';
+import { docFileName, type DocIndex } from '../propertyDocsPure';
+import {
+  blobName,
+  BLOB_PREFIX,
+  filesToRestore,
+  hashBytes,
+  indexFor,
+  MAX_FILE_BYTES,
+  mergeDocIndex,
+  missingBlobs,
+  openFile,
+  orphanBlobs,
+  ownsProperty,
+  propertyIdOfPath,
+  sealFile,
+  type LocalFilesPort,
+} from './files';
 import {
   backupAad,
   buildBody,
@@ -58,6 +75,7 @@ import {
   type BackupBody,
   type BackupCouple,
   type BackupFile,
+  type BackupFileRef,
   type RestorePlan,
   type SourceRecord,
 } from './payload';
@@ -74,7 +92,9 @@ import {
 } from './recoveryKey';
 import {
   clearBackupSettings,
+  loadFilesRestoreOpen,
   saveBackupFailure,
+  saveFilesRestoreOpen,
   saveLastBackup,
   saveTier,
   type LastBackup,
@@ -113,8 +133,8 @@ export function backupFileName(ownerId: string): string {
   return `waves-personal-backup-${safe}.json`;
 }
 
-/** Only Drive today; named so the rest of the module never hardcodes it. */
-export const PRIMARY_PROVIDER: CloudProviderId = 'gdrive';
+/** iCloud on a signed-in iPhone, Drive otherwise; fixed for the life of the process. */
+export const PRIMARY_PROVIDER: CloudProviderId = defaultProviderId();
 
 /** Where a run has got to, for the progress line under "Back up now". */
 export type BackupPhase = 'collecting' | 'sealing' | 'uploading';
@@ -165,6 +185,8 @@ export interface BackupRunInput {
   readonly records: readonly SourceRecord[];
   /** Shared couple rentals held on this phone; they ride in the same sealed body. */
   readonly couple?: readonly BackupCouple[];
+  /** The phone-only files (photos, documents). Omitted: the backup carries none. */
+  readonly files?: LocalFilesPort;
   /**
    * Which promise this account's backup makes. Decides where the key comes
    * from, what goes in the envelope, and whether a copy of the key is left in
@@ -238,7 +260,7 @@ type TokenLookup =
  * dead link, and the caller launders the message before anybody sees it.
  */
 async function freshTokens(id: CloudProviderId, ownerId: string): Promise<TokenLookup> {
-  const stored = await loadTokens(id, ownerId);
+  const stored = (await loadTokens(id, ownerId)) ?? providerFor(id).ambient?.() ?? null;
   if (!stored) return { kind: 'none' };
   try {
     const tokens = await providerFor(id).ensureValid(stored);
@@ -464,7 +486,14 @@ async function peekExisting(
   ownerId: string,
   signal?: AbortSignal,
 ): Promise<
-  { createdAt: string; ids: readonly string[]; couple: CoupleStructure | null } | 'unreadable'
+  | {
+      createdAt: string;
+      ids: readonly string[];
+      couple: CoupleStructure | null;
+      files: readonly BackupFileRef[];
+      docIndex: DocIndex;
+    }
+  | 'unreadable'
 > {
   const envelope = parseFile(await provider.read(tokens, blob.remoteId, signal));
   try {
@@ -479,6 +508,8 @@ async function peekExisting(
       createdAt: envelope.createdAt || body.createdAt,
       ids: body.records.map((r) => r.id),
       couple,
+      files: body.files ?? [],
+      docIndex: body.docIndex ?? {},
     };
   } catch {
     return 'unreadable';
@@ -522,6 +553,114 @@ function wouldLose(
   const groupLoss = losesCoupleData(oldCouple, newCouple);
   if (foreign && (missing || existingCount > localCount || groupLoss)) return true;
   return existingCount >= 10 && localCount < existingCount / 2;
+}
+
+// ──────────────────────────────────────────────── photos and documents ──
+
+interface FileStage {
+  /** What the body will reference: only files whose blob is on the provider. */
+  readonly refs: BackupFileRef[];
+  readonly docIndex: DocIndex;
+  /** Blobs on the provider before this run, for the sweep. */
+  readonly remote: readonly CloudFile[];
+  /** Files over the size cap: left out, counted, not an error. */
+  readonly skipped: number;
+  /** Files that could not be read or sent this run; the next run tries again. */
+  readonly failed: number;
+}
+
+/**
+ * Hash every phone-only file and upload the blobs the provider lacks. Runs
+ * before the body so the body never names a blob that is not there.
+ *
+ * A file that cannot be read or sent is dropped from this run's list and
+ * counted, never allowed to fail the records; cancellation, a dead grant and
+ * an account switch still stop the whole run, as they do for the body.
+ */
+async function stageFiles(
+  provider: CloudProvider,
+  tokens: CloudTokens,
+  key: Uint8Array,
+  input: BackupRunInput,
+  port: LocalFilesPort,
+  previous: { files: readonly BackupFileRef[]; docIndex: DocIndex } | null,
+  signal: AbortSignal,
+  checkCancelled: () => void,
+): Promise<FileStage> {
+  const remote = await provider.list!(tokens, BLOB_PREFIX);
+  const remoteNames = new Set(remote.map((f) => f.name));
+  let skipped = 0;
+  let failed = 0;
+  const refs: BackupFileRef[] = [];
+  for (const info of await port.list(input.ownerId)) {
+    checkCancelled();
+    // Documents of another account on this phone are never ours to send.
+    if (info.kind === 'propertyDoc') {
+      const owner = propertyIdOfPath(info.path);
+      if (!owner || !ownsProperty(owner, input.records, input.couple ?? [])) continue;
+    }
+    if (info.size > MAX_FILE_BYTES) {
+      skipped += 1;
+      continue;
+    }
+    try {
+      const bytes = await port.read(info.path);
+      if (bytes.length > MAX_FILE_BYTES) skipped += 1;
+      else
+        refs.push({ kind: info.kind, path: info.path, hash: hashBytes(bytes), size: bytes.length });
+    } catch {
+      failed += 1;
+    }
+  }
+
+  const todo = missingBlobs(key, refs, remoteNames);
+  const dropped = new Set<string>();
+  for (const [i, ref] of todo.entries()) {
+    checkCancelled();
+    try {
+      const bytes = await port.read(ref.path);
+      if (hashBytes(bytes) !== ref.hash) throw new Error('file changed while backing up');
+      const sealed = sealFile(key, input.ownerId, ref.hash, bytes);
+      await provider.put(tokens, blobName(key, ref.hash), JSON.stringify(sealed), null, { signal });
+    } catch (error) {
+      if (signal.aborted || isAuthFailure(error)) throw error;
+      dropped.add(ref.hash);
+      failed += 1;
+    }
+    // 10-14%: files come before the body, whose own upload starts the bar at 15%.
+    publishBackup({ status: 'uploading', percent: 10 + Math.floor((4 * (i + 1)) / todo.length) });
+  }
+  const sent = refs.filter((r) => !dropped.has(r.hash));
+
+  // A restore that could not bring every file back must not make the next backup
+  // forget the ones it did not get: keep the earlier backup's entries for them.
+  const carried = previous
+    ? previous.files.filter(
+        (p) =>
+          !sent.some((r) => r.path === p.path) &&
+          remoteNames.has(blobName(key, p.hash)) &&
+          !port.exists(p.path),
+      )
+    : [];
+  const all = [...sent, ...carried];
+  const local = indexFor(await port.readDocIndex(), sent, docFileName);
+  const carriedPaths = new Set(carried.map((c) => c.path));
+  const docIndex = mergeDocIndex(local, previous?.docIndex ?? {}, (pid, d) =>
+    carriedPaths.has(`property-docs/${pid}/${docFileName(d)}`),
+  );
+  return { refs: all, docIndex, remote, skipped, failed };
+}
+
+/** Remove blobs the newest body no longer names. Never one it does; failures are left for next time. */
+async function sweepBlobs(
+  provider: CloudProvider,
+  tokens: CloudTokens,
+  key: Uint8Array,
+  stage: FileStage,
+): Promise<void> {
+  for (const orphan of orphanBlobs(key, stage.remote, stage.refs)) {
+    await provider.remove(tokens, orphan.remoteId).catch(() => undefined);
+  }
 }
 
 /**
@@ -600,6 +739,7 @@ export async function runBackup(input: BackupRunInput): Promise<BackupResult> {
       // second one that would seal the next backup away from the first.
       if (!key) return { ok: false, refusal: 'no-key' };
 
+      let previous: { files: readonly BackupFileRef[]; docIndex: DocIndex } | null = null;
       if (folder.blob) {
         const existing = await peekExisting(
           provider,
@@ -627,12 +767,40 @@ export async function runBackup(input: BackupRunInput): Promise<BackupResult> {
             },
           };
         }
+        if (
+          existing !== 'unreadable' &&
+          !input.replaceExisting &&
+          (await loadFilesRestoreOpen(input.ownerId))
+        ) {
+          previous = { files: existing.files, docIndex: existing.docIndex };
+        }
       }
 
       checkCancelled();
       input.onPhase?.('collecting');
       publishBackup({ status: 'preparing', percent: 5 });
-      const body = buildBody(input.ownerId, input.records, new Date(), input.couple);
+      // Files first: the body only ever names blobs that are already on the provider.
+      const stage =
+        input.files && provider.list
+          ? await stageFiles(
+              provider,
+              tokens,
+              key,
+              input,
+              input.files,
+              previous,
+              controller.signal,
+              checkCancelled,
+            )
+          : null;
+      const body = buildBody(
+        input.ownerId,
+        input.records,
+        new Date(),
+        input.couple,
+        stage?.refs,
+        stage?.docIndex,
+      );
 
       input.onPhase?.('sealing');
       publishBackup({ status: 'preparing', percent: 10 });
@@ -730,22 +898,25 @@ export async function runBackup(input: BackupRunInput): Promise<BackupResult> {
         await provider.remove(tokens, folder.escrow.remoteId).catch(() => undefined);
       }
 
-      await saveLastBackup(input.ownerId, {
+      // The sweep for blobs: after the body is committed, and only when every
+      // file was read (an unread file's blob is still wanted).
+      if (stage && stage.failed === 0) await sweepBlobs(provider, tokens, key, stage);
+      if (stage && stage.failed > 0) {
+        reportHandled(new Error(`${stage.failed} backup files not sent`), 'backup.files');
+      }
+
+      const last = {
         at: Date.now(),
+        // Drive echoes the stored size; fall back to what we sent, which is
+        // the same number in bytes for an ASCII-only sealed envelope.
         size: stored.size > 0 ? stored.size : content.length,
         records: body.records.length,
-      });
-      terminal = 'complete';
-      return {
-        ok: true,
-        last: {
-          at: Date.now(),
-          // Drive echoes the stored size; fall back to what we sent, which is
-          // the same number in bytes for an ASCII-only sealed envelope.
-          size: stored.size > 0 ? stored.size : content.length,
-          records: body.records.length,
-        },
+        ...(body.files?.length ? { files: body.files.length } : {}),
+        ...(stage && stage.failed > 0 ? { filesFailed: stage.failed } : {}),
       };
+      await saveLastBackup(input.ownerId, last);
+      terminal = 'complete';
+      return { ok: true, last };
     } catch (error) {
       // A grant that has been revoked from the Google account side comes back
       // as a 401/403 forever. Drop the dead tokens so the screen offers
@@ -799,6 +970,8 @@ export type RestoreScan =
       readonly ok: true;
       readonly body: BackupBody;
       readonly plan: RestorePlan;
+      /** Which provider the backup was found on, for the file downloads that follow. */
+      readonly provider: CloudProviderId;
       /** Bytes of the file as stored, for the confirmation line. */
       readonly size: number;
       /** Which tier sealed the *found file*, whatever this phone believes. */
@@ -848,13 +1021,29 @@ export interface RestoreScanInput {
  * up and may well not be on Wi‑Fi yet.
  */
 export async function scanBackup(input: RestoreScanInput): Promise<RestoreScan> {
-  const provider = providerFor(PRIMARY_PROVIDER);
+  // Default provider first; carry on to the next only when there is nothing
+  // there (no file, not linked, not set up), never past a real answer.
+  // The answer reported is the default provider's, unless it was not set up.
+  let first: RestoreScan | null = null;
+  for (const id of restoreOrder()) {
+    const result = await scanWith(id, input);
+    if (result.ok) return result;
+    if (first === null || first.refusal === 'not-configured') first = result;
+    if (!['no-backup', 'not-connected', 'not-configured', 'auth'].includes(result.refusal)) {
+      return result;
+    }
+  }
+  return first ?? { ok: false, refusal: 'not-configured' };
+}
+
+async function scanWith(id: CloudProviderId, input: RestoreScanInput): Promise<RestoreScan> {
+  const provider = providerFor(id);
   if (!provider.isConfigured()) return { ok: false, refusal: 'not-configured' };
 
   const net = await connection();
   if (!net.online) return { ok: false, refusal: 'offline' };
 
-  const lookup = await freshTokens(PRIMARY_PROVIDER, input.ownerId);
+  const lookup = await freshTokens(id, input.ownerId);
   if (lookup.kind !== 'ok') {
     return { ok: false, refusal: lookup.kind === 'auth' ? 'auth' : 'not-connected' };
   }
@@ -899,17 +1088,96 @@ export async function scanBackup(input: RestoreScanInput): Promise<RestoreScan> 
     return {
       ok: true,
       body,
+      provider: id,
       plan: planRestore(input.localIds, body),
       size: folder.blob.size > 0 ? folder.blob.size : 0,
       tier: remoteTier,
     };
   } catch (error) {
     if (isAuthFailure(error)) {
-      await clearTokens(PRIMARY_PROVIDER, input.ownerId).catch(() => undefined);
+      await clearTokens(id, input.ownerId).catch(() => undefined);
       return { ok: false, refusal: 'auth' };
     }
     throw error;
   }
+}
+
+export interface FilesRestoreResult {
+  readonly restored: number;
+  /** Already on this phone: never overwritten. */
+  readonly already: number;
+  /** Named by the backup but gone from the provider, or over a blob that does not open. */
+  readonly skipped: number;
+  /** Could not be fetched this time (network); a later restore can still bring them. */
+  readonly failed: number;
+}
+
+/**
+ * Bring the backup's photos and documents back, additively: a file already on
+ * this phone is left alone, a blob that is missing or does not open skips that
+ * one file, and nothing here ever fails the restore as a whole.
+ */
+export async function restoreFiles(input: {
+  readonly ownerId: string;
+  readonly provider: CloudProviderId;
+  readonly body: BackupBody;
+  readonly files: LocalFilesPort;
+  readonly isCurrent?: () => boolean;
+}): Promise<FilesRestoreResult> {
+  const refs = input.body.files ?? [];
+  if (refs.length === 0) return { restored: 0, already: 0, skipped: 0, failed: 0 };
+  const { fetch, already } = filesToRestore(refs, (p) => input.files.exists(p));
+  let restored = 0;
+  let skipped = 0;
+  let failed = 0;
+  try {
+    const provider = providerFor(input.provider);
+    const key = await loadRecoveryKey(input.ownerId);
+    const lookup = await freshTokens(input.provider, input.ownerId);
+    if (!key || lookup.kind !== 'ok' || !provider.list) {
+      failed = fetch.length;
+    } else {
+      const remote = new Map(
+        (await provider.list(lookup.tokens, BLOB_PREFIX)).map((f) => [f.name, f.remoteId]),
+      );
+      for (const ref of fetch) {
+        if (input.isCurrent && !input.isCurrent()) break;
+        const remoteId = remote.get(blobName(key, ref.hash));
+        if (!remoteId) {
+          skipped += 1;
+          continue;
+        }
+        try {
+          const sealed = JSON.parse(await provider.read(lookup.tokens, remoteId)) as unknown;
+          const bytes =
+            typeof sealed === 'string' ? openFile(key, input.ownerId, ref, sealed) : null;
+          if (!bytes) skipped += 1;
+          // Checked again right before writing: never overwrite a file that appeared meanwhile.
+          else if (input.files.exists(ref.path)) continue;
+          else {
+            await input.files.write(ref.path, bytes);
+            restored += 1;
+          }
+        } catch {
+          failed += 1;
+        }
+      }
+    }
+    // Documents come back with their names and slots, only where the file is here.
+    if (input.body.docIndex) {
+      const here = (pid: string, d: { id: string; mime: string }) =>
+        input.files.exists(`property-docs/${pid}/${docFileName(d)}`);
+      await input.files.writeDocIndex(
+        mergeDocIndex(await input.files.readDocIndex(), input.body.docIndex, here),
+      );
+    }
+  } catch (error) {
+    reportHandled(error, 'backup.restoreFiles');
+    failed = fetch.length - restored - skipped;
+  }
+  // Some files could be fetched later: the next backup keeps their blobs meanwhile.
+  await saveFilesRestoreOpen(input.ownerId, failed > 0).catch(() => undefined);
+  return { restored, already, skipped, failed };
 }
 
 /**
@@ -1043,7 +1311,12 @@ export async function upgradeToExtra(input: UpgradeInput): Promise<UpgradeResult
         }
       }
     }
-    const outgoing = body ?? buildBody(input.ownerId, input.records, new Date(), input.couple);
+    // File blobs are named and sealed under the old key, which Extra protection is
+    // about to take out of the folder. The body goes up without them; the next
+    // backup re-sends them under the new key and sweeps the old blobs.
+    const outgoing = body
+      ? { ...body, files: undefined, docIndex: undefined }
+      : buildBody(input.ownerId, input.records, new Date(), input.couple);
 
     // The keystore, before the network. See the note in the doc comment.
     await saveRecoveryKey(input.ownerId, input.key);

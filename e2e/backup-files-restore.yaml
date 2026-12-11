@@ -1,0 +1,43 @@
+# Backup, then restore, with a receipt photo. MANUAL ONLY: it is not in run-maestro.sh's FLOWS.
+#
+# The CI emulator has no Google account, so Google Drive cannot be linked there, and there is no
+# iCloud on Android. Run it by hand on a device or simulator whose backup provider is signed in
+# (an iPhone with iCloud, or an Android phone with Drive linked), after a fresh sign-in:
+#
+#   maestro test --env E2E_EMAIL=... --env E2E_PASSWORD=... e2e/backup-files-restore.yaml
+#
+# The selectors below were written from the screens' copy and have not been run; fix them on the
+# first manual run. The logic (blobs, sweep, restore, Wi-Fi gate) is covered by
+# apps/mobile/test/backupFiles.test.ts.
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+- addMedia:
+    files:
+      - ../apps/mobile/assets/expo.icon/Assets/grid.png
+
+# 1. Add a Personal entry with a receipt photo from the gallery.
+- openLink: waves:///personal/add
+- tapOn: 'Add receipt photo'
+- tapOn: 'Choose from gallery'
+- tapOn: 'Save'
+
+# 2. Back up now, and see the photo counted next to the entries.
+- openLink: waves:///settings/backup
+- tapOn: 'Back up now'
+- extendedWaitUntil:
+    visible: '.*1 photo or document.*'
+    timeout: 120000
+
+# 3. Simulate a new phone: clear the app's data and sign in again.
+- launchApp:
+    clearState: true
+- runFlow: login.yaml
+
+# 4. Restore: the entry comes back, and so does its photo.
+- openLink: waves:///settings/backup
+- tapOn: 'Restore'
+- tapOn: 'Restore'
+- extendedWaitUntil:
+    visible: '.*1 photo or document restored.*'
+    timeout: 120000

@@ -36,7 +36,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { SlideToCancel } from '@/components/voice/SlideToCancel';
 import { randomUUID } from 'expo-crypto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Link, useLocalSearchParams, useNavigation } from 'expo-router';
+import { Link, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -1902,9 +1902,11 @@ export default function VoiceScreen() {
   useEffect(() => {
     if (!widgetHeard) return undefined;
     const key = params.hn || widgetHeard;
-    return navigation.addListener('beforeRemove', () => {
+    // 'removed' fires after the effect cleanup, so unsubscribing waits a microtask.
+    const unsub = navigation.addListener('removed', () => {
       void markLinkHandled(AsyncStorage, key);
     });
+    return () => queueMicrotask(unsub);
   }, [navigation, widgetHeard, params.hn]);
   useEffect(() => {
     if (!widgetHeard) return;
@@ -2116,15 +2118,19 @@ export default function VoiceScreen() {
   // gesture, the hardware back key) and file the batch in the inbox first. A
   // group destination is left to the explicit Save; closing it discards, as
   // before. `committed` stands the guard down once a Save is already navigating.
-  useEffect(() => {
-    const unsub = navigation.addListener('beforeRemove', (event) => {
-      if (committed.current) return;
+  usePreventRemove(
+    drafts.length > 0 && (phase === 'listening' || phase === 'thinking' || phase === 'review'),
+    ({ repeat }) => {
+      // A Save is already navigating (or the batch was just filed): let it through.
+      if (committed.current) {
+        repeat();
+        return;
+      }
       // Backing out of an "add more" sub-capture — the OS back gesture or
       // hardware key, not only the ✕ — returns to the review with the
       // batch intact, whether the mic is still listening or its interpretation is
       // pending ('thinking'). A late interpretation is cancelled with the token.
-      if ((phase === 'listening' || phase === 'thinking') && drafts.length > 0) {
-        event.preventDefault();
+      if (phase === 'listening' || phase === 'thinking') {
         captureActive.current = false;
         interpretToken.current += 1;
         setNoAmount(false);
@@ -2138,13 +2144,15 @@ export default function VoiceScreen() {
       const allSavable = drafts.every(
         (draft) => toMinor(draft.amount, draft.currency ?? dc) !== null,
       );
-      if (!leaveUpdatesDraft(phase, drafts.length, allSavable, heardTyped.current)) return;
-      event.preventDefault();
+      if (!leaveUpdatesDraft(phase, drafts.length, allSavable, heardTyped.current)) {
+        repeat();
+        return;
+      }
       committed.current = true;
       void (async () => {
         try {
           await persistDraftsToInbox();
-          navigation.dispatch(event.data.action);
+          repeat();
         } catch (caught) {
           // Keep the reader on the review with their batch intact rather than
           // navigating away having lost it.
@@ -2152,9 +2160,8 @@ export default function VoiceScreen() {
           setError(friendlyError(caught, t.couldNotSave, 'voice.persistDraft'));
         }
       })();
-    });
-    return unsub;
-  }, [navigation, phase, dest, drafts, dc, persistDraftsToInbox, t.couldNotSave]);
+    },
+  );
 
   // On opening the review, read the current location once and pin the batch to
   // it — but only if permission was already granted. It never asks; a first-time

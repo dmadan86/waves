@@ -103,7 +103,7 @@ export function GroupCard({
             <Text
               variant="micro"
               numberOfLines={1}
-              tone={balance === 0n ? 'muted' : balance > 0n ? 'positive' : 'negative'}
+              tone={balance === 0n ? 'muted' : balance > 0n ? 'positive' : 'owe'}
             >
               {statusLabel}
             </Text>

@@ -16,7 +16,9 @@
  */
 
 import { useEffect } from 'react';
-import { AppState, InteractionManager } from 'react-native';
+import { AppState } from 'react-native';
+
+import { InteractionManager } from '@/lib/afterInteractions';
 
 import { coolVoiceCapture, warmVoiceCapture } from '@/components/VoiceMicPanel';
 import { useVoiceAgentStatus } from '@/data/hooks';

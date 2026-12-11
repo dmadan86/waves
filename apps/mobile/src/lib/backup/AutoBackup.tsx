@@ -31,6 +31,7 @@ import { useSync } from '@/sync';
 
 import { recoverBackground } from './background';
 import { runBackup } from './engine';
+import { localFilesPort } from './localFiles';
 import { hasCoupleBackupData } from './autoBackupData';
 import { loadRecoveryKey } from './recoveryKey';
 import { isDue } from './schedule';
@@ -101,6 +102,7 @@ export function AutoBackup() {
         ownerId,
         records: recordsRef.current,
         couple,
+        files: localFilesPort,
         tier,
         network: settings.network,
         // The whole point of the network preference is to gate *this* run.

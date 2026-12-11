@@ -34,6 +34,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('react-native', () => ({ Platform: { OS: 'android' } }));
+vi.mock('../modules/waves-icloud', () => ({ nativeICloud: null }));
 vi.mock('@/lib/observability', () => ({ reportHandled: vi.fn() }));
 vi.mock('@/lib/cloud/config', () => ({ isConfigured: () => h.configured }));
 vi.mock('@/lib/cloud/nativeGoogle', () => ({
@@ -153,9 +154,9 @@ describe('http helpers', () => {
 });
 
 describe('the registry', () => {
-  it('knows Google Drive, and only it', () => {
+  it('knows Google Drive and iCloud', () => {
     expect(providerFor('gdrive')).toBe(googleDrive);
-    expect(allProviders()).toEqual([googleDrive]);
+    expect(allProviders().map((p) => p.id)).toEqual(['gdrive', 'icloud']);
   });
 });
 

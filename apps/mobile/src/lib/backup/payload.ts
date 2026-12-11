@@ -24,6 +24,7 @@
  * file is that it cannot.
  */
 
+import { parseIndex, type DocIndex } from '../propertyDocsPure';
 import { BackupTier } from './tier';
 
 /** Marks a file as ours before anything is decrypted. */
@@ -60,6 +61,19 @@ export interface BackupCouple {
   readonly former?: boolean;
 }
 
+/**
+ * One phone-only file that rides along: a Personal receipt photo, or a document
+ * kept against a rental, vehicle or child. `path` is relative to the app's
+ * document folder, so a restore drops it back exactly where the app looks.
+ */
+export interface BackupFileRef {
+  readonly kind: 'photo' | 'propertyDoc';
+  readonly path: string;
+  /** sha256 of the plain bytes, hex. Also the name of its encrypted blob. */
+  readonly hash: string;
+  readonly size: number;
+}
+
 /** The part that is encrypted: everything that says anything about anybody. */
 export interface BackupBody {
   readonly ownerId: string;
@@ -67,6 +81,10 @@ export interface BackupBody {
   readonly records: readonly BackupRecord[];
   /** Optional, so older backups stay readable and no version bump is needed. */
   readonly couple?: readonly BackupCouple[];
+  /** Optional like `couple`: older backups carry none and stay readable. */
+  readonly files?: readonly BackupFileRef[];
+  /** The documents index (name, slot, date per file) that `files` entries under property-docs belong to. */
+  readonly docIndex?: DocIndex;
 }
 
 /**
@@ -143,11 +161,19 @@ export function buildBody(
   records: readonly SourceRecord[],
   now: Date,
   couple: readonly BackupCouple[] = [],
+  files: readonly BackupFileRef[] = [],
+  docIndex: DocIndex = {},
 ): BackupBody {
   return {
     ownerId,
     createdAt: now.toISOString(),
     ...(couple.length > 0 ? { couple } : {}),
+    ...(files.length > 0
+      ? {
+          files: [...files].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)),
+          docIndex,
+        }
+      : {}),
     // Sorted by id so two backups of an unchanged ledger produce byte-identical
     // bodies. Not an optimisation the uploader uses today, but it makes the
     // file diffable and the tests independent of mirror ordering.
@@ -246,10 +272,16 @@ export function parseBody(plain: string, expectOwnerId: string): BackupBody {
     (c): c is BackupCouple =>
       typeof c?.groupId === 'string' && typeof c.name === 'string' && typeof c.records === 'string',
   );
+  const files = (Array.isArray(body.files) ? body.files : []).filter((f): f is BackupFileRef =>
+    isFileRef(f, expectOwnerId),
+  );
   return {
     ownerId: body.ownerId,
     createdAt: typeof body.createdAt === 'string' ? body.createdAt : '',
     ...(couple.length > 0 ? { couple } : {}),
+    ...(files.length > 0
+      ? { files, docIndex: parseIndex(JSON.stringify(body.docIndex ?? {})) }
+      : {}),
     records: records.filter(
       (record): record is BackupRecord =>
         typeof record?.id === 'string' &&
@@ -260,6 +292,20 @@ export function parseBody(plain: string, expectOwnerId: string): BackupBody {
         record.data !== null,
     ),
   };
+}
+
+/**
+ * A file entry is only believed when its path stays inside the two folders we
+ * write to (this owner's photos, or a property's documents) and its hash is a
+ * real sha256: a restore must never be steered outside them by a crafted body.
+ */
+function isFileRef(f: unknown, ownerId: string): boolean {
+  const ref = f as Partial<BackupFileRef> | null;
+  if (typeof ref?.path !== 'string' || typeof ref.hash !== 'string') return false;
+  if (!/^[0-9a-f]{64}$/.test(ref.hash) || typeof ref.size !== 'number') return false;
+  const photo = ref.kind === 'photo' && ref.path.startsWith(`personal-photos/${ownerId}/`);
+  const doc = ref.kind === 'propertyDoc' && ref.path.startsWith('property-docs/');
+  return (photo || doc) && /^[A-Za-z0-9._/-]+$/.test(ref.path) && !ref.path.includes('..');
 }
 
 export interface RestorePlan {

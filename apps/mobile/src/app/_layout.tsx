@@ -19,7 +19,6 @@ import { StatusBar } from 'expo-status-bar';
 import {
   AppState,
   I18nManager,
-  InteractionManager,
   Platform,
   Text as RNText,
   useWindowDimensions,
@@ -39,6 +38,7 @@ import {
 } from '@waves/ui';
 
 import { PermissionHost } from '@/components/PermissionHost';
+import { InteractionManager } from '@/lib/afterInteractions';
 import { firstRunGateUp, setOverlayBusy } from '@/lib/firstRun';
 import { askFirstRunPermissions } from '@/lib/firstRunPermissions';
 import {
@@ -83,6 +83,7 @@ import { recordPlanOpened } from '@/lib/planNudge/settings';
 import { SmsAutoRead } from '@/lib/smsAutoRead';
 import { SmsDraftUpkeep } from '@/lib/useSmsDraftUpkeep';
 import { DeviceSessionProvider } from '@/lib/deviceSession';
+import { setICloudKilled } from '@/lib/cloud/iCloud';
 import { useFlagEnabled } from '@/lib/flags';
 import { isRtl, isRtlLanguage, useStrings } from '@/i18n';
 import { LanguageProvider, useLanguage } from '@/i18n/language';
@@ -743,6 +744,9 @@ function AuthGate() {
   // a screen that could only fail.
   const paywallFlag = useFlagEnabled('paywall');
   const paywallEnabled = paywallFlag && purchasesAvailable();
+  // Kill switch for the iCloud backup provider: flag row on = off.
+  const icloudOff = useFlagEnabled('icloud_backup_off');
+  setICloudKilled(icloudOff);
 
   // Cloud voice, ads and the server's plan (scan limits, the plan badge) depend on
   // the subscription, and both answers are cached for minutes. When RevenueCat

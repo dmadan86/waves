@@ -69,6 +69,10 @@ export interface Theme {
     /** Negative as TEXT on a light surface: the fill colour is under 4.5:1 on white. */
     readonly negativeText: string;
     readonly negativeSoft: string;
+    /** Money YOU OWE: a calm amber, never the red of `negative`. Red is for errors, failed sync, overdue and delete. `oweText` is the 4.5:1 text ink. */
+    readonly owe: string;
+    readonly oweText: string;
+    readonly oweSoft: string;
     /** A signed income amount in a ledger row (green) and an expense one (red), as text. */
     readonly incomeText: string;
     readonly expenseText: string;
@@ -87,8 +91,8 @@ export interface Theme {
     readonly accent: readonly string[];
     /** Green wash for a balance in your favour. */
     readonly positive: readonly string[];
-    /** Red wash for a balance you owe. */
-    readonly negative: readonly string[];
+    /** Warm amber wash for a balance you owe. */
+    readonly owe: readonly string[];
   };
   readonly tint: Readonly<Record<TintName, TintPair>>;
   readonly radius: Readonly<Record<keyof typeof radius, number>>;
@@ -156,6 +160,9 @@ export const lightTheme: Theme = {
     negative: palette.negative,
     negativeText: '#BE1E3C',
     negativeSoft: palette.pink,
+    owe: '#C2570C',
+    oweText: '#9A4308',
+    oweSoft: '#FDEBD3',
     incomeText: '#0F7A4B',
     expenseText: '#C8283E',
     warning: palette.warning,
@@ -169,7 +176,7 @@ export const lightTheme: Theme = {
     brand: gradients.light,
     accent: gradients.accentLight,
     positive: gradients.positiveLight,
-    negative: gradients.negativeLight,
+    owe: gradients.oweLight,
   },
   tint: lightTints,
   radius,
@@ -206,6 +213,9 @@ export const darkTheme: Theme = {
     negative: '#FF7088',
     negativeText: '#FF7088',
     negativeSoft: '#4A2A31',
+    owe: '#F2B36B',
+    oweText: '#F2B36B',
+    oweSoft: '#3F2D1C',
     incomeText: '#4ADE9A',
     expenseText: '#FF7088',
     warning: '#E8A54B',
@@ -219,7 +229,7 @@ export const darkTheme: Theme = {
     brand: gradients.dark,
     accent: gradients.accentDark,
     positive: gradients.positiveDark,
-    negative: gradients.negativeDark,
+    owe: gradients.oweDark,
   },
   tint: darkTints,
 };

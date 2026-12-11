@@ -127,6 +127,29 @@ export const googleDrive: CloudProvider = {
     return best ?? null;
   },
 
+  async list(tokens: CloudTokens, prefix: string): Promise<CloudFile[]> {
+    const safe = prefix.replace(/'/g, '');
+    const q = encodeURIComponent(`name contains '${safe}' and trashed=false`);
+    const out: CloudFile[] = [];
+    let page = '';
+    do {
+      const found = await requestJson(
+        `https://www.googleapis.com/drive/v3/files?spaces=${APP_DATA}&q=${q}` +
+          `&fields=nextPageToken,files(${FILE_FIELDS})&pageSize=1000${page}`,
+        { headers: authHeader(tokens) },
+      );
+      for (const raw of (found.files as Record<string, unknown>[] | undefined) ?? []) {
+        const file = toFile(raw);
+        // `contains` matches anywhere in the name; only names that start with the prefix are ours.
+        if (file.remoteId && file.name.startsWith(prefix)) out.push(file);
+      }
+      page = found.nextPageToken
+        ? `&pageToken=${encodeURIComponent(String(found.nextPageToken))}`
+        : '';
+    } while (page);
+    return out;
+  },
+
   async put(
     tokens: CloudTokens,
     name: string,

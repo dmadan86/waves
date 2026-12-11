@@ -83,7 +83,9 @@ function useAccountReads(ownerId: string): {
     void (async () => {
       const [dismissed, tokens, restorePending] = await Promise.all([
         loadRestorePromptDismissed(ownerId).catch(() => false),
-        loadTokens(PRIMARY_PROVIDER, ownerId).catch(() => null),
+        loadTokens(PRIMARY_PROVIDER, ownerId)
+          .catch(() => null)
+          .then((t) => t ?? providerFor(PRIMARY_PROVIDER).ambient?.() ?? null),
         loadRestorePending(ownerId),
       ]);
       if (alive) setReads({ owner: ownerId, dismissed, linked: tokens !== null, restorePending });

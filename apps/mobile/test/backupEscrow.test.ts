@@ -137,7 +137,12 @@ vi.mock('@/lib/cloud/providers', () => {
         if (file.remoteId === remoteId) hoisted.folder.delete(name);
     },
   };
-  return { providerFor: () => provider, allProviders: () => [provider] };
+  return {
+    providerFor: () => provider,
+    allProviders: () => [provider],
+    defaultProviderId: () => 'gdrive',
+    restoreOrder: () => ['gdrive'],
+  };
 });
 
 const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;

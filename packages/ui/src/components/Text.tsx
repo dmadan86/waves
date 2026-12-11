@@ -16,6 +16,8 @@ export type TextTone =
   | 'brand'
   | 'positive'
   | 'negative'
+  /** Money you owe: calm amber, not the error red. */
+  | 'owe'
   | 'onBrand'
   /** Ink on a `buttonPrimary` fill: white in both themes (`onBrand` is navy in dark). */
   | 'onButtonPrimary';
@@ -40,6 +42,8 @@ export function toneColor(theme: Theme, tone: TextTone): string {
     case 'negative':
       // The 4.5:1 red: `negative` is the brighter fill red (3.4:1 on white).
       return theme.color.negativeText;
+    case 'owe':
+      return theme.color.oweText;
     case 'onButtonPrimary':
       return theme.color.onButtonPrimary;
     case 'onBrand':

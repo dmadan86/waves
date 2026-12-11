@@ -15,10 +15,10 @@
  * partial reads.
  */
 
-/** Every backend this build knows how to talk to. One, for now. */
-export type CloudProviderId = 'gdrive';
+/** Every backend this build knows how to talk to. */
+export type CloudProviderId = 'gdrive' | 'icloud';
 
-export const CLOUD_PROVIDER_IDS: readonly CloudProviderId[] = ['gdrive'];
+export const CLOUD_PROVIDER_IDS: readonly CloudProviderId[] = ['gdrive', 'icloud'];
 
 /** OAuth tokens for one provider, as stored in the keystore. */
 export interface CloudTokens {
@@ -50,6 +50,11 @@ export interface CloudProvider {
   readonly label: string;
   /** False when this build has no client id — "Connect" is inert, not broken. */
   isConfigured(): boolean;
+  /**
+   * Tokens that exist without any sign-in step of ours (iCloud rides the
+   * device's own account). Null when this provider always needs `connect()`.
+   */
+  ambient?(): CloudTokens | null;
   /** Interactive OAuth. Resolves to tokens, or null if the user cancelled. */
   connect(): Promise<CloudTokens | null>;
   /** Tokens good to use now, refreshed first if they are near expiry. */
@@ -73,6 +78,11 @@ export interface CloudProvider {
     existingId: string | null,
     control?: UploadControl,
   ): Promise<CloudFile>;
+  /**
+   * Every file in app storage whose name starts with `prefix` (the backup's file
+   * blobs). Optional: a provider without it simply backs up no files.
+   */
+  list?(tokens: CloudTokens, prefix: string): Promise<CloudFile[]>;
   /** Atomically publish a verified staging file by renaming it. */
   commit?(tokens: CloudTokens, remoteId: string, name: string): Promise<CloudFile>;
   /** Read a file's whole text back. */

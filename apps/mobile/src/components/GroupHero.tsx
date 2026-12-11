@@ -179,7 +179,7 @@ export function GroupHero({
     myBalance > 0n
       ? theme.gradient.positive
       : myBalance < 0n
-        ? theme.gradient.negative
+        ? theme.gradient.owe
         : theme.gradient.brand;
   const toast = useToast();
   const confirmSettlement = useConfirmSettlement(groupId);
