@@ -20,6 +20,7 @@ import {
 
 import {
   Button,
+  Divider,
   Callout,
   Card,
   directionalIcon,
@@ -378,9 +379,7 @@ function InviteScreenInner() {
                   </Row>
                 ) : null}
 
-                <View
-                  style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.color.border }}
-                />
+                <Divider />
 
                 <InviteQr link={link} size={QR_SIZE} />
 

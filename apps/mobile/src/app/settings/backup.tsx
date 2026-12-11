@@ -1257,7 +1257,7 @@ export default function BackupSettingsScreen() {
             <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
               <IconDisc icon="key" fg={theme.color.brand} bg={theme.color.brandSoft} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text variant="subheading">{t.backup.keySection}</Text>
+                <Text>{t.backup.keySection}</Text>
                 <Text variant="caption" tone="muted">
                   {t.backup.keyPresent}
                 </Text>
@@ -1299,7 +1299,7 @@ export default function BackupSettingsScreen() {
           <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
             <IconDisc icon="calendar-outline" fg={theme.color.brand} bg={theme.color.brandSoft} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text variant="subheading">{t.backup.autoTitle}</Text>
+              <Text>{t.backup.autoTitle}</Text>
               <Text variant="caption" tone="muted">
                 {t.backup.frequencyNote}
               </Text>
@@ -1331,7 +1331,7 @@ export default function BackupSettingsScreen() {
           <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
             <IconDisc icon="wifi" fg={theme.color.brand} bg={theme.color.brandSoft} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text variant="subheading">{t.backup.networkWifi}</Text>
+              <Text>{t.backup.networkWifi}</Text>
               <Text variant="caption" tone="muted">
                 {t.backup.wifiOnlySub}
               </Text>
@@ -1378,7 +1378,7 @@ export default function BackupSettingsScreen() {
                   bg={theme.color.positiveSoft}
                 />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text variant="subheading">{t.backup.restoreSection}</Text>
+                  <Text>{t.backup.restoreSection}</Text>
                   <Text variant="caption" tone="muted">
                     {t.backup.restoreRowSub}
                   </Text>

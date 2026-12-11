@@ -51,7 +51,7 @@ describe('new group: type -> ledger mode', () => {
 
   it('keeps the shared-pot switch only for groups already in pool mode', () => {
     const settings = src('src/app/group/[id]/settings.tsx');
-    expect(settings).toMatch(/!isCompany && isPoolGroup\(group\.data\) \?/);
+    expect(settings).toMatch(/shows.sharedPot && isPoolGroup\(group\.data\) \?/);
   });
 
   it('drops the strings only the removed question used', () => {

@@ -186,7 +186,7 @@ function SwitchRow({
   return (
     <Row style={{ alignItems: 'flex-start', gap: theme.spacing.md }}>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="subheading">{title}</Text>
+        <Text>{title}</Text>
         <Text variant="caption" tone="muted">
           {hint}
         </Text>
@@ -221,7 +221,7 @@ function ChoiceRow({
     >
       <Row style={{ alignItems: 'flex-start', gap: theme.spacing.md }}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="subheading">{title}</Text>
+          <Text>{title}</Text>
           <Text variant="caption" tone="muted">
             {hint}
           </Text>
