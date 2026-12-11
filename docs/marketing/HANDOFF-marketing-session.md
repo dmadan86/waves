@@ -1,5 +1,8 @@
 # Marketing session handoff (written 7 Dec 2026)
 
+> `{SITE}` is the public site address and `{BRAND_HANDLE}` the new brand handle. Both are kept out of git on purpose; the owner has them.
+
+
 Read this first when continuing the Waves marketing/sales session on another computer. Claude's saved notes ("memory") live only on the original Mac, so the rules that matter are copied here.
 
 ## What this session is for
@@ -15,7 +18,7 @@ Read this first when continuing the Waves marketing/sales session on another com
 - **Focus:** X first, organic only, no paid boosts until the owner says so. Instagram next. Audience is worldwide: about 2 global posts to 1 India post. Each post carries a short video where one fits.
 - **Never name competitors** in public copy ("other split apps"). Founder story: lead with the problem (typing every expense, a daily cap, families paying as one unit), not "solo developer from India".
 - **Reddit:** from u/waves_app (brand account, confirmed 7 Dec; was u/Royal-Ad6443), always say "I built Waves", max 3 promotional items a day, never the same text twice, check each sub's rules, skip subs that ban promotion. Reddit pages can't be fetched by tools; use a signed-in browser.
-- **Accounts:** brand is "Waves" (wavs.co.in is only the address). Gmail wavesapp.hq@gmail.com; X and Instagram @waves_app_hq; YouTube @waves_app; Reddit brand u/waves_app. Post only from brand accounts, never the owner's personal ones. The owner signs in; Claude never handles passwords.
+- **Accounts:** brand is "Waves". Address moved to **{SITE}** on 11 Dec 2026 (wavs.co.in still works). Gmail wavesapp.hq@gmail.com; Medium @{BRAND_HANDLE} (renamed from @wavesapp.hq on 11 Dec); X and Instagram @waves_app_hq (rename to @{BRAND_HANDLE} pending owner sign-in); YouTube @waves_app; Reddit brand u/waves_app (new u/{BRAND_HANDLE} pending owner sign-up). Post only from brand accounts, never the owner's personal ones. The owner signs in; Claude never handles passwords.
 - **Browser privacy:** never save browser snapshots to files while personal accounts are open. Read pages with scoped scripts. On 7 Dec a separate Chrome profile with its own control port (9333) was used so personal tabs stayed out of it.
 - **Paid listings:** the owner has declined paid priority slots so far (MCP Market $29/$69, mcp.so $39, AlternativeTo $15).
 
