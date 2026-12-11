@@ -13,6 +13,13 @@ import { cache } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
 import type { AskCostDay, AskTopUser } from './askCosts';
+import {
+  parseDetail as parseImportReportDetail,
+  parsePage as parseImportReportPage,
+  validateTriage,
+  type ImportReportDetail,
+  type ImportReportPage,
+} from './importReports';
 import { countDevices, type DeviceSeen } from './deviceCounts';
 import { adoption, type AdoptionRow } from './otaAdoption';
 import type { OtaInstall } from './otaUpdates';
@@ -2473,3 +2480,118 @@ export const askTopUsers = (days: number, includeTest = false, limit = 50) =>
     p_include_test: includeTest,
     p_limit: limit,
   });
+
+/* ── Failed-import reports ─────────────────────────────────────────────── */
+
+/**
+ * Files people chose to send when an import failed. The list and the detail
+ * come from `waves_admin_import_report*`; the file itself is in R2, which this
+ * console holds no credential for — the download link and the immediate delete
+ * are asked of the `import-report` edge function, authenticated with
+ * `IMPORT_REPORT_ADMIN_SECRET` (or the service key when that is not set).
+ */
+
+export function isImportReportId(id: string): boolean {
+  return UUID.test(id.trim());
+}
+
+export async function importReports(params: {
+  source?: string;
+  status?: string;
+  days?: number;
+  includeTest?: boolean;
+  limit?: number;
+  offset?: number;
+}): Promise<ImportReportPage> {
+  await requireSession();
+  const { data, error } = await client().rpc('waves_admin_import_reports', {
+    p_source: params.source ?? null,
+    p_status: params.status ?? null,
+    p_days: params.days ?? 30,
+    p_include_test: params.includeTest ?? false,
+    p_limit: params.limit ?? 100,
+    p_offset: params.offset ?? 0,
+  });
+  if (error) {
+    if (isMissing(error.code, FUNCTION_MISSING)) return { total: 0, rows: [] };
+    throw new Error(`waves_admin_import_reports failed: ${error.message}`);
+  }
+  return parseImportReportPage(data);
+}
+
+export async function importReport(id: string): Promise<ImportReportDetail | null> {
+  await requireSession();
+  if (!isImportReportId(id)) return null;
+  const { data, error } = await client().rpc('waves_admin_import_report', { p_id: id.trim() });
+  if (error) {
+    if (isMissing(error.code, FUNCTION_MISSING)) return null;
+    throw new Error(`waves_admin_import_report failed: ${error.message}`);
+  }
+  return parseImportReportDetail(data);
+}
+
+export async function updateImportReport(id: string, status: string, note: string): Promise<void> {
+  await requireSession();
+  if (!isImportReportId(id)) throw new Error('That is not a report id.');
+  const checked = validateTriage(status, note);
+  const { error } = await client().rpc('waves_admin_import_report_update', {
+    p_id: id.trim(),
+    p_status: checked.status,
+    p_note: checked.note,
+  });
+  if (error) throw new Error(`updating the report failed: ${error.message}`);
+}
+
+/** The edge function's admin actions. Throws with its message on a refusal. */
+async function importReportEdge<T>(body: Record<string, unknown>): Promise<T> {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set.');
+  const bearer = process.env.IMPORT_REPORT_ADMIN_SECRET || key;
+  const response = await fetch(`${url.replace(/\/$/, '')}/functions/v1/import-report`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${bearer}`,
+      apikey: key,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify(body),
+    cache: 'no-store',
+  });
+  const payload = (await response.json().catch(() => null)) as
+    (T & { code?: string; message?: string }) | null;
+  if (!response.ok || !payload) {
+    throw new Error(
+      `import-report ${String(body.action)} failed: ${payload?.message ?? `HTTP ${response.status}`}`,
+    );
+  }
+  return payload;
+}
+
+/** A presigned link to the file, valid for five minutes. Minted on each click. */
+export async function importReportDownloadUrl(id: string): Promise<string> {
+  await requireSession();
+  if (!isImportReportId(id)) throw new Error('That is not a report id.');
+  const { url } = await importReportEdge<{ url?: string }>({ action: 'download', id: id.trim() });
+  if (!url || !/^https:\/\//.test(url)) throw new Error('The download link came back empty.');
+  return url;
+}
+
+/**
+ * Delete a report and its file now. The edge function removes the R2 object and
+ * the row; if it cannot be reached the row is deleted here instead, which queues
+ * the key for storage-sweep — so the file still goes, just on the next sweep.
+ */
+export async function deleteImportReport(id: string): Promise<'now' | 'queued'> {
+  await requireSession();
+  if (!isImportReportId(id)) throw new Error('That is not a report id.');
+  try {
+    await importReportEdge<{ deleted?: boolean }>({ action: 'delete', id: id.trim() });
+    return 'now';
+  } catch (edgeFailed) {
+    console.error('import-report delete via edge failed, deleting the row:', edgeFailed);
+    const { error } = await client().rpc('waves_admin_import_report_delete', { p_id: id.trim() });
+    if (error) throw new Error(`deleting the report failed: ${error.message}`);
+    return 'queued';
+  }
+}

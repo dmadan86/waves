@@ -34,6 +34,13 @@ import { askV2Ar, askV2En, askV2Hi, askV2Ta, type AskV2Strings } from './askV2';
 import { vehiclesAr, vehiclesEn, vehiclesHi, vehiclesTa, type VehicleStrings } from './vehicles';
 import { kidsAr, kidsEn, kidsHi, kidsTa, type KidsStrings } from './kids';
 import {
+  importReportAr,
+  importReportEn,
+  importReportHi,
+  importReportTa,
+  type ImportReportStrings,
+} from './importReport';
+import {
   personalToolsAr,
   personalToolsEn,
   personalToolsHi,
@@ -306,6 +313,7 @@ export interface UiStrings {
   wealth: WealthStrings;
   vehicles: VehicleStrings;
   kids: KidsStrings;
+  importReport: ImportReportStrings;
   askV2: AskV2Strings;
   askResults: AskResultsStrings;
   personalTools: PersonalToolStrings;
@@ -10592,6 +10600,7 @@ const en: UiStrings = {
   wealth: wealthEn,
   vehicles: vehiclesEn,
   kids: kidsEn,
+  importReport: importReportEn,
   askV2: askV2En,
   askResults: askResultsEn,
   personalTools: personalToolsEn,
@@ -19971,6 +19980,7 @@ const ta: UiStrings = {
   wealth: wealthTa,
   vehicles: vehiclesTa,
   kids: kidsTa,
+  importReport: importReportTa,
   askV2: askV2Ta,
   askResults: askResultsTa,
   personalTools: personalToolsTa,
@@ -29420,6 +29430,7 @@ const hi: UiStrings = {
   wealth: wealthHi,
   vehicles: vehiclesHi,
   kids: kidsHi,
+  importReport: importReportHi,
   askV2: askV2Hi,
   askResults: askResultsHi,
   personalTools: personalToolsHi,
@@ -38667,6 +38678,7 @@ const ar: UiStrings = {
   wealth: wealthAr,
   vehicles: vehiclesAr,
   kids: kidsAr,
+  importReport: importReportAr,
   askV2: askV2Ar,
   askResults: askResultsAr,
   personalTools: personalToolsAr,

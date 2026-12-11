@@ -55,7 +55,10 @@ import { Button, Callout, Card, iconSize, MoneyText, Row, Screen, Text, useTheme
 import { SignInWall } from '@/components/SignInWall';
 import { useHouseholdLedger } from '@/data/householdLedger';
 import { usePersonalLedger } from '@/data/personal';
-import { fill, useStrings, type UiStrings } from '@/i18n';
+import { ImportReportButton } from '@/components/ImportReportButton';
+import { fill, STRINGS_BY_LANGUAGE, useStrings, type UiStrings } from '@/i18n';
+import type { HeldFile } from '@/lib/importReport/prepare';
+import { base64ToBytes } from '@/lib/voiceStreamPure';
 import { todayIso } from '@/lib/expenseForm';
 import { useAuth } from '@/lib/auth';
 import { useBottomClearance } from '@/lib/clearance';
@@ -123,6 +126,27 @@ type LocalRead = {
   order: ImportDateOrder;
   table: TableRead | null;
 };
+
+/**
+ * The reading failures a sent file could help fix. Not the ones about plans,
+ * quotas, speed or size: those are not the reader's fault.
+ */
+const REPORTABLE = [
+  'errUnknown',
+  'errNothingFound',
+  'errUnreadable',
+  'errGeneric',
+  'errPdfNotPdf',
+  'errEmpty',
+  'errDense',
+  'errRefused',
+  'errExpired',
+] as const;
+
+type ReportStage = 'file' | 'parse' | 'pdf' | 'reader' | 'save' | StatementStage;
+
+/** The failed file and where it failed, snapshotted when the error is set. */
+type Report = { file: HeldFile; stage: ReportStage; code: (typeof REPORTABLE)[number] };
 
 function randomId(): string {
   const bytes = new Uint8Array(12);
@@ -219,9 +243,24 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   const setStage = useCallback((next: Stage) => {
     if (!cancelled.current) setStageRaw(next);
   }, []);
-  const setError = useCallback((next: string | null) => {
-    if (!cancelled.current) setErrorRaw(next);
-  }, []);
+  // The picked file, kept in memory until the next pick so a failure can be
+  // sent if (and only if) the person taps the button under the error.
+  const heldFile = useRef<HeldFile | null>(null);
+  const reportStage = useRef<ReportStage>('file');
+  const [report, setReport] = useState<Report | null>(null);
+  const setError = useCallback(
+    (next: string | null) => {
+      if (cancelled.current) return;
+      setErrorRaw(next);
+      const code = REPORTABLE.find((key) => s[key] === next);
+      setReport(
+        next && code && heldFile.current && reportStage.current !== 'save'
+          ? { file: heldFile.current, stage: reportStage.current, code }
+          : null,
+      );
+    },
+    [s],
+  );
   // What is known about the file being read, for a failure report: never its name or contents.
   const fileMeta = useRef<{ ext: string; size: string; kind: string }>({
     ext: 'none',
@@ -232,6 +271,8 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   const failed = useCallback(
     (stage: StatementStage, caught: unknown) => {
       const kind = classifyStatementError(stage, caught);
+      // Only an unexplained failure (the generic sentence) offers "Send this file".
+      reportStage.current = stage;
       reportScrubbed(safeErrorSummary(caught), 'statement.import', {
         stage,
         failure: kind,
@@ -274,6 +315,8 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   const reset = useCallback(() => {
     setStageRaw({ name: 'pick' });
     setErrorRaw(null);
+    setReport(null);
+    heldFile.current = null;
     setPassword('');
     setPlan(null);
     setTicked(new Set());
@@ -341,6 +384,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
 
   const readWithAi = useCallback(
     async (pages: StatementPageInput[]) => {
+      reportStage.current = 'reader';
       setStage({ name: 'working', label: s.reading });
       const outcome = await readStatementPages({
         pages,
@@ -496,6 +540,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
   /** A PDF read (or not): to the password screen, an error, or the same road as any other file. */
   const afterPdf = useCallback(
     async (result: PdfReadResult) => {
+      reportStage.current = 'pdf';
       if (!result.ok) {
         if (result.reason === 'password_needed' || result.reason === 'wrong_password') {
           setStage({ name: 'password', wrong: result.reason === 'wrong_password' });
@@ -578,6 +623,8 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
 
   const pickFile = useCallback(async () => {
     cancelled.current = false;
+    heldFile.current = null;
+    reportStage.current = 'file';
     setError(null);
     fileMeta.current = { ext: 'none', size: 'unknown', kind: 'none' };
     // The step under way, so a failure says where it happened.
@@ -631,6 +678,9 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
         // Best-effort cleanup; the bytes are already in memory.
       }
 
+      heldFile.current =
+        kind === 'xlsx' ? null : { name: asset.name, kind: kind === 'pdf' ? 'pdf' : kind, bytes };
+
       step = 'parse';
       if (kind === 'pdf') {
         if (!looksLikePdf(bytes)) {
@@ -647,6 +697,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       let failure: 'unknown_layout' | 'no_transactions' | null = null;
       let table: TableRead | null = null;
 
+      reportStage.current = 'parse';
       if (kind === 'ofx') {
         const ofx = parseOfx(decodeBytes(bytes).text, region.currency as never);
         if (ofx.ok) {
@@ -660,7 +711,12 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
         } else failure = ofx.reason === 'not_ofx' ? 'unknown_layout' : 'no_transactions';
       } else {
         try {
+          reportStage.current = 'file';
           table = tableFromBytes(bytes, asset.name, asset.mimeType).table;
+          reportStage.current = 'parse';
+          // A spreadsheet is sent, if at all, as its cells: the phone cannot redact the zip.
+          if (kind === 'xlsx')
+            heldFile.current = { name: asset.name, kind: 'xlsx', cells: table.rows };
         } catch (caught) {
           setStage({ name: 'pick' });
           if (caught instanceof GroupImportFileError) {
@@ -678,6 +734,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
         }
         // An OFX saved under a .csv name is still OFX.
         if (looksLikeOfx(decodeBytes(bytes.subarray(0, 4096)).text)) {
+          heldFile.current = { name: asset.name, kind: 'ofx', bytes };
           setStage({ name: 'pick' });
           setError(s.errUnreadable);
           return;
@@ -704,6 +761,8 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
 
   const pickPhoto = useCallback(async () => {
     cancelled.current = false;
+    heldFile.current = null;
+    reportStage.current = 'file';
     setError(null);
     fileName.current = '';
     fileMeta.current = { ext: 'none', size: 'unknown', kind: 'image' };
@@ -727,6 +786,12 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
         image.mimeType === 'image/png' || image.mimeType === 'image/webp'
           ? image.mimeType
           : 'image/jpeg';
+      heldFile.current = {
+        name: 'photo',
+        kind: 'image',
+        bytes: base64ToBytes(image.base64),
+        imageMime: mimeType,
+      };
       await readWithAi([{ kind: 'image', page: 1, base64: image.base64, mimeType }]);
     } catch (caught) {
       failed('photo', caught);
@@ -767,6 +832,7 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
 
   const save = useCallback(async () => {
     if (!plan || !ownerId) return;
+    reportStage.current = 'save';
     setStage({ name: 'saving' });
     try {
       const result = await applyStatementPlan(
@@ -823,6 +889,15 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       </Row>
       {/* On the review list the error sits by the pinned Add button instead. */}
       {error && stage.name !== 'review' ? <Callout tone="negative">{error}</Callout> : null}
+      {error && report && stage.name === 'pick' ? (
+        <ImportReportButton
+          source="statement"
+          file={report.file}
+          errorStage={report.stage}
+          errorCode={report.code}
+          errorMessage={STRINGS_BY_LANGUAGE.en.statementImport[report.code]}
+        />
+      ) : null}
     </View>
   );
 

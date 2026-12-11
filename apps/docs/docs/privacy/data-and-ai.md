@@ -186,6 +186,23 @@ The PDF password never leaves the phone. Not sent: the file name, your email or
 account ID. Nothing is kept: not the file, the pages or the result. We keep only a
 record that an import happened.
 
+### When an import fails: sending us the file (optional)
+
+If a bank statement or a group (Splitwise) file will not import, the error offers
+**Send this file to help fix it**. Nothing is sent unless you tap it, and it is
+asked again for every failure. No AI reads it: the file goes to our own private
+storage so the team can see why the reader failed and fix it. What is sent is the
+file, the error, the app version, your device platform (Android or iOS) and your
+language, with your account ID so one file is not stored twice and so it goes if
+you delete your account. Before a CSV, OFX/QFX or group file leaves the phone,
+every run of six or more digits (account, card and customer numbers, UPI ids) is
+masked to its last four, and so are email addresses and phone numbers; this is
+done again on our server, and a spreadsheet is sent as its masked cells rather
+than the original file. A PDF or a photo cannot be masked on the phone, so it is
+sent as it is, and the button says so. Only the Waves team can open it, through a
+download link that lasts five minutes, and it is deleted 30 days after you send
+it (or sooner, once the problem is fixed).
+
 ## Bank messages (SMS)
 
 No AI is used. Messages are read and sorted on your phone by fixed rules, and

@@ -94,6 +94,20 @@ export function objectUrl(logicalBucket: LogicalBucket, path: string): string {
 }
 
 /**
+ * The S3 URL for a full key that is not under a logical bucket: the private
+ * `import-reports/` prefix, which r2-sign never brokers (it only knows
+ * LOGICAL_BUCKETS), so no client can mint a URL for one.
+ */
+export function rawObjectUrl(key: string): string {
+  const { endpoint, bucket } = r2();
+  const encoded = key
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+  return `${endpoint}/${bucket}/${encoded}`;
+}
+
+/**
  * Read an object's bytes for server-side use, from whichever backend holds it.
  *
  * The ledger is the source of truth for "is this in R2": a row means yes. Absent
