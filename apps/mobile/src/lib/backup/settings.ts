@@ -26,6 +26,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { SyncNetworkPreference } from '../syncNetwork';
+import { clearBackupFailure, FAILED_KEY } from './failedAt';
 import { BackupFrequency, DEFAULT_FREQUENCY, parseFrequency } from './schedule';
 import { BackupTier, parseTier } from './tier';
 
@@ -68,6 +69,7 @@ const ALL_KEYS = [
   FREQUENCY_KEY,
   NETWORK_KEY,
   LAST_KEY,
+  FAILED_KEY,
   KEY_SEEN_KEY,
   TIER_KEY,
   RESTORE_PROMPT_KEY,
@@ -189,7 +191,11 @@ export async function saveNetwork(ownerId: string, network: SyncNetworkPreferenc
 export async function saveLastBackup(ownerId: string, last: LastBackup): Promise<void> {
   if (!ownerId) return;
   await AsyncStorage.setItem(scoped(LAST_KEY, ownerId), JSON.stringify(last));
+  // A success supersedes whatever broke before it.
+  await clearBackupFailure(ownerId).catch(() => undefined);
 }
+
+export { loadBackupFailure, saveBackupFailure } from './failedAt';
 
 export async function markKeySeen(ownerId: string): Promise<void> {
   if (!ownerId) return;

@@ -72,7 +72,13 @@ import {
   saveRecoveryKey,
   sealBackup,
 } from './recoveryKey';
-import { clearBackupSettings, saveLastBackup, saveTier, type LastBackup } from './settings';
+import {
+  clearBackupSettings,
+  saveBackupFailure,
+  saveLastBackup,
+  saveTier,
+  type LastBackup,
+} from './settings';
 import {
   advanceUpgrade,
   BackupTier,
@@ -754,6 +760,12 @@ export async function runBackup(input: BackupRunInput): Promise<BackupResult> {
     if (controller.signal.aborted && !networkInterrupted) {
       terminal = 'cancelled';
       return { ok: false, refusal: 'cancelled' };
+    }
+    // Remembered so the screen can say the last attempt broke, even after a
+    // restart. A run abandoned because the signed-in account changed is not
+    // this account's failure.
+    if (!(error instanceof Error && error.message === 'Backup account changed')) {
+      await saveBackupFailure(input.ownerId, Date.now()).catch(() => undefined);
     }
     throw error;
   } finally {

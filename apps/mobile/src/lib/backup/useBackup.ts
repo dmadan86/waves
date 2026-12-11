@@ -55,6 +55,7 @@ import {
 import { BackupFrequency } from './schedule';
 import {
   armRestorePending,
+  loadBackupFailure,
   loadBackupSettings,
   loadRestorePending,
   markKeySeen,
@@ -113,6 +114,11 @@ export interface BackupState {
   readonly phase: BackupPhase | null;
   /** The result of the last run this session. */
   readonly outcome: BackupOutcome | null;
+  /**
+   * When the newest run that broke did so (epoch ms), or null when nothing has
+   * broken since the last success. Survives a restart; see `settings.ts`.
+   */
+  readonly failedAt: number | null;
 }
 
 export interface BackupActions {
@@ -188,6 +194,7 @@ export function useBackup(): BackupState & BackupActions {
     ? (localPhase ?? (progress.status === 'preparing' ? 'collecting' : 'uploading'))
     : null;
   const [outcome, setOutcome] = useState<BackupOutcome | null>(null);
+  const [failedAt, setFailedAt] = useState<number | null>(null);
   const [restorePending, setRestorePending] = useState(false);
 
   const provider = providerFor(PRIMARY_PROVIDER);
@@ -267,14 +274,16 @@ export function useBackup(): BackupState & BackupActions {
   useEffect(() => {
     let alive = true;
     void (async () => {
-      const [stored, key, tokens, pending] = await Promise.all([
+      const [stored, key, tokens, pending, failed] = await Promise.all([
         loadBackupSettings(ownerId),
         ownerId ? loadRecoveryKey(ownerId) : Promise.resolve(null),
         ownerId ? loadTokens(PRIMARY_PROVIDER, ownerId) : Promise.resolve(null),
         loadRestorePending(ownerId),
+        loadBackupFailure(ownerId),
       ]);
       if (!alive) return;
       setRestorePending(pending);
+      setFailedAt(failed);
       // The one-time migration. A phone that set a backup up under the build
       // before tiers has a key and no stored tier, and that key *is* Extra
       // protection; a phone with neither is a fresh setup and gets the default.
@@ -329,6 +338,7 @@ export function useBackup(): BackupState & BackupActions {
     setSettings(NO_BACKUP_SETTINGS);
     setHasKey(false);
     setOutcome(null);
+    setFailedAt(null);
     await refreshLink();
   }, [ownerId, provider, refreshLink]);
 
@@ -342,6 +352,7 @@ export function useBackup(): BackupState & BackupActions {
     if (await armRestorePending(ownerId).catch(() => false)) setRestorePending(true);
   }, [ownerId]);
 
+  const knownBackupAt = settings.last?.at ?? null;
   const backupNow = useCallback(
     async (allowMobileData = false, replaceExisting = false): Promise<BackupOutcome> => {
       setOutcome(null);
@@ -368,7 +379,7 @@ export function useBackup(): BackupState & BackupActions {
           network: settings.network,
           manual: true,
           allowMobileData,
-          knownBackupAt: settings.last?.at ?? null,
+          knownBackupAt,
           replaceExisting,
           onPhase: setPhase,
           isCurrent,
@@ -388,6 +399,7 @@ export function useBackup(): BackupState & BackupActions {
         }
         await saveLastBackup(ownerId, result.last);
         setSettings((current) => ({ ...current, last: result.last }));
+        setFailedAt(null);
         // Replacing Drive's backup was the person's explicit choice to start fresh.
         if (replaceExisting) await startFresh();
         // A Standard run may have minted the key itself; the screen's "this phone
@@ -396,20 +408,16 @@ export function useBackup(): BackupState & BackupActions {
         const done: BackupOutcome = { kind: 'ok', records: result.last.records };
         setOutcome(done);
         return done;
+      } catch (error) {
+        // The engine wrote the failure down on its way out; show it now rather
+        // than on the next reload.
+        setFailedAt(await loadBackupFailure(ownerId).catch(() => null));
+        throw error;
       } finally {
         setPhase(null);
       }
     },
-    [
-      ownerId,
-      records,
-      tier,
-      settings.network,
-      settings.last?.at,
-      refreshLink,
-      startFresh,
-      e2eeReady,
-    ],
+    [ownerId, records, tier, settings.network, knownBackupAt, refreshLink, startFresh, e2eeReady],
   );
 
   const setFrequencyAction = useCallback(
@@ -507,6 +515,7 @@ export function useBackup(): BackupState & BackupActions {
         keySeen: true,
         last: result.last,
       }));
+      setFailedAt(null);
       const done: BackupOutcome = { kind: 'ok', records: result.last.records };
       setOutcome(done);
       return done;
@@ -561,6 +570,7 @@ export function useBackup(): BackupState & BackupActions {
     recordCount: records.length,
     phase,
     outcome,
+    failedAt,
     connect,
     disconnect,
     progress,

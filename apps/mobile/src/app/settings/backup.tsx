@@ -109,6 +109,20 @@
  * account can read the ledger — so the Standard copy says *that*, and does not
  * borrow the sentence about Google not being able to read it. Getting this
  * wrong is worse than any other mistake available on this screen.
+ *
+ * THE DECEMBER 2026 LAYOUT. The owner's mock, top to bottom: a Drive card (the
+ * mark, what it is, a picture), then Auto backup, Wi‑Fi only, Restore, and a
+ * green note. Everything above still holds; what moved is where it is said.
+ * The status card and the account card became one Drive card: not linked, it
+ * carries the trust row and the link button; linked, it names the account,
+ * says when the last backup landed (date, time and age — or "No backup yet",
+ * or that the last attempt failed, with the button relabelled "Try again"),
+ * and carries Back up now and Unlink. The schedule is a switch plus Daily /
+ * Weekly / Monthly, the network a Wi‑Fi-only switch: the same stored settings
+ * as before, and both real — `AutoBackup` runs a due backup when the app is
+ * opened, and the engine refuses to spend mobile data when Wi‑Fi only is on.
+ * The green note keeps the two promises apart: only Extra protection may say
+ * "only you".
  */
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -122,15 +136,12 @@ import {
   Callout,
   Card,
   directionalIcon,
-  Divider,
   IconButton,
   iconSize,
-  ListRow,
   Popup,
   ProgressBar,
   Row,
   Screen,
-  SectionHeader,
   Sheet,
   Text,
   Toggle,
@@ -138,12 +149,16 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { DriveMark } from '@/components/BackupIllustration';
 import { PlainHeader } from '@/components/standard/PlainHeader';
-import { ListCard } from '@/components/standard';
+import { StandardCard } from '@/components/standard';
+import { relativeTime } from '@/data/activity';
 import { coupleRecordCount } from '@/e2ee/runtime';
 import { fill as fillText, plural, useStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
 import { formatBytes } from '@/lib/bytes';
+import { lastBackupLine, lastBackupStatus } from '@/lib/backup/lastBackupLine';
+import { nowMs } from '@/lib/overviewMath';
 import { useBackup, type BackupOutcome } from '@/lib/backup/useBackup';
 import { backupFailure } from '@/lib/backup/failure';
 import { backupRefusalText } from '@/lib/backup/refusalText';
@@ -158,7 +173,6 @@ import type { RestoreScan } from '@/lib/backup/engine';
 import { CloudAuthError } from '@/lib/cloud/oauth';
 import { friendlyError } from '@/lib/errors';
 import {} from '@/lib/navigation';
-import { SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
 import { SyncNetworkPreference } from '@/lib/syncNetwork';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
@@ -743,50 +757,6 @@ export default function BackupSettingsScreen() {
     }
   };
 
-  const frequencies: Choice<BackupFrequency>[] = [
-    {
-      value: BackupFrequency.Off,
-      label: t.backup.freqOff,
-      sub: t.backup.freqOffSub,
-      icon: 'shield',
-    },
-    {
-      value: BackupFrequency.Daily,
-      label: t.backup.freqDaily,
-      sub: t.backup.freqDailySub,
-      icon: 'today',
-    },
-    {
-      value: BackupFrequency.Weekly,
-      label: t.backup.freqWeekly,
-      sub: t.backup.freqWeeklySub,
-      icon: 'calendar',
-    },
-    {
-      value: BackupFrequency.Monthly,
-      label: t.backup.freqMonthly,
-      sub: t.backup.freqMonthlySub,
-      icon: 'calendar-number',
-    },
-  ];
-
-  const networks: Choice<SyncNetworkPreference>[] = [
-    {
-      value: SyncNetworkPreference.Wifi,
-      label: t.backup.networkWifi,
-      sub: t.backup.networkWifiSub,
-      icon: 'wifi',
-      iconAtRest: { color: theme.color.textMuted, bg: theme.color.surfaceMuted },
-    },
-    {
-      value: SyncNetworkPreference.Both,
-      label: t.backup.networkAny,
-      sub: t.backup.networkAnySub,
-      icon: 'cellular',
-      iconAtRest: { color: theme.color.textMuted, bg: theme.color.surfaceMuted },
-    },
-  ];
-
   const running = backup.phase !== null;
   /** Something is in flight. Which one it is decides who gets the spinner. */
   const busy = pending !== null;
@@ -837,37 +807,39 @@ export default function BackupSettingsScreen() {
     if (emptyAndSettled) void armRestore();
   }, [emptyAndSettled, armRestore]);
 
-  const statusTone: 'warning' | 'brand' | 'positive' =
-    !settled || (setup.complete && !last) ? 'brand' : setup.complete ? 'positive' : 'warning';
-  const statusColor =
-    statusTone === 'positive'
-      ? { fg: theme.color.positive, bg: theme.color.positiveSoft }
-      : statusTone === 'brand'
-        ? { fg: theme.color.brand, bg: theme.color.brandSoft }
-        : { fg: theme.color.warning, bg: theme.color.warningSoft };
+  /**
+   * The last-backup line once Drive is linked: never / when / failed. The
+   * date and time come from the locale's formatter and the age ("2 hours
+   * ago") from the activity feed's relative-time helper, side by side so the
+   * line answers both "when exactly" and "how stale".
+   */
+  const lastLine = lastBackupLine(
+    lastBackupStatus(last, backup.failedAt),
+    {
+      never: t.backup.lastNever,
+      ok: t.backup.lastOk,
+      failed: t.backup.lastFailed,
+      failedSince: t.backup.lastFailedSince,
+    },
+    (at) => `${dateTime(at)} · ${relativeTime(locale, new Date(at).toISOString(), nowMs())}`,
+  );
 
-  const statusTitle = !settled
-    ? t.backup.statusChecking
-    : setup.complete
-      ? last
-        ? t.backup.statusOn
-        : restoreFirst
-          ? t.backup.statusFresh
-          : t.backup.statusReady
-      : t.backup.statusOff;
-
-  const statusDetail = !settled
-    ? null
-    : setup.unavailable
-      ? t.backup.unavailable
-      : setup.complete
-        ? last
-          ? t.backup.lastLine
-              .replace('{date}', dateTime(last.at))
-              .replace('{size}', formatBytes(last.size, locale))
-          : t.backup.never
-        : plural(locale, setup.total - setup.done, t.backup.stepsLeft);
-
+  /** Where the frequency goes back to when the switch is turned on again. */
+  const lastFrequency = useRef<BackupFrequency>(
+    backup.settings.frequency === BackupFrequency.Off
+      ? BackupFrequency.Daily
+      : backup.settings.frequency,
+  );
+  const autoOn = backup.settings.frequency !== BackupFrequency.Off;
+  const onAutoToggle = (on: boolean): void => {
+    if (!on && autoOn) lastFrequency.current = backup.settings.frequency;
+    void backup.setFrequency(on ? lastFrequency.current : BackupFrequency.Off);
+  };
+  const frequencies: { value: BackupFrequency; label: string }[] = [
+    { value: BackupFrequency.Daily, label: t.backup.freqDaily },
+    { value: BackupFrequency.Weekly, label: t.backup.freqWeekly },
+    { value: BackupFrequency.Monthly, label: t.backup.freqMonthly },
+  ];
   /** One title and one sentence per step; the sentence shows only on the active one. */
   const stepCopy: Record<BackupStep, { title: string; body: string }> = {
     [BackupStep.Account]: { title: t.backup.stepAccountTitle, body: t.backup.stepAccountBody },
@@ -958,11 +930,14 @@ export default function BackupSettingsScreen() {
           ? t.backup.restoreNeedsKey
           : null;
 
-  const inks = useBackupInks();
   /** No Drive linked and nothing else to do first: the top card becomes the
    *  invitation to link one. */
   const linkFirst =
     settled && !setup.unavailable && !checklist && setup.outstanding === BackupStep.Account;
+  /** Unlink lives in the top card whenever an account is linked and the
+   *  checklist is not itself asking for one, so the two never offer the same
+   *  tap — and a build that lost `configured` under a link can still unlink. */
+  const canUnlink = backup.connected && setup.outstanding !== BackupStep.Account;
 
   return (
     <Screen edges={[]}>
@@ -971,7 +946,7 @@ export default function BackupSettingsScreen() {
         subtitle={t.backup.subtitle}
         trailing={
           <IconButton label={t.backup.aboutLabel} onPress={() => setAbout(true)}>
-            <Ionicons name="help-circle-outline" size={iconSize.lg} color={inks.ink} />
+            <Ionicons name="help-circle-outline" size={iconSize.lg} color={theme.color.text} />
           </IconButton>
         }
       />
@@ -994,44 +969,55 @@ export default function BackupSettingsScreen() {
           </Text>
         ) : null}
 
-        {/* The anchor: where things stand, and — under the same rule — either
-            the one step outstanding or the button that is now possible. */}
-        <SoftCard>
-          <StatusPill
-            label={statusTitle}
-            loading={!settled}
-            icon={
-              setup.complete
-                ? last
-                  ? 'cloud-done-outline'
-                  : 'cloud-upload-outline'
-                : 'cloud-offline-outline'
-            }
-            fg={statusColor.fg}
-            bg={statusColor.bg}
-          />
-
-          {/* Nothing linked yet, and linking is the only step: the card is the
-              invitation — what it is, why it is safe, and the one button. */}
-          {linkFirst ? (
-            <>
+        {/* The anchor: Drive, where things stand, and the one thing to do. */}
+        <StandardCard style={{ backgroundColor: theme.color.brandSoft, gap: theme.spacing.md }}>
+          <Row style={{ alignItems: 'flex-start', gap: theme.spacing.md }}>
+            <View style={{ flex: 1, minWidth: 0, gap: theme.spacing.xs }}>
               <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-                <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                  <Text
-                    style={{ fontSize: 20, lineHeight: 25, fontWeight: '800', color: inks.ink }}
-                  >
-                    {t.backup.stepAccountTitle}
-                  </Text>
-                  <Text style={{ fontSize: 13, lineHeight: 18, color: inks.muted }}>
-                    {t.backup.stepAccountBody}
-                  </Text>
-                  <View style={{ gap: 8, marginTop: 8 }}>
-                    <Benefit icon="lock-closed-outline" label={t.backup.benefitPrivate} />
-                    <Benefit icon="shield-checkmark-outline" label={t.backup.benefitEncrypted} />
-                    <Benefit icon="refresh-outline" label={t.backup.benefitRestore} />
-                  </View>
+                <View
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: theme.radius.pill,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: theme.color.surface,
+                  }}
+                >
+                  <DriveMark size={26} />
                 </View>
+                <Text variant="heading" accessibilityRole="header" style={{ flexShrink: 1 }}>
+                  {t.backup.row}
+                </Text>
               </Row>
+              {/* Linked: whose Drive. Not yet: what linking does. */}
+              <Text variant="caption" tone="muted">
+                {backup.connected ? (backup.account ?? PROVIDER_LABEL) : t.backup.stepAccountBody}
+              </Text>
+            </View>
+            <CloudSyncArt />
+          </Row>
+
+          {!settled ? (
+            <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+              <ActivityIndicator size="small" color={theme.color.brand} />
+              <Text variant="caption" tone="muted">
+                {t.backup.statusChecking}
+              </Text>
+            </Row>
+          ) : setup.unavailable ? (
+            <Text variant="caption" tone="muted">
+              {t.backup.unavailable}
+            </Text>
+          ) : linkFirst ? (
+            <>
+              <TrustRow
+                items={[
+                  { icon: 'lock-closed-outline', label: t.backup.trustPrivate },
+                  { icon: 'shield-checkmark-outline', label: t.backup.trustEncrypted },
+                  { icon: 'refresh-outline', label: t.backup.trustRestore },
+                ]}
+              />
               <LinkDriveButton
                 label={t.backup.connect}
                 onPress={() => void onConnect()}
@@ -1039,362 +1025,364 @@ export default function BackupSettingsScreen() {
                 working={pending === 'connect'}
               />
             </>
-          ) : statusDetail || (settled && setup.complete) ? (
-            <View style={{ gap: 2 }}>
-              {statusDetail ? (
-                <Text style={{ fontSize: 13, color: inks.muted }}>{statusDetail}</Text>
-              ) : null}
-              {/* WhatsApp's "End-to-end encrypted" line: the reassurance belongs
-                  where the good news is, not three sections further down. Two
-                  padlocks, two sentences: the Standard one names where the key
-                  is kept, so nobody reads the stronger promise into it. */}
-              {settled && setup.complete ? (
-                <Row gap={theme.spacing.xs}>
-                  <Ionicons name="lock-closed" size={iconSize.xs} color={theme.color.textFaint} />
-                  <Text variant="micro" tone="faint">
-                    {extra ? t.backup.statusSealedExtra : t.backup.statusSealedStandard}
-                  </Text>
-                </Row>
-              ) : null}
-              {settled && setup.complete && coupleRecordCount() > 0 ? (
-                <Text variant="micro" tone="faint">
-                  {extra ? t.wealth.backupCoupleExtra : t.wealth.backupCoupleStandard}
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
-
-          {settled && setup.complete ? (
-            <>
-              <Divider />
-              <View style={{ gap: theme.spacing.md }}>
-                {/* One button, and which of the two it is was not left to the
-                    person to work out — see `restoreFirst`. */}
-                <Button
-                  label={restoreFirst ? t.backup.restoreNow : t.backup.backUpNow}
-                  onPress={() => void (restoreFirst ? onCheckForBackup() : onBackUpNow())}
-                  disabled={busy || running}
-                  fullWidth
-                  icon={
-                    running || pending === 'backup' || pending === 'scan' ? (
-                      <ActivityIndicator size="small" color={theme.color.onBrand} />
-                    ) : (
-                      <Ionicons
-                        name={restoreFirst ? 'cloud-download-outline' : 'cloud-upload-outline'}
-                        size={iconSize.md}
-                        color={theme.color.onBrand}
-                      />
-                    )
-                  }
-                />
-                {restoreFirst && backup.recordCount > 0 ? (
-                  <Button
-                    label={t.backup.startFresh}
-                    variant="ghost"
-                    size="sm"
-                    fullWidth
-                    disabled={busy || running}
-                    onPress={() => void backup.startFresh()}
-                  />
-                ) : null}
-                {/* Where the look ended up, under the button that would look
-                    again — "there is no backup on this Drive account yet" is
-                    often a slow folder rather than an empty one. */}
-                {restoreFirst && restoreNote ? (
-                  <Text variant="micro" tone="muted" align="center">
-                    {restoreNote}
-                  </Text>
-                ) : null}
-                {/* A run in progress says which part it is on; the gap between
-                    the tap and the first phase — network checks and a token
-                    refresh — says something rather than nothing; and a finished
-                    run says what it did. Scoped to this button's own action, so
-                    pressing something else on the screen does not make this one
-                    sprout a progress line. */}
-                {backup.progress.status === 'failed' && !running ? (
-                  <Text variant="micro" tone="muted" align="center">
-                    {t.backup.interruptedHint}
-                  </Text>
-                ) : null}
-                {running ? (
-                  <ProgressBar
-                    progress={
-                      backup.progress.percent === null ? null : backup.progress.percent / 100
+          ) : setup.complete ? (
+            <View style={{ gap: theme.spacing.md }}>
+              {/* When the last one landed — or that it has not, or that the
+                  last attempt broke, with the retry right beside it. A phone
+                  with nothing on it says that instead: its button is Restore. */}
+              <View style={{ gap: theme.spacing.xs }}>
+                <Row style={{ alignItems: 'flex-start', gap: theme.spacing.sm }}>
+                  <Ionicons
+                    name={
+                      restoreFirst
+                        ? 'cloud-download-outline'
+                        : lastLine.tone === 'negative'
+                          ? 'alert-circle'
+                          : last
+                            ? 'cloud-done-outline'
+                            : 'cloud-upload-outline'
+                    }
+                    size={iconSize.md}
+                    color={
+                      lastLine.tone === 'negative' && !restoreFirst
+                        ? theme.color.negative
+                        : theme.color.brand
                     }
                   />
-                ) : null}
-                {running && (backup.progress.percent ?? 0) < 95 ? (
-                  <Button label={t.common.cancel} onPress={backup.cancel} />
-                ) : null}
-                {phaseLine ? (
-                  <Text variant="micro" tone="muted" align="center">
-                    {phaseLine}
-                    {backup.progress.percent !== null ? ` ${backup.progress.percent}%` : ''}
-                    {'\n'}
-                    {t.backup.backgroundHint}
-                  </Text>
-                ) : pending === 'backup' ? (
-                  <Text variant="micro" tone="muted" align="center">
-                    {t.backup.busy}
-                  </Text>
-                ) : backup.outcome ? (
                   <Text
-                    variant="micro"
-                    tone={backup.outcome.kind === 'ok' ? 'muted' : 'faint'}
-                    align="center"
+                    variant="caption"
+                    tone={lastLine.tone === 'negative' && !restoreFirst ? 'negative' : 'default'}
+                    style={{ flex: 1 }}
                   >
-                    {refusalLine(backup.outcome)}
+                    {restoreFirst ? t.backup.statusFresh : lastLine.text}
+                  </Text>
+                </Row>
+                {coupleRecordCount() > 0 ? (
+                  <Text variant="micro" tone="faint">
+                    {extra ? t.wealth.backupCoupleExtra : t.wealth.backupCoupleStandard}
                   </Text>
                 ) : null}
               </View>
-            </>
-          ) : settled && !setup.unavailable && !linkFirst ? (
-            <>
-              <Divider />
-              <View style={{ gap: theme.spacing.lg }}>
-                {/* A one-item list gets no heading and no counter: on Standard
-                    the only thing outstanding is linking the account, and a
-                    progress bar over it would be scaffolding measuring itself.
-                    Its copy still comes from the step, so the single button
-                    carries the same sentence it would have on a list. */}
-                {checklist ? (
-                  <Row style={{ justifyContent: 'space-between' }}>
-                    <Text variant="micro" tone="faint" style={{ flexShrink: 1 }}>
-                      {t.backup.setupSection}
-                    </Text>
-                    <Text variant="micro" tone="faint">
-                      {t.backup.setupProgress
-                        .replace('{done}', String(setup.done))
-                        .replace('{total}', String(setup.total))}
-                    </Text>
-                  </Row>
-                ) : null}
-                {!checklist && setup.outstanding ? (
-                  <View style={{ gap: theme.spacing.md }}>
-                    <View style={{ gap: 2 }}>
-                      <Text variant="subheading">{stepCopy[setup.outstanding].title}</Text>
-                      <Text variant="caption" tone="muted">
-                        {stepCopy[setup.outstanding].body}
-                      </Text>
-                    </View>
-                    {stepActions(setup.outstanding)}
-                  </View>
-                ) : null}
-                {checklist &&
-                  setup.steps.map(({ step, done }, index) => {
-                    const active = setup.outstanding === step;
-                    const copy = stepCopy[step];
-                    return (
-                      <View key={step} style={{ gap: theme.spacing.md }}>
-                        <Row gap={theme.spacing.md} style={{ alignItems: 'flex-start' }}>
-                          <StepMark number={index + 1} done={done} active={active} />
-                          <View style={{ flex: 1, gap: 2 }}>
-                            <Text variant="subheading" tone={active ? 'default' : 'muted'}>
-                              {copy.title}
-                            </Text>
-                            {active ? (
-                              <Text variant="caption" tone="muted">
-                                {copy.body}
-                              </Text>
-                            ) : null}
-                          </View>
-                          {done ? (
-                            <Text variant="micro" tone="positive">
-                              {t.backup.stepDone}
-                            </Text>
-                          ) : null}
-                        </Row>
-                        {active ? (
-                          // Hung under the row's text rather than the mark, so the
-                          // button reads as belonging to this step and not to the
-                          // list. `paddingStart` so it hangs off the right edge in
-                          // Arabic.
-                          <View
-                            style={{
-                              paddingStart: STEP_MARK + theme.spacing.md,
-                              gap: theme.spacing.sm,
-                            }}
-                          >
-                            {stepActions(step)}
-                          </View>
-                        ) : null}
-                      </View>
-                    );
-                  })}
-              </View>
-            </>
-          ) : null}
-        </SoftCard>
 
-        {/* Which Google account. Rendered whenever one is linked *and* the
-            checklist is not itself asking for one — so the two never offer the
-            same tap, and a build that has lost `configured` under a linked
-            account can still unlink it. */}
-        {backup.connected && setup.outstanding !== BackupStep.Account ? (
-          <View style={{ gap: theme.spacing.sm }}>
-            <SectionHeader title={t.backup.accountSection} />
-            <Card>
-              <Row gap={theme.spacing.md}>
-                <Ionicons name="logo-google" size={iconSize.xl} color={theme.color.brand} />
-                {/* The destination is the constant and the address is what
-                    varies, so the destination is the line that is always there
-                    and the address sits under it — never a guess, and never a
-                    blank row that reads as "not connected". */}
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text variant="body">{PROVIDER_LABEL}</Text>
-                  {backup.account ? (
-                    <Text variant="caption" tone="muted" numberOfLines={1}>
-                      {backup.account}
-                    </Text>
-                  ) : null}
-                </View>
-                {/* Trailing and small, which is where every app that manages a
-                    linked account puts this — Canva, Uber Eats, Yubo all read
-                    as one row. It was a full-width red block under the address,
-                    which is the weight a settings screen gives deleting the
-                    account, not unlinking a backup destination that can be
-                    relinked in two taps. The confirmation it opens is unchanged
-                    and still carries the cost in full. */}
-                <Button
-                  label={t.backup.disconnect}
-                  variant="ghostDanger"
-                  size="sm"
-                  onPress={() => setUnlinking(true)}
-                  disabled={busy}
-                  icon={pending === 'disconnect' ? spinner(false) : undefined}
-                />
-              </Row>
-            </Card>
-          </View>
-        ) : null}
-
-        {/* The key. Extra protection only — on Standard this phone holds a key
-            too, minted on the first run, but showing it would put back the
-            ceremony the tier exists to remove and would invite somebody to
-            treat a key Google also has as the thing keeping them safe.
-            Otherwise unchanged: rendered whenever this phone holds one and the
-            checklist is not itself asking to be shown it. Gating this on
-            `setup.complete` was wrong — `configured` is a runtime conjunction
-            (a client id *and* the native Google module), so a build that loses
-            either would hide the only way to read back a key already on the
-            device, and the Drive file it opens would then be unrecoverable. */}
-        {extra && backup.hasKey && setup.outstanding !== BackupStep.SaveKey ? (
-          <View style={{ gap: theme.spacing.sm }}>
-            <SectionHeader title={t.backup.keySection} />
-            <Card style={{ gap: theme.spacing.md }}>
-              <Row style={{ gap: theme.spacing.sm }}>
-                <Ionicons name="key" size={iconSize.md} color={theme.color.brand} />
-                <Text variant="body">{t.backup.keyPresent}</Text>
-              </Row>
-              <Text variant="micro" tone="muted">
-                {t.backup.keyIntro}
-              </Text>
-              <Row style={{ gap: theme.spacing.sm }}>
-                <View style={{ flex: 1 }}>
-                  <Button
-                    label={t.backup.keyShow}
-                    variant="secondary"
-                    size="sm"
-                    onPress={() => void onShowKey()}
-                    disabled={busy}
-                    icon={pending === 'key' ? spinner(false) : undefined}
-                    fullWidth
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button
-                    label={t.backup.keyEnter}
-                    variant="ghost"
-                    size="sm"
-                    onPress={onEnterKey}
-                    disabled={busy}
-                    fullWidth
-                  />
-                </View>
-              </Row>
-            </Card>
-          </View>
-        ) : null}
-
-        {/* How often — and, when it cannot yet run, saying so rather than
-            sitting there reading "Daily" over a key that does not exist. */}
-        <SoftCard>
-          <CardHead
-            icon="calendar"
-            color={inks.accent}
-            bg={theme.color.brandSoft}
-            title={t.backup.frequencySection}
-            sub={t.backup.frequencySub}
-          />
-          <ChoiceList
-            choices={frequencies}
-            value={backup.settings.frequency}
-            onPick={(next) => void backup.setFrequency(next)}
-            selectedLabel={t.backup.selected}
-          />
-          {/* Not in a build that cannot back up at all: the card at the top
-              already says why, and "the steps above" would point at nothing. */}
-          {settled &&
-          !setup.complete &&
-          !setup.unavailable &&
-          backup.settings.frequency !== BackupFrequency.Off ? (
-            <Callout tone="warning">{t.backup.frequencyBlocked}</Callout>
-          ) : null}
-          <InfoNote>{t.backup.frequencyNote}</InfoNote>
-        </SoftCard>
-
-        {/* Over which networks. The same vocabulary the sync setting uses. */}
-        <SoftCard>
-          <CardHead
-            icon="wifi"
-            color={theme.color.positive}
-            bg={theme.color.positiveSoft}
-            title={t.backup.networkSection}
-            sub={t.backup.networkSub}
-          />
-          <ChoiceList
-            choices={networks}
-            value={backup.settings.network}
-            onPick={(next) => void backup.setNetwork(next)}
-            selectedLabel={t.backup.selected}
-          />
-        </SoftCard>
-
-        {/* Getting it back, for the phone that is not obviously asking for it.
-            A phone with nothing on it has already been offered this as the
-            card's own button, so here it would be the same tap twice.
-            Otherwise it is one row and no paragraph: somebody who wants it
-            knows what the word means, and somebody who does not should not have
-            to read three lines to find out it is not for them. */}
-        {!restoreFirst ? (
-          <View style={{ gap: theme.spacing.sm }}>
-            <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
-              <ListRow
-                title={t.backup.restoreSection}
-                // A row with no `onPress` is drawn but not pressable, which is
-                // what a blocked restore wants: the reason sits under it and
-                // the way back stays visible even while it cannot be taken.
-                onPress={restoreReason !== null || busy ? undefined : () => void onCheckForBackup()}
-                leading={
-                  <Ionicons
-                    name="cloud-download-outline"
-                    size={iconSize.xl}
-                    color={theme.color.text}
-                  />
+              {/* One button, and which of the two it is was not left to the
+                  person to work out — see `restoreFirst`. A failed last run
+                  relabels it "Try again": same action, said as a retry. */}
+              <Button
+                label={
+                  restoreFirst
+                    ? t.backup.restoreNow
+                    : lastLine.retry
+                      ? t.backup.tryAgain
+                      : t.backup.backUpNow
                 }
-                trailing={
-                  pending === 'scan' ? (
-                    <ActivityIndicator size="small" color={theme.color.textFaint} />
+                onPress={() => void (restoreFirst ? onCheckForBackup() : onBackUpNow())}
+                disabled={busy || running}
+                fullWidth
+                icon={
+                  running || pending === 'backup' || pending === 'scan' ? (
+                    <ActivityIndicator size="small" color={theme.color.onBrand} />
                   ) : (
                     <Ionicons
-                      name={directionalIcon('chevron-forward')}
+                      name={
+                        restoreFirst
+                          ? 'cloud-download-outline'
+                          : lastLine.retry
+                            ? 'refresh'
+                            : 'cloud-upload-outline'
+                      }
                       size={iconSize.md}
-                      color={theme.color.textFaint}
+                      color={theme.color.onBrand}
                     />
                   )
                 }
               />
-            </Card>
+              {restoreFirst && backup.recordCount > 0 ? (
+                <Button
+                  label={t.backup.startFresh}
+                  variant="ghost"
+                  size="sm"
+                  fullWidth
+                  disabled={busy || running}
+                  onPress={() => void backup.startFresh()}
+                />
+              ) : null}
+              {/* Where the look ended up, under the button that would look
+                  again — "there is no backup on this Drive account yet" is
+                  often a slow folder rather than an empty one. */}
+              {restoreFirst && restoreNote ? (
+                <Text variant="micro" tone="muted" align="center">
+                  {restoreNote}
+                </Text>
+              ) : null}
+              {running ? (
+                <ProgressBar
+                  progress={backup.progress.percent === null ? null : backup.progress.percent / 100}
+                />
+              ) : null}
+              {running && (backup.progress.percent ?? 0) < 95 ? (
+                <Button label={t.common.cancel} variant="secondary" onPress={backup.cancel} />
+              ) : null}
+              {/* A run in progress says which part it is on; the gap between
+                  the tap and the first phase says something rather than
+                  nothing; and a finished run says what it did. */}
+              {phaseLine ? (
+                <Text variant="micro" tone="muted" align="center">
+                  {phaseLine}
+                  {backup.progress.percent !== null ? ` ${backup.progress.percent}%` : ''}
+                  {'\n'}
+                  {t.backup.backgroundHint}
+                </Text>
+              ) : pending === 'backup' ? (
+                <Text variant="micro" tone="muted" align="center">
+                  {t.backup.busy}
+                </Text>
+              ) : backup.outcome ? (
+                <Text
+                  variant="micro"
+                  tone={backup.outcome.kind === 'ok' ? 'muted' : 'faint'}
+                  align="center"
+                >
+                  {refusalLine(backup.outcome)}
+                </Text>
+              ) : null}
+            </View>
+          ) : (
+            <View style={{ gap: theme.spacing.lg }}>
+              <Text variant="caption" tone="muted">
+                {t.backup.statusOff} ·{' '}
+                {plural(locale, setup.total - setup.done, t.backup.stepsLeft)}
+              </Text>
+              {/* A one-item list gets no heading and no counter: a progress
+                  bar over it would be scaffolding measuring itself. */}
+              {checklist ? (
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <Text variant="micro" tone="faint" style={{ flexShrink: 1 }}>
+                    {t.backup.setupSection}
+                  </Text>
+                  <Text variant="micro" tone="faint">
+                    {t.backup.setupProgress
+                      .replace('{done}', String(setup.done))
+                      .replace('{total}', String(setup.total))}
+                  </Text>
+                </Row>
+              ) : null}
+              {!checklist && setup.outstanding ? (
+                <View style={{ gap: theme.spacing.md }}>
+                  <View style={{ gap: 2 }}>
+                    <Text variant="subheading">{stepCopy[setup.outstanding].title}</Text>
+                    <Text variant="caption" tone="muted">
+                      {stepCopy[setup.outstanding].body}
+                    </Text>
+                  </View>
+                  {stepActions(setup.outstanding)}
+                </View>
+              ) : null}
+              {checklist &&
+                setup.steps.map(({ step, done }, index) => {
+                  const active = setup.outstanding === step;
+                  const copy = stepCopy[step];
+                  return (
+                    <View key={step} style={{ gap: theme.spacing.md }}>
+                      <Row gap={theme.spacing.md} style={{ alignItems: 'flex-start' }}>
+                        <StepMark number={index + 1} done={done} active={active} />
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <Text variant="subheading" tone={active ? 'default' : 'muted'}>
+                            {copy.title}
+                          </Text>
+                          {active ? (
+                            <Text variant="caption" tone="muted">
+                              {copy.body}
+                            </Text>
+                          ) : null}
+                        </View>
+                        {done ? (
+                          <Text variant="micro" tone="positive">
+                            {t.backup.stepDone}
+                          </Text>
+                        ) : null}
+                      </Row>
+                      {active ? (
+                        // Hung under the row's text rather than the mark, so the
+                        // button reads as belonging to this step. `paddingStart`
+                        // so it hangs off the right edge in Arabic.
+                        <View
+                          style={{
+                            paddingStart: STEP_MARK + theme.spacing.md,
+                            gap: theme.spacing.sm,
+                          }}
+                        >
+                          {stepActions(step)}
+                        </View>
+                      ) : null}
+                    </View>
+                  );
+                })}
+            </View>
+          )}
+
+          {/* Trailing and quiet: unlinking a destination that relinks in two
+              taps is not deleting an account. The confirmation it opens still
+              carries the cost in full. There is no separate "change account":
+              unlink, then link the other one. */}
+          {canUnlink ? (
+            <Button
+              label={t.backup.disconnect}
+              variant="ghostDanger"
+              size="sm"
+              fullWidth
+              onPress={() => setUnlinking(true)}
+              disabled={busy}
+              icon={pending === 'disconnect' ? spinner(false) : undefined}
+            />
+          ) : null}
+        </StandardCard>
+
+        {/* The key. Extra protection only — see the file header. Rendered
+            whenever this phone holds one and the checklist is not itself
+            asking to be shown it; never gated on `setup.complete`, or a build
+            that lost `configured` would strand the Drive file. */}
+        {extra && backup.hasKey && setup.outstanding !== BackupStep.SaveKey ? (
+          <StandardCard style={{ gap: theme.spacing.md }}>
+            <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+              <IconDisc icon="key" fg={theme.color.brand} bg={theme.color.brandSoft} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text variant="subheading">{t.backup.keySection}</Text>
+                <Text variant="caption" tone="muted">
+                  {t.backup.keyPresent}
+                </Text>
+              </View>
+            </Row>
+            <Text variant="micro" tone="muted">
+              {t.backup.keyIntro}
+            </Text>
+            <Row style={{ gap: theme.spacing.sm }}>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label={t.backup.keyShow}
+                  variant="secondary"
+                  size="sm"
+                  onPress={() => void onShowKey()}
+                  disabled={busy}
+                  icon={pending === 'key' ? spinner(false) : undefined}
+                  fullWidth
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label={t.backup.keyEnter}
+                  variant="ghost"
+                  size="sm"
+                  onPress={onEnterKey}
+                  disabled={busy}
+                  fullWidth
+                />
+              </View>
+            </Row>
+          </StandardCard>
+        ) : null}
+
+        {/* Automatic backup: a switch, and how often once it is on. It runs
+            when the app is opened (see `AutoBackup`), and the line under the
+            title says exactly that rather than promising a clock. */}
+        <StandardCard style={{ gap: theme.spacing.md }}>
+          <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+            <IconDisc icon="calendar-outline" fg={theme.color.brand} bg={theme.color.brandSoft} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text variant="subheading">{t.backup.autoTitle}</Text>
+              <Text variant="caption" tone="muted">
+                {t.backup.frequencyNote}
+              </Text>
+            </View>
+            <Toggle
+              value={autoOn}
+              onValueChange={onAutoToggle}
+              accessibilityLabel={t.backup.autoTitle}
+            />
+          </Row>
+          {autoOn ? (
+            <Segmented
+              label={t.backup.frequencySection}
+              options={frequencies}
+              value={backup.settings.frequency}
+              onPick={(next) => void backup.setFrequency(next)}
+            />
+          ) : null}
+          {/* Not in a build that cannot back up at all: the card at the top
+              already says why, and "the steps above" would point at nothing. */}
+          {settled && !setup.complete && !setup.unavailable && autoOn ? (
+            <Callout tone="warning">{t.backup.frequencyBlocked}</Callout>
+          ) : null}
+        </StandardCard>
+
+        {/* Which networks: on is Wi‑Fi only, off is Wi‑Fi or mobile data —
+            the same two choices the setting has always had, as one switch. */}
+        <StandardCard>
+          <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+            <IconDisc icon="wifi" fg={theme.color.brand} bg={theme.color.brandSoft} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text variant="subheading">{t.backup.networkWifi}</Text>
+              <Text variant="caption" tone="muted">
+                {t.backup.wifiOnlySub}
+              </Text>
+            </View>
+            <Toggle
+              value={backup.settings.network === SyncNetworkPreference.Wifi}
+              onValueChange={(on) =>
+                void backup.setNetwork(on ? SyncNetworkPreference.Wifi : SyncNetworkPreference.Both)
+              }
+              accessibilityLabel={t.backup.networkWifi}
+            />
+          </Row>
+        </StandardCard>
+
+        {/* Getting it back, for the phone that is not obviously asking for it.
+            A phone with nothing on it has already been offered this as the top
+            card's own button, so here it would be the same tap twice. A blocked
+            restore stays drawn with its reason under it: the way back has to
+            stay findable even while it cannot be taken. */}
+        {!restoreFirst ? (
+          <View style={{ gap: theme.spacing.sm }}>
+            <StandardCard flush>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t.backup.restoreSection}. ${t.backup.restoreRowSub}`}
+                accessibilityState={{
+                  disabled: restoreReason !== null || busy,
+                  busy: pending === 'scan',
+                }}
+                disabled={restoreReason !== null || busy}
+                onPress={() => void onCheckForBackup()}
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: theme.spacing.md,
+                  minHeight: 64,
+                  padding: theme.spacing.md + 2,
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <IconDisc
+                  icon="cloud-download-outline"
+                  fg={theme.color.positive}
+                  bg={theme.color.positiveSoft}
+                />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text variant="subheading">{t.backup.restoreSection}</Text>
+                  <Text variant="caption" tone="muted">
+                    {t.backup.restoreRowSub}
+                  </Text>
+                </View>
+                {pending === 'scan' ? (
+                  <ActivityIndicator size="small" color={theme.color.textFaint} />
+                ) : (
+                  <Ionicons
+                    name={directionalIcon('chevron-forward')}
+                    size={iconSize.md}
+                    color={theme.color.textFaint}
+                  />
+                )}
+              </Pressable>
+            </StandardCard>
             {restoreReason ? (
               <Text variant="micro" tone="faint">
                 {restoreReason}
@@ -1414,8 +1402,7 @@ export default function BackupSettingsScreen() {
         {/* The way out of the one blocked state that has one. On Standard it
             appears only once a scan has actually found a backup this phone
             cannot open: offering "I already have a key" to somebody who was
-            never given one is a question with no answer, and it would quietly
-            undercut the tier's promise that nothing has to be kept. */}
+            never given one is a question with no answer. */}
         {settled &&
         backup.configured &&
         backup.connected &&
@@ -1430,55 +1417,72 @@ export default function BackupSettingsScreen() {
           />
         ) : null}
 
-        {/* Extra protection: no longer offered, and deliberately not removed.
-            It is the tier whose key lives only on this phone, and it asks
-            somebody to keep 64 characters safe for ever — a fair trade for a
-            person who wants it, and a trap for everybody who does not read the
-            sheet, which on a screen meant to be obvious is most people. So the
-            door is gone for anybody not already through it.
-
-            It is still drawn for anybody who *is*, and that is not politeness:
-            their backup is sealed under a key this screen is the only way back
-            to, so hiding the row would strand the Drive file for good. */}
+        {/* Extra protection: no longer offered to anybody new, and still drawn
+            for anybody already on it — their backup is sealed under a key this
+            screen is the only way back to. */}
         {settled && !setup.unavailable && extra ? (
           <View style={{ gap: theme.spacing.sm }}>
-            <SectionHeader title={t.backup.extraSection} />
-            <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
-              <ListRow
-                title={t.backup.extraSection}
-                // Both states open something. "On" opens the sheet that says
-                // what it means and why there is no switch back; a row that
-                // read "On" and did nothing would be the disabled-and-silent
-                // control this screen was rebuilt to get rid of.
+            <StandardCard flush>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${t.backup.extraSection}, ${t.backup.extraOn}`}
                 onPress={() => setPitching(true)}
-                accessibilityLabel={`${t.backup.extraSection}, ${
-                  extra ? t.backup.extraOn : t.backup.extraOff
-                }`}
-                leading={
-                  <Ionicons
-                    name={extra ? 'shield-checkmark' : 'shield-outline'}
-                    size={iconSize.xl}
-                    color={extra ? theme.color.positive : theme.color.text}
-                  />
-                }
-                trailing={
-                  <Row gap={theme.spacing.xs}>
-                    <Text variant="body" tone="muted">
-                      {extra ? t.backup.extraOn : t.backup.extraOff}
-                    </Text>
-                    <Ionicons
-                      name={directionalIcon('chevron-forward')}
-                      size={iconSize.md}
-                      color={theme.color.textFaint}
-                    />
-                  </Row>
-                }
-              />
-            </Card>
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: theme.spacing.md,
+                  minHeight: 56,
+                  padding: theme.spacing.md + 2,
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <IconDisc
+                  icon="shield-checkmark"
+                  fg={theme.color.positive}
+                  bg={theme.color.positiveSoft}
+                />
+                <Text variant="subheading" style={{ flex: 1 }}>
+                  {t.backup.extraSection}
+                </Text>
+                <Text variant="body" tone="muted">
+                  {t.backup.extraOn}
+                </Text>
+                <Ionicons
+                  name={directionalIcon('chevron-forward')}
+                  size={iconSize.md}
+                  color={theme.color.textFaint}
+                />
+              </Pressable>
+            </StandardCard>
             <Text variant="micro" tone="faint">
-              {extra ? t.backup.extraFootnoteOn : t.backup.extraFootnoteOff}
+              {t.backup.extraFootnoteOn}
             </Text>
           </View>
+        ) : null}
+
+        {/* The promise, last and green, and never overstated. Standard keeps
+            the key in the person's Google account, so its note says Waves
+            cannot read the backup and says who can; only Extra protection may
+            say "only you". */}
+        {!setup.unavailable ? (
+          <StandardCard
+            style={{
+              backgroundColor: theme.color.positiveSoft,
+              borderColor: theme.color.positiveSoft,
+            }}
+          >
+            <View accessible style={{ flexDirection: 'row', gap: theme.spacing.md }}>
+              <Ionicons name="checkmark-circle" size={iconSize.xxl} color={theme.color.positive} />
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Text variant="subheading" tone="positive">
+                  {extra ? t.backup.safeTitleExtra : t.backup.safeTitleStandard}
+                </Text>
+                <Text variant="caption">
+                  {extra ? t.backup.safeBodyExtra : t.backup.safeBodyStandard}
+                </Text>
+              </View>
+            </View>
+          </StandardCard>
         ) : null}
       </ScrollView>
 
@@ -1865,91 +1869,82 @@ export default function BackupSettingsScreen() {
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-/** The redesign's ink, grey and violet, with the theme's own in dark mode. */
-function useBackupInks() {
+/** A glyph on a tinted disc: the lead of every card below the top one. */
+function IconDisc({ icon, fg, bg }: { icon: IconName; fg: string; bg: string }) {
   const theme = useTheme();
-  const dark = theme.scheme === 'dark';
-  return {
-    ink: dark ? theme.color.text : SPEC_INK,
-    muted: dark ? theme.color.textMuted : SPEC_MUTED,
-    accent: theme.color.brand,
-    lavender: dark ? theme.color.surfaceMuted : '#F1EFFC',
-    line: dark ? theme.color.border : '#E7E5F2',
-  };
-}
-
-/** A white card with the redesign's soft corners and lift. */
-function SoftCard({ children, style }: { children: ReactNode; style?: object }) {
-  const theme = useTheme();
-  return (
-    <View
-      style={[
-        {
-          backgroundColor: theme.color.surface,
-          borderWidth: 1,
-          borderColor: theme.color.border,
-          borderRadius: 12,
-          padding: theme.spacing.md,
-          gap: theme.spacing.md,
-        },
-        style,
-      ]}
-    >
-      {children}
-    </View>
-  );
-}
-
-/** Where things stand, as a small tinted pill with its glyph. */
-function StatusPill({
-  label,
-  icon,
-  fg,
-  bg,
-  loading,
-}: {
-  label: string;
-  icon: IconName;
-  fg: string;
-  bg: string;
-  loading: boolean;
-}) {
   return (
     <View
       style={{
-        alignSelf: 'flex-start',
-        flexDirection: 'row',
+        width: 44,
+        height: 44,
+        borderRadius: theme.radius.pill,
         alignItems: 'center',
-        gap: 6,
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderRadius: 10,
+        justifyContent: 'center',
         backgroundColor: bg,
       }}
     >
-      {loading ? (
-        <ActivityIndicator size="small" color={fg} />
-      ) : (
-        <Ionicons name={icon} size={15} color={fg} />
-      )}
-      <Text style={{ fontSize: 13, fontWeight: '600', color: fg }}>{label}</Text>
+      <Ionicons name={icon} size={iconSize.xl} color={fg} />
     </View>
   );
 }
 
-/** One of the three reassurances under the link card's sentence. */
-function Benefit({ icon, label }: { icon: IconName; label: string }) {
-  const { muted } = useBackupInks();
+/** The top card's picture: a cloud with the sync arrows on it. Decorative. */
+function CloudSyncArt() {
+  const theme = useTheme();
   return (
-    <Row style={{ alignItems: 'center', gap: 10 }}>
-      <Ionicons name={icon} size={16} color={muted} />
-      <Text style={{ flex: 1, fontSize: 13, color: muted }}>{label}</Text>
-    </Row>
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ width: 76, height: 60, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Ionicons name="cloud" size={76} color={theme.color.brand} />
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          start: 0,
+          end: 0,
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingTop: 8,
+        }}
+      >
+        <Ionicons name="sync" size={iconSize.jumbo} color={theme.color.onBrand} />
+      </View>
+    </View>
   );
 }
 
-/** The one button on a phone with no Drive linked: a violet pill with the
- *  Google mark on a white disc, its words, and a chevron. */
+/**
+ * The three-word promise above the link button. Wraps rather than shrinks, so
+ * at a large font size the words take a second line instead of clipping.
+ */
+function TrustRow({ items }: { items: readonly { icon: IconName; label: string }[] }) {
+  const theme = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        rowGap: theme.spacing.sm,
+        columnGap: theme.spacing.md,
+      }}
+    >
+      {items.map((item) => (
+        <Row key={item.label} style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+          <Ionicons name={item.icon} size={iconSize.md} color={theme.color.brand} />
+          <Text variant="caption">{item.label}</Text>
+        </Row>
+      ))}
+    </View>
+  );
+}
+
+/** The one button on a phone with no Drive linked: the Google mark on a disc,
+ *  its words, and a chevron. Grows with the font rather than clipping. */
 function LinkDriveButton({
   label,
   onPress,
@@ -1962,7 +1957,6 @@ function LinkDriveButton({
   working: boolean;
 }) {
   const theme = useTheme();
-  const { accent } = useBackupInks();
   return (
     <Pressable
       accessibilityRole="button"
@@ -1974,11 +1968,12 @@ function LinkDriveButton({
         flexDirection: 'row',
         alignItems: 'center',
         gap: theme.spacing.md,
-        height: 52,
-        paddingStart: 8,
+        minHeight: 52,
+        paddingVertical: theme.spacing.sm,
+        paddingStart: theme.spacing.sm,
         paddingEnd: theme.spacing.md,
-        borderRadius: 12,
-        backgroundColor: accent,
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.color.brand,
         opacity: disabled && !working ? 0.5 : pressed ? 0.85 : 1,
       })}
     >
@@ -1989,198 +1984,86 @@ function LinkDriveButton({
           borderRadius: theme.radius.pill,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: '#FFFFFF',
+          backgroundColor: theme.color.surface,
         }}
       >
         {working ? (
-          <ActivityIndicator size="small" color={accent} />
+          <ActivityIndicator size="small" color={theme.color.brand} />
         ) : (
-          <Ionicons name="logo-google" size={20} color="#4285F4" />
+          <Ionicons name="logo-google" size={iconSize.lg} color={theme.color.brand} />
         )}
       </View>
-      <Text style={{ flex: 1, fontSize: 16, fontWeight: '700', color: theme.color.onBrand }}>
+      <Text variant="subheading" tone="onBrand" style={{ flex: 1 }}>
         {label}
       </Text>
-      <Ionicons name={directionalIcon('chevron-forward')} size={18} color={theme.color.onBrand} />
+      <Ionicons
+        name={directionalIcon('chevron-forward')}
+        size={iconSize.md}
+        color={theme.color.onBrand}
+      />
     </Pressable>
   );
 }
 
-/** A card's head: its glyph on a tinted disc, the title, and a line under it. */
-function CardHead({
-  icon,
-  color,
-  bg,
-  title,
-  sub,
-}: {
-  icon: IconName;
-  color: string;
-  bg: string;
-  title: string;
-  sub: string;
-}) {
-  const theme = useTheme();
-  const { ink, muted } = useBackupInks();
-  return (
-    <Row style={{ alignItems: 'center', gap: 12 }}>
-      <View
-        style={{
-          width: 44,
-          height: 44,
-          borderRadius: theme.radius.pill,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: bg,
-        }}
-      >
-        <Ionicons name={icon} size={22} color={color} />
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontSize: 17, fontWeight: '700', color: ink }}>{title}</Text>
-        <Text style={{ fontSize: 13, color: muted }}>{sub}</Text>
-      </View>
-    </Row>
-  );
-}
-
-interface Choice<T> {
-  value: T;
-  label: string;
-  sub: string;
-  icon: IconName;
-  /** A disc of its own at rest too, not just once chosen (the network rows). */
-  iconAtRest?: { color: string; bg: string };
-}
-
 /**
- * A set of choices as one bordered list: the chosen row on a lavender band with
- * its glyph on a white disc and a filled radio; the rest plain, with a hollow
- * ring where the glyph would be and hairlines between them.
+ * Daily / Weekly / Monthly as one bordered bar. Each part is a radio with its
+ * selected state set, at least 44pt tall, and its label wraps instead of
+ * clipping at a large font size.
  */
-function ChoiceList<T extends string>({
-  choices,
+function Segmented<T extends string>({
+  label,
+  options,
   value,
   onPick,
-  selectedLabel,
 }: {
-  choices: readonly Choice<T>[];
+  label: string;
+  options: readonly { value: T; label: string }[];
   value: T;
   onPick: (next: T) => void;
-  selectedLabel: string;
 }) {
   const theme = useTheme();
-  const { ink, muted, accent, lavender, line } = useBackupInks();
   return (
-    <ListCard style={{ padding: 4 }}>
-      {choices.map((choice, index) => {
-        const chosen = choice.value === value;
-        const nextChosen = choices[index + 1]?.value === value;
-        const hairline = index < choices.length - 1 && !chosen && !nextChosen;
-        return (
-          <View key={choice.value}>
-            <Pressable
-              accessibilityRole="radio"
-              accessibilityState={{ checked: chosen, selected: chosen }}
-              accessibilityLabel={`${choice.label}. ${choice.sub}${chosen ? `, ${selectedLabel}` : ''}`}
-              onPress={() => onPick(choice.value)}
-              style={({ pressed }) => ({
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 12,
-                paddingVertical: 8,
-                paddingHorizontal: 10,
-                borderRadius: 12,
-                backgroundColor: chosen ? lavender : 'transparent',
-                opacity: pressed ? 0.7 : 1,
-              })}
-            >
-              {chosen || choice.iconAtRest ? (
-                <View
-                  style={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: theme.radius.pill,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: chosen
-                      ? theme.color.surface
-                      : (choice.iconAtRest?.bg ?? theme.color.surface),
-                  }}
-                >
-                  <Ionicons
-                    name={choice.icon}
-                    size={18}
-                    color={chosen ? accent : (choice.iconAtRest?.color ?? muted)}
-                  />
-                </View>
-              ) : (
-                <View style={{ width: 34, alignItems: 'center' }}>
-                  <View
-                    style={{
-                      width: 22,
-                      height: 22,
-                      borderRadius: theme.radius.pill,
-                      borderWidth: 1.5,
-                      borderColor: line,
-                    }}
-                  />
-                </View>
-              )}
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ fontSize: 15, fontWeight: '600', color: ink }}>{choice.label}</Text>
-                <Text style={{ fontSize: 12, color: muted }}>{choice.sub}</Text>
-              </View>
-              <View
-                style={{
-                  width: 22,
-                  height: 22,
-                  borderRadius: theme.radius.pill,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderWidth: chosen ? 2 : 1.5,
-                  borderColor: chosen ? accent : '#C9C8D6',
-                  backgroundColor: theme.color.surface,
-                }}
-              >
-                {chosen ? (
-                  <View
-                    style={{
-                      width: 10,
-                      height: 10,
-                      borderRadius: theme.radius.pill,
-                      backgroundColor: accent,
-                    }}
-                  />
-                ) : null}
-              </View>
-            </Pressable>
-            {hairline ? (
-              <View style={{ height: 1, marginHorizontal: 12, backgroundColor: line }} />
-            ) : null}
-          </View>
-        );
-      })}
-    </ListCard>
-  );
-}
-
-/** A quiet note on a lavender band, led by an info glyph. */
-function InfoNote({ children }: { children: string }) {
-  const { muted, lavender } = useBackupInks();
-  return (
-    <Row
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
       style={{
-        alignItems: 'center',
-        gap: 10,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
-        borderRadius: 12,
-        backgroundColor: lavender,
+        flexDirection: 'row',
+        padding: 2,
+        gap: 2,
+        borderRadius: theme.radius.md,
+        borderWidth: 1,
+        borderColor: theme.color.border,
       }}
     >
-      <Ionicons name="information-circle-outline" size={18} color={muted} />
-      <Text style={{ flex: 1, fontSize: 12, lineHeight: 17, color: muted }}>{children}</Text>
-    </Row>
+      {options.map((option) => {
+        const chosen = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="radio"
+            accessibilityLabel={option.label}
+            accessibilityState={{ selected: chosen, checked: chosen }}
+            onPress={() => onPick(option.value)}
+            style={({ pressed }) => ({
+              flex: 1,
+              minHeight: 44,
+              paddingVertical: theme.spacing.xs,
+              paddingHorizontal: theme.spacing.xs,
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: theme.radius.sm,
+              borderWidth: 1,
+              borderColor: chosen ? theme.color.brand : 'transparent',
+              backgroundColor: chosen ? theme.color.brandSoft : 'transparent',
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <Text variant="body" tone={chosen ? 'brand' : 'muted'} align="center">
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
