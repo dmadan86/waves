@@ -356,7 +356,7 @@ export const answerTopics: AnswerTopic[] = [
       {
         id: 'which-platforms',
         q: 'Which devices does Waves run on?',
-        a: 'Waves runs on iPhone, Android and in any web browser. There is also an Apple Watch app and home-screen widgets for iPhone and Android; Wear OS is coming soon.',
+        a: 'Waves runs on iPhone, Android and in any web browser. There are also Apple Watch and Wear OS apps, and home-screen widgets for iPhone and Android.',
       },
       {
         id: 'use-on-computer',

@@ -34,7 +34,7 @@ export const post: Post = {
     'The ledger is free, with no cap on people, expenses, currencies or splits. Free accounts see ads, and never on the settle up screen. Voice is included too: 10 AI voice commands a month on Free, and then you can use credits. Pro costs ₹79 a month or ₹699 a year in India, and other countries see their local store price. It removes ads and lifts the limits on voice commands (100 a month), receipt scans and devices. New accounts get 15 days of Pro with no card needed, so you can try everything before deciding.',
     'Expenses work offline. You can add one in a taxi tunnel or a hill station with no signal, and it syncs in order when you are back online, without ever counting twice.',
     { h: 'Where you can get it' },
-    'Waves is on iPhone, Android and the web, plus an Apple Watch app and home screen widgets for iPhone and Android. A Wear OS app is coming soon. The app is open source under AGPL-3.0, so how money, data and sync are handled can be read in the code rather than just taken on trust.',
+    'Waves is on iPhone, Android and the web, plus Apple Watch and Wear OS apps and home screen widgets for iPhone and Android. The app is open source under AGPL-3.0, so how money, data and sync are handled can be read in the code rather than just taken on trust.',
     { h: 'Why today' },
     'Today, 4 December 2026, is our public launch day. If you have ever been the person with the spreadsheet on a family holiday, this is for you. Try it on your next dinner with friends, or your next trip, and tell us what is still too much work. This blog will be where we share practical guides, starting with how to split a trip fairly when families travel together.',
   ],
