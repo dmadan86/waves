@@ -134,6 +134,28 @@ export interface PendingClaim {
   created_at: string;
 }
 
+/**
+ * What `waves_invite_family_by_phone` answers: a verdict, never a throw for an
+ * ordinary refusal (`reason`: NOT_FAMILY, SELF, COUPLE_FULL, TOO_MANY_PENDING,
+ * PHONE_NEEDS_COUNTRY_CODE, NOT_A_MEMBER).
+ */
+export interface FamilyInviteResult {
+  ok: boolean;
+  invite_id?: string | null;
+  on_waves?: boolean;
+  already_member?: boolean;
+  already_invited?: boolean;
+  reason?: string;
+}
+
+/** A phone number a Family or Couple group is waiting on. */
+export interface GroupFamilyInvite {
+  id: string;
+  phone: string;
+  invited_by_name: string | null;
+  created_at: string;
+}
+
 /** The answer a claim call gives: `ok`, or a reason (`HAS_HISTORY`, `ALREADY_CLAIMED`, ...) a screen can word. */
 export interface ClaimVerdict {
   ok: boolean;

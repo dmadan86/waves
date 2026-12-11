@@ -40,6 +40,8 @@ import { waves } from '@/lib/waves';
 import { fill, plural } from '@/i18n';
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
+import { APP_STORE_URL, playStoreUrl } from '@/lib/storeLinks';
+import { familyRefusalKind, hasVerifiedPhone, isFamilyType } from '@/lib/familyMembers';
 
 export function JoinFlow({ token, resume = false }: { token: string; resume?: boolean }) {
   const router = useRouter();
@@ -78,6 +80,36 @@ export function JoinFlow({ token, resume = false }: { token: string; resume?: bo
   const [error, setError] = useState<string | null>(null);
   /** A claim has been sent and is waiting on an admin of the group. */
   const [pending, setPending] = useState(false);
+  /**
+   * Family and Couple take only an account with a verified phone number
+   * (20270408090000_family_verified_members). The web cannot verify a number,
+   * so this says so and points at the app, rather than letting the join fail.
+   * Somebody already in the group is never stopped here: opening the link again
+   * just takes them in. `refused` is the server saying the same (PHONE_REQUIRED).
+   */
+  const [alreadyIn, setAlreadyIn] = useState<boolean | null>(null);
+  const [phoneRefused, setPhoneRefused] = useState(false);
+  const familyGroup = isFamilyType(preview?.group?.type);
+  const unverified = gate === JoinGate.Ready && !hasVerifiedPhone(session?.user);
+  const familyNeedsPhone = phoneRefused || (familyGroup && unverified && alreadyIn === false);
+  // Undecided while we learn whether they are already in: no auto-join meanwhile.
+  const familyUndecided = familyGroup && unverified && alreadyIn === null;
+  const previewGroupId = preview?.group?.id ?? null;
+  useEffect(() => {
+    if (!familyGroup || !unverified || !previewGroupId) return;
+    let active = true;
+    void waves
+      .myGroups()
+      .then((rows) => {
+        if (active) setAlreadyIn(rows.some((row) => row.id === previewGroupId));
+      })
+      .catch(() => {
+        if (active) setAlreadyIn(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [familyGroup, unverified, previewGroupId]);
 
   useEffect(() => {
     let active = true;
@@ -126,6 +158,11 @@ export function JoinFlow({ token, resume = false }: { token: string; resume?: bo
         }
         router.replace(`/g/${accepted.group.id}`);
       } catch (caught) {
+        if (familyRefusalKind(caught) === 'needsPhone') {
+          setPhoneRefused(true);
+          setJoining(false);
+          return;
+        }
         setError(
           isAccountRequired(caught)
             ? t.join.accountRequired
@@ -166,6 +203,8 @@ export function JoinFlow({ token, resume = false }: { token: string; resume?: bo
   useEffect(() => {
     if (
       !preview ||
+      familyNeedsPhone ||
+      familyUndecided ||
       !shouldAutoJoin({
         gate,
         resume: resume || authMode !== null,
@@ -177,7 +216,7 @@ export function JoinFlow({ token, resume = false }: { token: string; resume?: bo
     }
     attempted.current = true;
     void join(null);
-  }, [preview, gate, resume, authMode, claimableCount, join]);
+  }, [preview, gate, resume, authMode, claimableCount, join, familyNeedsPhone, familyUndecided]);
 
   if (error && !preview) {
     return (
@@ -296,6 +335,33 @@ export function JoinFlow({ token, resume = false }: { token: string; resume?: bo
     );
   }
 
+  if (familyNeedsPhone) {
+    return (
+      <main className="guest">
+        <div className="card">
+          <h1>
+            {preview.group?.cover_emoji ? `${preview.group.cover_emoji} ` : ''}
+            {fill(t.join.invitedTo, { group: groupName })}
+          </h1>
+          <p>{peopleLine}</p>
+        </div>
+        <div className="card" role="status" data-testid="join-family-needs-phone">
+          <h2>{t.groupsFamily.joinNeedsPhoneTitle}</h2>
+          <p className="faint">{t.groupsFamily.joinNeedsPhoneBody}</p>
+          <p>
+            <a href={APP_STORE_URL} rel="noopener noreferrer">
+              {t.referral.appStore}
+            </a>
+            {' · '}
+            <a href={playStoreUrl()} rel="noopener noreferrer">
+              {t.referral.googlePlay}
+            </a>
+          </p>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="guest">
       <div className="card">
@@ -336,7 +402,12 @@ export function JoinFlow({ token, resume = false }: { token: string; resume?: bo
 
       {error ? <p className="error">{error}</p> : null}
 
-      <button type="button" className="btn block lg" onClick={() => void join()} disabled={joining}>
+      <button
+        type="button"
+        className="btn block lg"
+        onClick={() => void join()}
+        disabled={joining || familyUndecided}
+      >
         {joining
           ? t.join.joining
           : claimId

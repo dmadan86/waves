@@ -31,9 +31,11 @@ import type { CurrencyCode } from '@waves/core';
 import { Section } from '@/components/Shell';
 import { SkeletonRows } from '@/components/Skeleton';
 import { waves } from '@/lib/waves';
+import { fill } from '@/i18n';
 import { useStrings } from '@/i18n-context';
 import { currencyOptions } from '@/lib/currencies';
 import { friendlyError } from '@/lib/errors';
+import { becomesFamily, familyRefusalKind, placeholderBlockers } from '@/lib/familyMembers';
 import { isCurrencyLocked, isCurrencyLockedError } from '@/lib/groupCurrency';
 import { useFlagEnabled } from '@/lib/flags';
 import { GroupExtraFields } from '@/components/GroupExtraFields';
@@ -162,6 +164,19 @@ function GroupSettings({ profileId }: { profileId: string }) {
         setError(t.groupSettings.currencyLocked);
         setCurrencyLocked(true);
         setCurrency(group?.default_currency ?? currency);
+      } else if (familyRefusalKind(caught)) {
+        // Becoming a Family or Couple was refused: say who stands in the way.
+        // A placeholder may have arrived since the page loaded, so read again.
+        const fresh = await waves.members(groupId).catch(() => people);
+        setPeople(fresh);
+        const names = placeholderBlockers(fresh);
+        setError(
+          familyRefusalKind(caught) === 'needsAccount' && names.length > 0
+            ? fill(t.groupsFamily.typeBlockedPlaceholders, { names: names.join(', ') })
+            : familyRefusalKind(caught) === 'needsAccount'
+              ? t.groupsFamily.refusalNeedsAccount
+              : t.groupsFamily.typeBlockedUnverified,
+        );
       } else if (caught instanceof WavesApiError && caught.code === 'stale_revision') {
         setError(t.groupSettings.changedElsewhere);
         await load().catch(() => undefined);
@@ -186,6 +201,10 @@ function GroupSettings({ profileId }: { profileId: string }) {
     { value: GroupType.Event, label: t.newGroup.typeEvent },
     { value: GroupType.Other, label: t.newGroup.typeOther },
   ];
+
+  // Family and Couple take only real accounts (20270408090000): a group with
+  // placeholders cannot become one. Named here, before the save is refused.
+  const familyBlockers = becomesFamily(group?.type, type) ? placeholderBlockers(people) : [];
 
   const archived = Boolean(group?.archived_at);
   const datesCheck = checkTripDates(extras.startDate, extras.endDate);
@@ -322,6 +341,13 @@ function GroupSettings({ profileId }: { profileId: string }) {
                 </button>
               ))}
             </div>
+            {familyBlockers.length > 0 ? (
+              <p className="error" role="alert">
+                {fill(t.groupsFamily.typeBlockedPlaceholders, {
+                  names: familyBlockers.join(', '),
+                })}
+              </p>
+            ) : null}
           </div>
 
           <label className="field">
@@ -357,7 +383,7 @@ function GroupSettings({ profileId }: { profileId: string }) {
           <button
             type="button"
             className="btn"
-            disabled={busy || datesBad}
+            disabled={busy || datesBad || familyBlockers.length > 0}
             onClick={() =>
               void run(
                 () =>

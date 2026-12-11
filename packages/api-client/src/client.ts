@@ -49,6 +49,8 @@ import type {
   SettlementProof,
   PendingClaim,
   ClaimVerdict,
+  FamilyInviteResult,
+  GroupFamilyInvite,
 } from './types';
 import {
   coarseMethod,
@@ -1283,6 +1285,38 @@ export function createWavesClient({ supabase, r2Enabled = false }: WavesClientOp
       if (!data || (data as unknown[]).length === 0) {
         throw new WavesApiError('You were not removed from that group.');
       }
+    },
+
+    /**
+     * Family and Couple groups take only real accounts with a verified phone
+     * (20270408090000_family_verified_members): adding somebody is an invite
+     * to an E.164 number (`+919876543210`), never a name.
+     */
+    async inviteFamilyByPhone(groupId: string, phone: string): Promise<FamilyInviteResult> {
+      return (
+        (await rpc<FamilyInviteResult | null>('waves_invite_family_by_phone', {
+          p_group_id: groupId,
+          p_phone: phone,
+        })) ?? { ok: false }
+      );
+    },
+
+    /** The numbers a Family or Couple group is waiting on. */
+    async groupFamilyInvites(groupId: string): Promise<GroupFamilyInvite[]> {
+      return (
+        (await rpc<GroupFamilyInvite[] | null>('waves_group_family_invites', {
+          p_group_id: groupId,
+        })) ?? []
+      );
+    },
+
+    /** Take a waiting family invite back. Any live member of the group may. */
+    async cancelFamilyInvite(inviteId: string): Promise<{ ok: boolean; reason?: string }> {
+      return (
+        (await rpc<{ ok: boolean; reason?: string } | null>('waves_cancel_family_invite', {
+          p_invite_id: inviteId,
+        })) ?? { ok: false }
+      );
     },
 
     /**
