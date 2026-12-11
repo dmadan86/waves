@@ -10,6 +10,9 @@ import { frequencyOf, type GroupRecurringRule, type PersonalRecurring } from '@w
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { usePersonalWealth } from '@/data/personalWealth';
 import { usePersonalVehicles } from '@/data/vehicles';
+import { useKids } from '@/data/kids';
+import { kidSources } from '@/lib/kidsPlan';
+import { itemName } from '@/lib/kidsText';
 import { useAuth } from '@/lib/auth';
 import { kindName } from '@/lib/vehicleText';
 import { regionOf } from '@/lib/wealthPlan';
@@ -91,6 +94,7 @@ export function useComingUp(opts: { groupId?: string; ledgerGroupId?: string; cu
   const { rules } = useGroupRecurring(opts.groupId ?? '');
   const { tenancies } = usePersonalWealth(opts.ledgerGroupId);
   const { vehicles } = usePersonalVehicles(opts.ledgerGroupId);
+  const kids = useKids(opts.ledgerGroupId);
   const { profile } = useAuth();
   const region = regionOf(profile?.country_code);
   const today = todayIso();
@@ -114,6 +118,14 @@ export function useComingUp(opts: { groupId?: string; ledgerGroupId?: string; cu
         ...vehicleSources(vehicles, today, dc, (_v, r) =>
           kindName(t.vehicles, r.kind, region, r.label),
         ),
+        // Kids' terms carry their amounts, so school fees count in big bills.
+        ...kidSources(
+          kids,
+          today,
+          dc,
+          (_c, i, term) => [itemName(t.kids, i), term.name].filter(Boolean).join(' · '),
+          opts.ledgerGroupId,
+        ),
       );
     const fundRules = new Set(live.filter((r) => r.category === FUND_CATEGORY).map((r) => r.id));
     return {
@@ -132,6 +144,7 @@ export function useComingUp(opts: { groupId?: string; ledgerGroupId?: string; cu
     rules,
     tenancies,
     vehicles,
+    kids,
     region,
     opts.groupId,
     opts.ledgerGroupId,

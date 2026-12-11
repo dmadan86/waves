@@ -81,6 +81,7 @@ export function usePersonalHeader(): {
   const h = t.personalHome;
   const spec: Record<PersonalMenuKey, Omit<OverflowMenuItem, 'section'>> = {
     vehicles: { icon: 'car-outline', label: t.vehicles.vehicles, route: '/vehicles' },
+    kids: { icon: 'school-outline', label: t.kids.kids, route: '/kids' },
     rentals: { icon: 'home-outline', label: h.accRentals, route: '/rentals' },
     investments: { icon: 'trending-up-outline', label: h.accInvestments, route: '/investments' },
     budgets: {

@@ -282,7 +282,9 @@ function readKid(id: string, data: Record<string, unknown>, today: string) {
       }
       saving = { targetMinor: target, dueDate: plan.dueDate, savedMinor: saved.toString() };
     }
-    out.push({ name: askText(item.name), terms, saving });
+    // The Kids codec keeps a nameless item when it has a preset (the app names it from the preset).
+    const preset = typeof item.preset === 'string' ? item.preset.replace(/_/g, ' ') : null;
+    out.push({ name: askText(item.name) ?? askText(preset), terms, saving });
     if (out.length >= ASK_RECORD_CAPS.itemsPerKid) break;
   }
   return {

@@ -102,6 +102,12 @@ export interface PersonalTxn {
   readonly vehicleKind?: VehicleExpenseKind | null;
   /** The vehicle's name when this was recorded, so the entry still reads right after the vehicle moves away. */
   readonly vehicleName?: string | null;
+  /** The child (Kids) this fee, uniform or class is for. */
+  readonly childId?: string | null;
+  /** The child's name when this was recorded, so the entry still reads right after the child is removed. */
+  readonly childName?: string | null;
+  /** What it was for, in the parent's own words ("School fee"): the Kids report groups by it. */
+  readonly childFor?: string | null;
   /** Fields from the stored blob this version of the app did not recognise,
    *  kept so that editing a record here never deletes something a newer
    *  version wrote. Re-emitted by the encoder; see the note at the top. */
@@ -379,6 +385,9 @@ const KNOWN_TXN = [
   'vehicleId',
   'vehicleKind',
   'vehicleName',
+  'childId',
+  'childName',
+  'childFor',
 ];
 const KNOWN_RECURRING = [
   'txnKind',
@@ -548,6 +557,9 @@ export function decodeTxn(id: string, data: Record<string, unknown>): PersonalTx
   const vehicleId = str(data.vehicleId);
   const vehicleKind = vehicleId ? oneOf(data.vehicleKind, VEHICLE_EXPENSE_KINDS, 'other') : null;
   const vehicleName = vehicleId ? str(data.vehicleName) : null;
+  const childId = str(data.childId);
+  const childName = childId ? str(data.childName) : null;
+  const childFor = childId ? str(data.childFor) : null;
   return {
     id,
     kind: oneOf(data.kind, ['expense', 'income'] as const, 'expense'),
@@ -569,6 +581,9 @@ export function decodeTxn(id: string, data: Record<string, unknown>): PersonalTx
     ...(propertyId !== null ? { propertyId } : {}),
     ...(vehicleId !== null
       ? { vehicleId, vehicleKind, ...(vehicleName ? { vehicleName } : {}) }
+      : {}),
+    ...(childId !== null
+      ? { childId, ...(childName ? { childName } : {}), ...(childFor ? { childFor } : {}) }
       : {}),
     carried: carry(data, KNOWN_TXN),
   };
@@ -775,6 +790,13 @@ export function encodeTxn(txn: Omit<PersonalTxn, 'id'>): Record<string, unknown>
             vehicleId: txn.vehicleId,
             vehicleKind: txn.vehicleKind ?? 'other',
             ...(txn.vehicleName ? { vehicleName: txn.vehicleName } : {}),
+          }
+        : {}),
+      ...(txn.childId
+        ? {
+            childId: txn.childId,
+            ...(txn.childName ? { childName: txn.childName } : {}),
+            ...(txn.childFor ? { childFor: txn.childFor } : {}),
           }
         : {}),
     },

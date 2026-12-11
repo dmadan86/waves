@@ -408,6 +408,7 @@ const PERSONAL_RECORD_KINDS = [
   'tenancy',
   'vehicle',
   'licence',
+  'child',
 ];
 
 /**

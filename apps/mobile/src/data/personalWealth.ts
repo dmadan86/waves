@@ -68,7 +68,15 @@ export interface RentalStore {
   readonly upsert: (
     recordId: string,
     recordKind:
-      'investment' | 'property' | 'tenancy' | 'recurring' | 'txn' | 'vehicle' | 'licence' | 'loan',
+      | 'investment'
+      | 'property'
+      | 'tenancy'
+      | 'recurring'
+      | 'txn'
+      | 'vehicle'
+      | 'licence'
+      | 'loan'
+      | 'child',
     data: Record<string, unknown>,
   ) => Promise<unknown>;
   readonly del: (recordId: string) => Promise<unknown>;

@@ -9,6 +9,7 @@ describe('Personal ⋮ menu', () => {
   it('keeps every option, grouped', () => {
     expect(PERSONAL_MENU.map((m) => `${m.section}:${m.key}`)).toEqual([
       'own:vehicles',
+      'own:kids',
       'own:rentals',
       'own:investments',
       'plan:budgets',

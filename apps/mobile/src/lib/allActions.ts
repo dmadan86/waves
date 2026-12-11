@@ -32,6 +32,7 @@ export type ActionKey =
   | 'recap'
   | 'rentals'
   | 'vehicles'
+  | 'kids'
   | 'investments'
   | 'accounts'
   | 'credits'
@@ -122,6 +123,7 @@ const PERSONAL: ActionTile[] = [
   tile('recap', 'bar-chart-outline', 'blue', '/personal/recap'),
   tile('rentals', 'home-outline', 'green', '/rentals'),
   tile('vehicles', 'car-outline', 'red', '/vehicles'),
+  tile('kids', 'school-outline', 'purple', '/kids'),
   tile('investments', 'leaf-outline', 'green', '/investments'),
   tile('accounts', 'wallet-outline', 'amber', '/personal/accounts'),
   // Credits are per account (voice beyond the monthly allowance, ad-free extras), so Pro sees them too.
@@ -219,6 +221,7 @@ const FAMILY_HREF: Partial<Record<ActionKey, (id: string) => string>> = {
   spending: (id) => `/group/${id}/insights`,
   rentals: (id) => `/rentals?space=${id}`,
   vehicles: (id) => `/vehicles?space=${id}`,
+  kids: (id) => `/kids?space=${id}`,
 };
 
 function familyTiles(f: ActionsContext['family'][number]): ActionTile[] {

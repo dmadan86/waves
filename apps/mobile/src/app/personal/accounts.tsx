@@ -18,6 +18,8 @@ import { useWealthMoney } from '@/components/wealth/parts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { usePersonalWealth } from '@/data/personalWealth';
 import { usePersonalVehicles } from '@/data/vehicles';
+import { useKids } from '@/data/kids';
+import { unpaidTerms } from '@/lib/kidsPlan';
 import { fill, plural, useStrings, type PluralForms } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDefaultCurrency } from '@/lib/currency';
@@ -112,6 +114,7 @@ export function AccountsBody({
   const { txns, recurrings } = usePersonalLedger(space);
   const { investments, properties, tenancies } = usePersonalWealth(space);
   const { vehicles } = usePersonalVehicles(space);
+  const kids = useKids(space);
   const dayLabel = (iso: string): string =>
     dateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
       new Date(`${iso}T00:00:00Z`),
@@ -161,14 +164,38 @@ export function AccountsBody({
             n: vs.count,
             date: vs.nextDue ? dayLabel(vs.nextDue) : '',
           });
+    const nextKid = unpaidTerms(kids, today).find((d) => d.inDays >= -60);
+    const kidsLine =
+      kids.length === 0
+        ? t.kids.accountsCardSub
+        : nextKid
+          ? fill(plural(locale, kids.length, t.kids.kidsNext), {
+              n: kids.length,
+              date: dayLabel(nextKid.date),
+            })
+          : plural(locale, kids.length, t.kids.childrenCount);
     return {
+      kids: { line: kidsLine, note: null },
       vehicles: { line: vehiclesLine, note: null },
       investments: card(investedS, { live: h.investedLine, none: h.investNone }, 'amount'),
       rentals: card(rentalsS, { live: h.rentalsLine, none: h.rentalsNone }, 'amount'),
     };
     // fmt closes over the stable money formatter and currency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [txns, recurrings, investments, properties, tenancies, vehicles, today, dc, locale, h]);
+  }, [
+    txns,
+    recurrings,
+    investments,
+    properties,
+    tenancies,
+    vehicles,
+    kids,
+    today,
+    dc,
+    locale,
+    h,
+    t,
+  ]);
 
   const personalTools: readonly MoneyTool[] = [
     {
@@ -221,6 +248,13 @@ export function AccountsBody({
               line={lines.vehicles.line}
               note={null}
               onPress={() => router.push({ pathname: '/vehicles', params: spaceParams(space) })}
+            />
+            <AccountCard
+              icon="school-outline"
+              title={t.kids.kids}
+              line={lines.kids.line}
+              note={null}
+              onPress={() => router.push({ pathname: '/kids', params: spaceParams(space) })}
             />
             <AccountCard
               icon="home-outline"

@@ -32,6 +32,7 @@
 import { wealthAr, wealthEn, wealthHi, wealthTa, type WealthStrings } from './wealth';
 import { askV2Ar, askV2En, askV2Hi, askV2Ta, type AskV2Strings } from './askV2';
 import { vehiclesAr, vehiclesEn, vehiclesHi, vehiclesTa, type VehicleStrings } from './vehicles';
+import { kidsAr, kidsEn, kidsHi, kidsTa, type KidsStrings } from './kids';
 import {
   personalToolsAr,
   personalToolsEn,
@@ -304,6 +305,7 @@ const askResultsAr: AskResultsStrings = {
 export interface UiStrings {
   wealth: WealthStrings;
   vehicles: VehicleStrings;
+  kids: KidsStrings;
   askV2: AskV2Strings;
   askResults: AskResultsStrings;
   personalTools: PersonalToolStrings;
@@ -7843,6 +7845,7 @@ export interface UiStrings {
       recap: string;
       rentals: string;
       vehicles: string;
+      kids: string;
       investments: string;
       accounts: string;
       credits: string;
@@ -9677,6 +9680,7 @@ export interface UiStrings {
     recap: string;
     rentals: string;
     vehicles: string;
+    kids: string;
     investments: string;
     accounts: string;
     credits: string;
@@ -10585,6 +10589,7 @@ const askChatAr: UiStrings['askChat'] = {
 const en: UiStrings = {
   wealth: wealthEn,
   vehicles: vehiclesEn,
+  kids: kidsEn,
   askV2: askV2En,
   askResults: askResultsEn,
   personalTools: personalToolsEn,
@@ -17482,6 +17487,7 @@ const en: UiStrings = {
       recap: 'Recap',
       rentals: 'Rentals',
       vehicles: 'Vehicles & licence',
+      kids: 'Kids',
       investments: 'Investments',
       accounts: 'Money',
       credits: 'Credits',
@@ -19238,6 +19244,7 @@ const en: UiStrings = {
     recap: 'Your month in four pages',
     rentals: 'Rent, tenants and due dates',
     vehicles: 'Service dates, insurance, licences',
+    kids: 'School fees, terms and saving up',
     investments: 'What you have put in',
     accounts: 'Investments, vehicles and rentals',
     credits: 'Your balance, and ways to get more',
@@ -19958,6 +19965,7 @@ const en: UiStrings = {
 const ta: UiStrings = {
   wealth: wealthTa,
   vehicles: vehiclesTa,
+  kids: kidsTa,
   askV2: askV2Ta,
   askResults: askResultsTa,
   personalTools: personalToolsTa,
@@ -26904,6 +26912,7 @@ const ta: UiStrings = {
       recap: 'சுருக்கம்',
       rentals: 'வாடகைகள்',
       vehicles: 'வாகனங்கள் & உரிமம்',
+      kids: 'குழந்தைகள்',
       investments: 'முதலீடுகள்',
       accounts: 'பணம்',
       credits: 'கிரெடிட்கள்',
@@ -28690,6 +28699,7 @@ const ta: UiStrings = {
     recap: 'நான்கு பக்கங்களில் உங்கள் மாதம்',
     rentals: 'வாடகை, குடியிருப்பாளர்கள், செலுத்தும் தேதிகள்',
     vehicles: 'சேவை தேதிகள், காப்பீடு, உரிமங்கள்',
+    kids: 'பள்ளிக் கட்டணம், தவணைகள், சேமிப்பு',
     investments: 'நீங்கள் முதலிட்டது',
     accounts: 'முதலீடுகள், வாகனங்கள், வாடகைகள்',
     credits: 'உங்கள் இருப்பு, மேலும் பெறும் வழிகள்',
@@ -29400,6 +29410,7 @@ const ta: UiStrings = {
 const hi: UiStrings = {
   wealth: wealthHi,
   vehicles: vehiclesHi,
+  kids: kidsHi,
   askV2: askV2Hi,
   askResults: askResultsHi,
   personalTools: personalToolsHi,
@@ -36217,6 +36228,7 @@ const hi: UiStrings = {
       recap: 'सारांश',
       rentals: 'किराये',
       vehicles: 'वाहन और लाइसेंस',
+      kids: 'बच्चे',
       investments: 'निवेश',
       accounts: 'पैसा',
       credits: 'क्रेडिट',
@@ -37940,6 +37952,7 @@ const hi: UiStrings = {
     recap: 'चार पन्नों में आपका महीना',
     rentals: 'किराया, किरायेदार और देय तारीखें',
     vehicles: 'सर्विस तारीखें, बीमा, लाइसेंस',
+    kids: 'स्कूल फ़ीस, किस्तें और बचत',
     investments: 'आपने जो लगाया',
     accounts: 'निवेश, वाहन और किराये की संपत्तियाँ',
     credits: 'आपका बैलेंस, और ज़्यादा पाने के तरीके',
@@ -38642,6 +38655,7 @@ const hi: UiStrings = {
 const ar: UiStrings = {
   wealth: wealthAr,
   vehicles: vehiclesAr,
+  kids: kidsAr,
   askV2: askV2Ar,
   askResults: askResultsAr,
   personalTools: personalToolsAr,
@@ -46063,6 +46077,7 @@ const ar: UiStrings = {
       recap: 'الملخص',
       rentals: 'الإيجارات',
       vehicles: 'المركبات والرخصة',
+      kids: 'الأطفال',
       investments: 'الاستثمارات',
       accounts: 'المال',
       credits: 'الرصيد',
@@ -48222,6 +48237,7 @@ const ar: UiStrings = {
     recap: 'شهرك في أربع صفحات',
     rentals: 'الإيجار والمستأجرون ومواعيد الاستحقاق',
     vehicles: 'مواعيد الصيانة والتأمين والتراخيص',
+    kids: 'الرسوم المدرسية والأقساط والادخار',
     investments: 'ما استثمرته',
     accounts: 'الاستثمارات والمركبات والإيجارات',
     credits: 'رصيدك، وطرق الحصول على المزيد',
