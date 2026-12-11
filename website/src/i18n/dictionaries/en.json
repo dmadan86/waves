@@ -410,7 +410,7 @@
       {
         "c": "start",
         "q": "Does Waves work on a watch? Are there widgets?",
-        "a": "On Apple Watch, yes. Say an expense or dial the amount, and it goes to your phone. There are home-screen widgets for iPhone and Android too. Wear OS is coming soon."
+        "a": "On Apple Watch and Wear OS, yes. Say an expense or dial the amount, and it goes to your phone. There are home-screen widgets for iPhone and Android too."
       },
       {
         "c": "start",
@@ -976,7 +976,7 @@
       {
         "id": "wear",
         "label": "Wear OS",
-        "status": "soon"
+        "status": "available"
       }
     ],
     "examples": [
@@ -1015,7 +1015,7 @@
         "body": "The widgets are shortcuts. They don't show balances, and they work with the app's own screens."
       }
     ],
-    "soonNote": "Wear OS is on its way and not released yet. The iPhone app, Apple Watch and widgets for iPhone and Android are available now.",
+    "soonNote": "Apple Watch, Wear OS and widgets for iPhone and Android are all available now.",
     "lead": "Quick actions, updates and expenses, right on your wrist."
   },
   "companies": {
