@@ -15,7 +15,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Client } from 'pg';
 
-import { connect, seedGroup } from './helpers.js';
+import { connect, seedGroup, seedVerifiedGroup } from './helpers.js';
 
 let client: Client;
 
@@ -75,7 +75,7 @@ describe('waves_person_profile', () => {
   });
 
   it('adds up the groups two people are both in', async () => {
-    const first = await seedGroup(client, { memberCount: 2, name: 'Goa' });
+    const first = await seedVerifiedGroup(client, { memberCount: 2, name: 'Goa' });
     const [me, them] = first.profileIds;
 
     // A second group with the same two people in it.
@@ -100,7 +100,7 @@ describe('waves_person_profile', () => {
   it('stops counting a group once it has been deleted', async () => {
     // A delete is a tombstone (ADR-004) and leaves both memberships in place, so
     // "2 groups in common" survived the group itself until this was filtered.
-    const first = await seedGroup(client, { memberCount: 2, name: 'Goa' });
+    const first = await seedVerifiedGroup(client, { memberCount: 2, name: 'Goa' });
     const [me, them] = first.profileIds;
 
     const groupId = randomUUID();

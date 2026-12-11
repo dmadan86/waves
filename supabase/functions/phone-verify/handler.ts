@@ -217,7 +217,7 @@ function digitsOf(value: string | null | undefined): string {
  * Attached just now, already there, spoken for by somebody else, refused
  * because a number came off this account less than a week ago, or broken.
  */
-type AttachOutcome = 'attached' | 'already' | 'taken' | 'cooldown' | 'failed';
+type AttachOutcome = 'attached' | 'already' | 'taken' | 'cooldown' | 'too_soon' | 'failed';
 
 /** Said the same way whether the pre-check or the trigger caught it. */
 const RELINK_COOLDOWN_MESSAGE =
@@ -244,6 +244,53 @@ async function relinkOpensAt(service: SupabaseClient, caller: string): Promise<s
   } catch {
     return null;
   }
+}
+
+/** A week, the same one `contact-unlink` waits before a number can come off. */
+const CHANGE_WAIT_MS = 7 * 24 * 60 * 60 * 1000;
+
+const CHANGE_TOO_SOON_MESSAGE =
+  'Your number was added less than a week ago. You can change it 7 days after that.';
+
+/**
+ * When the caller may swap the number on their account for `phone`, or null if
+ * they already may: no number yet, the same number, or one confirmed at least
+ * a week ago. Attaching onto an account that already has a confirmed number
+ * replaces it, which is "Change number" — and replacing must wait the same week
+ * as removing does, or a stolen, unlocked phone swaps the owner's number out in
+ * one sitting. The trigger on `auth.users` refuses it regardless
+ * (CONTACT_CHANGE_TOO_SOON); asking here is what stops a code being spent first.
+ * Null when we could not tell, for the same reason.
+ */
+async function changeOpensAt(
+  service: SupabaseClient,
+  caller: string,
+  phone: string,
+  nowMs: number,
+): Promise<string | null> {
+  try {
+    const { data, error } = await service.auth.admin.getUserById(caller);
+    if (error) return null;
+    const user = data?.user as { phone?: string | null; phone_confirmed_at?: string | null };
+    const held = digitsOf(user?.phone);
+    if (!held || held === digitsOf(phone) || !user?.phone_confirmed_at) return null;
+    const opens = Date.parse(user.phone_confirmed_at) + CHANGE_WAIT_MS;
+    if (Number.isNaN(opens) || opens <= nowMs) return null;
+    return new Date(opens).toISOString();
+  } catch {
+    return null;
+  }
+}
+
+function changeTooSoon(unlockAt: string | null): Response {
+  return new Response(
+    JSON.stringify({
+      code: 'CHANGE_TOO_SOON',
+      message: CHANGE_TOO_SOON_MESSAGE,
+      ...(unlockAt ? { unlockAt } : {}),
+    }),
+    { status: 409, headers: { 'Content-Type': 'application/json' } },
+  );
 }
 
 function relinkCooldown(unlockAt: string | null): Response {
@@ -300,6 +347,7 @@ async function attachNumber(
   if (/CONTACT_RELINK_COOLDOWN/.test(error.message) || (await relinkOpensAt(service, caller))) {
     return 'cooldown';
   }
+  if (/CONTACT_CHANGE_TOO_SOON/.test(error.message)) return 'too_soon';
   console.error('phone-verify could not attach the number:', error.message);
   return 'failed';
 }
@@ -380,6 +428,11 @@ export async function handlePhoneVerify(
     // proof and one of the number's three codes for the day being spent first.
     const opensAt = await relinkOpensAt(service, caller);
     if (opensAt) return relinkCooldown(opensAt);
+
+    // Replacing a number confirmed less than a week ago ("Change number"):
+    // refused here, before the proof and a code for the day are spent.
+    const changeAt = await changeOpensAt(service, caller, phone, nowSeconds * 1000);
+    if (changeAt) return changeTooSoon(changeAt);
   }
 
   // Signing in leans on GoTrue accepting a phone sign-in at all; attaching never
@@ -499,6 +552,9 @@ export async function handlePhoneVerify(
       // PHONE_TAKEN. Normally caught above before anything is spent; this is
       // the race where the unlink landed in between.
       return relinkCooldown(await relinkOpensAt(service, caller!));
+    }
+    if (attached === 'too_soon') {
+      return changeTooSoon(await changeOpensAt(service, caller!, phone, Date.now()));
     }
     if (attached === 'failed') {
       await giveItBack();

@@ -76,6 +76,34 @@ lean on it — see
 **Add from contacts** copies a name out of your address book. Your contacts are
 not uploaded; the picker runs on the phone.
 
+### Family and Couple groups
+
+A **Home** (family) or **Couple** group works differently: there are no
+placeholders in it. Everybody in it has their own Waves account with a phone
+number they verified with a code.
+
+> Family members join with their own Waves account, so everyone sees the same
+> money.
+
+So you add a family member by their **phone number** (type it, or pick a contact
+that has one), not by a name:
+
+- If somebody on Waves has that number, they get an invite in the app and choose
+  **Join** or **Decline**. Nobody is added without saying yes.
+- If not, the invite waits for that number, and your phone's share sheet opens
+  with the group's link (WhatsApp, SMS, anything). When they sign up with that
+  number, the invite is waiting for them.
+
+Numbers still waiting show under **Invited, waiting to join**, where you can send
+the link again or cancel the invite.
+
+You need a verified phone number yourself to start a Family or Couple group, and
+anyone joining one by link or QR code is asked to add theirs first. A Couple is
+two people: you and one other.
+
+Family and Couple groups made before this rule keep any placeholders they
+already have; new ones cannot be added.
+
 ## Inviting them
 
 **Invite people** in the group's **•••** menu gives you one link that anybody can

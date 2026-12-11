@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import type { Client } from 'pg';
 
-import { connect, expectDenied, seedGroup } from './helpers';
+import { connect, expectDenied, seedGroup, seedVerifiedGroup, verifyPhones } from './helpers';
 
 let client: Client;
 
@@ -32,6 +32,7 @@ async function person(): Promise<string> {
     `INSERT INTO profiles (id, display_name, default_currency) VALUES ($1, 'P', 'INR')`,
     [id],
   );
+  await verifyPhones(client, [id]);
   return id;
 }
 
@@ -49,8 +50,16 @@ const join = async (groupId: string, profileId: string) => {
 };
 
 async function couple(members = 2, ghosts = 0) {
-  const g = await seedGroup(client, { memberCount: members, ghostCount: ghosts, name: 'Us' });
+  const g = await seedVerifiedGroup(client, {
+    memberCount: members,
+    ghostCount: ghosts,
+    name: 'Us',
+  });
+  // Placeholders in a couple are old data now (20270408090000 refuses new
+  // ones), so the conversion that would bring them in runs with that guard off.
+  await client.query(`ALTER TABLE groups DISABLE TRIGGER groups_family_verified`);
   await client.query(`UPDATE groups SET type = 'couple' WHERE id = $1`, [g.groupId]);
+  await client.query(`ALTER TABLE groups ENABLE TRIGGER groups_family_verified`);
   return g;
 }
 
@@ -93,7 +102,7 @@ it('does not limit other group types', async () => {
 });
 
 it('refuses converting a group with more than 2 live accounts into a couple', async () => {
-  const g = await seedGroup(client, { memberCount: 3 });
+  const g = await seedVerifiedGroup(client, { memberCount: 3 });
   await client.query(`SAVEPOINT c`);
   expect(
     await expectDenied(

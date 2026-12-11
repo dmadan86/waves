@@ -154,7 +154,7 @@ describe('adding a Waves user is an ask', () => {
   it('makes a placeholder and a pending invite, no membership, and sends group_invite', async () => {
     const asha = await person('Asha');
     const mira = await person('Mira');
-    const g = await group(asha.id, 'home');
+    const g = await group(asha.id, 'friends');
 
     const id = await add(asha.id, g, { name: 'Mira', phone: `+${mira.phone}` });
 
@@ -172,7 +172,7 @@ describe('adding a Waves user is an ask', () => {
     expect(rows[0].payload).toMatchObject({
       counterparty: 'Asha',
       group: 'Goa',
-      group_type: 'home',
+      group_type: 'friends',
     });
     const { rows: mem } = await client.query(
       `SELECT 1 FROM group_members WHERE group_id = $1 AND profile_id = $2`,
@@ -353,7 +353,7 @@ describe('one person entered once is one row', () => {
   it('a name, then the same name with a Waves number: one placeholder, one invite', async () => {
     const asha = await person('Asha');
     const renny = await person('Renny');
-    const g = await group(asha.id, 'home');
+    const g = await group(asha.id, 'friends');
 
     const first = await add(asha.id, g, { name: 'Renny' });
     const second = await add(asha.id, g, { name: 'Renny', phone: `+${renny.phone}` });
