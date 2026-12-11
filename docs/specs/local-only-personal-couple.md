@@ -125,9 +125,9 @@ Must change to be the only copy:
 
 ## 6. Target design
 
-### Couple
+### Shared spaces (Couple + Family)
 
-- Add record kinds for everything a couple space holds: `expense` (with shares as nested fields), `settlement`, `income_plan`, `plan_item`, `group_recurring`, `note`. Strict field whitelist per kind, same as `FIELDS`.
+- Add record kinds for everything a shared space holds: `expense` (with shares as nested fields), `settlement`, `income_plan`, `plan_item`, `group_recurring`, `note`. Strict field whitelist per kind, same as `FIELDS`.
 - Server keeps: `groups` row (id, type, name, cover), `group_members`, invites, device directory, mailbox. The group name and members are metadata the server still sees. Everything else is ciphertext.
 - Remove couple groups from `/sync` pull and write paths once all clients that matter are on the new version. Server RLS denies expense writes in `couple` groups (a hard guard).
 - All money math on the phone from the merged store (core functions already exist for balances and settle-up).
