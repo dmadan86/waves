@@ -105,11 +105,12 @@ export interface AiQuestion {
   cost_minor?: number | string | null;
 }
 
-const minorOf = (row: AiQuestion, fallback: number): number => {
+/** A row's logged cost, or the fallback with `estimated` set when it has none. */
+const minorOf = (row: AiQuestion, fallback: number): { cost: number; estimated: boolean } => {
   const n = Number(row.cost_minor);
   return row.cost_minor !== null && row.cost_minor !== undefined && Number.isFinite(n)
-    ? n
-    : fallback;
+    ? { cost: n, estimated: false }
+    : { cost: fallback, estimated: true };
 };
 
 export interface LocalizableSummary {
@@ -119,9 +120,18 @@ export interface LocalizableSummary {
   matched: number;
   /** Their cost, in the cost currency's minor units. */
   costMinor: number;
-  byClass: { cls: LocalClass; label: string; n: number; costMinor: number }[];
-  /** The newest matching rows, newest first. */
-  recent: { question: string; cls: LocalClass; label: string; costMinor: number; at: string }[];
+  /** Matched rows with no logged cost, priced at the fallback instead. */
+  estimated: number;
+  byClass: { cls: LocalClass; label: string; n: number; costMinor: number; estimated: number }[];
+  /** The newest matching rows, newest first. `estimated`: priced at the fallback. */
+  recent: {
+    question: string;
+    cls: LocalClass;
+    label: string;
+    costMinor: number;
+    estimated: boolean;
+    at: string;
+  }[];
 }
 
 /**
@@ -135,23 +145,26 @@ export function summarizeLocalizable(
   fallbackCostMinor = 0,
   recentLimit = 50,
 ): LocalizableSummary {
-  const tally = new Map<LocalClass, { n: number; costMinor: number }>();
+  const tally = new Map<LocalClass, { n: number; costMinor: number; estimated: number }>();
   const recent: LocalizableSummary['recent'] = [];
   let total = 0;
   let matched = 0;
   let costMinor = 0;
+  let estimated = 0;
   const newestFirst = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
   for (const row of newestFirst) {
     if (!row.question?.trim()) continue;
     total += 1;
     const cls = classifyLocalizable(row.question, today);
     if (!cls) continue;
-    const cost = minorOf(row, fallbackCostMinor);
+    const { cost, estimated: guessed } = minorOf(row, fallbackCostMinor);
     matched += 1;
     costMinor += cost;
-    const t = tally.get(cls) ?? { n: 0, costMinor: 0 };
+    if (guessed) estimated += 1;
+    const t = tally.get(cls) ?? { n: 0, costMinor: 0, estimated: 0 };
     t.n += 1;
     t.costMinor += cost;
+    if (guessed) t.estimated += 1;
     tally.set(cls, t);
     if (recent.length < recentLimit)
       recent.push({
@@ -159,13 +172,14 @@ export function summarizeLocalizable(
         cls,
         label: LOCAL_CLASS_LABEL[cls],
         costMinor: cost,
+        estimated: guessed,
         at: row.created_at,
       });
   }
   const byClass = LOCAL_CLASSES.filter((cls) => tally.has(cls))
     .map((cls) => ({ cls, label: LOCAL_CLASS_LABEL[cls], ...tally.get(cls)! }))
     .sort((a, b) => b.n - a.n || LOCAL_CLASSES.indexOf(a.cls) - LOCAL_CLASSES.indexOf(b.cls));
-  return { total, matched, costMinor, byClass, recent };
+  return { total, matched, costMinor, estimated, byClass, recent };
 }
 
 export interface RepeatedQuestion {
@@ -175,6 +189,8 @@ export interface RepeatedQuestion {
   example: string;
   n: number;
   costMinor: number;
+  /** Rows in the group with no logged cost, priced at the fallback. */
+  estimated: number;
   lastAt: string;
   cls: LocalClass | null;
 }
@@ -195,7 +211,7 @@ export function repeatedQuestions(
     if (!row.question?.trim()) continue;
     const key = normalizeQuestion(row.question);
     if (!key) continue;
-    const cost = minorOf(row, fallbackCostMinor);
+    const { cost, estimated: guessed } = minorOf(row, fallbackCostMinor);
     const g = groups.get(key);
     if (!g) {
       groups.set(key, {
@@ -203,6 +219,7 @@ export function repeatedQuestions(
         example: row.question.trim(),
         n: 1,
         costMinor: cost,
+        estimated: guessed ? 1 : 0,
         lastAt: row.created_at,
         cls: classifyLocalizable(row.question, today),
       });
@@ -210,6 +227,7 @@ export function repeatedQuestions(
     }
     g.n += 1;
     g.costMinor += cost;
+    if (guessed) g.estimated += 1;
     if (row.created_at > g.lastAt) {
       g.lastAt = row.created_at;
       g.example = row.question.trim();
@@ -225,4 +243,24 @@ export function repeatedQuestions(
 export function monthlyEstimate(costMinor: number, days: number): number {
   if (!(days > 0)) return 0;
   return Math.round((costMinor * 30) / days);
+}
+
+/**
+ * How much to scale a sample's saving up to the whole period: AI questions in
+ * the period over AI questions read (questions over questions, not model calls,
+ * since one question can make several calls). 1 when the page held every row.
+ */
+export function savingScale({
+  read,
+  returned,
+  total,
+}: {
+  /** AI rows read that had a question. */
+  read: number;
+  /** Rows the RPC returned (one page). */
+  returned: number;
+  /** AI rows in the period, by the RPC's count. */
+  total: number;
+}): number {
+  return read > 0 && total > returned ? total / read : 1;
 }

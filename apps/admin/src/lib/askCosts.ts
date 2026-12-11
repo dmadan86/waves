@@ -43,7 +43,8 @@ export interface AskCostDay {
 /** One person of `waves_admin_ask_top_users`. */
 export interface AskTopUser {
   profile_id: string;
-  display_name?: string | null;
+  /** profiles.display_name (20270328090000); null for a person with no profile row. */
+  display_name: string | null;
   questions: Num;
   ai_calls: Num;
   cost_minor: Num;

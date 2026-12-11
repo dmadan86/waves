@@ -2376,9 +2376,12 @@ export interface AskLogRow {
   app_version: string | null;
   feedback: 'up' | 'down' | null;
   created_at: string;
-  /** Ask v2: the model's cost for this row, once the RPC returns it. */
+  /** Ask v2: the model's cost for this row (US cents); null on rows logged before it. */
   cost_minor?: number | string | null;
   cost_currency?: string | null;
+  model?: string | null;
+  /** Who paid for the model: Pro's allowance or the person's credits. */
+  charge_source?: 'plan' | 'credits' | null;
 }
 
 export interface AskLogPage {
@@ -2404,6 +2407,8 @@ export interface AskLogFilter {
   feedback?: string;
   limit: number;
   offset: number;
+  /** Include test accounts. Left out of the call when unset, so the RPC's default (hide) applies. */
+  includeTest?: boolean;
 }
 
 /** Ask exchanges, grouped by chat (newest chat first, its turns in order). Empty before the migration. */
@@ -2416,6 +2421,7 @@ export async function askLog(f: AskLogFilter): Promise<AskLogPage> {
     p_feedback: f.feedback ?? null,
     p_limit: f.limit,
     p_offset: f.offset,
+    ...(f.includeTest === undefined ? {} : { p_include_test: f.includeTest }),
   });
   if (error) {
     if (isMissing(error.code, FUNCTION_MISSING)) return { total: 0, rows: [] };

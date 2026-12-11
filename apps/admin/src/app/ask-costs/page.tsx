@@ -12,14 +12,19 @@ import {
   toMajor,
   topUserRows,
 } from '@/lib/askCosts';
-import { monthlyEstimate, repeatedQuestions, summarizeLocalizable } from '@/lib/askLocalizable';
+import {
+  monthlyEstimate,
+  repeatedQuestions,
+  savingScale,
+  summarizeLocalizable,
+} from '@/lib/askLocalizable';
 import { adPlacements, askCosts, askLog, askTopUsers } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
 
 const PERIODS = [1, 7, 30, 90, 365];
-/** Ask v2's server migration: the cost columns on ask_log and both RPCs below. */
-const MIGRATION = 'ask_v2 (feat/ask-v2-server)';
+/** The migration that gives the log its per-row cost, a test filter and top users a name. */
+const MIGRATION = '20270328090000_admin_ask_names_and_test_filter';
 const TOP_LIMIT = 500;
 /** The AI rows read for the "could be on the phone" and repeat tables (the RPC's cap). */
 const AI_ROWS = 500;
@@ -52,7 +57,7 @@ export default async function AskCostsPage({
   const [dayRows, topRaw, aiPage, placements] = await Promise.all([
     askCosts(days, show),
     askTopUsers(days, show, TOP_LIMIT),
-    askLog({ days, source: 'ai', limit: AI_ROWS, offset: 0 }),
+    askLog({ days, source: 'ai', limit: AI_ROWS, offset: 0, includeTest: show }),
     adPlacements(days, show).catch(() => []),
   ]);
 
@@ -72,11 +77,24 @@ export default async function AskCostsPage({
 
   // Rows logged before the cost column existed are priced at the period's average.
   const fallback = perAnswer ?? 0;
+  // A figure resting on that average is an estimate, and says so.
+  const est = (text: string, estimated: number | boolean) =>
+    estimated ? (
+      <span title="Estimate: no cost was logged for some rows, priced at the period's average AI answer">
+        ~{text}
+      </span>
+    ) : (
+      text
+    );
   const local = summarizeLocalizable(aiPage.rows, today, fallback);
   const repeats = repeatedQuestions(aiPage.rows, today, fallback);
   const sampled = aiPage.total > aiPage.rows.length;
-  // Scale the sample's saving to every AI call in the period, then to a month.
-  const scale = local.total > 0 && sampled ? totals.aiCalls / local.total : 1;
+  // Scale the sample's saving to every AI question in the period, then to a month.
+  const scale = savingScale({
+    read: local.total,
+    returned: aiPage.rows.length,
+    total: aiPage.total,
+  });
   const monthlySaving = monthlyEstimate(local.costMinor * scale, days);
 
   const q = show ? '&test=show' : '';
@@ -301,11 +319,19 @@ export default async function AskCostsPage({
           value={pct(ratio(local.matched, local.total))}
           sub={`${num(local.matched)} questions`}
         />
-        <Tile label="Their cost" value={cost(local.costMinor)} sub="in the rows read" />
+        <Tile
+          label="Their cost"
+          value={est(cost(local.costMinor), local.estimated)}
+          sub={
+            local.estimated
+              ? `in the rows read; ${num(local.estimated)} estimated`
+              : 'in the rows read'
+          }
+        />
         <Tile
           label="Estimated monthly saving"
           value={cost(monthlySaving)}
-          sub={sampled ? 'scaled to every AI call, per 30 days' : 'per 30 days at this rate'}
+          sub={sampled ? 'scaled to every AI question, per 30 days' : 'per 30 days at this rate'}
         />
       </div>
       <Card
@@ -315,7 +341,8 @@ export default async function AskCostsPage({
             {Icon.info} Read on the masked text with the phone&rsquo;s own spend parser (
             <code>parseSpendQuery</code>) and keyword classes for the record readers: dates and
             renewals, loans, subscriptions, kids, export, upcoming bills, balances. A row with no
-            cost of its own is priced at the period&rsquo;s average AI answer.
+            cost of its own is priced at the period&rsquo;s average AI answer, and its figure is
+            marked ~ as an estimate.
           </>
         }
       >
@@ -348,7 +375,7 @@ export default async function AskCostsPage({
                   <tr key={c.cls}>
                     <td>{c.label}</td>
                     <td className="n">{num(c.n)}</td>
-                    <td className="n">{cost(c.costMinor)}</td>
+                    <td className="n">{est(cost(c.costMinor), c.estimated)}</td>
                     <td className="n">{cost(monthlyEstimate(c.costMinor * scale, days))}</td>
                   </tr>
                 ))}
@@ -380,7 +407,7 @@ export default async function AskCostsPage({
                     <td>
                       <Badge tone="ok">{r.label}</Badge>
                     </td>
-                    <td className="n">{cost(r.costMinor)}</td>
+                    <td className="n">{est(cost(r.costMinor), r.estimated)}</td>
                     <td className="muted">{when(r.at)}</td>
                   </tr>
                 ))}
@@ -396,7 +423,8 @@ export default async function AskCostsPage({
         note={
           <>
             {Icon.info} AI questions grouped by their normalized text (lowercase, numbers as #,
-            spacing trimmed). Each group after its first answer is what a cache would have saved.
+            spacing trimmed). Each group after its first answer is what a cache would have saved. A
+            cost marked ~ includes rows with no logged cost, priced at the average.
           </>
         }
       >
@@ -433,7 +461,7 @@ export default async function AskCostsPage({
                       ) : null}
                     </td>
                     <td className="n">{num(r.n)}</td>
-                    <td className="n">{cost(r.costMinor)}</td>
+                    <td className="n">{est(cost(r.costMinor), r.estimated)}</td>
                     <td>
                       {r.cls ? <Badge tone="ok">{r.cls}</Badge> : <span className="muted">—</span>}
                     </td>

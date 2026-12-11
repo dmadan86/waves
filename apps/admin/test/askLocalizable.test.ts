@@ -5,6 +5,7 @@ import {
   monthlyEstimate,
   normalizeQuestion,
   repeatedQuestions,
+  savingScale,
   summarizeLocalizable,
 } from '../src/lib/askLocalizable';
 
@@ -73,14 +74,15 @@ describe('summarizeLocalizable', () => {
     expect(s.total).toBe(4);
     expect(s.matched).toBe(3);
     expect(s.costMinor).toBe(3 + 2 + 4);
+    expect(s.estimated).toBe(1);
     expect(s.byClass).toEqual([
-      { cls: 'loans', label: 'Loans and EMIs', n: 2, costMinor: 6 },
-      { cls: 'dates', label: 'Dates and renewals', n: 1, costMinor: 3 },
+      { cls: 'loans', label: 'Loans and EMIs', n: 2, costMinor: 6, estimated: 1 },
+      { cls: 'dates', label: 'Dates and renewals', n: 1, costMinor: 3, estimated: 0 },
     ]);
-    expect(s.recent.map((r) => r.question)).toEqual([
-      'my EMIs',
-      'my loans',
-      'when is my insurance due',
+    expect(s.recent.map((r) => [r.question, r.estimated])).toEqual([
+      ['my EMIs', false],
+      ['my loans', true],
+      ['when is my insurance due', false],
     ]);
   });
 
@@ -109,6 +111,7 @@ describe('repeatedQuestions', () => {
         example: 'top 3 shops',
         n: 3,
         costMinor: 7,
+        estimated: 1,
         lastAt: '2026-12-03T00:00:00Z',
         cls: null,
       },
@@ -117,6 +120,7 @@ describe('repeatedQuestions', () => {
         example: 'My EMI',
         n: 2,
         costMinor: 10,
+        estimated: 2,
         lastAt: '2026-12-04T00:00:00Z',
         cls: 'loans',
       },
@@ -129,5 +133,18 @@ describe('monthlyEstimate', () => {
     expect(monthlyEstimate(70, 7)).toBe(300);
     expect(monthlyEstimate(100, 30)).toBe(100);
     expect(monthlyEstimate(100, 0)).toBe(0);
+  });
+});
+
+describe('savingScale', () => {
+  it('scales by AI questions in the period over questions read, not by model calls', () => {
+    // 500 rows returned of 2000; 400 of them had a question. A fallback model
+    // doubling the calls must not move the scale.
+    expect(savingScale({ read: 400, returned: 500, total: 2000 })).toBe(5);
+  });
+
+  it('is 1 when the page held every row, or nothing was read', () => {
+    expect(savingScale({ read: 40, returned: 50, total: 50 })).toBe(1);
+    expect(savingScale({ read: 0, returned: 500, total: 2000 })).toBe(1);
   });
 });
