@@ -11,6 +11,7 @@ import { Pressable, View } from 'react-native';
 
 import { Skeleton, Text, useTheme } from '@waves/ui';
 
+import { HERO_STAT_DISC, HERO_STAT_ICON } from '@/components/dashboard/heroSizes';
 import { BALANCE_MASK } from '@/components/home/ScenicBalanceCard';
 
 export type StatTone = 'positive' | 'negative' | 'brand' | 'warning';
@@ -46,7 +47,7 @@ export function DashboardStats({
     brand: [theme.color.brand, theme.color.brandSoft],
     warning: [theme.color.warning, theme.color.warningSoft],
   };
-  const disc = stacked ? 24 : 28;
+  const disc = HERO_STAT_DISC;
   return (
     <View
       style={{ flexDirection: 'row', alignItems: 'stretch', paddingHorizontal: theme.spacing.lg }}
@@ -89,7 +90,7 @@ export function DashboardStats({
                   backgroundColor: soft,
                 }}
               >
-                <Ionicons name={item.icon} size={stacked ? 14 : 18} color={color} />
+                <Ionicons name={item.icon} size={HERO_STAT_ICON} color={color} />
               </View>
               <View
                 style={
