@@ -31,7 +31,7 @@ import {
 } from './rowCipher';
 import type { RetainedWork } from './retention';
 import { Serial } from './serial';
-import type { E2eeOutboxRow, E2eeRecordRow, LocalStore, StoredRow } from './store';
+import type { E2eeCounterRow, E2eeOutboxRow, E2eeRecordRow, LocalStore, StoredRow } from './store';
 
 // The mirror stores the whole ledger; every `json` payload is sealed at rest
 // (see rowCipher.ts). Bump when a step in `migrate` below needs to run again.
@@ -57,6 +57,8 @@ const queueAad = (clientMutationId: string, seq: number): string =>
 const draftAad = (key: string): string => ['drafts', key].join(AAD_SEP);
 const e2eeRecordAad = (groupId: string, id: string): string =>
   ['e2ee_records', groupId, id].join(AAD_SEP);
+const e2eeCounterAad = (groupId: string, deviceId: string): string =>
+  ['e2ee_counters', groupId, deviceId].join(AAD_SEP);
 const e2eePendingAad = (groupId: string): string => ['e2ee_pending', groupId].join(AAD_SEP);
 const e2eeOutboxAad = (id: string, groupId: string): string =>
   ['e2ee_outbox', id, groupId].join(AAD_SEP);
@@ -167,6 +169,13 @@ CREATE TABLE IF NOT EXISTS e2ee_outbox (
 CREATE TABLE IF NOT EXISTS e2ee_pending (
   group_id TEXT PRIMARY KEY,
   json     TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS e2ee_counters (
+  group_id  TEXT NOT NULL,
+  device_id TEXT NOT NULL,
+  json      TEXT NOT NULL,
+  PRIMARY KEY (group_id, device_id)
 );
 
 CREATE TABLE IF NOT EXISTS retained_work (
@@ -719,12 +728,16 @@ class SqliteStore implements LocalStore {
   writeE2eeRecords(
     rows: readonly E2eeRecordRow[],
     outbox: readonly E2eeOutboxRow[] = [],
+    counters: readonly E2eeCounterRow[] = [],
+    pending: readonly (readonly [string, readonly e2ee.PendingOp[]])[] = [],
   ): Promise<void> {
-    if (rows.length === 0 && outbox.length === 0) return Promise.resolve();
+    if (rows.length === 0 && outbox.length === 0 && counters.length === 0 && pending.length === 0)
+      return Promise.resolve();
     return this.serial.run(async () => {
       const database = await this.db();
       const key = await loadE2eeKey();
       await database.withTransactionAsync(async () => {
+        await this.putCounters(database, key, counters);
         for (const row of rows)
           await database.runAsync(
             `INSERT INTO e2ee_records (group_id, id, kind, json) VALUES (?, ?, ?, ?)
@@ -747,7 +760,92 @@ class SqliteStore implements LocalStore {
               item.createdAt,
             ],
           );
+        for (const [groupId, operations] of pending) {
+          const old = await database.getFirstAsync<{ json: string }>(
+            `SELECT json FROM e2ee_pending WHERE group_id = ?`,
+            [groupId],
+          );
+          if (old) {
+            try {
+              decryptWith(key, old.json, e2eePendingAad(groupId));
+            } catch {
+              await database.runAsync(
+                `INSERT OR IGNORE INTO e2ee_pending (group_id, json) VALUES (?, ?)`,
+                [`${CORRUPT_PENDING}${groupId}`, old.json],
+              );
+            }
+          }
+          if (operations.length === 0) {
+            await database.runAsync(`DELETE FROM e2ee_pending WHERE group_id = ?`, [groupId]);
+          } else {
+            await database.runAsync(
+              `INSERT INTO e2ee_pending (group_id, json) VALUES (?, ?)
+               ON CONFLICT (group_id) DO UPDATE SET json = excluded.json`,
+              [groupId, encryptWith(key, e2ee.encodeJson(operations), e2eePendingAad(groupId))],
+            );
+          }
+        }
       });
+    });
+  }
+
+  private async putCounters(
+    database: SQLite.SQLiteDatabase,
+    key: Awaited<ReturnType<typeof loadE2eeKey>>,
+    counters: readonly E2eeCounterRow[],
+  ): Promise<void> {
+    for (const c of counters)
+      await database.runAsync(
+        `INSERT INTO e2ee_counters (group_id, device_id, json) VALUES (?, ?, ?)
+         ON CONFLICT (group_id, device_id) DO UPDATE SET json = excluded.json`,
+        [
+          c.groupId,
+          c.deviceId,
+          encryptWith(
+            key,
+            e2ee.encodeJson({ max: c.max, seen: c.seen }),
+            e2eeCounterAad(c.groupId, c.deviceId),
+          ),
+        ],
+      );
+  }
+
+  writeE2eeCounters(rows: readonly E2eeCounterRow[]): Promise<void> {
+    if (rows.length === 0) return Promise.resolve();
+    return this.serial.run(async () => {
+      const database = await this.db();
+      const key = await loadE2eeKey();
+      await database.withTransactionAsync(() => this.putCounters(database, key, rows));
+    });
+  }
+
+  readE2eeCounters(): Promise<E2eeCounterRow[]> {
+    return this.serial.run(async () => {
+      const database = await this.db();
+      const key = await loadE2eeKey();
+      const rows = await database.getAllAsync<{
+        group_id: string;
+        device_id: string;
+        json: string;
+      }>(`SELECT group_id, device_id, json FROM e2ee_counters`);
+      const out: E2eeCounterRow[] = [];
+      for (const r of rows) {
+        try {
+          const v = e2ee.decodeJson(
+            decryptWith(key, r.json, e2eeCounterAad(r.group_id, r.device_id)),
+          ) as { max: number; seen: number[] };
+          out.push({ groupId: r.group_id, deviceId: r.device_id, max: v.max, seen: v.seen });
+        } catch {
+          // Unreadable counter state fails closed: nothing from that sender is accepted.
+          out.push({
+            groupId: r.group_id,
+            deviceId: r.device_id,
+            max: Number.MAX_SAFE_INTEGER,
+            seen: [],
+          });
+        }
+      }
+      return out;
     });
   }
 
@@ -925,6 +1023,7 @@ class SqliteStore implements LocalStore {
         await database.runAsync(`DELETE FROM e2ee_records WHERE 1 = 1`);
         await database.runAsync(`DELETE FROM e2ee_outbox WHERE 1 = 1`);
         await database.runAsync(`DELETE FROM e2ee_pending WHERE 1 = 1`);
+        await database.runAsync(`DELETE FROM e2ee_counters WHERE 1 = 1`);
       });
       await destroyE2eeKey();
     });

@@ -159,6 +159,43 @@ describe('devices', () => {
       ),
     ).rejects.toThrow();
   });
+
+  it('negotiates device caps only for the owner and appends directory columns', async () => {
+    const own = await register(family.profileIds[alice]!);
+    const sig = randomBytes(32);
+    await as(family.profileIds[alice]!, () =>
+      client.query(`SELECT waves_set_device_caps($1, 3::smallint, $2::bytea)`, [own, sig]),
+    );
+    await expect(
+      as(family.profileIds[bob]!, () =>
+        client.query(`SELECT waves_set_device_caps($1, 2::smallint, NULL)`, [own]),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      as(family.profileIds[alice]!, () =>
+        client.query(`SELECT waves_set_device_caps($1, 3::smallint, $2::bytea)`, [
+          own,
+          randomBytes(31),
+        ]),
+      ),
+    ).rejects.toThrow();
+    const rows = await as(family.profileIds[alice]!, () =>
+      client.query(`SELECT * FROM waves_group_devices($1) WHERE device_id = $2`, [
+        family.groupId,
+        own,
+      ]),
+    );
+    expect(Object.keys(rows.rows[0]!)).toEqual([
+      'device_id',
+      'member_id',
+      'profile_id',
+      'public_key',
+      'sig_key',
+      'kv',
+    ]);
+    expect(rows.rows[0]!.sig_key).toEqual(sig);
+    expect(rows.rows[0]!.kv).toBe(3);
+  });
 });
 
 describe('mailbox membership locking', () => {
@@ -713,6 +750,7 @@ describe('surface', () => {
   it('anon cannot execute any new function', async () => {
     for (const sig of [
       'waves_register_device(bytea)',
+      'waves_rotate_device_key(uuid, bytea, bytea)',
       'waves_remove_device(uuid)',
       'waves_group_devices(uuid)',
       'waves_mailbox_send(uuid, uuid, jsonb, text, text)',
@@ -764,6 +802,8 @@ describe('surface', () => {
       'created_at',
       'last_seen_at',
       'replaced_at',
+      'sig_key',
+      'kv',
     ]);
     expect(names('group_mailbox')).toEqual([
       'id',

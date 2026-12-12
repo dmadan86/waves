@@ -5,12 +5,14 @@ import { e2ee } from '@waves/core';
 import { fromBytea, toBytea } from '../src/e2ee/deviceKey';
 import { createMailbox } from '../src/e2ee/mailbox';
 import { E2eeSpace } from '../src/e2ee/space';
-import type { E2eeOutboxRow, E2eeRecordRow } from '../src/sync/store';
+import type { E2eeCounterRow, E2eeOutboxRow, E2eeRecordRow } from '../src/sync/store';
 
 interface Device {
   id: string;
   profileId: string;
   publicKey: Uint8Array;
+  kv?: 3;
+  sigKey?: Uint8Array;
 }
 interface MailRow {
   id: string;
@@ -35,6 +37,13 @@ export class FakeServer {
     eventId: string | null;
   }[] = [];
   failSends = 0;
+  setCaps(deviceId: string, sigKey: Uint8Array) {
+    const d = this.devices.find((x) => x.id === deviceId);
+    if (d) {
+      d.kv = 3;
+      d.sigKey = sigKey;
+    }
+  }
   failAfterAccept = 0;
   failDirectory = 0;
   /** Simulates a directory that does not say whose phone a device is. */
@@ -90,6 +99,7 @@ export class FakeServer {
                   member_id: m.memberId,
                   ...(server.hideProfileIds ? {} : { profile_id: m.profileId }),
                   public_key: toBytea(d.publicKey),
+                  ...(d.kv === 3 && d.sigKey ? { kv: 3, sig_key: toBytea(d.sigKey) } : {}),
                 })),
             );
             return { data: rows, error: null };
@@ -197,6 +207,20 @@ export class MemStore {
   quarantine: unknown[] = [];
   bindings = new Map<string, { memberId: string; publicKey: Uint8Array }>();
   pending = new Map<string, e2ee.PendingOp[]>();
+  counters = new Map<string, E2eeCounterRow>();
+  /** Test hook: the next records write throws before changing anything (an all-or-nothing commit). */
+  failNextRecordsWrite = false;
+  failNextCounterRead = false;
+  async readE2eeCounters() {
+    if (this.failNextCounterRead) {
+      this.failNextCounterRead = false;
+      throw new Error('simulated counter read failure');
+    }
+    return [...this.counters.values()].map((c) => structuredClone(c));
+  }
+  async writeE2eeCounters(rows: readonly E2eeCounterRow[]) {
+    for (const c of rows) this.counters.set(`${c.groupId}:${c.deviceId}`, structuredClone(c));
+  }
   async quarantineE2eeMail(row: unknown) {
     this.quarantine.push(structuredClone(row));
   }
@@ -222,8 +246,22 @@ export class MemStore {
     if (rows.length) this.pending.set(groupId, structuredClone([...rows]));
     else this.pending.delete(groupId);
   }
-  async writeE2eeRecords(rows: readonly E2eeRecordRow[], outbox: readonly E2eeOutboxRow[] = []) {
+  async writeE2eeRecords(
+    rows: readonly E2eeRecordRow[],
+    outbox: readonly E2eeOutboxRow[] = [],
+    counters: readonly E2eeCounterRow[] = [],
+    pending: readonly (readonly [string, readonly e2ee.PendingOp[]])[] = [],
+  ) {
+    if (this.failNextRecordsWrite) {
+      this.failNextRecordsWrite = false;
+      throw new Error('simulated crash before commit');
+    }
     this.writes += 1;
+    for (const c of counters) this.counters.set(`${c.groupId}:${c.deviceId}`, structuredClone(c));
+    for (const [groupId, operations] of pending) {
+      if (operations.length) this.pending.set(groupId, structuredClone([...operations]));
+      else this.pending.delete(groupId);
+    }
     for (const r of rows) this.records.set(`${r.groupId}:${r.id}`, structuredClone(r));
     for (const o of outbox) if (!this.outbox.has(o.id)) this.outbox.set(o.id, structuredClone(o));
   }
@@ -259,6 +297,7 @@ export interface Phone {
   key: e2ee.DeviceKeyPair;
   me: { memberId: string; clockId: string };
   deviceId(): Promise<string>;
+  enableV3(): Promise<void>;
   reports: { error: unknown; where: string }[];
   clock: { t: number };
   set(groupId: string, id: string, kind: string, data: Record<string, unknown>): Promise<void>;
@@ -271,8 +310,11 @@ export interface Phone {
   setDeviceStatus(status: boolean): void;
   /** Make the mailbox's next `n` device-id reads fail (a transient key-store error). */
   failDeviceId(n: number): void;
+  failV3Reads(n: number): void;
+  failMetaSet(key: string): void;
   /** A reinstall: same account and records, new device key and id. */
   rotateDevice(newSeed: number): void;
+  replacePair(pair: e2ee.DeviceKeyPair): void;
   data(groupId: string): Record<string, Record<string, unknown>>;
 }
 
@@ -291,12 +333,19 @@ export function phone(
   const client = server.client(profileId);
   const reports: { error: unknown; where: string }[] = [];
   let current = true;
+  let v3Enabled = false;
+  let failedV3Reads = 0;
+  let failedMetaKey: string | null = null;
   let sessionGeneration = 0;
   let deviceActive = status.active;
   const metaValues = new Map<string, string>();
   const meta = {
     get: async (key: string) => metaValues.get(key) ?? null,
     set: async (key: string, value: string) => {
+      if (failedMetaKey === key) {
+        failedMetaKey = null;
+        throw new Error('simulated meta write failure');
+      }
       metaValues.set(key, value);
       if (key.startsWith('quarantine:'))
         store.quarantine = [...metaValues.entries()]
@@ -321,6 +370,19 @@ export function phone(
     outbox: store,
     meta,
     groups: () => groups,
+    directoryMembers: (groupId: string) =>
+      (server.groups.get(groupId) ?? []).map((m) => ({
+        memberId: m.memberId,
+        admin: m.memberId === 'mA',
+        active: true,
+      })),
+    v3Enabled: async () => {
+      if (failedV3Reads > 0) {
+        failedV3Reads -= 1;
+        throw new Error('simulated flag read failure');
+      }
+      return v3Enabled;
+    },
     keys: {
       pair: async () => key,
       deviceId: async () => {
@@ -356,6 +418,11 @@ export function phone(
     key,
     me,
     deviceId,
+    enableV3: async () => {
+      v3Enabled = true;
+      const id = await deviceId();
+      server.setCaps(id, e2ee.signingPublicKey(key.privateKey));
+    },
     reports,
     clock,
     set: (g, i, k, d) => space.upsert(g, me, i, k, d),
@@ -373,10 +440,19 @@ export function phone(
     failDeviceId: (n) => {
       flaky.deviceId = n;
     },
+    failV3Reads: (n) => {
+      failedV3Reads = n;
+    },
+    failMetaSet: (key) => {
+      failedMetaKey = key;
+    },
     rotateDevice: (newSeed) => {
       key = newKey(newSeed);
       id = null;
       mailbox.forgetDevices();
+    },
+    replacePair: (pair) => {
+      key = pair;
     },
     setDeviceStatus: (active) => {
       deviceActive = active;
