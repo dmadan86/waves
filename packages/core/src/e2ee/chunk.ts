@@ -22,6 +22,9 @@ export interface SnapshotOp {
   readonly part: number;
   readonly of: number;
   readonly records: readonly RecordState[];
+  /** Added by mailbox resync; old snapshots omit it. */
+  readonly reqId?: string;
+  readonly grant?: import('./grant').HistoryGrant;
 }
 
 /** `msgId` is the id of the envelope that will carry each part (sizes its wrapper). */
