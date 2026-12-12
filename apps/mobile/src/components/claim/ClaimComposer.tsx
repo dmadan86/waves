@@ -157,6 +157,10 @@ export function ClaimComposer({
     setRange(kind);
     if (kind === 'custom') return tick(from, to);
     const r = claimRange(kind, today, weekStartForRegion(deviceCountry()));
+    // "All" keeps the pills on the dates the entries span, never year 0.
+    const first = shown[shown.length - 1]?.date ?? today;
+    setFrom(kind === 'all' ? first : r.from);
+    setTo(kind === 'all' ? today : r.to);
     tick(r.from, r.to);
   };
   const toggle = (id: string): void =>
@@ -406,7 +410,7 @@ export function ClaimComposer({
               onChange={(next) => savePrefs({ template: next })}
             />
           )}
-          {prefsKey !== 'personal' ? null : (
+          {!prefsKey.startsWith('personal') ? null : (
             <Pressable
               accessibilityRole="button"
               onPress={prefs.logo ? () => savePrefs({ logo: null }) : () => void addLogo()}

@@ -286,9 +286,11 @@ function EntryForm({
   const turnWorkOn = (): void => {
     const on = !reimbursable;
     setReimbursable(on);
-    if (on && !place) {
+    // Personal only (a shared space must never get a place), and a lookup that finishes after
+    // the switch went off again is dropped.
+    if (on && !place && !space) {
       void currentPlaceIfGranted().then((here) => {
-        if (here?.name) setPlace(here.name);
+        if (here?.name) setPlace((cur) => cur ?? here.name);
       });
     }
   };
@@ -330,7 +332,8 @@ function EntryForm({
         paymentMethod: loanId ? null : paymentMethod,
         reimbursable: kind === 'expense' && !loanId && reimbursable,
         receiptKey: repeat || loanId ? null : receiptKey,
-        place,
+        // Auto-found places belong to work claims only; an entry that is not one keeps what it had.
+        place: reimbursable ? place : (editingTxn?.place ?? null),
         capturedAt,
       },
       // Belt and braces: neither a repayment nor an existing transaction can

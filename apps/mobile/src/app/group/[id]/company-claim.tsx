@@ -35,7 +35,9 @@ export default function CompanyClaimScreen() {
             member !== null &&
             e.memberId === member.id &&
             e.kind === 'expense' &&
-            e.status !== 'rejected',
+            !e.deleted &&
+            e.status !== 'rejected' &&
+            e.status !== 'reimbursed',
         )
         .map((e) => ({
           id: e.id,

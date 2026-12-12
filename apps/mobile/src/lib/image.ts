@@ -204,6 +204,11 @@ export async function claimPhotoDataUri(uri: string): Promise<string | null> {
     const saved = await (
       await context.renderAsync()
     ).saveAsync({ base64: true, compress: CLAIM_PHOTO_QUALITY, format: module.SaveFormat.JPEG });
+    try {
+      new FileSystem.File(saved.uri).delete();
+    } catch {
+      // The cache is cleared by the system.
+    }
     return saved.base64 ? `data:image/jpeg;base64,${saved.base64}` : null;
   } catch {
     return null;

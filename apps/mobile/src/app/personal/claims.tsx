@@ -44,7 +44,8 @@ function PersonalClaimsBody() {
 
   return (
     <ClaimComposer
-      prefsKey="personal"
+      key={ownerId ?? ''}
+      prefsKey={`personal:${ownerId ?? ''}`}
       claimant={profile?.display_name?.trim() || ''}
       candidates={candidates}
       workFilter
