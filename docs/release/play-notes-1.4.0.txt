@@ -1,0 +1,7 @@
+Waves 1.4.0
+- Forecast and goals (preview): see where your money is heading
+- Loans with EMI, interest, tenure and attachments
+- Family for 2 or more people, plus Family reminders (preview)
+- Expense claim PDFs, with templates
+- A cleaner Business area and design polish
+- Stronger privacy and security
