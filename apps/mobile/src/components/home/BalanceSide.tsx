@@ -92,7 +92,7 @@ export function BalanceSide({
         flex: 1,
         flexDirection: iconDisc ? 'row' : 'column',
         alignItems: iconDisc ? 'center' : undefined,
-        gap: iconDisc ? 10 : 2,
+        gap: iconDisc ? 8 : 2,
         paddingStart: trailing ? (iconDisc ? theme.spacing.sm : theme.spacing.lg) : 0,
         paddingEnd: trailing ? 0 : theme.spacing.sm,
       }}
@@ -100,16 +100,16 @@ export function BalanceSide({
       {iconDisc ? (
         <View
           style={{
-            width: 40,
-            height: 40,
-            borderRadius: 20,
+            width: 28,
+            height: 28,
+            borderRadius: 14,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor:
               color === theme.color.positive ? theme.color.positiveSoft : theme.color.oweSoft,
           }}
         >
-          <Ionicons name={icon} size={24} color={color} />
+          <Ionicons name={icon} size={iconSize.md} color={color} />
         </View>
       ) : null}
       <View style={iconDisc ? { flex: 1, minWidth: 0, gap: 2 } : { gap: 2 }}>
@@ -152,7 +152,7 @@ export function BalanceSide({
           />
         )}
         {detail ? (
-          <Text variant="micro" tone="muted" numberOfLines={2}>
+          <Text variant="micro" tone="muted" numberOfLines={1}>
             {detail}
           </Text>
         ) : null}
