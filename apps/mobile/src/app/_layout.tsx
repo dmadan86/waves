@@ -1154,6 +1154,8 @@ function AuthGate() {
           <Stack.Screen name="personal/calendar" />
           <Stack.Screen name="personal/bigbills" />
           <Stack.Screen name="personal/subscriptions" />
+          <Stack.Screen name="personal/forecast" />
+          <Stack.Screen name="settings/forecast-preview" />
           <Stack.Screen name="personal/budgets" options={{ animation: 'none' }} />
           <Stack.Screen name="personal/setup" options={slide} />
           <Stack.Screen name="personal/import-money-manager" />

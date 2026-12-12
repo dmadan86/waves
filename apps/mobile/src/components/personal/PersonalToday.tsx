@@ -21,6 +21,8 @@ import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { PeriodBars } from '@/components/personal/PeriodBars';
 import { PeriodSwitch } from '@/components/personal/PeriodSwitch';
 import { MINUS, TxnRow } from '@/components/personal/TxnRow';
+import { ForecastHomeCard } from '@/components/forecast/ForecastHomeCard';
+import { useForecastEnabled } from '@/lib/forecast/enabled';
 import { CalmBar } from '@/components/calm/SummaryLine';
 import { ListCard, SectionHeader, StandardCard, ValueTick } from '@/components/standard';
 import { DoneLine } from '@/components/calm/DoneLine';
@@ -120,6 +122,7 @@ export function PersonalToday({
   const { t, locale } = useStrings();
   const c = t.calm;
   const fmt = useWealthMoney();
+  const forecastOn = useForecastEnabled();
   const ledger = usePersonalLedger();
   const wealth = usePersonalWealth();
   const upsert = useUpsertPersonalRecord();
@@ -352,6 +355,7 @@ export function PersonalToday({
         categoryLabel={categoryLabel}
         tinted
       />
+      {!scope && forecastOn ? <ForecastHomeCard /> : null}
       {verdictNudge ? <VerdictNudge text={verdictNudge} onDismiss={nudgeSeen.dismiss} /> : null}
       {breakdown ? (
         <PeriodSwitch period={period} today={today} weekStart={WEEK_START} onChange={setPeriod} />

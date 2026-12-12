@@ -24,6 +24,7 @@ import {
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { useViewerIdentity } from '@/lib/viewerIdentity';
 import { SettingsSection } from '@/components/SettingsSection';
+import { applicationId, forecastSwitchVisible } from '@/lib/forecast/enabled';
 import { DOLLAR_ASK } from '@waves/core';
 import { useDollarMeans } from '@/lib/dollarMeansStore';
 import { SignOutSheet } from '@/components/SignOutSheet';
@@ -417,6 +418,17 @@ function ProfileForm() {
                     label: t.referral.row,
                     hint: t.referral.rowHint,
                     route: '/settings/invite' as const,
+                  },
+                ]
+              : []),
+            // Forecast preview: only dev and Preview builds show the switch.
+            ...(forecastSwitchVisible(applicationId())
+              ? [
+                  {
+                    icon: 'trending-up-outline' as const,
+                    label: t.forecast.labs.row,
+                    hint: t.forecast.labs.hint,
+                    route: '/settings/forecast-preview' as const,
                   },
                 ]
               : []),
