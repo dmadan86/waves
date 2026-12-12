@@ -342,6 +342,46 @@ describe('send validation', () => {
       ]),
     ).rejects.toThrow('SENDER_PROFILE_MAILBOX_BYTES_LIMIT_EXCEEDED');
   });
+
+  it('enforces the 120 sends per 60 seconds profile limit', async () => {
+    const profile = couple.profileIds[alice]!;
+    const sender = await register(profile);
+    const recipient = await register(profile);
+    for (let i = 0; i < 120; i++) {
+      await send(profile, couple.groupId, sender, [
+        { recipient_device: recipient, ciphertext: ct(), delivery_id: randomUUID() },
+      ]);
+    }
+    await expect(
+      send(profile, couple.groupId, sender, [
+        { recipient_device: recipient, ciphertext: ct(), delivery_id: randomUUID() },
+      ]),
+    ).rejects.toThrow('Slow down');
+  }, 30_000);
+
+  it('enforces 8192 4-KiB byte credits per 60 seconds at the call byte ceiling', async () => {
+    const sender = await register(couple.profileIds[alice]!);
+    const recipients = await Promise.all(
+      Array.from({ length: 8 }, () => register(couple.profileIds[bob]!)),
+    );
+    for (let call = 0; call < 64; call++) {
+      await send(
+        couple.profileIds[alice]!,
+        couple.groupId,
+        sender,
+        recipients.map((recipient) => ({
+          recipient_device: recipient,
+          ciphertext: ct(65_536),
+        })),
+      );
+      await as(couple.profileIds[bob]!, () => client.query('DELETE FROM group_mailbox'));
+    }
+    await expect(
+      send(couple.profileIds[alice]!, couple.groupId, sender, [
+        { recipient_device: recipients[0]!, ciphertext: ct(4096) },
+      ]),
+    ).rejects.toThrow('BYTE_RATE_LIMIT_EXCEEDED');
+  }, 60_000);
 });
 
 describe('mailbox access', () => {
@@ -355,6 +395,7 @@ describe('mailbox access', () => {
       as(p, () => client.query(`SELECT id FROM group_mailbox`)).then((r) => r.rows.length);
     expect(await seen(couple.profileIds[alice]!)).toBe(0);
     expect(await seen(couple.profileIds[bob]!)).toBe(1);
+    expect(await seen(trip.profileIds[alice]!)).toBe(0);
 
     await expectDenied(
       as(couple.profileIds[alice]!, () =>
@@ -386,6 +427,14 @@ describe('mailbox access', () => {
     expect(
       await n(`SELECT count(*) n FROM group_mailbox WHERE group_id = $1`, [couple.groupId]),
     ).toBe(0);
+    expect(
+      (await as(couple.profileIds[bob]!, () => client.query(`SELECT id FROM group_mailbox`))).rows,
+    ).toHaveLength(0);
+    await expect(
+      as(couple.profileIds[bob]!, () =>
+        client.query(`SELECT * FROM waves_group_devices($1)`, [couple.groupId]),
+      ),
+    ).rejects.toThrow();
     await expect(
       send(couple.profileIds[alice]!, couple.groupId, a, [
         { recipient_device: b, ciphertext: ct() },
@@ -465,6 +514,13 @@ describe('surface', () => {
       'waves_remove_device(uuid)',
       'waves_group_devices(uuid)',
       'waves_mailbox_send(uuid, uuid, jsonb, text, text)',
+      'waves_device_seen(uuid)',
+      'waves_e2ee_device_gone(uuid)',
+      'waves_e2ee_device_inactive(timestamp with time zone, timestamp with time zone)',
+      'waves_replace_device(uuid, uuid)',
+      'waves_mailbox_skip_stale()',
+      'waves_mailbox_member_left()',
+      'waves_purge_mailbox()',
     ]) {
       const r = await client.query(`SELECT has_function_privilege('anon', $1, 'EXECUTE') AS ok`, [
         `public.${sig}`,
@@ -479,10 +535,106 @@ describe('surface', () => {
       `SELECT has_function_privilege('authenticated', 'public.waves_mailbox_send(uuid,uuid,jsonb,text,text)', 'EXECUTE') AS ok`,
     );
     expect(authSend.rows[0].ok).toBe(true);
+    const purgeServiceOnly = await client.query(
+      `SELECT has_function_privilege('authenticated', 'public.waves_purge_mailbox()', 'EXECUTE') AS auth,
+              has_function_privilege('service_role', 'public.waves_purge_mailbox()', 'EXECUTE') AS service`,
+    );
+    expect(purgeServiceOnly.rows[0]).toEqual({ auth: false, service: true });
   });
 
   it('group_records is gone', async () => {
     const r = await client.query(`SELECT to_regclass('public.group_records') AS t`);
     expect(r.rows[0].t).toBeNull();
+  });
+
+  it('keeps mailbox columns on the ciphertext-only allow-list and checks the push hint contract', async () => {
+    const columns = await client.query(
+      `SELECT table_name, column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name IN ('e2ee_devices', 'group_mailbox', 'group_mailbox_receipts')
+        ORDER BY table_name, ordinal_position`,
+    );
+    const names = (table: string) =>
+      columns.rows.filter((row) => row.table_name === table).map((row) => row.column_name);
+    expect(names('e2ee_devices')).toEqual([
+      'id',
+      'profile_id',
+      'public_key',
+      'created_at',
+      'last_seen_at',
+      'replaced_at',
+    ]);
+    expect(names('group_mailbox')).toEqual([
+      'id',
+      'group_id',
+      'sender_device_id',
+      'recipient_device_id',
+      'ciphertext',
+      'created_at',
+      'delivery_id',
+      'sender_profile_id',
+    ]);
+    expect(names('group_mailbox_receipts')).toEqual([
+      'sender_device_id',
+      'delivery_id',
+      'sender_profile_id',
+      'created_at',
+    ]);
+    // pg_cron is absent on plain Postgres (local, CI); the job is checked where it exists.
+    if ((await client.query(`SELECT to_regclass('cron.job') AS t`)).rows[0].t) {
+      const purge = await client.query(
+        `SELECT jobname, schedule, command FROM cron.job WHERE jobname = 'waves-purge-mailbox'`,
+      );
+      expect(purge.rows).toHaveLength(1);
+      expect(purge.rows[0].command).toContain('waves_purge_mailbox');
+    }
+    // Existing clients send this value to request the rent notification; it intentionally reveals
+    // only the event category, never a record, amount, tenant, or plaintext event body.
+    expect(
+      (
+        await client.query(
+          `SELECT pg_get_functiondef('public.waves_mailbox_send(uuid,uuid,jsonb,text,text)'::regprocedure) AS body`,
+        )
+      ).rows[0].body,
+    ).toContain("p_hint = 'rent_recorded'");
+  });
+
+  it('purges undelivered mail after 30 days, keeps younger mail, and preserves delivery receipts', async () => {
+    const a = await register(couple.profileIds[alice]!);
+    const b = await register(couple.profileIds[bob]!);
+    const oldDelivery = randomUUID();
+    const recentDelivery = randomUUID();
+    await send(couple.profileIds[alice]!, couple.groupId, a, [
+      { recipient_device: b, ciphertext: ct(), delivery_id: oldDelivery },
+    ]);
+    await send(couple.profileIds[alice]!, couple.groupId, a, [
+      { recipient_device: b, ciphertext: ct(), delivery_id: recentDelivery },
+    ]);
+    await client.query(
+      `UPDATE group_mailbox SET created_at = now() - CASE WHEN delivery_id = $1 THEN interval '31 days' ELSE interval '29 days' END`,
+      [oldDelivery],
+    );
+    await client.query(`SELECT waves_purge_mailbox()`);
+    expect(
+      await n(`SELECT count(*) n FROM group_mailbox WHERE delivery_id = $1`, [oldDelivery]),
+    ).toBe(0);
+    expect(
+      await n(`SELECT count(*) n FROM group_mailbox WHERE delivery_id = $1`, [recentDelivery]),
+    ).toBe(1);
+    expect(
+      await n(`SELECT count(*) n FROM group_mailbox_receipts WHERE delivery_id = $1`, [
+        oldDelivery,
+      ]),
+    ).toBe(1);
+    await as(couple.profileIds[bob]!, () =>
+      client.query(`DELETE FROM group_mailbox WHERE delivery_id = $1`, [recentDelivery]),
+    );
+    expect(
+      await n(`SELECT count(*) n FROM group_mailbox WHERE delivery_id = $1`, [recentDelivery]),
+    ).toBe(0);
+    expect(
+      await n(`SELECT count(*) n FROM group_mailbox_receipts WHERE delivery_id = $1`, [
+        recentDelivery,
+      ]),
+    ).toBe(1);
   });
 });
