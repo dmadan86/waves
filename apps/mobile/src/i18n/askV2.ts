@@ -31,8 +31,11 @@ export interface AskV2Strings {
   topupRetryBody: string;
   topupMoreBody: string;
   /** {n}. */
-  lowBalance: string;
-  lowBalanceAction: string;
+  creditsLow: string;
+  creditsZero: string;
+  creditsBlocked: string;
+  creditsAdd: string;
+  quickAnswer: string;
   /** {n}. */
   renewalsText: string;
   /** {vehicle}, {kind}, {date}. */
@@ -137,8 +140,12 @@ export const askV2En: AskV2Strings = {
     "Your credits were added, but the answer didn't come through. Try again, no ad needed.",
   topupMoreBody:
     'Still not enough credits for this answer. Watch another ad to add credits, then ask again.',
-  lowBalance: 'Credits running low · {n} left',
-  lowBalanceAction: 'Top up',
+  creditsLow: "You're low on credits ({n} left). Add credits to keep using smart answers.",
+  creditsZero: "You're out of credits. Add credits to keep using smart answers.",
+  creditsBlocked:
+    "I can't answer that one without credits. Add credits for a smarter answer, or try one of these.",
+  creditsAdd: 'Add credits',
+  quickAnswer: 'Quick answer · add credits for smarter answers',
   renewalsText: '{n} renewals coming up',
   renewalOne: '{vehicle}: {kind} due {date}',
   renewalsNone: 'No renewal dates saved for your vehicles yet.',
@@ -223,8 +230,12 @@ export const askV2Ta: AskV2Strings = {
   topupRetryBody: 'கிரெடிட்கள் சேர்க்கப்பட்டன, ஆனால் பதில் வரவில்லை. மீண்டும் முயலுங்கள், விளம்பரம் தேவையில்லை.',
   topupMoreBody:
     'இந்தப் பதிலுக்கு இன்னும் போதுமான கிரெடிட் இல்லை. இன்னொரு விளம்பரம் பார்த்து கிரெடிட் சேர்த்து, மீண்டும் கேளுங்கள்.',
-  lowBalance: 'கிரெடிட்கள் குறைவு · {n} மீதம்',
-  lowBalanceAction: 'நிரப்பு',
+  creditsLow: 'உங்கள் கிரெடிட்கள் குறைவு ({n} மீதம்). ஸ்மார்ட் பதில்களைத் தொடர கிரெடிட்களைச் சேர்க்கவும்.',
+  creditsZero: 'உங்கள் கிரெடிட்கள் தீர்ந்துவிட்டன. ஸ்மார்ட் பதில்களைத் தொடர கிரெடிட்களைச் சேர்க்கவும்.',
+  creditsBlocked:
+    'கிரெடிட் இல்லாமல் இதற்குப் பதில் சொல்ல முடியாது. சிறந்த பதிலுக்கு கிரெடிட்களைச் சேர்க்கவும், அல்லது இவற்றில் ஒன்றை முயலவும்.',
+  creditsAdd: 'கிரெடிட் சேர்',
+  quickAnswer: 'விரைவு பதில் · சிறந்த பதில்களுக்கு கிரெடிட்களைச் சேர்க்கவும்',
   renewalsText: '{n} புதுப்பித்தல்கள் வருகின்றன',
   renewalOne: '{vehicle}: {kind} {date} அன்று',
   renewalsNone: 'உங்கள் வாகனங்களுக்கு புதுப்பித்தல் தேதிகள் இன்னும் சேமிக்கப்படவில்லை.',
@@ -308,8 +319,12 @@ export const askV2Hi: AskV2Strings = {
   topupRetryBody: 'आपके क्रेडिट जुड़ गए, पर जवाब नहीं आया। फिर कोशिश करें, विज्ञापन की ज़रूरत नहीं।',
   topupMoreBody:
     'इस जवाब के लिए अभी भी काफ़ी क्रेडिट नहीं हैं। क्रेडिट जोड़ने के लिए एक और विज्ञापन देखें, फिर दोबारा पूछें।',
-  lowBalance: 'क्रेडिट कम हैं · {n} बाकी',
-  lowBalanceAction: 'टॉप अप',
+  creditsLow: 'आपके क्रेडिट कम हैं ({n} बाकी). स्मार्ट जवाब पाते रहने के लिए क्रेडिट जोड़ें।',
+  creditsZero: 'आपके क्रेडिट खत्म हो गए हैं. स्मार्ट जवाब पाते रहने के लिए क्रेडिट जोड़ें।',
+  creditsBlocked:
+    'क्रेडिट के बिना मैं इसका जवाब नहीं दे सकता। बेहतर जवाब के लिए क्रेडिट जोड़ें, या इनमें से कोई आज़माएँ।',
+  creditsAdd: 'क्रेडिट जोड़ें',
+  quickAnswer: 'झटपट जवाब · बेहतर जवाब के लिए क्रेडिट जोड़ें',
   renewalsText: '{n} रिन्यूअल आने वाले हैं',
   renewalOne: '{vehicle}: {kind} {date} को',
   renewalsNone: 'आपके वाहनों की रिन्यूअल तारीखें अभी सेव नहीं हैं।',
@@ -394,8 +409,11 @@ export const askV2Ar: AskV2Strings = {
   topupRetryBody: 'أُضيفت أرصدتك، لكن الإجابة لم تصل. حاول مرة أخرى، دون إعلان.',
   topupMoreBody:
     'لا تزال الأرصدة غير كافية لهذه الإجابة. شاهد إعلانًا آخر لإضافة أرصدة، ثم اسأل مرة أخرى.',
-  lowBalance: 'الرصيد منخفض · المتبقي {n}',
-  lowBalanceAction: 'إعادة الشحن',
+  creditsLow: 'رصيدك منخفض (المتبقي {n}). أضف رصيدًا لمواصلة الحصول على إجابات ذكية.',
+  creditsZero: 'نفد رصيدك. أضف رصيدًا لمواصلة الحصول على إجابات ذكية.',
+  creditsBlocked: 'لا أستطيع الإجابة عن هذا بدون رصيد. أضف رصيدًا لإجابة أذكى، أو جرّب أحد هذه.',
+  creditsAdd: 'إضافة رصيد',
+  quickAnswer: 'إجابة سريعة · أضف رصيدًا لإجابات أذكى',
   renewalsText: '{n} تجديدات قادمة',
   renewalOne: '{vehicle}: {kind} في {date}',
   renewalsNone: 'لم تُحفظ مواعيد تجديد لمركباتك بعد.',
