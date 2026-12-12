@@ -218,7 +218,7 @@ export default function AttendanceView({
             style={{
               minHeight: 44,
               justifyContent: 'center',
-              borderRadius: 12,
+              borderRadius: theme.radius.lg,
               paddingHorizontal: 12,
               paddingVertical: 8,
               backgroundColor:
@@ -568,7 +568,7 @@ export default function AttendanceView({
                   gap: 4,
                   paddingHorizontal: 10,
                   paddingVertical: 6,
-                  borderRadius: 12,
+                  borderRadius: theme.radius.lg,
                   backgroundColor: theme.color.brandSoft,
                 }}
               >
@@ -602,7 +602,7 @@ export default function AttendanceView({
                     alignItems: 'center',
                     gap: 6,
                     paddingVertical: 12,
-                    borderRadius: 12,
+                    borderRadius: theme.radius.lg,
                     borderWidth: 1.5,
                     borderColor: on ? color : 'transparent',
                     backgroundColor: `${color}${on ? '26' : '14'}`,
@@ -635,7 +635,7 @@ export default function AttendanceView({
               alignItems: 'center',
               gap: 8,
               paddingHorizontal: 12,
-              borderRadius: 12,
+              borderRadius: theme.radius.lg,
               borderWidth: 1,
               borderColor: theme.color.border,
               opacity: draftStatus && !locked ? 1 : 0.5,
@@ -680,7 +680,7 @@ export default function AttendanceView({
                     flex: 1,
                     minHeight: 44,
                     paddingHorizontal: 12,
-                    borderRadius: 12,
+                    borderRadius: theme.radius.lg,
                     borderWidth: 1,
                     borderColor: theme.color.border,
                     color: theme.color.text,
@@ -701,7 +701,7 @@ export default function AttendanceView({
               gap: 10,
               minHeight: 44,
               paddingHorizontal: 12,
-              borderRadius: 12,
+              borderRadius: theme.radius.lg,
               backgroundColor: theme.color.brandSoft,
             }}
           >

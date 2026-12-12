@@ -20,7 +20,7 @@ import {
   type TicketAction,
   type TicketEvent,
 } from '@waves/core';
-import { Button, directionalIcon, Screen, SegmentedTabs, Text, useTheme } from '@waves/ui';
+import { Button, directionalIcon, Screen, Text, useTheme } from '@waves/ui';
 
 import { companyInk } from '@/components/company/ink';
 import {
@@ -33,7 +33,13 @@ import { PriorityChip, StatusPill, useTicketText } from '@/components/company/ti
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { EmptyCard, ListRow, PlainHeader, StandardCard } from '@/components/standard';
+import {
+  EmptyCard,
+  ListRow,
+  PlainHeader,
+  SegmentedPills,
+  StandardCard,
+} from '@/components/standard';
 import { useCompanyClients } from '@/data/companyClients';
 import { useCompanySuspended } from '@/data/companyEntries';
 import {
@@ -512,14 +518,15 @@ export function TicketDetail({ groupId, ticketId }: { groupId: string; ticketId:
                   ))}
                 </View>
               ) : null}
-              <SegmentedTabs
+              <SegmentedPills
                 value={tab}
                 onChange={setTab}
-                tabs={[
+                options={[
                   { value: 'timeline', label: s.timeline },
                   { value: 'comments', label: fill(s.tabComments, { n: comments.length }) },
                   { value: 'details', label: s.tabDetails },
                 ]}
+                filled
               />
               {tab === 'timeline' ? list(events) : null}
               {tab === 'comments' ? list(comments) : null}

@@ -98,13 +98,14 @@ export function InquiryTile({
   inquiry: CompanyInquiry;
   status: InquiryStatus;
 }) {
+  const theme = useTheme();
   const look = useInquiryLook()(status);
   return (
     <View
       style={{
         width: 48,
         height: 48,
-        borderRadius: 12,
+        borderRadius: theme.radius.lg,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: look.tileBg,
