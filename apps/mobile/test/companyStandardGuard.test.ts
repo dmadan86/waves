@@ -7,8 +7,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
-
 import { adHocRowDivider, describeRules, perRowCard, type GuardRules } from './uiGuardRules';
 
 const SRC = join(process.cwd(), 'src');
