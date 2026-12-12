@@ -487,7 +487,7 @@ async function startE2eeLocked(profileId: string, generation: number): Promise<v
   const leftovers = (await AsyncStorage.getAllKeys()).filter((k) =>
     k.startsWith(`${META_PREFIX}ctr:`),
   );
-  if (leftovers.length) await AsyncStorage.multiRemove(leftovers);
+  if (leftovers.length) await AsyncStorage.removeMany(leftovers);
   const storedOwner = await AsyncStorage.getItem(OWNER_KEY);
   if (ownerMismatch(storedOwner, profileId)) {
     if (!isCurrent()) return;
