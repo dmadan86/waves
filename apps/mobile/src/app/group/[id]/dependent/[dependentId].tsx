@@ -18,7 +18,6 @@ import { Card, EmptyState, iconSize, MoneyText, Row, Screen, Text, useTheme } fr
 import { DependentSheet } from '@/components/family/FamilySheets';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { ListItem, PlainHeader } from '@/components/standard';
-import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import {
   useDependents,
   useDependentSpending,
@@ -71,7 +70,6 @@ function DependentScreen() {
   const theme = useTheme();
   const { t, locale } = useStrings();
   const p = t.familyPeople;
-  const [collapseRef, collapse] = useCollapsingTitle();
   const clearance = useBottomClearance();
   const toast = useToast();
   const { confirm } = useDialog();
@@ -104,7 +102,7 @@ function DependentScreen() {
 
   if (!kid) {
     return (
-      <Screen edges={[]}>
+      <Screen>
         <PlainHeader title={p.dependentsTitle} />
         <EmptyState title={p.dependentGone} />
       </Screen>
@@ -137,15 +135,6 @@ function DependentScreen() {
 
   const header = (
     <View style={{ gap: theme.spacing.md, paddingBottom: theme.spacing.md }}>
-      <LargeTitle
-        collapse={collapse}
-        title={kid.name}
-        subtitle={withRelationship(
-          kid.birthYear !== null ? fill(p.bornIn, { year: String(kid.birthYear) }) : undefined,
-          kid.relationship,
-          p,
-        )}
-      />
       <Card style={{ gap: theme.spacing.md }}>
         <Row style={{ gap: theme.spacing.lg, alignItems: 'flex-start' }}>
           <Totals label={p.thisMonth} totals={spending.thisMonth} locale={locale} />
@@ -164,7 +153,7 @@ function DependentScreen() {
   );
 
   return (
-    <Screen edges={[]}>
+    <Screen>
       <PlainHeader
         title={kid.name}
         subtitle={withRelationship(
@@ -185,10 +174,8 @@ function DependentScreen() {
             />
           ) : undefined
         }
-        collapse={collapse}
       />
       <FlashList
-        ref={collapseRef}
         data={tagged}
         keyExtractor={(item) => item.id}
         extraData={`${locale}|${theme.scheme}`}
