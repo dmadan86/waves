@@ -1,0 +1,196 @@
+import { signDevice, verifyDeviceSignature } from './sign';
+
+export interface DirectoryMember {
+  readonly memberId: string;
+  readonly admin: boolean;
+  readonly active: boolean;
+}
+export interface DirectoryDevice {
+  readonly deviceId: string;
+  readonly memberId: string;
+  readonly x25519Key: Uint8Array;
+  readonly sigKey: Uint8Array;
+  readonly kv: 2 | 3;
+  readonly trusted: boolean;
+  readonly active: boolean;
+}
+type OpBody =
+  | {
+      readonly kind: 'member_add';
+      readonly memberId: string;
+      readonly admin?: boolean;
+      readonly devices: readonly Omit<DirectoryDevice, 'trusted' | 'active'>[];
+    }
+  | { readonly kind: 'member_remove'; readonly memberId: string }
+  | { readonly kind: 'device_add'; readonly device: Omit<DirectoryDevice, 'trusted' | 'active'> }
+  | {
+      readonly kind: 'key_rotate';
+      readonly deviceId: string;
+      readonly x25519Key: Uint8Array;
+      readonly sigKey: Uint8Array;
+      readonly kv: 2 | 3;
+    };
+export type SignedDirectoryOp = OpBody & {
+  readonly groupId: string;
+  readonly epoch: number;
+  readonly signerDeviceId: string;
+  readonly signature: Uint8Array;
+};
+
+function bytes(value: Uint8Array): number[] {
+  return [...value];
+}
+function unsigned(op: object): Uint8Array {
+  const obj: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(op))
+    if (k !== 'signature') obj[k] = v instanceof Uint8Array ? bytes(v) : v;
+  return new TextEncoder().encode(JSON.stringify(obj));
+}
+const active = (d: DirectoryDevice): boolean => d.active && d.trusted;
+function validateDevice(d: Omit<DirectoryDevice, 'trusted' | 'active'>): void {
+  if (
+    !d.deviceId ||
+    !d.memberId ||
+    d.x25519Key.length !== 32 ||
+    d.sigKey.length !== 32 ||
+    (d.kv !== 2 && d.kv !== 3)
+  )
+    throw new Error('e2ee: invalid directory device');
+}
+
+export function signDirectoryOp(
+  body: OpBody,
+  groupId: string,
+  epoch: number,
+  signerDeviceId: string,
+  seed: Uint8Array,
+): SignedDirectoryOp {
+  const unsignedOp = { ...body, groupId, epoch, signerDeviceId } as OpBody & {
+    groupId: string;
+    epoch: number;
+    signerDeviceId: string;
+  };
+  return { ...unsignedOp, signature: signDevice(seed, unsigned(unsignedOp)) };
+}
+
+/** Local authoritative view. Server directory rows never make a device trusted by themselves. */
+export class Directory {
+  private readonly members = new Map<string, DirectoryMember>();
+  private readonly devices = new Map<string, DirectoryDevice>();
+  private adopted = false;
+  epoch = 0;
+  constructor(
+    readonly groupId: string,
+    baseline?: {
+      epoch: number;
+      members: readonly DirectoryMember[];
+      devices: readonly Omit<DirectoryDevice, 'trusted' | 'active'>[];
+    },
+  ) {
+    if (baseline) {
+      this.epoch = baseline.epoch;
+      this.adopted = true;
+      baseline.members.forEach((m) => this.members.set(m.memberId, { ...m }));
+      baseline.devices.forEach((d) => {
+        validateDevice(d);
+        this.devices.set(d.deviceId, { ...d, trusted: true, active: true });
+      });
+    }
+  }
+  hasAdopted(): boolean {
+    return this.adopted;
+  }
+  getDevice(id: string): DirectoryDevice | undefined {
+    const d = this.devices.get(id);
+    return d && { ...d };
+  }
+  recipients(): DirectoryDevice[] {
+    return [...this.devices.values()].filter(active).map((d) => ({ ...d }));
+  }
+  canSend(deviceId: string, flagEnabled: boolean): boolean {
+    if (!flagEnabled || !this.adopted) return true;
+    const device = this.devices.get(deviceId);
+    return !!device && active(device);
+  }
+  /** Imports first-adoption membership as grandfathered trust exactly once. */
+  adopt(
+    epoch: number,
+    members: readonly DirectoryMember[],
+    devices: readonly Omit<DirectoryDevice, 'trusted' | 'active'>[],
+  ): void {
+    if (this.adopted) throw new Error('e2ee: directory already adopted');
+    if (epoch < 0 || !Number.isInteger(epoch)) throw new Error('e2ee: invalid epoch');
+    members.forEach((m) => this.members.set(m.memberId, { ...m }));
+    devices.forEach((d) => {
+      validateDevice(d);
+      this.devices.set(d.deviceId, { ...d, trusted: true, active: true });
+    });
+    this.epoch = epoch;
+    this.adopted = true;
+  }
+  apply(op: SignedDirectoryOp): boolean {
+    if (op.groupId !== this.groupId) throw new Error('e2ee: wrong directory group');
+    if (op.epoch <= this.epoch) return false; // duplicate or replay is idempotently ignored
+    if (op.epoch !== this.epoch + 1) throw new Error('e2ee: non-monotonic membership epoch');
+    const signer = this.devices.get(op.signerDeviceId);
+    if (
+      !signer ||
+      !active(signer) ||
+      !verifyDeviceSignature(op.signature, unsigned(op), signer.sigKey)
+    )
+      throw new Error('e2ee: invalid directory signature');
+    const signerMember = this.members.get(signer.memberId);
+    if (!signerMember?.active) throw new Error('e2ee: inactive signer');
+    if (op.kind === 'member_add' || op.kind === 'member_remove') {
+      if (!signerMember.admin) throw new Error('e2ee: admin required');
+      if (op.kind === 'member_add') {
+        if (!op.memberId || this.members.get(op.memberId)?.active)
+          throw new Error('e2ee: invalid member add');
+        for (const d of op.devices) {
+          validateDevice(d);
+          if (d.memberId !== op.memberId) throw new Error('e2ee: device member mismatch');
+        }
+        this.members.set(op.memberId, {
+          memberId: op.memberId,
+          admin: op.admin === true,
+          active: true,
+        });
+        for (const d of op.devices)
+          this.devices.set(d.deviceId, { ...d, trusted: true, active: true });
+      } else {
+        const member = this.members.get(op.memberId);
+        if (member) this.members.set(op.memberId, { ...member, active: false });
+        for (const [id, d] of this.devices)
+          if (d.memberId === op.memberId) this.devices.set(id, { ...d, active: false });
+      }
+    } else if (op.kind === 'device_add') {
+      const d = op.device;
+      validateDevice(d);
+      if (
+        !this.members.get(d.memberId)?.active ||
+        (signer.memberId !== d.memberId && !signerMember.admin)
+      )
+        throw new Error('e2ee: device approval required');
+      if (this.devices.has(d.deviceId)) throw new Error('e2ee: device already exists');
+      this.devices.set(d.deviceId, { ...d, trusted: true, active: true });
+    } else {
+      if (op.x25519Key.length !== 32 || op.sigKey.length !== 32 || (op.kv !== 2 && op.kv !== 3))
+        throw new Error('e2ee: invalid rotated device key');
+      const d = this.devices.get(op.deviceId);
+      if (!d || !active(d) || d.deviceId !== signer.deviceId)
+        throw new Error('e2ee: old device key required');
+      this.devices.set(d.deviceId, { ...d, x25519Key: op.x25519Key, sigKey: op.sigKey, kv: op.kv });
+    }
+    this.epoch = op.epoch;
+    this.adopted = true;
+    return true;
+  }
+}
+
+/** A sender pauses after a day without a fresh signed membership epoch while online. */
+export function membershipIsStale(lastSeenAt: number, now: number, online: boolean): boolean {
+  return online && now - lastSeenAt >= 24 * 60 * 60 * 1000;
+}
+export function acceptSenderEpoch(senderKv: number, pinnedKv: number, wireKv: number): boolean {
+  return !(pinnedKv >= 3 && wireKv < 3) && !(senderKv >= 3 && wireKv < 3);
+}
