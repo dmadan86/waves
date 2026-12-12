@@ -109,7 +109,7 @@ describe('devices', () => {
     );
   });
 
-  it('caps registered devices at ten while allowing idempotent re-registration', async () => {
+  it('keeps at most ten devices (dropping the oldest, never refusing) while allowing idempotent re-registration', async () => {
     // The 3-phone family cap is not what this test is about: register as a plain group.
     await client.query(`UPDATE groups SET type = 'trip' WHERE id = $1`, [family.groupId]);
     const profile = family.profileIds[alice]!;
@@ -117,7 +117,14 @@ describe('devices', () => {
     const first = await register(profile, firstKey);
     expect(await register(profile, firstKey)).toBe(first);
     for (let i = 1; i < 10; i++) await register(profile);
-    await expect(register(profile)).rejects.toThrow('DEVICE_LIMIT_REACHED');
+    await register(profile); // past ten: the oldest row is dropped, no error
+    expect(
+      (
+        await client.query(`SELECT count(*)::int n FROM e2ee_devices WHERE profile_id = $1`, [
+          profile,
+        ])
+      ).rows[0].n,
+    ).toBe(10);
   });
 
   it('removing a device cascades its mailbox rows', async () => {
@@ -205,30 +212,22 @@ describe('mailbox membership locking', () => {
 });
 
 describe('send validation', () => {
-  it('caps mailbox home groups at twelve live account members and leaves trip groups uncapped', async () => {
-    const family = await seedVerifiedGroup(client, {
-      memberCount: 12,
-      name: 'Twelve member family',
-    });
-    await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [family.groupId]);
-    const extra = await seedVerifiedGroup(client, { memberCount: 1, name: 'Extra family member' });
-    await expect(
-      client.query(`UPDATE group_members SET group_id = $1 WHERE id = $2`, [
-        family.groupId,
-        extra.memberIds[0],
-      ]),
-    ).rejects.toThrow('FAMILY_FULL');
-    // Trip groups continue to accept members under their existing rules.
-    const extraTripMember = await seedVerifiedGroup(client, {
-      memberCount: 1,
-      name: 'Extra trip member',
-    });
-    await expect(
-      client.query(`UPDATE group_members SET group_id = $1 WHERE id = $2`, [
-        trip.groupId,
-        extraTripMember.memberIds[0],
-      ]),
-    ).resolves.toBeTruthy();
+  it('does not limit family size: a 19 member family still joins and sends to everyone', async () => {
+    const big = await seedVerifiedGroup(client, { memberCount: 19, name: 'Nineteen' });
+    await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [big.groupId]);
+    const devices: string[] = [];
+    for (const profile of big.profileIds) devices.push(await register(profile));
+    const items = devices.slice(1).map((id) => ({
+      recipient_device: id,
+      ciphertext: ct(100),
+      delivery_id: randomUUID(),
+    }));
+    expect((await send(big.profileIds[0]!, big.groupId, devices[0]!, items)).rows[0].n).toBe(18);
+    const extra = await seedVerifiedGroup(client, { memberCount: 1, name: 'Twentieth' });
+    await client.query(`UPDATE group_members SET group_id = $1 WHERE id = $2`, [
+      big.groupId,
+      extra.memberIds[0],
+    ]);
   });
 
   it('fans out to 35 devices in a twelve member family', async () => {
@@ -303,12 +302,49 @@ describe('send validation', () => {
     ).toBe(1);
   });
 
-  it('caps a family member at three live phones', async () => {
-    const family = await seedVerifiedGroup(client, { memberCount: 2, name: 'Phones cap' });
-    await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [family.groupId]);
-    const p = family.profileIds[0]!;
-    for (let i = 0; i < 3; i++) await register(p);
-    await expect(register(p)).rejects.toThrow('DEVICE_LIMIT_REACHED');
+  it('retires the least recently seen phone when a family member registers a 4th, without an error', async () => {
+    const fam = await seedVerifiedGroup(client, { memberCount: 2, name: 'Phones' });
+    await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [fam.groupId]);
+    const p = fam.profileIds[0]!;
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++) ids.push(await register(p));
+    await client.query(
+      `UPDATE e2ee_devices SET last_seen_at = now() - interval '3 days' WHERE id = $1`,
+      [ids[1]],
+    );
+    await client.query(
+      `UPDATE e2ee_devices SET last_seen_at = now() - interval '1 day' WHERE id = $1`,
+      [ids[0]],
+    );
+    const fourth = await register(p);
+    const rows = await client.query(
+      `SELECT id, replaced_at FROM e2ee_devices WHERE profile_id = $1`,
+      [p],
+    );
+    const replaced = rows.rows.filter((r) => r.replaced_at).map((r) => r.id);
+    expect(replaced).toEqual([ids[1]]);
+    expect(rows.rows.find((r) => r.id === fourth)?.replaced_at).toBeNull();
+    const dir = await as(fam.profileIds[1]!, () =>
+      client.query(`SELECT device_id FROM waves_group_devices($1)`, [fam.groupId]),
+    );
+    expect(dir.rows.map((r) => r.device_id)).not.toContain(ids[1]);
+  });
+
+  it('retires a profile with many live phones down to three, and past ten rows drops the oldest instead of failing', async () => {
+    const fam = await seedVerifiedGroup(client, { memberCount: 2, name: 'Nine phones' });
+    const p = fam.profileIds[0]!;
+    for (let i = 0; i < 9; i++) await register(p); // plain group at this point: nothing retired
+    await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [fam.groupId]);
+    await register(p);
+    const live = await client.query(
+      `SELECT count(*)::int n FROM e2ee_devices WHERE profile_id = $1 AND replaced_at IS NULL`,
+      [p],
+    );
+    expect(live.rows[0].n).toBe(3);
+    expect(
+      (await client.query(`SELECT count(*)::int n FROM e2ee_devices WHERE profile_id = $1`, [p]))
+        .rows[0].n,
+    ).toBeLessThanOrEqual(10);
   });
 
   it('does not reinsert a delivery after the receiver acknowledged it', async () => {

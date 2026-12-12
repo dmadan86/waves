@@ -1,43 +1,6 @@
--- Mailbox families: serialize live membership joins and purge queued ciphertext
--- immediately when a profile stops being a live member.
-CREATE OR REPLACE FUNCTION public.waves_e2ee_family_cap_members()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
-DECLARE v_type text;
-BEGIN
-  IF NEW.profile_id IS NULL OR NEW.left_at IS NOT NULL OR NEW.removed_at IS NOT NULL THEN RETURN NEW; END IF;
-  IF TG_OP = 'UPDATE' AND OLD.profile_id IS NOT NULL AND OLD.left_at IS NULL AND OLD.removed_at IS NULL
-     AND OLD.group_id = NEW.group_id THEN RETURN NEW; END IF;
-  SELECT type::text INTO v_type FROM public.groups WHERE id = NEW.group_id FOR NO KEY UPDATE;
-  IF v_type = 'couple' THEN RETURN NEW; END IF; -- Existing two member cap remains authoritative.
-  IF v_type = 'home' AND (SELECT count(*) FROM public.group_members m WHERE m.group_id = NEW.group_id
-      AND m.id <> NEW.id AND m.profile_id IS NOT NULL AND m.left_at IS NULL AND m.removed_at IS NULL) >= 12 THEN
-    RAISE EXCEPTION 'FAMILY_FULL: a family has twelve people' USING ERRCODE = 'check_violation';
-  END IF;
-  RETURN NEW;
-END $$;
-REVOKE ALL ON FUNCTION public.waves_e2ee_family_cap_members() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.waves_e2ee_family_cap_members() TO service_role;
-DROP TRIGGER IF EXISTS zz_group_members_e2ee_family_cap ON public.group_members;
-CREATE TRIGGER zz_group_members_e2ee_family_cap BEFORE INSERT OR UPDATE ON public.group_members
-  FOR EACH ROW EXECUTE FUNCTION public.waves_e2ee_family_cap_members();
-
-CREATE OR REPLACE FUNCTION public.waves_e2ee_family_cap_group()
-RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
-BEGIN
-  IF NEW.type::text = 'couple' AND OLD.type::text IS DISTINCT FROM 'couple' THEN RETURN NEW; END IF;
-  IF NEW.type::text = 'home' AND OLD.type::text IS DISTINCT FROM 'home'
-     AND (SELECT count(*) FROM public.group_members m WHERE m.group_id = NEW.id AND m.profile_id IS NOT NULL
-       AND m.left_at IS NULL AND m.removed_at IS NULL) > 12 THEN
-    RAISE EXCEPTION 'FAMILY_FULL: a family has twelve people' USING ERRCODE = 'check_violation';
-  END IF;
-  RETURN NEW;
-END $$;
-REVOKE ALL ON FUNCTION public.waves_e2ee_family_cap_group() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.waves_e2ee_family_cap_group() TO service_role;
-DROP TRIGGER IF EXISTS zz_groups_e2ee_family_cap ON public.groups;
-CREATE TRIGGER zz_groups_e2ee_family_cap BEFORE UPDATE OF type ON public.groups
-  FOR EACH ROW EXECUTE FUNCTION public.waves_e2ee_family_cap_group();
-
+-- Mailbox families: purge queued ciphertext immediately when a profile stops being a live member.
+-- No member cap: family size is not limited (owner rule); fan-out is bounded per send by the existing
+-- 200-item, 512 KiB and byte-credit quotas, which the client batches under.
 CREATE OR REPLACE FUNCTION public.waves_e2ee_purge_departed_member_mail()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
 BEGIN
@@ -56,8 +19,10 @@ DROP TRIGGER IF EXISTS zz_group_members_e2ee_purge_mail ON public.group_members;
 CREATE TRIGGER zz_group_members_e2ee_purge_mail AFTER UPDATE OF profile_id, left_at, removed_at ON public.group_members
   FOR EACH ROW EXECUTE FUNCTION public.waves_e2ee_purge_departed_member_mail();
 
--- At most 3 live (not replaced, seen within the stale window) devices for a member of a Family
--- ('home') group: 12 members x 3 devices bounds the fan-out. Other profiles keep the global 10.
+-- Phones never see a refusal: a 4th live phone for a Family member quietly retires that member's
+-- least-recently-seen live phone (replaced_at, its queued mail purged; it comes back live and resyncs
+-- the next time it calls waves_device_seen). Past the global 10 rows the oldest row is dropped the
+-- same way instead of failing the registration.
 CREATE OR REPLACE FUNCTION public.waves_register_device(p_public_key bytea) RETURNS uuid
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public', 'pg_temp'
@@ -65,6 +30,7 @@ CREATE OR REPLACE FUNCTION public.waves_register_device(p_public_key bytea) RETU
 DECLARE
   v_profile uuid := public.waves_current_profile_id();
   v_id uuid;
+  v_old uuid;
 BEGIN
   IF v_profile IS NULL THEN
     RAISE EXCEPTION 'Not signed in' USING ERRCODE = '42501';
@@ -80,16 +46,23 @@ BEGIN
     RAISE EXCEPTION 'DEVICE_REVOKED: this key was removed' USING ERRCODE = '42501';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.e2ee_devices WHERE profile_id = v_profile AND public_key = p_public_key) THEN
-    IF (SELECT count(*) FROM public.e2ee_devices WHERE profile_id = v_profile) >= 10 THEN
-      RAISE EXCEPTION 'DEVICE_LIMIT_REACHED: at most 10 devices may be registered' USING ERRCODE = '54000';
-    END IF;
     IF EXISTS (SELECT 1 FROM public.group_members m JOIN public.groups g ON g.id = m.group_id
-                WHERE m.profile_id = v_profile AND m.left_at IS NULL AND m.removed_at IS NULL AND g.type::text = 'home')
-       AND (SELECT count(*) FROM public.e2ee_devices d
-             WHERE d.profile_id = v_profile
-               AND NOT public.waves_e2ee_device_inactive(d.replaced_at, d.last_seen_at)) >= 3 THEN
-      RAISE EXCEPTION 'DEVICE_LIMIT_REACHED: at most 3 phones in a family' USING ERRCODE = '54000';
+                WHERE m.profile_id = v_profile AND m.left_at IS NULL AND m.removed_at IS NULL AND g.type::text = 'home') THEN
+      LOOP
+        SELECT d.id INTO v_old FROM public.e2ee_devices d
+         WHERE d.profile_id = v_profile AND NOT public.waves_e2ee_device_inactive(d.replaced_at, d.last_seen_at)
+         ORDER BY d.last_seen_at DESC
+         OFFSET 2 LIMIT 1; -- the 3rd newest or older: keep two, so the new one makes three
+        EXIT WHEN v_old IS NULL;
+        UPDATE public.e2ee_devices SET replaced_at = now() WHERE id = v_old;
+        DELETE FROM public.group_mailbox WHERE recipient_device_id = v_old;
+      END LOOP;
     END IF;
+    WHILE (SELECT count(*) FROM public.e2ee_devices WHERE profile_id = v_profile) >= 10 LOOP
+      DELETE FROM public.e2ee_devices
+       WHERE id = (SELECT d.id FROM public.e2ee_devices d WHERE d.profile_id = v_profile
+                    ORDER BY (public.waves_e2ee_device_inactive(d.replaced_at, d.last_seen_at)) DESC, d.last_seen_at ASC LIMIT 1);
+    END LOOP;
   END IF;
   INSERT INTO public.e2ee_devices (profile_id, public_key)
   VALUES (v_profile, p_public_key)
