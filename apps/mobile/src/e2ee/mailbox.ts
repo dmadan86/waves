@@ -787,23 +787,18 @@ export function createMailbox(deps: MailboxDeps) {
                 throw fixedPayloadError();
               // Sealed for this phone already; `to` also has to say so.
               if (so.to === me) {
-                const currentRequest = await meta.get(`open-request:${row.group_id}`);
-                if (so.reqId !== undefined && so.reqId !== currentRequest) {
+                // Several requests can be open at once (a new id and a resync round); any recent one binds.
+                const openRequests = ((await meta.get(`open-request:${row.group_id}`)) ?? '').split(
+                  ',',
+                );
+                if (so.reqId !== undefined && !openRequests.includes(String(so.reqId))) {
                   reportOnce(new Error('e2ee: snapshot request id mismatch'), 'e2ee.snapshot');
                   continue;
                 }
                 const ownProfile = deps.owner?.();
-                const ownGrantRaw = ownProfile
-                  ? await meta.get(`history-grant:${row.group_id}:${ownProfile}`)
-                  : null;
-                let ownGrant: e2ee.HistoryGrant = { mode: 'all' };
-                if (ownGrantRaw) {
-                  try {
-                    ownGrant = JSON.parse(ownGrantRaw) as e2ee.HistoryGrant;
-                  } catch {
-                    /* use legacy default */
-                  }
-                }
+                const ownGrant: e2ee.HistoryGrant = ownProfile
+                  ? await readGrant(row.group_id, ownProfile)
+                  : { mode: 'all' };
                 if (
                   e2ee.refuseOutsideGrant(so.records, ownGrant) ||
                   e2ee.refuseOutsideGrant(so.records, so.grant ?? { mode: 'all' })
@@ -911,6 +906,24 @@ export function createMailbox(deps: MailboxDeps) {
     );
   }
 
+  /**
+   * A member's history grant. No stored grant means 'all': that is the agreed default until the
+   * admin picks otherwise. A stored value that does not parse fails closed to 'none' from now.
+   */
+  async function readGrant(groupId: string, profileId: string): Promise<e2ee.HistoryGrant> {
+    const raw = await meta.get(`history-grant:${groupId}:${profileId}`);
+    if (!raw) return { mode: 'all' };
+    try {
+      const g = JSON.parse(raw) as e2ee.HistoryGrant;
+      if (g.mode === 'all') return g;
+      if (g.mode === 'none' && (typeof g.since === 'string' || Number.isFinite(g.since))) return g;
+      if (g.mode === 'from' && Number.isFinite(g.from)) return g;
+    } catch {
+      /* fall through */
+    }
+    return { mode: 'none', since: deps.now() };
+  }
+
   /** Send my whole group state to one phone that asked, at most once an hour per phone. */
   async function answer(
     groupId: string,
@@ -923,17 +936,20 @@ export function createMailbox(deps: MailboxDeps) {
     const last = answered.get(answerKey) ?? Number((await meta.get(`answer:${answerKey}`)) ?? NaN);
     if (!current()) return false;
     if (last !== undefined && deps.now() - last < RESYNC_GAP_MS) return true;
-    const grantRaw = requesterProfileId
-      ? await meta.get(`history-grant:${groupId}:${requesterProfileId}`)
-      : null;
-    let grant: e2ee.HistoryGrant = { mode: 'all' };
-    if (grantRaw) {
-      try {
-        grant = JSON.parse(grantRaw) as e2ee.HistoryGrant;
-      } catch {
-        /* retain legacy access */
-      }
+    let profileId = requesterProfileId;
+    if (!profileId) {
+      // A directory cached before profile ids were stored: refresh once, bypassing the cache.
+      profileId = (await groupDevices(groupId, true, current)).find(
+        (d) => d.deviceId === to,
+      )?.profileId;
+      if (!current()) return false;
     }
+    if (!profileId) {
+      // Fail closed: without knowing who asked we cannot apply their grant, so send nothing.
+      reportOnce(new Error('e2ee: resync skipped, requester unknown'), 'e2ee.resync.answer');
+      return true;
+    }
+    const grant = await readGrant(groupId, profileId);
     const records = e2ee.filterByGrant(space.snapshot(groupId), grant);
     if (records.length === 0) return true;
     try {
@@ -971,7 +987,8 @@ export function createMailbox(deps: MailboxDeps) {
     // Open until every part of the answer has arrived: only then may a snapshot be trusted.
     const reqId = `${deps.now()}:${Array.from(deps.randomBytes(12), (b) => b.toString(16).padStart(2, '0')).join('')}`;
     await meta.set(`open:${groupId}`, String(deps.now()));
-    await meta.set(`open-request:${groupId}`, reqId);
+    const recent = ((await meta.get(`open-request:${groupId}`)) ?? '').split(',').filter(Boolean);
+    await meta.set(`open-request:${groupId}`, [...recent.slice(-4), reqId].join(','));
     if (!current()) return;
     await space.queue(groupId, [{ op: 'resync_req', reqId } as unknown as e2ee.MergeOp]);
   }

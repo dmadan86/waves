@@ -328,6 +328,57 @@ describe('mailbox send', () => {
     expect(b.data(G)['p1']).toMatchObject({ occupants: 22 }); // pre-grant record was refused
   });
 
+  describe('history grant lookup fails closed', () => {
+    async function resync(
+      setup: (a: ReturnType<typeof phone>, server: FakeServer) => Promise<void>,
+    ) {
+      const server = world();
+      const a = phone(server, 'pA', 'mA', 1, undefined, [G]);
+      const b = phone(server, 'pB', 'mB', 2, a.clock, [G]);
+      await Promise.all([a.deviceId(), b.deviceId()]);
+      // B is not in the group while A writes, so p1 can only reach B through a snapshot answer.
+      server.groups.set(G, [{ memberId: 'mA', profileId: 'pA' }]);
+      a.mailbox.forgetDevices();
+      await a.set(G, 'p1', 'property', { ...prop, occupants: 22 });
+      await a.mailbox.flushOutbox();
+      a.store.outbox.clear();
+      server.groups.set(G, [
+        { memberId: 'mA', profileId: 'pA' },
+        { memberId: 'mB', profileId: 'pB' },
+      ]);
+      a.mailbox.forgetDevices();
+      await setup(a, server);
+      a.clock.t += 5000;
+      await b.mailbox.requestResync(G);
+      for (let i = 0; i < 4; i++) {
+        a.clock.t += 120_000;
+        await a.sync().catch(() => undefined);
+        await b.sync().catch(() => undefined);
+      }
+      return { a, b };
+    }
+
+    it('no stored grant for a known member means all (the agreed default)', async () => {
+      const { b } = await resync(async () => undefined);
+      expect(b.data(G)['p1']).toMatchObject({ occupants: 22 });
+    });
+
+    it('a stored grant that does not parse means none from now, never all', async () => {
+      const { b } = await resync(async (a) => {
+        await a.meta.set(`history-grant:${G}:pB`, '{not json');
+      });
+      expect(b.data(G)['p1']).toBeUndefined();
+    });
+
+    it('an unknown requester is refreshed once, then skipped without an answer', async () => {
+      const { a, b } = await resync(async (_a, server) => {
+        server.hideProfileIds = true;
+      });
+      expect(b.data(G)['p1']).toBeUndefined();
+      expect(a.store.outbox.size).toBe(0);
+    });
+  });
+
   it('drops queued messages of a refused group even when it holds no records', async () => {
     const server = world();
     server.groups.set('group-lost', [{ memberId: 'mC', profileId: 'pC' }]);
