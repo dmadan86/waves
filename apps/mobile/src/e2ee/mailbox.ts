@@ -257,7 +257,7 @@ export function createMailbox(deps: MailboxDeps) {
         // Server data may never replace a key this phone already pinned or verified.
         const pin = await metaRead(meta, `sigpin:${groupId}:${d.deviceId}`);
         if (pin && pin !== toBytea(d.sigKey)) {
-          await metaWrite(meta, `sigquarantine:${groupId}:${d.deviceId}`, 'key-change');
+          await metaWrite(meta, `sigquarantine:${groupId}:${d.deviceId}`, 'sender-key-changed');
           reportOnce(new Error('e2ee: sender key changed'), 'e2ee.sender.key-change');
           continue;
         }
