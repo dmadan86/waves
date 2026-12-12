@@ -1,29 +1,20 @@
-/**
- * WaveMark's pure helpers: where the shimmer band is, and how white the ink is.
- */
+/** WaveMark's pure helpers: where the shimmer band is, and the dot's glint. */
 import { describe, expect, it } from 'vitest';
 
-import {
-  DOT_END as MARK_DRAWN,
-  SWEEP_START,
-  bandX,
-  sweepAt,
-  whiteness,
-} from '../src/lib/waveMarkSweep';
+import { BAND_W, SWEEP_MS, bandX, glintAt, sweepAt } from '../src/lib/waveMarkSweep';
 
 describe('the shimmer', () => {
-  it('starts after the dot lands and ends with the arrival', () => {
-    expect(SWEEP_START).toBeGreaterThan(MARK_DRAWN);
-    expect(sweepAt(SWEEP_START)).toBe(0);
-    expect(sweepAt(1)).toBe(1);
+  it('is one 600-700ms sweep', () => {
+    expect(SWEEP_MS).toBeGreaterThanOrEqual(600);
+    expect(SWEEP_MS).toBeLessThanOrEqual(700);
   });
 
-  it('holds still before and after, and eases in and out', () => {
+  it('runs from 0 to 1 and eases in and out', () => {
     expect(sweepAt(0)).toBe(0);
-    expect(sweepAt(MARK_DRAWN)).toBe(0);
-    const mid = (SWEEP_START + 1) / 2;
-    expect(sweepAt(mid)).toBeCloseTo(0.5, 5);
-    expect(sweepAt(SWEEP_START + 0.1 * (1 - SWEEP_START))).toBeLessThan(0.1);
+    expect(sweepAt(1)).toBe(1);
+    expect(sweepAt(0.5)).toBeCloseTo(0.5, 5);
+    expect(sweepAt(0.1)).toBeLessThan(0.1);
+    expect(sweepAt(0.9)).toBeGreaterThan(0.9);
   });
 
   it('moves the band from -30 to 100 geometry units', () => {
@@ -31,10 +22,10 @@ describe('the shimmer', () => {
     expect(bandX(1)).toBe(100);
   });
 
-  it('settles the ink pure white by the end, and shows none before', () => {
-    expect(whiteness(0)).toBe(0);
-    expect(whiteness(1)).toBe(1);
-    expect(whiteness(0.5)).toBeGreaterThan(0);
-    expect(whiteness(0.5)).toBeLessThan(1);
+  it('glints a point only while the band is on it', () => {
+    expect(glintAt(0, 50)).toBe(0);
+    expect(glintAt(1, 50)).toBe(0);
+    const s = (50 - BAND_W / 2 + 30) / 130;
+    expect(glintAt(s, 50)).toBeCloseTo(1, 5);
   });
 });
