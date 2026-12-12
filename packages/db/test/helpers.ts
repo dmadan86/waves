@@ -413,7 +413,9 @@ export async function verifyPhones(client: Client, profileIds: readonly string[]
   await client.query(`
     ALTER TABLE auth.users
       ADD COLUMN IF NOT EXISTS phone text,
-      ADD COLUMN IF NOT EXISTS phone_confirmed_at timestamptz
+      ADD COLUMN IF NOT EXISTS phone_confirmed_at timestamptz,
+      ADD COLUMN IF NOT EXISTS email text,
+      ADD COLUMN IF NOT EXISTS email_confirmed_at timestamptz
   `);
   for (const id of profileIds) {
     const phone = `4477${String(randomInt(1e8)).padStart(8, '0')}`;
