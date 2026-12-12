@@ -791,6 +791,7 @@ export function createMailbox(deps: MailboxDeps) {
                 const openRequests = ((await meta.get(`open-request:${row.group_id}`)) ?? '').split(
                   ',',
                 );
+                // shortcut: a snapshot without reqId (1.3.9/1.4.0 responders) is still accepted while a request is open; drop once those versions retire.
                 if (so.reqId !== undefined && !openRequests.includes(String(so.reqId))) {
                   reportOnce(new Error('e2ee: snapshot request id mismatch'), 'e2ee.snapshot');
                   continue;
