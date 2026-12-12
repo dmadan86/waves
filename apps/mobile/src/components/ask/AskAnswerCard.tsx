@@ -14,7 +14,13 @@ import { Pressable, View, type ViewStyle } from 'react-native';
 
 import { Button, Chip, iconSize, ProgressBar, Row, Text, useTheme } from '@waves/ui';
 
-import { AnswerLinks, ExportBody, openAskRoute, TopupBody } from '@/components/ask/AskExtras';
+import {
+  AnswerLinks,
+  CreditsBody,
+  ExportBody,
+  openAskRoute,
+  TopupBody,
+} from '@/components/ask/AskExtras';
 import { ChatCard } from '@/components/chat/ChatCard';
 import { CategoryBadge } from '@/components/Category';
 import { Donut, RANK_COLORS, REST_COLOR } from '@/components/SpendingCharts';
@@ -43,6 +49,8 @@ export interface AskAnswerCardProps {
   busy: boolean;
   /** A top-up card's "Watch an ad". */
   onWatchAd?: () => void;
+  /** A credits card's "Add credits". */
+  onAddCredits?: () => void;
   /** An export card's "Share again". */
   onShareAgain?: () => void;
   /** Whether this build has the Kids screens (kids links are dropped without them). */
@@ -648,7 +656,7 @@ function CardBody({
   card: AskCard;
   onChip: (chip: AskChipSpec) => void;
   busy: boolean;
-  extra: Pick<AskAnswerCardProps, 'onWatchAd' | 'onShareAgain' | 'kidsScreens'>;
+  extra: Pick<AskAnswerCardProps, 'onWatchAd' | 'onAddCredits' | 'onShareAgain' | 'kidsScreens'>;
 }) {
   switch (card.kind) {
     case 'total':
@@ -676,6 +684,8 @@ function CardBody({
       return <ActionBody card={card} busy={busy} />;
     case 'topup':
       return <TopupBody card={card} busy={busy} onWatchAd={extra.onWatchAd} />;
+    case 'credits':
+      return <CreditsBody card={card} busy={busy} onAddCredits={extra.onAddCredits} />;
     case 'export':
       return <ExportBody card={card} busy={busy} onShareAgain={extra.onShareAgain} />;
   }
@@ -736,7 +746,11 @@ export function AskAnswerCard({
       <ChatCard label={fromModel ? { icon: 'sparkles', text: t.askChat.ai } : undefined}>
         <CardBody card={card} onChip={onChip} busy={busy} extra={extra} />
         {link ? <LinkButton link={link} /> : null}
-        {!readOnly && card.kind !== 'upsell' && card.kind !== 'error' && card.kind !== 'topup' ? (
+        {!readOnly &&
+        card.kind !== 'upsell' &&
+        card.kind !== 'error' &&
+        card.kind !== 'topup' &&
+        card.kind !== 'credits' ? (
           <Row style={{ justifyContent: 'flex-end', gap: theme.spacing.xs }}>
             <FeedbackButton
               value="up"
@@ -749,6 +763,11 @@ export function AskAnswerCard({
               onPress={() => onFeedback('down')}
             />
           </Row>
+        ) : null}
+        {message.quick ? (
+          <Text variant="micro" tone="muted">
+            {t.askV2.quickAnswer}
+          </Text>
         ) : null}
       </ChatCard>
       {message.followUps.length > 0 ? (

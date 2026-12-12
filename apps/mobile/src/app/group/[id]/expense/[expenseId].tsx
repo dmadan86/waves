@@ -69,6 +69,8 @@ import {
 } from '@/data/hooks';
 import { rateAt } from '@/lib/fxLine';
 import { expenseTitle } from '@/data/expenseTitle';
+import { ForDependentSheet } from '@/components/family/FamilySheets';
+import { useDependents, useExpenseDependentTags, useTagExpenseFor } from '@/data/familyDependents';
 import { useBlockedUsers } from '@/data/blocked';
 import { groupLabel, isBlockedMember, isGhost, isViewer } from '@/data/types';
 import { fill, plural, useStrings, type UiStrings } from '@/i18n';
@@ -83,6 +85,7 @@ import { UNREAD_GREEN } from '@/components/UnreadDot';
 import { expenseMemberHref } from '@/lib/expenseMemberRows';
 import { router, useGoBack } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
+import { friendlyError } from '@/lib/errors';
 import { useDialog } from '@/lib/dialog';
 import { useSync } from '@/sync';
 import { amountEditsInline, canEditInline } from '@/lib/expenseEdit';
@@ -211,6 +214,11 @@ function ExpenseDetailScreen() {
   // The page has two faces: its breakdown, and its edit history. The hero stays
   // above both; only the body below the tab bar swaps.
   const [tab, setTab] = useState<'details' | 'history'>('details');
+  // Family groups (A87): who this expense was for. A label; shares stay as they are.
+  const dependents = useDependents(groupId);
+  const dependentTags = useExpenseDependentTags(groupId);
+  const tagExpenseFor = useTagExpenseFor(groupId);
+  const [forOpen, setForOpen] = useState(false);
   // The Location row's map, folded away until asked for.
   const [mapOpen, setMapOpen] = useState(false);
   // The fact being changed in a pop-up, if one is open (ExpenseFieldSheet).
@@ -1239,6 +1247,24 @@ function ExpenseDetailScreen() {
                         accessibilityHint={inlineEditable ? t.expense.detailTapHint : undefined}
                       />
                     ) : null}
+                    {/* Family: the kid this was for. Drawn when the family has
+                    kids (or the bill is already tagged); a tap picks another. */}
+                    {group.data?.type === 'home' &&
+                    (dependents.length > 0 || dependentTags.has(expense.id)) ? (
+                      <DetailRow
+                        icon="happy-outline"
+                        label={t.familyPeople.forLabel}
+                        value={
+                          dependents.find((d) => d.id === dependentTags.get(expense.id))?.name ??
+                          t.familyPeople.forNobody
+                        }
+                        placeholder={
+                          !dependents.some((d) => d.id === dependentTags.get(expense.id))
+                        }
+                        onPress={deleted ? undefined : () => setForOpen(true)}
+                        accessibilityHint={deleted ? undefined : t.expense.detailTapHint}
+                      />
+                    ) : null}
                     {/* Event organizer: the sub-event this bill belongs to, and the
                     vendor advance. Only drawn when set; a tap opens the plan,
                     where the budget and upcoming vendor balances live. */}
@@ -1598,6 +1624,27 @@ function ExpenseDetailScreen() {
         items={menuItems}
         anchor={menuAnchors.anchor}
       />
+      {group.data?.type === 'home' ? (
+        <ForDependentSheet
+          visible={forOpen}
+          dependents={dependents}
+          value={dependentTags.get(expense.id) ?? null}
+          onPick={(dependentId) => {
+            setForOpen(false);
+            tagExpenseFor.mutate(
+              { expenseId: expense.id, dependentId },
+              {
+                onError: (caught) =>
+                  toast.show(
+                    friendlyError(caught, t.couldNotSave, 'family.expenseFor'),
+                    'negative',
+                  ),
+              },
+            );
+          }}
+          onClose={() => setForOpen(false)}
+        />
+      ) : null}
       <MoveToSheet
         visible={moveOpen}
         onClose={() => setMoveOpen(false)}

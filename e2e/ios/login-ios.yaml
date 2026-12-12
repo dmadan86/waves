@@ -1,0 +1,20 @@
+# Reusable sign-in for iOS sims. Env: E2E_EMAIL, E2E_PASSWORD.
+appId: app.wavs.mobile
+---
+- runFlow: open-dev.yaml
+- tapOn: 'Sign in'
+- tapOn: 'Email or phone number'
+- inputText: '${E2E_EMAIL}'
+- tapOn: 'Password'
+- inputText: '${E2E_PASSWORD}'
+- hideKeyboard
+- tapOn:
+    id: 'auth-submit'
+- extendedWaitUntil:
+    visible:
+      id: 'intro-skip'
+    timeout: 60000
+    optional: true
+- tapOn:
+    id: 'intro-skip'
+    optional: true

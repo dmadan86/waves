@@ -415,6 +415,8 @@ model Group {
   members              GroupMember[]
   invites              Invite[]
   familyInvites        FamilyInvite[]
+  dependents           GroupDependent[]
+  expenseDependents    ExpenseDependent[]
   expenses             Expense[]
   receipts             Receipt[]
   settlements          Settlement[]
@@ -516,6 +518,11 @@ model GroupMember {
   /// group (`waves_fold_member_into`): retired, kept for the history that
   /// names it.
   mergedIntoMemberId String?    @map("merged_into_member_id") @db.Uuid
+  /// Family groups: who this person is to the family ('wife' | 'husband' |
+  /// 'partner' | 'son' | 'daughter' | 'father' | 'mother' | 'father_in_law' |
+  /// 'mother_in_law' | 'brother' | 'sister' | 'grandparent' | 'other'; CHECK in
+  /// migration SQL). A label only, written by `waves_set_member_relationship`.
+  relationship       String?
   updatedSeq         BigInt     @default(0) @map("updated_seq")
   createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -565,6 +572,8 @@ model GroupMember {
   commentsFlagged         ExpenseComment[]               @relation("ExpenseCommentFlagger")
   commentsDeleted         ExpenseComment[]               @relation("ExpenseCommentDeleter")
   imageEvents             ExpenseImageEvent[]
+  dependentsAdded         GroupDependent[]
+  dependentTagsSet        ExpenseDependent[]
   activity                ActivityLog[]
   disputesRaised          ExpenseDispute[]               @relation("DisputeRaisedBy")
   disputesResolved        ExpenseDispute[]               @relation("DisputeResolvedBy")
@@ -744,6 +753,58 @@ model FamilyInvite {
   @@schema("public")
 }
 
+/// A child or other dependent of a Family ('home') group (TDR A87): no
+/// account, no phone, never a `group_members` row, so never a payer, a share or
+/// a settle-up party. `relationship` is 'son' | 'daughter' | 'other' and the
+/// name/birth-year bounds are CHECK constraints in migration SQL. Written only
+/// by `waves_group_dependent_set` / `waves_group_dependent_remove`.
+model GroupDependent {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId      String    @map("group_id") @db.Uuid
+  name         String
+  relationship String    @default("other")
+  birthYear    Int?      @map("birth_year")
+  createdBy    String?   @map("created_by") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(6)
+  updatedSeq   BigInt    @default(0) @map("updated_seq")
+
+  group    Group              @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  creator  GroupMember?       @relation(fields: [createdBy], references: [id])
+  expenses ExpenseDependent[]
+
+  @@index([groupId, updatedSeq])
+  @@index([createdBy])
+  @@map("group_dependents")
+  @@schema("public")
+}
+
+/// Which dependent a Family expense was "for" (one row per expense;
+/// `dependentId` NULL means the tag was cleared). A label: shares and balances
+/// never read it. Written only by `waves_expense_dependent_set`.
+model ExpenseDependent {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  expenseId   String   @unique @map("expense_id") @db.Uuid
+  groupId     String   @map("group_id") @db.Uuid
+  dependentId String?  @map("dependent_id") @db.Uuid
+  setBy       String?  @map("set_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedSeq  BigInt   @default(0) @map("updated_seq")
+
+  expense   Expense         @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  group     Group           @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  dependent GroupDependent? @relation(fields: [dependentId], references: [id])
+  setter    GroupMember?    @relation(fields: [setBy], references: [id])
+
+  @@index([groupId, updatedSeq])
+  @@index([dependentId])
+  @@index([setBy])
+  @@map("expense_dependents")
+  @@schema("public")
+}
+
 /// Signed, revocable, expiring invite tokens (ADR-006). Only the hash is
 /// stored; the token itself is verified inside an edge function.
 model Invite {
@@ -797,6 +858,7 @@ model Expense {
   attachments    ExpenseAttachment[]
   comments       ExpenseComment[]
   imageEvents    ExpenseImageEvent[]
+  forDependent   ExpenseDependent?
 
   @@index([groupId, deletedAt])
   /// The sync pull is "everything in this group since seq N" (TDR §4).

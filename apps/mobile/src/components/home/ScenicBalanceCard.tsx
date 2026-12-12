@@ -119,7 +119,7 @@ export function HomeBalanceCard({
     <GlassSurface blurTarget={blurTarget} folderTab joinBelow={joinBelow}>
       <Row
         style={{
-          height: 34,
+          height: 28,
           width: catchUp || labelAccessory ? '100%' : '50%',
           alignItems: 'center',
           paddingStart: theme.spacing.lg,
@@ -149,7 +149,7 @@ export function HomeBalanceCard({
         style={{
           paddingTop: 0,
           paddingBottom: theme.spacing.xs,
-          gap: theme.spacing.sm,
+          gap: theme.spacing.xs,
         }}
       >
         {hideFigure ? null : (
@@ -163,7 +163,7 @@ export function HomeBalanceCard({
           >
             <View style={{ flex: 1, gap: 2 }}>
               {loading || catchUp ? (
-                <Skeleton width={180} height={32} radius={10} />
+                <Skeleton width={160} height={26} radius={8} />
               ) : hidden ? (
                 <Text style={AMOUNT_STYLE} numberOfLines={1}>
                   {BALANCE_MASK}
@@ -244,4 +244,4 @@ export function HomeBalanceCard({
   );
 }
 
-const AMOUNT_STYLE = { fontSize: 30, lineHeight: 36, fontWeight: '800' } as const;
+const AMOUNT_STYLE = { fontSize: 24, lineHeight: 30, fontWeight: '800' } as const;

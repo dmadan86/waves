@@ -54,7 +54,7 @@ export function HelpersPanel({
           gap: 8,
           minHeight: 44,
           paddingHorizontal: 12,
-          borderRadius: 12,
+          borderRadius: theme.radius.lg,
           borderWidth: 1,
           borderColor: theme.color.border,
         }}
@@ -85,7 +85,7 @@ export function HelpersPanel({
                 gap: 12,
                 minHeight: 56,
                 paddingHorizontal: 10,
-                borderRadius: 12,
+                borderRadius: theme.radius.lg,
                 backgroundColor: on ? theme.color.brandSoft : 'transparent',
               }}
             >
@@ -124,7 +124,7 @@ export function HelpersPanel({
             gap: 10,
             minHeight: 44,
             paddingHorizontal: 12,
-            borderRadius: 12,
+            borderRadius: theme.radius.lg,
             backgroundColor: theme.color.brandSoft,
           }}
         >

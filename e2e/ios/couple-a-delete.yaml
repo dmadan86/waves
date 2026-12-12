@@ -1,0 +1,7 @@
+# Sim A (Asha): on the "Delete me" detail menu, delete it. Dialog buttons are not
+# exposed to Maestro as text, so the confirm is a point tap.
+appId: app.wavs.mobile
+---
+- tapOn: 'Delete expense'
+- tapOn:
+    point: '50%,53%' # red "Delete" in "Delete this expense?"

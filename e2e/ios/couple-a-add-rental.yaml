@@ -1,0 +1,29 @@
+# Sim A (Asha): Money > Rentals > Add property "Flat 4B", rent 12000, tenant Ravi.
+# Fields are tapped by position: placeholders and sheet buttons are not exposed as text.
+appId: app.wavs.mobile
+---
+- runFlow: dismiss-logbox.yaml
+- tapOn: 'Money'
+- tapOn: 'Rentals.*'
+- tapOn: 'Add property'
+- tapOn:
+    point: '50%,31%'
+- inputText: 'Flat 4B'
+- tapOn:
+    point: '85%,39%' # Currently rented
+- tapOn:
+    point: '50%,14%' # blur the keyboard
+- tapOn:
+    point: '60%,48%' # Rent amount
+- inputText: '12000'
+- tapOn:
+    point: '50%,14%'
+- tapOn:
+    point: '50%,76%' # Tenant name
+- inputText: 'Ravi'
+- tapOn:
+    point: '50%,14%'
+- tapOn: 'Save property'
+- extendedWaitUntil:
+    visible: 'Flat 4B.*'
+    timeout: 30000

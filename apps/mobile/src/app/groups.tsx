@@ -1,4 +1,5 @@
-import { otherCurrencyChips } from '@/data/totals';
+import { collectPay } from '@/lib/homeCollectPay';
+import { CollectPayTiles } from '@/components/home/CollectPayTiles';
 import { withScenic } from '@/components/ScenicScope';
 import { AdSlot } from '@/components/AdSlot';
 import { placeSlots } from '@/lib/adPlanPure';
@@ -17,7 +18,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
-import { useArchivedGroups, useGroups, useHomeSummary } from '@/data/hooks';
+import { useArchivedGroups, useGroups, useHomeSummary, usePeopleBalances } from '@/data/hooks';
 import { groupsOutsideCompanies } from '@/lib/spaces';
 import { groupLabel } from '@/data/types';
 import { fill, useStrings } from '@/i18n';
@@ -95,9 +96,14 @@ function AllGroupsScreen() {
     owed: 0n,
     owing: 0n,
   };
-  const chips = otherCurrencyChips(summary.totals, headline.currency);
   const inHeadline = list.filter(
     (group) => (group.default_currency ?? fallbackCurrency()) === headline.currency,
+  );
+  // Same per-person netting as Home's hero ("To collect" / "To pay").
+  const peopleRows = usePeopleBalances(profile?.id ?? null).data;
+  const tiles = useMemo(
+    () => collectPay(peopleRows ?? [], headline.currency),
+    [peopleRows, headline.currency],
   );
   const owedGroups = inHeadline.filter((group) => summary.balanceFor(group.id) > 0n).length;
   const owingGroups = inHeadline.filter((group) => summary.balanceFor(group.id) < 0n).length;
@@ -213,6 +219,7 @@ function AllGroupsScreen() {
             <TabIconButton icon="arrow-back" label={t.common.back} onPress={() => router.back()} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text
+                accessibilityRole="header"
                 numberOfLines={1}
                 style={{
                   color: ink,
@@ -222,9 +229,6 @@ function AllGroupsScreen() {
                 }}
               >
                 {t.groupsTitle}
-              </Text>
-              <Text variant="caption" numberOfLines={2} style={{ color: ink, opacity: 0.92 }}>
-                {t.misc.groupsSubtitle}
               </Text>
             </View>
             {/* The join door, beside the new-group one: somebody handed a QR or a
@@ -255,8 +259,16 @@ function AllGroupsScreen() {
                 owing={headline.owing}
                 owedGroups={owedGroups}
                 owingGroups={owingGroups}
-                owedChips={chips.owed}
-                owingChips={chips.owing}
+                hideFigure
+                sides={
+                  <CollectPayTiles
+                    data={tiles}
+                    currency={headline.currency}
+                    locale={locale}
+                    hidden={amountsHidden}
+                    loading={loading || !balanceReady || !peopleRows}
+                  />
+                }
                 currency={headline.currency}
                 locale={locale}
                 hidden={amountsHidden}

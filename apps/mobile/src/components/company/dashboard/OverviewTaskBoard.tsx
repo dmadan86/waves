@@ -30,6 +30,7 @@ import { fill, plural, useStrings } from '@/i18n';
 import { bucketOverviewTasks, canChangeTask, formatWorkTime } from '@/lib/companyWork';
 import { router } from '@/lib/navigation';
 import { companyInk } from '@/components/company/ink';
+import { SECTION_GAP } from '@/components/standard/sectionGap';
 
 const TINTS = ['lilac', 'peach', 'sky', 'pink', 'mint', 'coral'] as const;
 type Bucket = 'overdue' | 'today' | 'week' | 'later';
@@ -163,7 +164,7 @@ export function TaskBoard({ groupId }: { groupId: string }) {
     : [];
 
   return (
-    <View style={{ gap: theme.spacing.md }}>
+    <View style={{ gap: SECTION_GAP }}>
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {pills.map((p) => {
           const on = pill === p.key;

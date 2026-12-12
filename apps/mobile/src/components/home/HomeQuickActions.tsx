@@ -21,9 +21,13 @@ import { DashboardActions, type DashboardAction } from '@/components/dashboard/D
 import { QuickActionsRow, type QuickAction } from '@/components/home/QuickActionsRow';
 import { useStrings } from '@/i18n';
 import { useHeroCreditsAction } from '@/lib/useHeroCreditsAction';
+import { HERO_ACTION_ICON, HERO_ACTION_SLOT } from '@/components/dashboard/heroSizes';
 import { measureAnchor } from '@/lib/measureAnchor';
 import { router } from '@/lib/navigation';
 import type { AnchorRect } from '@/lib/overflowMenuPlacement';
+
+/** Compact strip: a 24dp glyph in a 28dp disc (Friends' strip uses the same). */
+const GLYPH = HERO_ACTION_ICON;
 
 export function HomeQuickActions({
   onAddExpense,
@@ -73,20 +77,20 @@ export function HomeQuickActions({
       ? {
           key: 'friends',
           label: t.friends,
-          glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
+          glyph: (color) => <Ionicons name="people-outline" size={GLYPH} color={color} />,
           onPress: onRemind,
         }
       : {
           key: 'all',
           label: t.allActions.open,
-          glyph: (color) => <Ionicons name="grid-outline" size={28} color={color} />,
+          glyph: (color) => <Ionicons name="grid-outline" size={GLYPH} color={color} />,
           onPress: () => router.push('/actions'),
         },
     onCreateGroup
       ? {
           key: 'create',
           label: t.newGroup,
-          glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
+          glyph: (color) => <Ionicons name="people-outline" size={GLYPH} color={color} />,
           onPress: pressCreate,
           ref: createRef,
         }
@@ -94,13 +98,13 @@ export function HomeQuickActions({
         ? {
             key: 'join',
             label: t.homeToday.joinGroupShort,
-            glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
+            glyph: (color) => <Ionicons name="people-outline" size={GLYPH} color={color} />,
             onPress: onJoin,
           }
         : {
             key: 'friends',
             label: t.friends,
-            glyph: (color) => <Ionicons name="people-outline" size={28} color={color} />,
+            glyph: (color) => <Ionicons name="people-outline" size={GLYPH} color={color} />,
             onPress: onRemind,
           },
     // Review lives in the bottom bar for everyone; the hero never takes it (owner's call).
@@ -112,7 +116,7 @@ export function HomeQuickActions({
             accessibilityLabel: credits.accessibilityLabel,
             badge: credits.badge,
             badgeColor: theme.color.brand,
-            glyph: () => <Ionicons name="flash" size={28} color={theme.color.warning} />,
+            glyph: () => <Ionicons name="flash" size={GLYPH} color={theme.color.warning} />,
             onPress: credits.onPress,
           },
         ]
@@ -121,7 +125,7 @@ export function HomeQuickActions({
             {
               key: 'settle',
               label: t.homeDash.settleUp,
-              glyph: (color: string) => <Ionicons name="cash-outline" size={28} color={color} />,
+              glyph: (color: string) => <Ionicons name="cash-outline" size={GLYPH} color={color} />,
               onPress: onSettleUp,
             },
           ]
@@ -130,7 +134,7 @@ export function HomeQuickActions({
     {
       key: 'expense',
       label: t.homeDash.addExpense,
-      glyph: (color) => <Ionicons name="add-circle-outline" size={28} color={color} />,
+      glyph: (color) => <Ionicons name="add-circle-outline" size={GLYPH} color={color} />,
       onPress: onAddExpense,
       onLongPress: onAddExpenseLong,
       tourId: 'addExpense',
@@ -210,8 +214,8 @@ export function HomeQuickActions({
         tile={tile}
         discColor={tile ? theme.color.surface : 'transparent'}
         iconColor={theme.color.brand}
-        discSize={32}
-        rowPadding={tile ? 0 : theme.spacing.sm}
+        discSize={HERO_ACTION_SLOT}
+        rowPadding={tile ? 0 : theme.spacing.xs}
       />
       {sheet}
     </>

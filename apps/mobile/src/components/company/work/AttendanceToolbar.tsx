@@ -30,7 +30,7 @@ export function AttendanceToolbar({
   const [searching, setSearching] = useState(query !== '');
   const pill: ViewStyle = {
     height: 44,
-    borderRadius: 12,
+    borderRadius: theme.radius.lg,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,

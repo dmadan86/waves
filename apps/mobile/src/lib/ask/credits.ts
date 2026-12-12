@@ -12,8 +12,36 @@ import type { AskCharge, AskResult } from '@/lib/spendingAsk/client';
 
 import type { AskCard, AskMessage } from './types';
 
-/** A balance at or under this after a credits-paid answer earns the nudge. */
-export const LOW_BALANCE = 1;
+/** A Free balance of this many questions or fewer (but still enough for one) earns the nudge. */
+export const LOW_ASKS = 2;
+
+export type CreditLevel = 'ok' | 'low' | 'zero';
+
+/** Where a balance stands for the next model answer; an unknown wallet stays quiet. */
+export function creditLevel(balance: number | null | undefined, cost: number): CreditLevel {
+  if (balance == null) return 'ok';
+  if (balance < cost) return 'zero';
+  return balance <= cost * LOW_ASKS ? 'low' : 'ok';
+}
+
+/**
+ * Free with too little for a model answer: the phone answers what it can and
+ * the model is not called. Pro is never held here (the server charges its
+ * allowance, then credits); an unknown wallet is left to the server.
+ */
+export function atZeroCredits(isPaid: boolean, wallet: CreditsStatus | null | undefined): boolean {
+  return !isPaid && !!wallet && wallet.credits < askCost(wallet);
+}
+
+/** Which nudge to add after an answer left `level`, once each per session; null for none. */
+export function nudgeFor(
+  level: CreditLevel,
+  shown: { low: boolean; zero: boolean },
+): 'low' | 'zero' | null {
+  if (level === 'low' && !shown.low) return 'low';
+  if (level === 'zero' && !shown.zero) return 'zero';
+  return null;
+}
 
 /** Pro allowance as last reported by the server (`charge` on an answer). */
 export interface PlanUsage {
@@ -50,12 +78,6 @@ export function costLine(
   return cost === 1
     ? fill(s.costOne, { n: wallet.credits })
     : fill(s.costMany, { cost, n: wallet.credits });
-}
-
-/** The balance a credits-paid answer left, when low enough to say so; null otherwise. */
-export function lowBalanceAfter(charge: AskCharge | null): number | null {
-  if (!charge || charge.source !== 'credits' || charge.creditsLeft === null) return null;
-  return charge.creditsLeft <= LOW_BALANCE ? charge.creditsLeft : null;
 }
 
 /** The Pro allowance a plan-paid answer reports, to keep the cost line honest. */

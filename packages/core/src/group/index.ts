@@ -8,3 +8,4 @@ export * from './sharedExpense';
 export * from './ledgerMode';
 export * from './household';
 export * from './familyMembers';
+export * from './dependents';

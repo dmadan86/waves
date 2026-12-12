@@ -18,6 +18,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { iconSize, Row, Skeleton, Text, useTheme } from '@waves/ui';
 
+import { HERO_STAT_DISC, HERO_STAT_ICON } from '@/components/dashboard/heroSizes';
 import { SplitMoney } from '@/components/SplitMoney';
 import { useRollingAmount } from '@/lib/anim';
 import { fitChips, LEAD_WIDTH, overflowLabel } from '@/lib/chipFit';
@@ -92,7 +93,7 @@ export function BalanceSide({
         flex: 1,
         flexDirection: iconDisc ? 'row' : 'column',
         alignItems: iconDisc ? 'center' : undefined,
-        gap: iconDisc ? 10 : 2,
+        gap: iconDisc ? 8 : 2,
         paddingStart: trailing ? (iconDisc ? theme.spacing.sm : theme.spacing.lg) : 0,
         paddingEnd: trailing ? 0 : theme.spacing.sm,
       }}
@@ -100,16 +101,16 @@ export function BalanceSide({
       {iconDisc ? (
         <View
           style={{
-            width: 40,
-            height: 40,
-            borderRadius: 20,
+            width: HERO_STAT_DISC,
+            height: HERO_STAT_DISC,
+            borderRadius: HERO_STAT_DISC / 2,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor:
               color === theme.color.positive ? theme.color.positiveSoft : theme.color.oweSoft,
           }}
         >
-          <Ionicons name={icon} size={24} color={color} />
+          <Ionicons name={icon} size={HERO_STAT_ICON} color={color} />
         </View>
       ) : null}
       <View style={iconDisc ? { flex: 1, minWidth: 0, gap: 2 } : { gap: 2 }}>
@@ -152,7 +153,7 @@ export function BalanceSide({
           />
         )}
         {detail ? (
-          <Text variant="micro" tone="muted" numberOfLines={2}>
+          <Text variant="micro" tone="muted" numberOfLines={1}>
             {detail}
           </Text>
         ) : null}

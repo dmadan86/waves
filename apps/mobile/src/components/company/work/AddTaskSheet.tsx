@@ -485,7 +485,7 @@ export function AddTaskSheet({
                       right: 4,
                       width: 24,
                       height: 24,
-                      borderRadius: 12,
+                      borderRadius: theme.radius.lg,
                       backgroundColor: theme.color.surface,
                       alignItems: 'center',
                       justifyContent: 'center',
