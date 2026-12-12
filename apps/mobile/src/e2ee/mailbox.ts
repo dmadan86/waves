@@ -70,6 +70,13 @@ export interface MailboxDeps {
   v3Enabled?: () => Promise<boolean>;
   /** Signed group membership epoch, defaulting to the grandfathered baseline. */
   groupEpoch?: (groupId: string) => Promise<number>;
+  /** Local signed-membership policy for delayed mail from a prior epoch. */
+  acceptHistoricalEpoch?: (
+    groupId: string,
+    epoch: number,
+    senderDevice: string,
+    createdAtMs: number,
+  ) => boolean;
 }
 
 interface GroupDevice {
@@ -792,6 +799,14 @@ export function createMailbox(deps: MailboxDeps) {
                 recipientPrivateKey: (await keys.pair()).privateKey,
                 expectedSenderSigKey: sender.sigKey,
                 expectedEpoch: (await deps.groupEpoch?.(row.group_id)) ?? 0,
+                createdAtMs: Date.parse(row.created_at),
+                acceptHistoricalEpoch: (epoch, senderDevice, createdAtMs) =>
+                  deps.acceptHistoricalEpoch?.(
+                    row.group_id,
+                    epoch,
+                    senderDevice,
+                    createdAtMs ?? Date.parse(row.created_at),
+                  ) ?? false,
               });
             } catch (error) {
               if (String((error as Error)?.message).includes('unknown newer epoch')) {
@@ -804,6 +819,14 @@ export function createMailbox(deps: MailboxDeps) {
                   recipientPrivateKey: (await keys.pair()).privateKey,
                   expectedSenderSigKey: refreshedSender.sigKey,
                   expectedEpoch: (await deps.groupEpoch?.(row.group_id)) ?? 0,
+                  createdAtMs: Date.parse(row.created_at),
+                  acceptHistoricalEpoch: (epoch, senderDevice, createdAtMs) =>
+                    deps.acceptHistoricalEpoch?.(
+                      row.group_id,
+                      epoch,
+                      senderDevice,
+                      createdAtMs ?? Date.parse(row.created_at),
+                    ) ?? false,
                 });
               } else throw error;
             }

@@ -90,6 +90,18 @@ describe('v3 authenticated E2EE primitives', () => {
         acceptHistoricalEpoch: (e, d) => e === 7 && d === aad.senderDevice,
       }).epoch,
     ).toBe(7);
+    let createdAtMs: number | undefined;
+    open3(env, aad, {
+      recipientPrivateKey: recipient.privateKey,
+      expectedSenderSigKey: signingPublicKey(senderSeed),
+      expectedEpoch: 8,
+      createdAtMs: 1234,
+      acceptHistoricalEpoch: (_e, _d, timestamp) => {
+        createdAtMs = timestamp;
+        return true;
+      },
+    });
+    expect(createdAtMs).toBe(1234);
     // No predicate (or a removed device, sent after its removal): an old epoch is refused.
     const old = {
       recipientPrivateKey: recipient.privateKey,

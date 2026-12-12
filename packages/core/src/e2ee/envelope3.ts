@@ -25,7 +25,13 @@ export interface Envelope3OpenOptions {
    * Older epochs are refused unless this says the sender device was a member at that epoch and the
    * message predates its removal (HLC or server created_at against the removal op).
    */
-  readonly acceptHistoricalEpoch?: (epoch: number, senderDevice: string) => boolean;
+  readonly acceptHistoricalEpoch?: (
+    epoch: number,
+    senderDevice: string,
+    createdAtMs?: number,
+  ) => boolean;
+  /** Server timestamp in milliseconds, used to decide whether delayed mail predates removal. */
+  readonly createdAtMs?: number;
 }
 export interface Envelope3Plaintext {
   readonly v: 1;
@@ -132,7 +138,10 @@ export function open3(
   if (!isEnvelope3(bytes)) throw new Error('e2ee: invalid v3 envelope');
   const epoch = peekEpoch(bytes);
   if (epoch > options.expectedEpoch) throw new Error('e2ee: unknown newer epoch');
-  if (epoch < options.expectedEpoch && !options.acceptHistoricalEpoch?.(epoch, aad.senderDevice))
+  if (
+    epoch < options.expectedEpoch &&
+    !options.acceptHistoricalEpoch?.(epoch, aad.senderDevice, options.createdAtMs)
+  )
     throw new Error('e2ee: stale membership epoch');
   const ephPub = bytes.subarray(7, 39);
   const nonce = bytes.subarray(39, 63);
