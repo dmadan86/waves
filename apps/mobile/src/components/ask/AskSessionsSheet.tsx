@@ -99,6 +99,7 @@ export function AskSessionsSheet({
   onClose,
   ownerId,
   today,
+  space,
   onOpen,
   onDeleted,
 }: {
@@ -107,6 +108,8 @@ export function AskSessionsSheet({
   ownerId: string | null;
   /** The day of the session on screen; it is not listed here. */
   today: string;
+  /** The space whose sessions are listed: a group id, or none for Personal. */
+  space?: string;
   onOpen: (day: string, label: string) => void;
   /** A day was deleted (null: every earlier day). */
   onDeleted?: (day: string | null) => void;
@@ -124,13 +127,13 @@ export function AskSessionsSheet({
   useEffect(() => {
     if (!visible || !ownerId) return;
     let live = true;
-    void listAskDays(ownerId, today).then((days) => {
+    void listAskDays(ownerId, today, space).then((days) => {
       if (live) setRows(previousSessions(days, today));
     });
     return () => {
       live = false;
     };
-  }, [visible, ownerId, today, version]);
+  }, [visible, ownerId, today, space, version]);
 
   const labelFor = useCallback(
     (day: string) =>
@@ -148,7 +151,7 @@ export function AskSessionsSheet({
       tone: 'danger',
     }).then(async (ok) => {
       if (!ok) return;
-      await deleteAskDay(ownerId, day).catch(() => undefined);
+      await deleteAskDay(ownerId, day, space).catch(() => undefined);
       setVersion((v) => v + 1);
       onDeleted?.(day);
     });
@@ -163,7 +166,7 @@ export function AskSessionsSheet({
       tone: 'danger',
     }).then(async (ok) => {
       if (!ok) return;
-      await clearAskDays(ownerId, today).catch(() => undefined);
+      await clearAskDays(ownerId, today, space).catch(() => undefined);
       setVersion((v) => v + 1);
       onDeleted?.(null);
     });

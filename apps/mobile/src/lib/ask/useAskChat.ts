@@ -84,6 +84,7 @@ import {
 import { capMessages, mergeLoaded, nextTurn, updateTopup, withAttachment } from './history';
 import { readChildRecord, type AskRecords } from './records';
 import { baseQuery, intentOf, nearestChips, routeAsk } from './route';
+import { scopeGroups } from './scope';
 import { openAskToday, saveAskDay } from './sessionStore';
 import { shouldTurnDay } from './sessions';
 import type {
@@ -116,11 +117,16 @@ export function useAskChat(options: { space?: string; householdName?: string } =
   const { isPaid } = useEntitlement();
   const currency = useDefaultCurrency();
   const ledger = usePersonalLedger();
-  const answerer = useAssistantAnswerer();
-  const people = usePeopleBalances(viewerId);
-  const owed = useOwedByGroup(viewerId, 'owed');
-  const owe = useOwedByGroup(viewerId, 'owe');
-  const groups = useGroups();
+  // Personal reads no Family or Company group: each has its own chat (lib/ask/scope).
+  const answerer = useAssistantAnswerer({ personalOnly: true });
+  const people = usePeopleBalances(viewerId, true);
+  const owed = useOwedByGroup(viewerId, 'owed', true);
+  const owe = useOwedByGroup(viewerId, 'owe', true);
+  const allGroups = useGroups();
+  const groups = useMemo(
+    () => ({ data: scopeGroups(undefined, allGroups.data ?? []) }),
+    [allGroups.data],
+  );
   const { vehicles, licences } = usePersonalVehicles();
   const savedDates = usePersonalDates();
   const store = useRentalStore();
@@ -138,6 +144,7 @@ export function useAskChat(options: { space?: string; householdName?: string } =
 
   const [chat, setChat] = useState<AskChat | null>(null);
   const [thinking, setThinking] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
   const [usage, setUsage] = useState<PlanUsage | null>(null);
   // The calm in-chat nudges already given this session (once at low, once at zero).
@@ -160,7 +167,7 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     let live = true;
     const today = localDayKey(Date.now());
     dayRef.current = today;
-    void openAskToday(viewerId, today, randomUUID)
+    void openAskToday(viewerId, today, randomUUID, space)
       .catch(() => null)
       .then((stored) => {
         if (!live) return;
@@ -176,20 +183,20 @@ export function useAskChat(options: { space?: string; householdName?: string } =
         const merged = mergeLoaded(stored, pending);
         chatRef.current = merged;
         setChat(merged);
-        if (merged !== stored) void saveAskDay(viewerId, today, merged);
+        if (merged !== stored) void saveAskDay(viewerId, today, merged, space);
       });
     return () => {
       live = false;
     };
-  }, [viewerId, dayTick]);
+  }, [viewerId, dayTick, space]);
 
   const save = useCallback(
     (next: AskChat) => {
       chatRef.current = next;
       setChat(next);
-      if (viewerId && dayRef.current) void saveAskDay(viewerId, dayRef.current, next);
+      if (viewerId && dayRef.current) void saveAskDay(viewerId, dayRef.current, next, space);
     },
-    [viewerId],
+    [viewerId, space],
   );
 
   const append = useCallback(
@@ -394,13 +401,17 @@ export function useAskChat(options: { space?: string; householdName?: string } =
       add(notes, v.registration);
     }
     for (const l of licences) add(names, l.holderName);
+    // Every group's name is scrubbed from what is logged, Family and Company ones too: a Personal
+    // question may still name one.
+    const allGroupNames = new Set(groupNames);
+    for (const g of allGroups.data ?? []) if (g.name?.trim()) allGroupNames.add(g.name.trim());
     return {
       people: [...names],
-      groups: groupNames,
+      groups: [...allGroupNames],
       merchants: [...merchants],
       notes: [...notes],
     };
-  }, [answerer, people.data, groupNames, ledger, vehicles, licences]);
+  }, [answerer, people.data, groupNames, allGroups.data, ledger, vehicles, licences]);
 
   const log = useCallback(
     (entry: {
@@ -489,6 +500,19 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     question: string,
     turn: number,
     opts: { eventId?: string; origin?: string; rerun?: boolean } = {},
+  ): Promise<{ kind: ModelOutcome; error?: string }> => {
+    // From the consent check on, so the space cannot be switched under a question in flight.
+    setAsking(true);
+    try {
+      return await askModelNow(question, turn, opts);
+    } finally {
+      setAsking(false);
+    }
+  };
+  const askModelNow = async (
+    question: string,
+    turn: number,
+    opts: { eventId?: string; origin?: string; rerun?: boolean },
   ): Promise<{ kind: ModelOutcome; error?: string }> => {
     const sp = t.spendingAsk;
     if (!(await ensureAiConsent(viewerId, confirm, t))) {
@@ -719,6 +743,11 @@ export function useAskChat(options: { space?: string; householdName?: string } =
   /** A chip: its request is answered directly, no words parsed. */
   const askChip = (chip: AskChipSpec): void => {
     if (thinking) return;
+    // A chip is answered from Personal's own ledger: a Family or Company chat asks its words instead.
+    if (space) {
+      void ask(chip.label);
+      return;
+    }
     if (chip.request.kind === 'addExpense') {
       router.push({ pathname: '/personal/entry', params: { kind: 'expense' } });
       return;
@@ -861,8 +890,8 @@ export function useAskChat(options: { space?: string; householdName?: string } =
    */
   const busyRef = useRef(false);
   useEffect(() => {
-    busyRef.current = thinking || watching;
-  }, [thinking, watching]);
+    busyRef.current = thinking || asking || watching;
+  }, [thinking, asking, watching]);
   const turnDay = useCallback((): void => {
     if (!shouldTurnDay(dayRef.current, localDayKey(Date.now()), busyRef.current)) return;
     chatRef.current = null;
@@ -898,6 +927,8 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     attachment: chat?.attachment ?? null,
     chips,
     thinking: thinking || watching,
+    /** An answer is on its way, from the consent check on: the space must not change. */
+    busy: thinking || asking || watching,
     isPaid,
     kidsScreens,
     ask,

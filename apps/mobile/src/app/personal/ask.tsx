@@ -12,7 +12,11 @@
  * with every model question in the chat. The routing and every figure are pure
  * functions in `lib/ask`, tested in node.
  *
- * One session per local day, kept on this phone only (sealed in AsyncStorage,
+ * One chat per space: Personal, or one Family or Company group, chosen with the same
+ * switcher as everywhere else. Each space has its own sessions and answers only from its
+ * own data (`lib/ask/scope`); the on-device readers and the server both enforce it.
+ *
+ * One session per local day (per space), kept on this phone only (sealed in AsyncStorage,
  * `lib/ask/sessionStore`), never synced, the last 14 days. Opening shows
  * today's; New chat starts today over. The clock icon lists earlier days
  * (Previous sessions); one opens read-only, with nothing sent from it. A
@@ -52,13 +56,16 @@ import { ChatHeaderAction } from '@/components/chat/ChatCard';
 import { AiConsentSheet } from '@/components/AiConsentSheet';
 import { DictateButton } from '@/components/DictateButton';
 import { PersonalGuard } from '@/components/PersonalGuard';
+import { SpacePill } from '@/components/SpaceSwitcher';
 import { useSwitcherBonusRetry } from '@/components/personal/SwitcherBenefits';
 import { PlainHeader } from '@/components/standard';
+import { useGroups } from '@/data/hooks';
 import { todayIso } from '@/data/personal';
 import { useSpaceName } from '@/data/personalWealth';
 import { fill, useStrings } from '@/i18n';
 import { homeCreditsAction } from '@/lib/isHomeCreditsLow';
 import { homeChipRequest } from '@/lib/ask/chips';
+import { scopeKey } from '@/lib/ask/scope';
 import { readAskDay } from '@/lib/ask/sessionStore';
 import { mayAsk } from '@/lib/ask/sessions';
 import { useAuth, useViewerId } from '@/lib/auth';
@@ -106,7 +113,17 @@ function EmptyChat({ title, body }: { title: string; body: string }) {
   );
 }
 
-function AskScreenBody() {
+function AskScreenBody({
+  space,
+  onSpace,
+  primed,
+}: {
+  /** The chat's space: a Family or Company group id, or none for Personal. */
+  space: string | undefined;
+  onSpace: (space: string | undefined) => void;
+  /** The route's own question (`q`, `go`, `chip`) belongs to the space the screen opened on. */
+  primed: boolean;
+}) {
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
@@ -117,14 +134,15 @@ function AskScreenBody() {
   const viewerId = useViewerId();
   useSwitcherBonusRetry(viewerId, isGuest);
   // Opened from a household (`?space=`): the same question over the group's shared spend.
-  const { space, q, go, chip, category } = useLocalSearchParams<{
-    space?: string;
+  const params = useLocalSearchParams<{
     q?: string;
     go?: string;
     chip?: string;
     category?: string;
   }>();
+  const { q, go, chip, category } = primed ? params : {};
   const spaceName = useSpaceName(space);
+  const spaceGroup = useGroups().data?.find((g) => g.id === space);
   const chat = useAskChat({ space, householdName: spaceName ?? undefined });
   // `q`: the Home card's question, carried over to continue here.
   const [text, setText] = useState(go === '1' ? '' : (q ?? '').slice(0, MAX));
@@ -142,7 +160,7 @@ function AskScreenBody() {
   const openDay = (day: string, label: string): void => {
     setSessionsOpen(false);
     if (!viewerId) return;
-    void readAskDay(viewerId, day).then((stored) => {
+    void readAskDay(viewerId, day, space).then((stored) => {
       if (stored) setViewing({ day, label, messages: stored.messages });
     });
   };
@@ -242,7 +260,6 @@ function AskScreenBody() {
     <Screen edges={[]}>
       <PlainHeader
         title={s.title}
-        subtitle={spaceName}
         trailing={
           <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
             {chat.isPaid ? (
@@ -288,6 +305,18 @@ function AskScreenBody() {
           </Row>
         }
       />
+      <View style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.xs }}>
+        {/* The same switcher as every other screen; here it picks this chat's space, in place. */}
+        <SpacePill
+          current={space ?? 'money'}
+          label={space ? (spaceName ?? t.company.tab) : t.spaces.personal}
+          plain={spaceGroup?.type === 'home'}
+          photoPath={spaceGroup?.type === 'company' ? spaceGroup.photo_path : null}
+          onSelect={(next) => onSpace(next === 'money' || next === 'personal' ? undefined : next)}
+          // One answer at a time per chat, so it always lands in its own space's session.
+          locked={chat.busy}
+        />
+      </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {viewing ? (
           <View
@@ -512,6 +541,7 @@ function AskScreenBody() {
         onClose={() => setSessionsOpen(false)}
         ownerId={viewerId}
         today={chat.day ?? ''}
+        space={space}
         onOpen={openDay}
         onDeleted={(day) => {
           if (viewing && (day === null || day === viewing.day)) backToToday();
@@ -527,9 +557,24 @@ function AskScreenBody() {
 }
 
 export default function AskScreen() {
+  // One chat per space: the screen opens on the space it was opened from (`?space=`, else
+  // Personal) and the switcher moves it. The body is keyed by space, so a switch mounts a fresh
+  // chat that reads only that space's session; an answer still on its way lands in its own.
+  const { space: initial } = useLocalSearchParams<{ space?: string }>();
+  const [picked, setPicked] = useState<{ space: string | undefined } | null>(null);
+  // A space the person is no longer in (a removed member's old link) opens Personal instead.
+  const groups = useGroups().data;
+  const wanted = picked ? picked.space : initial || undefined;
+  const space = wanted && groups && !groups.some((g) => g.id === wanted) ? undefined : wanted;
   return (
     <PersonalGuard>
-      <AskScreenBody />
+      <AskScreenBody
+        key={scopeKey(space)}
+        space={space}
+        onSpace={(next) => setPicked({ space: next })}
+        // The route's own question belongs to the opening space and runs once, never on a return.
+        primed={picked === null}
+      />
     </PersonalGuard>
   );
 }

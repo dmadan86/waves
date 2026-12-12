@@ -95,6 +95,12 @@ function makeDeps(
     rateLimit?: () => Promise<void>;
     signedIn?: boolean;
     member?: boolean;
+    /** The asked space's group type and the caller's role in it. */
+    spaceType?: string;
+    role?: string;
+    /** The caller's other groups, by type, for Personal's group summary. */
+    otherGroupTypes?: string[];
+    companyRows?: Record<string, unknown>[];
     groupsError?: boolean;
     /** What waves_spending_ask_refund answers, in order (the last one repeats). */
     refunds?: { data: unknown; error: unknown }[];
@@ -128,10 +134,11 @@ function makeDeps(
   );
   const rateLimit = vi.fn(over.rateLimit ?? (async () => undefined));
   const memberCalls: [string, unknown[]][] = [];
+  const companyCalls: [string, unknown[]][] = [];
   const chain = (onEnd: (calls: [string, unknown[]][]) => unknown, end: string[]) => {
     const calls: [string, unknown[]][] = [];
     const b: Record<string, unknown> = {};
-    for (const m of ['select', 'eq', 'is', 'gte', 'lte', 'order', 'in', 'limit', 'range']) {
+    for (const m of ['select', 'eq', 'neq', 'is', 'gte', 'lte', 'order', 'in', 'limit', 'range']) {
       b[m] = (...args: unknown[]) => {
         calls.push([m, args]);
         return end.includes(m) ? Promise.resolve(onEnd(calls)) : b;
@@ -161,16 +168,35 @@ function makeDeps(
       const { b } = chain(
         (calls) => {
           memberCalls.push(...calls);
-          const forSpace = String(calls[0]?.[1][0]) === 'id';
-          if (forSpace) return { data: over.member === false ? [] : [{ id: 'm1' }], error: null };
+          const forSpace = String(calls[0]?.[1][0]).startsWith('id, role');
+          if (forSpace) {
+            return {
+              data:
+                over.member === false
+                  ? []
+                  : [
+                      {
+                        id: 'm1',
+                        role: over.role ?? 'member',
+                        groups: { type: over.spaceType ?? 'home' },
+                      },
+                    ],
+              error: null,
+            };
+          }
           if (over.groupsError) return { data: null, error: { message: 'boom' } };
           return {
             data: [
               {
                 id: ME_MEMBER,
                 group_id: GROUP_A,
-                groups: { name: 'Flat 4B', default_currency: 'INR' },
+                groups: { name: 'Flat 4B', default_currency: 'INR', type: 'friends' },
               },
+              ...(over.otherGroupTypes ?? []).map((type, i) => ({
+                id: `other-${i}`,
+                group_id: `${i}2222222-3333-4444-8555-666666666666`,
+                groups: { name: `Secret ${type}`, default_currency: 'INR', type },
+              })),
             ],
             error: null,
           };
@@ -229,6 +255,18 @@ function makeDeps(
       );
       return b;
     }
+    if (table === 'company_entries') {
+      const { b, calls } = chain(
+        (c) => {
+          companyCalls.push(...c);
+          const first = (c.find(([m]) => m === 'range')?.[1][0] as number) === 0;
+          return { data: first ? (over.companyRows ?? []) : [], error: null };
+        },
+        ['range'],
+      );
+      void calls;
+      return b;
+    }
     throw new Error(`unexpected table ${table}`);
   });
   const chargeReads: [string, unknown[]][] = [];
@@ -268,6 +306,7 @@ function makeDeps(
     from,
     filters,
     members: memberCalls,
+    companyCalls,
     serviceFrom,
     chargeReads,
   };
@@ -447,6 +486,127 @@ describe('household space', () => {
       charge: { ok: false, reason: 'NO_CREDITS', credits: 0, cost: 1, per_ad: 6 },
     });
     expect((await handleSpendingAsk(req(good({ space: GROUP })), deps)).status).toBe(402);
+  });
+});
+
+describe('one chat per space', () => {
+  const COMPANY = '11111111-2222-4333-8444-555555555555';
+  const entry = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    entry_kind: 'expense',
+    category: 'fuel',
+    amount: '50000',
+    currency: 'INR',
+    occurred_on: '2026-10-03',
+    note: 'diesel',
+    status: 'approved',
+    ...over,
+  });
+  const userText = (fetchMock: { mock: { calls: unknown[][] } }): string =>
+    (
+      JSON.parse(String((fetchMock.mock.calls[0]![1] as RequestInit).body)) as {
+        messages: { content: string }[];
+      }
+    ).messages[1]!.content;
+  const eqs = (calls: [string, unknown[]][]) =>
+    calls.filter(([m]) => m === 'eq').map(([, a]) => a[0]);
+
+  it("Personal's group summary leaves out Family and Company spaces", async () => {
+    const { deps, fetchMock } = makeDeps({ otherGroupTypes: ['home', 'company', 'trip'] });
+    await handleSpendingAsk(req(good()), deps);
+    const sent = userText(fetchMock);
+    expect(sent).toContain('Flat 4B');
+    expect(sent).toContain('Secret trip');
+    expect(sent).not.toContain('Secret home');
+    expect(sent).not.toContain('Secret company');
+  });
+
+  it("a company chat reads the company's entries, not group expenses or Personal", async () => {
+    const { deps, from, companyCalls } = makeDeps({
+      spaceType: 'company',
+      role: 'admin',
+      companyRows: [entry('e1')],
+    });
+    const res = await handleSpendingAsk(req(good({ space: COMPANY })), deps);
+    expect(res.status).toBe(200);
+    expect(from).toHaveBeenCalledWith('company_entries');
+    expect(from).not.toHaveBeenCalledWith('expenses');
+    expect(from).not.toHaveBeenCalledWith('personal_records');
+    expect(eqs(companyCalls)).toEqual(['group_id', 'entry_kind']);
+    // Advances and rejected claims are filtered in the query, before the pages are counted.
+    expect(companyCalls).toContainEqual(['neq', ['status', 'rejected']]);
+    expect((await res.json()).facts[0].amountMinor).toBe('50000');
+  });
+
+  it('an employee is pinned to their own member row, on top of RLS', async () => {
+    const { deps, companyCalls } = makeDeps({
+      spaceType: 'company',
+      role: 'member',
+      companyRows: [entry('e1')],
+    });
+    await handleSpendingAsk(req(good({ space: COMPANY })), deps);
+    expect(companyCalls).toContainEqual(['eq', ['member_id', 'm1']]);
+  });
+
+  it('a manager is not pinned: RLS gives them their team', async () => {
+    const { deps, companyCalls } = makeDeps({
+      spaceType: 'company',
+      role: 'manager',
+      companyRows: [entry('e1')],
+    });
+    await handleSpendingAsk(req(good({ space: COMPANY })), deps);
+    expect(eqs(companyCalls)).not.toContain('member_id');
+  });
+
+  it('only live expenses count: advances and rejected claims are left out', async () => {
+    const { deps } = makeDeps({
+      spaceType: 'company',
+      role: 'admin',
+      companyRows: [
+        entry('e1'),
+        entry('e2', { entry_kind: 'advance', amount: '900000' }),
+        entry('e3', { status: 'rejected', amount: '700000' }),
+      ],
+    });
+    const res = await handleSpendingAsk(req(good({ space: COMPANY })), deps);
+    expect((await res.json()).facts[0].amountMinor).toBe('50000');
+  });
+
+  it('a statement is never added to a Family or Company chat', async () => {
+    const { deps, fetchMock } = makeDeps({
+      spaceType: 'company',
+      role: 'admin',
+      companyRows: [entry('e1')],
+    });
+    await handleSpendingAsk(
+      req(
+        good({
+          space: COMPANY,
+          attachment: {
+            name: 'HDFC',
+            from: '2026-03-01',
+            to: '2026-03-31',
+            currency: 'INR',
+            count: 1,
+            totalOut: '100',
+            totalIn: '0',
+            byCategory: [],
+            topMerchants: [],
+            largest: [],
+            monthly: [],
+          },
+        }),
+      ),
+      deps,
+    );
+    expect(userText(fetchMock)).not.toContain('<statement>');
+  });
+
+  it('a Family space still reads the shared group expenses', async () => {
+    const { deps, from } = makeDeps({ spaceType: 'home' });
+    await handleSpendingAsk(req(good({ space: GROUP_A })), deps);
+    expect(from).toHaveBeenCalledWith('expenses');
+    expect(from).not.toHaveBeenCalledWith('company_entries');
   });
 });
 
