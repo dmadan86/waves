@@ -1,0 +1,38 @@
+# Family reminders, behind the `family_reminders` flag (seed extra `reminders` turns it on and adds
+# the Family space "Our home"): create a reminder for myself, accept it, mark it done, and see the
+# status. One phone: the other members' answers travel the same end-to-end encrypted records.
+# Fixture: e2e/seed-e2e.mjs with E2E_SEED_EXTRAS=reminders (run-maestro.sh does this for this flow).
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+
+- tapOn: 'Our home'
+- extendedWaitUntil:
+    visible:
+      id: 'family-reminders-row'
+    timeout: 30000
+- tapOn:
+    id: 'family-reminders-row'
+
+# Create: title, the first type chip, the default time, assign to me.
+- tapOn:
+    id: 'reminders-add'
+- tapOn:
+    id: 'reminder-title'
+- inputText: 'Grandma tablet'
+- hideKeyboard
+- tapOn: 'You'
+- tapOn: 'Save reminder'
+
+# The first time is the next full hour, so it lists under Today as Pending.
+- extendedWaitUntil:
+    visible: 'Grandma tablet'
+    timeout: 15000
+- assertVisible: '.*You: .*'
+
+# Accept, then mark done, then it is in Done with my status.
+- tapOn: 'Accept'
+- tapOn: 'Mark done'
+- tapOn: 'Done'
+- assertVisible: 'Grandma tablet'
+- assertVisible: '.*You: Done.*'
