@@ -227,6 +227,9 @@ export interface CopyStrings {
   readonly email: EmailChrome;
 }
 
+/** The family reminder push carries no content: title and body are the same fixed line. */
+const sameText = (text: string): { title: string; body: string } => ({ title: text, body: text });
+
 const en: CopyStrings = {
   money: {
     owedToYou: 'You are owed {amount}',
@@ -356,10 +359,7 @@ const en: CopyStrings = {
       title: '{actor} recorded rent received',
       body: '{group}',
     },
-    [NotificationKind.FamilyReminder]: {
-      title: 'You have a new reminder',
-      body: 'You have a new reminder',
-    },
+    [NotificationKind.FamilyReminder]: sameText('You have a new reminder'),
     [NotificationKind.GroupImport]: {
       title: '{actor} imported expenses',
       body: '{count} expenses added to {group}',
@@ -657,10 +657,7 @@ const ta: CopyStrings = {
       title: '{actor} வாடகை பெறப்பட்டதைப் பதிவு செய்தார்',
       body: '{group}',
     },
-    [NotificationKind.FamilyReminder]: {
-      title: 'உங்களுக்கு ஒரு புதிய நினைவூட்டல் உள்ளது',
-      body: 'உங்களுக்கு ஒரு புதிய நினைவூட்டல் உள்ளது',
-    },
+    [NotificationKind.FamilyReminder]: sameText('உங்களுக்கு ஒரு புதிய நினைவூட்டல் உள்ளது'),
     [NotificationKind.GroupImport]: {
       title: '{actor} செலவுகளை இறக்குமதி செய்தார்',
       body: '{group} இல் {count} செலவுகள் சேர்க்கப்பட்டன',
@@ -955,10 +952,7 @@ const hi: CopyStrings = {
       title: '{actor} ने किराया मिलना दर्ज किया',
       body: '{group}',
     },
-    [NotificationKind.FamilyReminder]: {
-      title: 'आपके पास एक नया रिमाइंडर है',
-      body: 'आपके पास एक नया रिमाइंडर है',
-    },
+    [NotificationKind.FamilyReminder]: sameText('आपके पास एक नया रिमाइंडर है'),
     [NotificationKind.GroupImport]: {
       title: '{actor} ने ख़र्च इम्पोर्ट किए',
       body: '{group} में {count} ख़र्च जुड़े',
@@ -1252,7 +1246,7 @@ const ar: CopyStrings = {
       title: '{actor} سجّل استلام الإيجار',
       body: '{group}',
     },
-    [NotificationKind.FamilyReminder]: { title: 'لديك تذكير جديد', body: 'لديك تذكير جديد' },
+    [NotificationKind.FamilyReminder]: sameText('لديك تذكير جديد'),
     [NotificationKind.GroupImport]: {
       title: 'استورد {actor} مصروفات',
       body: 'أُضيفت {count} مصروفات إلى {group}',
