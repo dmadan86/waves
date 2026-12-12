@@ -1,7 +1,7 @@
 # Sim B (Bala), on the Transactions tab of "Us": edit Asha's 240 expense to 300.
 appId: app.wavs.mobile
 ---
-- tapOn: 'Couple sync.*'
+- tapOn: 'Family sync.*'
 - tapOn:
     point: '79%,12%' # pencil in the detail header
 - tapOn: '240.00'

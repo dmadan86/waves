@@ -87,12 +87,6 @@ export function fullPaymentOf(
 export const writesReady = (groupId: string | undefined, memberId: string | null): boolean =>
   !groupId || !!memberId;
 
-/** The privacy line: a couple is two people; anything else (or not yet known) says members of the group. */
-export const e2eeNoteFor = (
-  w: { e2eeNote: string; e2eeNoteHome: string },
-  type: string | null | undefined,
-): string => (type === 'couple' ? w.e2eeNote : w.e2eeNoteHome);
-
 /** Rent received in `month` (YYYY-MM) in one currency: what the household Income figure adds. */
 export function rentReceivedInMonth(
   txns: readonly PersonalTxn[],
@@ -115,7 +109,7 @@ export function txnsOf(records: readonly RentalRecord[]): PersonalTxn[] {
   return records.filter((r) => r.record_kind === 'txn').map((r) => decodeTxn(r.id, r.data));
 }
 
-/** Only these group types keep rentals; the server refuses the rest. */
+/** Only these group types keep rentals; the server refuses the rest. 'couple' is the retired type: an old cached row still counts. */
 export const hasGroupRentals = (type: string | null | undefined): boolean =>
   type === 'couple' || type === 'home';
 

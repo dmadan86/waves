@@ -1,6 +1,6 @@
 // @ts-nocheck
 /**
- * Two staging users who already form a Couple space ("Us"), for the iOS
+ * Two staging users who already form a Family space ("Us"), for the iOS
  * two-simulator flows (e2e/ios/couple-a-*.yaml, couple-b-*.yaml).
  * Env: E2E_SUPABASE_URL, E2E_SERVICE_KEY, E2E_PASSWORD. Refuses production.
  */
@@ -39,7 +39,7 @@ must(
   'group',
   await db
     .from('groups')
-    .insert({ id: groupId, name: 'Us', type: 'couple', default_currency: 'INR', created_by: a }),
+    .insert({ id: groupId, name: 'Us', type: 'home', default_currency: 'INR', created_by: a }),
 );
 must(
   'member a',

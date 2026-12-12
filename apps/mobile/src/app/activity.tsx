@@ -798,7 +798,7 @@ function ActivityScreen() {
       labels: activityLabels(locale, t.activityScreen, {
         trip: t.extras.typeTrip,
         home: t.extras.typeHome,
-        couple: t.extras.typeCouple,
+        couple: t.spaces.family,
         event: t.extras.typeEvent,
         friends: t.extras.typeFriends,
         other: t.extras.typeOther,

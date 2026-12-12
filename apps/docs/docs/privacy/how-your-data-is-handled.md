@@ -1,7 +1,7 @@
 ---
 id: how-your-data-is-handled
 title: How your data is handled
-description: What Waves can and cannot see, what the AI features send, and how couple and family spaces are kept private.
+description: What Waves can and cannot see, what the AI features send, and how Family spaces are kept private.
 sidebar_position: 0
 ---
 
@@ -20,9 +20,9 @@ entries you ask about to our AI provider. They are not used for training. Before
 the first time, the app asks you to allow it, once per account on that device. If
 you say **Not now**, nothing is sent.
 
-## Couple and family spaces
+## Family spaces
 
-- Notifications for couple and family groups say who did what, such as
+- Notifications for Family groups say who did what, such as
   "Priya added an expense in Home", and never show amounts, descriptions or
   notes on your lock screen.
 - When you create one, the app offers to lock Waves with your fingerprint.

@@ -11,7 +11,7 @@ import type { Client } from 'pg';
 import { connect, expectDenied, seedGroup, seedVerifiedGroup, type SeededGroup } from './helpers';
 
 let client: Client;
-let couple: SeededGroup;
+let family: SeededGroup;
 let trip: SeededGroup;
 
 beforeAll(async () => {
@@ -22,8 +22,8 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  couple = await seedVerifiedGroup(client, { memberCount: 2, name: 'Us' });
-  await client.query(`UPDATE groups SET type = 'couple' WHERE id = $1`, [couple.groupId]);
+  family = await seedVerifiedGroup(client, { memberCount: 2, name: 'Us' });
+  await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [family.groupId]);
   trip = await seedGroup(client, { memberCount: 2, name: 'Trip' });
 });
 
@@ -77,17 +77,17 @@ async function n(sql: string, params: unknown[]) {
 describe('devices', () => {
   it('registers idempotently and only the owner can remove', async () => {
     const key = randomBytes(32);
-    const a = await register(couple.profileIds[alice]!, key);
-    expect(await register(couple.profileIds[alice]!, key)).toBe(a);
-    await as(couple.profileIds[bob]!, () => client.query(`SELECT waves_remove_device($1)`, [a]));
+    const a = await register(family.profileIds[alice]!, key);
+    expect(await register(family.profileIds[alice]!, key)).toBe(a);
+    await as(family.profileIds[bob]!, () => client.query(`SELECT waves_remove_device($1)`, [a]));
     expect(await n(`SELECT count(*) n FROM e2ee_devices WHERE id = $1`, [a])).toBe(1);
-    await as(couple.profileIds[alice]!, () => client.query(`SELECT waves_remove_device($1)`, [a]));
+    await as(family.profileIds[alice]!, () => client.query(`SELECT waves_remove_device($1)`, [a]));
     expect(await n(`SELECT count(*) n FROM e2ee_devices WHERE id = $1`, [a])).toBe(0);
   });
 
   it('keeps a removed device key revoked for its profile only', async () => {
-    const profile = couple.profileIds[alice]!;
-    const otherProfile = couple.profileIds[bob]!;
+    const profile = family.profileIds[alice]!;
+    const otherProfile = family.profileIds[bob]!;
     const removedKey = randomBytes(32);
     const removedId = await register(profile, removedKey);
     await as(profile, () => client.query(`SELECT waves_remove_device($1)`, [removedId]));
@@ -98,11 +98,11 @@ describe('devices', () => {
   });
 
   it('rejects a key that is not 32 bytes and direct writes', async () => {
-    await expect(register(couple.profileIds[alice]!, randomBytes(31))).rejects.toThrow();
+    await expect(register(family.profileIds[alice]!, randomBytes(31))).rejects.toThrow();
     await expectDenied(
-      as(couple.profileIds[alice]!, () =>
+      as(family.profileIds[alice]!, () =>
         client.query(`INSERT INTO e2ee_devices (profile_id, public_key) VALUES ($1, $2::bytea)`, [
-          couple.profileIds[alice],
+          family.profileIds[alice],
           randomBytes(32),
         ]),
       ),
@@ -110,7 +110,7 @@ describe('devices', () => {
   });
 
   it('caps registered devices at ten while allowing idempotent re-registration', async () => {
-    const profile = couple.profileIds[alice]!;
+    const profile = family.profileIds[alice]!;
     const firstKey = randomBytes(32);
     const first = await register(profile, firstKey);
     expect(await register(profile, firstKey)).toBe(first);
@@ -119,22 +119,22 @@ describe('devices', () => {
   });
 
   it('removing a device cascades its mailbox rows', async () => {
-    const a = await register(couple.profileIds[alice]!);
-    const b = await register(couple.profileIds[bob]!);
-    await send(couple.profileIds[alice]!, couple.groupId, a, [
+    const a = await register(family.profileIds[alice]!);
+    const b = await register(family.profileIds[bob]!);
+    await send(family.profileIds[alice]!, family.groupId, a, [
       { recipient_device: b, ciphertext: ct() },
     ]);
-    await as(couple.profileIds[bob]!, () => client.query(`SELECT waves_remove_device($1)`, [b]));
+    await as(family.profileIds[bob]!, () => client.query(`SELECT waves_remove_device($1)`, [b]));
     expect(
-      await n(`SELECT count(*) n FROM group_mailbox WHERE group_id = $1`, [couple.groupId]),
+      await n(`SELECT count(*) n FROM group_mailbox WHERE group_id = $1`, [family.groupId]),
     ).toBe(0);
   });
 
-  it('group_devices works for live couple members only', async () => {
-    const a = await register(couple.profileIds[alice]!);
-    const b = await register(couple.profileIds[bob]!);
-    const rows = await as(couple.profileIds[alice]!, () =>
-      client.query(`SELECT * FROM waves_group_devices($1)`, [couple.groupId]),
+  it('group_devices works for live family members only', async () => {
+    const a = await register(family.profileIds[alice]!);
+    const b = await register(family.profileIds[bob]!);
+    const rows = await as(family.profileIds[alice]!, () =>
+      client.query(`SELECT * FROM waves_group_devices($1)`, [family.groupId]),
     );
     expect(rows.rows.map((r) => r.device_id).sort()).toEqual([a, b].sort());
     // A trip group is not a household space.
@@ -146,7 +146,7 @@ describe('devices', () => {
     // An outsider.
     await expect(
       as(trip.profileIds[bob]!, () =>
-        client.query(`SELECT * FROM waves_group_devices($1)`, [couple.groupId]),
+        client.query(`SELECT * FROM waves_group_devices($1)`, [family.groupId]),
       ),
     ).rejects.toThrow();
   });
@@ -154,24 +154,24 @@ describe('devices', () => {
 
 describe('mailbox membership locking', () => {
   it('rejects sends from a sender whose membership has already been removed', async () => {
-    const profile = couple.profileIds[alice]!;
+    const profile = family.profileIds[alice]!;
     const sender = await register(profile);
     await client.query(`UPDATE group_members SET removed_at = now() WHERE id = $1`, [
-      couple.memberIds[alice],
+      family.memberIds[alice],
     ]);
-    await expect(send(profile, couple.groupId, sender, [])).rejects.toThrow();
+    await expect(send(profile, family.groupId, sender, [])).rejects.toThrow();
   });
 
   it('waits for a concurrent member removal, then rejects the departed recipient', async () => {
     const other = await connect();
-    const senderProfile = couple.profileIds[alice]!;
-    const recipientProfile = couple.profileIds[bob]!;
+    const senderProfile = family.profileIds[alice]!;
+    const recipientProfile = family.profileIds[bob]!;
     const sender = await register(senderProfile);
     const recipient = await register(recipientProfile);
     try {
       await client.query('BEGIN');
       await client.query(`UPDATE group_members SET removed_at = now() WHERE id = $1`, [
-        couple.memberIds[bob],
+        family.memberIds[bob],
       ]);
       await other.query('BEGIN');
       await other.query(`SELECT set_config('request.jwt.claims', $1, true)`, [
@@ -181,7 +181,7 @@ describe('mailbox membership locking', () => {
       let settled = false;
       const sending = other
         .query(`SELECT waves_mailbox_send($1, $2, $3::jsonb, NULL, NULL)`, [
-          couple.groupId,
+          family.groupId,
           sender,
           JSON.stringify([
             { recipient_device: recipient, ciphertext: ct(), delivery_id: randomUUID() },
@@ -204,37 +204,37 @@ describe('mailbox membership locking', () => {
 
 describe('send validation', () => {
   it('does not reinsert a delivery after the receiver acknowledged it', async () => {
-    const a = await register(couple.profileIds[alice]!);
-    const b = await register(couple.profileIds[bob]!);
+    const a = await register(family.profileIds[alice]!);
+    const b = await register(family.profileIds[bob]!);
     const deliveryId = randomUUID();
     const item = { recipient_device: b, ciphertext: ct(), delivery_id: deliveryId };
-    expect((await send(couple.profileIds[alice]!, couple.groupId, a, [item])).rows[0].n).toBe(1);
-    await as(couple.profileIds[bob]!, () => client.query('DELETE FROM group_mailbox'));
-    expect((await send(couple.profileIds[alice]!, couple.groupId, a, [item])).rows[0].n).toBe(0);
+    expect((await send(family.profileIds[alice]!, family.groupId, a, [item])).rows[0].n).toBe(1);
+    await as(family.profileIds[bob]!, () => client.query('DELETE FROM group_mailbox'));
+    expect((await send(family.profileIds[alice]!, family.groupId, a, [item])).rows[0].n).toBe(0);
     expect(
       await n('SELECT count(*) n FROM group_mailbox WHERE recipient_device_id = $1', [b]),
     ).toBe(0);
   });
 
   it('keeps sender profile retained-byte accounting after sender device deletion', async () => {
-    const a = await register(couple.profileIds[alice]!);
-    const b = await register(couple.profileIds[bob]!);
-    await send(couple.profileIds[alice]!, couple.groupId, a, [
+    const a = await register(family.profileIds[alice]!);
+    const b = await register(family.profileIds[bob]!);
+    await send(family.profileIds[alice]!, family.groupId, a, [
       { recipient_device: b, ciphertext: ct() },
     ]);
-    await as(couple.profileIds[alice]!, () => client.query('SELECT waves_remove_device($1)', [a]));
+    await as(family.profileIds[alice]!, () => client.query('SELECT waves_remove_device($1)', [a]));
     expect(
       await n('SELECT count(*) n FROM group_mailbox WHERE sender_profile_id = $1', [
-        couple.profileIds[alice],
+        family.profileIds[alice],
       ]),
     ).toBe(1);
   });
 
   it('delivers to partner and to own other device', async () => {
-    const a1 = await register(couple.profileIds[alice]!);
-    const a2 = await register(couple.profileIds[alice]!);
-    const b = await register(couple.profileIds[bob]!);
-    const r = await send(couple.profileIds[alice]!, couple.groupId, a1, [
+    const a1 = await register(family.profileIds[alice]!);
+    const a2 = await register(family.profileIds[alice]!);
+    const b = await register(family.profileIds[bob]!);
+    const r = await send(family.profileIds[alice]!, family.groupId, a1, [
       { recipient_device: b, ciphertext: ct() },
       { recipient_device: a2, ciphertext: ct() },
     ]);
@@ -242,17 +242,17 @@ describe('send validation', () => {
   });
 
   it('refuses a foreign sender device, non-member recipient, other group types, oversize, too many', async () => {
-    const a = await register(couple.profileIds[alice]!);
-    const b = await register(couple.profileIds[bob]!);
+    const a = await register(family.profileIds[alice]!);
+    const b = await register(family.profileIds[bob]!);
     const outsider = await register(trip.profileIds[alice]!);
     const item = (to: string, c = ct()) => ({ recipient_device: to, ciphertext: c });
 
-    await expect(send(couple.profileIds[alice]!, couple.groupId, b, [item(b)])).rejects.toThrow();
+    await expect(send(family.profileIds[alice]!, family.groupId, b, [item(b)])).rejects.toThrow();
     await expect(
-      send(couple.profileIds[alice]!, couple.groupId, a, [item(outsider)]),
+      send(family.profileIds[alice]!, family.groupId, a, [item(outsider)]),
     ).rejects.toThrow();
     await expect(
-      send(couple.profileIds[alice]!, couple.groupId, a, [item(randomUUID())]),
+      send(family.profileIds[alice]!, family.groupId, a, [item(randomUUID())]),
     ).rejects.toThrow();
 
     const ta = await register(trip.profileIds[alice]!);
@@ -260,15 +260,15 @@ describe('send validation', () => {
     await expect(send(trip.profileIds[alice]!, trip.groupId, ta, [item(tb)])).rejects.toThrow();
 
     await expect(
-      send(couple.profileIds[alice]!, couple.groupId, a, [item(b, ct(65537))]),
+      send(family.profileIds[alice]!, family.groupId, a, [item(b, ct(65537))]),
     ).rejects.toThrow();
-    const ok = await send(couple.profileIds[alice]!, couple.groupId, a, [item(b, ct(65536))]);
+    const ok = await send(family.profileIds[alice]!, family.groupId, a, [item(b, ct(65536))]);
     expect(ok.rows[0].n).toBe(1);
 
     await expect(
       send(
-        couple.profileIds[alice]!,
-        couple.groupId,
+        family.profileIds[alice]!,
+        family.groupId,
         a,
         Array.from({ length: 201 }, () => item(b)),
       ),
@@ -276,24 +276,24 @@ describe('send validation', () => {
   });
 
   it('refuses a sender who is not in the group', async () => {
-    const b = await register(couple.profileIds[bob]!);
+    const b = await register(family.profileIds[bob]!);
     const x = await register(trip.profileIds[alice]!);
     await expect(
-      send(trip.profileIds[alice]!, couple.groupId, x, [{ recipient_device: b, ciphertext: ct() }]),
+      send(trip.profileIds[alice]!, family.groupId, x, [{ recipient_device: b, ciphertext: ct() }]),
     ).rejects.toThrow();
   });
 
   it('rejects duplicate recipients and calls over the aggregate ciphertext byte limit', async () => {
-    const a = await register(couple.profileIds[alice]!);
-    const b = await register(couple.profileIds[bob]!);
+    const a = await register(family.profileIds[alice]!);
+    const b = await register(family.profileIds[bob]!);
     await expect(
-      send(couple.profileIds[alice]!, couple.groupId, a, [
+      send(family.profileIds[alice]!, family.groupId, a, [
         { recipient_device: b, ciphertext: ct() },
         { recipient_device: b, ciphertext: ct() },
       ]),
     ).rejects.toThrow('DUPLICATE_RECIPIENT_DEVICE');
     await expect(
-      send(couple.profileIds[alice]!, couple.groupId, a, [
+      send(family.profileIds[alice]!, family.groupId, a, [
         { recipient_device: b, ciphertext: ct(65536) },
         { recipient_device: a, ciphertext: ct(65536) },
         { recipient_device: randomUUID(), ciphertext: ct(65536) },
@@ -308,36 +308,36 @@ describe('send validation', () => {
   });
 
   it('rejects sends that would exceed retained bytes per recipient device', async () => {
-    const a = await register(couple.profileIds[alice]!);
-    const b = await register(couple.profileIds[bob]!);
+    const a = await register(family.profileIds[alice]!);
+    const b = await register(family.profileIds[bob]!);
     // Seed the pending mailbox at the 8 MiB recipient ceiling.
     await client.query(
       `INSERT INTO group_mailbox(group_id, sender_device_id, sender_profile_id, recipient_device_id, ciphertext)
       SELECT $1, $2, $3, $4, decode(repeat('00', 65536), 'hex') FROM generate_series(1, 128)`,
-      [couple.groupId, a, couple.profileIds[alice], b],
+      [family.groupId, a, family.profileIds[alice], b],
     );
     await expect(
-      send(couple.profileIds[alice]!, couple.groupId, a, [
+      send(family.profileIds[alice]!, family.groupId, a, [
         { recipient_device: b, ciphertext: ct() },
       ]),
     ).rejects.toThrow('RECIPIENT_MAILBOX_BYTES_LIMIT_EXCEEDED');
   });
 
   it('rejects sends that would exceed retained bytes per sender profile', async () => {
-    const a = await register(couple.profileIds[alice]!);
-    const ownSecondDevice = await register(couple.profileIds[alice]!);
+    const a = await register(family.profileIds[alice]!);
+    const ownSecondDevice = await register(family.profileIds[alice]!);
     const partnerDevices = await Promise.all(
-      Array.from({ length: 4 }, () => register(couple.profileIds[bob]!)),
+      Array.from({ length: 4 }, () => register(family.profileIds[bob]!)),
     );
     for (const device of partnerDevices) {
       await client.query(
         `INSERT INTO group_mailbox(group_id, sender_device_id, sender_profile_id, recipient_device_id, ciphertext)
         SELECT $1, $2, $3, $4, decode(repeat('00', 65536), 'hex') FROM generate_series(1, 128)`,
-        [couple.groupId, a, couple.profileIds[alice], device],
+        [family.groupId, a, family.profileIds[alice], device],
       );
     }
     await expect(
-      send(couple.profileIds[alice]!, couple.groupId, a, [
+      send(family.profileIds[alice]!, family.groupId, a, [
         { recipient_device: ownSecondDevice, ciphertext: ct() },
       ]),
     ).rejects.toThrow('SENDER_PROFILE_MAILBOX_BYTES_LIMIT_EXCEEDED');
@@ -346,48 +346,48 @@ describe('send validation', () => {
 
 describe('mailbox access', () => {
   it('recipient sees and deletes only own rows; no direct insert', async () => {
-    const a = await register(couple.profileIds[alice]!);
-    const b = await register(couple.profileIds[bob]!);
-    await send(couple.profileIds[alice]!, couple.groupId, a, [
+    const a = await register(family.profileIds[alice]!);
+    const b = await register(family.profileIds[bob]!);
+    await send(family.profileIds[alice]!, family.groupId, a, [
       { recipient_device: b, ciphertext: ct() },
     ]);
     const seen = (p: string) =>
       as(p, () => client.query(`SELECT id FROM group_mailbox`)).then((r) => r.rows.length);
-    expect(await seen(couple.profileIds[alice]!)).toBe(0);
-    expect(await seen(couple.profileIds[bob]!)).toBe(1);
+    expect(await seen(family.profileIds[alice]!)).toBe(0);
+    expect(await seen(family.profileIds[bob]!)).toBe(1);
 
     await expectDenied(
-      as(couple.profileIds[alice]!, () =>
+      as(family.profileIds[alice]!, () =>
         client.query(
           `INSERT INTO group_mailbox (group_id, recipient_device_id, ciphertext) VALUES ($1, $2, $3::bytea)`,
-          [couple.groupId, b, randomBytes(4)],
+          [family.groupId, b, randomBytes(4)],
         ),
       ),
     );
-    await as(couple.profileIds[alice]!, () => client.query(`DELETE FROM group_mailbox`));
+    await as(family.profileIds[alice]!, () => client.query(`DELETE FROM group_mailbox`));
     expect(
-      await n(`SELECT count(*) n FROM group_mailbox WHERE group_id = $1`, [couple.groupId]),
+      await n(`SELECT count(*) n FROM group_mailbox WHERE group_id = $1`, [family.groupId]),
     ).toBe(1);
-    await as(couple.profileIds[bob]!, () => client.query(`DELETE FROM group_mailbox`));
+    await as(family.profileIds[bob]!, () => client.query(`DELETE FROM group_mailbox`));
     expect(
-      await n(`SELECT count(*) n FROM group_mailbox WHERE group_id = $1`, [couple.groupId]),
+      await n(`SELECT count(*) n FROM group_mailbox WHERE group_id = $1`, [family.groupId]),
     ).toBe(0);
   });
 
   it('leaving deletes the leaver’s rows and stops delivery to them', async () => {
-    const a = await register(couple.profileIds[alice]!);
-    const b = await register(couple.profileIds[bob]!);
-    await send(couple.profileIds[alice]!, couple.groupId, a, [
+    const a = await register(family.profileIds[alice]!);
+    const b = await register(family.profileIds[bob]!);
+    await send(family.profileIds[alice]!, family.groupId, a, [
       { recipient_device: b, ciphertext: ct() },
     ]);
     await client.query(`UPDATE group_members SET left_at = now() WHERE id = $1`, [
-      couple.memberIds[bob],
+      family.memberIds[bob],
     ]);
     expect(
-      await n(`SELECT count(*) n FROM group_mailbox WHERE group_id = $1`, [couple.groupId]),
+      await n(`SELECT count(*) n FROM group_mailbox WHERE group_id = $1`, [family.groupId]),
     ).toBe(0);
     await expect(
-      send(couple.profileIds[alice]!, couple.groupId, a, [
+      send(family.profileIds[alice]!, family.groupId, a, [
         { recipient_device: b, ciphertext: ct() },
       ]),
     ).rejects.toThrow();
@@ -396,45 +396,45 @@ describe('mailbox access', () => {
 
 describe('rent hint', () => {
   it('notifies the partner, not the actor, without an amount, once per retry', async () => {
-    const a = await register(couple.profileIds[alice]!);
-    const b = await register(couple.profileIds[bob]!);
+    const a = await register(family.profileIds[alice]!);
+    const b = await register(family.profileIds[bob]!);
     const items = [{ recipient_device: b, ciphertext: ct() }];
-    await send(couple.profileIds[alice]!, couple.groupId, a, items, 'rent_recorded');
-    await send(couple.profileIds[alice]!, couple.groupId, a, items, 'rent_recorded');
+    await send(family.profileIds[alice]!, family.groupId, a, items, 'rent_recorded');
+    await send(family.profileIds[alice]!, family.groupId, a, items, 'rent_recorded');
 
     const rows = await client.query(
       `SELECT profile_id, title, body, payload FROM notifications WHERE group_id = $1 AND kind = 'rent_recorded'`,
-      [couple.groupId],
+      [family.groupId],
     );
     expect(rows.rows).toHaveLength(1);
-    expect(rows.rows[0].profile_id).toBe(couple.profileIds[bob]);
+    expect(rows.rows[0].profile_id).toBe(family.profileIds[bob]);
     expect(
       JSON.stringify([rows.rows[0].title, rows.rows[0].body, rows.rows[0].payload]),
     ).not.toMatch(/amount|\d{3,}/);
     const act = await client.query(
       `SELECT payload FROM activity_log WHERE group_id = $1 AND verb = 'rent_recorded'`,
-      [couple.groupId],
+      [family.groupId],
     );
     expect(act.rows).toHaveLength(1);
     expect(act.rows[0].payload).toEqual({});
   });
 
   it('deduplicates stable delivery ids and a logical rent event across resealed retries', async () => {
-    const a = await register(couple.profileIds[alice]!);
-    const b = await register(couple.profileIds[bob]!);
+    const a = await register(family.profileIds[alice]!);
+    const b = await register(family.profileIds[bob]!);
     const deliveryId = randomUUID();
     const eventId = randomUUID();
     await send(
-      couple.profileIds[alice]!,
-      couple.groupId,
+      family.profileIds[alice]!,
+      family.groupId,
       a,
       [{ recipient_device: b, ciphertext: ct(), delivery_id: deliveryId }],
       'rent_recorded',
       eventId,
     );
     await send(
-      couple.profileIds[alice]!,
-      couple.groupId,
+      family.profileIds[alice]!,
+      family.groupId,
       a,
       [{ recipient_device: b, ciphertext: ct(), delivery_id: deliveryId }],
       'rent_recorded',
@@ -446,13 +446,13 @@ describe('rent hint', () => {
     expect(
       await n(
         `SELECT count(*) n FROM notifications WHERE group_id = $1 AND kind = 'rent_recorded'`,
-        [couple.groupId],
+        [family.groupId],
       ),
     ).toBe(1);
     expect(
       await n(
         `SELECT count(*) n FROM activity_log WHERE group_id = $1 AND verb = 'rent_recorded'`,
-        [couple.groupId],
+        [family.groupId],
       ),
     ).toBe(1);
   });

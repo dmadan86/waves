@@ -772,8 +772,8 @@ export interface UiStrings {
     hi: string;
     intentTitle: string;
     intentHint: string;
-    intents: { trip: string; flat: string; family: string; couple: string; own: string };
-    suggested: { trip: string; flat: string; family: string; couple: string };
+    intents: { trip: string; flat: string; family: string; own: string };
+    suggested: { trip: string; flat: string; family: string };
     voiceTitle: string;
     voiceHint: string;
     sample: string;
@@ -1292,7 +1292,6 @@ export interface UiStrings {
     types: {
       trip: string;
       home: string;
-      couple: string;
       event: string;
       friends: string;
       other: string;
@@ -5342,7 +5341,6 @@ export interface UiStrings {
     /** Subtitle of the Personal row: the viewer's own money space. */
     moneyBody: string;
     family: string;
-    couple: string;
     switchTitle: string;
     switchBody: string;
     switchedTo: string;
@@ -5519,7 +5517,7 @@ export interface UiStrings {
     importUndoneHeadline: string;
     /** "{who} undid an import". */
     importUndoneSentence: string;
-    /** "Rent received {amount}": a couple/home group's rentals. */
+    /** "Rent received {amount}": a Family group's rentals. */
     rentRecordedHeadline: string;
     /** "{who} recorded rent received {amount}". */
     rentRecordedSentence: string;
@@ -5571,8 +5569,6 @@ export interface UiStrings {
   /** Create a new group: header line, field labels and examples, row subtitles. */
   newGroupForm: {
     title: string;
-    /** Couple groups hold two people; {type}: the bigger kind to pick instead. */
-    coupleFull: string;
     headerSub: string;
     tagline: string;
     nameExample: string;
@@ -6756,7 +6752,6 @@ export interface UiStrings {
     memberNotSaved: string;
     memberNotSavedBody: string;
     memberRefused: string;
-    memberRefusedCoupleFull: string;
     memberRefusedRetry: string;
     memberRefusedRemove: string;
     memberRefusedRemoveTitle: string;
@@ -7950,7 +7945,6 @@ export interface UiStrings {
       investments: string;
       accounts: string;
       credits: string;
-      coupleSpace: string;
       sharedRentals: string;
       familyGroup: string;
       dates: string;
@@ -9303,7 +9297,6 @@ export interface UiStrings {
     whatKindOfGroup: string;
     typeTrip: string;
     typeHome: string;
-    typeCouple: string;
     typeEvent: string;
     typeFriends: string;
     typeOther: string;
@@ -9330,10 +9323,7 @@ export interface UiStrings {
     datesRow: string;
     groupTypeInfo: string;
     /** A few tap-to-fill tag ideas per group type. */
-    tagSuggestions: Record<
-      'trip' | 'home' | 'couple' | 'event' | 'friends' | 'other',
-      readonly string[]
-    >;
+    tagSuggestions: Record<'trip' | 'home' | 'event' | 'friends' | 'other', readonly string[]>;
     addPeopleByName: string;
     ghostNote: string;
     claimHistoryNote: string;
@@ -9791,7 +9781,6 @@ export interface UiStrings {
     investments: string;
     accounts: string;
     credits: string;
-    coupleSpace: string;
     sharedRentals: string;
     familyGroup: string;
     dates: string;
@@ -9821,7 +9810,6 @@ export interface UiStrings {
     sharedSpace: string;
     onlyYou: string;
     sharedSubtitle: string;
-    groupCouple: string;
     groupFamily: string;
     switchSpace: string;
     search: string;
@@ -10916,7 +10904,7 @@ const en: UiStrings = {
     spentPool: 'spent this month',
     billDue: 'bill due {date}',
     newSpace: 'New space',
-    newSpaceHint: 'Trip · Home · Couple · Family',
+    newSpaceHint: 'Trip · Home · Family',
     seeAll: 'See all',
     startMine: 'My money',
     startMineSub: 'Track your own spending',
@@ -11377,10 +11365,9 @@ const en: UiStrings = {
       trip: 'A trip',
       flat: 'Flat or home',
       family: 'Family',
-      couple: 'Couple',
       own: 'Just my own money',
     },
-    suggested: { trip: 'Our trip', flat: 'Our flat', family: 'Family', couple: 'Us two' },
+    suggested: { trip: 'Our trip', flat: 'Our flat', family: 'Family' },
     voiceTitle: 'Say it.\nWe\u2019ll write it.',
     voiceHint: 'Hold the button and read this:',
     sample: '\u201cDinner {amount} with Ravi and Asha\u201d',
@@ -11509,7 +11496,6 @@ const en: UiStrings = {
     types: {
       trip: 'Trip',
       home: 'Home',
-      couple: 'Couple',
       event: 'Event',
       friends: 'Friends',
       other: 'Group',
@@ -15529,7 +15515,6 @@ const en: UiStrings = {
     personalBody: 'Friends, groups & expenses',
     moneyBody: 'Your own money',
     family: 'Family',
-    couple: 'Couple',
     switchTitle: 'Switch space',
     switchBody: 'Choose where you want to work',
     switchedTo: 'Switched to {name}',
@@ -15761,7 +15746,6 @@ const en: UiStrings = {
   },
   newGroupForm: {
     title: 'Create a group',
-    coupleFull: 'A couple group is for you and one other person. Pick {type} for more people.',
     headerSub: 'Start a group and share expenses together',
     tagline: 'Split expenses with friends, family or colleagues — in just a few steps.',
     nameExample: 'e.g. Bali Trip',
@@ -15949,7 +15933,7 @@ const en: UiStrings = {
     drinks: 'Drinks',
     party: 'Party',
     gift: 'Gift',
-    heart: 'Couple',
+    heart: 'Heart',
     ball: 'Sport',
     star: 'Favourite',
     people: 'Friends',
@@ -16701,7 +16685,6 @@ const en: UiStrings = {
     memberNotSavedBody:
       'Waves is still saving this person. Their options appear once they’re saved.',
     memberRefused: 'Couldn’t be added',
-    memberRefusedCoupleFull: 'A couple group is for two people, so this person wasn’t added.',
     memberRefusedRetry: 'Try again',
     memberRefusedRemove: 'Remove',
     memberRefusedRemoveTitle: 'Remove {name}?',
@@ -17675,7 +17658,6 @@ const en: UiStrings = {
       investments: 'Investments',
       accounts: 'Money',
       credits: 'Credits',
-      coupleSpace: 'Couple space',
       sharedRentals: 'Shared rentals',
       familyGroup: 'Family group',
       dates: 'Dates',
@@ -18576,7 +18558,7 @@ const en: UiStrings = {
     onTheirOwn: 'On their own',
     newFamily: 'New family',
     namePlaceholder: 'e.g. Sharma family',
-    nameHint: 'A couple or a family that pays as one.',
+    nameHint: 'A family or a household that pays as one.',
     rename: 'Rename',
     deleteFamily: 'Delete family',
     deleteBody: 'Nobody leaves the group — everyone in it is on their own again.',
@@ -18973,7 +18955,6 @@ const en: UiStrings = {
     whatKindOfGroup: 'What kind of group?',
     typeTrip: 'Trip',
     typeHome: 'Home',
-    typeCouple: 'Couple',
     typeEvent: 'Event',
     typeFriends: 'Friends',
     typeOther: 'Other',
@@ -19001,7 +18982,6 @@ const en: UiStrings = {
     tagSuggestions: {
       trip: ['Weekend', 'Road trip', 'Holiday'],
       home: ['Rent', 'Flatmates', 'Bills'],
-      couple: ['Date night', 'Anniversary'],
       event: ['Wedding', 'Birthday', 'Engagement', 'Reception', 'Party'],
       friends: ['Dinner', 'Outing', 'Party'],
       other: ['Office', 'Family', 'Work'],
@@ -19437,7 +19417,6 @@ const en: UiStrings = {
     investments: 'What you have put in',
     accounts: 'Investments, vehicles and rentals',
     credits: 'Your balance, and ways to get more',
-    coupleSpace: 'Your shared space together',
     sharedRentals: 'Rentals you manage together',
     familyGroup: 'Your household group',
     dates: 'Birthdays and special days',
@@ -19467,7 +19446,6 @@ const en: UiStrings = {
     sharedSpace: 'Groups & friends',
     onlyYou: 'Only you',
     sharedSubtitle: 'Trips, flats, friends',
-    groupCouple: 'Couple',
     groupFamily: 'Family',
     switchSpace: 'Switch space',
     search: 'Search',
@@ -20377,7 +20355,7 @@ const ta: UiStrings = {
     spentPool: 'இந்த மாதம் செலவு',
     billDue: '{date} அன்று கட்டணம்',
     newSpace: 'புதிய இடம்',
-    newSpaceHint: 'பயணம் · வீடு · ஜோடி · குடும்பம்',
+    newSpaceHint: 'பயணம் · வீடு · குடும்பம்',
     seeAll: 'அனைத்தும்',
     startMine: 'என் பணம்',
     startMineSub: 'உங்கள் செலவை கண்காணிக்கவும்',
@@ -20837,14 +20815,12 @@ const ta: UiStrings = {
       trip: 'ஒரு பயணம்',
       flat: 'வீடு',
       family: 'குடும்பம்',
-      couple: 'தம்பதி',
       own: 'என் சொந்தப் பணம் மட்டும்',
     },
     suggested: {
       trip: 'நம் பயணம்',
       flat: 'நம் வீடு',
       family: 'குடும்பம்',
-      couple: 'நாங்கள் இருவர்',
     },
     voiceTitle: 'சொல்லுங்கள்.\nநாங்கள் எழுதுகிறோம்.',
     voiceHint: 'பொத்தானை அழுத்திப் பிடித்து இதைச் சொல்லுங்கள்:',
@@ -20973,7 +20949,6 @@ const ta: UiStrings = {
     types: {
       trip: 'பயணம்',
       home: 'வீடு',
-      couple: 'ஜோடி',
       event: 'நிகழ்வு',
       friends: 'நண்பர்கள்',
       other: 'குழு',
@@ -24987,7 +24962,6 @@ const ta: UiStrings = {
     personalBody: 'நண்பர்கள், குழுக்கள் & செலவுகள்',
     moneyBody: 'உங்கள் சொந்தப் பணம்',
     family: 'குடும்பம்',
-    couple: 'தம்பதி',
     switchTitle: 'இடத்தை மாற்று',
     switchBody: 'நீங்கள் எங்கு வேலை செய்ய விரும்புகிறீர்கள் என்பதைத் தேர்ந்தெடுக்கவும்',
     switchedTo: '{name} க்கு மாற்றப்பட்டது',
@@ -25225,7 +25199,6 @@ const ta: UiStrings = {
   },
   newGroupForm: {
     title: 'புதிய குழுவை உருவாக்கு',
-    coupleFull: 'தம்பதி குழு உங்களுக்கும் இன்னொருவருக்கும் மட்டும். அதிகம் பேருக்கு {type} தேர்ந்தெடுக்கவும்.',
     headerSub: 'ஒரு குழுவைத் தொடங்கி செலவுகளை ஒன்றாகப் பகிருங்கள்',
     tagline: 'நண்பர்கள், குடும்பம் அல்லது சக ஊழியர்களுடன் செலவுகளைப் பிரியுங்கள் — சில படிகளில்.',
     nameExample: 'எ.கா. கோவா பயணம்',
@@ -25416,7 +25389,7 @@ const ta: UiStrings = {
     drinks: 'பானங்கள்',
     party: 'கொண்டாட்டம்',
     gift: 'பரிசு',
-    heart: 'ஜோடி',
+    heart: 'இதயம்',
     ball: 'விளையாட்டு',
     star: 'பிடித்தது',
     people: 'நண்பர்கள்',
@@ -26183,7 +26156,6 @@ const ta: UiStrings = {
     memberNotSaved: 'இன்னும் சேமிக்கப்படவில்லை',
     memberNotSavedBody: 'Waves இவரை இன்னும் சேமித்துக்கொண்டிருக்கிறது. சேமித்ததும் விருப்பங்கள் தோன்றும்.',
     memberRefused: 'சேர்க்க முடியவில்லை',
-    memberRefusedCoupleFull: 'தம்பதி குழு இருவருக்கு மட்டும், அதனால் இவர் சேர்க்கப்படவில்லை.',
     memberRefusedRetry: 'மீண்டும் முயலவும்',
     memberRefusedRemove: 'நீக்கு',
     memberRefusedRemoveTitle: '{name}-ஐ நீக்கவா?',
@@ -27182,7 +27154,6 @@ const ta: UiStrings = {
       investments: 'முதலீடுகள்',
       accounts: 'பணம்',
       credits: 'கிரெடிட்கள்',
-      coupleSpace: 'ஜோடி இடம்',
       sharedRentals: 'பகிர்ந்த வாடகைகள்',
       familyGroup: 'குடும்பக் குழு',
       dates: 'தேதிகள்',
@@ -28111,7 +28082,7 @@ const ta: UiStrings = {
     onTheirOwn: 'தனியாக',
     newFamily: 'புதிய குடும்பம்',
     namePlaceholder: 'எ.கா. சர்மா குடும்பம்',
-    nameHint: 'ஒன்றாகச் செலுத்தும் ஒரு ஜோடி அல்லது குடும்பம்.',
+    nameHint: 'ஒன்றாகச் செலுத்தும் ஒரு குடும்பம் அல்லது வீடு.',
     rename: 'பெயர் மாற்று',
     deleteFamily: 'குடும்பத்தை நீக்கு',
     deleteBody: 'யாரும் குழுவை விட்டு வெளியேறவில்லை — அதில் உள்ள அனைவரும் மீண்டும் தனியாக இருப்பார்கள்.',
@@ -28515,7 +28486,6 @@ const ta: UiStrings = {
     whatKindOfGroup: 'என்ன வகைக் குழு?',
     typeTrip: 'பயணம்',
     typeHome: 'வீடு',
-    typeCouple: 'தம்பதி',
     typeEvent: 'நிகழ்வு',
     typeFriends: 'நண்பர்கள்',
     typeOther: 'மற்றவை',
@@ -28543,7 +28513,6 @@ const ta: UiStrings = {
     tagSuggestions: {
       trip: ['வார இறுதி', 'சாலைப் பயணம்', 'விடுமுறை'],
       home: ['வாடகை', 'அறை நண்பர்கள்', 'கட்டணங்கள்'],
-      couple: ['டேட் நைட்', 'ஆண்டுவிழா'],
       event: ['திருமணம்', 'பிறந்தநாள்', 'நிச்சயதார்த்தம்', 'வரவேற்பு', 'விருந்து'],
       friends: ['இரவு உணவு', 'சுற்றுலா', 'விருந்து'],
       other: ['அலுவலகம்', 'குடும்பம்', 'வேலை'],
@@ -28975,7 +28944,6 @@ const ta: UiStrings = {
     investments: 'நீங்கள் முதலிட்டது',
     accounts: 'முதலீடுகள், வாகனங்கள், வாடகைகள்',
     credits: 'உங்கள் இருப்பு, மேலும் பெறும் வழிகள்',
-    coupleSpace: 'உங்கள் பகிர்ந்த இடம்',
     sharedRentals: 'சேர்ந்து நிர்வகிக்கும் வாடகைகள்',
     familyGroup: 'உங்கள் குடும்பக் குழு',
     dates: 'பிறந்தநாள்கள், சிறப்பு நாள்கள்',
@@ -29005,7 +28973,6 @@ const ta: UiStrings = {
     sharedSpace: 'குழுக்கள் & நண்பர்கள்',
     onlyYou: 'நீங்கள் மட்டும்',
     sharedSubtitle: 'பயணங்கள், வீடுகள், நண்பர்கள்',
-    groupCouple: 'ஜோடி',
     groupFamily: 'குடும்பம்',
     switchSpace: 'இடத்தை மாற்று',
     search: 'தேடு',
@@ -29898,7 +29865,7 @@ const hi: UiStrings = {
     spentPool: 'इस महीने खर्च',
     billDue: '{date} को बिल',
     newSpace: 'नया स्पेस',
-    newSpaceHint: 'ट्रिप · घर · कपल · परिवार',
+    newSpaceHint: 'ट्रिप · घर · परिवार',
     seeAll: 'सभी देखें',
     startMine: 'मेरा पैसा',
     startMineSub: 'अपना खर्च ट्रैक करें',
@@ -30358,10 +30325,9 @@ const hi: UiStrings = {
       trip: 'एक यात्रा',
       flat: 'फ़्लैट या घर',
       family: 'परिवार',
-      couple: 'जोड़ा',
       own: 'सिर्फ़ मेरा अपना पैसा',
     },
-    suggested: { trip: 'हमारी यात्रा', flat: 'हमारा फ़्लैट', family: 'परिवार', couple: 'हम दोनों' },
+    suggested: { trip: 'हमारी यात्रा', flat: 'हमारा फ़्लैट', family: 'परिवार' },
     voiceTitle: 'बोलिए।\nहम लिख देंगे।',
     voiceHint: 'बटन दबाए रखें और यह पढ़ें:',
     sample: '\u201cरवि और आशा के साथ डिनर {amount}\u201d',
@@ -30488,7 +30454,6 @@ const hi: UiStrings = {
     types: {
       trip: 'यात्रा',
       home: 'घर',
-      couple: 'जोड़ा',
       event: 'आयोजन',
       friends: 'दोस्त',
       other: 'ग्रुप',
@@ -34462,7 +34427,6 @@ const hi: UiStrings = {
     personalBody: 'दोस्त, ग्रुप और खर्च',
     moneyBody: 'आपका अपना पैसा',
     family: 'परिवार',
-    couple: 'जोड़ा',
     switchTitle: 'स्पेस बदलें',
     switchBody: 'चुनें कि आप कहाँ काम करना चाहते हैं',
     switchedTo: '{name} पर स्विच किया गया',
@@ -34693,7 +34657,6 @@ const hi: UiStrings = {
   },
   newGroupForm: {
     title: 'नया ग्रुप बनाएँ',
-    coupleFull: 'कपल ग्रुप आपके और एक और व्यक्ति के लिए है। ज़्यादा लोगों के लिए {type} चुनें।',
     headerSub: 'ग्रुप बनाएँ और खर्च साथ मिलकर बाँटें',
     tagline: 'दोस्तों, परिवार या सहकर्मियों के साथ खर्च बाँटें — बस कुछ ही चरणों में।',
     nameExample: 'जैसे गोवा ट्रिप',
@@ -34880,7 +34843,7 @@ const hi: UiStrings = {
     drinks: 'ड्रिंक्स',
     party: 'पार्टी',
     gift: 'तोहफ़ा',
-    heart: 'जोड़ी',
+    heart: 'दिल',
     ball: 'खेल',
     star: 'पसंदीदा',
     people: 'दोस्त',
@@ -35621,7 +35584,6 @@ const hi: UiStrings = {
     memberNotSaved: 'अभी सेव नहीं हुआ',
     memberNotSavedBody: 'Waves अभी इस व्यक्ति को सेव कर रहा है। सेव होते ही विकल्प दिखेंगे।',
     memberRefused: 'जोड़ा नहीं जा सका',
-    memberRefusedCoupleFull: 'कपल ग्रुप दो लोगों के लिए है, इसलिए यह व्यक्ति नहीं जोड़ा गया।',
     memberRefusedRetry: 'फिर कोशिश करें',
     memberRefusedRemove: 'हटाएँ',
     memberRefusedRemoveTitle: '{name} को हटाएँ?',
@@ -36578,7 +36540,6 @@ const hi: UiStrings = {
       investments: 'निवेश',
       accounts: 'पैसा',
       credits: 'क्रेडिट',
-      coupleSpace: 'जोड़ी की जगह',
       sharedRentals: 'साझा किराये',
       familyGroup: 'परिवार ग्रुप',
       dates: 'तारीख़ें',
@@ -37470,7 +37431,7 @@ const hi: UiStrings = {
     onTheirOwn: 'अकेले',
     newFamily: 'नया परिवार',
     namePlaceholder: 'जैसे शर्मा परिवार',
-    nameHint: 'एक जोड़ा या परिवार जो एक साथ भुगतान करता है।',
+    nameHint: 'एक परिवार या घर जो एक साथ भुगतान करता है।',
     rename: 'नाम बदलें',
     deleteFamily: 'परिवार हटाएँ',
     deleteBody: 'कोई ग्रुप से नहीं निकलता — इसमें सब फिर से अकेले हो जाते हैं।',
@@ -37855,7 +37816,6 @@ const hi: UiStrings = {
     whatKindOfGroup: 'किस तरह का ग्रुप?',
     typeTrip: 'यात्रा',
     typeHome: 'घर',
-    typeCouple: 'जोड़ा',
     typeEvent: 'आयोजन',
     typeFriends: 'दोस्त',
     typeOther: 'अन्य',
@@ -37882,7 +37842,6 @@ const hi: UiStrings = {
     tagSuggestions: {
       trip: ['वीकेंड', 'रोड ट्रिप', 'छुट्टी'],
       home: ['किराया', 'फ्लैटमेट', 'बिल'],
-      couple: ['डेट नाइट', 'सालगिरह'],
       event: ['शादी', 'जन्मदिन', 'सगाई', 'रिसेप्शन', 'पार्टी'],
       friends: ['डिनर', 'आउटिंग', 'पार्टी'],
       other: ['ऑफ़िस', 'परिवार', 'काम'],
@@ -38306,7 +38265,6 @@ const hi: UiStrings = {
     investments: 'आपने जो लगाया',
     accounts: 'निवेश, वाहन और किराये की संपत्तियाँ',
     credits: 'आपका बैलेंस, और ज़्यादा पाने के तरीके',
-    coupleSpace: 'आपका साझा स्थान',
     sharedRentals: 'साथ में संभाली जाने वाली संपत्तियाँ',
     familyGroup: 'आपका घरेलू ग्रुप',
     dates: 'जन्मदिन और खास दिन',
@@ -38336,7 +38294,6 @@ const hi: UiStrings = {
     sharedSpace: 'ग्रुप और दोस्त',
     onlyYou: 'सिर्फ़ आप',
     sharedSubtitle: 'यात्राएँ, फ्लैट, दोस्त',
-    groupCouple: 'जोड़ा',
     groupFamily: 'परिवार',
     switchSpace: 'स्पेस बदलें',
     search: 'खोजें',
@@ -39247,7 +39204,7 @@ const ar: UiStrings = {
     spentPool: 'أُنفق هذا الشهر',
     billDue: 'فاتورة تستحق {date}',
     newSpace: 'مساحة جديدة',
-    newSpaceHint: 'رحلة · منزل · زوجان · عائلة',
+    newSpaceHint: 'رحلة · منزل · عائلة',
     seeAll: 'عرض الكل',
     startMine: 'أموالي',
     startMineSub: 'تتبّع إنفاقك',
@@ -39728,10 +39685,9 @@ const ar: UiStrings = {
       trip: 'رحلة',
       flat: 'شقة أو منزل',
       family: 'العائلة',
-      couple: 'زوجان',
       own: 'أموالي الخاصة فقط',
     },
-    suggested: { trip: 'رحلتنا', flat: 'شقتنا', family: 'العائلة', couple: 'نحن الاثنان' },
+    suggested: { trip: 'رحلتنا', flat: 'شقتنا', family: 'العائلة' },
     voiceTitle: 'قلها.\nونحن نكتبها.',
     voiceHint: 'اضغط مطولًا على الزر واقرأ هذا:',
     sample: '\u201cعشاء {amount} مع رامي وآشا\u201d',
@@ -39858,7 +39814,6 @@ const ar: UiStrings = {
     types: {
       trip: 'رحلة',
       home: 'المنزل',
-      couple: 'ثنائي',
       event: 'مناسبة',
       friends: 'الأصدقاء',
       other: 'مجموعة',
@@ -44088,7 +44043,6 @@ const ar: UiStrings = {
     personalBody: 'الأصدقاء والمجموعات والمصروفات',
     moneyBody: 'أموالك الخاصة',
     family: 'العائلة',
-    couple: 'الزوجان',
     switchTitle: 'تبديل المساحة',
     switchBody: 'اختر المكان الذي تريد العمل فيه',
     switchedTo: 'تم التبديل إلى {name}',
@@ -44346,7 +44300,6 @@ const ar: UiStrings = {
   },
   newGroupForm: {
     title: 'إنشاء مجموعة جديدة',
-    coupleFull: 'مجموعة الثنائي لك ولشخص واحد آخر. اختر {type} لعدد أكبر.',
     headerSub: 'ابدأ مجموعة وتقاسموا المصروفات معاً',
     tagline: 'قسّم المصاريف مع الأصدقاء أو العائلة أو الزملاء — في خطوات قليلة.',
     nameExample: 'مثال: رحلة بالي',
@@ -44587,7 +44540,7 @@ const ar: UiStrings = {
     drinks: 'مشروبات',
     party: 'حفلة',
     gift: 'هدية',
-    heart: 'ثنائي',
+    heart: 'قلب',
     ball: 'رياضة',
     star: 'مفضّل',
     people: 'أصدقاء',
@@ -45434,7 +45387,6 @@ const ar: UiStrings = {
     memberNotSaved: 'لم يُحفظ بعد',
     memberNotSavedBody: 'ما زال Waves يحفظ هذا الشخص. تظهر خياراته بعد حفظه.',
     memberRefused: 'تعذّرت الإضافة',
-    memberRefusedCoupleFull: 'مجموعة الثنائي لشخصين فقط، لذلك لم يُضف هذا الشخص.',
     memberRefusedRetry: 'حاول مجددًا',
     memberRefusedRemove: 'إزالة',
     memberRefusedRemoveTitle: 'إزالة {name}؟',
@@ -46519,7 +46471,6 @@ const ar: UiStrings = {
       investments: 'الاستثمارات',
       accounts: 'المال',
       credits: 'الرصيد',
-      coupleSpace: 'مساحة الزوجين',
       sharedRentals: 'إيجارات مشتركة',
       familyGroup: 'مجموعة العائلة',
       dates: 'التواريخ',
@@ -47719,7 +47670,7 @@ const ar: UiStrings = {
     onTheirOwn: 'بمفردهم',
     newFamily: 'عائلة جديدة',
     namePlaceholder: 'مثال: عائلة شارما',
-    nameHint: 'زوجان أو عائلة يدفعون كواحد.',
+    nameHint: 'عائلة أو أسرة تدفع كواحد.',
     rename: 'إعادة التسمية',
     deleteFamily: 'حذف العائلة',
     deleteBody: 'لا يغادر أحد المجموعة — يعود كل فرد فيها بمفرده.',
@@ -48138,7 +48089,6 @@ const ar: UiStrings = {
     whatKindOfGroup: 'أي نوع من المجموعات؟',
     typeTrip: 'رحلة',
     typeHome: 'المنزل',
-    typeCouple: 'ثنائي',
     typeEvent: 'مناسبة',
     typeFriends: 'الأصدقاء',
     typeOther: 'أخرى',
@@ -48166,7 +48116,6 @@ const ar: UiStrings = {
     tagSuggestions: {
       trip: ['عطلة نهاية الأسبوع', 'رحلة برية', 'إجازة'],
       home: ['الإيجار', 'زملاء السكن', 'الفواتير'],
-      couple: ['موعد', 'ذكرى سنوية'],
       event: ['زفاف', 'عيد ميلاد', 'خطوبة', 'حفل استقبال', 'حفلة'],
       friends: ['عشاء', 'نزهة', 'حفلة'],
       other: ['العمل', 'العائلة', 'دوام'],
@@ -48684,7 +48633,6 @@ const ar: UiStrings = {
     investments: 'ما استثمرته',
     accounts: 'الاستثمارات والمركبات والإيجارات',
     credits: 'رصيدك، وطرق الحصول على المزيد',
-    coupleSpace: 'مساحتكما المشتركة',
     sharedRentals: 'إيجارات تديرانها معًا',
     familyGroup: 'مجموعة أسرتك',
     dates: 'أعياد الميلاد والمناسبات',
@@ -48714,7 +48662,6 @@ const ar: UiStrings = {
     sharedSpace: 'المجموعات والأصدقاء',
     onlyYou: 'أنت فقط',
     sharedSubtitle: 'رحلات، شقق، أصدقاء',
-    groupCouple: 'ثنائي',
     groupFamily: 'عائلة',
     switchSpace: 'تبديل المساحة',
     search: 'بحث',

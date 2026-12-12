@@ -69,7 +69,7 @@ export default function AllActionsScreen() {
       members.some((m) => m.group_id === id && m.left_at === null && isViewer(m, viewerId));
     return buildActionSections({
       family: live.flatMap((g) =>
-        (g.type === 'couple' || g.type === 'home') && mine(g.id)
+        g.type === 'home' && mine(g.id)
           ? [
               {
                 id: g.id,

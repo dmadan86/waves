@@ -76,7 +76,7 @@ describe('a group name suggests a kind', () => {
     expect(guessGroupType('Flat 402')).toBe('home');
     expect(guessGroupType('Grocery run')).toBe('home');
     expect(guessGroupType('Priya wedding')).toBe('event');
-    expect(guessGroupType('Honeymoon')).toBe('couple');
+    expect(guessGroupType('Honeymoon')).toBe('home');
     expect(guessGroupType('Friday dinner')).toBe('friends');
     expect(guessGroupType('Office offsite')).toBe('other');
   });

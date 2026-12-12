@@ -36,14 +36,13 @@ import {
   useOwnPropertyCount,
   usePersonalWealth,
   useSpaceName,
-  useSpaceType,
   useSpaceCurrency,
 } from '@/data/personalWealth';
 import { fill, plural, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { summaryCurrency } from '@/lib/currency';
 import { router } from '@/lib/navigation';
-import { e2eeNoteFor, spaceParams } from '@/lib/rentalScope';
+import { spaceParams } from '@/lib/rentalScope';
 import { useEntitlement } from '@/lib/useEntitlement';
 import { PROPERTY_ICON } from '@/lib/wizardIcons';
 import {
@@ -73,7 +72,6 @@ function RentalsBody() {
   const { space } = useLocalSearchParams<{ space?: string }>();
   const defaultCurrency = useSpaceCurrency(space);
   const subtitle = useSpaceName(space);
-  const spaceType = useSpaceType(space);
   const ledger = usePersonalLedger(space);
   const { properties, tenancies } = usePersonalWealth(space);
   const ownCount = useOwnPropertyCount(space);
@@ -138,7 +136,7 @@ function RentalsBody() {
     <Row style={{ alignItems: 'center', justifyContent: 'center', gap: theme.spacing.xs }}>
       <Ionicons name="lock-closed-outline" size={iconSize.sm} color={theme.color.textMuted} />
       <Text variant="micro" tone="muted" style={{ flexShrink: 1, textAlign: 'center' }}>
-        {e2eeNoteFor(w, spaceType)}
+        {w.e2eeNoteHome}
       </Text>
     </Row>
   ) : null;

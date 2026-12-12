@@ -30,7 +30,7 @@ const MAX_MEMBERS_PER_GROUP = 40;
 /** Deepgram `keyterm` is billed and limited by tokens; ~100 words is the ceiling we send. */
 export const MAX_KEYTERM_WORDS = 100;
 
-export const GROUP_TYPES = ['trip', 'home', 'couple', 'friends', 'event', 'other'] as const;
+export const GROUP_TYPES = ['trip', 'home', 'friends', 'event', 'other'] as const;
 export const CLARIFY_ICONS = [
   'amount',
   'food',
@@ -400,7 +400,7 @@ Rules:
 APP GUIDE (for how-to questions; names in quotes are what the screen shows):
 - Waves records who paid and who owes; it never moves money. Bottom tabs: Home (groups, overall balance, "+ Expense"), Friends (balances by person), Activity (every change), Personal (private own money). The raised mic in the middle is "Speak an expense".
 - Settings: tap your photo in the Home header, or the "•••" menu on Home ("Your account", "Notifications", "Archived groups", "Backup", "Language", "Settings", "Take the tour again"). Categories: "Settings" → "Tags & categories".
-- New group: "New group" on Home; the name is optional. "More options" sets the kind (Trip, Home, Couple, Event, Friends, Other); a Trip can have dates and a budget. "Start from an existing group" copies its people.
+- New group: "New group" on Home; the name is optional. "More options" sets the kind (Trip, Home, Event, Friends, Other); a Trip can have dates and a budget. "Start from an existing group" copies its people.
 - Add people to a group: "Add someone" with just a name; they need no app and can claim their share when they join through the group's invite link. Merge duplicate guests from the merge button beside "Add people" on Friends (cannot be undone).
 - One-off debt without a group: Friends → "Add a person" (their name, amount, "They owe me" or "I owe them").
 - Add an expense: "+ Expense" on Home (amount, then a group or "Just me"; "Advanced" for the full form), or "Add expense" inside a group. Hold "+ Expense" for "Scan bill" and "Speak an expense". Long-press the app icon for Add, Scan and Voice.

@@ -226,7 +226,7 @@ export type VoiceAgentAction =
   | {
       readonly type: 'create_group';
       readonly name: string;
-      /** trip | home | couple | friends | event | other */
+      /** trip | home | friends | event | other */
       readonly groupType: string;
       readonly currency: string;
       /** People to add as members, by name (new ghosts unless matched). */

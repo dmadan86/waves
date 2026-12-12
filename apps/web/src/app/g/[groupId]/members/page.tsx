@@ -124,7 +124,7 @@ function Members({ profileId }: { profileId: string }) {
 
   const me = members.find((member) => member.profile_id === profileId) ?? null;
   const iAmAdmin = me?.role === 'admin';
-  // Family and Couple take only real accounts with a verified number: no
+  // Family takes only real accounts with a verified number: no
   // add-by-name there, an invite by phone instead. Nothing is offered until the
   // group's type is known, so a name form never flashes up on a family.
   const adds = group ? addOptionsFor(group.type) : null;
@@ -337,12 +337,7 @@ function Members({ profileId }: { profileId: string }) {
         ) : null}
 
         {adds?.byPhone && group && me ? (
-          <FamilyInvitePanel
-            groupId={groupId}
-            groupName={group.name?.trim() || t.join.aGroup}
-            couple={group.type === 'couple'}
-            members={members}
-          />
+          <FamilyInvitePanel groupId={groupId} groupName={group.name?.trim() || t.join.aGroup} />
         ) : null}
 
         {adds?.byName ? (

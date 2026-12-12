@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Adding somebody to a Family or Couple group: by phone number, never by name.
+ * Adding somebody to a Family group: by phone number, never by name.
  *
  * Family members join with their own Waves account (with a verified number),
  * so this sends an invite to a number through the same server path as the
@@ -15,13 +15,12 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import type { GroupFamilyInvite, Member } from '@waves/api-client';
+import type { GroupFamilyInvite } from '@waves/api-client';
 
 import { fill } from '@/i18n';
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
 import {
-  coupleRoomLeft,
   familyShareMessage,
   FamilyPhoneProblem,
   inviteOutcome,
@@ -30,18 +29,7 @@ import {
 import { normaliseFamilyPhone } from '@/lib/familyMembers';
 import { waves } from '@/lib/waves';
 
-export function FamilyInvitePanel({
-  groupId,
-  groupName,
-  couple,
-  members,
-}: {
-  groupId: string;
-  groupName: string;
-  couple: boolean;
-  /** Live members of the group, for the couple's two places. */
-  members: readonly Member[];
-}) {
+export function FamilyInvitePanel({ groupId, groupName }: { groupId: string; groupName: string }) {
   const { t } = useStrings();
   const f = t.groupsFamily;
 
@@ -77,12 +65,8 @@ export function FamilyInvitePanel({
     };
   }, [groupId]);
 
-  const accounts = members.filter((member) => member.profile_id && !member.left_at).length;
-  const full = couple && coupleRoomLeft(accounts, waiting.length) === 0;
-
   const refusalWords: Record<FamilyInviteRefusal, string> = {
     self: f.self,
-    coupleFull: f.coupleFull,
     tooManyPending: f.tooManyPending,
     notFamily: f.notFamily,
     needsCountryCode: f.needsCountryCode,
@@ -177,7 +161,7 @@ export function FamilyInvitePanel({
 
   return (
     <section className="panel">
-      <h2>{couple ? f.addCoupleTitle : f.addTitle}</h2>
+      <h2>{f.addTitle}</h2>
       <p className="faint">{f.whyNumber}</p>
 
       {full ? (

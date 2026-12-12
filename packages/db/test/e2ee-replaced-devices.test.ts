@@ -8,7 +8,7 @@ import type { Client } from 'pg';
 import { connect, seedVerifiedGroup, type SeededGroup } from './helpers';
 
 let client: Client;
-let couple: SeededGroup;
+let family: SeededGroup;
 
 beforeAll(async () => {
   client = await connect();
@@ -17,8 +17,8 @@ afterAll(async () => {
   await client.end();
 });
 beforeEach(async () => {
-  couple = await seedVerifiedGroup(client, { memberCount: 2, name: 'Us' });
-  await client.query(`UPDATE groups SET type = 'couple' WHERE id = $1`, [couple.groupId]);
+  family = await seedVerifiedGroup(client, { memberCount: 2, name: 'Us' });
+  await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [family.groupId]);
 });
 
 async function as<T>(profileId: string, run: () => Promise<T>) {
@@ -51,14 +51,14 @@ const age = (id: string, days: number) =>
 const directory = async (profileId: string) =>
   (
     await as(profileId, () =>
-      client.query(`SELECT device_id FROM waves_group_devices($1)`, [couple.groupId]),
+      client.query(`SELECT device_id FROM waves_group_devices($1)`, [family.groupId]),
     )
   ).rows.map((r) => r.device_id);
 
 const send = (profileId: string, sender: string, to: string[]) =>
   as(profileId, () =>
     client.query(`SELECT waves_mailbox_send($1, $2, $3::jsonb) AS n`, [
-      couple.groupId,
+      family.groupId,
       sender,
       JSON.stringify(
         to.map((d) => ({ recipient_device: d, ciphertext: randomBytes(16).toString('base64') })),
@@ -80,7 +80,7 @@ const replace = (profileId: string, oldId: string, newId: string) =>
 
 describe('replaced e2ee devices', () => {
   it('a new id from the same install replaces the old one: not addressed, rows purged', async () => {
-    const [a, b] = couple.profileIds as [string, string];
+    const [a, b] = family.profileIds as [string, string];
     const da = await register(a);
     const oldB = await register(b);
     await send(a, da, [oldB]);
@@ -96,7 +96,7 @@ describe('replaced e2ee devices', () => {
   });
 
   it('keeps a real second device (phone + tablet used weekly) however long it is idle under 30 days', async () => {
-    const [a, b] = couple.profileIds as [string, string];
+    const [a, b] = family.profileIds as [string, string];
     await register(a);
     const phone = await register(b);
     const tablet = await register(b);
@@ -106,7 +106,7 @@ describe('replaced e2ee devices', () => {
   });
 
   it('only the owner can replace, and only with a device of their own', async () => {
-    const [a, b] = couple.profileIds as [string, string];
+    const [a, b] = family.profileIds as [string, string];
     const da = await register(a);
     const oldB = await register(b);
     const newB = await register(b);
@@ -118,7 +118,7 @@ describe('replaced e2ee devices', () => {
   });
 
   it('a returning replaced device is told so and is live again', async () => {
-    const [a, b] = couple.profileIds as [string, string];
+    const [a, b] = family.profileIds as [string, string];
     await register(a);
     const oldB = await register(b);
     const newB = await register(b);

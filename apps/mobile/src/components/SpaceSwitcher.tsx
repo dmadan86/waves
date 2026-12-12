@@ -41,16 +41,13 @@ function FamilyRow({
   const viewerId = useViewerId();
   const summary = useHomeSummary(viewerId);
   const members = summary.membersFor(group.id);
-  const tile = familyTile(group.type);
+  const tile = familyTile();
   const [row] = switcherRows(
     [
       {
         id: group.id,
         title: groupLabel(group, members, viewerId),
-        subtitle:
-          group.type === 'couple'
-            ? t.spaces.couple
-            : `${t.spaces.family} · ${plural(locale, summary.memberCountFor(group.id), t.memberCount)}`,
+        subtitle: `${t.spaces.family} · ${plural(locale, summary.memberCountFor(group.id), t.memberCount)}`,
       },
     ],
     current ? group.id : '',
@@ -145,7 +142,7 @@ function CompanyRow({
   );
 }
 
-/** The "Switch space" sheet: With people, Personal, the viewer's Family and Couple spaces, their companies, and Create a new company. */
+/** The "Switch space" sheet: With people, Personal, the viewer's Family spaces, their companies, and Create a new company. */
 export function SpaceSwitchSheet({
   current,
   open,
@@ -165,7 +162,7 @@ export function SpaceSwitchSheet({
   const companyIds = useViewerCompanyIds();
   const groups = useGroups().data ?? [];
   const companies = companyIds.flatMap((id) => groups.filter((g) => g.id === id));
-  const families = groups.filter((g) => g.type === 'home' || g.type === 'couple');
+  const families = groups.filter((g) => g.type === 'home');
   const segments = useSegments() as readonly string[];
   const viewer = useViewerIdentity();
 

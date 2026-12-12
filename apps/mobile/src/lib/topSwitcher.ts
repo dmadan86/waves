@@ -56,7 +56,7 @@ export function companyTint(id: string): (typeof COMPANY_TINTS)[number] {
   return COMPANY_TINTS[h % COMPANY_TINTS.length];
 }
 
-/** Icon and tint of a Family (home) or Couple space tile. */
-export function familyTile(type: string): { icon: 'heart' | 'home'; tint: 'pink' | 'peach' } {
-  return type === 'couple' ? { icon: 'heart', tint: 'pink' } : { icon: 'home', tint: 'peach' };
+/** Icon and tint of a Family space tile. */
+export function familyTile(): { icon: 'home'; tint: 'peach' } {
+  return { icon: 'home', tint: 'peach' };
 }

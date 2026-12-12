@@ -36,28 +36,16 @@ interface Refusal {
   message: string;
 }
 
-/**
- * A full couple, however it arrived: a raw RPC error keeps the database's own
- * word as the code, a refusal the sync function words itself carries it as the
- * message under VALIDATION_FAILED.
- */
-function isCoupleFull(refusal: Refusal): boolean {
-  return /\bCOUPLE_FULL\b/.test(`${refusal.code} ${refusal.message}`);
-}
-
 /** Why the add was refused, in the reader's words; never the raw server text. */
 export function refusedAddText(refusal: Refusal, t: UiStrings): string {
-  if (isCoupleFull(refusal)) return t.people.memberRefusedCoupleFull;
   return t.sync.refusal[refusalReason(refusal.code)];
 }
 
 /**
- * Whether sending the same add again could work. A couple that is full stays
- * full, and the "not allowed" family of answers does not change on a resend;
- * for those the honest action is to remove the person.
+ * Whether sending the same add again could work. The "not allowed" family of answers does not
+ * change on a resend; for those the honest action is to remove the person.
  */
 export function canRetryRefusedAdd(refusal: Refusal): boolean {
-  if (isCoupleFull(refusal)) return false;
   const reason = refusalReason(refusal.code);
   return reason === RefusalReason.Generic || reason === RefusalReason.Conflict;
 }

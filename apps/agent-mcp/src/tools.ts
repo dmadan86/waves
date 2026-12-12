@@ -1142,7 +1142,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
           .optional()
           .describe('Optional; an unnamed group is labelled by its members.'),
         type: z
-          .enum(['trip', 'home', 'couple', 'event', 'other'])
+          .enum(['trip', 'home', 'event', 'other'])
           .default('other')
           .describe('What kind of group this is.'),
         currency: Currency.default('INR'),

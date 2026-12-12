@@ -12,8 +12,8 @@ describe('tileForType', () => {
     expect(tileForType(GroupType.Friends)).toBe(GroupType.Other);
   });
 
-  it('offers five tiles, Trip first, and none for Company (own flow)', () => {
-    expect(NEW_GROUP_TILES).toHaveLength(5);
+  it('offers four tiles, Trip first, and none for Company (own flow)', () => {
+    expect(NEW_GROUP_TILES).toHaveLength(4);
     expect(NEW_GROUP_TILES).not.toContain(GroupType.Company);
     expect(NEW_GROUP_TILES[0]).toBe(GroupType.Trip);
   });

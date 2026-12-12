@@ -14,7 +14,6 @@ import type {
 export enum GroupType {
   Trip = 'trip',
   Home = 'home',
-  Couple = 'couple',
   Event = 'event',
   Friends = 'friends',
   Other = 'other',

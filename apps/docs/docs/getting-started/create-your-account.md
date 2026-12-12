@@ -79,7 +79,7 @@ place in anybody else's group.
 
 Under **Your account**, the phone row has **Change number**. Enter the new
 number, type the code sent to it, and the new number replaces the old one in one
-step. Your groups, including Family and Couple groups, stay as they are.
+step. Your groups, including Family groups, stay as they are.
 
 You can change it a week after the current number was added (until then the row
 says from when). The same week applies to **Unlink**: it gives you time to notice

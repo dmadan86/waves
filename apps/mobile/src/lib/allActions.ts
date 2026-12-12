@@ -36,7 +36,6 @@ export type ActionKey =
   | 'investments'
   | 'accounts'
   | 'credits'
-  | 'coupleSpace'
   | 'sharedRentals'
   | 'familyGroup'
   | 'dates'
@@ -85,8 +84,8 @@ export interface ActionSection {
 }
 
 export interface ActionsContext {
-  /** The viewer's live couple/home spaces, in group order. */
-  family: readonly { id: string; type: 'couple' | 'home'; name: string }[];
+  /** The viewer's live Family spaces, in group order. */
+  family: readonly { id: string; type: 'home'; name: string }[];
   /** The viewer's companies with their role there ('admin' = owner, 'manager', 'member'). */
   companies: readonly { id: string; name: string; role: string | null }[];
   companiesEnabled: boolean;
@@ -231,9 +230,7 @@ function familyTiles(f: ActionsContext['family'][number]): ActionTile[] {
   });
   return [
     ...mirror,
-    f.type === 'couple'
-      ? tile('coupleSpace', 'heart-outline', 'pink', `/group/${f.id}`)
-      : tile('familyGroup', 'people-outline', 'purple', `/group/${f.id}`),
+    tile('familyGroup', 'people-outline', 'purple', `/group/${f.id}`),
     tile('dates', 'gift-outline', 'coral', '/dates'),
   ];
 }
@@ -243,7 +240,7 @@ export function buildActionSections(ctx: ActionsContext): ActionSection[] {
   const sections: ActionSection[] = [
     { id: 'quick', space: 'quick', tiles: QUICK },
     { id: 'personal', space: 'personal', tiles: PERSONAL },
-    // One section per couple / home space, mirroring Personal item for item.
+    // One section per Family space, mirroring Personal item for item.
     ...ctx.family.map((f) => ({
       id: `family:${f.id}`,
       space: 'family' as const,

@@ -205,12 +205,12 @@ describe('older apps while the flag is off', () => {
     expect(fresh.rows[0].enabled).toBe(false);
   });
 
-  it('still takes name-only members and unverified accounts into a family and a couple', async () => {
+  it('still takes name-only members and unverified accounts into a family', async () => {
     await setFlag(false);
     const me = await account();
     const ghost = `INSERT INTO group_members (group_id, ghost_name, joined_via) VALUES ($1, 'Amma', 'ghost')`;
     await client.query(ghost, [await group('home', me)]);
-    await client.query(ghost, [await group('couple', me)]);
+    await client.query(ghost, [await group('home', me)]);
     const unproved = await account({ confirmed: false });
     const noNumber = await account({ phone: null });
     const g = await group('home', me);
@@ -234,11 +234,10 @@ describe('older apps while the flag is off', () => {
   });
 });
 
-describe('who may be a member of a family or a couple', () => {
-  it('refuses a name-only placeholder in a family and a couple, not in a trip', async () => {
+describe('who may be a member of a family', () => {
+  it('refuses a name-only placeholder in a family, not in a trip', async () => {
     const me = await account();
     expect(await addPlaceholder(await group('home', me))).toMatch(/FAMILY_NEEDS_ACCOUNT/);
-    expect(await addPlaceholder(await group('couple', me))).toMatch(/FAMILY_NEEDS_ACCOUNT/);
     await client.query(
       `INSERT INTO group_members (group_id, ghost_name, joined_via) VALUES ($1, 'Ravi', 'ghost')`,
       [await group('trip', me)],
@@ -272,7 +271,7 @@ describe('who may be a member of a family or a couple', () => {
     const unproved = await account({ confirmed: false });
     const g = randomUUID();
     await client.query(
-      `INSERT INTO groups (id, name, type, default_currency, created_by) VALUES ($1, 'Us', 'couple', 'INR', $2)`,
+      `INSERT INTO groups (id, name, type, default_currency, created_by) VALUES ($1, 'Us', 'home', 'INR', $2)`,
       [g, unproved.id],
     );
     expect(await addMember(g, unproved.id)).toMatch(/FAMILY_NEEDS_PHONE/);
@@ -335,7 +334,7 @@ describe('who may be a member of a family or a couple', () => {
   });
 });
 
-describe('turning a group into a family or a couple', () => {
+describe('turning a group into a family', () => {
   it('is refused while it holds a placeholder', async () => {
     const me = await account();
     const g = await group('trip', me);
@@ -352,17 +351,17 @@ describe('turning a group into a family or a couple', () => {
     const me = await account();
     const g = await group('trip', me);
     await member(g, (await account({ confirmed: false })).id);
-    expect(await raises(`UPDATE groups SET type = 'couple' WHERE id = $1`, [g])).toMatch(
+    expect(await raises(`UPDATE groups SET type = 'home' WHERE id = $1`, [g])).toMatch(
       /FAMILY_NEEDS_PHONE/,
     );
   });
 
-  it('is allowed when everyone is verified, and family to couple changes nothing', async () => {
+  it('is allowed when everyone is verified', async () => {
     const me = await account();
     const g = await group('trip', me);
     await member(g, (await account()).id);
     await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [g]);
-    await client.query(`UPDATE groups SET type = 'couple' WHERE id = $1`, [g]);
+    await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [g]);
   });
 });
 
@@ -433,13 +432,6 @@ describe('inviting a number', () => {
     expect(await invite(me, g, them.phone)).toMatchObject({ ok: true, already_member: true });
   });
 
-  it('holds a couple to two people, counting a waiting invite', async () => {
-    const me = await account();
-    const g = await group('couple', me);
-    expect(await invite(me, g, aNumber())).toMatchObject({ ok: true });
-    expect((await invite(me, g, aNumber())).reason).toBe('COUPLE_FULL');
-  });
-
   it('limits how many numbers a group can be waiting on', async () => {
     const me = await account();
     const g = await group('home', me);
@@ -495,17 +487,6 @@ describe('answering an invite', () => {
       invite_id,
     ]);
     expect(rows[0].status).toBe('declined');
-  });
-
-  it('keeps the couple cap', async () => {
-    const me = await account();
-    const g = await group('couple', me);
-    const partner = await account();
-    const { invite_id } = await invite(me, g, partner.phone);
-    // Somebody else took the second place by another door meanwhile.
-    await member(g, (await account()).id);
-    expect((await answer(partner, invite_id!, true)).reason).toBe('COUPLE_FULL');
-    expect(await isLiveMember(g, partner.id)).toBe(false);
   });
 
   it('does not undo a removal made after the invite', async () => {

@@ -1,6 +1,6 @@
 /**
  * Home's "Spaces" grid: Personal first, then one tile per group (most recently
- * used first), then a dashed "New space" tile. Pooled groups (couple, family,
+ * used first), then a dashed "New space" tile. Pooled groups (family,
  * home) show what is left or the next bill; the rest show where you stand.
  * A new person with nothing yet sees three starter tiles instead.
  */
@@ -261,7 +261,7 @@ export function SpacesGrid({
             )}
             {starter('sky', 'people-outline', h.startSplit, h.startSplitSub, () => onNewGroup())}
             {starter('peach', 'home-outline', h.startHome, h.startHomeSub, () =>
-              onNewGroup('couple'),
+              onNewGroup('home'),
             )}
           </View>
         </View>

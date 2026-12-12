@@ -148,7 +148,7 @@ you do.
 | Repeating payments (up to 20): name, latest amount, how often, last date, number of times | With the question | Indirectly      | You, and the shop or person named |                                                                                                                                          |
 
 Not sent: individual entries, full notes, places, account numbers, your email or
-account ID. The spending summary is not stored. If you open Ask from a family or couple group, the
+account ID. The spending summary is not stored. If you open Ask from a Family group, the
 same digest is built from that **group's shared spending**, so it includes
 expenses other members added.
 

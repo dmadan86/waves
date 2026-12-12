@@ -10,13 +10,7 @@ import {
   shouldShowPreviousBalance,
 } from '../src/lib/rentalExtrasBehavior';
 import { wealthAr, wealthEn, wealthHi, wealthTa } from '../src/i18n/wealth';
-import {
-  e2eeNoteFor,
-  fullPaymentOf,
-  outstandingRent,
-  rentEntryId,
-  writesReady,
-} from '../src/lib/rentalScope';
+import { fullPaymentOf, outstandingRent, rentEntryId, writesReady } from '../src/lib/rentalScope';
 
 const src = (p: string): string => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
 const line = (paid: bigint, ruleId = 'old') =>
@@ -55,12 +49,8 @@ describe('writes are ready', () => {
 });
 
 describe('encryption notice', () => {
-  it('names the partner only for a couple; a home says members of the group', () => {
+  it('says members of the group in every language', () => {
     for (const w of [wealthEn, wealthTa, wealthHi, wealthAr]) {
-      expect(e2eeNoteFor(w, 'couple')).toBe(w.e2eeNote);
-      expect(e2eeNoteFor(w, 'home')).toBe(w.e2eeNoteHome);
-      expect(e2eeNoteFor(w, undefined)).toBe(w.e2eeNoteHome);
-      expect(w.e2eeNoteHome).not.toBe(w.e2eeNote);
       expect(w.e2eeNoteHome.length).toBeGreaterThan(10);
     }
     expect(wealthEn.e2eeNoteHome).toBe(

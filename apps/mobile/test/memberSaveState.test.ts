@@ -35,7 +35,7 @@ describe('memberSaveState', () => {
   });
 
   it('reads a refused add as refused, not as a member', () => {
-    const member = { pending: true, refused: { code: 'COUPLE_FULL', message: 'COUPLE_FULL' } };
+    const member = { pending: true, refused: { code: 'NOT_A_MEMBER', message: 'NOT_A_MEMBER' } };
     expect(memberSaveState(member)).toBe('refused');
     expect(canActOnServer(member)).toBe(false);
   });
@@ -43,18 +43,6 @@ describe('memberSaveState', () => {
 
 describe('refused add wording and ways out', () => {
   const refusal = (code: string, message = code) => ({ code, message });
-
-  it('says a full couple in plain words and does not offer a retry that cannot work', () => {
-    expect(refusedAddText(refusal('COUPLE_FULL'), t)).toBe(t.people.memberRefusedCoupleFull);
-    expect(canRetryRefusedAdd(refusal('COUPLE_FULL'))).toBe(false);
-  });
-
-  it('knows a full couple worded by the sync function too', () => {
-    // dbRefusal sends VALIDATION_FAILED with the raised code as the message.
-    const worded = refusal('VALIDATION_FAILED', 'COUPLE_FULL');
-    expect(refusedAddText(worded, t)).toBe(t.people.memberRefusedCoupleFull);
-    expect(canRetryRefusedAdd(worded)).toBe(false);
-  });
 
   it('uses the sync banner wording for any other refusal, never the raw text', () => {
     expect(refusedAddText(refusal('NOT_A_MEMBER'), t)).toBe(t.sync.refusal.notMember);
@@ -84,7 +72,6 @@ describe('NOT_ALLOWED for an admin', () => {
       expect(strings.link.notSavedYet).toBeTruthy();
       expect(strings.people.memberRefused).toBeTruthy();
       expect(strings.people.memberNotSaved).toBeTruthy();
-      expect(strings.newGroupForm.coupleFull).toContain('{type}');
     }
   });
 });

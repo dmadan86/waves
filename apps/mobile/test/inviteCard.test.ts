@@ -22,8 +22,8 @@ describe('inviteTypeWordKey', () => {
     }
   });
 
-  it('falls back to the plain group for couple, other and unknown', () => {
-    expect(inviteTypeWordKey(GroupType.Couple)).toBe('other');
+  it('falls back to the plain group for other and unknown', () => {
+    expect(inviteTypeWordKey('couple')).toBe('other');
     expect(inviteTypeWordKey(GroupType.Other)).toBe('other');
     expect(inviteTypeWordKey(undefined)).toBe('other');
     expect(inviteTypeWordKey('cruise')).toBe('other');

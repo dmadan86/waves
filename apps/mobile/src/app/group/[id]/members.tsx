@@ -169,13 +169,13 @@ function MembersScreen() {
   // refuses anybody else). Normal groups are unchanged — any member adds.
   const isCompany = group.data?.type === GroupType.Company;
   const isFamily = isFamilyType(group.data?.type);
-  // Family ('home') only, not Couple: relationships and kids with no phone (A87).
+  // Family ('home') only: relationships and kids with no phone (A87).
   const hasKids = hasFamilyRelationships(group.data?.type);
   const dependents = useDependents(groupId);
   const familyViewer = useFamilyViewer(groupId);
   const saveDependent = useSaveDependent(groupId);
   const removeDependent = useRemoveDependent(groupId);
-  /** The add-member sheet (Family and Couple). */
+  /** The add-member sheet (Family). */
   const [addOpen, setAddOpen] = useState(false);
   /** The add/edit-a-kid sheet: `null` dependent adds one; absent, the sheet is shut. */
   const [kidSheet, setKidSheet] = useState<{ dependent: MirrorDependent | null } | null>(null);
@@ -734,11 +734,7 @@ function MembersScreen() {
             // is how it is found when the header's Invite is out of mind.
             <ListCard>
               <ListItem
-                title={
-                  group.data?.type === 'couple'
-                    ? t.family.addCoupleTitle
-                    : t.familyPeople.sheetTitle
-                }
+                title={t.familyPeople.sheetTitle}
                 subtitle={t.familyPeople.sheetBody}
                 leading={
                   <View

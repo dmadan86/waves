@@ -14,7 +14,6 @@ import type { GroupUnits, NotificationPrefs, RailId } from '@waves/core';
 export enum GroupType {
   Trip = 'trip',
   Home = 'home',
-  Couple = 'couple',
   Event = 'event',
   /** Added with the Friends tab (#347); the database enum has carried it since. */
   Friends = 'friends',

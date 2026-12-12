@@ -45,8 +45,8 @@ agree on one shared ledger, lets you sign in on a new phone or the web app, and
 powers features such as voice entry, receipt scanning and AI assistant
 connectors.
 
-The exception is couple and home rentals, which are end-to-end encrypted between
-the partners' phones. Our servers hold only the encrypted message until the other
+The exception is Family rentals, which are end-to-end encrypted between
+the members' phones. Our servers hold only the encrypted message until the other
 phone collects it.
 
 We have not had an independent third-party security audit yet. We have reviewed
