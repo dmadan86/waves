@@ -314,7 +314,7 @@ function AskScreenBody({
           photoPath={spaceGroup?.type === 'company' ? spaceGroup.photo_path : null}
           onSelect={(next) => onSpace(next === 'money' || next === 'personal' ? undefined : next)}
           // One answer at a time per chat, so it always lands in its own space's session.
-          locked={chat.thinking}
+          locked={chat.busy}
         />
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
@@ -565,10 +565,7 @@ export default function AskScreen() {
   // A space the person is no longer in (a removed member's old link) opens Personal instead.
   const groups = useGroups().data;
   const wanted = picked ? picked.space : initial || undefined;
-  const space =
-    wanted && groups && groups.length > 0 && !groups.some((g) => g.id === wanted)
-      ? undefined
-      : wanted;
+  const space = wanted && groups && !groups.some((g) => g.id === wanted) ? undefined : wanted;
   return (
     <PersonalGuard>
       <AskScreenBody

@@ -138,7 +138,7 @@ function makeDeps(
   const chain = (onEnd: (calls: [string, unknown[]][]) => unknown, end: string[]) => {
     const calls: [string, unknown[]][] = [];
     const b: Record<string, unknown> = {};
-    for (const m of ['select', 'eq', 'is', 'gte', 'lte', 'order', 'in', 'limit', 'range']) {
+    for (const m of ['select', 'eq', 'neq', 'is', 'gte', 'lte', 'order', 'in', 'limit', 'range']) {
       b[m] = (...args: unknown[]) => {
         calls.push([m, args]);
         return end.includes(m) ? Promise.resolve(onEnd(calls)) : b;
@@ -532,7 +532,9 @@ describe('one chat per space', () => {
     expect(from).toHaveBeenCalledWith('company_entries');
     expect(from).not.toHaveBeenCalledWith('expenses');
     expect(from).not.toHaveBeenCalledWith('personal_records');
-    expect(eqs(companyCalls)).toEqual(['group_id']);
+    expect(eqs(companyCalls)).toEqual(['group_id', 'entry_kind']);
+    // Advances and rejected claims are filtered in the query, before the pages are counted.
+    expect(companyCalls).toContainEqual(['neq', ['status', 'rejected']]);
     expect((await res.json()).facts[0].amountMinor).toBe('50000');
   });
 

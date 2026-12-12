@@ -398,6 +398,9 @@ async function readCompanyEntries(
       .from('company_entries')
       .select('id, entry_kind, category, amount, currency, occurred_on, note, status')
       .eq('group_id', groupId)
+      // Only spend, filtered before the pages are counted: advances and wages are not read at all.
+      .eq('entry_kind', 'expense')
+      .neq('status', 'rejected')
       .is('deleted_at', null)
       .gte('occurred_on', lo)
       .lte('occurred_on', to);

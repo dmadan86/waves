@@ -187,8 +187,9 @@ export function SpaceSwitchSheet({
   const go = (space: Space) => {
     if (space === current) return onClose();
     if (onSelect) {
-      onSelect(space);
-      return onClose();
+      // After the sheet has closed, like a navigation: the pick may remount the screen that owns it.
+      closeThen(() => onSelect(space));
+      return;
     }
     remember(space, !families.some((g) => g.id === space));
     const name =

@@ -148,7 +148,7 @@ describe('the screen and readers are wired to the scope', () => {
     expect(screen).toContain('<SpacePill');
     expect(screen).toContain('onSelect=');
     // One answer at a time, and the opening question never runs again on a return.
-    expect(screen).toContain('locked={chat.thinking}');
+    expect(screen).toContain('locked={chat.busy}');
     expect(screen).toContain('primed={picked === null}');
   });
 
