@@ -264,6 +264,8 @@ const FIELDS: Record<string, ReadonlySet<string>> = {
     'lastGeneratedOn',
   ]),
   note: new Set(['v', 'title', 'text', 'pinned']),
+  reminder: new Set(['v', 'title', 'category', 'at', 'repeat', 'weekdays', 'note']),
+  reminder_status: new Set(['v', 'reminderId', 'memberId', 'date', 'response', 'doneAt']),
   // A real account claims a ghost member. One record per (ghost, account); see ./shared resolveClaims.
   member_claim: new Set(['v', 'ghostId', 'account', 'displayName']),
   tenancy: new Set([
@@ -403,6 +405,29 @@ export function validateOp(
         return { ok: false, reason: 'field' };
       validateHlc(raw[1]);
       const value = raw[0];
+      if (
+        op.kind === 'reminder' &&
+        name.startsWith('as_') &&
+        value !== null &&
+        value !== true &&
+        value !== false
+      )
+        return { ok: false, reason: 'value' };
+      if (
+        op.kind === 'reminder_status' &&
+        name === 'response' &&
+        value !== null &&
+        value !== 'accepted' &&
+        value !== 'declined'
+      )
+        return { ok: false, reason: 'value' };
+      if (
+        op.kind === 'reminder_status' &&
+        name === 'doneAt' &&
+        value !== null &&
+        typeof value !== 'string'
+      )
+        return { ok: false, reason: 'value' };
       if (
         name === 'occurrenceDate' &&
         typeof value === 'string' &&
