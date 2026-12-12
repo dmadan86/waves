@@ -44,6 +44,7 @@ import { COMPACT_TYPE_CAP } from '@/lib/typeCap';
 import { welcomeFit } from '@/lib/welcomeFitPure';
 import { useReducedMotion } from '@/lib/reducedMotion';
 import { phoneSignInAvailable } from '@/lib/phoneAuth';
+import { useGuestSigninAllowed } from '@/lib/flags';
 
 /** How long after mount the words start arriving. The scatter is already
     landing by then, so the two overlap rather than queue. */
@@ -81,6 +82,7 @@ export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
   const { t, language, locale } = useStrings();
   const { withGoogle, withApple, continueAsGuest } = useAuth();
+  const guestAllowed = useGuestSigninAllowed();
   const { height: screenHeight, width: windowWidth } = useWindowDimensions();
   // The chips' amounts in the phone's own currency, whole units.
   const chipAmount = (value: number): string => {
@@ -263,33 +265,40 @@ export default function WelcomeScreen() {
                 <Ionicons name="chevron-down" size={16} color={theme.color.text} />
               </Pressable>
             )}
-            <Pressable
-              testID="welcome-skip"
-              accessibilityRole="button"
-              accessibilityLabel={t.signIn.continueGuest}
-              accessibilityState={{ disabled: busy }}
-              disabled={busy}
-              onPress={() => run(continueAsGuest)}
-              hitSlop={8}
-              style={({ pressed }) => ({
-                height: 40,
-                paddingHorizontal: 16,
-                borderRadius: 12,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                backgroundColor: 'rgba(255,255,255,0.8)',
-                opacity: busy ? 0.45 : pressed ? 0.7 : 1,
-              })}
-            >
-              <Text
-                maxFontSizeMultiplier={COMPACT_TYPE_CAP}
-                numberOfLines={1}
-                style={{ fontSize: 14, fontWeight: '700', color: theme.color.text, flexShrink: 1 }}
+            {guestAllowed ? (
+              <Pressable
+                testID="welcome-skip"
+                accessibilityRole="button"
+                accessibilityLabel={t.signIn.continueGuest}
+                accessibilityState={{ disabled: busy }}
+                disabled={busy}
+                onPress={() => run(continueAsGuest)}
+                hitSlop={8}
+                style={({ pressed }) => ({
+                  height: 40,
+                  paddingHorizontal: 16,
+                  borderRadius: 12,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  backgroundColor: 'rgba(255,255,255,0.8)',
+                  opacity: busy ? 0.45 : pressed ? 0.7 : 1,
+                })}
               >
-                {t.signIn.continueGuest}
-              </Text>
-            </Pressable>
+                <Text
+                  maxFontSizeMultiplier={COMPACT_TYPE_CAP}
+                  numberOfLines={1}
+                  style={{
+                    fontSize: 14,
+                    fontWeight: '700',
+                    color: theme.color.text,
+                    flexShrink: 1,
+                  }}
+                >
+                  {t.signIn.continueGuest}
+                </Text>
+              </Pressable>
+            ) : null}
           </Row>
 
           {/* The words, over the top of the picture, rising into place. */}

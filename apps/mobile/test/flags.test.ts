@@ -7,7 +7,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { variantFor } from '@waves/core';
 
-import { useFlagEnabled, useFlagVariant, useFlagVerdict } from '../src/lib/flags';
+import {
+  guestSigninAllowed,
+  useFlagEnabled,
+  useFlagVariant,
+  useFlagVerdict,
+} from '../src/lib/flags';
 
 const env = vi.hoisted(() => ({
   profile: null as null | { id: string },
@@ -108,4 +113,19 @@ describe('useFlagVerdict', () => {
     expect(useFlagVerdict('dark')).toEqual({ variant: null, settled: true });
     expect(useFlagVerdict('missing')).toEqual({ variant: null, settled: true });
   });
+});
+
+describe('guestSigninAllowed', () => {
+  const row = (enabled: boolean) => ({
+    key: 'guest_signin',
+    enabled,
+    rolloutPercent: 0,
+    variants: ['control', 'treatment'],
+  });
+  it('is shown when the flag is on', () => expect(guestSigninAllowed([row(true)])).toBe(true));
+  it('is hidden only when the flag is switched off', () =>
+    expect(guestSigninAllowed([row(false)])).toBe(false));
+  it('is shown when the row is missing', () => expect(guestSigninAllowed([ON])).toBe(true));
+  it('is shown when the fetch failed or has not landed', () =>
+    expect(guestSigninAllowed(undefined)).toBe(true));
 });
