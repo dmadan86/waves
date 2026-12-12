@@ -1,4 +1,4 @@
--- FLAGGED: owner applies this after review; never applied to prod by an agent
+-- Retire Couple: one Family space. Applied to prod 2026-12-12 (owner approved).
 
 DROP TRIGGER IF EXISTS zz_group_members_couple_cap ON public.group_members;
 DROP TRIGGER IF EXISTS zz_groups_couple_cap ON public.groups;
