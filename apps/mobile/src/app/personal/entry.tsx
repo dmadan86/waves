@@ -97,6 +97,7 @@ import { planningHref } from '@/lib/openPlanning';
 import { routeAmount } from '@/lib/routeAmount';
 import { useSync } from '@/sync';
 import { useViewerId } from '@/lib/auth';
+import { currentPlaceIfGranted } from '@/lib/location';
 import { removePersonalReceipt, staleReceiptKeys } from '@/lib/personalReceipt';
 import { deviceCountry, useStrings } from '@/i18n';
 import { paymentMethodLabel } from '@/lib/paymentMethodLabel';
@@ -277,6 +278,20 @@ function EntryForm({
 
   // A work spend to claim back (the agent's "Claim this from work?" sets it too).
   const [reimbursable, setReimbursable] = useState<boolean>(editingTxn?.reimbursable === true);
+  // Claim evidence: when it was captured, and where only if location was already allowed.
+  const [capturedAt] = useState<string | null>(() =>
+    editingTxn ? (editingTxn.capturedAt ?? null) : new Date().toISOString(),
+  );
+  const [place, setPlace] = useState<string | null>(editingTxn?.place ?? null);
+  const turnWorkOn = (): void => {
+    const on = !reimbursable;
+    setReimbursable(on);
+    if (on && !place) {
+      void currentPlaceIfGranted().then((here) => {
+        if (here?.name) setPlace(here.name);
+      });
+    }
+  };
 
   // The receipt photo. `savedReceipt` is what the stored entry holds; the form's
   // own value only reaches the ledger on Save.
@@ -315,6 +330,8 @@ function EntryForm({
         paymentMethod: loanId ? null : paymentMethod,
         reimbursable: kind === 'expense' && !loanId && reimbursable,
         receiptKey: repeat || loanId ? null : receiptKey,
+        place,
+        capturedAt,
       },
       // Belt and braces: neither a repayment nor an existing transaction can
       // reach a repeat state at all, and a save is the wrong place to find
@@ -542,7 +559,7 @@ function EntryForm({
                     icon="briefcase-outline"
                     label={t.followUps.reimbursableRow}
                     value={reimbursable ? t.followUps.yes : t.followUps.no}
-                    onPress={() => setReimbursable((on) => !on)}
+                    onPress={turnWorkOn}
                   />
                 )}
 

@@ -165,6 +165,18 @@ export function CompanyStatementView({
     });
   };
 
+  // One tap to the claim PDF for this person's entries (an admin for anyone, an employee for self).
+  const claimLink = (
+    <View style={{ flexDirection: 'row' }}>
+      <PillButton
+        label={t.claim.makePdf}
+        icon="document-text-outline"
+        chevron={false}
+        onPress={() => router.push(`/group/${groupId}/company-claim?member=${member.id}`)}
+      />
+    </View>
+  );
+
   // Claims an admin can pay now: approved, unpaid, and already on the server (a version to name).
   const { due, total: dueTotal } = view.isAdmin
     ? employeeDue(view.entries, member.id)
@@ -458,6 +470,7 @@ export function CompanyStatementView({
             <CompanyPeriodPills value={period} onChange={onPeriod} />
           </View>
         ) : null}
+        {claimLink}
         {history}
         <View
           style={{
@@ -486,6 +499,7 @@ export function CompanyStatementView({
         accessibilityLabel={`${t.company.balance}: ${fmt(abs)}`}
         caption={sideText}
       />
+      {claimLink}
       {error ? (
         <Text variant="caption" tone="negative">
           {error}

@@ -181,6 +181,35 @@ async function shrink({
   return { base64: saved.base64, uri: saved.uri, mimeType: 'image/jpeg' };
 }
 
+/** Longest edge and JPEG quality of a bill photo placed in a claim PDF (keeps the file small). */
+export const CLAIM_PHOTO_EDGE = 1200;
+export const CLAIM_PHOTO_QUALITY = 0.7;
+
+/**
+ * A bill photo as an inline JPEG for the claim PDF, or null when it cannot be read or the resize
+ * module is not in this build (the PDF then simply shows no photo). Always JPEG: the print
+ * engines read it everywhere, unlike WebP.
+ */
+export async function claimPhotoDataUri(uri: string): Promise<string | null> {
+  const module = await loadManipulator();
+  if (!module) return null;
+  try {
+    const { width, height } = await new Promise<{ width: number; height: number }>(
+      (resolve, reject) => Image.getSize(uri, (w, h) => resolve({ width: w, height: h }), reject),
+    );
+    const context = module.ImageManipulator.manipulate(uri);
+    if (Math.max(width, height) > CLAIM_PHOTO_EDGE) {
+      context.resize(width >= height ? { width: CLAIM_PHOTO_EDGE } : { height: CLAIM_PHOTO_EDGE });
+    }
+    const saved = await (
+      await context.renderAsync()
+    ).saveAsync({ base64: true, compress: CLAIM_PHOTO_QUALITY, format: module.SaveFormat.JPEG });
+    return saved.base64 ? `data:image/jpeg;base64,${saved.base64}` : null;
+  } catch {
+    return null;
+  }
+}
+
 /** As {@link shrink}, for the callers that need the bytes in JS. */
 async function shrinkWithBytes(
   options: Omit<ShrinkOptions, 'base64'>,
