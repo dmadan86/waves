@@ -17,6 +17,7 @@ describe('Personal ⋮ menu', () => {
       'plan:calendar',
       'plan:bigBills',
       'tools:import',
+      'tools:claims',
       'tools:categories',
       'tools:dates',
       'settings:settings',

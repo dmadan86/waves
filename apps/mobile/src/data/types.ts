@@ -141,6 +141,8 @@ export interface GroupRow {
   company_second_approval_threshold_minor?: string | null;
   /** Company groups: default mileage rate per km, minor units (decimal string). */
   company_default_mileage_rate_minor?: string | null;
+  /** Default claim PDF layout (classic | compact | modern); null = app default. */
+  company_claim_template?: string | null;
   /** Company groups: unit new mileage entries default to; absent on an older row means km. */
   distance_unit?: string;
   /** Company groups: the admin's policy rules (see `CompanyPolicies` in @waves/core). */

@@ -45,6 +45,7 @@ import {
 import { askV2Ar, askV2En, askV2Hi, askV2Ta, type AskV2Strings } from './askV2';
 import { vehiclesAr, vehiclesEn, vehiclesHi, vehiclesTa, type VehicleStrings } from './vehicles';
 import { kidsAr, kidsEn, kidsHi, kidsTa, type KidsStrings } from './kids';
+import { claimAr, claimEn, claimHi, claimTa, type ClaimStrings } from './claim';
 import {
   importReportAr,
   importReportEn,
@@ -346,6 +347,7 @@ export interface UiStrings {
   askV2: AskV2Strings;
   askResults: AskResultsStrings;
   personalTools: PersonalToolStrings;
+  claim: ClaimStrings;
   /** Bringing history from another app: benefits and the switcher bonus. */
   switcher: SwitcherStrings;
   /** Ask Waves day sessions: the history sheet and a past day's read-only view. */
@@ -10689,6 +10691,7 @@ const en: UiStrings = {
   askV2: askV2En,
   askResults: askResultsEn,
   personalTools: personalToolsEn,
+  claim: claimEn,
   switcher: switcherEn,
   askSessions: askSessionsEn,
   ledgerImport: ledgerImportEn,
@@ -14603,7 +14606,7 @@ const en: UiStrings = {
     voiceFailed: "Couldn't hear that. Tap the mic to try again.",
     turnsUsed: "That's all the questions for this expense. Pick a choice.",
     couldNotSave: "Couldn't save that. Try again?",
-    reimbursableRow: 'Work expense (to claim)',
+    reimbursableRow: 'Work claim',
     reimbursableTag: 'Work',
     settingsRow: 'Follow-up questions',
     settingsHint: 'After the assistant adds an expense, it may ask a short question about it',
@@ -20124,6 +20127,7 @@ const ta: UiStrings = {
   askV2: askV2Ta,
   askResults: askResultsTa,
   personalTools: personalToolsTa,
+  claim: claimTa,
   switcher: switcherTa,
   askSessions: askSessionsTa,
   ledgerImport: ledgerImportTa,
@@ -29629,6 +29633,7 @@ const hi: UiStrings = {
   askV2: askV2Hi,
   askResults: askResultsHi,
   personalTools: personalToolsHi,
+  claim: claimHi,
   switcher: switcherHi,
   askSessions: askSessionsHi,
   ledgerImport: ledgerImportHi,
@@ -38930,6 +38935,7 @@ const ar: UiStrings = {
   askV2: askV2Ar,
   askResults: askResultsAr,
   personalTools: personalToolsAr,
+  claim: claimAr,
   switcher: switcherAr,
   askSessions: askSessionsAr,
   ledgerImport: ledgerImportAr,
