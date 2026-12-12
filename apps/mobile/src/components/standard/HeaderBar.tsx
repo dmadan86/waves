@@ -19,9 +19,8 @@ export const HEADER_BUTTON = 40;
  * two round actions at the right, and an optional row of controls underneath. It sits directly
  * under the status bar with a single top inset. Change the family here, not on a screen.
  *
- * With `collapse` (a screen whose body scrolls, see CollapsingTitle) the title and subtitle
- * live in the body as a LargeTitle at rest, and the bar shows only the back button and the
- * actions; the title fades into the bar as the large one goes under it, and back.
+ * With `collapse` (a screen whose body scrolls, see CollapsingTitle) the title stays beside
+ * the back button on one line. The body scrolls under the bar and its hairline.
  */
 export function HeaderBar({
   title,
@@ -72,7 +71,14 @@ export function HeaderBar({
         zIndex: folds ? 1 : undefined,
       }}
     >
-      <Row style={{ alignItems: 'center', gap: theme.spacing.sm, minHeight: HEADER_BUTTON }}>
+      <Row
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.sm,
+          minHeight: HEADER_BUTTON,
+        }}
+      >
         {hideBack ? null : (
           <Pressable
             accessibilityRole="button"
@@ -100,17 +106,16 @@ export function HeaderBar({
         {identity ? (
           <View style={{ flex: 1, minWidth: 0 }}>{identity}</View>
         ) : folds ? (
-          // The large title in the body is the screen's heading for a screen reader; this
-          // small copy is decoration that arrives as it scrolls away.
-          <Animated.View
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={[{ flex: 1, minWidth: 0 }, fold.title]}
-          >
-            <Text numberOfLines={1} style={{ fontSize: 17, lineHeight: 22, fontWeight: '700' }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text
+              variant="heading"
+              accessibilityRole="header"
+              numberOfLines={1}
+              style={{ flexShrink: 1, fontWeight: '800', fontSize: 21, lineHeight: 26 }}
+            >
               {title}
             </Text>
-          </Animated.View>
+          </View>
         ) : (
           <Pressable
             disabled={!onTitlePress}
