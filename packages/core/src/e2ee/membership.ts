@@ -57,8 +57,10 @@ type DirectorySnapshot = {
   history?: [number, string][];
 };
 type TieBreak = {
-  /** The op currently applied (the winner among `ops`). */
+  /** First winner (kept for compatibility); `sig` lists every winner's signed hash. */
   op: SignedDirectoryOp;
+  sig?: string;
+  equivocators?: string[];
   /** Every verified op seen for this epoch (bounded), so the winner depends on the set, not arrival order. */
   ops?: SignedDirectoryOp[];
   rank: string;
@@ -265,71 +267,17 @@ export class Directory {
     this.history = (next.history ?? []).map((h) => [...h] as [number, string]);
     this.tieBreak = next.tieBreak;
   }
-  /**
-   * A second valid op for the epoch just applied, while nothing newer sits on top of it. It is
-   * verified against the pre-epoch state first (nothing here changes until it is proven valid).
-   * The winner is a function of the SET of verified competitors, never of arrival order: ops that
-   * lose a precedence rule to another are dropped, then the lowest hash of (previous chain, signed
-   * bytes) decides (if the rules cycle, the hash alone decides).
-   */
-  private compete(op: SignedDirectoryOp, now: number): boolean {
-    const tb = this.tieBreak!;
-    const set = tb.ops ?? [tb.op];
-    const candidate = Directory.restore(this.groupId, tb.base);
-    candidate.apply(op, now); // throws on a bad signature or missing authority: nothing adopted
-    if (set.length >= 8) return false; // bounded: more verified rivals than this is abuse
-    const all = [...set, op];
-    const pre = Directory.restore(this.groupId, tb.base);
-    const memberOf = (id: string) => pre.devices.get(id)?.memberId;
-    const adminOp = (o: SignedDirectoryOp) => o.kind === 'member_add' || o.kind === 'member_remove';
-    const rule = (a: SignedDirectoryOp, b: SignedDirectoryOp): number => {
-      // A removal of X beats anything signed by X's devices; a rotation of D beats D's old key.
-      if (a.kind === 'member_remove' && memberOf(b.signerDeviceId) === a.memberId) return 1;
-      if (b.kind === 'member_remove' && memberOf(a.signerDeviceId) === b.memberId) return -1;
-      if (a.kind === 'key_rotate' && b.signerDeviceId === a.deviceId) return 1;
-      if (b.kind === 'key_rotate' && a.signerDeviceId === b.deviceId) return -1;
-      if (adminOp(a) !== adminOp(b)) return adminOp(a) ? 1 : -1;
-      return 0;
-    };
-    const chain = tb.base.chain ?? '';
-    const alive = all.filter((x) => !all.some((y) => y !== x && rule(y, x) > 0));
-    const pool = alive.length ? alive : all;
-    const winner = pool.reduce((best, x) => (rankOf(x, chain) < rankOf(best, chain) ? x : best));
-    if (signedHash(winner) === signedHash(tb.op)) {
-      this.tieBreak = { ...tb, ops: all };
-      return false;
-    }
-    const next = Directory.restore(this.groupId, tb.base);
-    next.apply(winner, now);
-    const state = next.exportState();
-    state.tieBreak = { ...state.tieBreak!, ops: all };
-    this.replaceWith(state);
-    return true;
-  }
-  apply(op: SignedDirectoryOp, now: number = Date.now()): boolean {
-    if (op.groupId !== this.groupId) throw new Error('e2ee: wrong directory group');
-    const sh = signedHash(op);
-    if (op.epoch < this.epoch || (op.epoch === this.epoch && !this.tieBreak)) {
-      const seen = this.history.find(([e]) => e === op.epoch);
-      if (!seen || seen[1] === sh) return false; // duplicate, or too old to compare
-      throw new MembershipForkError(op.signerDeviceId); // a different op for a settled epoch
-    }
-    if (op.epoch === this.epoch) {
-      if (sh === signedHash(this.tieBreak!.op)) return false;
-      return this.compete(op, now);
-    }
-    if (op.epoch !== this.epoch + 1) throw new Error('e2ee: non-monotonic membership epoch');
-    const epochBase = this.exportState();
-    // Keep only the immediate pre-epoch snapshot; older snapshots would grow without bound.
-    delete epochBase.tieBreak;
-    const signer = this.devices.get(op.signerDeviceId);
+  /** Verify one op against the current state and apply it (no epoch bookkeeping). */
+  private applyOne(op: SignedDirectoryOp, now: number, authority: Directory = this): void {
+    // `authority` is the pre-epoch state when several same-epoch revocations are composed.
+    const signer = authority.devices.get(op.signerDeviceId);
     if (
       !signer ||
       !active(signer) ||
       !verifyDeviceSignature(op.signature, unsigned(op), signer.sigKey)
     )
       throw new Error('e2ee: invalid directory signature');
-    const signerMember = this.members.get(signer.memberId);
+    const signerMember = authority.members.get(signer.memberId);
     if (!signerMember?.active) throw new Error('e2ee: inactive signer');
     if (op.kind === 'member_add' || op.kind === 'member_remove') {
       if (!signerMember.admin) throw new Error('e2ee: admin required');
@@ -388,12 +336,122 @@ export class Directory {
       this.devices.set(d.deviceId, { ...d, x25519Key: op.x25519Key, sigKey: op.sigKey, kv: op.kv });
       this.signedKeys.add(`${d.deviceId}:${hexOf(op.sigKey)}`);
     }
-    this.epoch = op.epoch;
-    this.adopted = true;
-    this.tieBreak = { op, rank: rankOf(op, this.chain), base: epochBase };
-    this.chain = hexOf(sha256(new TextEncoder().encode(this.chain + sh)));
-    this.history = [...this.history, [op.epoch, sh] as [number, string]].slice(-256);
-    return true;
+  }
+  /** Pure choice of what an epoch resolves to, from the SET of verified rivals (order-free). */
+  private resolve(
+    ops: readonly SignedDirectoryOp[],
+    pre: Directory,
+    chain: string,
+  ): { winners: SignedDirectoryOp[]; equivocators: string[] } {
+    const byDevice = new Map<string, SignedDirectoryOp[]>();
+    for (const o of ops)
+      byDevice.set(o.signerDeviceId, [...(byDevice.get(o.signerDeviceId) ?? []), o]);
+    const restrictive = (o: SignedDirectoryOp) =>
+      o.kind === 'member_remove' || o.kind === 'key_rotate';
+    // One op per signing device per epoch; a second distinct op is equivocation. Its removals and
+    // rotations stay (the safe direction), its other ops are dropped and the device is flagged.
+    const equivocators: string[] = [];
+    const pool: SignedDirectoryOp[] = [];
+    for (const [id, list] of [...byDevice].sort(([x], [y]) => (x < y ? -1 : 1))) {
+      if (list.length === 1) pool.push(list[0]!);
+      else {
+        equivocators.push(id);
+        pool.push(...list.filter(restrictive));
+      }
+    }
+    const memberOf = (id: string) => pre.devices.get(id)?.memberId;
+    // Drop every op whose signer is removed or rotated away by ANY other verified op.
+    const dead = (x: SignedDirectoryOp) =>
+      pool.some(
+        (y) =>
+          y !== x &&
+          ((y.kind === 'member_remove' && memberOf(x.signerDeviceId) === y.memberId) ||
+            (y.kind === 'key_rotate' &&
+              x.signerDeviceId === y.deviceId &&
+              x.kind !== 'key_rotate')),
+      );
+    const alive = pool.filter((x) => !dead(x));
+    const rank = (o: SignedDirectoryOp) => rankOf(o, chain);
+    const byRank = (a: SignedDirectoryOp, b: SignedDirectoryOp) => (rank(a) < rank(b) ? -1 : 1);
+    // Anything left that revokes wins and ALL such revocations apply (also when every op was
+    // dead because the rules cycle): the most restrictive outcome, never a hash pick.
+    const revokers = (alive.length ? alive : pool).filter(restrictive);
+    if (revokers.length) return { winners: revokers.sort(byRank), equivocators };
+    const admin = alive.filter((o) => o.kind === 'member_add');
+    const rest = admin.length ? admin : alive;
+    // Only non-conflicting honest ops reach the hash, which just orders them.
+    return { winners: rest.length ? [rest.sort(byRank)[0]!] : [], equivocators };
+  }
+  /** Rebuild this epoch from the base state and the winners of the rival set. */
+  private settle(base: DirectorySnapshot, ops: SignedDirectoryOp[], now: number): boolean {
+    const pre = Directory.restore(this.groupId, base);
+    const { winners, equivocators } = this.resolve(ops, pre, base.chain ?? '');
+    const sig = winners.map(signedHash).join(',');
+    const next = Directory.restore(this.groupId, base);
+    for (const w of winners) {
+      try {
+        next.applyOne(w, now, pre);
+      } catch {
+        /* a winner that no longer fits the evolving state is skipped; the rest still apply */
+      }
+    }
+    const epoch = base.epoch + 1;
+    const state = next.exportState();
+    const hashes = ops.map(signedHash).sort().join(',');
+    const changed = this.tieBreak?.sig !== sig;
+    const history = [...(base.history ?? []), [epoch, hashes] as [number, string]].slice(-256);
+    if (changed || !this.tieBreak) {
+      this.replaceWith({
+        ...state,
+        epoch,
+        adopted: true,
+        chain: hexOf(sha256(new TextEncoder().encode((base.chain ?? '') + sig))),
+        history,
+        tieBreak: {
+          op: winners[0] ?? ops[0]!,
+          ops,
+          sig,
+          equivocators,
+          rank: winners[0] ? rankOf(winners[0], base.chain ?? '') : '',
+          base,
+        },
+      });
+    } else {
+      this.history = history;
+      this.tieBreak = { ...this.tieBreak, ops, equivocators };
+    }
+    return true; // the rival set grew, so the saved state must be rewritten even if the winner stayed
+  }
+  /** Devices that signed two different ops for one epoch (flag them; never trust them). */
+  equivocators(): string[] {
+    return [...(this.tieBreak?.equivocators ?? [])];
+  }
+  private compete(op: SignedDirectoryOp, now: number): boolean {
+    const tb = this.tieBreak!;
+    const set = tb.ops ?? [tb.op];
+    const sh = signedHash(op);
+    if (set.some((o) => signedHash(o) === sh)) return false;
+    // Verified against the pre-epoch base before anything changes; throws if not authorised.
+    Directory.restore(this.groupId, tb.base).applyOne(op, now);
+    // Bounded per signer (never by refusing new signers): a flooding device cannot crowd out others.
+    if (set.filter((o) => o.signerDeviceId === op.signerDeviceId).length >= 4) return false;
+    return this.settle(tb.base, [...set, op], now);
+  }
+  apply(op: SignedDirectoryOp, now: number = Date.now()): boolean {
+    if (op.groupId !== this.groupId) throw new Error('e2ee: wrong directory group');
+    const sh = signedHash(op);
+    if (op.epoch < this.epoch || (op.epoch === this.epoch && !this.tieBreak)) {
+      const seen = this.history.find(([e]) => e === op.epoch);
+      if (!seen || seen[1].split(',').includes(sh)) return false; // duplicate, or too old to compare
+      throw new MembershipForkError(op.signerDeviceId); // a different op for a settled epoch
+    }
+    if (op.epoch === this.epoch) return this.compete(op, now);
+    if (op.epoch !== this.epoch + 1) throw new Error('e2ee: non-monotonic membership epoch');
+    const base = this.exportState();
+    // Keep only the immediate pre-epoch snapshot; older snapshots would grow without bound.
+    delete base.tieBreak;
+    Directory.restore(this.groupId, base).applyOne(op, now); // validate before touching this
+    return this.settle(base, [op], now);
   }
 }
 

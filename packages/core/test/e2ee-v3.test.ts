@@ -275,14 +275,17 @@ describe('v3 authenticated E2EE primitives', () => {
     });
     const adminDev = dev('admin1', 'admin', seeds.admin, 62);
     const userDev = dev('u1', 'u', seeds.user, 64);
+    const seed2 = rand(90)(32);
+    const admin2 = dev('admin2', 'admin2', seed2, 91);
     const base = () =>
       new Directory('g', {
         epoch: 0,
         members: [
           { memberId: 'admin', admin: true, active: true },
+          { memberId: 'admin2', admin: true, active: true },
           { memberId: 'u', admin: false, active: true },
         ],
-        devices: [adminDev, userDev],
+        devices: [adminDev, admin2, userDev],
       });
     const addMember = (id: string) =>
       signDirectoryOp(
@@ -457,6 +460,65 @@ describe('v3 authenticated E2EE primitives', () => {
         return JSON.stringify(view(d));
       });
       expect(new Set(views).size).toBe(1);
+    });
+    it('a cyclic pair (two admins each removing the other) resolves to both removals, never by hash', () => {
+      const x = signDirectoryOp(
+        { kind: 'member_remove', memberId: 'admin2' },
+        'g',
+        1,
+        'admin1',
+        seeds.admin,
+      );
+      const y = signDirectoryOp(
+        { kind: 'member_remove', memberId: 'admin' },
+        'g',
+        1,
+        'admin2',
+        seed2,
+      );
+      const [one, two] = both(x, y);
+      expect(view(one)).toEqual(view(two));
+      expect(one.getDevice('admin1')?.active).toBe(false);
+      expect(one.getDevice('admin2')?.active).toBe(false);
+    });
+    it('a member flooding rivals cannot block an admin removal', () => {
+      const d = base();
+      d.apply(
+        signDirectoryOp(
+          { kind: 'device_add', device: dev('u2', 'u', rand(92)(32), 93) },
+          'g',
+          1,
+          'u1',
+          seeds.user,
+        ),
+      );
+      for (let i = 0; i < 12; i++)
+        d.apply(
+          signDirectoryOp(
+            { kind: 'device_add', device: dev(`f${i}`, 'u', rand(94 + i)(32), 110 + i) },
+            'g',
+            1,
+            'u1',
+            seeds.user,
+          ),
+        );
+      const remove = signDirectoryOp(
+        { kind: 'member_remove', memberId: 'u' },
+        'g',
+        1,
+        'admin1',
+        seeds.admin,
+      );
+      expect(d.apply(remove)).toBe(true);
+      expect(d.getDevice('u1')?.active).toBe(false);
+      expect(d.getDevice('u2')).toBeUndefined();
+    });
+    it('a device signing two different ops for one epoch is flagged as an equivocator and neither is adopted', () => {
+      const d = base();
+      d.apply(addMember('a'));
+      d.apply(addMember('b'));
+      expect(d.equivocators()).toEqual(['admin1']);
+      expect(view(d).members.some((m) => m.memberId === 'a' || m.memberId === 'b')).toBe(false);
     });
     it('an invalid competitor changes nothing', () => {
       const d = base();

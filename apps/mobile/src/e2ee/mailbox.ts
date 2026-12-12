@@ -1122,6 +1122,12 @@ export function createMailbox(deps: MailboxDeps) {
                   await metaWrite(meta, `directory-seen:${row.group_id}`, String(deps.now()));
                   directories.set(row.group_id, staged);
                   directory = staged;
+                  for (const id of staged.equivocators())
+                    await metaWrite(
+                      meta,
+                      `sigquarantine:${row.group_id}:${id}`,
+                      'membership-equivocation',
+                    );
                   directoryListeners.forEach((listener) => listener(row.group_id, kind));
                   if (kind === 'member_remove') {
                     const removedIds = new Set(
