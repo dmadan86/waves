@@ -432,6 +432,17 @@ function ProfileForm() {
                   },
                 ]
               : []),
+            // Family reminders preview: same switch rule as Forecast.
+            ...(forecastSwitchVisible(applicationId())
+              ? [
+                  {
+                    icon: 'alarm-outline' as const,
+                    label: t.reminders.labs.row,
+                    hint: t.reminders.labs.hint,
+                    route: '/settings/reminders-preview' as const,
+                  },
+                ]
+              : []),
             // Only once storage is on R2 is there a per-user byte tally to meter;
             // before that the row would open a screen with nothing to show.
             ...(r2Enabled()

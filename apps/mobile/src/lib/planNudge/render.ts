@@ -53,5 +53,7 @@ export function planNudgeText(
         title,
         body: hidden ? s.dailyHidden : fill(s.daily, { amount: c.fmt(item.amount) }),
       };
+    case 'forecast':
+      return { title, body: s.forecast };
   }
 }

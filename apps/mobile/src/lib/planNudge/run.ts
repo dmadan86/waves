@@ -4,26 +4,40 @@ import { localNotificationsAllowed } from '@/lib/push';
 
 import { planNudges, type PlanItem, type PlanNudgeInput } from './plan';
 import { cancelPlanNudges, pendingPlanIds, schedulePlanNudges } from './schedule';
-import { loadPlanHistory, loadPlanPrefs, recordPlanScheduled } from './settings';
+import {
+  loadForecastMissing,
+  loadPlanHistory,
+  loadPlanPrefs,
+  recordPlanScheduled,
+} from './settings';
 
 export interface PlanRunInput extends Pick<
   PlanNudgeInput,
   'now' | 'txns' | 'recurrings' | 'budgets' | 'currency' | 'textKey'
 > {
   readonly ownerId: string;
+  readonly forecastOn: boolean;
   readonly text: (item: PlanItem) => { title: string; body: string };
 }
 
 async function run(input: PlanRunInput): Promise<PlanItem[]> {
   if (!input.ownerId) return [];
-  const [prefs, permitted, pending, history] = await Promise.all([
+  const [prefs, permitted, pending, history, forecastMissingStored] = await Promise.all([
     loadPlanPrefs(input.ownerId),
     localNotificationsAllowed(),
     pendingPlanIds(),
     loadPlanHistory(input.ownerId),
+    loadForecastMissing(input.ownerId),
   ]);
   // No permission, nothing scheduled. This never asks: the soft ask does that.
-  const items = permitted ? planNudges({ ...input, prefs, history }) : [];
+  const items = permitted
+    ? planNudges({
+        ...input,
+        forecastMissing: input.forecastOn && forecastMissingStored,
+        prefs,
+        history,
+      })
+    : [];
   const want = items.map((i) => i.id).sort(byCodeUnit);
   if (want.join('\n') === [...pending].sort(byCodeUnit).join('\n')) return items;
 

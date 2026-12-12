@@ -77,6 +77,7 @@ import { startupMark } from '@/lib/startupMarks';
 import { AutoBackup } from '@/lib/backup/AutoBackup';
 import { backendConfigured } from '@/lib/backend';
 import { CaptureNudge } from '@/lib/captureNudge/CaptureNudge';
+import { ReminderScheduler } from '@/lib/familyReminders/Scheduler';
 import { PlanNudge } from '@/lib/planNudge/PlanNudge';
 import { PLAN_KEY } from '@/lib/planNudge/schedule';
 import { recordPlanOpened } from '@/lib/planNudge/settings';
@@ -405,6 +406,7 @@ function RootLayout() {
                                 while the app is still locked. */}
                                             <CaptureNudge />
                                             <PlanNudge />
+                                            <ReminderScheduler />
                                             {/* Renders nothing: opens add-expense with a photo
                                 another app shared to Waves. Inside the lock
                                 because it reads the group list from the mirror,
@@ -1156,6 +1158,9 @@ function AuthGate() {
           <Stack.Screen name="personal/subscriptions" />
           <Stack.Screen name="personal/forecast" />
           <Stack.Screen name="settings/forecast-preview" />
+          <Stack.Screen name="settings/reminders-preview" />
+          <Stack.Screen name="reminders/index" />
+          <Stack.Screen name="reminders/new" />
           <Stack.Screen name="personal/budgets" options={{ animation: 'none' }} />
           <Stack.Screen name="personal/setup" options={slide} />
           <Stack.Screen name="personal/import-money-manager" />

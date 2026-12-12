@@ -3044,3 +3044,64 @@ export async function signInMethods(days = 30, includeTest = false): Promise<Sig
   }
   return data as SignInMethods;
 }
+
+/* ── Usage & sync (20270412090000_admin_usage_sync) ───────────────────── */
+
+export interface Counted {
+  value: string;
+  devices: number;
+  people: number;
+}
+/** Aggregates only: counts, buckets and words, never a person, space or device. */
+export interface UsageSync {
+  users: {
+    total: number;
+    new_7d: number;
+    new_30d: number;
+    active_7d: number;
+    active_30d: number;
+    signups_daily: { day: string; count: number }[];
+    by_platform: Counted[];
+    by_version: (Counted & { below_minimum: boolean })[];
+    devices_per_user: { bucket: string; people: number }[];
+    min_version: {
+      platform: string;
+      latest: string;
+      minimum: string;
+      active_people: number;
+      people_below_minimum: number;
+    }[];
+  };
+  spaces: {
+    created_daily: { day: string; group: number; family: number; company: number }[];
+    created_total: { group: number; family: number; company: number };
+    active_30d: number;
+    members_distribution: { bucket: string; spaces: number }[];
+  };
+  sync: {
+    pushes_daily: { day: string; pushes: number; people: number }[];
+    refusals: { code: string; count: number }[];
+  };
+  mailbox: {
+    devices_registered: number;
+    people_with_device: number;
+    sent_daily: { day: string; sent: number }[];
+    sent: number;
+    pending: number;
+    pending_bytes: number;
+    oldest_pending_days: number | null;
+  };
+}
+/** Usage and sync counts; `null` when the function is not deployed. */
+export async function usageSync(days = 30, includeTest = false): Promise<UsageSync | null> {
+  await requireSession();
+  const { data, error } = await client().rpc('waves_admin_usage_sync', {
+    p_days: days,
+    p_include_test: includeTest,
+  });
+  if (error) {
+    if (isMissing(error.code, FUNCTION_MISSING)) return null;
+    throw new Error(`waves_admin_usage_sync failed: ${error.message}`);
+  }
+  return data as UsageSync;
+}

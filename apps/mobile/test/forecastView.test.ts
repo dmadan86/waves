@@ -12,7 +12,7 @@ import {
   streamFromForm,
   type IncomeForm,
 } from '../src/lib/forecast/incomeForm';
-import { asksFrom, buildForecastView, homeSummary } from '../src/lib/forecast/viewModel';
+import { asksFrom, buildForecastView, homeNeeds, homeSummary } from '../src/lib/forecast/viewModel';
 
 const goal = (id: string, over: Partial<Goal> = {}): Goal => ({
   id,
@@ -78,6 +78,13 @@ describe('asksFrom', () => {
     const asks = asksFrom([{ kind: 'cash' }, { kind: 'history', weeks: 2 }, { kind: 'income' }]);
     expect(asks.map((a) => a.kind)).toEqual(['income', 'history', 'cash']);
     expect(asks[1]).toEqual({ kind: 'history', weeks: 2 });
+  });
+
+  it('keeps Home needs to income and spending history, ignoring cash', () => {
+    expect(
+      homeNeeds([{ kind: 'income' }, { kind: 'history', weeks: 2 }, { kind: 'cash' }]),
+    ).toEqual({ income: true, historyWeeks: 2 });
+    expect(homeNeeds([{ kind: 'cash' }])).toEqual({ income: false, historyWeeks: null });
   });
 });
 

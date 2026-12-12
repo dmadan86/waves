@@ -12,6 +12,7 @@ import { DEFAULT_PLAN_PREFS, type PlanHistory, type PlanPrefs } from './plan';
 const PREF_KEY = 'waves.plan_nudge.pref';
 const SCHEDULED_KEY = 'waves.plan_nudge.scheduled';
 const OPENED_KEY = 'waves.plan_nudge.opened';
+const FORECAST_MISSING_KEY = 'waves.plan_nudge.forecast_missing';
 const KEEP = 20;
 
 const scoped = (base: string, ownerId: string): string => `${base}.${ownerId}`;
@@ -35,6 +36,18 @@ export async function savePlanPref(
 ): Promise<void> {
   if (!ownerId) return;
   await AsyncStorage.setItem(scoped(`${PREF_KEY}.${name}`, ownerId), value ? 'yes' : 'no');
+}
+
+export async function saveForecastMissing(ownerId: string, value: boolean): Promise<void> {
+  if (ownerId)
+    await AsyncStorage.setItem(scoped(FORECAST_MISSING_KEY, ownerId), value ? 'yes' : 'no');
+}
+
+export async function loadForecastMissing(ownerId: string): Promise<boolean> {
+  if (!ownerId) return false;
+  return (
+    (await AsyncStorage.getItem(scoped(FORECAST_MISSING_KEY, ownerId)).catch(() => null)) === 'yes'
+  );
 }
 
 async function readTimes(key: string): Promise<number[]> {
@@ -79,6 +92,7 @@ export async function clearPlanNudge(ownerId: string): Promise<void> {
     ...(['bills', 'recap', 'daily'] as const).map((n) => `${PREF_KEY}.${n}`),
     SCHEDULED_KEY,
     OPENED_KEY,
+    FORECAST_MISSING_KEY,
   ];
   await Promise.all(keys.map((k) => AsyncStorage.removeItem(scoped(k, ownerId)).catch(() => {})));
 }

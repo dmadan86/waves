@@ -33,6 +33,8 @@
  *               user paid, so Sam and Priya each owe ₹300 ("who owes me").
  *   forecast    turns the `forecast` feature flag on for everyone (default off in staging), so
  *               `e2e/forecast-today-target.yaml` can set income, add a goal and see Today's target.
+ *   reminders   turns the `family_reminders` flag on and adds a Family space "Our home" with the login user
+ *               in it, for `e2e/family-reminders.yaml`.
  *   duplicate   a ₹1,200 "Dinner" in Goa trip added by the ghost Priya just now,
  *               the bill the assistant's duplicate question catches. Kept
  *               apart because it turns every ~₹1,200 Goa add into a duplicate.
@@ -440,18 +442,43 @@ async function seed() {
     await seedFlat(userId);
   }
   if (EXTRAS.has('forecast')) {
-    const { error } = await db
-      .from('feature_flags')
-      .upsert(
-        {
-          key: 'forecast',
-          description: "Forecast: income, goals, Today's target",
-          enabled: true,
-          rollout_percent: 100,
-        },
-        { onConflict: 'key' },
-      );
+    const { error } = await db.from('feature_flags').upsert(
+      {
+        key: 'forecast',
+        description: "Forecast: income, goals, Today's target",
+        enabled: true,
+        rollout_percent: 100,
+      },
+      { onConflict: 'key' },
+    );
     if (error) die('turning the forecast flag on failed', error);
+  }
+  if (EXTRAS.has('reminders')) {
+    const { error } = await db.from('feature_flags').upsert(
+      {
+        key: 'family_reminders',
+        description: 'Family reminders: assign, accept, done, status',
+        enabled: true,
+        rollout_percent: 100,
+      },
+      { onConflict: 'key' },
+    );
+    if (error) die('turning the family_reminders flag on failed', error);
+    const homeId = randomUUID();
+    await insert('groups', {
+      id: homeId,
+      name: 'Our home',
+      type: 'home',
+      default_currency: 'INR',
+      created_by: userId,
+    });
+    await insert('group_members', {
+      id: randomUUID(),
+      group_id: homeId,
+      profile_id: userId,
+      role: 'admin',
+      joined_via: 'creator',
+    });
   }
   if (EXTRAS.has('duplicate')) {
     await insertExpense({
