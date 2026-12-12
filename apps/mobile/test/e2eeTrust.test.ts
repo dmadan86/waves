@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { e2ee } from '@waves/core';
+import { approveDevice, getTrustState } from '../src/e2ee/trust';
+import { deviceFingerprint, fingerprintMatches, formatSafetyNumber } from '../src/e2ee/trustFormat';
+
 const fake = vi.hoisted(() => ({ mailbox: null as any, pair: null as any, enabled: true }));
 vi.mock('../src/e2ee/runtime', () => ({
   getActiveMailbox: () => fake.mailbox,
@@ -7,10 +11,6 @@ vi.mock('../src/e2ee/runtime', () => ({
   ensureDeviceId: async () => 'own-device',
 }));
 vi.mock('../src/e2ee/deviceKey', () => ({ loadDeviceKey: async () => fake.pair }));
-
-import { e2ee } from '@waves/core';
-import { approveDevice, getTrustState } from '../src/e2ee/trust';
-import { deviceFingerprint, fingerprintMatches, formatSafetyNumber } from '../src/e2ee/trustFormat';
 
 const ownPair = e2ee.generateDeviceKeyPair((n) => new Uint8Array(n).fill(7));
 const peerKey = (n: number) => new Uint8Array(32).fill(n);
@@ -126,6 +126,22 @@ describe('E2EE trust display helpers', () => {
     });
     expect(devices.find((device) => device.deviceId === 'quarantined-device')?.status).toBe(
       'quarantined',
+    );
+  });
+
+  it('builds the own fingerprint from the locally stored X25519 public key', async () => {
+    fake.mailbox.groupDevices = async () => [
+      {
+        deviceId: 'own-device',
+        memberId: 'member-a',
+        publicKey: peerKey(99),
+        sigKey: e2ee.signingPublicKey(ownPair.privateKey),
+        kv: 3,
+      },
+    ];
+    const result = await getTrustState('group');
+    expect(result.ownDevice?.fingerprint).toEqual(
+      deviceFingerprint('own-device', ownPair.publicKey, e2ee.signingPublicKey(ownPair.privateKey)),
     );
   });
 

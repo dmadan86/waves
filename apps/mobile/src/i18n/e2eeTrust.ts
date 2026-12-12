@@ -12,6 +12,9 @@ export interface E2eeTrustStrings {
   noTrustInfo: string;
   keyChangedNotice: string;
   approveFailed: string;
+  trustLoadFailed: string;
+  retry: string;
+  typeDigitsInput: string;
 }
 export const trustEn: E2eeTrustStrings = {
   safetyNumber: 'Safety number',
@@ -27,6 +30,9 @@ export const trustEn: E2eeTrustStrings = {
   noTrustInfo: 'Safety details are not available yet.',
   keyChangedNotice: "A member's security code changed. Tap to check it.",
   approveFailed: 'This phone could not be approved. Try again.',
+  trustLoadFailed: 'Security details could not be loaded.',
+  retry: 'Retry',
+  typeDigitsInput: 'Enter the 60 digit approval code',
 };
 export const trustTa: E2eeTrustStrings = {
   ...trustEn,
@@ -36,6 +42,9 @@ export const trustTa: E2eeTrustStrings = {
   typeDigits: 'அல்லது 60 இலக்கங்களை உள்ளிடுங்கள்',
   noTrustInfo: 'பாதுகாப்பு விவரங்கள் இன்னும் கிடைக்கவில்லை.',
   approveFailed: 'இந்த போனை அனுமதிக்க முடியவில்லை. மீண்டும் முயலுங்கள்.',
+  trustLoadFailed: 'பாதுகாப்பு விவரங்களை ஏற்ற முடியவில்லை.',
+  retry: 'மீண்டும் முயல்க',
+  typeDigitsInput: '60 இலக்க அனுமதிக் குறியீட்டை உள்ளிடுங்கள்',
   safetyNumber: 'பாதுகாப்பு எண்',
   markVerified: 'சரிபார்த்ததாகக் குறி',
   verified: 'சரிபார்க்கப்பட்டது',
@@ -52,6 +61,9 @@ export const trustHi: E2eeTrustStrings = {
   typeDigits: 'या 60 अंक टाइप करें',
   noTrustInfo: 'सुरक्षा विवरण अभी उपलब्ध नहीं हैं।',
   approveFailed: 'इस फ़ोन को स्वीकृत नहीं किया जा सका। फिर कोशिश करें।',
+  trustLoadFailed: 'सुरक्षा विवरण लोड नहीं हो सके।',
+  retry: 'फिर कोशिश करें',
+  typeDigitsInput: '60 अंकों का स्वीकृति कोड दर्ज करें',
   safetyNumber: 'सुरक्षा नंबर',
   markVerified: 'सत्यापित के रूप में चिह्नित करें',
   verified: 'सत्यापित',
@@ -68,6 +80,9 @@ export const trustAr: E2eeTrustStrings = {
   typeDigits: 'أو اكتب الأرقام الستين',
   noTrustInfo: 'تفاصيل الأمان غير متاحة بعد.',
   approveFailed: 'تعذّرت الموافقة على هذا الهاتف. حاول مرة أخرى.',
+  trustLoadFailed: 'تعذّر تحميل تفاصيل الأمان.',
+  retry: 'إعادة المحاولة',
+  typeDigitsInput: 'أدخل رمز الموافقة المكوّن من 60 رقمًا',
   safetyNumber: 'رقم الأمان',
   markVerified: 'وضع علامة تم التحقق',
   verified: 'تم التحقق',

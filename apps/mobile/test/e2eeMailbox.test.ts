@@ -47,6 +47,37 @@ describe('stale device return', () => {
 });
 
 describe('partner device changes', () => {
+  it('validates a single operation against the v3 wire limit', async () => {
+    const server = world();
+    const a = phone(server, 'pA', 'mA', 1, undefined, [G]);
+    await a.deviceId();
+    await expect(a.space.queue(G, [{ op: 'large', value: 'x'.repeat(65_200) }])).rejects.toThrow(
+      'too large to sync',
+    );
+  });
+
+  it('retains a targeted snapshot for a listed but unapproved device', async () => {
+    const server = world();
+    const a = phone(server, 'pA', 'mA', 1, undefined, [G]);
+    const b = phone(server, 'pB', 'mB', 2, a.clock, [G]);
+    await Promise.all([a.deviceId(), b.deviceId()]);
+    await a.enableV3();
+    await b.enableV3();
+    await a.set(G, 'initial', 'property', prop);
+    await a.mailbox.flushOutbox();
+    await b.sync();
+    const pending = phone(server, 'pB', 'mB', 3, a.clock, [G]);
+    const pendingId = await pending.deviceId();
+    await pending.enableV3();
+    await a.space.queue(G, [{ op: 'snapshot-answer' }], pendingId);
+    await a.mailbox.flushOutbox();
+    expect(a.store.outbox.size).toBe(1);
+    server.groups.set(G, [{ memberId: 'mA', profileId: 'pA' }]);
+    a.mailbox.forgetDevices();
+    await a.mailbox.flushOutbox();
+    expect(a.store.outbox.size).toBe(0);
+  });
+
   it('seals to a partner device registered after the directory was cached', async () => {
     const server = world();
     const a = phone(server, 'pA', 'mA', 1, undefined, [G]);
@@ -102,6 +133,83 @@ describe('partner device changes', () => {
 });
 
 describe('signed membership control ops', () => {
+  it('delivers a key rotation signed by the old pinned identity', async () => {
+    const server = world();
+    const a = phone(server, 'pA', 'mA', 1, undefined, [G]);
+    const b = phone(server, 'pB', 'mB', 2, a.clock, [G]);
+    await Promise.all([a.deviceId(), b.deviceId()]);
+    await a.enableV3();
+    await b.enableV3();
+    await a.set(G, 'initial', 'property', prop);
+    await a.mailbox.flushOutbox();
+    await b.sync();
+    const old = a.key;
+    const fresh = e2ee.generateDeviceKeyPair((length) => new Uint8Array(length).fill(9));
+    const aId = await a.deviceId();
+    a.replacePair(fresh);
+    const directory = await a.mailbox.getDirectory(G);
+    const op = e2ee.signDirectoryOp(
+      {
+        kind: 'key_rotate',
+        deviceId: aId,
+        x25519Key: fresh.publicKey,
+        sigKey: e2ee.signingPublicKey(fresh.privateKey),
+        kv: 3,
+      },
+      G,
+      directory!.epoch + 1,
+      aId,
+      old.privateKey,
+    );
+    const original = e2ee.seal3;
+    const seeds: Uint8Array[] = [];
+    vi.spyOn(e2ee, 'seal3').mockImplementation((...args) => {
+      seeds.push(args[2]);
+      return original(...args);
+    });
+    await a.mailbox.publishControlOp(G, op, old.privateKey);
+    await a.mailbox.flushOutbox();
+    expect(
+      seeds.some(
+        (seed) =>
+          seed.length === old.privateKey.length &&
+          seed.every((byte, index) => byte === old.privateKey[index]),
+      ),
+    ).toBe(true);
+    vi.mocked(e2ee.seal3).mockRestore();
+    await b.sync();
+    expect((await b.mailbox.getDirectory(G))?.getDevice(aId)?.sigKey).toEqual(
+      e2ee.signingPublicKey(fresh.privateKey),
+    );
+  });
+
+  it('recovers a queued control op when persisting its local epoch initially fails', async () => {
+    const server = world();
+    const a = phone(server, 'pA', 'mA', 1, undefined, [G]);
+    const b = phone(server, 'pB', 'mB', 2, a.clock, [G]);
+    await Promise.all([a.deviceId(), b.deviceId()]);
+    await a.enableV3();
+    await b.enableV3();
+    await a.set(G, 'initial', 'property', prop);
+    await a.mailbox.flushOutbox();
+    await b.sync();
+    const aDirectory = await a.mailbox.getDirectory(G);
+    const before = aDirectory!.epoch;
+    const op = e2ee.signDirectoryOp(
+      { kind: 'member_remove', memberId: 'mB' },
+      G,
+      before + 1,
+      await a.deviceId(),
+      a.key.privateKey,
+    );
+    a.failMetaSet(`directory:${G}`);
+    await expect(a.mailbox.publishControlOp(G, op)).rejects.toThrow();
+    expect((await a.mailbox.getDirectory(G))?.epoch).toBe(before);
+    expect(a.store.outbox.size).toBe(1);
+    await a.mailbox.flushOutbox();
+    expect((await a.mailbox.getDirectory(G))?.epoch).toBe(before + 1);
+  });
+
   it('applies and persists a removal, then excludes that member from later sends', async () => {
     const server = world();
     const a = phone(server, 'pA', 'mA', 1, undefined, [G]);
@@ -136,7 +244,7 @@ describe('signed membership control ops', () => {
     expect((await a.mailbox.getDirectory(G))?.getDevice(bId)?.active).toBe(false);
   });
 
-  it('pauses stale membership sends and requests a server directory refresh', async () => {
+  it('queues a signed catch-up before resuming stale membership sends', async () => {
     const server = world();
     const a = phone(server, 'pA', 'mA', 1, undefined, [G]);
     const b = phone(server, 'pB', 'mB', 2, a.clock, [G]);
@@ -148,11 +256,16 @@ describe('signed membership control ops', () => {
     await b.sync();
     const bId = await b.deviceId();
     const before = server.directoryCalls;
+    server.mailbox.length = 0;
     a.clock.t += 24 * 60 * 60 * 1000;
+    await a.meta.set(`directory-seen:${G}`, String(a.clock.t - 24 * 60 * 60 * 1000));
     await a.set(G, 'paused', 'property', prop);
     await a.mailbox.flushOutbox();
     expect(server.directoryCalls).toBeGreaterThan(before);
-    expect(server.mailbox.some((row) => row.recipient_device_id === bId)).toBe(false);
+    expect(server.mailbox.some((row) => row.recipient_device_id === bId)).toBe(true);
+    await b.sync();
+    await a.mailbox.flushOutbox();
+    expect(a.store.outbox.size).toBe(0);
   });
 });
 
@@ -940,6 +1053,135 @@ describe('mailbox fetch', () => {
 });
 
 describe('authenticated envelope v3 opt-in', () => {
+  it('clears the in-memory Directory cache with the other account caches', async () => {
+    const server = world();
+    const a = phone(server, 'pA', 'mA', 19, undefined, [G]);
+    const b = phone(server, 'pB', 'mB', 20, a.clock, [G]);
+    await Promise.all([a.enableV3(), b.enableV3()]);
+    await b.sync();
+    const cached = await b.mailbox.getDirectory(G);
+    expect(cached).toBeDefined();
+    b.mailbox.forgetDevices();
+    const restored = await b.mailbox.getDirectory(G);
+    expect(restored).toBeDefined();
+    expect(restored).not.toBe(cached);
+  });
+
+  it('keeps v3 mail pending when the feature flag read is temporarily unavailable', async () => {
+    const server = world();
+    const a = phone(server, 'pA', 'mA', 41, undefined, [G]);
+    const b = phone(server, 'pB', 'mB', 42, a.clock, [G]);
+    await Promise.all([a.enableV3(), b.enableV3()]);
+    await b.sync();
+    await a.set(G, 'flag-retry', 'property', prop);
+    await a.mailbox.flushOutbox();
+    b.failV3Reads(1);
+    await expect(b.sync()).rejects.toThrow('transient mailbox');
+    const bId = await b.deviceId();
+    expect(server.mailbox.some((row) => row.recipient_device_id === bId)).toBe(true);
+    expect(b.store.quarantine).toHaveLength(0);
+    await b.sync();
+    expect(Object.keys(b.data(G))).toContain('flag-retry');
+  });
+
+  it('leaves newer-epoch mail pending until its signed control op is applied', async () => {
+    const server = world();
+    server.groups.set(G, [
+      { memberId: 'mA', profileId: 'pA' },
+      { memberId: 'mB', profileId: 'pB' },
+      { memberId: 'mC', profileId: 'pC' },
+    ]);
+    const a = phone(server, 'pA', 'mA', 43, undefined, [G]);
+    const b = phone(server, 'pB', 'mB', 44, a.clock, [G]);
+    const c = phone(server, 'pC', 'mC', 45, a.clock, [G]);
+    await Promise.all([a.enableV3(), b.enableV3(), c.enableV3()]);
+    await b.sync();
+    const aId = await a.deviceId();
+    await a.mailbox.publishControlOp(
+      G,
+      e2ee.signDirectoryOp({ kind: 'member_remove', memberId: 'mC' }, G, 1, aId, a.key.privateKey),
+    );
+    await a.mailbox.flushOutbox();
+    await a.set(G, 'after-epoch', 'property', prop);
+    await a.mailbox.flushOutbox();
+    const bId = await b.deviceId();
+    const control = server.mailbox.find(
+      (row) => row.recipient_device_id === bId && row.sender_device_id === aId,
+    )!;
+    const newer = server.mailbox.find(
+      (row) => row.recipient_device_id === bId && row.id !== control.id,
+    )!;
+    newer.created_at = new Date(0).toISOString();
+    control.created_at = new Date(1).toISOString();
+    await b.sync();
+    expect(Object.keys(b.data(G))).toContain('after-epoch');
+    expect((await b.mailbox.getDirectory(G))?.epoch).toBe(1);
+    expect(b.store.quarantine).toHaveLength(0);
+  });
+
+  it('does not expose or acknowledge a control op when persisting its Directory fails', async () => {
+    const server = world();
+    server.groups.set(G, [
+      { memberId: 'mA', profileId: 'pA' },
+      { memberId: 'mB', profileId: 'pB' },
+      { memberId: 'mC', profileId: 'pC' },
+    ]);
+    const a = phone(server, 'pA', 'mA', 46, undefined, [G]);
+    const b = phone(server, 'pB', 'mB', 47, a.clock, [G]);
+    const c = phone(server, 'pC', 'mC', 48, a.clock, [G]);
+    await Promise.all([a.enableV3(), b.enableV3(), c.enableV3()]);
+    await b.sync();
+    const aId = await a.deviceId();
+    await a.mailbox.publishControlOp(
+      G,
+      e2ee.signDirectoryOp({ kind: 'member_remove', memberId: 'mC' }, G, 1, aId, a.key.privateKey),
+    );
+    await a.mailbox.flushOutbox();
+    b.failMetaSet(`directory:${G}`);
+    await expect(b.sync()).rejects.toThrow('transient mailbox');
+    expect((await b.mailbox.getDirectory(G))?.epoch).toBe(0);
+    const bId = await b.deviceId();
+    expect(server.mailbox.some((row) => row.recipient_device_id === bId)).toBe(true);
+    await b.sync();
+    expect((await b.mailbox.getDirectory(G))?.epoch).toBe(1);
+  });
+
+  it('keeps authentic mail queued when the replay-counter store cannot be read', async () => {
+    const server = world();
+    const a = phone(server, 'pA', 'mA', 49, undefined, [G]);
+    const b = phone(server, 'pB', 'mB', 50, a.clock, [G]);
+    await Promise.all([a.enableV3(), b.enableV3()]);
+    await b.sync();
+    await a.set(G, 'counter-retry', 'property', prop);
+    await a.mailbox.flushOutbox();
+    b.store.failNextCounterRead = true;
+    await expect(b.sync()).rejects.toThrow('transient mailbox');
+    expect(server.mailbox.length).toBeGreaterThan(0);
+    expect(b.store.quarantine).toHaveLength(0);
+    await b.sync();
+    expect(Object.keys(b.data(G))).toContain('counter-retry');
+  });
+
+  it('retries a resync answer when snapshot outbox persistence fails before counter commit', async () => {
+    const server = world();
+    const a = phone(server, 'pA', 'mA', 51, undefined, [G]);
+    const b = phone(server, 'pB', 'mB', 52, a.clock, [G]);
+    await Promise.all([a.enableV3(), b.enableV3()]);
+    await a.set(G, 'snapshot-record', 'property', prop);
+    await a.mailbox.flushOutbox();
+    server.mailbox = [];
+    await b.mailbox.requestResync(G);
+    await b.mailbox.flushOutbox();
+    a.store.failNextRecordsWrite = true;
+    await a.sync().catch(() => undefined);
+    expect(server.mailbox.length).toBeGreaterThan(0);
+    expect(a.store.counters.size).toBe(0);
+    await a.sync();
+    const aId = await a.deviceId();
+    expect(server.mailbox.some((row) => row.sender_device_id === aId)).toBe(true);
+    expect(a.store.counters.size).toBe(1);
+  });
+
   it('round trips only after both devices advertise v3 and the flag is on', async () => {
     const server = world();
     const a = phone(server, 'pA', 'mA', 21, undefined, [G]);
@@ -995,7 +1237,11 @@ describe('authenticated envelope v3 opt-in', () => {
     await b.sync().catch(() => undefined);
     expect(Object.keys(b.data(G))).not.toContain('hello');
     expect(await b.mailbox.isVerified(G, aId)).toBe(false);
-    await b.mailbox.markVerified(G, aId);
+    const displayedFingerprint = (await b.mailbox.safetyOf(G, aId))!.fingerprint;
+    await expect(b.mailbox.markVerified(G, aId, 'stale-displayed-fingerprint')).rejects.toThrow(
+      'safety number changed',
+    );
+    await b.mailbox.markVerified(G, aId, displayedFingerprint);
     expect(await b.mailbox.isVerified(G, aId)).toBe(true);
     await b.sync();
     expect(Object.keys(b.data(G))).toContain('hello');
@@ -1081,7 +1327,7 @@ describe('authenticated envelope v3 opt-in', () => {
     );
     server.mailbox = server.mailbox.filter((r) => !held.includes(r));
     const lastSeen = await a.mailbox.lastSeenFrom(G, 'mC');
-    expect(lastSeen[cId]).toBeGreaterThan(0);
+    expect(lastSeen[cId]!.length).toBeGreaterThan(0);
     await a.mailbox.publishControlOp(
       G,
       e2ee.signDirectoryOp(

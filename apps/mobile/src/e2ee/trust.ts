@@ -20,6 +20,7 @@ export interface TrustState {
       status: TrustStatus;
       verified: boolean;
       safetyNumber: string | null;
+      safetyFingerprint: string | null;
     }[];
   }[];
 }
@@ -43,8 +44,18 @@ export async function getTrustState(groupId: string): Promise<TrustState> {
     membersById.set(member.memberId, { memberId: member.memberId, devices: [] });
   for (const device of devices) {
     const inDirectory = directory?.getDevice(device.deviceId);
+    const pin = await mailbox.trustMeta(`sigpin:${groupId}:${device.deviceId}`);
+    const serverSigKey = `\\x${Array.from(device.sigKey ?? [], (b) => b.toString(16).padStart(2, '0')).join('')}`;
+    const authorizedRotation =
+      !!device.sigKey &&
+      (
+        directory as
+          | (typeof directory & { wasRotatedBySignedOp?: (id: string, key: Uint8Array) => boolean })
+          | null
+      )?.wasRotatedBySignedOp?.(device.deviceId, device.sigKey);
     const quarantined =
-      (await mailbox.trustMeta(`sigquarantine:${groupId}:${device.deviceId}`)) !== null;
+      (await mailbox.trustMeta(`sigquarantine:${groupId}:${device.deviceId}`)) !== null ||
+      (!!pin && pin !== serverSigKey && !authorizedRotation);
     const adopted = directory?.hasAdopted() ?? false;
     const status: TrustStatus = quarantined
       ? 'quarantined'
@@ -74,13 +85,14 @@ export async function getTrustState(groupId: string): Promise<TrustState> {
       status,
       verified,
       safetyNumber: safety?.number ?? null,
+      safetyFingerprint: safety?.fingerprint ?? null,
     });
   }
   return {
     enabled: true,
     ownDevice: {
       deviceId: ownDeviceId,
-      fingerprint: own ? deviceFingerprint(own.deviceId, own.publicKey, ownSig) : null,
+      fingerprint: own ? deviceFingerprint(own.deviceId, pair.publicKey, ownSig) : null,
       status: ownStatus,
     },
     members: [...membersById.values()],
@@ -131,6 +143,10 @@ export async function approveDevice(
   await mailbox.publishControlOp(groupId, op);
 }
 
-export async function markVerified(groupId: string, deviceId: string): Promise<void> {
-  await getActiveMailbox().markVerified(groupId, deviceId);
+export async function markVerified(
+  groupId: string,
+  deviceId: string,
+  displayedFingerprint: string,
+): Promise<void> {
+  await getActiveMailbox().markVerified(groupId, deviceId, displayedFingerprint);
 }

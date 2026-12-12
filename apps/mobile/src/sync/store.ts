@@ -104,11 +104,12 @@ export interface LocalStore {
   readE2eeRecords(): Promise<E2eeRecordRow[]>;
   readE2eePending(): Promise<[string, e2ee.PendingOp[]][]>;
   writeE2eePending(groupId: string, pending: readonly e2ee.PendingOp[]): Promise<void>;
-  /** Upsert records, add outbox rows and save replay counters in ONE transaction. */
+  /** Upsert records, add outbox rows, pending ops and replay counters in ONE transaction. */
   writeE2eeRecords(
     rows: readonly E2eeRecordRow[],
     outbox?: readonly E2eeOutboxRow[],
     counters?: readonly E2eeCounterRow[],
+    pending?: readonly (readonly [string, readonly e2ee.PendingOp[]])[],
   ): Promise<void>;
   readE2eeCounters(): Promise<E2eeCounterRow[]>;
   writeE2eeCounters(rows: readonly E2eeCounterRow[]): Promise<void>;

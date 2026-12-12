@@ -5,18 +5,27 @@ import { e2ee, recurringOccurrenceId } from '@waves/core';
 
 class PendingStore {
   records: import('../src/sync/store').E2eeRecordRow[] = [];
+  counters = new Map<string, import('../src/sync/store').E2eeCounterRow>();
   pending = new Map<string, e2ee.PendingOp[]>();
   writeGate: Promise<void> | null = null;
   async readE2eeRecords() {
     return this.records;
   }
-  async writeE2eeRecords(rows: readonly import('../src/sync/store').E2eeRecordRow[]) {
+  async writeE2eeRecords(
+    rows: readonly import('../src/sync/store').E2eeRecordRow[],
+    _outbox: readonly import('../src/sync/store').E2eeOutboxRow[] = [],
+    counters: readonly import('../src/sync/store').E2eeCounterRow[] = [],
+    pending: readonly (readonly [string, readonly e2ee.PendingOp[]])[] = [],
+  ) {
     if (this.writeGate) await this.writeGate;
     for (const row of rows)
       this.records = [
         ...this.records.filter((r) => r.groupId !== row.groupId || r.id !== row.id),
         row,
       ];
+    for (const counter of counters)
+      this.counters.set(`${counter.groupId}:${counter.deviceId}`, counter);
+    for (const [groupId, operations] of pending) this.pending.set(groupId, [...operations]);
   }
   async readE2eePending() {
     return [...this.pending.entries()];
@@ -153,7 +162,11 @@ describe('E2EE buffered operation authorization', () => {
       createdBy: 'mC',
       fields: { address: ['A', '2:0:A'] },
     };
-    await space.applyIncoming([{ groupId: 'g', senderMemberId: 'mA', ops: [edit] }]);
+    await space.applyIncoming([{ groupId: 'g', senderMemberId: 'mA', ops: [edit] }], () => true, [
+      { groupId: 'g', deviceId: 'dA', max: 1, seen: [1] },
+    ]);
+    expect(store.counters.get('g:dA')?.max).toBe(1);
+    expect(store.pending.get('g')).toHaveLength(1);
     const reloaded = new E2eeSpace(store, { now: () => 1_700_000_000_000, newId: () => 'id' });
     await reloaded.load();
     const create: e2ee.PutOp = {

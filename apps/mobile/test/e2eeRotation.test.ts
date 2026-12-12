@@ -38,13 +38,13 @@ describe('persisted E2EE device key rotation', () => {
         return true;
       }),
     ).toBe(true);
-    const retiredPrivate = restored.exportState().previous!.pair.privateKey;
+    const retiredPrivate = restored.exportState().previous[0].pair.privateKey;
     restored.purge(t0 + core.e2ee.RETIRED_KEY_TTL_MS);
     await restarted.saveKeyring('profile', restored);
     expect(retiredPrivate.every((byte) => byte === 0)).toBe(true);
     vi.resetModules();
     const afterExpiry = await (await import('../src/e2ee/deviceKey')).loadDeviceKeyring('profile');
-    expect(afterExpiry.exportState().previous).toBeNull();
+    expect(afterExpiry.exportState().previous).toHaveLength(0);
   }, 15_000);
 
   it('opens in-flight envelope mail with the retired key but the new key cannot open it alone', async () => {
@@ -85,5 +85,45 @@ describe('persisted E2EE device key rotation', () => {
           }).plaintext.msgId,
       ),
     ).toBe('m');
+  }, 15_000);
+
+  it('persists signed rotation announcements and clears groups independently', async () => {
+    const device = await import('../src/e2ee/deviceKey');
+    const core = await import('@waves/core');
+    const old = core.e2ee.generateDeviceKeyPair((n) =>
+      globalThis.crypto.getRandomValues(new Uint8Array(n)),
+    );
+    const fresh = core.e2ee.generateDeviceKeyPair((n) =>
+      globalThis.crypto.getRandomValues(new Uint8Array(n)),
+    );
+    const make = (groupId: string) => ({
+      groupId,
+      op: core.e2ee.signDirectoryOp(
+        {
+          kind: 'key_rotate' as const,
+          deviceId: 'device',
+          x25519Key: fresh.publicKey,
+          sigKey: core.e2ee.signingPublicKey(fresh.privateKey),
+          kv: 3 as const,
+        },
+        groupId,
+        2,
+        'device',
+        old.privateKey,
+      ),
+      oldPrivateKey: old.privateKey,
+    });
+    await device.savePendingRotationAnnouncements('profile', [make('first'), make('second')]);
+
+    vi.resetModules();
+    const restarted = await import('../src/e2ee/deviceKey');
+    const restored = await restarted.loadPendingRotationAnnouncements('profile');
+    expect(restored.map(({ groupId }) => groupId)).toEqual(['first', 'second']);
+    expect(restored[0].op.signature).toEqual(make('first').op.signature);
+    expect(restored[0].oldPrivateKey).toEqual(old.privateKey);
+    await restarted.clearPendingRotationAnnouncement('profile', 'first');
+    expect(
+      (await restarted.loadPendingRotationAnnouncements('profile')).map(({ groupId }) => groupId),
+    ).toEqual(['second']);
   }, 15_000);
 });

@@ -1,4 +1,5 @@
 import { signDevice, verifyDeviceSignature } from './sign';
+import { sha256 } from '@noble/hashes/sha2.js';
 
 export interface DirectoryMember {
   readonly memberId: string;
@@ -24,8 +25,8 @@ type OpBody =
   | {
       readonly kind: 'member_remove';
       readonly memberId: string;
-      /** Highest sender counter the remover's phone had seen from each of the member's devices. */
-      readonly lastSeen?: Readonly<Record<string, number>>;
+      /** Exact sender counters accepted by the remover for each device. */
+      readonly lastSeen?: Readonly<Record<string, readonly number[]>>;
     }
   | { readonly kind: 'device_add'; readonly device: Omit<DirectoryDevice, 'trusted' | 'active'> }
   | {
@@ -35,6 +36,15 @@ type OpBody =
       readonly sigKey: Uint8Array;
       readonly kv: 2 | 3;
     };
+type DirectorySnapshot = {
+  epoch: number;
+  adopted: boolean;
+  members: DirectoryMember[];
+  devices: DirectoryDevice[];
+  removed: [string, { epoch: number; at: number; counters: number[] }][];
+  signedKeys?: string[];
+  admitted?: [string, number][];
+};
 export type SignedDirectoryOp = OpBody & {
   readonly groupId: string;
   readonly epoch: number;
@@ -85,22 +95,18 @@ export class Directory {
   private readonly members = new Map<string, DirectoryMember>();
   private readonly devices = new Map<string, DirectoryDevice>();
   private adopted = false;
-  /** Device id -> removal epoch and the time (ms) this phone applied the removal. */
-  private readonly removed = new Map<string, { epoch: number; at: number; last: number }>();
+  /** Device id -> removal epoch, local apply time, and exact accepted sender counters. */
+  private readonly removed = new Map<string, { epoch: number; at: number; counters: number[] }>();
+  private readonly admitted = new Map<string, number>();
+  /** The state before the current epoch and its winner let a later lower-hash op reconcile. */
+  private tieBreak?: { hash: string; base: DirectorySnapshot };
   epoch = 0;
   /** `deviceId:sigKeyHex` for every key that arrived in a verified signed op (never from server data). */
   private readonly signedKeys = new Set<string>();
   wasRotatedBySignedOp(deviceId: string, sigKey: Uint8Array): boolean {
     return this.signedKeys.has(`${deviceId}:${hexOf(sigKey)}`);
   }
-  exportState(): {
-    epoch: number;
-    adopted: boolean;
-    members: DirectoryMember[];
-    devices: DirectoryDevice[];
-    removed: [string, { epoch: number; at: number; last?: number }][];
-    signedKeys?: string[];
-  } {
+  exportState(): DirectorySnapshot & { tieBreak?: { hash: string; base: DirectorySnapshot } } {
     return {
       epoch: this.epoch,
       adopted: this.adopted,
@@ -112,6 +118,8 @@ export class Directory {
       })),
       removed: [...this.removed.entries()],
       signedKeys: [...this.signedKeys],
+      admitted: [...this.admitted],
+      ...(this.tieBreak ? { tieBreak: structuredClone(this.tieBreak) } : {}),
     };
   }
   static restore(groupId: string, state: ReturnType<Directory['exportState']>): Directory {
@@ -126,8 +134,15 @@ export class Directory {
         sigKey: d.sigKey.slice(),
       }),
     );
-    state.removed.forEach(([id, value]) => directory.removed.set(id, { last: 0, ...value }));
+    state.removed.forEach(([id, value]) =>
+      directory.removed.set(id, {
+        ...value,
+        counters: Array.isArray(value.counters) ? value.counters.slice() : [],
+      }),
+    );
     (state.signedKeys ?? []).forEach((k) => directory.signedKeys.add(k));
+    (state.admitted ?? []).forEach(([id, epoch]) => directory.admitted.set(id, epoch));
+    if ('tieBreak' in state && state.tieBreak) directory.tieBreak = structuredClone(state.tieBreak);
     return directory;
   }
   constructor(
@@ -145,6 +160,7 @@ export class Directory {
       baseline.devices.forEach((d) => {
         validateDevice(d);
         this.devices.set(d.deviceId, { ...d, trusted: true, active: true });
+        this.admitted.set(d.deviceId, 0);
       });
     }
   }
@@ -175,6 +191,7 @@ export class Directory {
     devices.forEach((d) => {
       validateDevice(d);
       this.devices.set(d.deviceId, { ...d, trusted: true, active: true });
+      this.admitted.set(d.deviceId, epoch);
     });
     this.epoch = epoch;
     this.adopted = true;
@@ -191,13 +208,37 @@ export class Directory {
     const d = this.devices.get(deviceId);
     if (!d) return false;
     const r = this.removed.get(deviceId);
+    if (epoch < (this.admitted.get(deviceId) ?? 0)) return false;
     if (!r) return active(d) || epoch <= this.epoch;
-    return epoch < r.epoch && counter <= r.last;
+    return epoch < r.epoch && r.counters.includes(counter);
   }
   apply(op: SignedDirectoryOp, now: number = Date.now()): boolean {
     if (op.groupId !== this.groupId) throw new Error('e2ee: wrong directory group');
+    const opHash = hexOf(sha256(unsigned(op)));
+    if (op.epoch === this.epoch && this.tieBreak) {
+      if (opHash === this.tieBreak.hash || opHash > this.tieBreak.hash) return false;
+      // Concurrent ops at the same epoch converge on the lowest SHA-256 of unsigned bytes.
+      const base = Directory.restore(this.groupId, this.tieBreak.base);
+      this.members.clear();
+      this.devices.clear();
+      this.removed.clear();
+      this.admitted.clear();
+      this.signedKeys.clear();
+      const restored = base.exportState();
+      restored.members.forEach((m) => this.members.set(m.memberId, m));
+      restored.devices.forEach((d) => this.devices.set(d.deviceId, d));
+      restored.removed.forEach(([id, value]) => this.removed.set(id, value));
+      restored.admitted?.forEach(([id, epoch]) => this.admitted.set(id, epoch));
+      restored.signedKeys?.forEach((key) => this.signedKeys.add(key));
+      this.epoch = base.epoch;
+      this.adopted = base.adopted;
+      this.tieBreak = undefined;
+    }
     if (op.epoch <= this.epoch) return false; // duplicate or replay is idempotently ignored
     if (op.epoch !== this.epoch + 1) throw new Error('e2ee: non-monotonic membership epoch');
+    const epochBase = this.exportState();
+    // Keep only the immediate pre-epoch snapshot; older snapshots would grow without bound.
+    delete epochBase.tieBreak;
     const signer = this.devices.get(op.signerDeviceId);
     if (
       !signer ||
@@ -210,8 +251,9 @@ export class Directory {
     if (op.kind === 'member_add' || op.kind === 'member_remove') {
       if (!signerMember.admin) throw new Error('e2ee: admin required');
       if (op.kind === 'member_remove')
-        for (const n of Object.values(op.lastSeen ?? {}))
-          if (!Number.isInteger(n) || n < 0) throw new Error('e2ee: invalid removal counter');
+        for (const counters of Object.values(op.lastSeen ?? {}))
+          if (!Array.isArray(counters) || counters.some((n) => !Number.isInteger(n) || n < 0))
+            throw new Error('e2ee: invalid removal counter');
       if (op.kind === 'member_add') {
         if (!op.memberId || this.members.get(op.memberId)?.active)
           throw new Error('e2ee: invalid member add');
@@ -226,6 +268,7 @@ export class Directory {
         });
         for (const d of op.devices) {
           this.devices.set(d.deviceId, { ...d, trusted: true, active: true });
+          this.admitted.set(d.deviceId, op.epoch);
           this.signedKeys.add(`${d.deviceId}:${hexOf(d.sigKey)}`);
         }
       } else {
@@ -234,7 +277,11 @@ export class Directory {
         for (const [id, d] of this.devices)
           if (d.memberId === op.memberId) {
             this.devices.set(id, { ...d, active: false });
-            this.removed.set(id, { epoch: op.epoch, at: now, last: op.lastSeen?.[id] ?? 0 });
+            this.removed.set(id, {
+              epoch: op.epoch,
+              at: now,
+              counters: [...(op.lastSeen?.[id] ?? [])],
+            });
           }
       }
     } else if (op.kind === 'device_add') {
@@ -247,6 +294,7 @@ export class Directory {
         throw new Error('e2ee: device approval required');
       if (this.devices.has(d.deviceId)) throw new Error('e2ee: device already exists');
       this.devices.set(d.deviceId, { ...d, trusted: true, active: true });
+      this.admitted.set(d.deviceId, op.epoch);
       this.signedKeys.add(`${d.deviceId}:${hexOf(d.sigKey)}`);
     } else {
       if (op.x25519Key.length !== 32 || op.sigKey.length !== 32 || (op.kv !== 2 && op.kv !== 3))
@@ -259,6 +307,7 @@ export class Directory {
     }
     this.epoch = op.epoch;
     this.adopted = true;
+    this.tieBreak = { hash: opHash, base: epochBase };
     return true;
   }
 }

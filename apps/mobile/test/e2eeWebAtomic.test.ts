@@ -30,6 +30,28 @@ describe('web E2EE storage', () => {
     expect(await store.readE2eeOutbox()).toEqual([]);
   }, 30_000);
 
+  it('keeps pending operations and counters unchanged when their combined write fails', async () => {
+    const { createLocalStore } = await import('../src/sync/driver.web');
+    const Storage = (await import('@react-native-async-storage/async-storage')).default;
+    const store = createLocalStore();
+    const old = { op: 'del', id: 'old', hlc: '1:0:a' };
+    await Storage.setItem(
+      'waves:e2ee:store',
+      JSON.stringify({ records: [], outbox: [], pending: [['g', [old]]], counters: [] }),
+    );
+    vi.spyOn(Storage, 'setItem').mockRejectedValue(new Error('disk full'));
+    await expect(
+      store.writeE2eeRecords(
+        [],
+        [],
+        [{ groupId: 'g', deviceId: 'd', max: 2, seen: [2] }],
+        [['g', [{ op: 'del', id: 'new', hlc: '2:0:a' } as never]]],
+      ),
+    ).rejects.toThrow('disk full');
+    expect(await store.readE2eePending()).toEqual([['g', [old]]]);
+    expect(await store.readE2eeCounters()).toEqual([]);
+  }, 30_000);
+
   it('sets aside an undecodable combined value instead of overwriting it', async () => {
     const { createLocalStore } = await import('../src/sync/driver.web');
     const Storage = (await import('@react-native-async-storage/async-storage')).default;

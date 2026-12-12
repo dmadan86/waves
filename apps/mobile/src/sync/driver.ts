@@ -729,8 +729,10 @@ class SqliteStore implements LocalStore {
     rows: readonly E2eeRecordRow[],
     outbox: readonly E2eeOutboxRow[] = [],
     counters: readonly E2eeCounterRow[] = [],
+    pending: readonly (readonly [string, readonly e2ee.PendingOp[]])[] = [],
   ): Promise<void> {
-    if (rows.length === 0 && outbox.length === 0 && counters.length === 0) return Promise.resolve();
+    if (rows.length === 0 && outbox.length === 0 && counters.length === 0 && pending.length === 0)
+      return Promise.resolve();
     return this.serial.run(async () => {
       const database = await this.db();
       const key = await loadE2eeKey();
@@ -758,6 +760,31 @@ class SqliteStore implements LocalStore {
               item.createdAt,
             ],
           );
+        for (const [groupId, operations] of pending) {
+          const old = await database.getFirstAsync<{ json: string }>(
+            `SELECT json FROM e2ee_pending WHERE group_id = ?`,
+            [groupId],
+          );
+          if (old) {
+            try {
+              decryptWith(key, old.json, e2eePendingAad(groupId));
+            } catch {
+              await database.runAsync(
+                `INSERT OR IGNORE INTO e2ee_pending (group_id, json) VALUES (?, ?)`,
+                [`${CORRUPT_PENDING}${groupId}`, old.json],
+              );
+            }
+          }
+          if (operations.length === 0) {
+            await database.runAsync(`DELETE FROM e2ee_pending WHERE group_id = ?`, [groupId]);
+          } else {
+            await database.runAsync(
+              `INSERT INTO e2ee_pending (group_id, json) VALUES (?, ?)
+               ON CONFLICT (group_id) DO UPDATE SET json = excluded.json`,
+              [groupId, encryptWith(key, e2ee.encodeJson(operations), e2eePendingAad(groupId))],
+            );
+          }
+        }
       });
     });
   }

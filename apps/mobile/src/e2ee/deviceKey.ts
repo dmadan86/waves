@@ -10,11 +10,22 @@ export const DEVICE_KEY_SLOT = 'waves.e2ee.device.v1';
 const MIGRATED_SLOT = `${DEVICE_KEY_SLOT}.migrated`;
 const slot = (profileId: string) => `waves.e2ee.device.v2.${encodeURIComponent(profileId)}`;
 const ringSlot = (profileId: string) => `waves.e2ee.keyring.v3.${encodeURIComponent(profileId)}`;
+const pendingRotationSlot = (profileId: string) =>
+  `waves.e2ee.rotation.v1.${encodeURIComponent(profileId)}`;
+const pendingAnnouncementsSlot = (profileId: string) =>
+  `waves.e2ee.rotation-announcements.v1.${encodeURIComponent(profileId)}`;
 const pairs = new Map<string, Promise<e2ee.DeviceKeyPair>>();
 const deviceIds = new Map<string, string>();
 let legacyMigration: Promise<{ owner: string; key: string | null }> | null = null;
 const registrationGeneration = new Map<string, number>();
 const keyrings = new Map<string, e2ee.DeviceKeyring>();
+
+/** A plaintext was opened, but keyring state could not be durably saved. */
+export class DeviceKeyPersistenceError extends Error {
+  constructor(readonly cause: unknown) {
+    super('e2ee: device key persistence failed');
+  }
+}
 
 /** Load the additive v3 ring. The existing device slot remains the source key for old clients. */
 export async function loadDeviceKeyring(profileId: string): Promise<e2ee.DeviceKeyring> {
@@ -28,17 +39,24 @@ export async function loadDeviceKeyring(profileId: string): Promise<e2ee.DeviceK
       createdAt: number;
       previous?: string;
       expiresAt?: number;
+      retired?: { privateKey: string; expiresAt: number }[];
     };
     const current = base64ToBytes(state.current);
     ring = new e2ee.DeviceKeyring(
       e2ee.generateDeviceKeyPair(() => current),
       state.createdAt,
     );
-    if (state.previous && typeof state.expiresAt === 'number') {
+    if (!state.retired && state.previous && typeof state.expiresAt === 'number') {
       const old = base64ToBytes(state.previous);
       ring.restorePrevious(
         e2ee.generateDeviceKeyPair(() => old),
         state.expiresAt,
+      );
+    }
+    for (const retired of state.retired ?? []) {
+      ring.restorePrevious(
+        e2ee.generateDeviceKeyPair(() => base64ToBytes(retired.privateKey)),
+        retired.expiresAt,
       );
     }
   } else {
@@ -58,12 +76,16 @@ export async function saveKeyring(profileId: string, ring: e2ee.DeviceKeyring): 
     JSON.stringify({
       current: bytesToBase64(state.current.privateKey),
       createdAt: state.createdAt,
-      ...(state.previous
+      ...(state.previous[0]
         ? {
-            previous: bytesToBase64(state.previous.pair.privateKey),
-            expiresAt: state.previous.expiresAt,
+            previous: bytesToBase64(state.previous[0].pair.privateKey),
+            expiresAt: state.previous[0].expiresAt,
           }
         : {}),
+      retired: state.previous.map(({ pair, expiresAt }) => ({
+        privateKey: bytesToBase64(pair.privateKey),
+        expiresAt,
+      })),
     }),
     { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY },
   );
@@ -71,6 +93,108 @@ export async function saveKeyring(profileId: string, ring: e2ee.DeviceKeyring): 
     keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
   });
   pairs.set(profileId, Promise.resolve(state.current));
+}
+
+export async function savePendingRotation(
+  profileId: string,
+  pair: e2ee.DeviceKeyPair,
+  now: number,
+) {
+  await SecureStore.setItemAsync(
+    pendingRotationSlot(profileId),
+    JSON.stringify({
+      privateKey: bytesToBase64(pair.privateKey),
+      createdAt: now,
+    }),
+    { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY },
+  );
+}
+
+export async function loadPendingRotation(
+  profileId: string,
+): Promise<{ pair: e2ee.DeviceKeyPair; createdAt: number } | null> {
+  const raw = await SecureStore.getItemAsync(pendingRotationSlot(profileId));
+  if (!raw) return null;
+  const saved = JSON.parse(raw) as { privateKey: string; createdAt: number };
+  return {
+    pair: e2ee.generateDeviceKeyPair(() => base64ToBytes(saved.privateKey)),
+    createdAt: saved.createdAt,
+  };
+}
+
+export async function clearPendingRotation(profileId: string): Promise<void> {
+  await SecureStore.deleteItemAsync(pendingRotationSlot(profileId));
+}
+
+export type PendingRotationAnnouncement = {
+  groupId: string;
+  op: import('@waves/core').e2ee.SignedDirectoryOp;
+  oldPrivateKey: Uint8Array;
+};
+
+const encodeAnnouncementValue = (value: unknown): unknown =>
+  value instanceof Uint8Array
+    ? { __e2eeBytes: bytesToBase64(value) }
+    : Array.isArray(value)
+      ? value.map(encodeAnnouncementValue)
+      : value && typeof value === 'object'
+        ? Object.fromEntries(
+            Object.entries(value).map(([key, item]) => [key, encodeAnnouncementValue(item)]),
+          )
+        : value;
+
+const decodeAnnouncementValue = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(decodeAnnouncementValue);
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    if (typeof record.__e2eeBytes === 'string') return base64ToBytes(record.__e2eeBytes);
+    return Object.fromEntries(
+      Object.entries(record).map(([key, item]) => [key, decodeAnnouncementValue(item)]),
+    );
+  }
+  return value;
+};
+
+export async function savePendingRotationAnnouncements(
+  profileId: string,
+  announcements: PendingRotationAnnouncement[],
+): Promise<void> {
+  await SecureStore.setItemAsync(
+    pendingAnnouncementsSlot(profileId),
+    JSON.stringify(
+      announcements.map((item) => ({
+        groupId: item.groupId,
+        op: encodeAnnouncementValue(item.op),
+        oldPrivateKey: bytesToBase64(item.oldPrivateKey),
+      })),
+    ),
+    { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY },
+  );
+}
+
+export async function loadPendingRotationAnnouncements(
+  profileId: string,
+): Promise<PendingRotationAnnouncement[]> {
+  const raw = await SecureStore.getItemAsync(pendingAnnouncementsSlot(profileId));
+  if (!raw) return [];
+  return (JSON.parse(raw) as { groupId: string; op: unknown; oldPrivateKey: string }[]).map(
+    (item) => ({
+      groupId: item.groupId,
+      op: decodeAnnouncementValue(item.op) as import('@waves/core').e2ee.SignedDirectoryOp,
+      oldPrivateKey: base64ToBytes(item.oldPrivateKey),
+    }),
+  );
+}
+
+export async function clearPendingRotationAnnouncement(
+  profileId: string,
+  groupId: string,
+): Promise<void> {
+  const remaining = (await loadPendingRotationAnnouncements(profileId)).filter(
+    (item) => item.groupId !== groupId,
+  );
+  if (remaining.length) await savePendingRotationAnnouncements(profileId, remaining);
+  else await SecureStore.deleteItemAsync(pendingAnnouncementsSlot(profileId));
 }
 
 export async function openWithDeviceKeys<T>(
@@ -83,7 +207,11 @@ export async function openWithDeviceKeys<T>(
     return ring.openWith(now, open);
   } finally {
     ring.purge(now);
-    await saveKeyring(profileId, ring);
+    try {
+      await saveKeyring(profileId, ring);
+    } catch (cause) {
+      throw new DeviceKeyPersistenceError(cause);
+    }
   }
 }
 

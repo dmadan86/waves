@@ -296,6 +296,7 @@ class AsyncStorageStore implements LocalStore {
     rows: readonly E2eeRecordRow[],
     outbox: readonly E2eeOutboxRow[] = [],
     counters: readonly E2eeCounterRow[] = [],
+    pending: readonly (readonly [string, readonly e2ee.PendingOp[]])[] = [],
   ): Promise<void> {
     return this.serial.run(async () => {
       const state = await this.e2eeStore();
@@ -307,6 +308,14 @@ class AsyncStorageStore implements LocalStore {
         records: [...byKey.values()],
         outbox: [...state.outbox, ...outbox.filter((o) => !ids.has(o.id))],
         counters: mergeCounters(state.counters, counters),
+        pending: [
+          ...state.pending.filter(([groupId]) => !pending.some(([id]) => id === groupId)),
+          ...pending
+            .filter(([, operations]) => operations.length > 0)
+            .map(
+              ([groupId, operations]) => [groupId, [...operations]] as [string, e2ee.PendingOp[]],
+            ),
+        ],
       });
     });
   }

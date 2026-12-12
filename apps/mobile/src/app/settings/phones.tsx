@@ -70,6 +70,7 @@ export default function PhonesScreen() {
     groupId: string;
     deviceId: string;
     number: string;
+    fingerprint: string;
   } | null>(null);
   const viewerId = useViewerId();
   const [collapseRef, collapse] = useCollapsingTitle();
@@ -137,7 +138,13 @@ export default function PhonesScreen() {
         ) : null}
         {removeError ? <Text tone="muted">{removeError}</Text> : null}
         {trustError ? <Text tone="muted">{trustError}</Text> : null}
-        {trust.data?.some((item) => item.state.enabled) ? (
+        {trust.isError ? (
+          <View style={{ gap: theme.spacing.sm }}>
+            <Text tone="muted">{t.e2eeTrust.trustLoadFailed}</Text>
+            <Button label={t.e2eeTrust.retry} onPress={() => void trust.refetch()} />
+          </View>
+        ) : null}
+        {!trust.isError && trust.data?.some((item) => item.state.enabled) ? (
           <>
             {trust.data
               .filter((item) => item.state.enabled)
@@ -211,6 +218,7 @@ export default function PhonesScreen() {
           <Text tone="muted">{t.e2eeTrust.typeDigits}</Text>
           <TextInput
             testID="trust-type-digits"
+            accessibilityLabel={t.e2eeTrust.typeDigitsInput}
             value={typed}
             onChangeText={setTyped}
             keyboardType="number-pad"
@@ -221,6 +229,7 @@ export default function PhonesScreen() {
               padding: 10,
             }}
           />
+          {approveTarget && trustError ? <Text tone="muted">{trustError}</Text> : null}
           <Button
             testID="trust-approve-confirm"
             label={t.e2eeTrust.approve}
@@ -250,16 +259,22 @@ export default function PhonesScreen() {
             <Text
               testID="safety-number-value"
               accessibilityLabel={formatSafetyNumber(safetyTarget.number)}
+              style={{ flexWrap: 'wrap' }}
             >
               {formatSafetyNumber(safetyTarget.number)}
             </Text>
+            {trustError ? <Text tone="muted">{trustError}</Text> : null}
             <Button
               testID="safety-number-verify"
               label={t.e2eeTrust.markVerified}
               onPress={async () => {
                 setTrustError(null);
                 try {
-                  await markVerified(safetyTarget.groupId, safetyTarget.deviceId);
+                  await markVerified(
+                    safetyTarget.groupId,
+                    safetyTarget.deviceId,
+                    safetyTarget.fingerprint,
+                  );
                   await queryClient.invalidateQueries({ queryKey: ['e2ee-trust'] });
                   setSafetyTarget(null);
                 } catch (caught) {
@@ -282,7 +297,12 @@ function TrustGroup({
 }: {
   groupId: string;
   state: TrustState;
-  onSafety: (target: { groupId: string; deviceId: string; number: string }) => void;
+  onSafety: (target: {
+    groupId: string;
+    deviceId: string;
+    number: string;
+    fingerprint: string;
+  }) => void;
   onApprove: (deviceId: string) => void;
 }) {
   const { t } = useStrings();
@@ -297,14 +317,15 @@ function TrustGroup({
     <>
       {state.ownDevice?.status === 'pending' ? (
         <ListCard>
-          <ListItem
-            testID="trust-waiting-approval"
-            title={t.e2eeTrust.waitingApproval}
-            subtitle={state.ownDevice.fingerprint?.digits}
-          />
+          <ListItem testID="trust-waiting-approval" title={t.e2eeTrust.waitingApproval} />
           {state.ownDevice.fingerprint ? (
-            <View testID="trust-own-qr" style={{ alignItems: 'center', padding: 12 }}>
-              <QRCode value={state.ownDevice.fingerprint.hex} size={160} />
+            <View style={{ alignItems: 'center', padding: 12, gap: 12 }}>
+              <Text testID="trust-own-digits" style={{ flexWrap: 'wrap', textAlign: 'center' }}>
+                {formatSafetyNumber(state.ownDevice.fingerprint.digits)}
+              </Text>
+              <View testID="trust-own-qr">
+                <QRCode value={state.ownDevice.fingerprint.hex} size={160} />
+              </View>
             </View>
           ) : null}
         </ListCard>
@@ -357,7 +378,12 @@ function TrustGroup({
               onPress={
                 device.safetyNumber
                   ? () =>
-                      onSafety({ groupId, deviceId: device.deviceId, number: device.safetyNumber! })
+                      onSafety({
+                        groupId,
+                        deviceId: device.deviceId,
+                        number: device.safetyNumber!,
+                        fingerprint: device.safetyFingerprint!,
+                      })
                   : undefined
               }
             />

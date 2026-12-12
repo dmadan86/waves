@@ -5,7 +5,7 @@ export const RETIRED_KEY_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** In-memory primitive; callers persist both slots using their platform secure storage. */
 export class DeviceKeyring {
-  private previous: { pair: DeviceKeyPair; expiresAt: number } | null = null;
+  private previous: { pair: DeviceKeyPair; expiresAt: number }[] = [];
   constructor(
     private currentPair: DeviceKeyPair,
     private createdAt: number,
@@ -16,19 +16,19 @@ export class DeviceKeyring {
   exportState(): {
     current: DeviceKeyPair;
     createdAt: number;
-    previous: { pair: DeviceKeyPair; expiresAt: number } | null;
+    previous: { pair: DeviceKeyPair; expiresAt: number }[];
   } {
     return { current: this.currentPair, createdAt: this.createdAt, previous: this.previous };
   }
   restorePrevious(pair: DeviceKeyPair, expiresAt: number): void {
-    this.previous = { pair, expiresAt };
+    this.previous.push({ pair, expiresAt });
   }
   shouldRotate(now: number): boolean {
     return now - this.createdAt >= KEY_ROTATE_AFTER_MS;
   }
   rotate(now: number, randomBytes: RandomBytes): DeviceKeyPair {
-    this.destroyPrevious();
-    this.previous = { pair: this.currentPair, expiresAt: now + RETIRED_KEY_TTL_MS };
+    this.purge(now);
+    this.previous.push({ pair: this.currentPair, expiresAt: now + RETIRED_KEY_TTL_MS });
     this.currentPair = generateDeviceKeyPair(randomBytes);
     this.createdAt = now;
     return this.currentPair;
@@ -40,22 +40,25 @@ export class DeviceKeyring {
     try {
       return open(this.currentPair);
     } catch (first) {
-      if (this.previous && now < this.previous.expiresAt) {
+      for (const previous of this.previous) {
+        if (now >= previous.expiresAt) continue;
         try {
-          return open(this.previous.pair);
+          return open(previous.pair);
         } catch {
-          /* preserve current-key failure */
+          /* try the next unexpired retired identity */
         }
       }
       throw first;
     }
   }
   purge(now: number): void {
-    if (this.previous && now >= this.previous.expiresAt) this.destroyPrevious();
-  }
-  private destroyPrevious(): void {
-    if (!this.previous) return;
-    this.previous.pair.privateKey.fill(0);
-    this.previous = null;
+    const retained = this.previous.filter(({ expiresAt }) => {
+      if (now < expiresAt) return true;
+      return false;
+    });
+    for (const previous of this.previous) {
+      if (now >= previous.expiresAt) previous.pair.privateKey.fill(0);
+    }
+    this.previous = retained;
   }
 }

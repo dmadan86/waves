@@ -11,7 +11,7 @@ export function KeyChangedBanner({ groupId }: { groupId: string }) {
   const { t } = useStrings();
   const state = useQuery({
     queryKey: ['e2ee-trust-banner', groupId],
-    queryFn: () => getTrustState(groupId).catch(() => null),
+    queryFn: () => getTrustState(groupId),
     refetchInterval: 60_000,
   });
   const changed = state.data?.members.some((m) =>

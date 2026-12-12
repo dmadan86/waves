@@ -19,6 +19,12 @@ import { syncEngine } from '@/sync/engine';
 import {
   loadDeviceKey,
   loadDeviceKeyring,
+  loadPendingRotation,
+  savePendingRotation,
+  clearPendingRotation,
+  loadPendingRotationAnnouncements,
+  savePendingRotationAnnouncements,
+  clearPendingRotationAnnouncement,
   saveKeyring,
   openWithDeviceKeys,
   toBytea,
@@ -48,6 +54,9 @@ syncEngine.beforeE2eeWipe = drainE2ee;
 
 const registering = new Map<string, Promise<string>>();
 const capsRegistered = new Set<string>();
+const V3_FLAG_TTL_MS = 60_000;
+let v3FlagSnapshot: { profileId: string; enabled: boolean; expiresAt: number } | null = null;
+let v3FlagRead: { profileId: string; promise: Promise<boolean> } | null = null;
 let activeProfileId: string | null = null;
 let hydratedOwnerId: string | null = null;
 const hydrationListeners = new Set<() => void>();
@@ -145,8 +154,6 @@ export async function ensureDeviceId(profileId = activeProfileId): Promise<strin
   }
   const id = await pending;
   if (!current()) throw new Error('E2EE session changed');
-  await maybeRegisterV3Caps(profileId, id, current);
-  if (!current()) throw new Error('E2EE session changed');
   // The same install now has a new device id: tell the server the old one is replaced.
   const previous = storedDeviceId ?? (await readInstallDevice(profileId));
   if (previous && previous !== id) {
@@ -162,6 +169,9 @@ export async function ensureDeviceId(profileId = activeProfileId): Promise<strin
     await markDeviceRevoked(profileId, current);
     throw new Error('E2EE device was revoked');
   }
+  // Capabilities are optional. A transient publication failure must not leave the
+  // successfully registered identity half finalized; the next call retries it.
+  await maybeRegisterV3Caps(profileId, id, current).catch(() => undefined);
   return id;
 }
 
@@ -173,27 +183,8 @@ async function maybeRegisterV3Caps(
 ): Promise<void> {
   const key = `${profileId}:${deviceId}`;
   if (capsRegistered.has(key)) return;
-  const { data, error } = await backend
-    .from('feature_flags')
-    .select('key, enabled, rollout_percent, variants')
-    .eq('key', 'e2ee_kv3')
-    .maybeSingle();
+  if (!(await readV3Enabled(profileId))) return;
   if (!current()) throw new Error('E2EE session changed');
-  if (error) return; // offline flag reads keep v3 off
-  const row = data as {
-    key: string;
-    enabled: boolean;
-    rollout_percent: number;
-    variants: string[];
-  } | null;
-  if (!row) return;
-  const flag: FeatureFlag = {
-    key: row.key,
-    enabled: row.enabled,
-    rolloutPercent: row.rollout_percent,
-    variants: row.variants,
-  };
-  if (variantFor(flag, profileId) === null) return;
   const pair = await loadDeviceKey(profileId);
   if (!current()) throw new Error('E2EE session changed');
   const { error: capsError } = await authedRpc('waves_set_device_caps', {
@@ -204,6 +195,52 @@ async function maybeRegisterV3Caps(
   if (!current()) throw new Error('E2EE session changed');
   if (capsError) throw capsError;
   capsRegistered.add(key);
+}
+
+/** Share the rollout decision across registration and mailbox lookups for a short session window. */
+async function readV3Enabled(profileId: string): Promise<boolean> {
+  if (v3FlagSnapshot?.profileId === profileId && v3FlagSnapshot.expiresAt > Date.now())
+    return v3FlagSnapshot.enabled;
+  if (v3FlagRead?.profileId === profileId) return v3FlagRead.promise;
+  const promise = (async () => {
+    let enabled = false;
+    try {
+      const { data, error } = await backend
+        .from('feature_flags')
+        .select('key, enabled, rollout_percent, variants')
+        .eq('key', 'e2ee_kv3')
+        .maybeSingle();
+      const row = !error
+        ? (data as {
+            key: string;
+            enabled: boolean;
+            rollout_percent: number;
+            variants: string[];
+          } | null)
+        : null;
+      enabled =
+        row !== null &&
+        variantFor(
+          {
+            key: row.key,
+            enabled: row.enabled,
+            rolloutPercent: row.rollout_percent,
+            variants: row.variants,
+          } satisfies FeatureFlag,
+          profileId,
+        ) !== null;
+    } catch {
+      // A transient flag read keeps this session on the legacy path for the cache window.
+    }
+    v3FlagSnapshot = { profileId, enabled, expiresAt: Date.now() + V3_FLAG_TTL_MS };
+    return enabled;
+  })();
+  v3FlagRead = { profileId, promise };
+  try {
+    return await promise;
+  } finally {
+    if (v3FlagRead?.promise === promise) v3FlagRead = null;
+  }
 }
 
 /** Record a server-side device revocation so background restart cannot re-enrol it. */
@@ -294,29 +331,7 @@ const mailbox = createMailbox({
   v3Enabled: async () => {
     const profileId = activeProfileId;
     if (!profileId) return false;
-    const { data, error } = await backend
-      .from('feature_flags')
-      .select('key, enabled, rollout_percent, variants')
-      .eq('key', 'e2ee_kv3')
-      .maybeSingle();
-    if (error || !data) return false;
-    const row = data as {
-      key: string;
-      enabled: boolean;
-      rollout_percent: number;
-      variants: string[];
-    };
-    return (
-      variantFor(
-        {
-          key: row.key,
-          enabled: row.enabled,
-          rolloutPercent: row.rollout_percent,
-          variants: row.variants,
-        },
-        profileId,
-      ) !== null
-    );
+    return readV3Enabled(profileId);
   },
   deviceStatus: async (deviceId) => {
     const owner = activeProfileId;
@@ -380,26 +395,52 @@ async function rotateIfDueOnce(
   memberRemoved: boolean,
 ): Promise<boolean> {
   if (profileId !== activeProfileId || !(await mailbox.v3Enabled())) return false;
+  await resumeRotationAnnouncements(profileId);
   const ring = await loadDeviceKeyring(profileId);
   const state = ring.exportState();
-  if (!ring.shouldRotate(now) && !(memberRemoved && now - state.createdAt >= 24 * 60 * 60 * 1000)) {
+  const pendingRotation = await loadPendingRotation(profileId);
+  if (
+    !pendingRotation &&
+    !ring.shouldRotate(now) &&
+    !(memberRemoved && now - state.createdAt >= 24 * 60 * 60 * 1000)
+  ) {
     ring.purge(now);
     await saveKeyring(profileId, ring);
     return false;
   }
-  const old = ring.current();
-  const fresh = e2ee.generateDeviceKeyPair((n) => Crypto.getRandomBytes(n));
+  const fresh =
+    pendingRotation?.pair ?? e2ee.generateDeviceKeyPair((n) => Crypto.getRandomBytes(n));
+  const current = ring.current();
+  const currentIsFresh = current.privateKey.every(
+    (byte, index) => byte === fresh.privateKey[index],
+  );
+  const old =
+    pendingRotation && currentIsFresh ? (ring.exportState().previous[0]?.pair ?? current) : current;
+  const rotationAt = pendingRotation?.createdAt ?? now;
   const id = await ensureDeviceId(profileId);
   const sigKey = e2ee.signingPublicKey(fresh.privateKey);
-  const { error } = await authedRpc('waves_rotate_device_key', {
-    p_device: id,
-    p_new_public_key: toBytea(fresh.publicKey),
-    p_new_sig_key: toBytea(sigKey),
-  });
-  if (error) throw error;
-  ring.rotate(now, () => fresh.privateKey.slice());
+  if (!pendingRotation) await savePendingRotation(profileId, fresh, now);
+  await requireSession(); // no session, no directory read (anon key is refused)
+  const { data: serverDevice, error: lookupError } = await backend
+    .from('e2ee_devices')
+    .select('public_key')
+    .eq('id', id)
+    .maybeSingle();
+  if (lookupError) throw lookupError;
+  if (!serverDevice || serverDevice.public_key !== toBytea(fresh.publicKey)) {
+    const { error } = await authedRpc('waves_rotate_device_key', {
+      p_device: id,
+      p_new_public_key: toBytea(fresh.publicKey),
+      p_new_sig_key: toBytea(sigKey),
+    });
+    if (error) throw error;
+  }
+  if (Array.from(old.privateKey).some((byte, i) => byte !== fresh.privateKey[i])) {
+    ring.rotate(rotationAt, () => fresh.privateKey.slice());
+  }
   await saveKeyring(profileId, ring);
   const groups = coupleGroupIds();
+  const announcements: import('./deviceKey').PendingRotationAnnouncement[] = [];
   for (const groupId of groups) {
     const directory = await mailbox.getDirectory(groupId);
     const own = directory?.getDevice(id);
@@ -411,9 +452,41 @@ async function rotateIfDueOnce(
       id,
       old.privateKey,
     );
-    await mailbox.publishControlOp(groupId, op);
+    announcements.push({ groupId, op, oldPrivateKey: old.privateKey.slice() });
   }
+  // Persist every signed op before clearing the crash-recovery rotation marker.
+  await savePendingRotationAnnouncements(profileId, announcements);
+  await clearPendingRotation(profileId);
+  await resumeRotationAnnouncements(profileId);
   return true;
+}
+
+/** Queue every rotation control independently; failed groups remain durable for the next run. */
+async function resumeRotationAnnouncements(profileId: string): Promise<void> {
+  for (const pending of await loadPendingRotationAnnouncements(profileId)) {
+    const directory = await mailbox.getDirectory(pending.groupId);
+    let op = pending.op;
+    // The old signed key remains in the keyring during its seven-day grace period.
+    // If membership advanced meanwhile, issue the same transition at the next epoch.
+    if (directory && op.epoch < directory.epoch) {
+      const { signature: _signature, groupId, epoch: _epoch, signerDeviceId, ...body } = op;
+      op = e2ee.signDirectoryOp(
+        body,
+        groupId,
+        directory.epoch + 1,
+        signerDeviceId,
+        pending.oldPrivateKey,
+      );
+      await savePendingRotationAnnouncements(
+        profileId,
+        (await loadPendingRotationAnnouncements(profileId)).map((item) =>
+          item.groupId === pending.groupId ? { ...item, op } : item,
+        ),
+      );
+    }
+    await mailbox.publishControlOp(pending.groupId, op, pending.oldPrivateKey);
+    await clearPendingRotationAnnouncement(profileId, pending.groupId);
+  }
 }
 
 mailbox.onDirectoryChange((groupId, kind) => {
@@ -468,6 +541,8 @@ export function startE2ee(profileId: string): Promise<void> {
   const generation = generations.snapshot();
   isSessionCurrent = () => false;
   if (activeProfileId !== profileId) activeProfileId = null;
+  v3FlagSnapshot = null;
+  v3FlagRead = null;
   return withE2eeLock(async () => {
     if (!generations.matches(generation)) return;
     await startE2eeLocked(profileId, generation);
@@ -539,6 +614,8 @@ export function stopE2ee(): void {
   generations.invalidate();
   isSessionCurrent = () => false;
   activeProfileId = null;
+  v3FlagSnapshot = null;
+  v3FlagRead = null;
   hydratedOwnerId = null;
   e2eeSpace.clear();
   void withE2eeLock(async () => stopE2eeLocked());
@@ -567,6 +644,8 @@ function stopE2eeLocked(): void {
 export async function drainE2ee(): Promise<void> {
   generations.invalidate();
   activeProfileId = null;
+  v3FlagSnapshot = null;
+  v3FlagRead = null;
   const inFlight = running;
   if (inFlight) await inFlight;
   await e2eeSpace.drain();

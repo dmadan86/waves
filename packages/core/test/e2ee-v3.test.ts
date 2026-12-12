@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { sha256 } from '@noble/hashes/sha2.js';
 import { generateDeviceKeyPair } from '../src/e2ee/keys';
 import { seal3, open3, peekEpoch, peekCounter } from '../src/e2ee/envelope3';
 import { signingPublicKey, signDevice, verifyDeviceSignature } from '../src/e2ee/sign';
@@ -168,6 +169,23 @@ describe('v3 authenticated E2EE primitives', () => {
       }),
     ).toThrow('cannot decrypt');
   });
+  it('retains each unexpired retired key across consecutive rotations', () => {
+    const first = generateDeviceKeyPair(rand(31));
+    const ring = new DeviceKeyring(first, 0);
+    const second = ring.rotate(1_000, rand(32));
+    const third = ring.rotate(2_000, rand(33));
+    expect(ring.exportState().previous).toHaveLength(2);
+    expect(
+      ring.openWith(2_001, (pair) => {
+        if (pair !== first) throw Error('not first retired identity');
+        return pair.publicKey;
+      }),
+    ).toEqual(first.publicKey);
+    ring.purge(1_000 + RETIRED_KEY_TTL_MS);
+    expect(first.privateKey.every((v) => v === 0)).toBe(true);
+    expect(second.privateKey.some((v) => v !== 0)).toBe(true);
+    expect(third.privateKey.some((v) => v !== 0)).toBe(true);
+  });
   it('enforces signed directory approval, removal, baseline trust, replay and epoch freshness', () => {
     const adminSeed = rand(1)(32),
       userSeed = rand(2)(32),
@@ -226,16 +244,16 @@ describe('v3 authenticated E2EE primitives', () => {
     directory.apply(approved);
     expect(directory.recipients().some((d) => d.deviceId === phone2.deviceId)).toBe(true);
     const remove = signDirectoryOp(
-      { kind: 'member_remove', memberId: 'user', lastSeen: { 'user-phone': 5 } },
+      { kind: 'member_remove', memberId: 'user', lastSeen: { 'user-phone': [4, 5] } },
       'g',
       3,
       admin.deviceId,
       adminSeed,
     );
     directory.apply(remove, 10_000);
-    // Removed device: in-flight mail up to the counter the remover saw is accepted; a backdated
-    // message above it, a message at the removal epoch, or an unknown device is not.
+    // Removed devices are restricted to the exact counter commitments in the signed removal.
     expect(directory.acceptHistorical('user-phone', 2, 5)).toBe(true);
+    expect(directory.acceptHistorical('user-phone', 2, 3)).toBe(false);
     expect(directory.acceptHistorical('user-phone', 2, 6)).toBe(false);
     expect(directory.acceptHistorical('user-phone', 3, 1)).toBe(false);
     expect(directory.acceptHistorical('unknown-phone', 2, 1)).toBe(false);
@@ -245,6 +263,107 @@ describe('v3 authenticated E2EE primitives', () => {
     expect(membershipIsStale(0, 24 * 60 * 60 * 1000, true)).toBe(true);
     expect(membershipIsStale(0, 30 * 24 * 60 * 60 * 1000, false)).toBe(false);
     expect(acceptSenderEpoch(2, 3, 2)).toBe(false);
+  });
+  it('reconciles concurrent same-epoch membership operations by the unsigned-op hash', () => {
+    const seed = rand(61)(32);
+    const admin = {
+      deviceId: 'admin',
+      memberId: 'admin',
+      x25519Key: rand(62)(32),
+      sigKey: signingPublicKey(seed),
+      kv: 3 as const,
+    };
+    const initial = {
+      epoch: 0,
+      members: [{ memberId: 'admin', admin: true, active: true }],
+      devices: [admin],
+    };
+    let one = new Directory('g', initial);
+    const two = new Directory('g', initial);
+    const opA = signDirectoryOp(
+      { kind: 'member_add', memberId: 'a', devices: [] },
+      'g',
+      1,
+      'admin',
+      seed,
+    );
+    const opB = signDirectoryOp(
+      { kind: 'member_add', memberId: 'b', devices: [] },
+      'g',
+      1,
+      'admin',
+      seed,
+    );
+    const hash = (op: typeof opA) =>
+      Array.from(
+        sha256(
+          new TextEncoder().encode(
+            JSON.stringify({
+              kind: op.kind,
+              memberId: op.memberId,
+              devices: op.devices,
+              groupId: op.groupId,
+              epoch: op.epoch,
+              signerDeviceId: op.signerDeviceId,
+            }),
+          ),
+        ),
+        (v) => v.toString(16).padStart(2, '0'),
+      ).join('');
+    // Compare the operations as the Directory does and ensure either arrival order converges.
+    const winner = hash(opA) < hash(opB) ? opA : opB;
+    const loser = winner === opA ? opB : opA;
+    one.apply(loser);
+    one = Directory.restore('g', one.exportState());
+    one.apply(winner);
+    two.apply(winner);
+    expect(one.exportState().members).toEqual(two.exportState().members);
+    expect(one.epoch).toBe(1);
+  });
+  it('rejects mail from before device admission and preserves the admission epoch on restore', () => {
+    const adminSeedLocal = rand(41)(32);
+    const userSeedLocal = rand(42)(32);
+    const adminLocal = {
+      deviceId: 'admin-phone',
+      memberId: 'admin',
+      x25519Key: rand(43)(32),
+      sigKey: signingPublicKey(adminSeedLocal),
+      kv: 3 as const,
+    };
+    const userLocal = {
+      deviceId: 'user-phone',
+      memberId: 'user',
+      x25519Key: rand(44)(32),
+      sigKey: signingPublicKey(userSeedLocal),
+      kv: 3 as const,
+    };
+    const directory = new Directory('g', {
+      epoch: 4,
+      members: [
+        { memberId: 'admin', admin: true, active: true },
+        { memberId: 'user', admin: false, active: true },
+      ],
+      devices: [adminLocal, userLocal],
+    });
+    const newPhone = {
+      ...userLocal,
+      deviceId: 'new-phone',
+      x25519Key: rand(33)(32),
+      sigKey: signingPublicKey(rand(34)(32)),
+    };
+    const approved = signDirectoryOp(
+      { kind: 'device_add', device: newPhone },
+      'g',
+      5,
+      adminLocal.deviceId,
+      adminSeedLocal,
+    );
+    directory.apply(approved);
+    expect(directory.acceptHistorical('new-phone', 4, 1)).toBe(false);
+    expect(directory.acceptHistorical('new-phone', 5, 1)).toBe(true);
+    const restored = Directory.restore('g', directory.exportState());
+    expect(restored.acceptHistorical('new-phone', 4, 1)).toBe(false);
+    expect(restored.acceptHistorical('new-phone', 5, 1)).toBe(true);
   });
   it('makes symmetric safety numbers and clears verification when a key changes', () => {
     const a = { stableId: 'a', x25519PublicKey: rand(1)(32), ed25519PublicKey: rand(2)(32) };
