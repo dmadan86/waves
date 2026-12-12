@@ -93,6 +93,9 @@ export function proxy(request: NextRequest) {
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api') ||
     pathname === '/get' ||
+    // Site search for AI agents, forwarded to Cloudflare AI Search (next.config rewrites).
+    pathname === '/search' ||
+    pathname.startsWith('/search/') ||
     PUBLIC_FILE.test(pathname)
   ) {
     return NextResponse.next();

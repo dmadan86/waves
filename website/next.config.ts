@@ -9,6 +9,17 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   // Guessed short compare URLs (/en/compare/splitwise) go to the real page.
+  // Site search for AI agents (Cloudflare AI Search over this site). /mcp is
+  // already the Waves MCP page, so the search MCP lives at /search/mcp.
+  async rewrites() {
+    const aiSearch = 'https://00972264-5879-4200-81ab-de21521e09cf.search.ai.cloudflare.com';
+    return {
+      beforeFiles: [
+        { source: '/search/mcp', destination: `${aiSearch}/mcp` },
+        { source: '/search', destination: `${aiSearch}/search` },
+      ],
+    };
+  },
   async redirects() {
     return [
       {
