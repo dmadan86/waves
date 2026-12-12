@@ -38,6 +38,7 @@
  */
 
 import type { CurrencyCode } from '../money/currency';
+import type { InterestType, LoanFrequency, LoanKind } from './loanTerms';
 import { parseAmount, serialiseAmount, type PersonalRecordKind } from '../sync/protocol';
 
 export type { PersonalRecordKind };
@@ -180,6 +181,22 @@ export interface PersonalLoan {
    *  an expense id derived from this, because an unshared expense is soft-deleted
    *  and a later write to the same id would not bring it back. Absent means 0. */
   readonly shareSeq?: number;
+  /** 'bank' loans carry the terms below; 'friend' loans (the default, and every
+   *  loan saved before this existed) are the plain borrowed/lent ledger. */
+  readonly kind?: 'friend' | 'bank';
+  readonly loanType?: LoanKind;
+  readonly lender?: string;
+  readonly interestType?: InterestType;
+  /** Free text: where the instalment is debited from. */
+  readonly autoDebit?: string;
+  /** Days before each instalment to remind (0 = on the day). Absent = no reminder. */
+  readonly remindDays?: number;
+  /** When a one-time (friend) loan is due back. */
+  readonly dueDate?: string;
+  /** Interest per year in basis points (900 = 9%). */
+  readonly rateBps?: number;
+  readonly tenureMonths?: number;
+  readonly frequency?: LoanFrequency;
   /** Fields from the stored blob this version of the app did not recognise,
    *  kept so that editing a record here never deletes something a newer
    *  version wrote. Re-emitted by the encoder; see the note at the top. */
@@ -420,6 +437,16 @@ const KNOWN_LOAN = [
   'status',
   'synced',
   'shareSeq',
+  'kind',
+  'loanType',
+  'interestType',
+  'autoDebit',
+  'remindDays',
+  'dueDate',
+  'lender',
+  'rateBps',
+  'tenureMonths',
+  'frequency',
 ];
 const KNOWN_BUDGET = ['category', 'limit', 'currency'];
 const KNOWN_DATE = ['label', 'name', 'day', 'month', 'year'];
@@ -663,7 +690,50 @@ export function decodeLoan(id: string, data: Record<string, unknown>): PersonalL
     ...(typeof data.shareSeq === 'number' && Number.isInteger(data.shareSeq) && data.shareSeq > 0
       ? { shareSeq: data.shareSeq }
       : {}),
+    ...decodeLoanTerms(data),
     carried: unread ? { ...carried, ...unread } : carried,
+  };
+}
+
+const LOAN_KIND_VALUES = [
+  'home',
+  'personal',
+  'vehicle',
+  'education',
+  'gold',
+  'business',
+  'other',
+] as const;
+const LOAN_FREQUENCY_VALUES = ['monthly', 'quarterly', 'halfyearly', 'yearly'] as const;
+
+function decodeLoanTerms(data: Record<string, unknown>): Partial<PersonalLoan> {
+  const whole = (v: unknown): number | undefined =>
+    typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : undefined;
+  const loanType = oneOf(data.loanType, LOAN_KIND_VALUES, undefined as never);
+  const interestType = oneOf(data.interestType, ['reducing', 'flat'] as const, undefined as never);
+  const autoDebit = str(data.autoDebit) ?? undefined;
+  const frequency = oneOf(data.frequency, LOAN_FREQUENCY_VALUES, undefined as never);
+  const rateBps =
+    typeof data.rateBps === 'number' && data.rateBps >= 0 && Number.isInteger(data.rateBps)
+      ? data.rateBps
+      : undefined;
+  const tenureMonths = whole(data.tenureMonths);
+  const lender = str(data.lender) ?? undefined;
+  return {
+    kind: data.kind === 'bank' ? ('bank' as const) : ('friend' as const),
+    ...(loanType ? { loanType } : {}),
+    ...(interestType ? { interestType } : {}),
+    ...(autoDebit ? { autoDebit } : {}),
+    ...(typeof data.remindDays === 'number' &&
+    Number.isInteger(data.remindDays) &&
+    data.remindDays >= 0
+      ? { remindDays: data.remindDays }
+      : {}),
+    ...(str(data.dueDate) ? { dueDate: str(data.dueDate) as string } : {}),
+    ...(frequency ? { frequency } : {}),
+    ...(rateBps !== undefined ? { rateBps } : {}),
+    ...(tenureMonths ? { tenureMonths } : {}),
+    ...(lender ? { lender } : {}),
   };
 }
 
@@ -847,6 +917,16 @@ export function encodeLoan(loan: Omit<PersonalLoan, 'id'>): Record<string, unkno
       status: loan.status,
       ...(loan.synced ? { synced: loan.synced } : {}),
       ...(loan.shareSeq ? { shareSeq: loan.shareSeq } : {}),
+      ...(loan.kind === 'bank' ? { kind: 'bank' } : {}),
+      ...(loan.loanType ? { loanType: loan.loanType } : {}),
+      ...(loan.interestType ? { interestType: loan.interestType } : {}),
+      ...(loan.autoDebit ? { autoDebit: loan.autoDebit } : {}),
+      ...(loan.remindDays !== undefined ? { remindDays: loan.remindDays } : {}),
+      ...(loan.dueDate ? { dueDate: loan.dueDate } : {}),
+      ...(loan.lender ? { lender: loan.lender } : {}),
+      ...(loan.rateBps !== undefined ? { rateBps: loan.rateBps } : {}),
+      ...(loan.tenureMonths ? { tenureMonths: loan.tenureMonths } : {}),
+      ...(loan.frequency ? { frequency: loan.frequency } : {}),
     },
     loan.carried,
   );

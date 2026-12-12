@@ -52,7 +52,7 @@ export interface FixedCost {
   /** YYYY-MM-DD it leaves the account (overdue items are dated today). */
   readonly date: string;
   readonly amount: bigint;
-  readonly source: 'recurring' | 'child';
+  readonly source: 'recurring' | 'child' | 'loan';
   readonly category: string | null;
 }
 

@@ -40,7 +40,7 @@ export interface UseForecast {
 
 export function useForecast(horizonDays?: number): UseForecast {
   const { state, loaded } = useForecastState();
-  const { txns, recurrings } = usePersonalLedger();
+  const { txns, recurrings, loans } = usePersonalLedger();
   const children = useKids();
   const currency = useDefaultCurrency();
   const { tier, isPro } = useEntitlement();
@@ -76,6 +76,7 @@ export function useForecast(horizonDays?: number): UseForecast {
         txns,
         recurrings,
         children,
+        loans,
         declaredStreams,
         goals: declaredGoals,
         openingBalance: state.cash,
@@ -88,6 +89,7 @@ export function useForecast(horizonDays?: number): UseForecast {
       txns,
       recurrings,
       children,
+      loans,
       declaredStreams,
       declaredGoals,
       state.cash,
