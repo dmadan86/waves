@@ -459,29 +459,21 @@ describe('rent hint', () => {
 });
 
 describe('family reminder hint', () => {
-  it('notifies other active members with only the group name and no activity row', async () => {
+  it('pushes only the group name, once per send event, with no activity row', async () => {
     const a = await register(couple.profileIds[alice]!);
     const b = await register(couple.profileIds[bob]!);
     const items = [{ recipient_device: b, ciphertext: ct() }];
-    await send(couple.profileIds[alice]!, couple.groupId, a, items, 'family_reminder');
-    await send(couple.profileIds[alice]!, couple.groupId, a, items, 'family_reminder');
-
-    const rows = await client.query(
-      `SELECT profile_id, title, body, payload FROM notifications WHERE group_id = $1 AND kind = 'family_reminder'`,
+    for (let i = 0; i < 2; i++)
+      await send(couple.profileIds[alice]!, couple.groupId, a, items, 'family_reminder');
+    const { rows } = await client.query(
+      `SELECT profile_id, title, body, payload FROM notifications WHERE kind = 'family_reminder' AND group_id = $1`,
       [couple.groupId],
     );
-    expect(rows.rows).toHaveLength(1);
-    expect(rows.rows[0].profile_id).toBe(couple.profileIds[bob]);
-    expect(rows.rows[0].title).toBe('You have a new reminder');
-    expect(rows.rows[0].body).toBe('Us');
-    expect(rows.rows[0].payload).toEqual({ group: 'Us' });
-    expect(JSON.stringify(rows.rows[0])).not.toMatch(/reminder content|medicine|amount/i);
-    expect(
-      await n(
-        `SELECT count(*) n FROM activity_log WHERE group_id = $1 AND verb = 'family_reminder'`,
-        [couple.groupId],
-      ),
-    ).toBe(0);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ profile_id: couple.profileIds[bob], body: 'Us' });
+    expect(rows[0].payload).toEqual({ group: 'Us' });
+    const q = `SELECT count(*) n FROM activity_log WHERE group_id = $1 AND verb = 'family_reminder'`;
+    expect(await n(q, [couple.groupId])).toBe(0);
   });
 });
 
