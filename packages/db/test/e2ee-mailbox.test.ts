@@ -266,6 +266,39 @@ describe('send validation', () => {
     expect(total).toBe(32);
   });
 
+  it('keeps mail a member already sent when they leave on their own', async () => {
+    const family = await seedVerifiedGroup(client, {
+      memberCount: 3,
+      name: 'Leave keeps sent mail',
+    });
+    await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [family.groupId]);
+    const [p1, p2, p3] = family.profileIds;
+    const d1 = await register(p1!);
+    await register(p2!);
+    const d3 = await register(p3!);
+    await send(p3!, family.groupId, d3, [
+      { recipient_device: d1, ciphertext: ct(), delivery_id: randomUUID() },
+    ]);
+    await send(p1!, family.groupId, d1, [
+      { recipient_device: d3, ciphertext: ct(), delivery_id: randomUUID() },
+    ]);
+    await client.query('UPDATE group_members SET left_at = now() WHERE id = $1', [
+      family.memberIds[2],
+    ]);
+    expect(
+      await n(
+        'SELECT count(*) n FROM group_mailbox WHERE group_id = $1 AND recipient_device_id = $2',
+        [family.groupId, d1],
+      ),
+    ).toBe(1);
+    expect(
+      await n(
+        'SELECT count(*) n FROM group_mailbox WHERE group_id = $1 AND recipient_device_id = $2',
+        [family.groupId, d3],
+      ),
+    ).toBe(0);
+  });
+
   it('purges incoming and outgoing queued mail when an admin removes a member', async () => {
     const family = await seedVerifiedGroup(client, { memberCount: 3, name: 'Removal cleanup' });
     await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [family.groupId]);

@@ -9,7 +9,11 @@ BEGIN
      (OLD.removed_at IS NULL AND NEW.removed_at IS NOT NULL) THEN
     DELETE FROM public.group_mailbox mb USING public.e2ee_devices d
       WHERE d.id = mb.recipient_device_id AND d.profile_id = OLD.profile_id AND mb.group_id = OLD.group_id;
-    DELETE FROM public.group_mailbox WHERE group_id = OLD.group_id AND sender_profile_id = OLD.profile_id;
+    -- Mail a member already sent is kept when they leave on their own (no data loss for the family);
+    -- only an admin removal drops their undelivered outgoing mail.
+    IF OLD.removed_at IS NULL AND NEW.removed_at IS NOT NULL THEN
+      DELETE FROM public.group_mailbox WHERE group_id = OLD.group_id AND sender_profile_id = OLD.profile_id;
+    END IF;
   END IF;
   RETURN NEW;
 END $$;
