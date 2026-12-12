@@ -122,7 +122,9 @@ function pruneRivals(ops: readonly SignedDirectoryOp[], chain: string): SignedDi
       key.includes('\u0000member_remove\u0000') || key.includes('\u0000key_rotate\u0000');
     keep.push(
       ...list
-        .sort((a, b) => (rankOf(a, chain) < rankOf(b, chain) ? -1 : 1))
+        .sort((a, b) =>
+          rankOf(a, chain) < rankOf(b, chain) ? -1 : rankOf(a, chain) > rankOf(b, chain) ? 1 : 0,
+        )
         .slice(0, revoking ? 1 : 2),
     );
   }
@@ -134,7 +136,13 @@ function pruneRivals(ops: readonly SignedDirectoryOp[], chain: string): SignedDi
     else bySigner.set(o.signerDeviceId, [...(bySigner.get(o.signerDeviceId) ?? []), o]);
   }
   for (const list of bySigner.values())
-    out.push(...list.sort((a, b) => (rankOf(a, chain) < rankOf(b, chain) ? -1 : 1)).slice(0, 2));
+    out.push(
+      ...list
+        .sort((a, b) =>
+          rankOf(a, chain) < rankOf(b, chain) ? -1 : rankOf(a, chain) > rankOf(b, chain) ? 1 : 0,
+        )
+        .slice(0, 2),
+    );
   return out;
 }
 const active = (d: DirectoryDevice): boolean => d.active && d.trusted;
@@ -414,7 +422,8 @@ export class Directory {
       );
     const alive = pool.filter((x) => !dead(x));
     const rank = (o: SignedDirectoryOp) => rankOf(o, chain);
-    const byRank = (a: SignedDirectoryOp, b: SignedDirectoryOp) => (rank(a) < rank(b) ? -1 : 1);
+    const byRank = (a: SignedDirectoryOp, b: SignedDirectoryOp) =>
+      rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0;
     // Anything left that revokes wins and ALL such revocations apply (also when every op was
     // dead because the rules cycle): the most restrictive outcome, never a hash pick.
     const revokers = (alive.length ? alive : pool).filter(restrictive);
@@ -440,7 +449,11 @@ export class Directory {
     }
     const epoch = base.epoch + 1;
     const state = next.exportState();
-    const hashes = ops.map(signedHash).sort().join(',');
+    // Plain code-unit order, not localeCompare: every phone must sort identically.
+    const hashes = ops
+      .map(signedHash)
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+      .join(',');
     const changed = this.tieBreak?.sig !== sig;
     const history = [...(base.history ?? []), [epoch, hashes] as [number, string]].slice(-4096);
     if (changed || !this.tieBreak) {

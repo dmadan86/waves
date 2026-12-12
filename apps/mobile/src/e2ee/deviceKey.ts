@@ -203,16 +203,24 @@ export async function openWithDeviceKeys<T>(
   open: (pair: e2ee.DeviceKeyPair) => T,
 ): Promise<T> {
   const ring = await loadDeviceKeyring(profileId);
+  let result: T | undefined;
+  let failure: unknown;
+  let failed = false;
   try {
-    return ring.openWith(now, open);
-  } finally {
-    ring.purge(now);
-    try {
-      await saveKeyring(profileId, ring);
-    } catch (cause) {
-      throw new DeviceKeyPersistenceError(cause);
-    }
+    result = ring.openWith(now, open);
+  } catch (error) {
+    failed = true;
+    failure = error;
   }
+  ring.purge(now);
+  try {
+    await saveKeyring(profileId, ring);
+  } catch (cause) {
+    // A storage failure is retryable, but never hides why opening failed.
+    if (!failed) throw new DeviceKeyPersistenceError(cause);
+  }
+  if (failed) throw failure;
+  return result as T;
 }
 
 async function claimLegacyKey(profileId: string): Promise<string | null> {
