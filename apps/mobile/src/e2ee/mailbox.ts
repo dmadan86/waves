@@ -71,6 +71,7 @@ export interface MailboxDeps {
 interface GroupDevice {
   deviceId: string;
   memberId: string;
+  profileId?: string;
   publicKey: Uint8Array;
 }
 
@@ -253,9 +254,12 @@ export function createMailbox(deps: MailboxDeps) {
     let list: GroupDevice[];
     try {
       if (!Array.isArray(data)) throw new Error('e2ee: invalid device directory response');
-      list = (data as { device_id: string; member_id: string; public_key: string }[]).map((d) => ({
+      list = (
+        data as { device_id: string; member_id: string; profile_id?: string; public_key: string }[]
+      ).map((d) => ({
         deviceId: d.device_id,
         memberId: d.member_id,
+        ...(d.profile_id ? { profileId: d.profile_id } : {}),
         publicKey: fromBytea(d.public_key),
       }));
     } catch (cause) {
@@ -353,6 +357,7 @@ export function createMailbox(deps: MailboxDeps) {
       `sender:${groupId}:${device.deviceId}`,
       JSON.stringify({
         memberId: device.memberId,
+        ...(device.profileId ? { profileId: device.profileId } : {}),
         publicKey: toBytea(device.publicKey),
       }),
     );
@@ -364,8 +369,13 @@ export function createMailbox(deps: MailboxDeps) {
   ): Promise<GroupDevice | undefined> {
     const raw = await metaRead(meta, `sender:${groupId}:${deviceId}`);
     if (!raw) return undefined;
-    const value = JSON.parse(raw) as { memberId: string; publicKey: string };
-    return { deviceId, memberId: value.memberId, publicKey: fromBytea(value.publicKey) };
+    const value = JSON.parse(raw) as { memberId: string; profileId?: string; publicKey: string };
+    return {
+      deviceId,
+      memberId: value.memberId,
+      ...(value.profileId ? { profileId: value.profileId } : {}),
+      publicKey: fromBytea(value.publicKey),
+    };
   }
 
   function stableDeliveryId(
@@ -645,7 +655,13 @@ export function createMailbox(deps: MailboxDeps) {
       if (rows.length === 0) break;
 
       const entries: Incoming[] = [];
-      const answers: { groupId: string; to: string; rowId: string }[] = [];
+      const answers: {
+        groupId: string;
+        to: string;
+        rowId: string;
+        reqId: string;
+        requesterProfileId?: string;
+      }[] = [];
       const done: string[] = [];
       for (const row of rows) {
         if (!isCurrent()) return applied;
@@ -749,7 +765,11 @@ export function createMailbox(deps: MailboxDeps) {
           for (const op of rawOps as ({ op: string } | e2ee.SnapshotOp)[]) {
             if (op.op === 'put' || op.op === 'del') merge.push(op as e2ee.MergeOp);
             else if (op.op === 'snapshot') {
-              const so = op as e2ee.SnapshotOp & { to?: unknown };
+              const so = op as e2ee.SnapshotOp & {
+                to?: unknown;
+                reqId?: unknown;
+                grant?: e2ee.HistoryGrant;
+              };
               const snapshotValidation = e2ee.validateMessage({
                 msgId: pt.msgId,
                 ops: Array.isArray(so.records) ? snapshotOps(so.records) : [],
@@ -767,8 +787,32 @@ export function createMailbox(deps: MailboxDeps) {
                 throw fixedPayloadError();
               // Sealed for this phone already; `to` also has to say so.
               if (so.to === me) {
+                const currentRequest = await meta.get(`open-request:${row.group_id}`);
+                if (so.reqId !== undefined && so.reqId !== currentRequest) {
+                  reportOnce(new Error('e2ee: snapshot request id mismatch'), 'e2ee.snapshot');
+                  continue;
+                }
+                const ownProfile = deps.owner?.();
+                const ownGrantRaw = ownProfile
+                  ? await meta.get(`history-grant:${row.group_id}:${ownProfile}`)
+                  : null;
+                let ownGrant: e2ee.HistoryGrant = { mode: 'all' };
+                if (ownGrantRaw) {
+                  try {
+                    ownGrant = JSON.parse(ownGrantRaw) as e2ee.HistoryGrant;
+                  } catch {
+                    /* use legacy default */
+                  }
+                }
+                if (
+                  e2ee.refuseOutsideGrant(so.records, ownGrant) ||
+                  e2ee.refuseOutsideGrant(so.records, so.grant ?? { mode: 'all' })
+                ) {
+                  reportOnce(new Error('e2ee: snapshot outside history grant'), 'e2ee.snapshot');
+                  continue;
+                }
                 snap.push(...so.records);
-                const key = `${row.group_id}|${sender.deviceId}|${so.of}`;
+                const key = `${row.group_id}|${sender.deviceId}|${so.reqId ?? 'legacy'}|${so.of}`;
                 const seen = (parts.get(key) ?? new Set<number>()).add(so.part);
                 parts.set(key, seen);
                 if (seen.size === so.of) {
@@ -780,8 +824,19 @@ export function createMailbox(deps: MailboxDeps) {
                   new Error('e2ee: snapshot not addressed to this phone'),
                   'e2ee.snapshot',
                 );
-            } else if (op.op === 'resync_req')
-              answers.push({ groupId: row.group_id, to: sender.deviceId, rowId: row.id });
+            } else if (op.op === 'resync_req') {
+              const reqId =
+                typeof (op as { reqId?: unknown }).reqId === 'string'
+                  ? (op as unknown as { reqId: string }).reqId
+                  : pt.msgId;
+              answers.push({
+                groupId: row.group_id,
+                to: sender.deviceId,
+                rowId: row.id,
+                reqId,
+                requesterProfileId: sender.profileId,
+              });
+            }
           }
           if (merge.length > 0)
             entries.push({ groupId: row.group_id, ops: merge, senderMemberId: sender.memberId });
@@ -822,7 +877,7 @@ export function createMailbox(deps: MailboxDeps) {
       }
       for (const a of answers) {
         if (!isCurrent()) return applied;
-        const queued = await answer(a.groupId, a.to, a.rowId);
+        const queued = await answer(a.groupId, a.to, a.reqId, a.requesterProfileId);
         if (!isCurrent()) return applied;
         if (!queued) {
           const index = done.indexOf(a.rowId);
@@ -857,17 +912,33 @@ export function createMailbox(deps: MailboxDeps) {
   }
 
   /** Send my whole group state to one phone that asked, at most once an hour per phone. */
-  async function answer(groupId: string, to: string, requestId: string): Promise<boolean> {
+  async function answer(
+    groupId: string,
+    to: string,
+    requestId: string,
+    requesterProfileId?: string,
+  ): Promise<boolean> {
     const current = captureCurrent();
     const answerKey = `${to}|${groupId}`;
     const last = answered.get(answerKey) ?? Number((await meta.get(`answer:${answerKey}`)) ?? NaN);
     if (!current()) return false;
     if (last !== undefined && deps.now() - last < RESYNC_GAP_MS) return true;
-    const records = space.snapshot(groupId);
+    const grantRaw = requesterProfileId
+      ? await meta.get(`history-grant:${groupId}:${requesterProfileId}`)
+      : null;
+    let grant: e2ee.HistoryGrant = { mode: 'all' };
+    if (grantRaw) {
+      try {
+        grant = JSON.parse(grantRaw) as e2ee.HistoryGrant;
+      } catch {
+        /* retain legacy access */
+      }
+    }
+    const records = e2ee.filterByGrant(space.snapshot(groupId), grant);
     if (records.length === 0) return true;
     try {
       for (const part of e2ee.chunkSnapshot(records, CHUNK_PAD, to)) {
-        const op = { ...part, to };
+        const op = { ...part, to, reqId: requestId, grant };
         const fingerprint = e2ee.encodeJson(op);
         if (!current()) return false;
         const id = stableDeliveryId(
@@ -898,9 +969,11 @@ export function createMailbox(deps: MailboxDeps) {
     await meta.set(`asked:${groupId}`, String(deps.now()));
     if (!current()) return;
     // Open until every part of the answer has arrived: only then may a snapshot be trusted.
+    const reqId = `${deps.now()}:${Array.from(deps.randomBytes(12), (b) => b.toString(16).padStart(2, '0')).join('')}`;
     await meta.set(`open:${groupId}`, String(deps.now()));
+    await meta.set(`open-request:${groupId}`, reqId);
     if (!current()) return;
-    await space.queue(groupId, [{ op: 'resync_req' }]);
+    await space.queue(groupId, [{ op: 'resync_req', reqId } as unknown as e2ee.MergeOp]);
   }
 
   /** Tell the server this phone is alive. True when it had been dropped as stale (mail was missed). */
@@ -1055,6 +1128,9 @@ export function createMailbox(deps: MailboxDeps) {
     fetch,
     sync,
     requestResync,
+    setHistoryGrant(groupId: string, profileId: string, grant: e2ee.HistoryGrant): Promise<void> {
+      return meta.set(`history-grant:${groupId}:${profileId}`, JSON.stringify(grant));
+    },
     notices,
     forgetDevices: () => {
       devicesCache.clear();

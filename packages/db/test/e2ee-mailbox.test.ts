@@ -203,6 +203,112 @@ describe('mailbox membership locking', () => {
 });
 
 describe('send validation', () => {
+  it('caps mailbox home groups at twelve live account members and leaves trip groups uncapped', async () => {
+    const family = await seedVerifiedGroup(client, {
+      memberCount: 12,
+      name: 'Twelve member family',
+    });
+    await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [family.groupId]);
+    const extra = await seedVerifiedGroup(client, { memberCount: 1, name: 'Extra family member' });
+    await expect(
+      client.query(`UPDATE group_members SET group_id = $1 WHERE id = $2`, [
+        family.groupId,
+        extra.memberIds[0],
+      ]),
+    ).rejects.toThrow('FAMILY_FULL');
+    // Trip groups continue to accept members under their existing rules.
+    const extraTripMember = await seedVerifiedGroup(client, {
+      memberCount: 1,
+      name: 'Extra trip member',
+    });
+    await expect(
+      client.query(`UPDATE group_members SET group_id = $1 WHERE id = $2`, [
+        trip.groupId,
+        extraTripMember.memberIds[0],
+      ]),
+    ).resolves.toBeTruthy();
+  });
+
+  it('fans out to 35 devices in a twelve member family', async () => {
+    const family = await seedVerifiedGroup(client, { memberCount: 12, name: 'Family fanout' });
+    await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [family.groupId]);
+    const devices: { profile: string; id: string }[] = [];
+    for (const profile of family.profileIds)
+      for (let i = 0; i < 3; i++) devices.push({ profile, id: await register(profile) });
+    const sender = devices[0]!;
+    const recipients = devices.slice(1).map(({ id }) => ({
+      recipient_device: id,
+      ciphertext: ct(100),
+      delivery_id: randomUUID(),
+    }));
+    expect(recipients).toHaveLength(35);
+    expect((await send(sender.profile, family.groupId, sender.id, recipients)).rows[0].n).toBe(35);
+  });
+
+  it('accepts a roughly 2 MiB snapshot to eleven family devices in compliant chunks', async () => {
+    const family = await seedVerifiedGroup(client, { memberCount: 12, name: 'Snapshot quota' });
+    await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [family.groupId]);
+    const senderProfile = family.profileIds[11]!;
+    const sender = await register(senderProfile);
+    const recipients: string[] = [];
+    for (const p of family.profileIds.slice(0, 11)) recipients.push(await register(p!));
+    let total = 0;
+    // 32 x 64 KiB = 2 MiB, split into four 8-item calls (512 KiB each).
+    for (let call = 0; call < 4; call++) {
+      const items = Array.from({ length: 8 }, (_, i) => ({
+        recipient_device: recipients[(call * 8 + i) % recipients.length]!,
+        ciphertext: ct(65_536),
+        delivery_id: randomUUID(),
+      }));
+      total += (await send(senderProfile, family.groupId, sender, items)).rows[0].n;
+    }
+    expect(total).toBe(32);
+  });
+
+  it('purges incoming and outgoing queued mail when an admin removes a member', async () => {
+    const family = await seedVerifiedGroup(client, { memberCount: 3, name: 'Removal cleanup' });
+    await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [family.groupId]);
+    const [p1, p2, p3] = family.profileIds;
+    const d1 = await register(p1!);
+    const d2 = await register(p2!);
+    const d3 = await register(p3!);
+    await send(p1!, family.groupId, d1, [
+      { recipient_device: d3, ciphertext: ct(), delivery_id: randomUUID() },
+    ]);
+    await send(p3!, family.groupId, d3, [
+      { recipient_device: d2, ciphertext: ct(), delivery_id: randomUUID() },
+    ]);
+    await as(p1!, () => client.query(`SELECT waves_remove_member($1)`, [family.memberIds[2]]));
+    expect(
+      await n('SELECT count(*) n FROM group_mailbox WHERE group_id = $1', [family.groupId]),
+    ).toBe(0);
+    await expect(
+      send(p3!, family.groupId, d3, [
+        { recipient_device: d2, ciphertext: ct(), delivery_id: randomUUID() },
+      ]),
+    ).rejects.toThrow('Not a member');
+    await expect(
+      send(p1!, family.groupId, d1, [
+        { recipient_device: d3, ciphertext: ct(), delivery_id: randomUUID() },
+      ]),
+    ).rejects.toThrow('A recipient is not in this group');
+    expect(
+      (
+        await send(p2!, family.groupId, d2, [
+          { recipient_device: d1, ciphertext: ct(), delivery_id: randomUUID() },
+        ])
+      ).rows[0].n,
+    ).toBe(1);
+  });
+
+  it('caps a family member at three live phones', async () => {
+    const family = await seedVerifiedGroup(client, { memberCount: 2, name: 'Phones cap' });
+    await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [family.groupId]);
+    const p = family.profileIds[0]!;
+    for (let i = 0; i < 3; i++) await register(p);
+    await expect(register(p)).rejects.toThrow('DEVICE_LIMIT_REACHED');
+  });
+
   it('does not reinsert a delivery after the receiver acknowledged it', async () => {
     const a = await register(family.profileIds[alice]!);
     const b = await register(family.profileIds[bob]!);

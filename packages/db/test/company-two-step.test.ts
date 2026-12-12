@@ -413,6 +413,8 @@ describe('writes: every company table and the RPCs', () => {
       waves_can_upload_group_photo: 'boolean only; the photo write is guarded',
       waves_two_step_may_act_for:
         'rank check for reset/approval; callers demand a verified session first',
+      waves_register_device:
+        "counts the caller's own family membership for the 3-phone cap; no company data",
       waves_two_step_role: 'two-step RPCs look the role up ungated, then demand a verified session',
     };
     const unreviewed = rows.map((r) => r.proname).filter((name) => !(name in reviewed));

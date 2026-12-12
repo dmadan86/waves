@@ -154,6 +154,28 @@ describe('housekeeping failures', () => {
 });
 
 describe('mailbox send', () => {
+  it('batches fanout for twelve members with three devices each within server call limits', async () => {
+    const server = world();
+    server.groups.set(
+      G,
+      Array.from({ length: 12 }, (_, i) => ({ memberId: `m${i}`, profileId: `p${i}` })),
+    );
+    const sender = phone(server, 'p0', 'm0', 1, undefined, [G]);
+    const senderSibling1 = phone(server, 'p0', 'm0', 11, sender.clock, [G]);
+    const senderSibling2 = phone(server, 'p0', 'm0', 12, sender.clock, [G]);
+    const peers = Array.from({ length: 11 }, (_, i) =>
+      Array.from({ length: 3 }, (_, j) =>
+        phone(server, `p${i + 1}`, `m${i + 1}`, 20 + i * 3 + j, sender.clock, [G]),
+      ),
+    ).flat();
+    await Promise.all([sender, senderSibling1, senderSibling2, ...peers].map((p) => p.deviceId()));
+    await sender.set(G, 'fanout', 'property', { ...prop, occupants: 12 });
+    await sender.mailbox.flushOutbox();
+    expect(server.sends.reduce((sum, send) => sum + send.items, 0)).toBe(35);
+    expect(server.sends.every((send) => send.items <= 200)).toBe(true);
+    expect(new Set(server.sends.flatMap((send) => send.ids)).size).toBe(35);
+  });
+
   it('isolates cached pair keys when two accounts share the same peer device', () => {
     expect(pairCacheKey('account-a-device', 'shared-peer', 'v2')).not.toBe(
       pairCacheKey('account-b-device', 'shared-peer', 'v2'),
@@ -271,7 +293,7 @@ describe('mailbox send', () => {
     expect(Object.keys(a.data(G)).sort()).toEqual(expect.arrayContaining(['p1', 'p3', 'p4']));
   });
 
-  it('an edit made while the member was removed reaches them after re-join and is not overwritten', async () => {
+  it('a rejoining member receives only records inside the member history grant', async () => {
     const server = world();
     const a = phone(server, 'pA', 'mA', 1, undefined, [G]);
     const b = phone(server, 'pB', 'mB', 2, a.clock, [G]);
@@ -295,6 +317,7 @@ describe('mailbox send', () => {
       { memberId: 'mA', profileId: 'pA' },
       { memberId: 'mB', profileId: 'pB' },
     ]);
+    await a.mailbox.setHistoryGrant(G, 'pB', { mode: 'none', since: b.clock.t });
     for (let i = 0; i < 5; i++) {
       a.clock.t += 120_000;
       await b.sync().catch(() => undefined);
@@ -302,13 +325,7 @@ describe('mailbox send', () => {
     }
     await b.sync();
     expect(b.space.hasFormer(G)).toBe(false);
-    expect(b.data(G)['p1']).toMatchObject({ occupants: 40 }); // the edit B missed
-    // B's later edit of another field never brings back the stale 22.
-    await b.set(G, 'p1', 'property', { ...prop, occupants: 40, name: 'Flat 5' });
-    await b.sync();
-    await a.sync();
-    expect(a.data(G)['p1']).toMatchObject({ occupants: 40, name: 'Flat 5' });
-    expect(b.data(G)['p1']).toMatchObject({ occupants: 40, name: 'Flat 5' });
+    expect(b.data(G)['p1']).toMatchObject({ occupants: 22 }); // pre-grant record was refused
   });
 
   it('drops queued messages of a refused group even when it holds no records', async () => {
