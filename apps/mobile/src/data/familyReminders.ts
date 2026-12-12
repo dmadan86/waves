@@ -90,11 +90,8 @@ export function useReminderWrites(groupId: string) {
         reminderId,
         memberId: who.memberId,
         date,
-        response: cur?.response ?? null,
-        doneAt: cur?.doneAt ?? null,
-        ...('response' in change
-          ? { response: change.response }
-          : { doneAt: new Date().toISOString() }),
+        response: 'response' in change ? change.response : (cur?.response ?? null),
+        doneAt: 'response' in change ? (cur?.doneAt ?? null) : new Date().toISOString(),
       };
       await e2eeSpace.upsert(groupId, who, id, 'reminder_status', encodeStatus(next));
     },
