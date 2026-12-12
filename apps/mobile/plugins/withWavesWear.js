@@ -69,9 +69,8 @@ function includeWearModule(config) {
 function buildscriptWithCompose(contents, kotlinVersion = FALLBACK_KOTLIN_VERSION) {
   if (contents.includes('compose-compiler-gradle-plugin')) return contents;
   return contents.replace(
-    // SDK 58's template picks the plugin with a ternary on android.kotlinVersion, so match the whole line.
-    /^([ \t]*)classpath\(.*kotlin-gradle-plugin.*\)$/m,
-    `$&\n$1classpath('org.jetbrains.kotlin:compose-compiler-gradle-plugin:${kotlinVersion}')`,
+    /classpath\((['"])org\.jetbrains\.kotlin:kotlin-gradle-plugin\1\)/,
+    `$&\n        classpath('org.jetbrains.kotlin:compose-compiler-gradle-plugin:${kotlinVersion}')`,
   );
 }
 
@@ -159,8 +158,7 @@ def copyPhoneIcons = tasks.register("copyPhoneIcons", Copy) {
     from("../app/src/main/res") { include "mipmap-*/ic_launcher*" }
     into(phoneIconsDir)
 }
-// AGP 9 rejects a Provider here, so pass the resolved File; preBuild.dependsOn keeps the task ordering.
-android.sourceSets.main.res.srcDir(phoneIconsDir.get().asFile)
+android.sourceSets.main.res.srcDir(phoneIconsDir)
 preBuild.dependsOn(copyPhoneIcons)
 
 dependencies {
@@ -173,8 +171,6 @@ dependencies {
     implementation "androidx.wear.compose:compose-navigation:1.4.1"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
     implementation "com.google.android.gms:play-services-wearable:18.2.0"
-    // play-services-basement drags in fragment 1.1.0, which Play flags as an outdated SDK.
-    implementation "androidx.fragment:fragment:1.8.9"
 }
 `;
 
