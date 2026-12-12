@@ -29,7 +29,7 @@ export function buildLedger(input: LedgerInput): Ledger {
     committed += inc.low - fixed;
     return { date, income: inc, fixed, variable: input.variablePerDay, low, expected, committed };
   });
-  const tight = rows.reduce((a, b) => (b.low < a.low ? b : a));
+  const tight = rows.reduce((a, b) => (b.low < a.low ? b : a), rows[0]!);
   return {
     days: rows,
     opening: input.openingBalance ?? 0n,

@@ -148,6 +148,6 @@ export function buildCashForecast(input: CashForecastInput): CashForecast {
     target,
     confidence: read.level,
     dataNeeded: read.dataNeeded,
-    ignoredCurrencies: [...seen].sort(),
+    ignoredCurrencies: [...seen].sort(byCodeUnit),
   };
 }
