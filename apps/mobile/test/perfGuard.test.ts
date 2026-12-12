@@ -98,7 +98,8 @@ describe('cold-start import graph', () => {
     // 482: @waves/core group/familyMembers.ts (pure): the family rule moved out of the app so the web shares it.
     // 483: components/standard/CollapsingTitle.tsx (HeaderBar's large-title fold, shared by every pushed screen).
     // 485: i18n/forecast.ts (Forecast strings; i18n/index registers every locale's table) and lib/forecast/storeDb.ts + store.ts (sync/localWipe wipes the on-phone forecast at sign-out).
-    expect(modules.size).toBeLessThanOrEqual(485);
+    // 486: i18n/loanTerms.ts (bank-loan strings; i18n/index registers every language's copy).
+    expect(modules.size).toBeLessThanOrEqual(486);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {

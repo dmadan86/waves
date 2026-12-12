@@ -29,6 +29,7 @@ import { useWealthMoney } from '@/components/wealth/parts';
 import { ResumeVehicleMoves } from '@/components/wealth/ResumeVehicleMoves';
 import { useVehicleReminders } from '@/lib/vehicleReminders';
 import { useKidReminders } from '@/lib/kidReminders';
+import { useLoanReminders } from '@/lib/loanReminders';
 import { useWealthReminders } from '@/lib/wealthReminders';
 import { PersonalIntro } from '@/components/PersonalIntro';
 import { PrivacyPill } from '@/components/personal/PersonalHomeParts';
@@ -124,6 +125,7 @@ function MeLedger() {
   useWealthReminders();
   useVehicleReminders();
   useKidReminders();
+  useLoanReminders();
 
   // The tab's own intro, once per account, once they are in.
   // Keyed on the session's user rather than the profile, which can arrive late

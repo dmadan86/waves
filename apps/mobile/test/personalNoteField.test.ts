@@ -32,7 +32,7 @@ const source = (name: string): string => readFileSync(join(PERSONAL_DIR, name), 
  * never asks for that placeholder.
  */
 const editors = SCREENS.filter((name) =>
-  /t\.personal\.(entryScreen\.)?notePlaceholder/.test(source(name)),
+  /t\.personal\.(entryScreen\.)?notePlaceholder|lt\.purposePlaceholder/.test(source(name)),
 );
 
 describe('the private ledger’s note', () => {

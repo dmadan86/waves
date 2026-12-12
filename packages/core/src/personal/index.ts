@@ -18,3 +18,4 @@ export * from './ledgerImport';
 export * from './moneyManager';
 export * from './importSource';
 export * from './ledgerPresets';
+export * from './loanTerms';

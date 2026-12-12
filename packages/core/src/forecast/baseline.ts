@@ -5,8 +5,9 @@
 import type { CurrencyCode } from '../money/currency';
 import { dayDelta, occurrences } from '../personal/compute';
 import type { PersonalChild } from '../personal/children';
+import { loanPaidCount, loanSchedule, loanTermsOf } from '../personal/loanTerms';
 import { addPlanDays } from '../personal/plan';
-import type { PersonalRecurring, PersonalTxn } from '../personal/types';
+import type { PersonalLoan, PersonalRecurring, PersonalTxn } from '../personal/types';
 import { median, percentile25, sumOf, trimmedMean } from './stats';
 import type { Baseline, FixedCost, Goal, VariableLine } from './types';
 
@@ -31,6 +32,8 @@ export function fixedCosts(
   currency: CurrencyCode,
   /** Goal ids that are planned; a kid's plan outside this set no longer covers its term. */
   plannedGoalIds?: ReadonlySet<string>,
+  /** Bank loans: their unpaid instalments leave on their due dates (overdue ones today). */
+  loans: readonly PersonalLoan[] = [],
 ): FixedCost[] {
   const end = addPlanDays(today, days - 1);
   const out: FixedCost[] = [];
@@ -60,6 +63,23 @@ export function fixedCosts(
         amount: o.expected,
         source: 'recurring',
         category: rule.category,
+      });
+    }
+  }
+  for (const loan of loans) {
+    const terms = loanTermsOf(loan);
+    if (!terms || loan.direction !== 'borrowed' || loan.status !== 'active') continue;
+    if (loan.currency !== currency) continue;
+    const rows = loanSchedule(loan.principal, terms).slice(loanPaidCount(loan.id, txns));
+    for (const row of rows) {
+      if (row.date > end) break;
+      out.push({
+        id: `loan:${loan.id}:${row.n}`,
+        label: loan.counterpart,
+        date: row.date < today ? today : row.date,
+        amount: row.payment,
+        source: 'loan',
+        category: null,
       });
     }
   }

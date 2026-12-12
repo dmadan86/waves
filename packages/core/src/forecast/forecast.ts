@@ -6,7 +6,7 @@
 import type { PlanTier } from '../billing/plans';
 import type { CurrencyCode } from '../money/currency';
 import type { PersonalChild } from '../personal/children';
-import type { PersonalRecurring, PersonalTxn } from '../personal/types';
+import type { PersonalLoan, PersonalRecurring, PersonalTxn } from '../personal/types';
 import { addPlanDays } from '../personal/plan';
 import { byCodeUnit } from '../text/order';
 import { fixedCosts, goalsFromChildren, variableBaseline } from './baseline';
@@ -38,6 +38,8 @@ export interface CashForecastInput {
   readonly txns: readonly PersonalTxn[];
   readonly recurrings: readonly PersonalRecurring[];
   readonly children: readonly PersonalChild[];
+  /** Bank loans: their instalments count as fixed costs. */
+  readonly loans?: readonly PersonalLoan[];
   /** What the user declared; wins over anything detected. */
   readonly declaredStreams: readonly IncomeStream[];
   readonly goals: readonly Goal[];
@@ -108,6 +110,7 @@ export function buildCashForecast(input: CashForecastInput): CashForecast {
     GOAL_LOOKAHEAD_DAYS,
     currency,
     new Set(kept.map((g) => g.id)),
+    input.loans,
   );
   const lastShown = addPlanDays(today, days - 1);
   const fixed = fixedAll.filter((f) => f.date <= lastShown);
