@@ -1,10 +1,8 @@
 /**
- * The native launch draws the mark, and hands the finished mark to the JS half.
+ * The native launch shows the finished mark, static, and the JS half opens on it.
  *
- * Android 12's splash plays an animated vector from the first frame of the
- * process; `AnimatedSplash` then starts from the finished mark. The two halves
- * only meet seamlessly if the drawable is the same mark, the same size, in the
- * same place, and ends where the JS begins. This pins each of those.
+ * The two halves only meet seamlessly if the drawable is the same mark, the
+ * same size, in the same place, in the same colour. This pins each of those.
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -14,8 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
 const plugin = require('../plugins/withAnimatedSplashMark.js') as {
-  animatedMarkXml: () => string;
-  NATIVE_DRAW_MS: number;
+  markXml: () => string;
 };
 const GEOM = require('../assets/brand/wave-mark.json') as {
   canvas: number;
@@ -32,7 +29,7 @@ const appJson = JSON.parse(readFileSync(join(root, 'app.json'), 'utf8')) as {
 const splashSource = readFileSync(join(root, 'src', 'components', 'AnimatedSplash.tsx'), 'utf8');
 const markSource = readFileSync(join(root, 'src', 'components', 'WaveMark.tsx'), 'utf8');
 
-const xml = plugin.animatedMarkXml();
+const xml = plugin.markXml();
 const attr = (name: string): string | null =>
   new RegExp(`${name}="([^"]+)"`).exec(xml)?.[1] ?? null;
 
@@ -53,9 +50,10 @@ describe('the native half of the launch', () => {
     expect(name).not.toBe('splashscreen_logo');
   });
 
-  it('starts undrawn, so earlier Android (which shows frame one) gets the bare field', () => {
-    expect(xml).toContain('android:trimPathEnd="0"');
-    expect(xml).toContain('android:fillAlpha="0"');
+  it('is static: the finished mark, no animation, so nothing is drawn then redrawn', () => {
+    expect(xml).not.toContain('animated-vector');
+    expect(xml).not.toContain('trimPath');
+    expect(xml).not.toContain('objectAnimator');
   });
 
   it('draws the same stroke WaveMark draws, from the same geometry', () => {
@@ -90,21 +88,10 @@ describe('the native half of the launch', () => {
     expect(Number(attr('android:translateX'))).toBeCloseTo((viewport - GEOM.canvas) / 2, 2);
   });
 
-  it('is the same ink as the JS mark: pale stroke while drawing, white dot', () => {
-    const ink = /const INK = '(#[0-9A-Fa-f]{6})'/.exec(markSource)?.[1];
-    const drawInk = /export const DRAW_INK = '(#[0-9A-Fa-f]{6})'/.exec(markSource)?.[1];
-    expect(drawInk).toBe('#B9D6F3');
-    expect(xml).toContain(`android:strokeColor="${drawInk}"`);
+  it('is the same resting ink as the JS mark, for stroke and dot', () => {
+    const ink = /export const INK = '(#[0-9A-Fa-f]{6})'/.exec(markSource)?.[1];
+    expect(ink).toBeTruthy();
+    expect(xml).toContain(`android:strokeColor="${ink}"`);
     expect(xml).toContain(`android:fillColor="${ink}"`);
-  });
-
-  it('fits inside the time Android gives a splash animation', () => {
-    expect(plugin.NATIVE_DRAW_MS).toBeLessThanOrEqual(1000);
-  });
-
-  it('hands over at the finished mark on Android 12+', () => {
-    expect(splashSource).toMatch(/Platform\.Version >= 31/);
-    expect(splashSource).toMatch(/NATIVE_DRAWS_MARK \? MARK_DRAWN : 0/);
-    expect(markSource).toMatch(/export const MARK_DRAWN = DOT_END;/);
   });
 });
