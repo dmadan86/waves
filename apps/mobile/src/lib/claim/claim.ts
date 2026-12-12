@@ -40,7 +40,7 @@ export interface Claim {
 }
 
 export function claimReference(generatedOn: string, lineIds: readonly string[]): string {
-  const input = [...lineIds].sort().join('\0');
+  const input = [...lineIds].sort((a, b) => a.localeCompare(b)).join('\0');
   let hash = 2166136261;
   for (let i = 0; i < input.length; i += 1) {
     hash = Math.imul(hash ^ input.charCodeAt(i), 16777619) >>> 0;
