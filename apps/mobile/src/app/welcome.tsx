@@ -266,33 +266,38 @@ export default function WelcomeScreen() {
               </Pressable>
             )}
             {guestAllowed ? (
-            <Pressable
-              testID="welcome-skip"
-              accessibilityRole="button"
-              accessibilityLabel={t.signIn.continueGuest}
-              accessibilityState={{ disabled: busy }}
-              disabled={busy}
-              onPress={() => run(continueAsGuest)}
-              hitSlop={8}
-              style={({ pressed }) => ({
-                height: 40,
-                paddingHorizontal: 16,
-                borderRadius: 12,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                backgroundColor: 'rgba(255,255,255,0.8)',
-                opacity: busy ? 0.45 : pressed ? 0.7 : 1,
-              })}
-            >
-              <Text
-                maxFontSizeMultiplier={COMPACT_TYPE_CAP}
-                numberOfLines={1}
-                style={{ fontSize: 14, fontWeight: '700', color: theme.color.text, flexShrink: 1 }}
+              <Pressable
+                testID="welcome-skip"
+                accessibilityRole="button"
+                accessibilityLabel={t.signIn.continueGuest}
+                accessibilityState={{ disabled: busy }}
+                disabled={busy}
+                onPress={() => run(continueAsGuest)}
+                hitSlop={8}
+                style={({ pressed }) => ({
+                  height: 40,
+                  paddingHorizontal: 16,
+                  borderRadius: 12,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  backgroundColor: 'rgba(255,255,255,0.8)',
+                  opacity: busy ? 0.45 : pressed ? 0.7 : 1,
+                })}
               >
-                {t.signIn.continueGuest}
-              </Text>
-            </Pressable>
+                <Text
+                  maxFontSizeMultiplier={COMPACT_TYPE_CAP}
+                  numberOfLines={1}
+                  style={{
+                    fontSize: 14,
+                    fontWeight: '700',
+                    color: theme.color.text,
+                    flexShrink: 1,
+                  }}
+                >
+                  {t.signIn.continueGuest}
+                </Text>
+              </Pressable>
             ) : null}
           </Row>
 
