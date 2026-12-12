@@ -66,7 +66,6 @@ export function groupTypeTag(
   switch (type) {
     case GroupType.Trip:
     case GroupType.Home:
-    case GroupType.Couple:
     case GroupType.Friends:
     case GroupType.Company:
       return { type, label: labels.types[type], custom: false };

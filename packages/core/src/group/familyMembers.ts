@@ -1,5 +1,5 @@
 /**
- * Family ('home') and Couple groups: every member is a real Waves account with
+ * Family ('home') groups: every member is a real Waves account with
  * a phone number verified by a code. Nobody is added by name alone.
  *
  * Adding somebody is an invite to a phone number. When a Waves account already
@@ -17,7 +17,7 @@
 import { normalisePhoneInRegion } from '../auth/identity';
 import { HOUSEHOLD_HOME_TYPES } from './household';
 
-/** Family ('home') and Couple: the group types whose members need a verified number. */
+/** Family ('home'; the retired 'couple' too): the group types whose members need a verified number. */
 export function isFamilyType(type: string | null | undefined): boolean {
   return HOUSEHOLD_HOME_TYPES.includes(type ?? '');
 }
@@ -95,7 +95,7 @@ export interface FamilyInviteAnswer {
 
 /** The refusals an invite can come back with, as the keys of their sentences. */
 export type FamilyInviteRefusal =
-  'notFamily' | 'self' | 'coupleFull' | 'tooManyPending' | 'needsCountryCode' | 'failed';
+  'notFamily' | 'self' | 'tooManyPending' | 'needsCountryCode' | 'failed';
 
 /**
  * What the screen does next after an invite:
@@ -113,7 +113,6 @@ export type FamilyInviteOutcome =
 const REFUSALS: Record<string, FamilyInviteRefusal> = {
   NOT_FAMILY: 'notFamily',
   SELF: 'self',
-  COUPLE_FULL: 'coupleFull',
   TOO_MANY_PENDING: 'tooManyPending',
   PHONE_NEEDS_COUNTRY_CODE: 'needsCountryCode',
 };
@@ -151,11 +150,6 @@ export function familyShareMessage(
     .replace('{phone}', values.phone);
 }
 
-/** How many more people a couple can take: two accounts, and a waiting invite holds a place. */
-export function coupleRoomLeft(liveAccounts: number, pendingInvites: number): number {
-  return Math.max(0, 2 - liveAccounts - pendingInvites);
-}
-
 /** The shape of a member the type-change check reads. */
 export interface FamilyMemberLike {
   readonly profile_id: string | null;
@@ -167,7 +161,7 @@ export interface FamilyMemberLike {
 
 /**
  * The placeholders (names with no account) that stop a group becoming a Family
- * or Couple, by name. The server checks the same live, unmerged rows.
+ * by name. The server checks the same live, unmerged rows.
  */
 export function placeholderBlockers(members: readonly FamilyMemberLike[]): string[] {
   return members
@@ -182,7 +176,7 @@ export function placeholderBlockers(members: readonly FamilyMemberLike[]): strin
     .filter(Boolean);
 }
 
-/** Changing into Family or Couple from another type: the only move the server checks. */
+/** Changing into Family from another type: the only move the server checks. */
 export function becomesFamily(
   from: string | null | undefined,
   to: string | null | undefined,

@@ -1,5 +1,5 @@
 /**
- * Family (home) and Couple groups are made like any other kind: Create makes the
+ * Family (home) groups are made like any other kind: Create makes the
  * group straight away on the split ledger, with no "how do you handle money"
  * question, and the household extras do not wait on choosing a shared pot.
  */
@@ -26,8 +26,8 @@ describe('new group: type -> ledger mode', () => {
 
   it('never sends ledger_mode, so every kind gets the split column default', () => {
     expect(newGroup).not.toMatch(/ledger_mode/);
-    // What a fresh Family or Couple row reads as: no ledger_mode, or the column default.
-    for (const type of [GroupType.Home, GroupType.Couple]) {
+    // What a fresh Family row reads as: no ledger_mode, or the column default.
+    for (const type of [GroupType.Home]) {
       expect(ledgerModeOf({ type } as { ledger_mode?: string })).toBe('split');
       expect(ledgerModeOf({ type, ledger_mode: 'split' } as { ledger_mode?: string })).toBe(
         'split',
@@ -35,8 +35,8 @@ describe('new group: type -> ledger mode', () => {
     }
   });
 
-  it('gives a split Family or Couple group the household home', () => {
-    for (const type of [GroupType.Home, GroupType.Couple]) {
+  it('gives a split Family group the household home', () => {
+    for (const type of [GroupType.Home]) {
       expect(hasHouseholdHome({ type, ledger_mode: 'split' })).toBe(true);
       expect(hasHouseholdHome({ type })).toBe(true);
     }

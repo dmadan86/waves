@@ -165,7 +165,7 @@ function GroupSettings({ profileId }: { profileId: string }) {
         setCurrencyLocked(true);
         setCurrency(group?.default_currency ?? currency);
       } else if (familyRefusalKind(caught)) {
-        // Becoming a Family or Couple was refused: say who stands in the way.
+        // Becoming a Family was refused: say who stands in the way.
         // A placeholder may have arrived since the page loaded, so read again.
         const fresh = await waves.members(groupId).catch(() => people);
         setPeople(fresh);
@@ -196,13 +196,12 @@ function GroupSettings({ profileId }: { profileId: string }) {
   const types: { value: GroupType; label: string }[] = [
     { value: GroupType.Trip, label: t.newGroup.typeTrip },
     { value: GroupType.Home, label: t.newGroup.typeHome },
-    { value: GroupType.Couple, label: t.newGroup.typeCouple },
     { value: GroupType.Friends, label: t.newGroup.typeFriends },
     { value: GroupType.Event, label: t.newGroup.typeEvent },
     { value: GroupType.Other, label: t.newGroup.typeOther },
   ];
 
-  // Family and Couple take only real accounts (20270408090000): a group with
+  // Family takes only real accounts (20270408090000): a group with
   // placeholders cannot become one. Named here, before the save is refused.
   const familyBlockers = becomesFamily(group?.type, type) ? placeholderBlockers(people) : [];
 

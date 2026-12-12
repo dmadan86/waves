@@ -1171,7 +1171,6 @@ function GroupSettingsScreen() {
   const typeOptions: { value: GroupType; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
     { value: GroupType.Trip, label: t.extras.typeTrip, icon: 'airplane' },
     { value: GroupType.Home, label: t.extras.typeHome, icon: 'home' },
-    { value: GroupType.Couple, label: t.extras.typeCouple, icon: 'heart' },
     { value: GroupType.Event, label: t.extras.typeEvent, icon: 'sparkles' },
     { value: GroupType.Friends, label: t.extras.typeFriends, icon: 'people-circle' },
     { value: GroupType.Other, label: t.extras.typeOther, icon: 'people' },

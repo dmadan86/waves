@@ -26,7 +26,7 @@ datasource db {
 enum GroupType {
   trip
   home
-  couple
+  couple // Retired; writes are mapped to home for compatibility with older clients.
   event
   friends
   other

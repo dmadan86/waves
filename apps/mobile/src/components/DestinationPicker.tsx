@@ -62,7 +62,6 @@ export type DestinationSelection = DestinationSelectionSeed;
 export const GROUP_TYPE_ICON: Record<GroupType, React.ComponentProps<typeof Ionicons>['name']> = {
   [GroupType.Trip]: 'airplane',
   [GroupType.Home]: 'home',
-  [GroupType.Couple]: 'heart',
   [GroupType.Event]: 'sparkles',
   [GroupType.Friends]: 'people-circle',
   [GroupType.Other]: 'people-outline',

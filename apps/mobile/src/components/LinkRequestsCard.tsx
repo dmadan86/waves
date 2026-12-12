@@ -45,7 +45,7 @@ export function LinkRequestsCard({
   const asks = useMyMemberLinks(enabled);
   const decide = useDecideMemberLink();
   const answerInvite = useAnswerGroupInvite();
-  // Family and couple invites, addressed to my verified phone number.
+  // Family invites, addressed to my verified phone number.
   const familyAsks = useMyFamilyInvites(enabled);
   const answerFamily = useAnswerFamilyInvite();
   const { flush } = useSync();
@@ -115,8 +115,6 @@ export function LinkRequestsCard({
         return t.family.joinNeedsPhone;
       case 'REMOVED':
         return t.family.inviteRemoved;
-      case 'COUPLE_FULL':
-        return t.family.coupleFull;
       default:
         return t.link.failed;
     }

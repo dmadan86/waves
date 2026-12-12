@@ -3,7 +3,7 @@
 appId: app.wavs.mobile
 ---
 - tapOn:
-    text: 'Us.*Couple.*'
+    text: 'Us.*Home.*'
     optional: true # already inside the space on a re-run
 - tapOn: 'Home'
 - extendedWaitUntil:
@@ -11,5 +11,5 @@ appId: app.wavs.mobile
     timeout: 20000
 - tapOn: 'Transactions'
 - extendedWaitUntil:
-    visible: 'Couple sync.*'
+    visible: 'Family sync.*'
     timeout: 90000

@@ -1,5 +1,5 @@
 /**
- * Family and Couple groups take only real Waves accounts with a verified phone
+ * Family groups take only real Waves accounts with a verified phone
  * number. The shared half of the rule, used by both the phone and the web.
  */
 
@@ -8,7 +8,6 @@ import { describe, expect, it } from 'vitest';
 import {
   addOptionsFor,
   becomesFamily,
-  coupleRoomLeft,
   familyRefusalKind,
   familyShareMessage,
   FamilyPhoneProblem,
@@ -102,7 +101,6 @@ describe('inviteOutcome', () => {
     const cases: [string | undefined, string][] = [
       ['NOT_FAMILY', 'notFamily'],
       ['SELF', 'self'],
-      ['COUPLE_FULL', 'coupleFull'],
       ['TOO_MANY_PENDING', 'tooManyPending'],
       ['PHONE_NEEDS_COUNTRY_CODE', 'needsCountryCode'],
       ['SOMETHING_NEW', 'failed'],
@@ -127,7 +125,7 @@ describe('familyRefusalKind', () => {
   });
 });
 
-describe('sharing and the couple cap', () => {
+describe('sharing', () => {
   it('fills the group, the link and the number to sign up with', () => {
     expect(
       familyShareMessage('Join {group}: {link} (use {phone})', {
@@ -136,13 +134,6 @@ describe('sharing and the couple cap', () => {
         phone: '+919876543210',
       }),
     ).toBe('Join Home: https://x/j/abc (use +919876543210)');
-  });
-
-  it('a couple is two people, and a waiting invite holds a place', () => {
-    expect(coupleRoomLeft(1, 0)).toBe(1);
-    expect(coupleRoomLeft(1, 1)).toBe(0);
-    expect(coupleRoomLeft(2, 0)).toBe(0);
-    expect(coupleRoomLeft(3, 2)).toBe(0);
   });
 });
 

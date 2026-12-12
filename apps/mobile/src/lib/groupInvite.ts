@@ -28,8 +28,6 @@ export function groupTypeLabel(type: string | null | undefined, t: UiStrings): s
       return t.extras.typeTrip;
     case 'home':
       return t.extras.typeHome;
-    case 'couple':
-      return t.extras.typeCouple;
     case 'event':
       return t.extras.typeEvent;
     case 'friends':

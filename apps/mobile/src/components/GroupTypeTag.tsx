@@ -21,7 +21,6 @@ export function useGroupTypeTagLabels(): GroupTypeTagLabels {
       types: {
         trip: t.extras.typeTrip,
         home: t.extras.typeHome,
-        couple: t.extras.typeCouple,
         event: t.extras.typeEvent,
         friends: t.extras.typeFriends,
         company: t.extras.typeCompany,
@@ -68,8 +67,6 @@ export function GroupTypeTag({
     switch (tag.type) {
       case GroupType.Home:
         return { bg: theme.color.positiveSoft, fg: theme.color.positive };
-      case GroupType.Couple:
-        return { bg: theme.color.negativeSoft, fg: theme.color.negative };
       case GroupType.Event:
         return { bg: theme.color.warningSoft, fg: theme.color.warning };
       case GroupType.Friends:

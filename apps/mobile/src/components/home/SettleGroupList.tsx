@@ -93,7 +93,6 @@ export function SettleGroupList({
       case GroupType.Trip:
         return theme.tint.lilac;
       case GroupType.Home:
-      case GroupType.Couple:
         return theme.tint.sky;
       case GroupType.Friends:
         return theme.tint.mint;

@@ -12,7 +12,6 @@ const labels: GroupTypeTagLabels = {
   types: {
     trip: 'Trip',
     home: 'Home',
-    couple: 'Couple',
     event: 'Event',
     friends: 'Friends',
     company: 'Company',
@@ -28,7 +27,6 @@ describe('groupTypeTag', () => {
       custom: false,
     });
     expect(groupTypeTag('home', undefined, labels)?.label).toBe('Home');
-    expect(groupTypeTag('couple', null, labels)?.label).toBe('Couple');
     expect(groupTypeTag('friends', null, labels)?.label).toBe('Friends');
   });
 

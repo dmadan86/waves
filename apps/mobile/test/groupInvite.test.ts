@@ -79,7 +79,7 @@ describe('groupTypeLabel', () => {
   it('names the kind of group, and is empty for one it does not know', () => {
     expect(groupTypeLabel('trip', t)).toBe(t.extras.typeTrip);
     expect(groupTypeLabel('home', t)).toBe(t.extras.typeHome);
-    expect(groupTypeLabel('couple', t)).toBe(t.extras.typeCouple);
+    expect(groupTypeLabel('couple', t)).toBe('');
     expect(groupTypeLabel('nonsense', t)).toBe('');
     expect(groupTypeLabel(null, t)).toBe('');
   });

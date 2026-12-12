@@ -22,18 +22,18 @@ describe('buildActionSections', () => {
     expect(remind?.target).toEqual({ kind: 'route', href: '/groups' });
   });
 
-  it('has no Family or Company without a couple/family space or a company', () => {
+  it('has no Family or Company without a Family space or a company', () => {
     const ids = buildActionSections(base).map((s) => s.id);
     expect(ids).toEqual(['quick', 'personal', 'groups']);
   });
 
-  it('shows Family for a couple space, with its name and routes', () => {
+  it('shows Family for a Family space, with its name and routes', () => {
     const s = buildActionSections({
       ...base,
-      family: [{ id: 'c1', type: 'couple', name: 'Renny' }],
+      family: [{ id: 'c1', type: 'home', name: 'Renny' }],
     }).find((x) => x.id === 'family:c1');
     expect(s?.sub).toBe('Renny');
-    expect(s?.tiles.map((t) => t.key).slice(-2)).toEqual(['coupleSpace', 'dates']);
+    expect(s?.tiles.map((t) => t.key).slice(-2)).toEqual(['familyGroup', 'dates']);
     expect(s?.tiles.find((t) => t.key === 'rentals')?.target).toEqual({
       kind: 'route',
       href: '/rentals?space=c1',
@@ -91,7 +91,7 @@ describe('buildActionSections', () => {
 
 describe('filterActionSections', () => {
   const sections = buildActionSections({
-    family: [{ id: 'c1', type: 'couple', name: 'Renny' }],
+    family: [{ id: 'c1', type: 'home', name: 'Renny' }],
     companies: [{ id: 'a', name: 'Acme', role: 'admin' }],
     companiesEnabled: true,
   });
@@ -128,7 +128,7 @@ describe('Family mirrors Personal', () => {
   const ctx: ActionsContext = {
     ...base,
     family: [
-      { id: 'c1', type: 'couple', name: 'Renny' },
+      { id: 'c1', type: 'home', name: 'Renny' },
       { id: 'h1', type: 'home', name: 'Home' },
     ],
   };
@@ -136,9 +136,7 @@ describe('Family mirrors Personal', () => {
   it('lists every Personal item in the same order, except the documented gaps', () => {
     const expected = personal.filter((k) => !(FAMILY_GAPS as readonly string[]).includes(k));
     for (const id of ['family:c1', 'family:h1']) {
-      const own = (keys(ctx, id) ?? []).filter(
-        (k) => !['coupleSpace', 'familyGroup', 'dates'].includes(k),
-      );
+      const own = (keys(ctx, id) ?? []).filter((k) => !['familyGroup', 'dates'].includes(k));
       expect(own).toEqual(expected);
     }
   });
