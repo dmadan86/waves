@@ -329,3 +329,189 @@ export const familyByLanguage: Readonly<Record<string, FamilyStrings>> = {
   hi: familyHi,
   ar: familyAr,
 };
+
+/**
+ * Family groups (TDR A87): who each member is to the family, kids as
+ * dependents, and the "for" tag on an expense. Also the add-member sheet.
+ *
+ * English first (2026-09-20 phase): Tamil, Hindi and Arabic translate the
+ * sentences now, because the hygiene test refuses a whole English sentence in
+ * another language; the short labels stay English until the catch-up pass.
+ */
+export interface FamilyPeopleStrings {
+  relationship: string;
+  relationshipNotSet: string;
+  relationshipTitleSelf: string;
+  /** {name} */
+  relationshipTitleOther: string;
+  relationshipClear: string;
+  relationshipAdminOnly: string;
+  relationships: {
+    wife: string;
+    husband: string;
+    partner: string;
+    son: string;
+    daughter: string;
+    father: string;
+    mother: string;
+    father_in_law: string;
+    mother_in_law: string;
+    brother: string;
+    sister: string;
+    grandparent: string;
+    other: string;
+  };
+  dependentsTitle: string;
+  dependentsHint: string;
+  addDependent: string;
+  addDependentTitle: string;
+  /** {name} */
+  editDependentTitle: string;
+  nameLabel: string;
+  namePlaceholder: string;
+  birthYearLabel: string;
+  birthYearPlaceholder: string;
+  save: string;
+  remove: string;
+  /** {name} */
+  removeTitle: string;
+  removeBody: string;
+  problemName: string;
+  problemNameLong: string;
+  problemBirthYear: string;
+  /** {year} */
+  bornIn: string;
+  manageOnly: string;
+  /** {name}: "School fees · for Aarav". */
+  forTag: string;
+  forLabel: string;
+  forNobody: string;
+  forTitle: string;
+  forHint: string;
+  thisMonth: string;
+  allTime: string;
+  nothingYet: string;
+  /** {name} */
+  taggedTitle: string;
+  noTagged: string;
+  dependentGone: string;
+  // The add-member sheet.
+  sheetTitle: string;
+  sheetBody: string;
+  or: string;
+  addChild: string;
+}
+
+export const familyPeopleEn: FamilyPeopleStrings = {
+  relationship: 'Relationship',
+  relationshipNotSet: 'Not set',
+  relationshipTitleSelf: 'Who are you to the family?',
+  relationshipTitleOther: 'Who is {name} to the family?',
+  relationshipClear: 'Clear',
+  relationshipAdminOnly: 'Only an admin can change somebody else’s relationship.',
+  relationships: {
+    wife: 'Wife',
+    husband: 'Husband',
+    partner: 'Partner',
+    son: 'Son',
+    daughter: 'Daughter',
+    father: 'Father',
+    mother: 'Mother',
+    father_in_law: 'Father-in-law',
+    mother_in_law: 'Mother-in-law',
+    brother: 'Brother',
+    sister: 'Sister',
+    grandparent: 'Grandparent',
+    other: 'Other',
+  },
+  dependentsTitle: 'Kids & dependents',
+  dependentsHint: 'Kids without a phone. They are never part of a split.',
+  addDependent: 'Add a kid',
+  addDependentTitle: 'Add a kid or dependent',
+  editDependentTitle: 'Edit {name}',
+  nameLabel: 'Name',
+  namePlaceholder: 'e.g. Aarav',
+  birthYearLabel: 'Birth year (optional)',
+  birthYearPlaceholder: 'e.g. 2018',
+  save: 'Save',
+  remove: 'Remove',
+  removeTitle: 'Remove {name}?',
+  removeBody: 'Expenses marked for them keep their amounts; the tag just stops showing.',
+  problemName: 'Add a name',
+  problemNameLong: 'That name is too long',
+  problemBirthYear: 'Use a four-digit year, like 2018',
+  bornIn: 'Born {year}',
+  manageOnly: 'Only an admin or whoever added them can change this.',
+  forTag: 'for {name}',
+  forLabel: 'For',
+  forNobody: 'Nobody in particular',
+  forTitle: 'Who was this for?',
+  forHint: 'A label only. It does not change who owes what.',
+  thisMonth: 'This month',
+  allTime: 'All time',
+  nothingYet: 'Nothing spent yet',
+  taggedTitle: 'Spent for {name}',
+  noTagged: 'Open an expense and set who it was for to see it here.',
+  dependentGone: 'This kid is no longer in the family.',
+  sheetTitle: 'Add a member',
+  sheetBody: 'Invite a family member or anyone to this group.',
+  or: 'Or',
+  addChild: 'Add a child (no phone)',
+};
+
+export const familyPeopleTa: FamilyPeopleStrings = {
+  ...familyPeopleEn,
+  relationshipTitleSelf: 'குடும்பத்தில் நீங்கள் யார்?',
+  relationshipTitleOther: 'குடும்பத்தில் {name} யார்?',
+  relationshipAdminOnly: 'மற்றவரின் உறவை நிர்வாகி மட்டுமே மாற்ற முடியும்.',
+  dependentsHint: 'தொலைபேசி இல்லாத குழந்தைகள். அவர்கள் பகிர்வில் சேர்வதில்லை.',
+  addDependentTitle: 'குழந்தை அல்லது சார்ந்தவரைச் சேர்',
+  removeBody: 'அவர்களுக்காகக் குறித்த செலவுகளின் தொகை மாறாது; குறிச்சொல் மட்டும் மறையும்.',
+  problemNameLong: 'பெயர் மிக நீளமாக உள்ளது',
+  problemBirthYear: '2018 போல நான்கு இலக்க ஆண்டைப் பயன்படுத்துங்கள்',
+  manageOnly: 'நிர்வாகி அல்லது சேர்த்தவர் மட்டுமே இதை மாற்ற முடியும்.',
+  forTitle: 'இது யாருக்காக?',
+  forHint: 'இது ஒரு குறிச்சொல் மட்டுமே. யார் எவ்வளவு தர வேண்டும் என்பது மாறாது.',
+  noTagged: 'ஒரு செலவைத் திறந்து அது யாருக்காக என்று குறித்தால் இங்கே தெரியும்.',
+  dependentGone: 'இந்தக் குழந்தை இப்போது குடும்பத்தில் இல்லை.',
+  sheetBody: 'குடும்ப உறுப்பினரையோ யாரையுமோ இந்தக் குழுவுக்கு அழையுங்கள்.',
+  addChild: 'குழந்தையைச் சேர் (தொலைபேசி இல்லை)',
+};
+
+export const familyPeopleHi: FamilyPeopleStrings = {
+  ...familyPeopleEn,
+  relationshipTitleSelf: 'परिवार में आप कौन हैं?',
+  relationshipTitleOther: 'परिवार में {name} कौन हैं?',
+  relationshipAdminOnly: 'किसी और का रिश्ता सिर्फ़ एडमिन बदल सकते हैं।',
+  dependentsHint: 'बिना फ़ोन वाले बच्चे। वे कभी बँटवारे में शामिल नहीं होते।',
+  addDependentTitle: 'बच्चा या आश्रित जोड़ें',
+  removeBody: 'उनके लिए चिह्नित ख़र्चों की रकम नहीं बदलती; बस टैग दिखना बंद हो जाता है।',
+  problemNameLong: 'यह नाम बहुत लंबा है',
+  problemBirthYear: '2018 जैसा चार अंकों का साल लिखें',
+  manageOnly: 'इसे सिर्फ़ एडमिन या जोड़ने वाला व्यक्ति बदल सकता है।',
+  forTitle: 'यह किसके लिए था?',
+  forHint: 'यह सिर्फ़ एक लेबल है। इससे किसका कितना बकाया है, वह नहीं बदलता।',
+  noTagged: 'कोई ख़र्च खोलें और बताएँ कि वह किसके लिए था, तो वह यहाँ दिखेगा।',
+  dependentGone: 'यह बच्चा अब परिवार में नहीं है।',
+  sheetBody: 'परिवार के किसी सदस्य या किसी को भी इस ग्रुप में बुलाएँ।',
+  addChild: 'बच्चा जोड़ें (बिना फ़ोन)',
+};
+
+export const familyPeopleAr: FamilyPeopleStrings = {
+  ...familyPeopleEn,
+  relationshipTitleSelf: 'ما صلتك بالعائلة؟',
+  relationshipTitleOther: 'ما صلة {name} بالعائلة؟',
+  relationshipAdminOnly: 'لا يغيّر صلة شخص آخر إلا المشرف.',
+  dependentsHint: 'أطفال بلا هاتف. لا يدخلون في أي تقسيم.',
+  addDependentTitle: 'أضف طفلًا أو مُعالًا',
+  removeBody: 'تبقى مبالغ المصروفات المعلّمة لهم كما هي؛ يختفي الوسم فقط.',
+  problemNameLong: 'هذا الاسم طويل جدًا',
+  problemBirthYear: 'اكتب سنة من أربعة أرقام، مثل 2018',
+  manageOnly: 'لا يغيّر هذا إلا المشرف أو من أضافهم.',
+  forTitle: 'لمن كان هذا؟',
+  forHint: 'وسم فقط. لا يغيّر من يدين بماذا.',
+  noTagged: 'افتح مصروفًا وحدّد لمن كان ليظهر هنا.',
+  dependentGone: 'لم يعد هذا الطفل في العائلة.',
+  sheetBody: 'ادعُ فردًا من العائلة أو أي شخص إلى هذه المجموعة.',
+  addChild: 'أضف طفلًا (بلا هاتف)',
+};
