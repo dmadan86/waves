@@ -41,6 +41,7 @@ export const NAV: NavSection[] = [
       { href: '/usage', label: 'Usage', icon: Icon.activity },
       { href: '/sign-in-methods', label: 'Sign-in methods', icon: Icon.users },
       { href: '/notifications', label: 'Notifications', icon: Icon.inbox },
+      { href: '/usage-sync', label: 'Usage & sync', icon: Icon.activity },
       { href: '/voice-usage', label: 'Voice usage', icon: Icon.mic },
       { href: '/retention', label: 'Uninstalls', icon: Icon.smartphone },
       { href: '/updates', label: 'App updates', icon: Icon.smartphone },
