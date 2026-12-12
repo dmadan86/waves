@@ -9,7 +9,7 @@ import { join, relative } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { adHocRowDivider, perRowCard } from './uiGuardRules';
+import { adHocRowDivider, describeRules, perRowCard, type GuardRules } from './uiGuardRules';
 
 const SRC = join(process.cwd(), 'src');
 const walk = (d: string): string[] =>
@@ -25,7 +25,7 @@ const files = [
   .filter((p) => !relative(SRC, p).startsWith('components/company/dashboard/'))
   .map((p) => [relative(SRC, p), readFileSync(p, 'utf8')] as const);
 
-const RULES: Record<string, { test: (text: string) => boolean; legacy: Record<string, string> }> = {
+const RULES: GuardRules = {
   'hand-drawn tab pills (use SegmentedPills)': {
     test: (text) => /accessibilityRole="tab"/.test(text),
     legacy: {},
@@ -56,20 +56,4 @@ const RULES: Record<string, { test: (text: string) => boolean; legacy: Record<st
   },
 };
 
-describe('company screens use the standard components', () => {
-  for (const [name, rule] of Object.entries(RULES)) {
-    it(`no ${name}`, () => {
-      const offenders = files
-        .filter(([path, text]) => rule.test(text) && !(path in rule.legacy))
-        .map(([path]) => path);
-      expect(offenders).toEqual([]);
-    });
-    it(`every legacy entry for ${name} still offends`, () => {
-      const stale = Object.keys(rule.legacy).filter((path) => {
-        const found = files.find(([file]) => file === path);
-        return !found || !rule.test(found[1]);
-      });
-      expect(stale).toEqual([]);
-    });
-  }
-});
+describeRules('company screens use the standard components', files, RULES);
