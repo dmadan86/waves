@@ -5,6 +5,7 @@ import { iconSize, Text, useTheme } from '@waves/ui';
 import type { CompanyInk } from '@/components/company/ink';
 import type { MenuAnchor } from '@/components/SortMenu';
 import { useStrings } from '@/i18n';
+import { SegmentedPills } from '@/components/standard';
 import type { WorkMode } from '@/lib/companyWork';
 
 /** The tint each status wears in its row pill (the mockup: blue, amber, green, red). */
@@ -173,52 +174,18 @@ export function WorkToolbar({
       {mode || !title ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {mode ? (
-            <View
-              accessibilityRole="tablist"
-              style={{
-                flex: 1,
-                minWidth: 0,
-                flexDirection: 'row',
-                padding: 3,
-                gap: 2,
-                borderRadius: 14,
-                backgroundColor: theme.color.surface,
-                borderWidth: 1,
-                borderColor: theme.color.border,
-              }}
-            >
-              {MODES.filter((option) => !modes || modes.includes(option.value)).map((option) => {
-                const on = option.value === mode;
-                const ink = on ? theme.color.onBrand : theme.color.textMuted;
-                return (
-                  <Pressable
-                    key={option.value}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: on }}
-                    onPress={() => onMode(option.value)}
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      minHeight: 44,
-                      borderRadius: 11,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 4,
-                      backgroundColor: on ? theme.color.brand : 'transparent',
-                    }}
-                  >
-                    <Ionicons name={option.icon} size={iconSize.sm} color={ink} />
-                    <Text
-                      variant="caption"
-                      numberOfLines={1}
-                      style={{ color: ink, fontWeight: on ? '700' : '500', flexShrink: 1 }}
-                    >
-                      {t.company[option.label]}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <SegmentedPills
+                options={MODES.filter((option) => !modes || modes.includes(option.value)).map(
+                  (option) => ({
+                    value: option.value,
+                    label: t.company[option.label],
+                    icon: option.icon,
+                  }),
+                )}
+                value={mode}
+                onChange={onMode}
+              />
             </View>
           ) : null}
           {title ? null : buttons}

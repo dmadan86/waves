@@ -81,7 +81,7 @@ function AttendanceMonthBody({
       style={{
         width: 32,
         height: 32,
-        borderRadius: 16,
+        borderRadius: theme.radius.xxl,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: theme.color.brandSoft,
@@ -210,7 +210,7 @@ function AttendanceMonthBody({
                 style={{
                   width: 32,
                   height: 32,
-                  borderRadius: 16,
+                  borderRadius: theme.radius.xxl,
                   alignItems: 'center',
                   justifyContent: 'center',
                   backgroundColor: withAlpha(color, 0.16),

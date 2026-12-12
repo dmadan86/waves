@@ -144,7 +144,7 @@ export function CompanyDetailsSections({
             style={{
               width: 56,
               height: 56,
-              borderRadius: 16,
+              borderRadius: theme.radius.xxl,
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: theme.color.brandSoft,
@@ -206,7 +206,7 @@ export function CompanyDetailsSections({
               style={{
                 minHeight: 32,
                 paddingHorizontal: theme.spacing.md,
-                borderRadius: 16,
+                borderRadius: theme.radius.xxl,
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 4,

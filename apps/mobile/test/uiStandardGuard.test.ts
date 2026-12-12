@@ -11,6 +11,8 @@ import { join, relative } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { adHocRowDivider, describeRules, perRowCard, type GuardRules } from './uiGuardRules';
+
 const SRC = join(process.cwd(), 'src');
 
 function sources(dir: string): string[] {
@@ -21,20 +23,9 @@ function sources(dir: string): string[] {
   });
 }
 
-const files = sources(join(SRC, 'app')).map((p) => [relative(SRC, p), readFileSync(p, 'utf8')]);
-
-/** A per-row card: a Card/StandardCard opened within a `.map(` callback. */
-function perRowCard(text: string): boolean {
-  const re = /\.map\(\s*\(?[\w{}, ]*\)?\s*=>[\s\S]{0,400}?<(StandardCard|Card)\b/g;
-  return re.test(text);
-}
-
-/** A hand-drawn row divider: a border switched on the row's position. */
-function adHocRowDivider(text: string): boolean {
-  return /border(Top|Bottom)Width:\s*(first|last|isLast|isFirst|index|i|!first|!last|divider)\b/.test(
-    text,
-  );
-}
+const files = sources(join(SRC, 'app')).map(
+  (p) => [relative(SRC, p), readFileSync(p, 'utf8')] as const,
+);
 
 /** A hand-drawn card: a plain View with the surface fill and a 12-24 corner. */
 function adHocCard(text: string): boolean {
@@ -59,7 +50,7 @@ const PARTIAL = 'partly migrated: the rest needs a ListItem radio role, dimming 
 const HEADER =
   'own header on purpose: a photo/hero header, a wizard stepper or a full-screen flow with no back bar';
 
-const RULES: Record<string, { test: (text: string) => boolean; legacy: Record<string, string> }> = {
+const RULES: GuardRules = {
   'per-row cards (use ListCard + ListItem)': {
     test: perRowCard,
     legacy: {
@@ -111,23 +102,7 @@ const RULES: Record<string, { test: (text: string) => boolean; legacy: Record<st
   },
 };
 
-describe('lists, cards and headers use the standard components', () => {
-  for (const [name, rule] of Object.entries(RULES)) {
-    it(`no new ${name}`, () => {
-      const offenders = files
-        .filter(([path, text]) => rule.test(text) && !(path in rule.legacy))
-        .map(([path]) => path);
-      expect(offenders).toEqual([]);
-    });
-    it(`every legacy entry for ${name} still offends`, () => {
-      const stale = Object.keys(rule.legacy).filter((path) => {
-        const found = files.find(([file]) => file === path);
-        return !found || !rule.test(found[1]);
-      });
-      expect(stale).toEqual([]);
-    });
-  }
-});
+describeRules('lists, cards and headers use the standard components', files, RULES);
 
 /** Captions are sentence case (docs/design-standard.md, Use this not that): no shouting labels. */
 describe('no uppercase captions', () => {

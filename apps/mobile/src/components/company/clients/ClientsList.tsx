@@ -4,17 +4,7 @@ import { SearchToggle } from '@/components/SearchToggle';
 import { ScrollView, View } from 'react-native';
 
 import { docNumberLabel } from '@waves/core';
-import {
-  Button,
-  ChipRow,
-  iconSize,
-  Row,
-  Screen,
-  SegmentedTabs,
-  Sheet,
-  Text,
-  useTheme,
-} from '@waves/ui';
+import { Button, ChipRow, iconSize, Row, Screen, Sheet, Text, useTheme } from '@waves/ui';
 
 import { DashBody, IconButton, useMoney } from '@/components/company/dashboard/parts';
 import { useCompanyRefresh } from '@/components/company/useCompanyRefresh';
@@ -27,6 +17,7 @@ import {
   ListItem,
   PlainHeader,
   RowTile,
+  SegmentedPills,
   StandardCard,
 } from '@/components/standard';
 import { useCompanyClients, useFollowUps } from '@/data/companyClients';
@@ -215,15 +206,16 @@ export function ClientsList({ groupId }: { groupId: string }) {
         contentContainerStyle={{ paddingBottom: clearance + theme.spacing.lg }}
       >
         <DashBody>
-          <SegmentedTabs
+          <SegmentedPills
             value={tab}
             onChange={setTab}
-            tabs={[
+            options={[
               { value: 'all' as const, label: fill(s.tAll, { n: counts.all }) },
               { value: 'inquiry' as const, label: fill(s.tInquiries, { n: counts.inquiry }) },
               { value: 'quote' as const, label: fill(s.tQuotes, { n: counts.quote }) },
               { value: 'invoice' as const, label: fill(s.tInvoices, { n: counts.invoice }) },
             ]}
+            filled
           />
           <StandardCard style={{ flexDirection: 'row', alignItems: 'center' }}>
             <View
