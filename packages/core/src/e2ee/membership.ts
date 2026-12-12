@@ -1,6 +1,13 @@
 import { signDevice, verifyDeviceSignature } from './sign';
 import { sha256 } from '@noble/hashes/sha2.js';
 
+/** Two different signed ops for an epoch that already has a settled successor: never adopted. */
+export class MembershipForkError extends Error {
+  constructor(readonly signerDeviceId: string) {
+    super('e2ee: membership fork');
+  }
+}
+
 export interface DirectoryMember {
   readonly memberId: string;
   readonly admin: boolean;
@@ -44,7 +51,12 @@ type DirectorySnapshot = {
   removed: [string, { epoch: number; at: number; counters: number[] }][];
   signedKeys?: string[];
   admitted?: [string, number][];
+  /** Hash chain over applied ops: the previous-epoch input to the tie-break rank. */
+  chain?: string;
+  /** Signed-bytes hash per applied epoch (bounded), to recognise a fork. */
+  history?: [number, string][];
 };
+type TieBreak = { op: SignedDirectoryOp; rank: string; base: DirectorySnapshot };
 export type SignedDirectoryOp = OpBody & {
   readonly groupId: string;
   readonly epoch: number;
@@ -63,6 +75,17 @@ function unsigned(op: object): Uint8Array {
 }
 const hexOf = (b: Uint8Array): string =>
   Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+const concat2 = (a: Uint8Array, b: Uint8Array): Uint8Array => {
+  const out = new Uint8Array(a.length + b.length);
+  out.set(a);
+  out.set(b, a.length);
+  return out;
+};
+const signedHash = (op: SignedDirectoryOp): string =>
+  hexOf(sha256(concat2(unsigned(op), op.signature)));
+/** Tie-break rank: includes the previous-epoch chain so the input is not free to grind. */
+const rankOf = (op: SignedDirectoryOp, chain: string): string =>
+  hexOf(sha256(concat2(new TextEncoder().encode(chain), concat2(unsigned(op), op.signature))));
 const active = (d: DirectoryDevice): boolean => d.active && d.trusted;
 function validateDevice(d: Omit<DirectoryDevice, 'trusted' | 'active'>): void {
   if (
@@ -99,14 +122,16 @@ export class Directory {
   private readonly removed = new Map<string, { epoch: number; at: number; counters: number[] }>();
   private readonly admitted = new Map<string, number>();
   /** The state before the current epoch and its winner let a later lower-hash op reconcile. */
-  private tieBreak?: { hash: string; base: DirectorySnapshot };
+  private tieBreak?: TieBreak;
+  private chain = '';
+  private history: [number, string][] = [];
   epoch = 0;
   /** `deviceId:sigKeyHex` for every key that arrived in a verified signed op (never from server data). */
   private readonly signedKeys = new Set<string>();
   wasRotatedBySignedOp(deviceId: string, sigKey: Uint8Array): boolean {
     return this.signedKeys.has(`${deviceId}:${hexOf(sigKey)}`);
   }
-  exportState(): DirectorySnapshot & { tieBreak?: { hash: string; base: DirectorySnapshot } } {
+  exportState(): DirectorySnapshot & { tieBreak?: TieBreak } {
     return {
       epoch: this.epoch,
       adopted: this.adopted,
@@ -119,6 +144,8 @@ export class Directory {
       removed: [...this.removed.entries()],
       signedKeys: [...this.signedKeys],
       admitted: [...this.admitted],
+      chain: this.chain,
+      history: this.history.map((h) => [...h] as [number, string]),
       ...(this.tieBreak ? { tieBreak: structuredClone(this.tieBreak) } : {}),
     };
   }
@@ -142,6 +169,8 @@ export class Directory {
     );
     (state.signedKeys ?? []).forEach((k) => directory.signedKeys.add(k));
     (state.admitted ?? []).forEach(([id, epoch]) => directory.admitted.set(id, epoch));
+    directory.chain = state.chain ?? '';
+    directory.history = (state.history ?? []).map((h) => [...h] as [number, string]);
     if ('tieBreak' in state && state.tieBreak) directory.tieBreak = structuredClone(state.tieBreak);
     return directory;
   }
@@ -212,29 +241,63 @@ export class Directory {
     if (!r) return active(d) || epoch <= this.epoch;
     return epoch < r.epoch && r.counters.includes(counter);
   }
+  private replaceWith(next: DirectorySnapshot & { tieBreak?: TieBreak }): void {
+    this.members.clear();
+    this.devices.clear();
+    this.removed.clear();
+    this.admitted.clear();
+    this.signedKeys.clear();
+    next.members.forEach((m) => this.members.set(m.memberId, m));
+    next.devices.forEach((d) => this.devices.set(d.deviceId, d));
+    next.removed.forEach(([id, value]) => this.removed.set(id, value));
+    next.admitted?.forEach(([id, epoch]) => this.admitted.set(id, epoch));
+    next.signedKeys?.forEach((key) => this.signedKeys.add(key));
+    this.epoch = next.epoch;
+    this.adopted = next.adopted;
+    this.chain = next.chain ?? '';
+    this.history = (next.history ?? []).map((h) => [...h] as [number, string]);
+    this.tieBreak = next.tieBreak;
+  }
+  /**
+   * A second valid op for the epoch just applied, while nothing newer sits on top of it. It is
+   * verified against the pre-epoch state first (nothing here changes until it is proven valid),
+   * then precedence rules decide, and only then the lowest hash of (previous chain, signed bytes).
+   */
+  private compete(op: SignedDirectoryOp, now: number): boolean {
+    const tb = this.tieBreak!;
+    const candidate = Directory.restore(this.groupId, tb.base);
+    candidate.apply(op, now); // throws on a bad signature or missing authority: nothing adopted
+    const pre = Directory.restore(this.groupId, tb.base);
+    const memberOf = (id: string) => pre.devices.get(id)?.memberId;
+    const adminOp = (o: SignedDirectoryOp) => o.kind === 'member_add' || o.kind === 'member_remove';
+    const rule = (a: SignedDirectoryOp, b: SignedDirectoryOp): number => {
+      // A removal of X beats anything signed by X's devices; a rotation of D beats D's old key.
+      if (a.kind === 'member_remove' && memberOf(b.signerDeviceId) === a.memberId) return 1;
+      if (b.kind === 'member_remove' && memberOf(a.signerDeviceId) === b.memberId) return -1;
+      if (a.kind === 'key_rotate' && b.signerDeviceId === a.deviceId) return 1;
+      if (b.kind === 'key_rotate' && a.signerDeviceId === b.deviceId) return -1;
+      if (adminOp(a) !== adminOp(b)) return adminOp(a) ? 1 : -1;
+      return 0;
+    };
+    const verdict = rule(op, tb.op);
+    const theirs = rankOf(op, tb.base.chain ?? '');
+    const wins = verdict !== 0 ? verdict > 0 : theirs < tb.rank;
+    if (!wins) return false;
+    this.replaceWith(candidate.exportState());
+    return true;
+  }
   apply(op: SignedDirectoryOp, now: number = Date.now()): boolean {
     if (op.groupId !== this.groupId) throw new Error('e2ee: wrong directory group');
-    const opHash = hexOf(sha256(unsigned(op)));
-    if (op.epoch === this.epoch && this.tieBreak) {
-      if (opHash === this.tieBreak.hash || opHash > this.tieBreak.hash) return false;
-      // Concurrent ops at the same epoch converge on the lowest SHA-256 of unsigned bytes.
-      const base = Directory.restore(this.groupId, this.tieBreak.base);
-      this.members.clear();
-      this.devices.clear();
-      this.removed.clear();
-      this.admitted.clear();
-      this.signedKeys.clear();
-      const restored = base.exportState();
-      restored.members.forEach((m) => this.members.set(m.memberId, m));
-      restored.devices.forEach((d) => this.devices.set(d.deviceId, d));
-      restored.removed.forEach(([id, value]) => this.removed.set(id, value));
-      restored.admitted?.forEach(([id, epoch]) => this.admitted.set(id, epoch));
-      restored.signedKeys?.forEach((key) => this.signedKeys.add(key));
-      this.epoch = base.epoch;
-      this.adopted = base.adopted;
-      this.tieBreak = undefined;
+    const sh = signedHash(op);
+    if (op.epoch < this.epoch || (op.epoch === this.epoch && !this.tieBreak)) {
+      const seen = this.history.find(([e]) => e === op.epoch);
+      if (!seen || seen[1] === sh) return false; // duplicate, or too old to compare
+      throw new MembershipForkError(op.signerDeviceId); // a different op for a settled epoch
     }
-    if (op.epoch <= this.epoch) return false; // duplicate or replay is idempotently ignored
+    if (op.epoch === this.epoch) {
+      if (sh === signedHash(this.tieBreak!.op)) return false;
+      return this.compete(op, now);
+    }
     if (op.epoch !== this.epoch + 1) throw new Error('e2ee: non-monotonic membership epoch');
     const epochBase = this.exportState();
     // Keep only the immediate pre-epoch snapshot; older snapshots would grow without bound.
@@ -307,7 +370,9 @@ export class Directory {
     }
     this.epoch = op.epoch;
     this.adopted = true;
-    this.tieBreak = { hash: opHash, base: epochBase };
+    this.tieBreak = { op, rank: rankOf(op, this.chain), base: epochBase };
+    this.chain = hexOf(sha256(new TextEncoder().encode(this.chain + sh)));
+    this.history = [...this.history, [op.epoch, sh] as [number, string]].slice(-256);
     return true;
   }
 }

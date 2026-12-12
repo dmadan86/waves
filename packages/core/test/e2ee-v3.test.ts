@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { sha256 } from '@noble/hashes/sha2.js';
 import { generateDeviceKeyPair } from '../src/e2ee/keys';
 import { seal3, open3, peekEpoch, peekCounter } from '../src/e2ee/envelope3';
 import { signingPublicKey, signDevice, verifyDeviceSignature } from '../src/e2ee/sign';
@@ -7,6 +6,7 @@ import {
   Directory,
   signDirectoryOp,
   membershipIsStale,
+  MembershipForkError,
   acceptSenderEpoch,
 } from '../src/e2ee/membership';
 import { DeviceKeyring, RETIRED_KEY_TTL_MS } from '../src/e2ee/keyring';
@@ -264,61 +264,154 @@ describe('v3 authenticated E2EE primitives', () => {
     expect(membershipIsStale(0, 30 * 24 * 60 * 60 * 1000, false)).toBe(false);
     expect(acceptSenderEpoch(2, 3, 2)).toBe(false);
   });
-  it('reconciles concurrent same-epoch membership operations by the unsigned-op hash', () => {
-    const seed = rand(61)(32);
-    const admin = {
-      deviceId: 'admin',
-      memberId: 'admin',
-      x25519Key: rand(62)(32),
+  describe('same-epoch membership competitors', () => {
+    const seeds = { admin: rand(61)(32), user: rand(63)(32), newKey: rand(65)(32) };
+    const dev = (id: string, member: string, seed: Uint8Array, n: number) => ({
+      deviceId: id,
+      memberId: member,
+      x25519Key: rand(n)(32),
       sigKey: signingPublicKey(seed),
       kv: 3 as const,
+    });
+    const adminDev = dev('admin1', 'admin', seeds.admin, 62);
+    const userDev = dev('u1', 'u', seeds.user, 64);
+    const base = () =>
+      new Directory('g', {
+        epoch: 0,
+        members: [
+          { memberId: 'admin', admin: true, active: true },
+          { memberId: 'u', admin: false, active: true },
+        ],
+        devices: [adminDev, userDev],
+      });
+    const addMember = (id: string) =>
+      signDirectoryOp(
+        { kind: 'member_add', memberId: id, devices: [] },
+        'g',
+        1,
+        'admin1',
+        seeds.admin,
+      );
+    const view = (d: Directory) => {
+      const x = d.exportState();
+      return {
+        epoch: x.epoch,
+        members: x.members,
+        devices: x.devices.map((v) => [v.deviceId, v.active, hex(v.sigKey)]),
+      };
     };
-    const initial = {
-      epoch: 0,
-      members: [{ memberId: 'admin', admin: true, active: true }],
-      devices: [admin],
+    const hex = (b: Uint8Array) => Array.from(b, (v) => v.toString(16).padStart(2, '0')).join('');
+    const both = (a: ReturnType<typeof addMember>, b: ReturnType<typeof addMember>) => {
+      const one = base();
+      one.apply(a);
+      one.apply(b);
+      const two = base();
+      two.apply(b);
+      two.apply(a);
+      return [one, two] as const;
     };
-    let one = new Directory('g', initial);
-    const two = new Directory('g', initial);
-    const opA = signDirectoryOp(
-      { kind: 'member_add', memberId: 'a', devices: [] },
-      'g',
-      1,
-      'admin',
-      seed,
-    );
-    const opB = signDirectoryOp(
-      { kind: 'member_add', memberId: 'b', devices: [] },
-      'g',
-      1,
-      'admin',
-      seed,
-    );
-    const hash = (op: typeof opA) =>
-      Array.from(
-        sha256(
-          new TextEncoder().encode(
-            JSON.stringify({
-              kind: op.kind,
-              memberId: op.memberId,
-              devices: op.devices,
-              groupId: op.groupId,
-              epoch: op.epoch,
-              signerDeviceId: op.signerDeviceId,
-            }),
-          ),
+    it('two honest concurrent ops converge identically in either arrival order', () => {
+      const [one, two] = both(addMember('a'), addMember('b'));
+      expect(view(one)).toEqual(view(two));
+      expect(
+        view(one).members.filter((m) => m.memberId !== 'admin' && m.memberId !== 'u'),
+      ).toHaveLength(1);
+    });
+    it("a removed member's same-epoch op cannot revert their removal", () => {
+      const remove = signDirectoryOp(
+        { kind: 'member_remove', memberId: 'u' },
+        'g',
+        1,
+        'admin1',
+        seeds.admin,
+      );
+      const extra = dev('u2', 'u', rand(66)(32), 67);
+      const comeback = signDirectoryOp(
+        { kind: 'device_add', device: extra },
+        'g',
+        1,
+        'u1',
+        seeds.user,
+      );
+      const [one, two] = both(remove, comeback);
+      expect(view(one)).toEqual(view(two));
+      expect(one.getDevice('u1')?.active).toBe(false);
+      expect(one.getDevice('u2')).toBeUndefined();
+    });
+    it('the old key cannot revert a rotation', () => {
+      const fresh = rand(68)(32);
+      const rotate = signDirectoryOp(
+        {
+          kind: 'key_rotate',
+          deviceId: 'u1',
+          x25519Key: rand(69)(32),
+          sigKey: signingPublicKey(fresh),
+          kv: 3,
+        },
+        'g',
+        1,
+        'u1',
+        seeds.user,
+      );
+      const other = signDirectoryOp(
+        { kind: 'device_add', device: dev('u2', 'u', rand(70)(32), 71) },
+        'g',
+        1,
+        'u1',
+        seeds.user,
+      );
+      const [one, two] = both(rotate, other);
+      expect(view(one)).toEqual(view(two));
+      expect(hex(one.getDevice('u1')!.sigKey)).toBe(hex(signingPublicKey(fresh)));
+      expect(one.getDevice('u2')).toBeUndefined();
+    });
+    it('a non-admin op cannot replace an admin op', () => {
+      const adminOp = addMember('a');
+      const userOp = signDirectoryOp(
+        { kind: 'device_add', device: dev('u2', 'u', rand(72)(32), 73) },
+        'g',
+        1,
+        'u1',
+        seeds.user,
+      );
+      const [one, two] = both(adminOp, userOp);
+      expect(view(one)).toEqual(view(two));
+      expect(one.getDevice('u2')).toBeUndefined();
+      expect(view(one).members.some((m) => m.memberId === 'a')).toBe(true);
+    });
+    it('a late competitor after a later epoch is quarantined as a fork and never adopted', () => {
+      const d = base();
+      const first = addMember('a');
+      const rival = addMember('b');
+      d.apply(first);
+      d.apply(
+        signDirectoryOp(
+          { kind: 'member_add', memberId: 'c', devices: [] },
+          'g',
+          2,
+          'admin1',
+          seeds.admin,
         ),
-        (v) => v.toString(16).padStart(2, '0'),
-      ).join('');
-    // Compare the operations as the Directory does and ensure either arrival order converges.
-    const winner = hash(opA) < hash(opB) ? opA : opB;
-    const loser = winner === opA ? opB : opA;
-    one.apply(loser);
-    one = Directory.restore('g', one.exportState());
-    one.apply(winner);
-    two.apply(winner);
-    expect(one.exportState().members).toEqual(two.exportState().members);
-    expect(one.epoch).toBe(1);
+      );
+      const before = JSON.stringify(view(d));
+      expect(() => d.apply(rival)).toThrow(MembershipForkError);
+      expect(JSON.stringify(view(d))).toBe(before);
+      expect(d.apply(first)).toBe(false); // the same op again is only a duplicate
+    });
+    it('an invalid competitor changes nothing', () => {
+      const d = base();
+      d.apply(addMember('a'));
+      const forged = signDirectoryOp(
+        { kind: 'member_add', memberId: 'b', devices: [] },
+        'g',
+        1,
+        'admin1',
+        seeds.user,
+      );
+      const before = JSON.stringify(view(d));
+      expect(() => d.apply(forged)).toThrow(/signature/);
+      expect(JSON.stringify(view(d))).toBe(before);
+    });
   });
   it('rejects mail from before device admission and preserves the admission epoch on restore', () => {
     const adminSeedLocal = rand(41)(32);

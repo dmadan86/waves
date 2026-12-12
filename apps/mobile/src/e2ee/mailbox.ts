@@ -1146,6 +1146,15 @@ export function createMailbox(deps: MailboxDeps) {
                 }
               } catch (error) {
                 if (error instanceof TransientMailboxError) throw error;
+                if (error instanceof e2ee.MembershipForkError) {
+                  // Never adopted: surface the "security code changed" notice for the signer instead.
+                  await metaWrite(
+                    meta,
+                    `sigquarantine:${row.group_id}:${error.signerDeviceId}`,
+                    'membership-fork',
+                  );
+                  directoryListeners.forEach((listener) => listener(row.group_id, 'fork'));
+                }
                 reportOnce(new Error('E2EE_CONTROL_OP_INVALID'), 'e2ee.control.invalid');
               }
             }
