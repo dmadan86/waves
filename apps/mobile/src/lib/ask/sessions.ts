@@ -29,12 +29,20 @@ export const MAX_DAY_MESSAGES = MAX_MESSAGES;
 /** Every day's entry for one account starts with this. */
 export const dayKeyPrefix = (ownerId: string): string => `waves.askDay:${ownerId}:`;
 
-export const dayStorageKey = (ownerId: string, day: string): string =>
-  `${dayKeyPrefix(ownerId)}${day}`;
+/**
+ * One chat per space. Personal keeps the original key (`...:<day>`), so no
+ * stored chat moves; a Family or Company space is `...:<groupId>:<day>`, which
+ * Personal's reader never takes for a day.
+ */
+export const scopePrefix = (ownerId: string, space?: string): string =>
+  space ? `${dayKeyPrefix(ownerId)}${space}:` : dayKeyPrefix(ownerId);
 
-/** The day a storage key holds for this owner, or null when the key is not one of theirs. */
-export function dayOfStorageKey(ownerId: string, key: string): string | null {
-  const prefix = dayKeyPrefix(ownerId);
+export const dayStorageKey = (ownerId: string, day: string, space?: string): string =>
+  `${scopePrefix(ownerId, space)}${day}`;
+
+/** The day a storage key holds for this owner and space, or null when the key is not theirs. */
+export function dayOfStorageKey(ownerId: string, key: string, space?: string): string | null {
+  const prefix = scopePrefix(ownerId, space);
   if (!key.startsWith(prefix)) return null;
   const day = key.slice(prefix.length);
   return isDayKey(day) ? day : null;

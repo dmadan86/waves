@@ -148,12 +148,18 @@ export function SpaceSwitchSheet({
   open,
   onClose,
   anchorBottom,
+  onSelect,
 }: {
   current: Space;
   /** Window Y of the trigger's bottom edge (see measureAnchor); omit to open from the top. */
   anchorBottom?: number | null;
   open: boolean;
   onClose: () => void;
+  /**
+   * Choose a space without leaving the screen (Ask Waves: one chat per space). With it, the
+   * sheet lists Personal, Family and Company only, and a pick calls this instead of navigating.
+   */
+  onSelect?: (space: Space) => void;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -180,6 +186,10 @@ export function SpaceSwitchSheet({
 
   const go = (space: Space) => {
     if (space === current) return onClose();
+    if (onSelect) {
+      onSelect(space);
+      return onClose();
+    }
     remember(space, !families.some((g) => g.id === space));
     const name =
       space === 'personal'
@@ -214,12 +224,14 @@ export function SpaceSwitchSheet({
       anchorBottom={anchorBottom}
       title={t.spaces.switchTitle}
     >
-      <TopSwitcherRow
-        row={withPeopleRow}
-        settingsLabel={t.account.faceSettings}
-        onPress={() => go('personal')}
-        leading={<PersonAvatar name={viewer.name} avatarUrl={viewer.avatarUrl} size={32} />}
-      />
+      {onSelect ? null : (
+        <TopSwitcherRow
+          row={withPeopleRow}
+          settingsLabel={t.account.faceSettings}
+          onPress={() => go('personal')}
+          leading={<PersonAvatar name={viewer.name} avatarUrl={viewer.avatarUrl} size={32} />}
+        />
+      )}
       <TopSwitcherRow
         row={moneyRow}
         settingsLabel={t.account.faceSettings}
@@ -251,10 +263,12 @@ export function SpaceSwitchSheet({
           onSettings={() => closeThen(() => router.push(`/group/${g.id}/settings`))}
         />
       ))}
-      <TopSwitcherAdd
-        label={t.spaces.createTitle}
-        onPress={() => closeThen(() => router.push('/new-company'))}
-      />
+      {onSelect ? null : (
+        <TopSwitcherAdd
+          label={t.spaces.createTitle}
+          onPress={() => closeThen(() => router.push('/new-company'))}
+        />
+      )}
     </TopSwitcherSheet>
   );
 }
@@ -265,6 +279,7 @@ export function SpacePill({
   label,
   plain = false,
   photoPath = null,
+  onSelect,
 }: {
   current: Space;
   label: string;
@@ -272,6 +287,8 @@ export function SpacePill({
   plain?: boolean;
   /** A company's logo: drawn in the round mark instead of the building icon. */
   photoPath?: string | null;
+  /** Pick a space in place (see SpaceSwitchSheet). */
+  onSelect?: (space: Space) => void;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -356,6 +373,7 @@ export function SpacePill({
           open={open}
           anchorBottom={anchorBottom}
           onClose={() => setOpen(false)}
+          onSelect={onSelect}
         />
       ) : null}
     </>

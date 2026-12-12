@@ -1,7 +1,9 @@
 /**
  * Ask Waves day sessions, kept on this phone and nowhere else.
  *
- *   * **One entry per day per account**, `waves.askDay:<owner>:<YYYY-MM-DD>`
+ *   * **One entry per day per account per space**, `waves.askDay:<owner>:<YYYY-MM-DD>`
+ *     for Personal and `waves.askDay:<owner>:<groupId>:<YYYY-MM-DD>` for a Family or
+ *     Company space, so one space's chat is never read, listed or cleared by another's.
  *     in AsyncStorage. Never synced, never in the personal cloud backup, and
  *     Android Auto Backup is off for the whole app. Per day rather than one
  *     blob so a fortnight of answer cards never grows a single entry past what
@@ -51,9 +53,9 @@ function serialised<T>(owner: string, task: () => Promise<T>): Promise<T> {
   return run;
 }
 
-async function ownerDayKeys(ownerId: string): Promise<string[]> {
+async function ownerDayKeys(ownerId: string, space?: string): Promise<string[]> {
   const keys = await AsyncStorage.getAllKeys();
-  return keys.filter((k) => dayOfStorageKey(ownerId, k) !== null);
+  return keys.filter((k) => dayOfStorageKey(ownerId, k, space) !== null);
 }
 
 function openDay(key: Uint8Array, raw: string | null, storageKey: string): AskChat | null {
@@ -72,8 +74,9 @@ async function writeDay(
   ownerId: string,
   day: string,
   chat: AskChat,
+  space?: string,
 ): Promise<void> {
-  const storageKey = dayStorageKey(ownerId, day);
+  const storageKey = dayStorageKey(ownerId, day, space);
   const trimmed: AskChat = { ...chat, messages: capDay(chat.messages) };
   await AsyncStorage.setItem(storageKey, encryptWith(key, JSON.stringify(trimmed), storageKey));
 }
@@ -87,6 +90,7 @@ export function openAskToday(
   ownerId: string,
   today: string,
   newId: () => string,
+  space?: string,
 ): Promise<AskChat | null> {
   const started = gen(ownerId);
   return serialised(ownerId, async () => {
@@ -100,8 +104,11 @@ export function openAskToday(
     if (started !== gen(ownerId)) return null;
     // The old single chat, moved into days once. A day already written is not
     // overwritten, so a move interrupted halfway can simply run again.
+    // The old single chat was Personal's: only Personal moves it.
     const legacyKey = historyKey(ownerId);
-    const legacy = parseChat(await AsyncStorage.getItem(legacyKey).catch(() => null));
+    const legacy = space
+      ? null
+      : parseChat(await AsyncStorage.getItem(legacyKey).catch(() => null));
     if (legacy) {
       const existing = new Set(
         (await ownerDayKeys(ownerId)).map((k) => dayOfStorageKey(ownerId, k)),
@@ -112,26 +119,31 @@ export function openAskToday(
       }
     }
     if (started !== gen(ownerId)) return null;
-    await AsyncStorage.removeItem(legacyKey).catch(() => undefined);
-    // Prune: only this owner's days, only those past the window.
-    const stale = (await ownerDayKeys(ownerId)).filter(
-      (k) => !isKeptDay(dayOfStorageKey(ownerId, k)!, today),
+    if (!space) await AsyncStorage.removeItem(legacyKey).catch(() => undefined);
+    // Prune: only this owner's days in this space, only those past the window.
+    const stale = (await ownerDayKeys(ownerId, space)).filter(
+      (k) => !isKeptDay(dayOfStorageKey(ownerId, k, space)!, today),
     );
     if (stale.length > 0) await AsyncStorage.removeMany(stale).catch(() => undefined);
-    const storageKey = dayStorageKey(ownerId, today);
+    const storageKey = dayStorageKey(ownerId, today, space);
     return openDay(key, await AsyncStorage.getItem(storageKey), storageKey);
   });
 }
 
 /** Save one day's session. Dropped if the account was wiped since it started. */
-export function saveAskDay(ownerId: string, day: string, chat: AskChat): Promise<void> {
+export function saveAskDay(
+  ownerId: string,
+  day: string,
+  chat: AskChat,
+  space?: string,
+): Promise<void> {
   const started = gen(ownerId);
   return serialised(ownerId, async () => {
     if (started !== gen(ownerId)) return;
     try {
       const key = await loadKey();
       if (started !== gen(ownerId)) return;
-      await writeDay(key, ownerId, day, chat);
+      await writeDay(key, ownerId, day, chat, space);
     } catch {
       // A missed save costs this turn its place in history, nothing else.
     }
@@ -139,21 +151,21 @@ export function saveAskDay(ownerId: string, day: string, chat: AskChat): Promise
 }
 
 /** Every kept day of this account's, any order. Unreadable days are left out. */
-export function listAskDays(ownerId: string, today: string): Promise<AskDayChat[]> {
+export function listAskDays(ownerId: string, today: string, space?: string): Promise<AskDayChat[]> {
   const started = gen(ownerId);
   return serialised(ownerId, async () => {
     if (started !== gen(ownerId)) return [];
     try {
       const key = await loadKey();
-      const keys = (await ownerDayKeys(ownerId)).filter((k) =>
-        isKeptDay(dayOfStorageKey(ownerId, k)!, today),
+      const keys = (await ownerDayKeys(ownerId, space)).filter((k) =>
+        isKeptDay(dayOfStorageKey(ownerId, k, space)!, today),
       );
       if (keys.length === 0) return [];
       const raw = await AsyncStorage.getMany(keys);
       if (started !== gen(ownerId)) return [];
       return keys.flatMap((k) => {
         const chat = openDay(key, raw[k] ?? null, k);
-        return chat ? [{ day: dayOfStorageKey(ownerId, k)!, chat }] : [];
+        return chat ? [{ day: dayOfStorageKey(ownerId, k, space)!, chat }] : [];
       });
     } catch {
       return [];
@@ -162,13 +174,13 @@ export function listAskDays(ownerId: string, today: string): Promise<AskDayChat[
 }
 
 /** One past day's session, to read. */
-export function readAskDay(ownerId: string, day: string): Promise<AskChat | null> {
+export function readAskDay(ownerId: string, day: string, space?: string): Promise<AskChat | null> {
   const started = gen(ownerId);
   return serialised(ownerId, async () => {
     if (started !== gen(ownerId)) return null;
     try {
       const key = await loadKey();
-      const storageKey = dayStorageKey(ownerId, day);
+      const storageKey = dayStorageKey(ownerId, day, space);
       return openDay(key, await AsyncStorage.getItem(storageKey), storageKey);
     } catch {
       return null;
@@ -177,14 +189,16 @@ export function readAskDay(ownerId: string, day: string): Promise<AskChat | null
 }
 
 /** Delete one day (the person's choice, from the sheet). */
-export function deleteAskDay(ownerId: string, day: string): Promise<void> {
-  return serialised(ownerId, () => AsyncStorage.removeItem(dayStorageKey(ownerId, day)));
+export function deleteAskDay(ownerId: string, day: string, space?: string): Promise<void> {
+  return serialised(ownerId, () => AsyncStorage.removeItem(dayStorageKey(ownerId, day, space)));
 }
 
 /** Delete every day but `keep` (the person's "Clear all history"; today's chat stays). */
-export function clearAskDays(ownerId: string, keep: string | null): Promise<void> {
+export function clearAskDays(ownerId: string, keep: string | null, space?: string): Promise<void> {
   return serialised(ownerId, async () => {
-    const keys = (await ownerDayKeys(ownerId)).filter((k) => dayOfStorageKey(ownerId, k) !== keep);
+    const keys = (await ownerDayKeys(ownerId, space)).filter(
+      (k) => dayOfStorageKey(ownerId, k, space) !== keep,
+    );
     if (keys.length > 0) await AsyncStorage.removeMany(keys);
   });
 }

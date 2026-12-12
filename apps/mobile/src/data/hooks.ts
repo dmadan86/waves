@@ -181,7 +181,15 @@ import {
   type RecentActivityRow,
 } from './recentActivity';
 import { useBlockedUsers } from './blocked';
-import { displayName, groupLabel, GroupType, isGhost, isViewer, SettlementStatus } from './types';
+import {
+  displayName,
+  groupLabel,
+  GroupType,
+  isGhost,
+  isPersonalScopeGroup,
+  isViewer,
+  SettlementStatus,
+} from './types';
 import { timeOfDay, type TimelineEntry } from '@/lib/timeline';
 import type {
   ActivityRow,
@@ -1023,7 +1031,7 @@ export function useGhostMergePersonIds(): ReadonlyMap<string, string> {
  * tapping a row in it kept it — and one question with two answers is worse than
  * either answer. A deleted group is excluded on both sides.
  */
-function useBalanceContributions(profileId: string | null) {
+function useBalanceContributions(profileId: string | null, personalOnly = false) {
   const { mirror, queue } = useSync();
   const demoActive = useDemoActive(profileId, false);
 
@@ -1043,6 +1051,8 @@ function useBalanceContributions(profileId: string | null) {
       ...(demoActive ? [demoGroupRow()] : []),
     ];
     for (const group of groups) {
+      // Ask Waves' Personal chat: a Family or Company group has its own chat.
+      if (personalOnly && !isPersonalScopeGroup(group.type)) continue;
       const isDemo = group.id === DEMO_GROUP_ID;
       const members = isDemo
         ? demoMembers(profileId)
@@ -1111,19 +1121,26 @@ function useBalanceContributions(profileId: string | null) {
     }
 
     return { contributions, groups: groupMeta };
-  }, [mirror, queue, profileId, demoActive]);
+  }, [mirror, queue, profileId, demoActive, personalOnly]);
 
   return rows;
 }
 
-export function usePeopleBalances(profileId: string | null): LocalRead<PersonBalanceRow[]> {
-  const { contributions } = useBalanceContributions(profileId);
+export function usePeopleBalances(
+  profileId: string | null,
+  personalOnly = false,
+): LocalRead<PersonBalanceRow[]> {
+  const { contributions } = useBalanceContributions(profileId, personalOnly);
   const rows = useMemo(() => aggregatePeopleBalances(contributions), [contributions]);
   return useLocalRead(rows);
 }
 
-export function useOwedByGroup(profileId: string | null, direction: OwedDirection) {
-  const { contributions, groups } = useBalanceContributions(profileId);
+export function useOwedByGroup(
+  profileId: string | null,
+  direction: OwedDirection,
+  personalOnly = false,
+) {
+  const { contributions, groups } = useBalanceContributions(profileId, personalOnly);
   const result = useMemo(
     () => owedByGroup(contributions, groups, direction),
     [contributions, groups, direction],

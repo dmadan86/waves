@@ -84,6 +84,7 @@ import {
 import { capMessages, mergeLoaded, nextTurn, updateTopup, withAttachment } from './history';
 import { readChildRecord, type AskRecords } from './records';
 import { baseQuery, intentOf, nearestChips, routeAsk } from './route';
+import { scopeGroups } from './scope';
 import { openAskToday, saveAskDay } from './sessionStore';
 import { shouldTurnDay } from './sessions';
 import type {
@@ -116,11 +117,16 @@ export function useAskChat(options: { space?: string; householdName?: string } =
   const { isPaid } = useEntitlement();
   const currency = useDefaultCurrency();
   const ledger = usePersonalLedger();
-  const answerer = useAssistantAnswerer();
-  const people = usePeopleBalances(viewerId);
-  const owed = useOwedByGroup(viewerId, 'owed');
-  const owe = useOwedByGroup(viewerId, 'owe');
-  const groups = useGroups();
+  // Personal reads no Family or Company group: each has its own chat (lib/ask/scope).
+  const answerer = useAssistantAnswerer({ personalOnly: true });
+  const people = usePeopleBalances(viewerId, true);
+  const owed = useOwedByGroup(viewerId, 'owed', true);
+  const owe = useOwedByGroup(viewerId, 'owe', true);
+  const allGroups = useGroups();
+  const groups = useMemo(
+    () => ({ data: scopeGroups(undefined, allGroups.data ?? []) }),
+    [allGroups.data],
+  );
   const { vehicles, licences } = usePersonalVehicles();
   const savedDates = usePersonalDates();
   const store = useRentalStore();
@@ -160,7 +166,7 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     let live = true;
     const today = localDayKey(Date.now());
     dayRef.current = today;
-    void openAskToday(viewerId, today, randomUUID)
+    void openAskToday(viewerId, today, randomUUID, space)
       .catch(() => null)
       .then((stored) => {
         if (!live) return;
@@ -176,20 +182,20 @@ export function useAskChat(options: { space?: string; householdName?: string } =
         const merged = mergeLoaded(stored, pending);
         chatRef.current = merged;
         setChat(merged);
-        if (merged !== stored) void saveAskDay(viewerId, today, merged);
+        if (merged !== stored) void saveAskDay(viewerId, today, merged, space);
       });
     return () => {
       live = false;
     };
-  }, [viewerId, dayTick]);
+  }, [viewerId, dayTick, space]);
 
   const save = useCallback(
     (next: AskChat) => {
       chatRef.current = next;
       setChat(next);
-      if (viewerId && dayRef.current) void saveAskDay(viewerId, dayRef.current, next);
+      if (viewerId && dayRef.current) void saveAskDay(viewerId, dayRef.current, next, space);
     },
-    [viewerId],
+    [viewerId, space],
   );
 
   const append = useCallback(

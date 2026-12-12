@@ -530,6 +530,13 @@ export function isViewer(
 }
 
 /**
+ * Whether a group of this type belongs to Ask Waves' Personal chat. A Family (`home`) or Company
+ * space has its own chat and is never read by Personal's (see `lib/ask/scope`).
+ */
+export const isPersonalScopeGroup = (type: string | null | undefined): boolean =>
+  type !== 'home' && type !== 'company';
+
+/**
  * What to call a group that has no name.
  *
  * The people are the group, so they are the label: "You, Priya and Ravi". It

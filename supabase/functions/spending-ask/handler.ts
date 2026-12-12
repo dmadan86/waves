@@ -244,20 +244,25 @@ async function readGroups(
   try {
     const { data: mine, error } = await caller
       .from('group_members')
-      .select('id, group_id, groups!inner(name, default_currency, archived_at)')
+      .select('id, group_id, groups!inner(name, default_currency, archived_at, type)')
       .eq('profile_id', profileId)
       .is('left_at', null)
       .is('removed_at', null)
       .is('groups.archived_at', null)
       .limit(MAX_GROUPS);
     if (error) return null;
-    const members = (mine ?? []) as {
+    let members = (mine ?? []) as {
       id: string;
       group_id: string;
       groups:
-        | { name: string | null; default_currency: string }
-        | { name: string | null; default_currency: string }[];
+        | { name: string | null; default_currency: string; type?: string }
+        | { name: string | null; default_currency: string; type?: string }[];
     }[];
+    members = members.filter((m) => {
+      const g = Array.isArray(m.groups) ? m.groups[0] : m.groups;
+      // A Family or Company space has its own chat: Personal never reads it.
+      return g?.type !== 'home' && g?.type !== 'company';
+    });
     if (members.length === 0) return [];
     const memberIds = members.map((m) => m.id);
     const groupIds = members.map((m) => m.group_id);
@@ -368,6 +373,59 @@ async function readGroupEntries(
           }),
         );
       }
+    }
+    if (rows.length < PAGE) return out;
+  }
+  throw fail(413, 'RANGE_TOO_LARGE', 'That range has too many entries; try a shorter one');
+}
+
+/**
+ * A company's spend, as the caller may see it. The rows come through the caller's client, so
+ * `company_entries` RLS applies (an owner reads all, a manager their team, an employee only their
+ * own); a caller who is not an owner or manager is also pinned to their own member row here, so
+ * the privacy never rests on one layer. Only approved or pending expenses count as spend.
+ */
+async function readCompanyEntries(
+  caller: SupabaseClient,
+  groupId: string,
+  lo: string,
+  to: string,
+  onlyMember: string | null,
+): Promise<PersonalTxn[]> {
+  const out: PersonalTxn[] = [];
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    let q = caller
+      .from('company_entries')
+      .select('id, entry_kind, category, amount, currency, occurred_on, note, status')
+      .eq('group_id', groupId)
+      .is('deleted_at', null)
+      .gte('occurred_on', lo)
+      .lte('occurred_on', to);
+    if (onlyMember) q = q.eq('member_id', onlyMember);
+    const { data, error } = await q.order('id').range(page * PAGE, page * PAGE + PAGE - 1);
+    if (error) throw unavailable();
+    const rows = (data ?? []) as {
+      id: string;
+      entry_kind: string;
+      category: string | null;
+      amount: unknown;
+      currency: string;
+      occurred_on: string;
+      note: string | null;
+      status: string;
+    }[];
+    for (const r of rows) {
+      if (r.entry_kind !== 'expense' || r.status === 'rejected') continue;
+      out.push(
+        decodeTxn(r.id, {
+          kind: 'expense',
+          amount: String(r.amount),
+          currency: r.currency,
+          category: r.category,
+          note: askText(r.note, ASK_TEXT_MAX),
+          date: r.occurred_on,
+        }),
+      );
     }
     if (rows.length < PAGE) return out;
   }
@@ -550,13 +608,15 @@ export async function handleSpendingAsk(request: Request, deps: Deps): Promise<R
 
   // A household question: never trust the id alone, the caller must be a current member.
   let space: string | null = null;
+  // A company space: the caller's own member row, unless they are an owner or manager.
+  let companyOnlyMember: string | null | undefined;
   if (body.space !== undefined) {
     if (typeof body.space !== 'string' || !UUID.test(body.space)) {
       throw fail(400, 'INVALID_SPACE', 'Send a valid group id');
     }
     const { data: member, error: memberError } = await deps.caller
       .from('group_members')
-      .select('id')
+      .select('id, role, groups!inner(type)')
       .eq('group_id', body.space)
       .eq('profile_id', profileId)
       .is('left_at', null)
@@ -566,6 +626,11 @@ export async function handleSpendingAsk(request: Request, deps: Deps): Promise<R
     if (!member || member.length === 0)
       throw fail(403, 'NOT_A_MEMBER', 'You are not in that group');
     space = body.space;
+    const m = member[0] as { id: string; role?: string; groups?: unknown };
+    const g = (Array.isArray(m.groups) ? m.groups[0] : m.groups) as { type?: string } | undefined;
+    if (g?.type === 'company') {
+      companyOnlyMember = m.role === 'admin' || m.role === 'manager' ? null : m.id;
+    }
   }
 
   // Who pays: the plan's allowance, else credits, else a top-up offer.
@@ -675,7 +740,9 @@ export async function handleSpendingAsk(request: Request, deps: Deps): Promise<R
     const today = new Date(deps.now()).toISOString().slice(0, 10);
     const lo = shift(from, -(MAX_RANGE_DAYS + HISTORY_DAYS));
     const entries = space
-      ? await readGroupEntries(deps.caller, space, lo, to)
+      ? companyOnlyMember !== undefined
+        ? await readCompanyEntries(deps.caller, space, lo, to, companyOnlyMember)
+        : await readGroupEntries(deps.caller, space, lo, to)
       : await readEntries(deps.caller, lo, to);
     let records: RecordsDigest | null = null;
     let groupsMissing = false;

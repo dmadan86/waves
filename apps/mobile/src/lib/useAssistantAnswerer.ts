@@ -19,7 +19,13 @@ import {
 
 import { useCategoryCatalog } from '@/data/hooks';
 import { todayIso, usePersonalLedger } from '@/data/personal';
-import { isViewer, type ExpenseRow, type GroupRow, type MemberRow } from '@/data/types';
+import {
+  isPersonalScopeGroup,
+  isViewer,
+  type ExpenseRow,
+  type GroupRow,
+  type MemberRow,
+} from '@/data/types';
 import { useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import {
@@ -41,7 +47,8 @@ export interface AssistantAnswerer {
   context: () => AnswerContext;
 }
 
-export function useAssistantAnswerer(): AssistantAnswerer {
+export function useAssistantAnswerer(options: { personalOnly?: boolean } = {}): AssistantAnswerer {
+  const { personalOnly = false } = options;
   const { t, locale } = useStrings();
   const { mirror, queue } = useSync();
   const ledger = usePersonalLedger();
@@ -52,6 +59,8 @@ export function useAssistantAnswerer(): AssistantAnswerer {
   const context = useCallback((): AnswerContext => {
     const groups: AnswerGroupInput[] = [];
     for (const group of materialiseGroups(mirror, queue) as unknown as GroupRow[]) {
+      // Ask Waves' Personal chat reads no Family or Company group.
+      if (personalOnly && !isPersonalScopeGroup(group.type)) continue;
       const members = materialiseMembers(mirror, queue, {
         groupId: group.id,
       }) as unknown as MemberRow[];
@@ -100,7 +109,7 @@ export function useAssistantAnswerer(): AssistantAnswerer {
       viewerId: viewerId ?? undefined,
       data: { txns: ledger.txns, budgets: ledger.budgets, groups, catalog: entries },
     };
-  }, [mirror, queue, ledger, viewerId, catalog.all, locale, t]);
+  }, [mirror, queue, ledger, viewerId, catalog.all, locale, t, personalOnly]);
 
   const parse = useCallback((text: string) => parseMoneyQuestion(text, todayIso()), []);
   const answer = useCallback(
