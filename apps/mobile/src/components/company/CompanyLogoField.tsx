@@ -185,7 +185,7 @@ export function CompanyLogoField({
               fontSize: 15,
               paddingVertical: 8,
               paddingHorizontal: 12,
-              borderRadius: 12,
+              borderRadius: theme.radius.lg,
               borderWidth: 1,
               borderColor: theme.color.border,
               color: theme.color.text,

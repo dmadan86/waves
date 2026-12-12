@@ -99,7 +99,7 @@ function TaskRow({
         style={{
           width: 44,
           height: 44,
-          borderRadius: 12,
+          borderRadius: theme.radius.lg,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: withAlpha(tile.color, 0.12),
@@ -349,7 +349,7 @@ export function WorkTaskSections({
           style={{
             paddingHorizontal: 10,
             paddingVertical: 3,
-            borderRadius: 12,
+            borderRadius: theme.radius.lg,
             backgroundColor: withAlpha(theme.color.brand, 0.12),
           }}
         >

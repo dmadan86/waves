@@ -10,7 +10,14 @@ import { type MenuAnchor } from '@/components/SortMenu';
 import { SuspendedGate } from '@/components/company/SuspendedBanner';
 import { withAlpha } from '@/components/company/dashboard/overviewKit';
 import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
-import { EmptyCard, ListCard, ListItem, PlainHeader, RowTile } from '@/components/standard';
+import {
+  EmptyCard,
+  ListCard,
+  ListItem,
+  PlainHeader,
+  RowTile,
+  SegmentedPills,
+} from '@/components/standard';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { useMoneyDates } from '@/data/companyMoneyDates';
 import { plural, useStrings } from '@/i18n';
@@ -182,66 +189,14 @@ function UpcomingBody({ groupId }: { groupId: string }) {
             }}
           />
         ) : null}
-        <Row style={{ gap: theme.spacing.sm }}>
-          {pills.map((pill) => {
-            const selected = pill.value === filter;
-            return (
-              <Pressable
-                key={pill.value}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                onPress={() => setFilter(pill.value)}
-                hitSlop={{ top: 6, bottom: 6 }}
-                style={{
-                  minHeight: 36,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: theme.spacing.xs,
-                  paddingHorizontal: theme.spacing.md,
-                  borderRadius: 18,
-                  borderWidth: 1,
-                  borderColor: selected ? theme.color.brand : theme.color.border,
-                  backgroundColor: selected ? theme.color.brand : theme.color.surface,
-                }}
-              >
-                <Text
-                  variant="caption"
-                  style={{
-                    fontWeight: '600',
-                    color: selected ? theme.color.onBrand : theme.color.text,
-                  }}
-                >
-                  {pill.label}
-                </Text>
-                <View
-                  style={{
-                    minWidth: 20,
-                    paddingHorizontal: 6,
-                    borderRadius: 10,
-                    alignItems: 'center',
-                    backgroundColor: selected
-                      ? withAlpha(theme.color.onBrand, 0.25)
-                      : theme.color.brandSoft,
-                  }}
-                >
-                  <Text
-                    variant="micro"
-                    style={{
-                      fontWeight: '700',
-                      color: selected
-                        ? theme.color.onBrand
-                        : pill.value === 'overdue' && pill.count > 0
-                          ? red
-                          : theme.color.brand,
-                    }}
-                  >
-                    {pill.count}
-                  </Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </Row>
+        <SegmentedPills
+          options={pills.map((pill) => ({
+            value: pill.value,
+            label: `${pill.label} ${pill.count}`,
+          }))}
+          value={filter}
+          onChange={setFilter}
+        />
         {counts.overdue > 0 ? (
           <Row
             style={{

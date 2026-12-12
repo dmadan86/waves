@@ -364,7 +364,7 @@ export function ClientDetail({ groupId, clientId }: { groupId: string; clientId:
           style={{
             width: 64,
             height: 64,
-            borderRadius: 12,
+            borderRadius: theme.radius.lg,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: theme.color.brandSoft,
