@@ -570,6 +570,37 @@ describe('v3 authenticated E2EE primitives', () => {
       expect(view(one)).toEqual(view(two));
       expect(one.getDevice('u1')?.active).toBe(false);
     });
+    it('a same-epoch re-add cannot reactivate a member that a rival op removes', () => {
+      const make = () => {
+        const d = base();
+        d.apply(
+          signDirectoryOp({ kind: 'member_remove', memberId: 'u' }, 'g', 1, 'admin1', seeds.admin),
+        );
+        return d;
+      };
+      const remove = signDirectoryOp(
+        { kind: 'member_remove', memberId: 'u' },
+        'g',
+        2,
+        'admin1',
+        seeds.admin,
+      );
+      const readd = signDirectoryOp(
+        { kind: 'member_add', memberId: 'u', devices: [] },
+        'g',
+        2,
+        'admin2',
+        seed2,
+      );
+      for (const order of [
+        [remove, readd],
+        [readd, remove],
+      ]) {
+        const d = make();
+        for (const o of order) d.apply(o);
+        expect(view(d).members.find((m) => m.memberId === 'u')?.active).toBe(false);
+      }
+    });
     it('an invalid competitor changes nothing', () => {
       const d = base();
       d.apply(addMember('a'));
