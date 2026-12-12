@@ -95,6 +95,7 @@ describe('withWavesWear — emitted :wear module', () => {
     expect(gradle).toContain('com.android.application');
     expect(gradle).toContain(`applicationId "${APPLICATION_ID}"`);
     expect(gradle).toContain('play-services-wearable');
+    expect(gradle).toContain('androidx.fragment:fragment:1.8.9');
     // Data Layer: same package and same signing cert as the phone app.
     expect(APPLICATION_ID).toBe('app.waves.mobile');
     expect(WEAR_PACKAGE).not.toBe(APPLICATION_ID);
