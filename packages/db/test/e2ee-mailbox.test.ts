@@ -110,6 +110,8 @@ describe('devices', () => {
   });
 
   it('caps registered devices at ten while allowing idempotent re-registration', async () => {
+    // The 3-phone family cap is not what this test is about: register as a plain group.
+    await client.query(`UPDATE groups SET type = 'trip' WHERE id = $1`, [family.groupId]);
     const profile = family.profileIds[alice]!;
     const firstKey = randomBytes(32);
     const first = await register(profile, firstKey);
@@ -430,11 +432,14 @@ describe('send validation', () => {
   });
 
   it('rejects sends that would exceed retained bytes per sender profile', async () => {
+    // The 3-phone family cap is not what this test is about: register as a plain group.
+    await client.query(`UPDATE groups SET type = 'trip' WHERE id = $1`, [family.groupId]);
     const a = await register(family.profileIds[alice]!);
     const ownSecondDevice = await register(family.profileIds[alice]!);
     const partnerDevices = await Promise.all(
       Array.from({ length: 4 }, () => register(family.profileIds[bob]!)),
     );
+    await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [family.groupId]);
     for (const device of partnerDevices) {
       await client.query(
         `INSERT INTO group_mailbox(group_id, sender_device_id, sender_profile_id, recipient_device_id, ciphertext)
@@ -466,10 +471,13 @@ describe('send validation', () => {
   }, 30_000);
 
   it('enforces 8192 4-KiB byte credits per 60 seconds at the call byte ceiling', async () => {
+    // The 3-phone family cap is not what this test is about: register as a plain group.
+    await client.query(`UPDATE groups SET type = 'trip' WHERE id = $1`, [family.groupId]);
     const sender = await register(family.profileIds[alice]!);
     const recipients = await Promise.all(
       Array.from({ length: 8 }, () => register(family.profileIds[bob]!)),
     );
+    await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [family.groupId]);
     for (let call = 0; call < 64; call++) {
       await send(
         family.profileIds[alice]!,
@@ -615,20 +623,20 @@ describe('rent hint', () => {
 
 describe('family reminder hint', () => {
   it('pushes only the group name, once per send event, with no activity row', async () => {
-    const a = await register(couple.profileIds[alice]!);
-    const b = await register(couple.profileIds[bob]!);
+    const a = await register(family.profileIds[alice]!);
+    const b = await register(family.profileIds[bob]!);
     const items = [{ recipient_device: b, ciphertext: ct() }];
     for (let i = 0; i < 2; i++)
-      await send(couple.profileIds[alice]!, couple.groupId, a, items, 'family_reminder');
+      await send(family.profileIds[alice]!, family.groupId, a, items, 'family_reminder');
     const { rows } = await client.query(
       `SELECT profile_id, title, body, payload FROM notifications WHERE kind = 'family_reminder' AND group_id = $1`,
-      [couple.groupId],
+      [family.groupId],
     );
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ profile_id: couple.profileIds[bob], body: 'Us' });
+    expect(rows[0]).toMatchObject({ profile_id: family.profileIds[bob], body: 'Us' });
     expect(rows[0].payload).toEqual({ group: 'Us' });
     const q = `SELECT count(*) n FROM activity_log WHERE group_id = $1 AND verb = 'family_reminder'`;
-    expect(await n(q, [couple.groupId])).toBe(0);
+    expect(await n(q, [family.groupId])).toBe(0);
   });
 });
 
