@@ -16,9 +16,9 @@ import type { Field, PutOp, RecordState, Store } from './merge';
 export const SHARED_SCHEMA_VERSION = 2;
 
 /** Field-name safe, reversible encoding of a member id. */
-const enc = (id: string): string =>
+export const enc = (id: string): string =>
   id.replace(/[^A-Za-z0-9]/g, (c) => `_${c.charCodeAt(0).toString(16).padStart(2, '0')}`);
-const dec = (s: string): string =>
+export const dec = (s: string): string =>
   s.replace(/_([0-9a-f]{2})/g, (_m, h: string) => String.fromCharCode(parseInt(h, 16)));
 export const shareField = (memberId: string): string => `sh_${enc(memberId)}`;
 export const payerField = (memberId: string): string => `pd_${enc(memberId)}`;
