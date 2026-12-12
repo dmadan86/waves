@@ -74,7 +74,7 @@ export function initObservability(): void {
     // splitting app is chatty; full rate locally, where the traces are read.
     tracesSampleRate: __DEV__ ? 1.0 : 0.1,
 
-    beforeSend: (event) => scrub(event),
+    beforeSend: (event) => scrubSentryEvent(event),
     beforeBreadcrumb: (breadcrumb) => {
       // Console breadcrumbs are the one class the scrubber cannot make safe:
       // `console.log('saving', expense)` produces a sentence with a description
@@ -82,7 +82,7 @@ export function initObservability(): void {
       // navigation, fetch, lifecycle — is diagnosis, and goes through scrub
       // like everything else.
       if (breadcrumb.category === 'console') return null;
-      return scrub(breadcrumb);
+      return scrubSentryEvent(breadcrumb);
     },
   });
 }
@@ -137,7 +137,73 @@ export function reportScrubbed(
 
 /** Rentals and e2ee errors can carry decrypted tenant data in their message. */
 export const isSensitivePath = (where: string): boolean =>
-  where.startsWith('rentals.') || where.startsWith('e2ee') || where.startsWith('couple');
+  where.startsWith('rentals.') ||
+  where.startsWith('e2ee') ||
+  where.startsWith('couple') ||
+  where.startsWith('family.') ||
+  where.startsWith('backup.');
+
+/** Apply the strict event boundary before any general-purpose scrubbing. */
+export function scrubSentryEvent<T>(event: T): T {
+  if (!event || typeof event !== 'object') return scrub(event);
+  const source = event as Record<string, unknown>;
+  const tags =
+    source.tags && typeof source.tags === 'object'
+      ? (source.tags as Record<string, unknown>)
+      : null;
+  const where = typeof tags?.where === 'string' ? tags.where : '';
+  if (isSensitivePath(where)) {
+    // Decrypted records can occur in arbitrary event fields, so retaining any
+    // event content here is unsafe. Keep only Sentry correlation/build fields.
+    return {
+      event_id: source.event_id,
+      timestamp: source.timestamp,
+      platform: source.platform,
+      release: source.release,
+      environment: source.environment,
+      tags: { where, code: 'SENSITIVE_OPERATION_FAILED' },
+      message: 'SENSITIVE_OPERATION_FAILED',
+      exception: { values: [{ type: 'Error', value: 'SENSITIVE_OPERATION_FAILED' }] },
+    } as T;
+  }
+  return scrub(stripRequestBodies(source, new WeakMap())) as T;
+}
+
+function stripRequestBodies(
+  value: unknown,
+  seen: WeakMap<object, unknown>,
+  requestContext = false,
+): unknown {
+  if (!value || typeof value !== 'object') return value;
+  const known = seen.get(value);
+  if (known) {
+    if (requestContext && known && typeof known === 'object' && !Array.isArray(known)) {
+      for (const key of Object.keys(known)) {
+        const canonical = key.replace(/[_\-\s]/g, '').toLowerCase();
+        if (canonical === 'body' || canonical === 'data')
+          delete (known as Record<string, unknown>)[key];
+      }
+    }
+    return known;
+  }
+  if (Array.isArray(value)) {
+    const output: unknown[] = [];
+    seen.set(value, output);
+    for (const entry of value) output.push(stripRequestBodies(entry, seen, requestContext));
+    return output;
+  }
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return value;
+  const output: Record<string, unknown> = {};
+  seen.set(value, output);
+  for (const [key, entry] of Object.entries(value)) {
+    const canonical = key.replace(/[_\-\s]/g, '').toLowerCase();
+    if (canonical === 'requestbody' || canonical === 'requestdata') continue;
+    if (requestContext && (canonical === 'body' || canonical === 'data')) continue;
+    output[key] = stripRequestBodies(entry, seen, canonical === 'request');
+  }
+  return output;
+}
 
 /** The only codes and exception classes that may be printed or sent from a sensitive path. */
 const SAFE_CODES = new Set([

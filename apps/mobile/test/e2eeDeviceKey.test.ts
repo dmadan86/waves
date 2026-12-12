@@ -29,6 +29,7 @@ describe('device key', () => {
     expect(b).toBe(a);
     expect(secure.sets).toHaveLength(2);
     const keyWrite = secure.sets.find(([key]) => key === 'waves.e2ee.device.v2.acct-a')!;
+    expect(keyWrite[1]).toBe(btoa(String.fromCharCode(...a.privateKey)));
     expect(keyWrite[2]).toEqual({
       keychainAccessible: 'after-first-unlock-this-device-only',
     });
