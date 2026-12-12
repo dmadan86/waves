@@ -1093,6 +1093,11 @@ describe('authenticated envelope v3 opt-in', () => {
       ),
     );
     await a.mailbox.flushOutbox();
+    server.groups.set(G, [
+      { memberId: 'mA', profileId: 'pA' },
+      { memberId: 'mB', profileId: 'pB' },
+    ]);
+    b.clock.t += 61_000;
     await b.sync();
     expect((await b.mailbox.getDirectory(G))?.getDevice(cId)?.active).toBe(false);
     // The relay backdates everything so created_at proves nothing; only the signed counter counts.
@@ -1100,5 +1105,56 @@ describe('authenticated envelope v3 opt-in', () => {
     await b.sync().catch(() => undefined);
     expect(Object.keys(b.data(G))).toContain('within');
     expect(Object.keys(b.data(G))).not.toContain('above');
+  });
+
+  it('rejects a replayed envelope and a reused counter, survives a restart, and takes bounded out-of-order arrival once', async () => {
+    const server = world();
+    const a = phone(server, 'pA', 'mA', 35, undefined, [G]);
+    const b = phone(server, 'pB', 'mB', 36, a.clock, [G]);
+    await Promise.all([a.deviceId(), b.deviceId()]);
+    await Promise.all([a.enableV3(), b.enableV3()]);
+    const bId = await b.deviceId();
+    const aId = await a.deviceId();
+    const mine = () => server.mailbox.filter((r) => r.recipient_device_id === bId);
+    const ctr = () => a.meta.get(`sendctr:${G}`);
+    await a.set(G, 'one', 'property', prop);
+    await a.mailbox.flushOutbox();
+    const first = mine()[0]!;
+    expect(await b.sync()).toBeGreaterThan(0);
+    expect(Object.keys(b.data(G))).toContain('one');
+    // Replay of the very same envelope (new row id): dropped, not applied.
+    server.mailbox.push({ ...first, id: 'replay-1' });
+    expect(await b.sync()).toBe(0);
+    expect(server.mailbox.some((r) => r.id === 'replay-1')).toBe(false);
+    // The counter is persisted and strictly increases per sealed message, also across a restart.
+    const before = Number(await ctr());
+    a.recreateMailbox();
+    await a.set(G, 'two', 'property', prop);
+    await a.mailbox.flushOutbox();
+    expect(Number(await ctr())).toBeGreaterThan(before);
+    // Receiver restart keeps replay state: the old envelope is still refused.
+    b.recreateMailbox();
+    const second = mine().find((r) => r.id !== first.id && r.id !== 'replay-1')!;
+    expect(await b.sync()).toBeGreaterThan(0);
+    server.mailbox.push({ ...first, id: 'replay-2' }, { ...second, id: 'replay-3' });
+    expect(await b.sync()).toBe(0);
+    // Out of order, inside the window: the lower counter arrives after the higher one, once only.
+    await a.set(G, 'three', 'property', prop);
+    await a.mailbox.flushOutbox();
+    await a.set(G, 'four', 'property', prop);
+    await a.mailbox.flushOutbox();
+    const [three, four] = mine().slice(-2) as [
+      (typeof server.mailbox)[number],
+      (typeof server.mailbox)[number],
+    ];
+    server.mailbox = server.mailbox.filter((r) => r !== three && r !== four);
+    server.mailbox.push(four);
+    expect(await b.sync()).toBeGreaterThan(0);
+    server.mailbox.push(three);
+    expect(await b.sync()).toBeGreaterThan(0);
+    expect(Object.keys(b.data(G))).toEqual(expect.arrayContaining(['three', 'four']));
+    server.mailbox.push({ ...three, id: 'replay-4' });
+    expect(await b.sync()).toBe(0);
+    expect(aId).toBeTruthy();
   });
 });

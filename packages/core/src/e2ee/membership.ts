@@ -184,6 +184,9 @@ export class Directory {
    * member at that epoch, and (if since removed) was sealed before the removal epoch with a signed
    * sender counter no higher than the remover had seen. Relay timestamps are never trusted.
    */
+  wasRemoved(deviceId: string): boolean {
+    return this.removed.has(deviceId);
+  }
   acceptHistorical(deviceId: string, epoch: number, counter: number): boolean {
     const d = this.devices.get(deviceId);
     if (!d) return false;

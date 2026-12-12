@@ -561,6 +561,7 @@ export function createMailbox(deps: MailboxDeps) {
     for (let partIndex = 0; partIndex < parts.length; partIndex++) {
       const part = parts[partIndex]!;
       const items: { recipient_device: string; ciphertext: string; delivery_id: string }[] = [];
+      let partCounter: number | undefined; // one fresh counter per send attempt of this part
       for (const r of recipients) {
         if (delivered.has(`${r.deviceId}:${partIndex}`)) continue;
         try {
@@ -587,7 +588,7 @@ export function createMailbox(deps: MailboxDeps) {
                       ? Math.max(0, control.signed.epoch - 1)
                       : (directory?.epoch ?? (await deps.groupEpoch?.(row.groupId)) ?? 0);
                   })(),
-                  await counterFor(row.groupId, partIndex),
+                  (partCounter ??= await nextCounter(row.groupId)),
                   deps.randomBytes,
                 )
               : e2ee.seal(await keyFor(r), part, aad, deps.randomBytes(24));
@@ -784,6 +785,8 @@ export function createMailbox(deps: MailboxDeps) {
       if (rows.length === 0) break;
 
       const entries: Incoming[] = [];
+      const batchCounters = new Set<string>();
+      const accepted: [string, string, number][] = [];
       const answers: {
         groupId: string;
         to: string;
@@ -831,7 +834,8 @@ export function createMailbox(deps: MailboxDeps) {
           if (!sender) {
             sender = await rememberedSender(row.group_id, senderId);
             if (!isCurrent()) return applied;
-            if (sender && directoryChecked) {
+            // v3 mail never consults relay time: the signed removal cutoff (counter) decides below.
+            if (sender && directoryChecked && !e2ee.isEnvelope3(framed.sealed)) {
               const removedAtRaw = await metaRead(
                 meta,
                 `sender:${row.group_id}:${senderId}:removedAt`,
@@ -891,7 +895,11 @@ export function createMailbox(deps: MailboxDeps) {
             const userVerified = await isVerified(row.group_id, sender.deviceId, devices);
             if (
               !userVerified &&
-              (!trustedKey || !currentDirectory.canSend(sender.deviceId, true))
+              (!trustedKey ||
+                !(
+                  currentDirectory.canSend(sender.deviceId, true) ||
+                  currentDirectory.wasRemoved(sender.deviceId) // judged by the signed counter cutoff below
+                ))
             ) {
               reportOnce(new Error('E2EE_SENDER_UNVERIFIED'), 'e2ee.sender.unverified');
               continue;
@@ -923,7 +931,7 @@ export function createMailbox(deps: MailboxDeps) {
                   expectedSenderSigKey: sender.sigKey!,
                   expectedEpoch: currentDirectory.epoch,
                   acceptHistoricalEpoch: (epoch, senderDevice, counter) =>
- currentDirectory.acceptHistorical(senderDevice, epoch, counter),
+                    currentDirectory.acceptHistorical(senderDevice, epoch, counter),
                 }),
               );
             } catch (error) {
@@ -941,15 +949,30 @@ export function createMailbox(deps: MailboxDeps) {
                       expectedSenderSigKey: refreshedSender.sigKey!,
                       expectedEpoch: refreshedDirectory.epoch,
                       acceptHistoricalEpoch: (epoch, senderDevice, counter) =>
- refreshedDirectory.acceptHistorical(senderDevice, epoch, counter),
+                        refreshedDirectory.acceptHistorical(senderDevice, epoch, counter),
                     }),
                 );
               } else throw error;
             }
             pt = opened.plaintext as unknown as e2ee.Plaintext;
-            const seenKey = `seenctr:${row.group_id}:${sender.deviceId}`;
-            if (opened.counter > Number((await metaRead(meta, seenKey)) ?? 0))
-              await metaWrite(meta, seenKey, String(opened.counter));
+            const dirNow = await directoryFor(row.group_id, devices);
+            if (
+              dirNow.wasRemoved(sender.deviceId) &&
+              !dirNow.acceptHistorical(sender.deviceId, opened.epoch, opened.counter)
+            ) {
+              done.push(row.id); // removed phone, counter above what the remover saw
+              continue;
+            }
+            const batchKey = `${row.group_id}:${sender.deviceId}:${opened.counter}`;
+            if (
+              batchCounters.has(batchKey) ||
+              !isFresh(await counterState(row.group_id, sender.deviceId), opened.counter)
+            ) {
+              done.push(row.id); // replay or reused counter: dropped silently, never applied
+              continue;
+            }
+            batchCounters.add(batchKey);
+            accepted.push([row.group_id, sender.deviceId, opened.counter]);
           } else
             try {
               if (
@@ -1129,6 +1152,7 @@ export function createMailbox(deps: MailboxDeps) {
       if (!isCurrent()) return applied;
       const committed = await space.applyIncoming(entries, isCurrent);
       if (!committed || !isCurrent()) return applied;
+      for (const [g, d, c] of accepted) await recordCounter(g, d, c);
       applied += entries.length;
       for (const g of closed) {
         if (!isCurrent()) return applied;
@@ -1422,17 +1446,37 @@ export function createMailbox(deps: MailboxDeps) {
 
   /** Safety number between this phone and one device of the group (null until it has a v3 key). */
   /** Monotonic per-group send counter for this device, signed into every v3 envelope. */
-  const counters = new Map<string, number>();
-  async function counterFor(groupId: string, partIndex: number): Promise<number> {
-    const key = `${groupId}:${partIndex}`;
-    const hit = counters.get(key);
-    if (hit !== undefined) return hit;
+  async function nextCounter(groupId: string): Promise<number> {
     const metaKey = `sendctr:${groupId}`;
     const next = Number((await metaRead(meta, metaKey)) ?? 0) + 1;
-    await metaWrite(meta, metaKey, String(next));
-    counters.set(key, next);
-    if (counters.size > 256) counters.delete(counters.keys().next().value!);
+    await metaWrite(meta, metaKey, String(next)); // persisted before use: a restart never reuses one
     return next;
+  }
+  /**
+   * Receive side: strict replay protection per (group, sender device). Every accepted counter is
+   * remembered; a counter is fresh if it is above the highest accepted one, or inside a bounded
+   * window below it (COUNTER_WINDOW, for parts of one send that arrive out of order) and not yet seen.
+   */
+  const COUNTER_WINDOW = 64;
+  type CounterState = { max: number; seen: number[] };
+  async function counterState(groupId: string, deviceId: string): Promise<CounterState> {
+    const raw = await metaRead(meta, `ctr:${groupId}:${deviceId}`);
+    if (!raw) return { max: 0, seen: [] };
+    try {
+      const parsed = JSON.parse(raw) as CounterState;
+      return { max: parsed.max, seen: parsed.seen };
+    } catch {
+      return { max: Number.MAX_SAFE_INTEGER, seen: [] }; // unreadable state fails closed
+    }
+  }
+  const isFresh = (st: CounterState, c: number): boolean =>
+    c > st.max || (c > st.max - COUNTER_WINDOW && !st.seen.includes(c));
+  async function recordCounter(groupId: string, deviceId: string, c: number): Promise<void> {
+    const st = await counterState(groupId, deviceId);
+    if (!isFresh(st, c)) return;
+    const max = Math.max(st.max, c);
+    const seen = [...st.seen, c].filter((x) => x > max - COUNTER_WINDOW);
+    await metaWrite(meta, `ctr:${groupId}:${deviceId}`, JSON.stringify({ max, seen }));
   }
   async function safetyOf(groupId: string, deviceId: string, list?: GroupDevice[]) {
     const peer = (list ?? (await groupDevices(groupId, false))).find(
@@ -1480,7 +1524,7 @@ export function createMailbox(deps: MailboxDeps) {
       const out: Record<string, number> = {};
       for (const d of await groupDevices(groupId)) {
         if (d.memberId !== memberId) continue;
-        out[d.deviceId] = Number((await metaRead(meta, `seenctr:${groupId}:${d.deviceId}`)) ?? 0);
+        out[d.deviceId] = (await counterState(groupId, d.deviceId)).max;
       }
       return out;
     },

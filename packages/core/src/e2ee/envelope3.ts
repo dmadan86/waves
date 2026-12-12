@@ -123,6 +123,7 @@ export function seal3(
   randomBytes: (length: number) => Uint8Array,
 ): Uint8Array {
   if (recipientPublicKey.length !== 32) throw new Error('e2ee: recipient key must be 32 bytes');
+  if (!Number.isInteger(counter) || counter < 1) throw new Error('e2ee: counter starts at 1');
   const ephPriv = randomBytes(32);
   const nonce = randomBytes(24);
   if (ephPriv.length !== 32 || nonce.length !== 24) throw new Error('e2ee: invalid random bytes');
@@ -151,6 +152,7 @@ export function open3(
   if (!isEnvelope3(bytes)) throw new Error('e2ee: invalid v3 envelope');
   const epoch = peekEpoch(bytes);
   const counter = peekCounter(bytes);
+  if (counter < 1) throw new Error('e2ee: invalid counter');
   if (epoch > options.expectedEpoch) throw new Error('e2ee: unknown newer epoch');
   if (
     epoch < options.expectedEpoch &&
