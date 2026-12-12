@@ -164,39 +164,35 @@ export function FamilyInvitePanel({ groupId, groupName }: { groupId: string; gro
       <h2>{f.addTitle}</h2>
       <p className="faint">{f.whyNumber}</p>
 
-      {full ? (
-        <p className="faint">{f.coupleNoRoom}</p>
-      ) : (
-        <>
-          <label className="field">
-            <span className="field-label">{f.phoneLabel}</span>
-            <input
-              value={typed}
-              onChange={(event) => setTyped(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  void send();
-                }
-              }}
-              inputMode="tel"
-              autoComplete="off"
-              placeholder={f.phoneLabel}
-              disabled={busy}
-            />
-            <span className="faint">{f.phoneHint}</span>
-          </label>
-          <button
-            type="button"
-            className="btn"
-            disabled={busy || !typed.trim()}
-            aria-busy={busy}
-            onClick={() => void send()}
-          >
-            {busy ? f.sending : f.sendInvite}
-          </button>
-        </>
-      )}
+      <>
+        <label className="field">
+          <span className="field-label">{f.phoneLabel}</span>
+          <input
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                void send();
+              }
+            }}
+            inputMode="tel"
+            autoComplete="off"
+            placeholder={f.phoneLabel}
+            disabled={busy}
+          />
+          <span className="faint">{f.phoneHint}</span>
+        </label>
+        <button
+          type="button"
+          className="btn"
+          disabled={busy || !typed.trim()}
+          aria-busy={busy}
+          onClick={() => void send()}
+        >
+          {busy ? f.sending : f.sendInvite}
+        </button>
+      </>
 
       {note ? (
         <p className={note.ok ? undefined : 'error'} role={note.ok ? 'status' : 'alert'}>
