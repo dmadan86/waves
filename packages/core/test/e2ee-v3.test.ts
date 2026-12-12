@@ -520,6 +520,23 @@ describe('v3 authenticated E2EE primitives', () => {
       expect(d.equivocators()).toEqual(['admin1']);
       expect(view(d).members.some((m) => m.memberId === 'a' || m.memberId === 'b')).toBe(false);
     });
+    it('a device flooding distinct ops cannot change the outcome by arrival order, and its removal still lands', () => {
+      const ops = [
+        ...['a', 'b', 'c', 'd', 'e', 'f'].map((m) => addMember(m)),
+        signDirectoryOp({ kind: 'member_remove', memberId: 'u' }, 'g', 1, 'admin1', seeds.admin),
+      ];
+      const run = (list: typeof ops) => {
+        const d = base();
+        for (const o of list) d.apply(o);
+        return d;
+      };
+      const forward = run(ops);
+      const backward = run([...ops].reverse());
+      const shuffled = run([ops[3]!, ops[6]!, ops[0]!, ops[5]!, ops[1]!, ops[4]!, ops[2]!]);
+      expect(view(forward)).toEqual(view(backward));
+      expect(view(forward)).toEqual(view(shuffled));
+      expect(forward.getDevice('u1')?.active).toBe(false);
+    });
     it('an invalid competitor changes nothing', () => {
       const d = base();
       d.apply(addMember('a'));

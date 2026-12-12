@@ -95,6 +95,28 @@ const signedHash = (op: SignedDirectoryOp): string =>
 /** Tie-break rank: includes the previous-epoch chain so the input is not free to grind. */
 const rankOf = (op: SignedDirectoryOp, chain: string): string =>
   hexOf(sha256(concat2(new TextEncoder().encode(chain), concat2(unsigned(op), op.signature))));
+/**
+ * Bound the rival set per signing device by a function of the SET (lowest hashes kept), so the
+ * outcome never depends on arrival order and a flooding device cannot crowd out other signers:
+ * two non-revoking ops are enough to prove equivocation; revoking ops (admin removals, rotations) keep four.
+ */
+function pruneRivals(ops: readonly SignedDirectoryOp[], chain: string): SignedDirectoryOp[] {
+  const keep: SignedDirectoryOp[] = [];
+  const by = new Map<string, SignedDirectoryOp[]>();
+  for (const o of ops) by.set(o.signerDeviceId, [...(by.get(o.signerDeviceId) ?? []), o]);
+  for (const list of by.values())
+    for (const [revoking, limit] of [
+      [true, 4],
+      [false, 2],
+    ] as const)
+      keep.push(
+        ...list
+          .filter((o) => (o.kind === 'member_remove' || o.kind === 'key_rotate') === revoking)
+          .sort((a, b) => (rankOf(a, chain) < rankOf(b, chain) ? -1 : 1))
+          .slice(0, limit),
+      );
+  return keep;
+}
 const active = (d: DirectoryDevice): boolean => d.active && d.trusted;
 function validateDevice(d: Omit<DirectoryDevice, 'trusted' | 'active'>): void {
   if (
@@ -384,6 +406,7 @@ export class Directory {
   }
   /** Rebuild this epoch from the base state and the winners of the rival set. */
   private settle(base: DirectorySnapshot, ops: SignedDirectoryOp[], now: number): boolean {
+    ops = pruneRivals(ops, base.chain ?? '');
     const pre = Directory.restore(this.groupId, base);
     const { winners, equivocators } = this.resolve(ops, pre, base.chain ?? '');
     const sig = winners.map(signedHash).join(',');
@@ -399,7 +422,7 @@ export class Directory {
     const state = next.exportState();
     const hashes = ops.map(signedHash).sort().join(',');
     const changed = this.tieBreak?.sig !== sig;
-    const history = [...(base.history ?? []), [epoch, hashes] as [number, string]].slice(-256);
+    const history = [...(base.history ?? []), [epoch, hashes] as [number, string]].slice(-4096);
     if (changed || !this.tieBreak) {
       this.replaceWith({
         ...state,
@@ -433,8 +456,6 @@ export class Directory {
     if (set.some((o) => signedHash(o) === sh)) return false;
     // Verified against the pre-epoch base before anything changes; throws if not authorised.
     Directory.restore(this.groupId, tb.base).applyOne(op, now);
-    // Bounded per signer (never by refusing new signers): a flooding device cannot crowd out others.
-    if (set.filter((o) => o.signerDeviceId === op.signerDeviceId).length >= 4) return false;
     return this.settle(tb.base, [...set, op], now);
   }
   apply(op: SignedDirectoryOp, now: number = Date.now()): boolean {
