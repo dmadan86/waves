@@ -66,6 +66,10 @@ export interface MailboxDeps {
   captureCurrent?: () => () => boolean;
   /** Current profile for refusing rows created by a different account. */
   owner?: () => string | null;
+  /** Remote opt-in; absent or unresolved keeps the legacy wire format. */
+  v3Enabled?: () => Promise<boolean>;
+  /** Signed group membership epoch, defaulting to the grandfathered baseline. */
+  groupEpoch?: (groupId: string) => Promise<number>;
 }
 
 interface GroupDevice {
@@ -73,6 +77,8 @@ interface GroupDevice {
   memberId: string;
   profileId?: string;
   publicKey: Uint8Array;
+  kv: 2 | 3;
+  sigKey?: Uint8Array;
 }
 
 const DEVICES_TTL_MS = 60_000;
@@ -255,12 +261,21 @@ export function createMailbox(deps: MailboxDeps) {
     try {
       if (!Array.isArray(data)) throw new Error('e2ee: invalid device directory response');
       list = (
-        data as { device_id: string; member_id: string; profile_id?: string; public_key: string }[]
+        data as {
+          device_id: string;
+          member_id: string;
+          profile_id?: string;
+          public_key: string;
+          kv?: number;
+          sig_key?: string | null;
+        }[]
       ).map((d) => ({
         deviceId: d.device_id,
         memberId: d.member_id,
         ...(d.profile_id ? { profileId: d.profile_id } : {}),
         publicKey: fromBytea(d.public_key),
+        kv: d.kv === 3 && d.sig_key ? 3 : 2,
+        ...(d.kv === 3 && d.sig_key ? { sigKey: fromBytea(d.sig_key) } : {}),
       }));
     } catch (cause) {
       throw new TransientMailboxError(cause);
@@ -359,6 +374,8 @@ export function createMailbox(deps: MailboxDeps) {
         memberId: device.memberId,
         ...(device.profileId ? { profileId: device.profileId } : {}),
         publicKey: toBytea(device.publicKey),
+        kv: device.kv,
+        ...(device.sigKey ? { sigKey: toBytea(device.sigKey) } : {}),
       }),
     );
   }
@@ -369,12 +386,20 @@ export function createMailbox(deps: MailboxDeps) {
   ): Promise<GroupDevice | undefined> {
     const raw = await metaRead(meta, `sender:${groupId}:${deviceId}`);
     if (!raw) return undefined;
-    const value = JSON.parse(raw) as { memberId: string; profileId?: string; publicKey: string };
+    const value = JSON.parse(raw) as {
+      memberId: string;
+      profileId?: string;
+      publicKey: string;
+      kv?: number;
+      sigKey?: string;
+    };
     return {
       deviceId,
       memberId: value.memberId,
       ...(value.profileId ? { profileId: value.profileId } : {}),
       publicKey: fromBytea(value.publicKey),
+      kv: value.kv === 3 && value.sigKey ? 3 : 2,
+      ...(value.kv === 3 && value.sigKey ? { sigKey: fromBytea(value.sigKey) } : {}),
     };
   }
 
@@ -451,17 +476,25 @@ export function createMailbox(deps: MailboxDeps) {
       for (const r of recipients) {
         if (delivered.has(`${r.deviceId}:${partIndex}`)) continue;
         try {
-          const sealed = e2ee.seal(
-            await keyFor(r),
-            part,
-            {
-              groupId: row.groupId,
-              senderDevice: me,
-              recipientDevice: r.deviceId,
-              msgId: part.msgId,
-            },
-            deps.randomBytes(24),
-          );
+          const aad = {
+            groupId: row.groupId,
+            senderDevice: me,
+            recipientDevice: r.deviceId,
+            msgId: part.msgId,
+          };
+          const enabled = (await deps.v3Enabled?.().catch(() => false)) ?? false;
+          const own = await keys.pair();
+          const sealed =
+            enabled && r.kv >= 3 && r.sigKey
+              ? e2ee.seal3(
+                  part,
+                  aad,
+                  own.privateKey,
+                  r.publicKey,
+                  (await deps.groupEpoch?.(row.groupId)) ?? 0,
+                  deps.randomBytes,
+                )
+              : e2ee.seal(await keyFor(r), part, aad, deps.randomBytes(24));
           if (!isCurrent()) return 'wait';
           items.push({
             recipient_device: r.deviceId,
@@ -740,13 +773,56 @@ export function createMailbox(deps: MailboxDeps) {
             msgId,
           };
           let pt: e2ee.Plaintext;
-          try {
-            pt = e2ee.open(key, sealed, aad);
-          } catch (error) {
-            if (!(error instanceof e2ee.E2eeError) || error.code !== 'E2EE_DECODE_FAILED')
-              throw error;
-            pt = e2ee.open(await legacyKeyFor(sender), sealed, aad);
-          }
+          if (e2ee.isEnvelope3(sealed) && sender.kv >= 3 && sender.sigKey) {
+            const enabled = (await deps.v3Enabled?.().catch(() => false)) ?? false;
+            if (!enabled) throw new Error('e2ee: v3 disabled');
+            const pinKey = `sigpin:${row.group_id}:${sender.deviceId}`;
+            const sigHex = toBytea(sender.sigKey);
+            const pinned = await metaRead(meta, pinKey);
+            if (pinned && pinned !== sigHex) {
+              await quarantine(row, 'key-change', isCurrent);
+              done.push(row.id);
+              reportOnce(new Error('e2ee: sender key changed'), 'e2ee.sender.key-change');
+              continue;
+            }
+            if (!pinned) await metaWrite(meta, pinKey, sigHex);
+            let opened: e2ee.Envelope3Result;
+            try {
+              opened = e2ee.open3(sealed, aad, {
+                recipientPrivateKey: (await keys.pair()).privateKey,
+                expectedSenderSigKey: sender.sigKey,
+                expectedEpoch: (await deps.groupEpoch?.(row.group_id)) ?? 0,
+              });
+            } catch (error) {
+              if (String((error as Error)?.message).includes('unknown newer epoch')) {
+                const refreshedDevices = await groupDevices(row.group_id, true, isCurrent);
+                const refreshedSender = refreshedDevices.find(
+                  (d) => d.deviceId === sender!.deviceId,
+                );
+                if (!refreshedSender?.sigKey) throw error;
+                opened = e2ee.open3(sealed, aad, {
+                  recipientPrivateKey: (await keys.pair()).privateKey,
+                  expectedSenderSigKey: refreshedSender.sigKey,
+                  expectedEpoch: (await deps.groupEpoch?.(row.group_id)) ?? 0,
+                });
+              } else throw error;
+            }
+            pt = opened.plaintext as unknown as e2ee.Plaintext;
+          } else
+            try {
+              if (
+                sender.kv >= 3 &&
+                (await metaRead(meta, `sigpin:${row.group_id}:${sender.deviceId}`))
+              ) {
+                if (!e2ee.acceptSenderEpoch(sender.kv, 3, 2))
+                  throw new Error('e2ee: downgrade refused');
+              }
+              pt = e2ee.open(key, sealed, aad);
+            } catch (error) {
+              if (!(error instanceof e2ee.E2eeError) || error.code !== 'E2EE_DECODE_FAILED')
+                throw error;
+              pt = e2ee.open(await legacyKeyFor(sender), sealed, aad);
+            }
           if (!isCurrent()) return applied;
           if (pt.msgId !== msgId) throw new Error('e2ee: msgId mismatch');
           if (!Array.isArray(pt.ops) || typeof pt.msgId !== 'string') throw fixedPayloadError();

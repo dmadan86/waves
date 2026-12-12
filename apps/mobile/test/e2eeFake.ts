@@ -11,6 +11,8 @@ interface Device {
   id: string;
   profileId: string;
   publicKey: Uint8Array;
+  kv?: 3;
+  sigKey?: Uint8Array;
 }
 interface MailRow {
   id: string;
@@ -35,6 +37,13 @@ export class FakeServer {
     eventId: string | null;
   }[] = [];
   failSends = 0;
+  setCaps(deviceId: string, sigKey: Uint8Array) {
+    const d = this.devices.find((x) => x.id === deviceId);
+    if (d) {
+      d.kv = 3;
+      d.sigKey = sigKey;
+    }
+  }
   failAfterAccept = 0;
   failDirectory = 0;
   /** Simulates a directory that does not say whose phone a device is. */
@@ -90,6 +99,7 @@ export class FakeServer {
                   member_id: m.memberId,
                   ...(server.hideProfileIds ? {} : { profile_id: m.profileId }),
                   public_key: toBytea(d.publicKey),
+                  ...(d.kv === 3 && d.sigKey ? { kv: 3, sig_key: toBytea(d.sigKey) } : {}),
                 })),
             );
             return { data: rows, error: null };
@@ -259,6 +269,7 @@ export interface Phone {
   key: e2ee.DeviceKeyPair;
   me: { memberId: string; clockId: string };
   deviceId(): Promise<string>;
+  enableV3(): Promise<void>;
   reports: { error: unknown; where: string }[];
   clock: { t: number };
   set(groupId: string, id: string, kind: string, data: Record<string, unknown>): Promise<void>;
@@ -291,6 +302,7 @@ export function phone(
   const client = server.client(profileId);
   const reports: { error: unknown; where: string }[] = [];
   let current = true;
+  let v3Enabled = false;
   let sessionGeneration = 0;
   let deviceActive = status.active;
   const metaValues = new Map<string, string>();
@@ -321,6 +333,7 @@ export function phone(
     outbox: store,
     meta,
     groups: () => groups,
+    v3Enabled: async () => v3Enabled,
     keys: {
       pair: async () => key,
       deviceId: async () => {
@@ -356,6 +369,11 @@ export function phone(
     key,
     me,
     deviceId,
+    enableV3: async () => {
+      v3Enabled = true;
+      const id = await deviceId();
+      server.setCaps(id, e2ee.signingPublicKey(key.privateKey));
+    },
     reports,
     clock,
     set: (g, i, k, d) => space.upsert(g, me, i, k, d),

@@ -87,8 +87,19 @@ describe('v3 authenticated E2EE primitives', () => {
         recipientPrivateKey: recipient.privateKey,
         expectedSenderSigKey: signingPublicKey(senderSeed),
         expectedEpoch: 8,
+        acceptHistoricalEpoch: (e, d) => e === 7 && d === aad.senderDevice,
       }).epoch,
     ).toBe(7);
+    // No predicate (or a removed device, sent after its removal): an old epoch is refused.
+    const old = {
+      recipientPrivateKey: recipient.privateKey,
+      expectedSenderSigKey: signingPublicKey(senderSeed),
+      expectedEpoch: 8,
+    };
+    expect(() => open3(env, aad, old)).toThrow('e2ee: stale membership epoch');
+    expect(() => open3(env, aad, { ...old, acceptHistoricalEpoch: () => false })).toThrow(
+      'e2ee: stale membership epoch',
+    );
     const tamperOffsets = Array.from({ length: 63 }, (_, i) => i).concat(
       Array.from({ length: 64 }, (_, i) => env.length - 64 + i),
     );
@@ -199,7 +210,12 @@ describe('v3 authenticated E2EE primitives', () => {
       admin.deviceId,
       adminSeed,
     );
-    directory.apply(remove);
+    directory.apply(remove, 10_000);
+    // Removed device: in-flight (before removal epoch and time) is accepted, later mail is not.
+    expect(directory.acceptHistorical('user-phone', 2, 9_000)).toBe(true);
+    expect(directory.acceptHistorical('user-phone', 2, 10_001)).toBe(false);
+    expect(directory.acceptHistorical('user-phone', 3, 9_000)).toBe(false);
+    expect(directory.acceptHistorical('unknown-phone', 2, 1)).toBe(false);
     expect(directory.getDevice(stranger.deviceId)?.active).toBe(false);
     expect(directory.recipients().some((d) => d.memberId === 'user')).toBe(false);
     expect(directory.canSend('user-phone', true)).toBe(false);

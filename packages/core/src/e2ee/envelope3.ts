@@ -21,6 +21,11 @@ export interface Envelope3OpenOptions {
   readonly recipientPrivateKey: Uint8Array;
   readonly expectedSenderSigKey: Uint8Array;
   readonly expectedEpoch: number;
+  /**
+   * Older epochs are refused unless this says the sender device was a member at that epoch and the
+   * message predates its removal (HLC or server created_at against the removal op).
+   */
+  readonly acceptHistoricalEpoch?: (epoch: number, senderDevice: string) => boolean;
 }
 export interface Envelope3Plaintext {
   readonly v: 1;
@@ -127,6 +132,8 @@ export function open3(
   if (!isEnvelope3(bytes)) throw new Error('e2ee: invalid v3 envelope');
   const epoch = peekEpoch(bytes);
   if (epoch > options.expectedEpoch) throw new Error('e2ee: unknown newer epoch');
+  if (epoch < options.expectedEpoch && !options.acceptHistoricalEpoch?.(epoch, aad.senderDevice))
+    throw new Error('e2ee: stale membership epoch');
   const ephPub = bytes.subarray(7, 39);
   const nonce = bytes.subarray(39, 63);
   const ct = bytes.subarray(63, bytes.length - 64);

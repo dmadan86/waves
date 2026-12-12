@@ -883,3 +883,25 @@ describe('mailbox fetch', () => {
     expect(b.data(G)).toEqual({});
   });
 });
+
+describe('authenticated envelope v3 opt-in', () => {
+  it('round trips only after both devices advertise v3 and the flag is on', async () => {
+    const server = world();
+    const a = phone(server, 'pA', 'mA', 21, undefined, [G]);
+    const b = phone(server, 'pB', 'mB', 22, a.clock, [G]);
+    await Promise.all([a.enableV3(), b.enableV3()]);
+    await a.set(G, 'v3-property', 'property', prop);
+    await a.mailbox.flushOutbox();
+    const bId = await b.deviceId();
+    const row = server.mailbox.find((m) => m.recipient_device_id === bId);
+    expect(row).toBeDefined();
+    const bytes = fromBytea(row!.ciphertext);
+    const senderLength = bytes[1]!;
+    const idLengthAt = 2 + senderLength;
+    const msgLength = bytes[idLengthAt]!;
+    const sealed = bytes.subarray(idLengthAt + 1 + msgLength);
+    expect(e2ee.isEnvelope3(sealed)).toBe(true);
+    await b.sync();
+    expect(Object.keys(b.data(G))).toContain('v3-property');
+  });
+});

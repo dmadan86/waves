@@ -78,6 +78,8 @@ export class Directory {
   private readonly members = new Map<string, DirectoryMember>();
   private readonly devices = new Map<string, DirectoryDevice>();
   private adopted = false;
+  /** Device id -> removal epoch and the time (ms) this phone applied the removal. */
+  private readonly removed = new Map<string, { epoch: number; at: number }>();
   epoch = 0;
   constructor(
     readonly groupId: string,
@@ -128,7 +130,19 @@ export class Directory {
     this.epoch = epoch;
     this.adopted = true;
   }
-  apply(op: SignedDirectoryOp): boolean {
+  /**
+   * For open3's acceptHistoricalEpoch: an old-epoch envelope is fine from a device that was a
+   * member at that epoch, and (if since removed) was both sealed before the removal epoch and
+   * created before the removal was applied (server created_at, in ms).
+   */
+  acceptHistorical(deviceId: string, epoch: number, createdAtMs: number): boolean {
+    const d = this.devices.get(deviceId);
+    if (!d) return false;
+    const r = this.removed.get(deviceId);
+    if (!r) return active(d) || epoch <= this.epoch;
+    return epoch < r.epoch && createdAtMs < r.at;
+  }
+  apply(op: SignedDirectoryOp, now: number = Date.now()): boolean {
     if (op.groupId !== this.groupId) throw new Error('e2ee: wrong directory group');
     if (op.epoch <= this.epoch) return false; // duplicate or replay is idempotently ignored
     if (op.epoch !== this.epoch + 1) throw new Error('e2ee: non-monotonic membership epoch');
@@ -161,7 +175,10 @@ export class Directory {
         const member = this.members.get(op.memberId);
         if (member) this.members.set(op.memberId, { ...member, active: false });
         for (const [id, d] of this.devices)
-          if (d.memberId === op.memberId) this.devices.set(id, { ...d, active: false });
+          if (d.memberId === op.memberId) {
+            this.devices.set(id, { ...d, active: false });
+            this.removed.set(id, { epoch: op.epoch, at: now });
+          }
       }
     } else if (op.kind === 'device_add') {
       const d = op.device;

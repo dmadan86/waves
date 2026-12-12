@@ -271,6 +271,33 @@ const mailbox = createMailbox({
   space: e2eeSpace,
   outbox: syncEngine.localStore,
   keys: { pair: () => loadDeviceKey(activeProfileId ?? ''), deviceId: () => ensureDeviceId() },
+  v3Enabled: async () => {
+    const profileId = activeProfileId;
+    if (!profileId) return false;
+    const { data, error } = await backend
+      .from('feature_flags')
+      .select('key, enabled, rollout_percent, variants')
+      .eq('key', 'e2ee_kv3')
+      .maybeSingle();
+    if (error || !data) return false;
+    const row = data as {
+      key: string;
+      enabled: boolean;
+      rollout_percent: number;
+      variants: string[];
+    };
+    return (
+      variantFor(
+        {
+          key: row.key,
+          enabled: row.enabled,
+          rolloutPercent: row.rollout_percent,
+          variants: row.variants,
+        },
+        profileId,
+      ) !== null
+    );
+  },
   deviceStatus: async (deviceId) => {
     const owner = activeProfileId;
     const generation = generations.snapshot();
