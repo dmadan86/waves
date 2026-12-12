@@ -111,6 +111,46 @@ describe('with a DSN', () => {
     });
   });
 
+  it('drops arbitrary sensitive-path event fields and request bodies before scrub', async () => {
+    const obs = await load('dsn');
+    obs.initObservability();
+    const fixture = {
+      event_id: 'trace-1',
+      tags: { where: 'e2ee.mailbox' },
+      message: 'Maya paid 4500 for the Goa flat',
+      request: { url: '/rpc', data: 'Maya 4500', body: 'Goa flat' },
+      extra: { decrypted: 'Maya paid 4500' },
+    };
+    const scrubbed = options().beforeSend(fixture) as Record<string, unknown>;
+    const serialized = JSON.stringify(scrubbed);
+    for (const secret of ['Maya', '4500', 'Goa', 'decrypted', 'request']) {
+      expect(serialized).not.toContain(secret);
+    }
+    expect(scrubbed).toMatchObject({
+      event_id: 'trace-1',
+      message: 'SENSITIVE_OPERATION_FAILED',
+      tags: { where: 'e2ee.mailbox', code: 'SENSITIVE_OPERATION_FAILED' },
+    });
+  });
+
+  it('removes request bodies from ordinary events too', async () => {
+    const obs = await load('dsn');
+    obs.initObservability();
+    const request = { url: '/sync', data: 'private body', body: 'private body', method: 'POST' };
+    const event = {
+      request,
+      breadcrumbs: [
+        { data: { request_body: 'breadcrumb private body', request: { data: 'nested body' } } },
+      ],
+    };
+    const result = options().beforeSend(event) as {
+      scrubbed: { request: object; breadcrumbs: { data: object }[] };
+    };
+    expect(result.scrubbed.request).toEqual({ url: '/sync', method: 'POST' });
+    expect(JSON.stringify(result)).not.toContain('private body');
+    expect(JSON.stringify(result)).not.toContain('nested body');
+  });
+
   it('identifies by opaque id only, and clears on sign-out', async () => {
     const obs = await load('dsn');
     obs.identifyForReporting('user-1');

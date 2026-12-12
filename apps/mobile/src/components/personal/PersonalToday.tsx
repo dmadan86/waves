@@ -337,6 +337,7 @@ export function PersonalToday({
       <VerdictCard
         verdict={verdict}
         currency={currency}
+        hideSafeToday={!scope && forecastOn}
         actions={{
           addIncome,
           addExpense: go.add,
@@ -347,6 +348,7 @@ export function PersonalToday({
         // "See breakdown" sits inside the card, as a pill.
         breakdown={{ open: breakdown, onToggle: toggleBreakdown }}
       />
+      {!scope && forecastOn ? <ForecastHomeCard /> : null}
       {/* Ask sits right under the hero on every space, like Home (owner, 2026-12-11). */}
       <AskCard
         today={today}
@@ -355,7 +357,6 @@ export function PersonalToday({
         categoryLabel={categoryLabel}
         tinted
       />
-      {!scope && forecastOn ? <ForecastHomeCard /> : null}
       {verdictNudge ? <VerdictNudge text={verdictNudge} onDismiss={nudgeSeen.dismiss} /> : null}
       {breakdown ? (
         <PeriodSwitch period={period} today={today} weekStart={WEEK_START} onChange={setPeriod} />

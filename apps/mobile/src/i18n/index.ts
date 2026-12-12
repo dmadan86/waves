@@ -60,6 +60,13 @@ import {
   loanTermsTa,
   type LoanTermsStrings,
 } from './loanTerms';
+import {
+  remindersAr,
+  remindersEn,
+  remindersHi,
+  remindersTa,
+  type ReminderStrings,
+} from './reminders';
 import { forecastAr, forecastEn, forecastHi, forecastTa, type ForecastStrings } from './forecast';
 import {
   personalToolsAr,
@@ -357,6 +364,7 @@ export interface UiStrings {
   personalTools: PersonalToolStrings;
   forecast: ForecastStrings;
   loanTerms: LoanTermsStrings;
+  reminders: ReminderStrings;
   claim: ClaimStrings;
   /** Bringing history from another app: benefits and the switcher bonus. */
   switcher: SwitcherStrings;
@@ -5044,6 +5052,7 @@ export interface UiStrings {
       monthHidden: string;
       daily: string;
       dailyHidden: string;
+      forecast: string;
     };
   };
   /** Attaching an email or phone to the account you already have (ADR-006). */
@@ -10711,6 +10720,7 @@ const en: UiStrings = {
   personalTools: personalToolsEn,
   forecast: forecastEn,
   loanTerms: loanTermsEn,
+  reminders: remindersEn,
   claim: claimEn,
   switcher: switcherEn,
   askSessions: askSessionsEn,
@@ -15268,6 +15278,7 @@ const en: UiStrings = {
       monthHidden: 'Your month is ready. Tap to see.',
       daily: "{amount} left for today. You're on plan.",
       dailyHidden: 'Your plan for today is ready.',
+      forecast: 'Add a few more expenses and your income so Waves can plan ahead for you.',
     },
   },
   phonePrompt: {
@@ -20170,6 +20181,7 @@ const ta: UiStrings = {
   personalTools: personalToolsTa,
   forecast: forecastTa,
   loanTerms: loanTermsTa,
+  reminders: remindersTa,
   claim: claimTa,
   switcher: switcherTa,
   askSessions: askSessionsTa,
@@ -24726,6 +24738,7 @@ const ta: UiStrings = {
       monthHidden: 'உங்கள் மாதச் சுருக்கம் தயார். பார்க்கத் தட்டவும்.',
       daily: 'இன்று {amount} மீதம். திட்டப்படி உள்ளீர்கள்.',
       dailyHidden: 'இன்றைய திட்டம் தயார்.',
+      forecast: 'Waves உங்களுக்காகத் திட்டமிட, இன்னும் சில செலவுகளையும் உங்கள் வருமானத்தையும் சேர்க்கவும்.',
     },
   },
   phonePrompt: {
@@ -29699,6 +29712,7 @@ const hi: UiStrings = {
   personalTools: personalToolsHi,
   forecast: forecastHi,
   loanTerms: loanTermsHi,
+  reminders: remindersHi,
   claim: claimHi,
   switcher: switcherHi,
   askSessions: askSessionsHi,
@@ -34210,6 +34224,7 @@ const hi: UiStrings = {
       monthHidden: 'आपका महीना तैयार है। देखने के लिए टैप करें।',
       daily: 'आज के लिए {amount} बचे हैं। आप प्लान पर हैं।',
       dailyHidden: 'आज का प्लान तैयार है।',
+      forecast: 'आगे की योजना बनाने के लिए Waves में कुछ और खर्च और अपनी आमदनी जोड़ें।',
     },
   },
   phonePrompt: {
@@ -39023,6 +39038,7 @@ const ar: UiStrings = {
   personalTools: personalToolsAr,
   forecast: forecastAr,
   loanTerms: loanTermsAr,
+  reminders: remindersAr,
   claim: claimAr,
   switcher: switcherAr,
   askSessions: askSessionsAr,
@@ -43814,6 +43830,7 @@ const ar: UiStrings = {
       monthHidden: 'شهرك جاهز. اضغط للعرض.',
       daily: 'بقي {amount} لهذا اليوم. أنت على الخطة.',
       dailyHidden: 'خطة اليوم جاهزة.',
+      forecast: 'أضف بعض المصروفات الأخرى ودخلك لكي تتمكن Waves من التخطيط للمستقبل.',
     },
   },
   phonePrompt: {

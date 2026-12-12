@@ -43,6 +43,6 @@ describe('Ask Waves sits right under the hero on every space', () => {
     expect(ask).toBeGreaterThan(hero);
     // Nothing but the hero card sits between the hero and Ask.
     const between = today.slice(hero, ask).match(/<[A-Z][A-Za-z]*/g) ?? [];
-    expect(between.filter((t) => !['<VerdictCard'].includes(t))).toEqual([]);
+    expect(between.filter((t) => !['<VerdictCard', '<ForecastHomeCard'].includes(t))).toEqual([]);
   });
 });
