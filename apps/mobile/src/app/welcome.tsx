@@ -44,6 +44,7 @@ import { COMPACT_TYPE_CAP } from '@/lib/typeCap';
 import { welcomeFit } from '@/lib/welcomeFitPure';
 import { useReducedMotion } from '@/lib/reducedMotion';
 import { phoneSignInAvailable } from '@/lib/phoneAuth';
+import { useGuestSigninAllowed } from '@/lib/flags';
 
 /** How long after mount the words start arriving. The scatter is already
     landing by then, so the two overlap rather than queue. */
@@ -81,6 +82,7 @@ export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
   const { t, language, locale } = useStrings();
   const { withGoogle, withApple, continueAsGuest } = useAuth();
+  const guestAllowed = useGuestSigninAllowed();
   const { height: screenHeight, width: windowWidth } = useWindowDimensions();
   // The chips' amounts in the phone's own currency, whole units.
   const chipAmount = (value: number): string => {
@@ -263,6 +265,7 @@ export default function WelcomeScreen() {
                 <Ionicons name="chevron-down" size={16} color={theme.color.text} />
               </Pressable>
             )}
+            {guestAllowed ? (
             <Pressable
               testID="welcome-skip"
               accessibilityRole="button"
@@ -290,6 +293,7 @@ export default function WelcomeScreen() {
                 {t.signIn.continueGuest}
               </Text>
             </Pressable>
+            ) : null}
           </Row>
 
           {/* The words, over the top of the picture, rising into place. */}

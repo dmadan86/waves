@@ -60,6 +60,7 @@ import { pendingInvite } from '@/lib/pendingInvite';
 import { router, useGoBack } from '@/lib/navigation';
 import { CodeRoute, codeRouteFor, looksLikePhone } from '@/lib/authCodeRoute';
 import { phoneSignInAvailable } from '@/lib/phoneAuth';
+import { useGuestSigninAllowed } from '@/lib/flags';
 import { COMPACT_TYPE_CAP } from '@/lib/typeCap';
 
 export type AuthFlowKind = 'login' | 'signup';
@@ -95,6 +96,7 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
     continueAsGuest,
   } = useAuth();
   const resolveIdentityTaken = useIdentityTaken();
+  const guestAllowed = useGuestSigninAllowed();
 
   const isSignup = flow === 'signup';
   const intent: 'sign_in' | 'sign_up' = isSignup ? 'sign_up' : 'sign_in';
@@ -736,7 +738,7 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
                     />
                     {/* ADR-006 addendum: the guest way in belongs to the sign-up
                         page — a text link, one tap, still before any detail. */}
-                    {isSignup && !isGuest && fromInvite === false ? (
+                    {isSignup && !isGuest && fromInvite === false && guestAllowed ? (
                       <View style={{ alignItems: 'center' }}>
                         <TextLink
                           testID="auth-guest"

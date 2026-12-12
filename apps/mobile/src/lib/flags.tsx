@@ -107,3 +107,20 @@ export function useFlagVerdict(key: string): { variant: string | null; settled: 
   const flag = data.find((candidate) => candidate.key === key);
   return { variant: flag ? variantFor(flag, profile.id) : null, settled: true };
 }
+
+/**
+ * Whether "Continue as guest" is offered on the sign-up and welcome screens.
+ *
+ * Unlike every other flag this fails OPEN: it is shown unless the console has
+ * the `guest_signin` row switched off. No row, no data, a failed fetch: shown,
+ * so a network blip never strands anyone. Rollout and arms are ignored; it is
+ * a plain switch. Invite-link guest joins never read this.
+ */
+export function guestSigninAllowed(flags: FeatureFlag[] | undefined): boolean {
+  return flags?.find((flag) => flag.key === 'guest_signin')?.enabled ?? true;
+}
+
+export function useGuestSigninAllowed(): boolean {
+  // Readable before sign-in: feature_flags has an anon SELECT policy.
+  return guestSigninAllowed(useFlags().data);
+}
