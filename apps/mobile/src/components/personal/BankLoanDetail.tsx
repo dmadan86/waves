@@ -4,20 +4,24 @@
  * against the loan (the same entries "Record payment" writes), so "Mark paid" just records one.
  */
 import { useState } from 'react';
-import { View } from 'react-native';
+import { randomUUID } from 'expo-crypto';
+import { TextInput, View } from 'react-native';
 
 import {
   format,
   loanPaidCount,
-  loanSchedule,
-  loanSummary,
+  encodeLoan,
+  loanScheduleWithEvents,
   loanTermsOf,
+  type LoanEvent,
   money,
   type CurrencyCode,
   type PersonalLoan,
 } from '@waves/core';
-import { Button, Text, useTheme } from '@waves/ui';
+import { AmountField, Button, ChipRow, Row, Sheet, Text, useTheme } from '@waves/ui';
 
+import { DetailRow } from '@/components/DetailRows';
+import { DatePickerBlock } from '@/components/personal/DatePickerBlock';
 import { ListCard, ListItem } from '@/components/standard';
 import { usePersonalLedger } from '@/data/personal';
 import { useRecordWrites } from '@/data/personalWealth';
@@ -45,8 +49,15 @@ export function BankLoanDetail({
   const terms = loanTermsOf(loan);
   if (!terms) return null;
   const paid = loanPaidCount(loan.id, txns);
-  const rows = loanSchedule(loan.principal, terms);
-  const sum = loanSummary(loan.principal, terms, paid);
+  const rows = loanScheduleWithEvents(loan.principal, terms, loan.events ?? []);
+  const sum = {
+    instalment: rows[paid]?.payment ?? terms.instalment,
+    next: rows[paid] ?? null,
+    balance: paid === 0 ? loan.principal : (rows[paid - 1]?.balance ?? 0n),
+    left: Math.max(0, rows.length - paid),
+    totalInterest: rows.reduce((a, r) => a + r.interest, 0n),
+  };
+  const [adding, setAdding] = useState<'prepay' | 'rate' | null>(null);
   const fmt = (n: bigint) =>
     format(money(n, loan.currency as CurrencyCode), { locale, trimZeros: true });
   const date = (d: string) => formatLoanPaymentDate(d, locale);
@@ -124,11 +135,157 @@ export function BankLoanDetail({
           </ListCard>
         </>
       ) : null}
+      <Text variant="caption" tone="muted">
+        {lt.timeline}
+      </Text>
+      {(loan.events ?? []).length > 0 ? (
+        <ListCard>
+          {(loan.events ?? []).map((e, index) => (
+            <ListItem
+              key={e.id}
+              divider={index > 0}
+              title={e.type === 'prepay' ? lt.prepaid : lt.rateChange}
+              subtitle={date(e.date)}
+              amount={e.type === 'prepay' ? fmt(e.amount) : `${e.rateBps / 100}%`}
+            />
+          ))}
+        </ListCard>
+      ) : null}
+      <Row style={{ gap: theme.spacing.sm }}>
+        <Button
+          label={lt.prepay}
+          size="sm"
+          variant="secondary"
+          onPress={() => setAdding('prepay')}
+        />
+        <Button
+          label={lt.rateChange}
+          size="sm"
+          variant="secondary"
+          onPress={() => setAdding('rate')}
+        />
+      </Row>
+      {adding ? (
+        <EventSheet
+          loan={loan}
+          space={space}
+          today={today}
+          type={adding}
+          onClose={() => setAdding(null)}
+        />
+      ) : null}
       {error ? (
         <Text variant="caption" style={{ color: theme.color.negative }}>
           {error}
         </Text>
       ) : null}
     </View>
+  );
+}
+
+/** One prepayment or rate change, saved on the loan's own record. The schedule is recomputed from it. */
+function EventSheet({
+  loan,
+  space,
+  today,
+  type,
+  onClose,
+}: {
+  loan: PersonalLoan;
+  space?: string;
+  today: string;
+  type: 'prepay' | 'rate';
+  onClose: () => void;
+}) {
+  const theme = useTheme();
+  const { t, locale } = useStrings();
+  const lt = t.loanTerms;
+  const { upsert } = useRecordWrites(space);
+  const [when, setWhen] = useState(today);
+  const [showDate, setShowDate] = useState(false);
+  const [amount, setAmount] = useState(0n);
+  const [rateText, setRateText] = useState('');
+  const [mode, setMode] = useState<'tenure' | 'emi' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const rateBps = Math.round((parseFloat(rateText.replace(',', '.')) || 0) * 100);
+  const valid = mode !== null && (type === 'prepay' ? amount > 0n : rateText.trim() !== '');
+  const save = async (): Promise<void> => {
+    if (!valid || mode === null) return;
+    const base = { id: randomUUID(), date: when };
+    const event: LoanEvent =
+      type === 'prepay'
+        ? { ...base, type, amount, mode }
+        : { ...base, type, rateBps, mode: mode === 'emi' ? 'emi' : 'tenure' };
+    try {
+      await upsert.mutateAsync({
+        recordId: loan.id,
+        recordKind: 'loan',
+        data: encodeLoan({ ...loan, events: [...(loan.events ?? []), event] }),
+      });
+      onClose();
+    } catch (caught) {
+      setError(friendlyError(caught, t.couldNotSave, 'loans.event'));
+    }
+  };
+  return (
+    <Sheet visible onClose={onClose}>
+      <View style={{ gap: theme.spacing.md }}>
+        <Text variant="heading">{type === 'prepay' ? lt.prepay : lt.rateChange}</Text>
+        <DetailRow
+          icon="calendar-outline"
+          label={lt.date}
+          value={formatLoanPaymentDate(when, locale)}
+          onPress={() => setShowDate(true)}
+        />
+        <DatePickerBlock
+          open={showDate}
+          value={when}
+          onChange={setWhen}
+          onClose={() => setShowDate(false)}
+        />
+        {type === 'prepay' ? (
+          <AmountField
+            currency={loan.currency as CurrencyCode}
+            value={amount}
+            onChange={setAmount}
+          />
+        ) : (
+          <TextInput
+            value={rateText}
+            onChangeText={setRateText}
+            keyboardType="decimal-pad"
+            placeholder={lt.newRate}
+            placeholderTextColor={theme.color.textFaint}
+            accessibilityLabel={lt.newRate}
+            style={{ fontSize: 18, color: theme.color.text, paddingVertical: 12 }}
+          />
+        )}
+        {/* Asked, never assumed: the two choices end up in different places. */}
+        <Text variant="caption" tone="muted">
+          {lt.whatChanges}
+        </Text>
+        <ChipRow
+          variant="brand"
+          value={mode ?? ('' as 'tenure')}
+          onChange={setMode}
+          options={[
+            { value: 'tenure' as const, label: lt.modeTenure },
+            { value: 'emi' as const, label: lt.modeEmi },
+          ]}
+        />
+        {error ? (
+          <Text variant="caption" style={{ color: theme.color.negative }}>
+            {error}
+          </Text>
+        ) : null}
+        <Button
+          label={lt.save}
+          fullWidth
+          variant="brand"
+          disabled={!valid || upsert.isPending}
+          onPress={() => void save()}
+        />
+      </View>
+    </Sheet>
   );
 }
