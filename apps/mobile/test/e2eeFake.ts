@@ -37,6 +37,8 @@ export class FakeServer {
   failSends = 0;
   failAfterAccept = 0;
   failDirectory = 0;
+  /** Simulates a directory that does not say whose phone a device is. */
+  hideProfileIds = false;
   directoryCalls = 0;
   /** Devices the server would report as stale on their next waves_device_seen. */
   staleDevices = new Set<string>();
@@ -86,7 +88,7 @@ export class FakeServer {
                 .map((d) => ({
                   device_id: d.id,
                   member_id: m.memberId,
-                  profile_id: m.profileId,
+                  ...(server.hideProfileIds ? {} : { profile_id: m.profileId }),
                   public_key: toBytea(d.publicKey),
                 })),
             );
@@ -246,6 +248,10 @@ export const newKey = (seed: number) =>
   e2ee.generateDeviceKeyPair((n) => new Uint8Array(n).fill(seed));
 
 export interface Phone {
+  meta: {
+    get(key: string): Promise<string | null>;
+    set(key: string, value: string): Promise<void>;
+  };
   store: MemStore;
   space: E2eeSpace;
   mailbox: ReturnType<typeof createMailbox>;
@@ -340,6 +346,7 @@ export function phone(
   space.onOutbox = () => void mailbox.flushOutbox().catch(() => undefined);
   const me = { memberId, clockId: `ck${seed}` };
   return {
+    meta,
     store,
     space,
     get mailbox() {
