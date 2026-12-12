@@ -43,26 +43,22 @@ must(
 );
 must(
   'member a',
-  await db
-    .from('group_members')
-    .insert({
-      id: randomUUID(),
-      group_id: groupId,
-      profile_id: a,
-      role: 'admin',
-      joined_via: 'creator',
-    }),
+  await db.from('group_members').insert({
+    id: randomUUID(),
+    group_id: groupId,
+    profile_id: a,
+    role: 'admin',
+    joined_via: 'creator',
+  }),
 );
 must(
   'member b',
-  await db
-    .from('group_members')
-    .insert({
-      id: randomUUID(),
-      group_id: groupId,
-      profile_id: b,
-      role: 'member',
-      joined_via: 'invite',
-    }),
+  await db.from('group_members').insert({
+    id: randomUUID(),
+    group_id: groupId,
+    profile_id: b,
+    role: 'member',
+    joined_via: 'invite',
+  }),
 );
 console.log('seeded couple group', groupId);
