@@ -1152,6 +1152,8 @@ export function createMailbox(deps: MailboxDeps) {
       if (!isCurrent()) return applied;
       const committed = await space.applyIncoming(entries, isCurrent);
       if (!committed || !isCurrent()) return applied;
+      // shortcut: counters are saved after the commit; a crash between the two lets one replay
+      // through once, which the idempotent per-field merge absorbs. Upgrade: one transaction.
       for (const [g, d, c] of accepted) await recordCounter(g, d, c);
       applied += entries.length;
       for (const g of closed) {
@@ -1448,7 +1450,11 @@ export function createMailbox(deps: MailboxDeps) {
   /** Monotonic per-group send counter for this device, signed into every v3 envelope. */
   async function nextCounter(groupId: string): Promise<number> {
     const metaKey = `sendctr:${groupId}`;
-    const next = Number((await metaRead(meta, metaKey)) ?? 0) + 1;
+    // Seeded from the clock so a reinstall that lost this value still lands above any old counter.
+    const next = Math.max(
+      Number((await metaRead(meta, metaKey)) ?? 0) + 1,
+      Math.floor(deps.now() / 1000),
+    );
     await metaWrite(meta, metaKey, String(next)); // persisted before use: a restart never reuses one
     return next;
   }
@@ -1464,6 +1470,13 @@ export function createMailbox(deps: MailboxDeps) {
     if (!raw) return { max: 0, seen: [] };
     try {
       const parsed = JSON.parse(raw) as CounterState;
+      if (
+        !Number.isInteger(parsed.max) ||
+        parsed.max < 0 ||
+        !Array.isArray(parsed.seen) ||
+        !parsed.seen.every((x) => Number.isInteger(x) && x >= 0)
+      )
+        throw new Error('bad counter state');
       return { max: parsed.max, seen: parsed.seen };
     } catch {
       return { max: Number.MAX_SAFE_INTEGER, seen: [] }; // unreadable state fails closed
