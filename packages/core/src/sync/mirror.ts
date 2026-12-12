@@ -1024,7 +1024,10 @@ function buildGroups(state: MirrorState, queue: readonly QueuedMutation[]): Mirr
     }
   }
 
-  return [...byId.values()];
+  // Couple was retired into Family (2026-12-12): a cached or old-client 'couple' row reads as 'home'.
+  return [...byId.values()].map((group) =>
+    group.type === 'couple' ? { ...group, type: 'home' } : group,
+  );
 }
 
 /**

@@ -22,7 +22,7 @@ people whose names will do.
 
 **Group cover** offers **Choose an icon** — one of the drawn marks: Beach,
 Mountains, Camping, Flight, Road trip, Boat, Home, Apartment, Stay, Rent, Bills,
-Savings, Meals, Pizza, Takeaway, Coffee, Birthday, Drinks, Party, Gift, Couple,
+Savings, Meals, Pizza, Takeaway, Coffee, Birthday, Drinks, Party, Gift, Heart,
 Sport, Favourite, Friends.
 
 A photo from your phone is also possible, but:
@@ -35,7 +35,7 @@ does not.
 ### What kind of group?
 
 Under **More options** (_Type, dates, budget_) there is **Kind**: **Trip**,
-**Home**, **Couple**, **Event**, **Friends**, **Other**.
+**Home** (a Family of two or more people), **Event**, **Friends**, **Other**.
 
 The kind is mostly a label, with one exception. A **Trip** can carry dates and a
 budget, and once it has dates the app offers day-by-day reminders and the trip
@@ -76,9 +76,9 @@ lean on it — see
 **Add from contacts** copies a name out of your address book. Your contacts are
 not uploaded; the picker runs on the phone.
 
-### Family and Couple groups
+### Family groups
 
-A **Home** (family) or **Couple** group works differently: there are no
+A **Home** (family) group works differently: there are no
 placeholders in it. Everybody in it has their own Waves account with a phone
 number they verified with a code.
 
@@ -97,11 +97,11 @@ that has one), not by a name:
 Numbers still waiting show under **Invited, waiting to join**, where you can send
 the link again or cancel the invite.
 
-You need a verified phone number yourself to start a Family or Couple group, and
-anyone joining one by link or QR code is asked to add theirs first. A Couple is
-two people: you and one other.
+You need a verified phone number yourself to start a Family group, and
+anyone joining one by link or QR code is asked to add theirs first. A Family can
+have two or more people.
 
-Family and Couple groups made before this rule keep any placeholders they
+Family groups made before this rule keep any placeholders they
 already have; new ones cannot be added.
 
 ## Inviting them

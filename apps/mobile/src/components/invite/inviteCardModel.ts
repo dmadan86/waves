@@ -6,14 +6,13 @@ import { GroupType } from '@/data/types';
 export const TYPE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
   [GroupType.Trip]: 'airplane',
   [GroupType.Home]: 'home',
-  [GroupType.Couple]: 'heart',
   [GroupType.Event]: 'people',
   [GroupType.Friends]: 'people',
 };
 
 /**
  * The type "the {type}" reads naturally after: only these four get their own
- * word; couple, other and anything unknown fall back to the plain "group".
+ * word; other and anything unknown fall back to the plain "group".
  */
 export type InviteTypeWord = GroupType.Trip | GroupType.Home | GroupType.Event | GroupType.Friends;
 

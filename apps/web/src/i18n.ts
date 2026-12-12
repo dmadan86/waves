@@ -181,7 +181,7 @@ export interface WebStrings {
   groupsPeople: GroupsPeopleStrings;
   /** Recurring create/edit, import, trip budgets, plan share (web parity batch 4). */
   groupsTools: GroupsToolsStrings;
-  /** Family and Couple: invited by a verified phone number, never by name. */
+  /** Family: invited by a verified phone number, never by name. */
   groupsFamily: GroupsFamilyStrings;
   company: CompanyStrings;
   me: MeStrings;
@@ -1064,7 +1064,6 @@ export interface WebStrings {
     typeLabel: string;
     typeTrip: string;
     typeHome: string;
-    typeCouple: string;
     typeFriends: string;
     typeEvent: string;
     typeOther: string;
@@ -2279,13 +2278,12 @@ const en: WebStrings = {
     title: 'New group',
     intro: 'Everything after this is free and unlimited — add people now or share a link later.',
     nameLabel: 'Name',
-    namePlaceholder: 'Goa trip, Flat 3B, us two…',
+    namePlaceholder: 'Goa trip, Flat 3B, our family…',
     emojiLabel: 'Icon',
     currencyLabel: 'Currency',
     typeLabel: 'What is it for',
     typeTrip: 'Trip',
     typeHome: 'Home',
-    typeCouple: 'Couple',
     typeFriends: 'Friends',
     typeEvent: 'Event',
     typeOther: 'Other',
@@ -3475,7 +3473,6 @@ const ta: WebStrings = {
     typeLabel: 'எதற்காக',
     typeTrip: 'பயணம்',
     typeHome: 'வீடு',
-    typeCouple: 'இருவர்',
     typeFriends: 'நண்பர்கள்',
     typeEvent: 'நிகழ்வு',
     typeOther: 'மற்றவை',
@@ -4642,7 +4639,6 @@ const hi: WebStrings = {
     typeLabel: 'किसलिए',
     typeTrip: 'यात्रा',
     typeHome: 'घर',
-    typeCouple: 'हम दो',
     typeFriends: 'दोस्त',
     typeEvent: 'आयोजन',
     typeOther: 'अन्य',
@@ -5871,7 +5867,6 @@ const ar: WebStrings = {
     typeLabel: 'لماذا هي',
     typeTrip: 'رحلة',
     typeHome: 'سكن',
-    typeCouple: 'ثنائي',
     typeFriends: 'أصدقاء',
     typeEvent: 'مناسبة',
     typeOther: 'أخرى',

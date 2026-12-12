@@ -88,10 +88,9 @@ describe('card rows', () => {
   });
 });
 
-describe('family and couple rows', () => {
-  it('uses a heart for couple and a home for family', () => {
-    expect(familyTile('couple').icon).toBe('heart');
-    expect(familyTile('home').icon).toBe('home');
+describe('family rows', () => {
+  it('uses a home for family', () => {
+    expect(familyTile().icon).toBe('home');
   });
   it('lists families between Personal and the companies, with compact tiles', () => {
     const src = read('components/SpaceSwitcher.tsx');

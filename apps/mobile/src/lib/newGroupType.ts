@@ -9,7 +9,6 @@ import { GroupType } from '@/data/types';
 export const NEW_GROUP_TILES: readonly GroupType[] = [
   GroupType.Trip,
   GroupType.Home,
-  GroupType.Couple,
   GroupType.Event,
   GroupType.Other,
 ];

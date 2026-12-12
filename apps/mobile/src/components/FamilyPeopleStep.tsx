@@ -1,5 +1,5 @@
 /**
- * The people step of a new Family or Couple group: phone numbers, not names.
+ * The people step of a new Family group: phone numbers, not names.
  *
  * Family members join with their own Waves account, so everyone sees the same
  * money. So this collects numbers (typed with the country picker, or taken
@@ -29,13 +29,10 @@ import { displayPhone, toE164 } from '@/lib/phone';
 export function FamilyPeopleStep({
   phones,
   onChange,
-  couple,
 }: {
   /** E.164 numbers to invite once the group is made. */
   phones: readonly string[];
   onChange: (next: readonly string[]) => void;
-  /** A couple is the creator and one other person. */
-  couple: boolean;
 }): React.JSX.Element {
   const theme = useTheme();
   const { t } = useStrings();
@@ -47,9 +44,8 @@ export function FamilyPeopleStep({
 
   const verified = hasVerifiedPhone(session?.user);
   const own = (session?.user.phone ?? '').replace(/\D/g, '');
-  const full = couple && phones.length >= 1;
 
-  /** Adds numbers, skipping your own and repeats; a couple keeps one. */
+  /** Adds numbers, skipping your own and repeats; repeats are skipped. */
   const addNumbers = (next: readonly string[]): void => {
     let list = [...phones];
     for (const phone of next) {
@@ -58,10 +54,6 @@ export function FamilyPeopleStep({
         continue;
       }
       if (list.includes(phone)) continue;
-      if (couple && list.length >= 1) {
-        setNote(f.coupleOneOnly);
-        break;
-      }
       list = [...list, phone];
     }
     onChange(list);
@@ -102,7 +94,7 @@ export function FamilyPeopleStep({
     <View style={{ gap: theme.spacing.sm }}>
       <View style={{ gap: 2 }}>
         <Text variant="subheading" accessibilityRole="header">
-          {couple ? f.peopleCoupleTitle : f.peopleTitle}
+          {f.peopleTitle}
         </Text>
         <Text variant="caption" tone="muted">
           {f.whyNumber}
@@ -122,43 +114,41 @@ export function FamilyPeopleStep({
         />
       ) : null}
 
-      {!full ? (
-        <>
-          <Text variant="caption" tone="muted">
-            {couple ? f.coupleOneOnly : f.peopleHint}
-          </Text>
-          <Row style={{ gap: theme.spacing.sm, alignItems: 'stretch' }}>
-            <CountryCodePicker code={country} onChange={setCountry} />
-            <TextInput
-              value={local}
-              onChangeText={setLocal}
-              autoComplete="tel"
-              keyboardType="phone-pad"
-              accessibilityLabel={f.phoneLabel}
-              placeholder={phoneLocalExample() || f.phonePlaceholder}
-              placeholderTextColor={theme.color.textFaint}
-              returnKeyType="done"
-              onSubmitEditing={addTyped}
-              style={{
-                flex: 1,
-                fontSize: theme.typography.body.fontSize,
-                color: theme.color.text,
-                minHeight: 44,
-                borderBottomWidth: 1,
-                borderBottomColor: theme.color.border,
-              }}
-            />
-            <Button
-              label={f.addNumber}
-              size="sm"
-              variant="secondary"
-              disabled={!local.trim()}
-              onPress={addTyped}
-            />
-          </Row>
-          <Button label={f.fromContacts} variant="ghost" size="sm" onPress={openContacts} />
-        </>
-      ) : null}
+      <>
+        <Text variant="caption" tone="muted">
+          {f.peopleHint}
+        </Text>
+        <Row style={{ gap: theme.spacing.sm, alignItems: 'stretch' }}>
+          <CountryCodePicker code={country} onChange={setCountry} />
+          <TextInput
+            value={local}
+            onChangeText={setLocal}
+            autoComplete="tel"
+            keyboardType="phone-pad"
+            accessibilityLabel={f.phoneLabel}
+            placeholder={phoneLocalExample() || f.phonePlaceholder}
+            placeholderTextColor={theme.color.textFaint}
+            returnKeyType="done"
+            onSubmitEditing={addTyped}
+            style={{
+              flex: 1,
+              fontSize: theme.typography.body.fontSize,
+              color: theme.color.text,
+              minHeight: 44,
+              borderBottomWidth: 1,
+              borderBottomColor: theme.color.border,
+            }}
+          />
+          <Button
+            label={f.addNumber}
+            size="sm"
+            variant="secondary"
+            disabled={!local.trim()}
+            onPress={addTyped}
+          />
+        </Row>
+        <Button label={f.fromContacts} variant="ghost" size="sm" onPress={openContacts} />
+      </>
 
       {phones.map((phone) => (
         <Row key={phone} style={{ alignItems: 'center', gap: theme.spacing.sm }}>

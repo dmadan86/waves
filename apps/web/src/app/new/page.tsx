@@ -13,7 +13,7 @@
  * That is why they are added one at a time and by name only — the point is to
  * start splitting tonight, not to fill in a contact book.
  *
- * Family and Couple are the exception (20270408090000_family_verified_members):
+ * Family is the exception (20270408090000_family_verified_members):
  * everyone there joins with their own account and a verified phone number, so
  * the people step takes phone numbers, and each gets an invite once the group
  * exists. The person making one needs a verified number too.
@@ -78,7 +78,7 @@ function NewGroup({ profileId }: { profileId: string }) {
   const [simplify, setSimplify] = useState(true);
   const [people, setPeople] = useState<string[]>([]);
   const [person, setPerson] = useState('');
-  // Family and Couple: E.164 numbers to invite once the group exists.
+  // Family: E.164 numbers to invite once the group exists.
   const [phones, setPhones] = useState<string[]>([]);
   const [typedPhone, setTypedPhone] = useState('');
   const [phoneNote, setPhoneNote] = useState<string | null>(null);
@@ -149,7 +149,6 @@ function NewGroup({ profileId }: { profileId: string }) {
   const types: { value: GroupType; label: string }[] = [
     { value: GroupType.Trip, label: t.newGroup.typeTrip },
     { value: GroupType.Home, label: t.newGroup.typeHome },
-    { value: GroupType.Couple, label: t.newGroup.typeCouple },
     { value: GroupType.Friends, label: t.newGroup.typeFriends },
     { value: GroupType.Event, label: t.newGroup.typeEvent },
     { value: GroupType.Other, label: t.newGroup.typeOther },
@@ -163,11 +162,10 @@ function NewGroup({ profileId }: { profileId: string }) {
   };
 
   const adds = addOptionsFor(type);
-  const couple = type === GroupType.Couple;
   const needsOwnPhone = adds.byPhone && !hasVerifiedPhone(session?.user);
   const ownDigits = (session?.user.phone ?? '').replace(/\D/g, '');
 
-  /** Adds a typed number, skipping your own and repeats; a couple keeps one. */
+  /** Adds a typed number, skipping your own and repeats; repeats are skipped. */
   const addPhone = () => {
     const read = normaliseFamilyPhone(typedPhone, country);
     if (!read.ok) {
@@ -178,10 +176,6 @@ function NewGroup({ profileId }: { profileId: string }) {
     }
     if (ownDigits && read.phone.replace(/\D/g, '') === ownDigits) {
       setPhoneNote(f.self);
-      return;
-    }
-    if (couple && phones.length >= 1) {
-      setPhoneNote(f.coupleOneOnly);
       return;
     }
     setPhoneNote(null);
@@ -233,11 +227,11 @@ function NewGroup({ profileId }: { profileId: string }) {
       setMade(groupId);
     }
     const id = groupId;
-    // Family and Couple never take a name: only the numbers are sent.
+    // Family never take a name: only the numbers are sent.
     const todo = left ?? {
       details: true,
       people: adds.byName ? people : [],
-      phones: adds.byPhone ? (couple ? phones.slice(0, 1) : phones) : [],
+      phones: adds.byPhone ? phones : [],
     };
     const failed = { details: false, people: [] as string[], phones: [] as string[] };
 
@@ -261,7 +255,7 @@ function NewGroup({ profileId }: { profileId: string }) {
       if (result.status === 'rejected') failed.people.push(todo.people[index]!);
     });
 
-    // One at a time: a couple's second place is decided by the first answer.
+    // One at a time, so each answer is known before the next is sent.
     let shareNeeded = false;
     let sent = 0;
     for (const phone of todo.phones) {
@@ -404,7 +398,7 @@ function NewGroup({ profileId }: { profileId: string }) {
 
         {adds.byPhone ? (
           <section className="panel">
-            <h2>{couple ? f.peopleCoupleTitle : f.peopleTitle}</h2>
+            <h2>{f.peopleTitle}</h2>
             {needsOwnPhone ? (
               <>
                 <p>
@@ -438,18 +432,17 @@ function NewGroup({ profileId }: { profileId: string }) {
                     autoComplete="off"
                     placeholder={f.phoneLabel}
                     aria-label={f.phoneLabel}
-                    disabled={couple && phones.length >= 1}
                   />
                   <button
                     type="button"
                     className="btn soft"
-                    disabled={!typedPhone.trim() || (couple && phones.length >= 1)}
+                    disabled={!typedPhone.trim()}
                     onClick={addPhone}
                   >
                     {f.addNumber}
                   </button>
                 </div>
-                <p className="faint">{couple ? f.coupleOneOnly : f.phoneHint}</p>
+                <p className="faint">{f.phoneHint}</p>
                 {phoneNote ? <p className="error">{phoneNote}</p> : null}
                 {phones.length > 0 ? (
                   <div className="people" style={{ marginBlockStart: 12 }}>

@@ -87,7 +87,6 @@ import { sameHuman, suggestPeople } from '@/lib/addFromAnotherGroup';
 import { mergePeople } from '@/lib/mergePeople';
 import { membersToClone } from '@/lib/cloneMembers';
 import { NEW_GROUP_TILES, tileForType } from '@/lib/newGroupType';
-import { coupleOverflow } from '@/lib/coupleCap';
 import { COMPANIES_ENABLED } from '@/lib/companiesEnabled';
 import { HomeHeroBackground } from '@/components/home/HomeHeroBackground';
 import { useHeroStatusBar } from '@/components/ScenicScreenHero';
@@ -128,7 +127,6 @@ interface PendingRate extends TripRateRow {
 const EMOJI_FOR_TYPE: Record<GroupType, string> = {
   [GroupType.Trip]: '✈️',
   [GroupType.Home]: '🏠',
-  [GroupType.Couple]: '💜',
   [GroupType.Event]: '🎉',
   [GroupType.Friends]: '🧑‍🤝‍🧑',
   [GroupType.Other]: '👥',
@@ -300,7 +298,7 @@ function NewGroupScreen() {
     return () => clearTimeout(id);
   }, [openAttr]);
   const [ghostName, setGhostName] = useState('');
-  // Family and Couple: the numbers to invite once the group exists.
+  // Family: the numbers to invite once the group exists.
   const [familyPhones, setFamilyPhones] = useState<readonly string[]>([]);
   const ghostInput = useRef<TextInput>(null);
   // The note on what an added name is (a placeholder until they join), under
@@ -545,14 +543,12 @@ function NewGroupScreen() {
   const tileIcons: Record<string, keyof typeof Ionicons.glyphMap> = {
     [GroupType.Trip]: 'airplane',
     [GroupType.Home]: 'home',
-    [GroupType.Couple]: 'heart',
     [GroupType.Event]: 'people',
     [GroupType.Other]: 'ellipsis-horizontal',
   };
   const tileLabels: Record<string, string> = {
     [GroupType.Trip]: t.extras.typeTrip,
     [GroupType.Home]: t.extras.typeHome,
-    [GroupType.Couple]: t.extras.typeCouple,
     [GroupType.Event]: t.extras.typeEvent,
     [GroupType.Other]: t.extras.typeOther,
   };
@@ -583,23 +579,13 @@ function NewGroupScreen() {
     return `${currencySymbol(currency)}${major}`;
   })();
 
-  // A couple is two people: no third pick, or the server refuses that add.
-  const coupleFull = coupleOverflow(type, ghosts) > 0;
-  const coupleFullText = fill(t.newGroupForm.coupleFull, {
-    type: tileLabels[GroupType.Home] ?? '',
-  });
-
   const submit = async (): Promise<void> => {
-    if (coupleFull) {
-      setError(coupleFullText);
-      return;
-    }
     // A guest gets one group and ten days (ADR-006 addendum). Past either, this
     // sends them to the upgrade screen instead of making a group the server
     // would refuse anyway.
     if (guard.blockAddGroup()) return;
     setError(null);
-    // Family and Couple: the person making it needs a verified number too; the
+    // Family: the person making it needs a verified number too; the
     // server would refuse the create (FAMILY_NEEDS_PHONE) and drop the group.
     if (familyGroup && !hasVerifiedPhone(session?.user)) {
       setError(t.family.creatorNeedsPhoneBody);
@@ -656,7 +642,7 @@ function NewGroupScreen() {
       // so a direct add would race a group the server does not know yet and fail
       // its membership check (NOT_A_MEMBER). Behind the create, each applies
       // after the group it belongs to exists.
-      // Family and Couple invite numbers instead (below, once the group is on
+      // Family invites numbers instead (below, once the group is on
       // the server); a name-only member would be refused there.
       for (const ghost of familyGroup ? [] : ghosts) {
         await mutate(MutationKind.MemberAddGhost, groupId, {
@@ -793,7 +779,7 @@ function NewGroupScreen() {
         t,
       });
 
-      // Family and Couple: invite each number. The invite is a direct call, so
+      // Family: invite each number. The invite is a direct call, so
       // the group has to reach the server first: flush it (twice, as the join
       // screen does, so a flush already in flight is not the only one), bounded
       // so a slow network cannot hold the screen. Anything that fails is said,
@@ -1104,15 +1090,11 @@ function NewGroupScreen() {
           {/* People sit directly under the name — they are the group. Contacts
               is a real button on the title row; typing a name is the quieter
               second way in. Nobody's address book is uploaded (ADR-006). */}
-          {/* Family and Couple: phone numbers, not names — everyone joins with
+          {/* Family: phone numbers, not names — everyone joins with
               their own Waves account (lib/familyMembers). */}
           {familyGroup ? (
             <FormCard style={{ gap: theme.spacing.sm }}>
-              <FamilyPeopleStep
-                phones={familyPhones}
-                onChange={setFamilyPhones}
-                couple={type === GroupType.Couple}
-              />
+              <FamilyPeopleStep phones={familyPhones} onChange={setFamilyPhones} />
             </FormCard>
           ) : (
             <FormCard style={{ gap: theme.spacing.sm }}>
@@ -1291,7 +1273,6 @@ function NewGroupScreen() {
                       ))}
                     </Row>
                   ) : null}
-                  {coupleFull ? <Callout tone="negative">{coupleFullText}</Callout> : null}
                 </View>
               }
             </FormCard>
@@ -1726,7 +1707,7 @@ function NewGroupScreen() {
         {createGroup.isPending ? <ActivityIndicator color={theme.color.brand} /> : null}
         <CreateButton
           label={t.misc.createGroup}
-          disabled={createGroup.isPending || coupleFull}
+          disabled={createGroup.isPending}
           // Every kind is made straight away on the split ledger (the column
           // default): no "how do you handle money" question, nothing restricted.
           onPress={() => void submit()}

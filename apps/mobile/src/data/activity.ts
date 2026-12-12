@@ -234,7 +234,7 @@ export const ENGLISH_GROUP_STRINGS: GroupChangeStrings = {
 const ENGLISH_TYPE_NAMES: GroupTypeNames = {
   trip: 'Trip',
   home: 'Home',
-  couple: 'Couple',
+  couple: 'Family',
   event: 'Event',
   friends: 'Friends',
   other: 'Other',

@@ -310,7 +310,7 @@ export function guessGroupEmoji(name: string): string | null {
 /** The kind of group its name suggests. String values, not an app enum, so core
  *  stays free of the mobile `GroupType` — the caller casts. Matches the enum's
  *  string values exactly ('trip' | 'home' | ...). */
-export type GuessedGroupType = 'trip' | 'home' | 'couple' | 'event' | 'friends' | 'other';
+export type GuessedGroupType = 'trip' | 'home' | 'event' | 'friends' | 'other';
 
 /**
  * The picture the name-guesser lands on, mapped to a kind of group. One source
@@ -324,7 +324,7 @@ const EMOJI_TO_TYPE: Record<string, GuessedGroupType> = {
   '✈️': 'trip',
   '🏠': 'home',
   '🛒': 'home',
-  '💜': 'couple',
+  '💜': 'home',
   '🎉': 'event',
   '🎓': 'friends',
   '🏏': 'friends',

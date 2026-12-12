@@ -1,5 +1,5 @@
 /**
- * Adding somebody to a family or couple group: by phone number, never by name.
+ * Adding somebody to a Family group: by phone number, never by name.
  *
  * Family members join with their own Waves account, so everyone sees the same
  * money. So this asks for a number (typed, with the country picker, or taken
@@ -72,15 +72,12 @@ export function FamilyInviteForm({
   /** The last number that needs the link sent to it by hand. */
   const [toShare, setToShare] = useState<string | null>(null);
 
-  const isCouple = group.data?.type === 'couple';
   const groupName = group.data?.name?.trim() || t.misc.unnamed;
 
   const refusalText = (refusal: FamilyInviteRefusal): string => {
     switch (refusal) {
       case 'self':
         return f.self;
-      case 'coupleFull':
-        return f.coupleFull;
       case 'tooManyPending':
         return f.tooManyPending;
       case 'notFamily':
@@ -186,7 +183,7 @@ export function FamilyInviteForm({
 
   const waiting = pending.data ?? [];
 
-  // A Family (not a Couple) can also hold kids with no phone: they are not
+  // A Family can also hold kids with no phone: they are not
   // members and are not invited, so that door leads to the dependents form.
   const canAddChild = hasFamilyRelationships(group.data?.type);
   const addChild = (): void => {
@@ -216,10 +213,10 @@ export function FamilyInviteForm({
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="heading" accessibilityRole="header">
-            {isCouple ? f.addCoupleTitle : p.sheetTitle}
+            {p.sheetTitle}
           </Text>
           <Text variant="caption" tone="muted">
-            {isCouple ? f.whyNumber : p.sheetBody}
+            {p.sheetBody}
           </Text>
         </View>
       </Row>

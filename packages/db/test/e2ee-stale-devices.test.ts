@@ -8,7 +8,7 @@ import type { Client } from 'pg';
 import { connect, seedVerifiedGroup, type SeededGroup } from './helpers';
 
 let client: Client;
-let couple: SeededGroup;
+let family: SeededGroup;
 
 beforeAll(async () => {
   client = await connect();
@@ -17,8 +17,8 @@ afterAll(async () => {
   await client.end();
 });
 beforeEach(async () => {
-  couple = await seedVerifiedGroup(client, { memberCount: 2, name: 'Us' });
-  await client.query(`UPDATE groups SET type = 'couple' WHERE id = $1`, [couple.groupId]);
+  family = await seedVerifiedGroup(client, { memberCount: 2, name: 'Us' });
+  await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [family.groupId]);
 });
 
 async function as<T>(profileId: string, run: () => Promise<T>) {
@@ -50,14 +50,14 @@ const age = (id: string, days: number) =>
 const directory = async (profileId: string) =>
   (
     await as(profileId, () =>
-      client.query(`SELECT device_id FROM waves_group_devices($1)`, [couple.groupId]),
+      client.query(`SELECT device_id FROM waves_group_devices($1)`, [family.groupId]),
     )
   ).rows.map((r) => r.device_id);
 
 const send = (profileId: string, sender: string, to: string) =>
   as(profileId, () =>
     client.query(`SELECT waves_mailbox_send($1, $2, $3::jsonb) AS n`, [
-      couple.groupId,
+      family.groupId,
       sender,
       JSON.stringify([{ recipient_device: to, ciphertext: randomBytes(16).toString('base64') }]),
     ]),
@@ -74,7 +74,7 @@ const queued = async (device: string) =>
 
 describe('stale e2ee devices', () => {
   it('drops a device unseen for 30 days from the directory and from new mail, then purges its queue', async () => {
-    const [a, b] = couple.profileIds as [string, string];
+    const [a, b] = family.profileIds as [string, string];
     const da = await register(a);
     const db = await register(b);
     await send(a, da, db);
@@ -98,7 +98,7 @@ describe('stale e2ee devices', () => {
   });
 
   it('waves_device_seen revives a stale device once and reports that it was stale', async () => {
-    const [a, b] = couple.profileIds as [string, string];
+    const [a, b] = family.profileIds as [string, string];
     const da = await register(a);
     const db = await register(b);
     await age(db, 40);
@@ -117,7 +117,7 @@ describe('stale e2ee devices', () => {
   });
 
   it('skips a device idle 14 days only when the same account has another device seen these two weeks', async () => {
-    const [a, b] = couple.profileIds as [string, string];
+    const [a, b] = family.profileIds as [string, string];
     const da = await register(a);
     const old = await register(b);
     const live = await register(b);
@@ -139,7 +139,7 @@ describe('stale e2ee devices', () => {
   });
 
   it('never skips a merely offline device when nothing newer exists for its account', async () => {
-    const [a, b] = couple.profileIds as [string, string];
+    const [a, b] = family.profileIds as [string, string];
     await register(a);
     const only = await register(b);
     await age(only, 20);

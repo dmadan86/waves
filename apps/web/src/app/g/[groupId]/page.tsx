@@ -338,7 +338,7 @@ function GroupDetail({
   };
   const transfers = familyPlan ? familyTransfers(ledger.net, group.units) : ledger.transfers;
   const live = expenses.filter((expense) => !expense.deleted_at && expense.currentVersion);
-  const household = group.type === GroupType.Home || group.type === GroupType.Couple;
+  const household = group.type === GroupType.Home;
   const hasPlaces = live.some((expense) => expense.currentVersion?.location);
   const spent = spentTotals(expenses, currency, group.convert_to_group_currency === true);
   // Everything that is not a tab. Trip reads only where there is something behind them.

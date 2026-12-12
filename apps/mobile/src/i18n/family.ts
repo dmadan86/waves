@@ -1,5 +1,5 @@
 /**
- * Copy for family and couple members: everyone joins with their own Waves
+ * Copy for Family members: everyone joins with their own Waves
  * account and a phone number verified by a code.
  *
  * Tamil, Hindi and Arabic are translated here too: the strings test refuses an
@@ -11,7 +11,6 @@ export interface FamilyStrings {
   whyNumber: string;
   addRow: string;
   addTitle: string;
-  addCoupleTitle: string;
   phoneLabel: string;
   phonePlaceholder: string;
   fromContacts: string;
@@ -27,7 +26,6 @@ export interface FamilyStrings {
   /** {phone} */
   alreadyInvited: string;
   self: string;
-  coupleFull: string;
   tooManyPending: string;
   notFamily: string;
   inviteFailed: string;
@@ -45,12 +43,10 @@ export interface FamilyStrings {
   addMyNumber: string;
   // The new-group people step.
   peopleTitle: string;
-  peopleCoupleTitle: string;
   peopleHint: string;
   addNumber: string;
   /** {phone} */
   removeNumber: string;
-  coupleOneOnly: string;
   invitesLater: string;
   /** {n} */
   invitesSent: string;
@@ -81,7 +77,6 @@ export const familyEn: FamilyStrings = {
   whyNumber: 'Family members join with their own Waves account, so everyone sees the same money.',
   addRow: 'Add family member',
   addTitle: 'Add a family member',
-  addCoupleTitle: 'Add your partner',
   phoneLabel: 'Their phone number',
   phonePlaceholder: 'Phone number',
   fromContacts: 'Pick from contacts',
@@ -94,29 +89,26 @@ export const familyEn: FamilyStrings = {
   alreadyMember: 'That number is already in this group.',
   alreadyInvited: '{phone} is already invited.',
   self: 'That is your own number.',
-  coupleFull: 'A couple is two people, and this one is full.',
   tooManyPending: 'Too many invites are waiting. Cancel some first.',
-  notFamily: 'Only family and couple groups invite by phone number.',
+  notFamily: 'Only Family groups invite by phone number.',
   inviteFailed: 'Could not send the invite. Check your connection and try again.',
   contactNoNumber: '{name} has no phone number in your contacts.',
   pendingTitle: 'Invited, waiting to join',
   cancelInvite: 'Cancel',
   cancelInviteA11y: 'Cancel the invite to {phone}',
   refusalNeedsAccount:
-    'Family and couple groups only have people with their own Waves account. Invite them by phone number instead.',
+    'Family groups only have people with their own Waves account. Invite them by phone number instead.',
   refusalNeedsPhone:
-    'Family and couple groups need a verified phone number. Add yours in Settings, Your account.',
+    'Family groups need a verified phone number. Add yours in Settings, Your account.',
   creatorNeedsPhoneTitle: 'Add your phone number first',
   creatorNeedsPhoneBody:
     'Family members join with their own Waves account, so everyone sees the same money. Verify your number to start one.',
   addMyNumber: 'Add my phone number',
   peopleTitle: 'Who is in your family?',
-  peopleCoupleTitle: 'Who is your partner?',
   peopleHint:
     'Add their phone numbers. Each gets an invite and joins with their own Waves account.',
   addNumber: 'Add',
   removeNumber: 'Remove {phone}',
-  coupleOneOnly: 'A couple is you and one other person.',
   invitesLater:
     'Your group is ready, but the invites could not be sent just now. Invite them from Members.',
   invitesSent: 'Invites sent: {n}',
@@ -129,8 +121,7 @@ export const familyEn: FamilyStrings = {
   inviteNotPending: 'This invite is no longer open.',
   inviteNotYours: 'This invite was sent to a different number.',
   inviteRemoved: 'You were removed from this group, so this invite no longer works.',
-  gateFamilyBody:
-    'Family and couple groups need a verified phone number. Add yours below, then go back.',
+  gateFamilyBody: 'Family groups need a verified phone number. Add yours below, then go back.',
   changeNumber: 'Change number',
   changeFrom: 'You can change it from {date}',
   changeTitle: 'New phone number',
@@ -146,7 +137,6 @@ export const familyTa: FamilyStrings = {
     'குடும்ப உறுப்பினர்கள் தங்கள் சொந்த Waves கணக்குடன் சேர்கிறார்கள், அதனால் எல்லோரும் ஒரே பணக் கணக்கைப் பார்க்கிறார்கள்.',
   addRow: 'குடும்ப உறுப்பினரைச் சேர்',
   addTitle: 'குடும்ப உறுப்பினரைச் சேர்க்கவும்',
-  addCoupleTitle: 'உங்கள் துணையைச் சேர்க்கவும்',
   phoneLabel: 'அவர்களின் தொலைபேசி எண்',
   phonePlaceholder: 'தொலைபேசி எண்',
   fromContacts: 'தொடர்புகளிலிருந்து தேர்ந்தெடு',
@@ -159,29 +149,26 @@ export const familyTa: FamilyStrings = {
   alreadyMember: 'அந்த எண் ஏற்கனவே இந்தக் குழுவில் உள்ளது.',
   alreadyInvited: '{phone} ஏற்கனவே அழைக்கப்பட்டுள்ளார்.',
   self: 'அது உங்கள் சொந்த எண்.',
-  coupleFull: 'தம்பதி என்பது இருவர், இது நிரம்பிவிட்டது.',
   tooManyPending: 'பல அழைப்புகள் காத்திருக்கின்றன. முதலில் சிலவற்றை ரத்துசெய்யுங்கள்.',
-  notFamily: 'குடும்பம் மற்றும் தம்பதி குழுக்கள் மட்டுமே எண்ணால் அழைக்கின்றன.',
+  notFamily: 'குடும்பக் குழுக்கள் மட்டுமே எண்ணால் அழைக்கின்றன.',
   inviteFailed: 'அழைப்பை அனுப்ப முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள்.',
   contactNoNumber: '{name}-க்கு உங்கள் தொடர்புகளில் தொலைபேசி எண் இல்லை.',
   pendingTitle: 'அழைக்கப்பட்டது, சேரக் காத்திருக்கிறது',
   cancelInvite: 'ரத்துசெய்',
   cancelInviteA11y: '{phone}-க்கான அழைப்பை ரத்துசெய்',
   refusalNeedsAccount:
-    'குடும்பம் மற்றும் தம்பதி குழுக்களில் சொந்த Waves கணக்கு உள்ளவர்கள் மட்டுமே இருப்பார்கள். அவர்களை எண்ணால் அழையுங்கள்.',
+    'குடும்பக் குழுக்களில் சொந்த Waves கணக்கு உள்ளவர்கள் மட்டுமே இருப்பார்கள். அவர்களை எண்ணால் அழையுங்கள்.',
   refusalNeedsPhone:
-    'குடும்பம் மற்றும் தம்பதி குழுக்களுக்குச் சரிபார்க்கப்பட்ட தொலைபேசி எண் தேவை. அமைப்புகள், உங்கள் கணக்கில் சேர்க்கவும்.',
+    'குடும்பக் குழுக்களுக்குச் சரிபார்க்கப்பட்ட தொலைபேசி எண் தேவை. அமைப்புகள், உங்கள் கணக்கில் சேர்க்கவும்.',
   creatorNeedsPhoneTitle: 'முதலில் உங்கள் தொலைபேசி எண்ணைச் சேர்க்கவும்',
   creatorNeedsPhoneBody:
     'குடும்ப உறுப்பினர்கள் தங்கள் சொந்த Waves கணக்குடன் சேர்கிறார்கள், அதனால் எல்லோரும் ஒரே பணக் கணக்கைப் பார்க்கிறார்கள். தொடங்க உங்கள் எண்ணைச் சரிபார்க்கவும்.',
   addMyNumber: 'என் தொலைபேசி எண்ணைச் சேர்',
   peopleTitle: 'உங்கள் குடும்பத்தில் யார் உள்ளனர்?',
-  peopleCoupleTitle: 'உங்கள் துணை யார்?',
   peopleHint:
     'அவர்களின் தொலைபேசி எண்களைச் சேர்க்கவும். ஒவ்வொருவருக்கும் அழைப்பு செல்லும், அவர்கள் சொந்தக் கணக்குடன் சேர்வார்கள்.',
   addNumber: 'சேர்',
   removeNumber: '{phone}-ஐ நீக்கு',
-  coupleOneOnly: 'தம்பதி என்பது நீங்களும் இன்னொருவரும்.',
   invitesLater:
     'உங்கள் குழு தயார், ஆனால் அழைப்புகளை இப்போது அனுப்ப முடியவில்லை. உறுப்பினர்கள் பக்கத்திலிருந்து அழையுங்கள்.',
   invitesSent: 'அனுப்பிய அழைப்புகள்: {n}',
@@ -195,7 +182,7 @@ export const familyTa: FamilyStrings = {
   inviteNotYours: 'இந்த அழைப்பு வேறொரு எண்ணுக்கு அனுப்பப்பட்டது.',
   inviteRemoved: 'நீங்கள் இந்தக் குழுவிலிருந்து நீக்கப்பட்டீர்கள், அதனால் இந்த அழைப்பு இனி வேலை செய்யாது.',
   gateFamilyBody:
-    'குடும்பம் மற்றும் தம்பதி குழுக்களுக்குச் சரிபார்க்கப்பட்ட தொலைபேசி எண் தேவை. கீழே சேர்த்துவிட்டுத் திரும்புங்கள்.',
+    'குடும்பக் குழுக்களுக்குச் சரிபார்க்கப்பட்ட தொலைபேசி எண் தேவை. கீழே சேர்த்துவிட்டுத் திரும்புங்கள்.',
   changeNumber: 'எண்ணை மாற்று',
   changeFrom: '{date} முதல் மாற்றலாம்',
   changeTitle: 'புதிய தொலைபேசி எண்',
@@ -209,7 +196,6 @@ export const familyHi: FamilyStrings = {
   whyNumber: 'परिवार के सदस्य अपने Waves खाते से जुड़ते हैं, ताकि सबको पैसों का एक ही हिसाब दिखे।',
   addRow: 'परिवार का सदस्य जोड़ें',
   addTitle: 'परिवार का सदस्य जोड़ें',
-  addCoupleTitle: 'अपने साथी को जोड़ें',
   phoneLabel: 'उनका फ़ोन नंबर',
   phonePlaceholder: 'फ़ोन नंबर',
   fromContacts: 'संपर्कों से चुनें',
@@ -221,7 +207,6 @@ export const familyHi: FamilyStrings = {
   alreadyMember: 'यह नंबर पहले से इस समूह में है।',
   alreadyInvited: '{phone} को पहले ही न्योता भेजा जा चुका है।',
   self: 'यह आपका अपना नंबर है।',
-  coupleFull: 'जोड़ा यानी दो लोग, और यह भर चुका है।',
   tooManyPending: 'बहुत सारे न्योते बाकी हैं। पहले कुछ रद्द करें।',
   notFamily: 'केवल परिवार और जोड़े वाले समूह फ़ोन नंबर से न्योता देते हैं।',
   inviteFailed: 'न्योता नहीं भेजा जा सका। कनेक्शन जाँचें और फिर कोशिश करें।',
@@ -237,11 +222,9 @@ export const familyHi: FamilyStrings = {
     'परिवार के सदस्य अपने Waves खाते से जुड़ते हैं, ताकि सबको पैसों का एक ही हिसाब दिखे। शुरू करने के लिए अपना नंबर सत्यापित करें।',
   addMyNumber: 'मेरा फ़ोन नंबर जोड़ें',
   peopleTitle: 'आपके परिवार में कौन है?',
-  peopleCoupleTitle: 'आपका साथी कौन है?',
   peopleHint: 'उनके फ़ोन नंबर जोड़ें। हर किसी को न्योता मिलेगा और वे अपने खाते से जुड़ेंगे।',
   addNumber: 'जोड़ें',
   removeNumber: '{phone} हटाएँ',
-  coupleOneOnly: 'जोड़ा यानी आप और एक और व्यक्ति।',
   invitesLater: 'आपका समूह तैयार है, पर न्योते अभी नहीं भेजे जा सके। सदस्य पेज से न्योता दें।',
   invitesSent: 'भेजे गए न्योते: {n}',
   joinNeedsPhoneTitle: 'जुड़ने के लिए अपना फ़ोन नंबर जोड़ें',
@@ -267,7 +250,6 @@ export const familyAr: FamilyStrings = {
   whyNumber: 'ينضم أفراد العائلة بحساباتهم الخاصة في Waves، فيرى الجميع الحساب نفسه.',
   addRow: 'إضافة فرد من العائلة',
   addTitle: 'إضافة فرد من العائلة',
-  addCoupleTitle: 'إضافة شريكك',
   phoneLabel: 'رقم هاتفه',
   phonePlaceholder: 'رقم الهاتف',
   fromContacts: 'اختر من جهات الاتصال',
@@ -279,28 +261,24 @@ export const familyAr: FamilyStrings = {
   alreadyMember: 'هذا الرقم موجود بالفعل في هذه المجموعة.',
   alreadyInvited: 'تمت دعوة {phone} بالفعل.',
   self: 'هذا رقمك أنت.',
-  coupleFull: 'الثنائي شخصان، وهذه المجموعة ممتلئة.',
   tooManyPending: 'هناك دعوات كثيرة بانتظار الرد. ألغِ بعضها أولًا.',
-  notFamily: 'مجموعات العائلة والثنائي فقط تدعو برقم الهاتف.',
+  notFamily: 'مجموعات العائلة فقط تدعو برقم الهاتف.',
   inviteFailed: 'تعذّر إرسال الدعوة. تحقّق من اتصالك وحاول مرة أخرى.',
   contactNoNumber: 'لا يوجد رقم هاتف لـ {name} في جهات اتصالك.',
   pendingTitle: 'مدعوّون بانتظار الانضمام',
   cancelInvite: 'إلغاء',
   cancelInviteA11y: 'إلغاء الدعوة إلى {phone}',
   refusalNeedsAccount:
-    'مجموعات العائلة والثنائي تضم فقط من لديهم حساب خاص في Waves. ادعهم برقم الهاتف بدلًا من ذلك.',
-  refusalNeedsPhone:
-    'مجموعات العائلة والثنائي تحتاج إلى رقم هاتف موثّق. أضف رقمك من الإعدادات، حسابك.',
+    'مجموعات العائلة تضم فقط من لديهم حساب خاص في Waves. ادعهم برقم الهاتف بدلًا من ذلك.',
+  refusalNeedsPhone: 'مجموعات العائلة تحتاج إلى رقم هاتف موثّق. أضف رقمك من الإعدادات، حسابك.',
   creatorNeedsPhoneTitle: 'أضف رقم هاتفك أولًا',
   creatorNeedsPhoneBody:
     'ينضم أفراد العائلة بحساباتهم الخاصة في Waves، فيرى الجميع الحساب نفسه. وثّق رقمك لتبدأ مجموعة.',
   addMyNumber: 'إضافة رقم هاتفي',
   peopleTitle: 'من في عائلتك؟',
-  peopleCoupleTitle: 'من هو شريكك؟',
   peopleHint: 'أضف أرقام هواتفهم. تصل كلًّا منهم دعوة وينضم بحسابه الخاص في Waves.',
   addNumber: 'إضافة',
   removeNumber: 'إزالة {phone}',
-  coupleOneOnly: 'الثنائي هو أنت وشخص واحد آخر.',
   invitesLater: 'مجموعتك جاهزة، لكن تعذّر إرسال الدعوات الآن. ادعهم من صفحة الأعضاء.',
   invitesSent: 'الدعوات المرسلة: {n}',
   joinNeedsPhoneTitle: 'أضف رقم هاتفك للانضمام',
@@ -312,7 +290,7 @@ export const familyAr: FamilyStrings = {
   inviteNotPending: 'لم تعد هذه الدعوة متاحة.',
   inviteNotYours: 'أُرسلت هذه الدعوة إلى رقم آخر.',
   inviteRemoved: 'أُزلت من هذه المجموعة، لذا لم تعد هذه الدعوة صالحة.',
-  gateFamilyBody: 'مجموعات العائلة والثنائي تحتاج إلى رقم هاتف موثّق. أضف رقمك أدناه ثم ارجع.',
+  gateFamilyBody: 'مجموعات العائلة تحتاج إلى رقم هاتف موثّق. أضف رقمك أدناه ثم ارجع.',
   changeNumber: 'تغيير الرقم',
   changeFrom: 'يمكنك تغييره بدءًا من {date}',
   changeTitle: 'رقم الهاتف الجديد',

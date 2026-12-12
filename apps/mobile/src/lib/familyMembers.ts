@@ -1,9 +1,8 @@
 /**
- * Family and couple groups: every member is a real Waves account with a phone
+ * Family groups: every member is a real Waves account with a phone
  * number verified by a code. Nobody is added by name alone.
  *
- * The shared rule (which groups, the invite outcome, the refusal codes, the
- * couple cap) lives in `@waves/core` (group/familyMembers) and is tested there;
+ * The shared rule (which groups, the invite outcome, the refusal codes) lives in `@waves/core` (group/familyMembers) and is tested there;
  * the web uses the same one. This file keeps the phone's own parts: reading a
  * number in the account or device region, the refusal sentence, and the lock on
  * changing a number.
@@ -14,7 +13,6 @@ import { familyRefusalKind, readFamilyPhone, type FamilyPhoneRead } from '@waves
 import { regionDialCode } from '@/lib/phone';
 
 export {
-  coupleRoomLeft,
   familyRefusalKind,
   familyShareMessage,
   FamilyPhoneProblem,
