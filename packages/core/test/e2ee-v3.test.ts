@@ -398,6 +398,66 @@ describe('v3 authenticated E2EE primitives', () => {
       expect(JSON.stringify(view(d))).toBe(before);
       expect(d.apply(first)).toBe(false); // the same op again is only a duplicate
     });
+    it('three rival ops whose precedence rules would cycle still converge in every arrival order', () => {
+      const fresh = rand(80)(32);
+      // Admin device a2 (member 'adm2') signs a member_add; its key is rotated; and member adm2 is removed.
+      const mk = () =>
+        new Directory('g', {
+          epoch: 0,
+          members: [
+            { memberId: 'admin', admin: true, active: true },
+            { memberId: 'adm2', admin: true, active: true },
+          ],
+          devices: [adminDev, dev('a2', 'adm2', seeds.user, 64)],
+        });
+      const A = signDirectoryOp(
+        { kind: 'member_add', memberId: 'zz', devices: [] },
+        'g',
+        1,
+        'a2',
+        seeds.user,
+      );
+      const B = signDirectoryOp(
+        {
+          kind: 'key_rotate',
+          deviceId: 'a2',
+          x25519Key: rand(81)(32),
+          sigKey: signingPublicKey(fresh),
+          kv: 3,
+        },
+        'g',
+        1,
+        'a2',
+        seeds.user,
+      );
+      const C = signDirectoryOp(
+        { kind: 'member_remove', memberId: 'adm2' },
+        'g',
+        1,
+        'admin1',
+        seeds.admin,
+      );
+      const orders = [
+        [A, B, C],
+        [A, C, B],
+        [B, A, C],
+        [B, C, A],
+        [C, A, B],
+        [C, B, A],
+      ];
+      const views = orders.map((order) => {
+        const d = mk();
+        for (const op of order) {
+          try {
+            d.apply(op);
+          } catch {
+            /* a rival that the first one already beat may be refused */
+          }
+        }
+        return JSON.stringify(view(d));
+      });
+      expect(new Set(views).size).toBe(1);
+    });
     it('an invalid competitor changes nothing', () => {
       const d = base();
       d.apply(addMember('a'));

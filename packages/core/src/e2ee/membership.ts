@@ -56,7 +56,14 @@ type DirectorySnapshot = {
   /** Signed-bytes hash per applied epoch (bounded), to recognise a fork. */
   history?: [number, string][];
 };
-type TieBreak = { op: SignedDirectoryOp; rank: string; base: DirectorySnapshot };
+type TieBreak = {
+  /** The op currently applied (the winner among `ops`). */
+  op: SignedDirectoryOp;
+  /** Every verified op seen for this epoch (bounded), so the winner depends on the set, not arrival order. */
+  ops?: SignedDirectoryOp[];
+  rank: string;
+  base: DirectorySnapshot;
+};
 export type SignedDirectoryOp = OpBody & {
   readonly groupId: string;
   readonly epoch: number;
@@ -260,13 +267,18 @@ export class Directory {
   }
   /**
    * A second valid op for the epoch just applied, while nothing newer sits on top of it. It is
-   * verified against the pre-epoch state first (nothing here changes until it is proven valid),
-   * then precedence rules decide, and only then the lowest hash of (previous chain, signed bytes).
+   * verified against the pre-epoch state first (nothing here changes until it is proven valid).
+   * The winner is a function of the SET of verified competitors, never of arrival order: ops that
+   * lose a precedence rule to another are dropped, then the lowest hash of (previous chain, signed
+   * bytes) decides (if the rules cycle, the hash alone decides).
    */
   private compete(op: SignedDirectoryOp, now: number): boolean {
     const tb = this.tieBreak!;
+    const set = tb.ops ?? [tb.op];
     const candidate = Directory.restore(this.groupId, tb.base);
     candidate.apply(op, now); // throws on a bad signature or missing authority: nothing adopted
+    if (set.length >= 8) return false; // bounded: more verified rivals than this is abuse
+    const all = [...set, op];
     const pre = Directory.restore(this.groupId, tb.base);
     const memberOf = (id: string) => pre.devices.get(id)?.memberId;
     const adminOp = (o: SignedDirectoryOp) => o.kind === 'member_add' || o.kind === 'member_remove';
@@ -279,11 +291,19 @@ export class Directory {
       if (adminOp(a) !== adminOp(b)) return adminOp(a) ? 1 : -1;
       return 0;
     };
-    const verdict = rule(op, tb.op);
-    const theirs = rankOf(op, tb.base.chain ?? '');
-    const wins = verdict !== 0 ? verdict > 0 : theirs < tb.rank;
-    if (!wins) return false;
-    this.replaceWith(candidate.exportState());
+    const chain = tb.base.chain ?? '';
+    const alive = all.filter((x) => !all.some((y) => y !== x && rule(y, x) > 0));
+    const pool = alive.length ? alive : all;
+    const winner = pool.reduce((best, x) => (rankOf(x, chain) < rankOf(best, chain) ? x : best));
+    if (signedHash(winner) === signedHash(tb.op)) {
+      this.tieBreak = { ...tb, ops: all };
+      return false;
+    }
+    const next = Directory.restore(this.groupId, tb.base);
+    next.apply(winner, now);
+    const state = next.exportState();
+    state.tieBreak = { ...state.tieBreak!, ops: all };
+    this.replaceWith(state);
     return true;
   }
   apply(op: SignedDirectoryOp, now: number = Date.now()): boolean {
