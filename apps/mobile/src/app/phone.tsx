@@ -35,7 +35,8 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Callout, directionalIcon, Row, Screen, Text, useTheme } from '@waves/ui';
 
-import { dialingCodeForCountry, splitDialCode } from '@waves/core';
+import { getCalendars } from 'expo-localization';
+import { dialingCodeForCountry, phoneCountryDefault, splitDialCode } from '@waves/core';
 
 import { CountryCodePicker } from '@/components/CountryCodePicker';
 import { OtpInput, OTP_LEN } from '@/components/OtpInput';
@@ -92,8 +93,7 @@ export default function PhoneScreen() {
   // guess a one-tap fix.
   const [country, setCountry] = useState<string>(() => {
     if (split) return split.country;
-    const guess = deviceCountry();
-    return guess && dialingCodeForCountry(guess) ? guess : 'US';
+    return phoneCountryDefault([deviceCountry()], getCalendars()[0]?.timeZone);
   });
   const dialCode = dialingCodeForCountry(country) ?? '+1';
 
