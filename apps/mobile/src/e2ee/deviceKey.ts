@@ -51,6 +51,8 @@ async function loadOrCreate(profileId: string): Promise<e2ee.DeviceKeyPair> {
   }
   const made = e2ee.generateDeviceKeyPair((n) => Crypto.getRandomBytes(n));
   await SecureStore.setItemAsync(keySlot, bytesToBase64(made.privateKey), {
+    // Background fetch needs this after the first unlock; THIS_DEVICE_ONLY
+    // prevents migration to another device and keeps backup behavior device-local.
     keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
   });
   return made;

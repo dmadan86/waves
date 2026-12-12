@@ -57,6 +57,18 @@ describe('building a backup body', () => {
     expect(body.ownerId).toBe(OWNER);
     expect(body.createdAt).toBe(NOW.toISOString());
   });
+
+  it('copies only ledger fields and cannot serialize secure device-key slots', () => {
+    const keySlots = {
+      'waves.e2ee.device.v1': 'private-key-material',
+      'waves.e2ee.device.v2.account': 'private-key-material',
+      'waves.e2ee.device.v1.migrated': OWNER,
+    };
+    const source = Object.assign(row('a'), keySlots);
+    const serialized = JSON.stringify(buildBody(OWNER, [source], NOW));
+    expect(serialized).not.toContain('waves.e2ee.device');
+    expect(serialized).not.toContain('private-key-material');
+  });
 });
 
 describe('the envelope', () => {
