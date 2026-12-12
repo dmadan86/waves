@@ -780,7 +780,7 @@ export function createMailbox(deps: MailboxDeps) {
             const sigHex = toBytea(sender.sigKey);
             const pinned = await metaRead(meta, pinKey);
             if (pinned && pinned !== sigHex) {
-              await quarantine(row, 'key-change', isCurrent);
+              await quarantine(row, 'sender-key-changed', isCurrent);
               done.push(row.id);
               reportOnce(new Error('e2ee: sender key changed'), 'e2ee.sender.key-change');
               continue;
