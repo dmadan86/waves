@@ -102,7 +102,7 @@ function DependentScreen() {
 
   if (!kid) {
     return (
-      <Screen>
+      <Screen edges={[]}>
         <PlainHeader title={p.dependentsTitle} />
         <EmptyState title={p.dependentGone} />
       </Screen>
@@ -153,7 +153,7 @@ function DependentScreen() {
   );
 
   return (
-    <Screen>
+    <Screen edges={[]}>
       <PlainHeader
         title={kid.name}
         subtitle={withRelationship(

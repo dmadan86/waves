@@ -42,6 +42,8 @@ const FIXED: Record<string, string> = {
     'A fixed panel (total, search, two chip rows) sits between the bar and the list',
   'captures/sms/index.tsx':
     'A fixed panel (total card, search, kind tabs) sits between the bar and the list',
+  'group/[id]/dependent/[dependentId].tsx':
+    'A short single-card detail page: nothing long enough to fold a title over',
   'group/[id]/invite.tsx':
     'Laid out to fit one phone without scrolling; the scroll view is only a large-text fallback',
   'personal/ask.tsx': 'A chat that scrolls itself to the newest message',
