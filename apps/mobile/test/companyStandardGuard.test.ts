@@ -9,6 +9,8 @@ import { join, relative } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { adHocRowDivider, perRowCard } from './uiGuardRules';
+
 const SRC = join(process.cwd(), 'src');
 const walk = (d: string): string[] =>
   readdirSync(d).flatMap((n) => {
@@ -33,7 +35,7 @@ const RULES: Record<string, { test: (text: string) => boolean; legacy: Record<st
     legacy: {},
   },
   'per-row cards (use ListCard + ListItem)': {
-    test: (text) => /\.map\(\s*\(?[\w{}, ]*\)?\s*=>[\s\S]{0,400}?<(StandardCard|Card)\b/.test(text),
+    test: perRowCard,
     legacy: {
       'app/group/[id]/company-vendor-order.tsx': 'an editable order form, not a list',
       'components/company/CompanySettingsTop.tsx': 'a grid of stat tiles, not a list',
@@ -43,10 +45,7 @@ const RULES: Record<string, { test: (text: string) => boolean; legacy: Record<st
     },
   },
   'hand-drawn row dividers (use ListCard + ListItem)': {
-    test: (text) =>
-      /border(Top|Bottom)Width:\s*(first|last|isLast|isFirst|index|i|!first|!last|divider)\b/.test(
-        text,
-      ),
+    test: adHocRowDivider,
     legacy: {
       'components/company/clients/ClientsList.tsx': 'legend rows of the tally card, not a list',
       'components/company/CompanyCalendarSheets.tsx': 'checkbox picker inside an editor sheet',

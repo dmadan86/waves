@@ -11,6 +11,8 @@ import { join, relative } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { adHocRowDivider, perRowCard } from './uiGuardRules';
+
 const SRC = join(process.cwd(), 'src');
 
 function sources(dir: string): string[] {
@@ -22,19 +24,6 @@ function sources(dir: string): string[] {
 }
 
 const files = sources(join(SRC, 'app')).map((p) => [relative(SRC, p), readFileSync(p, 'utf8')]);
-
-/** A per-row card: a Card/StandardCard opened within a `.map(` callback. */
-function perRowCard(text: string): boolean {
-  const re = /\.map\(\s*\(?[\w{}, ]*\)?\s*=>[\s\S]{0,400}?<(StandardCard|Card)\b/g;
-  return re.test(text);
-}
-
-/** A hand-drawn row divider: a border switched on the row's position. */
-function adHocRowDivider(text: string): boolean {
-  return /border(Top|Bottom)Width:\s*(first|last|isLast|isFirst|index|i|!first|!last|divider)\b/.test(
-    text,
-  );
-}
 
 /** A hand-drawn card: a plain View with the surface fill and a 12-24 corner. */
 function adHocCard(text: string): boolean {
