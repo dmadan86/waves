@@ -37,6 +37,9 @@ export interface DashboardAction {
   readonly icon: keyof typeof Ionicons.glyphMap;
   /** Filled: the main action (keep it last). */
   readonly primary?: boolean;
+  /** Overrides the brand ink (Credits is amber). */
+  readonly iconColor?: string;
+  readonly accessibilityLabel?: string;
   readonly onPress: () => void;
   readonly onLongPress?: () => void;
   /** A first-run tour step anchors here. */
@@ -67,7 +70,7 @@ export function DashboardActions({ items }: { items: readonly DashboardAction[] 
             key={a.key}
             ref={a.ref}
             accessibilityRole="button"
-            accessibilityLabel={a.label}
+            accessibilityLabel={a.accessibilityLabel ?? a.label}
             onPress={a.onPress}
             onLongPress={a.onLongPress}
             hitSlop={4}
@@ -107,7 +110,11 @@ export function DashboardActions({ items }: { items: readonly DashboardAction[] 
                   <Ionicons name={a.icon} size={iconSize.lg} color={theme.color.onBrand} />
                 </View>
               ) : (
-                <Ionicons name={a.icon} size={iconSize.xxxl} color={theme.color.brand} />
+                <Ionicons
+                  name={a.icon}
+                  size={iconSize.xxxl}
+                  color={a.iconColor ?? theme.color.brand}
+                />
               )}
             </View>
             {/* One style for every label; wraps rather than shrinks. */}

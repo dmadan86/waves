@@ -5,7 +5,8 @@
  * a row of tiles of their own: a small disc over a one-line word in each
  * column, so the actions cost the card a band instead of the screen a block.
  *
- * Credits are not a core action: they live in All actions (Credits tile).
+ * Free users get Credits in Settle up's slot (Pro keeps Settle up); Settle up
+ * stays in All actions for everyone.
  *
  * Draws itself with `QuickActionsRow`, the same disc-and-label strip
  * Friends' own quick actions use — brand-tinted here, lilac there.
@@ -19,6 +20,7 @@ import { useTheme } from '@waves/ui';
 import { DashboardActions, type DashboardAction } from '@/components/dashboard/DashboardActions';
 import { QuickActionsRow, type QuickAction } from '@/components/home/QuickActionsRow';
 import { useStrings } from '@/i18n';
+import { useHeroCreditsAction } from '@/lib/useHeroCreditsAction';
 import { measureAnchor } from '@/lib/measureAnchor';
 import { router } from '@/lib/navigation';
 import type { AnchorRect } from '@/lib/overflowMenuPlacement';
@@ -60,6 +62,7 @@ export function HomeQuickActions({
 }) {
   const theme = useTheme();
   const { t } = useStrings();
+  const { action: credits, sheet } = useHeroCreditsAction();
   // The "New group" button, measured at press time so its menu opens beside it.
   const createRef = useRef<View>(null);
   const pressCreate = (): void => {
@@ -101,16 +104,28 @@ export function HomeQuickActions({
             onPress: onRemind,
           },
     // Review lives in the bottom bar for everyone; the hero never takes it (owner's call).
-    ...(canSettle
+    ...(credits
       ? [
           {
-            key: 'settle',
-            label: t.homeDash.settleUp,
-            glyph: (color: string) => <Ionicons name="cash-outline" size={28} color={color} />,
-            onPress: onSettleUp,
+            key: 'credits',
+            label: credits.label,
+            accessibilityLabel: credits.accessibilityLabel,
+            badge: credits.badge,
+            badgeColor: theme.color.brand,
+            glyph: () => <Ionicons name="flash" size={28} color={theme.color.warning} />,
+            onPress: credits.onPress,
           },
         ]
-      : []),
+      : canSettle
+        ? [
+            {
+              key: 'settle',
+              label: t.homeDash.settleUp,
+              glyph: (color: string) => <Ionicons name="cash-outline" size={28} color={color} />,
+              onPress: onSettleUp,
+            },
+          ]
+        : []),
     // Last, at the right-hand end: the one reached for most, under the thumb.
     {
       key: 'expense',
@@ -147,16 +162,27 @@ export function HomeQuickActions({
         icon: 'grid-outline',
         onPress: () => router.push('/actions'),
       },
-      ...(canSettle
+      ...(credits
         ? [
             {
-              key: 'settle',
-              label: t.homeDash.settleUp,
-              icon: 'swap-horizontal' as const,
-              onPress: onSettleUp,
+              key: 'credits',
+              label: credits.label,
+              accessibilityLabel: credits.accessibilityLabel,
+              icon: 'flash' as const,
+              iconColor: theme.color.warning,
+              onPress: credits.onPress,
             },
           ]
-        : []),
+        : canSettle
+          ? [
+              {
+                key: 'settle',
+                label: t.homeDash.settleUp,
+                icon: 'swap-horizontal' as const,
+                onPress: onSettleUp,
+              },
+            ]
+          : []),
       // Rightmost, under the thumb, and filled so it reads as the main action.
       {
         key: 'add',
@@ -168,18 +194,26 @@ export function HomeQuickActions({
         tourId: 'addExpense',
       },
     ];
-    return <DashboardActions items={items} />;
+    return (
+      <>
+        <DashboardActions items={items} />
+        {sheet}
+      </>
+    );
   }
 
   return (
-    <QuickActionsRow
-      actions={actions}
-      radius={radius}
-      tile={tile}
-      discColor={tile ? theme.color.surface : 'transparent'}
-      iconColor={theme.color.brand}
-      discSize={32}
-      rowPadding={tile ? 0 : theme.spacing.sm}
-    />
+    <>
+      <QuickActionsRow
+        actions={actions}
+        radius={radius}
+        tile={tile}
+        discColor={tile ? theme.color.surface : 'transparent'}
+        iconColor={theme.color.brand}
+        discSize={32}
+        rowPadding={tile ? 0 : theme.spacing.sm}
+      />
+      {sheet}
+    </>
   );
 }
