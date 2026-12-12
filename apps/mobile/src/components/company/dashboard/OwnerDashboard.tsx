@@ -24,6 +24,7 @@ import { VoiceAddedStrip } from '@/components/VoiceAddedStrip';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { useStrings } from '@/i18n';
 import { useOverviewLayout } from '@/lib/overviewLayoutStore';
+import { SECTION_GAP } from '@/components/standard/sectionGap';
 
 export function OwnerDashboard({ groupId }: { groupId: string }) {
   const view = useCompanyEntries(groupId);
@@ -67,7 +68,7 @@ export function OwnerDashboard({ groupId }: { groupId: string }) {
                   // The stat tiles moved into the hero; the chips stay.
                   glance: <CompanyChips groupId={groupId} />,
                   needs: (
-                    <View style={{ gap: 12 }}>
+                    <View style={{ gap: SECTION_GAP }}>
                       <TaskBoard groupId={groupId} />
                       <NeedsAttention groupId={groupId} approvalsOnly />
                     </View>
@@ -78,13 +79,13 @@ export function OwnerDashboard({ groupId }: { groupId: string }) {
                   attendance: own.attendance,
                   attention: own.attention,
                   money: (
-                    <View style={{ gap: 12 }}>
+                    <View style={{ gap: SECTION_GAP }}>
                       <WorkingCapitalCard groupId={groupId} />
                       <MoneyCards groupId={groupId} />
                     </View>
                   ),
                   upcoming: (
-                    <View style={{ gap: 12 }}>
+                    <View style={{ gap: SECTION_GAP }}>
                       <OverviewUpcoming groupId={groupId} />
                       <UpcomingTimeOff groupId={groupId} company />
                     </View>

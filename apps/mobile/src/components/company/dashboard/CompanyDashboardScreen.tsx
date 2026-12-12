@@ -30,6 +30,7 @@ import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { useVoiceDefaultSpace } from '@/lib/voiceSpaceStore';
+import { SECTION_GAP } from '@/components/standard/sectionGap';
 
 const MARK = 44;
 
@@ -203,7 +204,7 @@ export function CompanyDashboardScreen({
       card={hero}
       list={list}
     >
-      <View style={{ paddingTop: theme.spacing.sm, gap: theme.spacing.md }}>
+      <View style={{ paddingTop: theme.spacing.sm, gap: SECTION_GAP }}>
         {view.suspended ? <SuspendedBanner groupId={groupId} /> : null}
         {overview && view.isAdmin ? <CompanyStorageBanner groupId={groupId} /> : null}
         {children}

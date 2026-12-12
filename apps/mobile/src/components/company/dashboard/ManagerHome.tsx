@@ -31,6 +31,7 @@ import { displayName, isGhost } from '@/data/types';
 import { fill, useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { useOverviewLayout } from '@/lib/overviewLayoutStore';
+import { SECTION_GAP } from '@/components/standard/sectionGap';
 
 export function ManagerHome({ groupId }: { groupId: string }) {
   const theme = useTheme();
@@ -164,7 +165,7 @@ export function ManagerHome({ groupId }: { groupId: string }) {
                   attendance: own.attendance,
                   attention: own.attention,
                   upcoming: (
-                    <View style={{ gap: 12 }}>
+                    <View style={{ gap: SECTION_GAP }}>
                       <OverviewUpcoming groupId={groupId} />
                       <UpcomingTimeOff groupId={groupId} company />
                     </View>

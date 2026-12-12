@@ -17,6 +17,7 @@ import {
 import { iconSize, Text, useTheme } from '@waves/ui';
 
 import { fill, useStrings } from '@/i18n';
+import { SECTION_GAP } from '@/components/standard/sectionGap';
 import { hapticLight, hapticSelect } from '@/lib/assistantHaptics';
 import {
   hideCard,
@@ -60,7 +61,6 @@ export function OverviewCards({
   cards: CardNodes;
   onEdit: () => void;
 }) {
-  const theme = useTheme();
   // One long press for the whole column (not one per card), so a card that draws nothing leaves no gap.
   const press = Gesture.LongPress()
     .minDuration(700)
@@ -71,7 +71,7 @@ export function OverviewCards({
     });
   return (
     <GestureDetector gesture={press}>
-      <View style={{ gap: theme.spacing.md }}>
+      <View style={{ gap: SECTION_GAP }}>
         {layout.order.map((id) => (
           <Fragment key={id}>{cards[id]}</Fragment>
         ))}
