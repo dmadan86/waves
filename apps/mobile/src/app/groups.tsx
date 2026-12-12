@@ -213,6 +213,7 @@ function AllGroupsScreen() {
             <TabIconButton icon="arrow-back" label={t.common.back} onPress={() => router.back()} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text
+                accessibilityRole="header"
                 numberOfLines={1}
                 style={{
                   color: ink,
@@ -222,9 +223,6 @@ function AllGroupsScreen() {
                 }}
               >
                 {t.groupsTitle}
-              </Text>
-              <Text variant="caption" numberOfLines={2} style={{ color: ink, opacity: 0.92 }}>
-                {t.misc.groupsSubtitle}
               </Text>
             </View>
             {/* The join door, beside the new-group one: somebody handed a QR or a

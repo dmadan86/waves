@@ -808,14 +808,14 @@ function FriendsQuickActions({
     {
       key: 'add',
       label: t.tabs.friendShort,
-      glyph: (color) => <Ionicons name="person-add-outline" size={28} color={color} />,
+      glyph: (color) => <Ionicons name="person-add-outline" size={24} color={color} />,
       onPress: onAdd,
       ref: addTileRef,
     },
     {
       key: 'scan',
       label: t.misc.scanToJoin,
-      glyph: (color) => <Ionicons name="qr-code-outline" size={28} color={color} />,
+      glyph: (color) => <Ionicons name="qr-code-outline" size={24} color={color} />,
       onPress: onScan,
     },
     credits
@@ -825,19 +825,19 @@ function FriendsQuickActions({
           accessibilityLabel: credits.accessibilityLabel,
           badge: credits.badge,
           badgeColor: theme.color.brand,
-          glyph: () => <Ionicons name="flash" size={28} color={theme.color.warning} />,
+          glyph: () => <Ionicons name="flash" size={24} color={theme.color.warning} />,
           onPress: credits.onPress,
         }
       : {
           key: 'settle',
           label: t.homeDash.settleUp,
-          glyph: (color) => <Ionicons name="cash-outline" size={28} color={color} />,
+          glyph: (color) => <Ionicons name="cash-outline" size={24} color={color} />,
           onPress: onSettleUp,
         },
     {
       key: 'merge',
       label: t.mergePeople.entry,
-      glyph: (color) => <Ionicons name="git-merge-outline" size={28} color={color} />,
+      glyph: (color) => <Ionicons name="git-merge-outline" size={24} color={color} />,
       onPress: onMerge,
       // Hidden at 0 or when the count is not yet known (`duplicateCount` is 0
       // in both cases — see `findDuplicates`), never a "(0)" badge nobody asked
@@ -853,8 +853,8 @@ function FriendsQuickActions({
         radius={radius}
         discColor="transparent"
         iconColor={theme.color.brand}
-        discSize={32}
-        rowPadding={theme.spacing.sm}
+        discSize={28}
+        rowPadding={theme.spacing.xs}
       />
       {sheet}
     </>

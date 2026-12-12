@@ -46,7 +46,7 @@ export function DashboardStats({
     brand: [theme.color.brand, theme.color.brandSoft],
     warning: [theme.color.warning, theme.color.warningSoft],
   };
-  const disc = stacked ? 32 : 40;
+  const disc = stacked ? 24 : 28;
   return (
     <View
       style={{ flexDirection: 'row', alignItems: 'stretch', paddingHorizontal: theme.spacing.lg }}
@@ -73,7 +73,7 @@ export function DashboardStats({
                 minWidth: 0,
                 flexDirection: stacked ? 'column' : 'row',
                 alignItems: stacked ? 'flex-start' : 'center',
-                gap: stacked ? 6 : 10,
+                gap: stacked ? 2 : 8,
                 paddingStart: i > 0 ? theme.spacing.sm : 0,
                 paddingEnd: i < items.length - 1 ? theme.spacing.sm : 0,
                 opacity: pressed ? 0.7 : 1,
@@ -89,7 +89,7 @@ export function DashboardStats({
                   backgroundColor: soft,
                 }}
               >
-                <Ionicons name={item.icon} size={stacked ? 18 : 22} color={color} />
+                <Ionicons name={item.icon} size={stacked ? 14 : 18} color={color} />
               </View>
               <View
                 style={
@@ -100,7 +100,7 @@ export function DashboardStats({
                   {item.label}
                 </Text>
                 {loading ? (
-                  <Skeleton width={72} height={18} radius={6} />
+                  <Skeleton width={72} height={16} radius={6} />
                 ) : (
                   <Text
                     numberOfLines={1}
