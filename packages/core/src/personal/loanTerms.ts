@@ -67,6 +67,7 @@ export interface LoanTerms {
   instalment: bigint;
   startDate: string;
   interestType?: InterestType;
+  bullet?: boolean;
 }
 
 export interface ScheduleRow {
@@ -92,6 +93,21 @@ export function loanSchedule(principal: bigint, terms: LoanTerms): ScheduleRow[]
     return [];
   const period = monthsPerPeriod(terms.frequency);
   const i = (terms.rateBps / 10000) * (period / 12);
+  if (terms.bullet) {
+    const interest = roundHalfUp(
+      Number(principal) * (terms.rateBps / 10000) * (terms.tenureMonths / 12),
+    );
+    return [
+      {
+        n: count,
+        date: addToDate(terms.startDate, 'monthly', period * count),
+        payment: principal + interest,
+        interest,
+        principalPart: principal,
+        balance: 0n,
+      },
+    ];
+  }
   if (terms.interestType === 'flat') {
     const totalInterest = roundHalfUp(
       Number(principal) * (terms.rateBps / 10000) * (terms.tenureMonths / 12),
@@ -151,7 +167,12 @@ export function loanTermsOf(loan: PersonalLoan): LoanTerms | null {
   } catch {
     /* malformed carried values fall back to calculated terms */
   }
-  if (instalment <= 0n)
+  const bullet = (loan as { repayment?: string }).repayment === 'atEnd';
+  if (bullet) {
+    const months = loan.tenureMonths!;
+    const interest = roundHalfUp(Number(loan.principal) * (rateBps / 10000) * (months / 12));
+    instalment = loan.principal + interest;
+  } else if (instalment <= 0n)
     instalment = calcInstalment(
       loan.principal,
       rateBps,
@@ -166,7 +187,139 @@ export function loanTermsOf(loan: PersonalLoan): LoanTerms | null {
     instalment,
     startDate: loan.startDate,
     interestType: loan.interestType,
+    bullet,
   };
+}
+
+export type LoanEvent = { id: string; date: string } & (
+  | { type: 'prepay'; amount: bigint; mode: 'tenure' | 'emi' }
+  | { type: 'rate'; rateBps: number; mode: 'emi' | 'tenure' }
+);
+
+export function loanScheduleWithEvents(
+  principal: bigint,
+  terms: LoanTerms,
+  events: readonly LoanEvent[],
+): ScheduleRow[] {
+  if (events.length === 0 || terms.bullet) return loanSchedule(principal, terms);
+  const count = instalmentCount(terms.tenureMonths, terms.frequency);
+  if (principal <= 0n || count === 0 || terms.instalment <= 0n || !validDate(terms.startDate))
+    return [];
+  const period = monthsPerPeriod(terms.frequency),
+    cap = 2 * count + 1200;
+  const pending = [...events].sort((a, b) => a.date.localeCompare(b.date));
+  const rows: ScheduleRow[] = [];
+  let balance = principal,
+    rate = terms.rateBps,
+    payment = terms.instalment,
+    cursor = 0;
+  while (balance > 0n && rows.length < cap) {
+    const n = rows.length + 1;
+    const date = addToDate(terms.startDate, 'monthly', period * n);
+    const interest = roundHalfUp((Number(balance) * (rate / 10000) * period) / 12);
+    const due = balance + interest;
+    const paid = due < payment ? due : payment;
+    const principalPart = paid - interest;
+    balance = principalPart >= balance ? 0n : balance - principalPart;
+    rows.push({ n, date, payment: paid, interest, principalPart, balance });
+    while (cursor < pending.length && pending[cursor]!.date <= date && balance > 0n) {
+      const event = pending[cursor++]!;
+      const remaining = Math.max(1, count - rows.length);
+      if (event.type === 'prepay') {
+        const amount = event.amount > balance ? balance : event.amount > 0n ? event.amount : 0n;
+        balance -= amount;
+        const last = rows[rows.length - 1]!;
+        rows[rows.length - 1] = { ...last, principalPart: last.principalPart + amount, balance };
+        if (event.mode === 'emi' && balance > 0n)
+          payment = calcInstalment(balance, rate, remaining * period, terms.frequency);
+      } else {
+        rate = event.rateBps;
+        if (event.mode === 'emi' && balance > 0n)
+          payment = calcInstalment(balance, rate, remaining * period, terms.frequency);
+      }
+    }
+    if (rows.length === cap && balance > 0n) {
+      const last = rows[rows.length - 1]!;
+      const extra = balance;
+      rows[rows.length - 1] = {
+        ...last,
+        payment: last.payment + extra,
+        principalPart: last.principalPart + extra,
+        balance: 0n,
+      };
+    }
+  }
+  return rows;
+}
+
+export function myShare(amount: bigint, sharePct: number): bigint {
+  const pct = Number.isNaN(sharePct) ? 0 : Math.max(0, Math.min(100, sharePct));
+  const numerator = BigInt(Math.round((100 - pct) * 1000000));
+  return (amount * numerator * 2n + 100000000n) / 200000000n;
+}
+
+export interface PayoffLoan {
+  id: string;
+  balance: bigint;
+  rateBps: number;
+  instalment: bigint;
+}
+export function payoffPlan(
+  loans: readonly PayoffLoan[],
+  extraPerMonth: bigint,
+  strategy: 'snowball' | 'avalanche',
+): { order: string[]; months: number; totalInterest: bigint } {
+  const states = loans.map((loan) => ({
+    ...loan,
+    balance: loan.balance > 0n ? loan.balance : 0n,
+    cleared: false,
+  }));
+  const order: string[] = [];
+  let totalInterest = 0n;
+  for (let month = 1; month <= 1200; month++) {
+    if (states.every((x) => x.balance === 0n)) return { order, months: month - 1, totalInterest };
+    const interest = states.map((x) =>
+      x.balance > 0n ? roundHalfUp((Number(x.balance) * x.rateBps) / 120000) : 0n,
+    );
+    states.forEach((x, i) => {
+      if (x.balance > 0n) {
+        x.balance += interest[i]!;
+        totalInterest += interest[i]!;
+        const pay = x.instalment < x.balance ? x.instalment : x.balance;
+        x.balance -= pay;
+      }
+    });
+    let extra = extraPerMonth > 0n ? extraPerMonth : 0n;
+    for (const x of states) if (x.cleared) extra += x.instalment;
+    while (extra > 0n) {
+      const active = states
+        .filter((x) => x.balance > 0n)
+        .sort((a, b) =>
+          strategy === 'snowball'
+            ? a.balance < b.balance
+              ? -1
+              : a.balance > b.balance
+                ? 1
+                : a.id.localeCompare(b.id)
+            : a.rateBps > b.rateBps
+              ? -1
+              : a.rateBps < b.rateBps
+                ? 1
+                : a.id.localeCompare(b.id),
+        );
+      const target = active[0];
+      if (!target) break;
+      const paid = extra < target.balance ? extra : target.balance;
+      target.balance -= paid;
+      extra -= paid;
+    }
+    for (const x of states)
+      if (!x.cleared && x.balance === 0n) {
+        x.cleared = true;
+        order.push(x.id);
+      }
+  }
+  return { order, months: 1200, totalInterest };
 }
 
 export function loanPaidCount(loanId: string, txns: readonly { loanId?: string | null }[]): number {

@@ -95,6 +95,7 @@ import {
 } from '@/lib/loansSummary';
 import { formatLoanPaymentDate, loanPaymentDefaults, loanPaymentRecord } from '@/lib/loanPayment';
 import { LoanAttachments } from '@/components/personal/LoanAttachments';
+import { PayoffPlanner } from '@/components/personal/PayoffPlanner';
 import { BankLoanDetail } from '@/components/personal/BankLoanDetail';
 import { deleteAllDocs, rekeyDocs } from '@/lib/propertyDocs';
 import { randomUUID } from 'expo-crypto';
@@ -521,6 +522,7 @@ function LoansScreenBody() {
                 </StandardCard>
               );
             })}
+          <PayoffPlanner loans={loans} txns={txns} currency={dc} today={today} />
         </>
       )}
     </>
@@ -900,6 +902,9 @@ function LoanEditor({
   const [dueDate, setDueDate] = useState(loan?.dueDate ?? '');
   const [showDue, setShowDue] = useState(false);
   const [more, setMore] = useState(false);
+  const [bullet, setBullet] = useState(loan?.repayment === 'atEnd');
+  const [coName, setCoName] = useState(loan?.coBorrower?.name ?? '');
+  const [coShare, setCoShare] = useState(loan?.coBorrower ? String(loan.coBorrower.sharePct) : '');
   // Papers are kept on this phone under the loan's id; a loan not saved yet uses a draft key.
   const [draftKey] = useState(() => `loan-draft-${randomUUID()}`);
   const docKey = loan?.id ?? draftKey;
@@ -913,9 +918,12 @@ function LoanEditor({
 
   const rateBps = Math.max(0, Math.round((parseFloat(rateText.replace(',', '.')) || 0) * 100));
   const tenureMonths = Math.round((parseFloat(tenureText) || 0) * (tenureYears ? 12 : 1));
+  const isBullet = bullet && loanType === 'gold';
   const calc =
     emiMode && principal > 0n && tenureMonths > 0
-      ? calcInstalment(principal, rateBps, tenureMonths, frequency, interestType)
+      ? isBullet
+        ? principal + (principal * BigInt(rateBps) * BigInt(tenureMonths) + 60000n) / 120000n
+        : calcInstalment(principal, rateBps, tenureMonths, frequency, interestType)
       : 0n;
   const emi = emiOverride ?? calc;
   const endDate = tenureMonths > 0 ? addToDate(startDate, 'monthly', tenureMonths) : '';
@@ -945,6 +953,17 @@ function LoanEditor({
       status: loan?.status ?? 'active',
       synced: loan?.synced ?? null,
       ...(loanType ? { loanType } : {}),
+      ...(loan?.events ? { events: loan.events } : {}),
+      ...(emiMode && isBullet ? { repayment: 'atEnd' as const } : {}),
+      ...(emiMode && coName.trim() && parseFloat(coShare) > 0
+        ? {
+            coBorrower: {
+              name: coName.trim(),
+              ...(loan?.coBorrower?.memberId ? { memberId: loan.coBorrower.memberId } : {}),
+              sharePct: Math.min(100, parseFloat(coShare)),
+            },
+          }
+        : {}),
       ...(rateBps > 0 ? { rateBps } : {}),
       ...(emiMode
         ? {
@@ -1435,6 +1454,42 @@ function LoanEditor({
                       { value: 'flat' as const, label: lt.flat },
                     ]}
                   />
+                  {loanType === 'gold' ? (
+                    <>
+                      <FieldLabel>{lt.repayment}</FieldLabel>
+                      <ChipRow
+                        variant="brand"
+                        value={bullet ? 'end' : 'emi'}
+                        onChange={(v) => setBullet(v === 'end')}
+                        options={[
+                          { value: 'emi', label: lt.repayEmi },
+                          { value: 'end', label: lt.repayEnd },
+                        ]}
+                      />
+                    </>
+                  ) : null}
+                  <FieldLabel>{lt.coBorrower}</FieldLabel>
+                  <Row style={{ gap: 6 }}>
+                    <View style={{ ...fieldBox, flex: 2 }}>
+                      <TextInput
+                        value={coName}
+                        onChangeText={setCoName}
+                        accessibilityLabel={lt.coBorrower}
+                        style={{ flex: 1, fontSize: 16, color: ink, paddingVertical: 12 }}
+                      />
+                    </View>
+                    <View style={{ ...fieldBox, flex: 1 }}>
+                      <TextInput
+                        value={coShare}
+                        onChangeText={setCoShare}
+                        keyboardType="decimal-pad"
+                        placeholder="%"
+                        placeholderTextColor={theme.color.textFaint}
+                        accessibilityLabel={lt.coShare}
+                        style={{ flex: 1, fontSize: 16, color: ink, paddingVertical: 12 }}
+                      />
+                    </View>
+                  </Row>
                   <FieldLabel>{lt.autoDebit}</FieldLabel>
                   <View style={fieldBox}>
                     <TextInput

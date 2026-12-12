@@ -1,7 +1,7 @@
 /** Which loan instalments to remind about, and when. Pure: the scheduling is in loanReminders. */
 import {
   loanPaidCount,
-  loanSchedule,
+  loanScheduleWithEvents,
   loanTermsOf,
   type PersonalLoan,
   type PersonalTxn,
@@ -29,7 +29,9 @@ export function planLoanReminders(
     const terms = loanTermsOf(loan);
     if (!terms || loan.remindDays === undefined || loan.status !== 'active') continue;
     if (loan.direction !== 'borrowed') continue;
-    const rows = loanSchedule(loan.principal, terms).slice(loanPaidCount(loan.id, txns));
+    const rows = loanScheduleWithEvents(loan.principal, terms, loan.events ?? []).slice(
+      loanPaidCount(loan.id, txns),
+    );
     let n = 0;
     for (const row of rows) {
       const [y, m, d] = shiftDays(row.date, -loan.remindDays).split('-').map(Number) as [
