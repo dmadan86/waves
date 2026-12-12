@@ -5,3 +5,8 @@ export * from './merge';
 export * from './chunk';
 export * from './shared';
 export * from './grant';
+export * from './sign';
+export * from './envelope3';
+export * from './membership';
+export * from './keyring';
+export * from './safety';

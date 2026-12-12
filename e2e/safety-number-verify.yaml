@@ -1,0 +1,19 @@
+# Verify a peer phone's displayed safety number from Settings → Your phones.
+# Requires the remote e2ee_kv3 flag and a second approved phone in the seeded group.
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+- openLink: waves:///settings/phones
+- extendedWaitUntil:
+    visible:
+      id: trust-safety-row
+    timeout: 30000
+- tapOn:
+    id: trust-safety-row
+- assertVisible:
+    id: safety-number-value
+- assertVisible:
+    id: safety-number-verify
+- tapOn:
+    id: safety-number-verify
+- assertVisible: Verified

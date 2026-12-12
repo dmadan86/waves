@@ -1,0 +1,23 @@
+# An approved phone authorizes a newly registered phone by scanning its full QR code (or typing its 60 digits).
+# Requires e2ee_kv3 enabled and a second, newly registered phone in the group.
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+- openLink: waves:///settings/phones
+- extendedWaitUntil:
+    visible:
+      id: trust-approve-device
+    timeout: 30000
+- tapOn:
+    id: trust-approve-device
+- assertVisible:
+    id: trust-scan
+- tapOn:
+    id: trust-type-digits
+- inputText: ${APPROVAL_DIGITS}
+- tapOn:
+    id: trust-approve-confirm
+- extendedWaitUntil:
+    notVisible:
+      id: trust-approve-device
+    timeout: 30000

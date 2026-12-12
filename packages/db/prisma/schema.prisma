@@ -3371,6 +3371,8 @@ model E2eeDevice {
   id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   profileId  String    @map("profile_id") @db.Uuid
   publicKey  Bytes     @map("public_key")
+  sigKey     Bytes?    @map("sig_key")
+  kv         Int       @default(2) @db.SmallInt
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
   replacedAt DateTime? @map("replaced_at") @db.Timestamptz(6)

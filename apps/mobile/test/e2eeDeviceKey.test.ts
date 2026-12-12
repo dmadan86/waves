@@ -1,11 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const secure = vi.hoisted(() => ({ items: new Map<string, string>(), sets: [] as unknown[][] }));
+const secure = vi.hoisted(() => ({
+  items: new Map<string, string>(),
+  sets: [] as unknown[][],
+  failKey: null as string | null,
+}));
 vi.mock('expo-secure-store', () => ({
   AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 'after-first-unlock-this-device-only',
   getItemAsync: async (k: string) => secure.items.get(k) ?? null,
   setItemAsync: async (k: string, v: string, o: unknown) => {
     secure.sets.push([k, v, o]);
+    if (secure.failKey === k) {
+      secure.failKey = null;
+      throw new Error('secure store unavailable');
+    }
     secure.items.set(k, v);
   },
   deleteItemAsync: async (k: string) => void secure.items.delete(k),
@@ -17,10 +25,20 @@ vi.mock('expo-crypto', () => ({
 beforeEach(() => {
   secure.items.clear();
   secure.sets.length = 0;
+  secure.failKey = null;
   vi.resetModules();
 });
 
 describe('device key', () => {
+  it('preserves keyring save failures after a successful open as retryable persistence errors', async () => {
+    const m = await import('../src/e2ee/deviceKey');
+    await m.loadDeviceKeyring('acct-a');
+    secure.failKey = 'waves.e2ee.keyring.v3.acct-a';
+    await expect(m.openWithDeviceKeys('acct-a', Date.now(), () => 'opened')).rejects.toBeInstanceOf(
+      m.DeviceKeyPersistenceError,
+    );
+  }, 15_000);
+
   it('is generated once, kept in the keystore with the mirror key accessibility', async () => {
     const m = await import('../src/e2ee/deviceKey');
     await m.loadDeviceKey('acct-a');
