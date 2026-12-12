@@ -11,6 +11,7 @@ import { forgetAskLogSetting } from '@/lib/askLog/setting';
 import { clearBackupState } from '@/lib/backup/engine';
 import { clearHomeSnapshot } from '@/lib/homeSnapshotStore';
 import { clearReceiptQueue } from '@/lib/receiptQueue';
+import { forgetForecastForOwner } from '@/lib/forecast/storeDb';
 import { forgetSmsDraftsForOwner } from '@/lib/smsDraftStore';
 import { forgetMessagesForOwner as forgetBankMessages } from '@/lib/smsMessageStore';
 import { clearImageCache } from '@/lib/storage/imageCache';
@@ -46,6 +47,8 @@ export async function clearLocalPrivateData(ownerId: string): Promise<void> {
   // synced, so this device holds the only copy — and it must not outlive the
   // account on a phone that is changing hands.
   await forgetSmsDraftsForOwner(ownerId).catch((error: unknown) => failures.push(error));
+  // Forecast inputs stay on this device and must not outlive their account.
+  await forgetForecastForOwner(ownerId).catch((error: unknown) => failures.push(error));
   await clearHomeSnapshot(ownerId).catch((error: unknown) => failures.push(error));
   await clearBackupState(ownerId).catch((error: unknown) => failures.push(error));
   // The Ask Waves day sessions (questions about this person's money, kept on

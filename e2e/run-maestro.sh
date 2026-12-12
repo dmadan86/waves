@@ -33,6 +33,7 @@ adb shell pm list packages app.waves.mobile | grep -q app.waves.mobile || { echo
 # debug build.
 FLOWS=(
   home-to-add-expense
+  forecast-today-target
   edit-expense
   delete-restore-expense
   rename-archive-group
@@ -117,7 +118,10 @@ fi
 status=0
 for flow in ${FLOWS[@]+"${FLOWS[@]}"}; do
   echo "::group::seed + ${flow}"
-  if ! node e2e/seed-e2e.mjs; then
+  # forecast-* flows need the `forecast` feature flag on in staging (off by default).
+  extras=""
+  case "${flow}" in forecast-*) extras="forecast" ;; esac
+  if ! E2E_SEED_EXTRAS="${extras}" node e2e/seed-e2e.mjs; then
     status=1
     echo "::endgroup::"
     continue

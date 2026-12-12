@@ -118,6 +118,8 @@ export interface Goal {
   readonly startFrom: string | null;
   /** Ties on due date go to the lower number. */
   readonly priority: number | null;
+  /** A chip key or Ionicons name chosen in the UI; the engine ignores it. */
+  readonly icon?: string;
 }
 
 export type GoalStatus = 'done' | 'onTrack' | 'tight' | 'short';

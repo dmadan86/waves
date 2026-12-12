@@ -18,6 +18,7 @@ const h = vi.hoisted(() => ({
   clearReceiptQueue: vi.fn(),
   forgetBankMessages: vi.fn(),
   forgetSmsDrafts: vi.fn(),
+  forgetForecast: vi.fn(),
   clearBackupState: vi.fn(),
   clearImageCache: vi.fn(),
   forgetAskSessions: vi.fn(),
@@ -28,6 +29,7 @@ vi.mock('../src/sync/engine', () => ({ syncEngine: { clear: h.engineClear } }));
 vi.mock('@/lib/receiptQueue', () => ({ clearReceiptQueue: h.clearReceiptQueue }));
 vi.mock('@/lib/smsMessageStore', () => ({ forgetMessagesForOwner: h.forgetBankMessages }));
 vi.mock('@/lib/smsDraftStore', () => ({ forgetSmsDraftsForOwner: h.forgetSmsDrafts }));
+vi.mock('@/lib/forecast/storeDb', () => ({ forgetForecastForOwner: h.forgetForecast }));
 vi.mock('@/lib/homeSnapshotStore', () => ({ clearHomeSnapshot: vi.fn(async () => {}) }));
 vi.mock('@/lib/backup/engine', () => ({ clearBackupState: h.clearBackupState }));
 vi.mock('@/lib/storage/imageCache', () => ({ clearImageCache: h.clearImageCache }));
@@ -48,6 +50,9 @@ beforeEach(() => {
   h.forgetSmsDrafts
     .mockReset()
     .mockImplementation(async (owner: string) => void h.calls.push(`forgetSmsDrafts:${owner}`));
+  h.forgetForecast
+    .mockReset()
+    .mockImplementation(async (owner: string) => void h.calls.push(`forgetForecast:${owner}`));
   h.clearBackupState
     .mockReset()
     .mockImplementation(async (owner: string) => void h.calls.push(`clearBackupState:${owner}`));
@@ -69,6 +74,7 @@ describe('clearLocalPrivateData', () => {
       'clearReceiptQueue',
       'forgetBankMessages:owner-1',
       'forgetSmsDrafts:owner-1',
+      'forgetForecast:owner-1',
       'clearBackupState:owner-1',
       'forgetAskSessions:owner-1',
       'forgetAskLogSetting',
@@ -97,6 +103,7 @@ describe('clearLocalPrivateData', () => {
     expect(h.engineClear).toHaveBeenCalledTimes(1);
     expect(h.forgetBankMessages).toHaveBeenCalledWith('owner-1');
     expect(h.forgetSmsDrafts).toHaveBeenCalledWith('owner-1');
+    expect(h.forgetForecast).toHaveBeenCalledWith('owner-1');
     expect(h.clearBackupState).toHaveBeenCalledWith('owner-1');
     expect(h.clearImageCache).toHaveBeenCalledTimes(1);
   });

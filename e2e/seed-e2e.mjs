@@ -31,6 +31,8 @@
  *               "Ravi paid" resolves). A second group, "Flat 4B" (home), holds
  *               the login user, Sam and Priya and one ₹900 "Groceries" the login
  *               user paid, so Sam and Priya each owe ₹300 ("who owes me").
+ *   forecast    turns the `forecast` feature flag on for everyone (default off in staging), so
+ *               `e2e/forecast-today-target.yaml` can set income, add a goal and see Today's target.
  *   duplicate   a ₹1,200 "Dinner" in Goa trip added by the ghost Priya just now,
  *               the bill the assistant's duplicate question catches. Kept
  *               apart because it turns every ~₹1,200 Goa add into a duplicate.
@@ -436,6 +438,20 @@ async function seed() {
       joined_via: 'ghost',
     });
     await seedFlat(userId);
+  }
+  if (EXTRAS.has('forecast')) {
+    const { error } = await db
+      .from('feature_flags')
+      .upsert(
+        {
+          key: 'forecast',
+          description: "Forecast: income, goals, Today's target",
+          enabled: true,
+          rollout_percent: 100,
+        },
+        { onConflict: 'key' },
+      );
+    if (error) die('turning the forecast flag on failed', error);
   }
   if (EXTRAS.has('duplicate')) {
     await insertExpense({
