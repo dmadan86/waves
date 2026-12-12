@@ -20,7 +20,14 @@ import { useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
 
 import {
+  addToDate,
+  calcInstalment,
   canUnlink,
+  LOAN_FREQUENCIES,
+  LOAN_KINDS,
+  type InterestType,
+  type LoanFrequency,
+  type LoanKind,
   cleanCounterpart,
   encodeLoan,
   format,
@@ -38,6 +45,7 @@ import {
 import {
   AmountField,
   Button,
+  ChipRow,
   directionalIcon,
   Divider,
   IconButton,
@@ -86,6 +94,10 @@ import {
   type LoanFilter,
 } from '@/lib/loansSummary';
 import { formatLoanPaymentDate, loanPaymentDefaults, loanPaymentRecord } from '@/lib/loanPayment';
+import { LoanAttachments } from '@/components/personal/LoanAttachments';
+import { BankLoanDetail } from '@/components/personal/BankLoanDetail';
+import { deleteAllDocs, rekeyDocs } from '@/lib/propertyDocs';
+import { randomUUID } from 'expo-crypto';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { loanHeaderAddVisible, loanNextStatus } from '@/lib/personalLayoutRules';
@@ -753,6 +765,68 @@ function loanMenuItems(
   return items;
 }
 
+const ordinal = (n: number, locale: string): string => {
+  if (!locale.startsWith('en')) return String(n);
+  const rule = new Intl.PluralRules('en', { type: 'ordinal' }).select(n);
+  return `${n}${({ one: 'st', two: 'nd', few: 'rd' } as Record<string, string>)[rule] ?? 'th'}`;
+};
+
+/** A field box that opens a short list under it. */
+function Dropdown<T extends string>({
+  icon,
+  label,
+  value,
+  options,
+  onPick,
+  box,
+  ink,
+  accessibilityLabel,
+}: {
+  icon?: keyof typeof Ionicons.glyphMap;
+  label: string;
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onPick: (value: T) => void;
+  box: object;
+  ink: string;
+  accessibilityLabel: string;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((o) => !o)}
+        style={box}
+      >
+        {icon ? <Ionicons name={icon} size={20} color={ink} /> : null}
+        <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, color: ink }}>
+          {label}
+        </Text>
+        <DropChevron open={open} color={ink} />
+      </Pressable>
+      {open ? (
+        <ListCard>
+          {options.map((o, index) => (
+            <ListItem
+              key={o.value}
+              divider={index > 0}
+              title={o.label}
+              tint={o.value === value}
+              onPress={() => {
+                onPick(o.value);
+                setOpen(false);
+              }}
+            />
+          ))}
+        </ListCard>
+      ) : null}
+    </View>
+  );
+}
+
 function LoanEditor({
   space,
   loans,
@@ -777,6 +851,7 @@ function LoanEditor({
   const theme = useTheme();
   const { height: windowHeight } = useWindowDimensions();
   const { t, locale } = useStrings();
+  const lt = t.loanTerms;
   const { dark, ink, muted, accent, lavender } = useLoanInks();
   const [namesOpen, setNamesOpen] = useState(false);
   const [pickedCurrency, setPickedCurrency] = useState(currency);
@@ -796,27 +871,69 @@ function LoanEditor({
   const [direction, setDirection] = useState<LoanDirection>(loan?.direction ?? 'borrowed');
   const [counterpart, setCounterpart] = useState(loan?.counterpart ?? '');
   const [principal, setPrincipal] = useState<bigint>(loan?.principal ?? 0n);
-  const [emiAmount, setEmiAmount] = useState<bigint>(() => {
+  const [emiOverride, setEmiOverride] = useState<bigint | null>(() => {
     const amount = loanPaymentDefaults({ carried: loan?.carried }).amount;
     try {
-      return amount ? BigInt(amount) : 0n;
+      return amount ? BigInt(amount) : null;
     } catch {
-      return 0n;
+      return null;
     }
   });
   const [note, setNote] = useState(loan?.note ?? '');
   const [startDate, setStartDate] = useState(loan?.startDate ?? today);
   const [showDate, setShowDate] = useState(false);
+  // EMI loans (a bank's) carry terms; one-time loans (a friend's) are the plain ledger.
+  const [emiMode, setEmiMode] = useState(loan ? loan.kind === 'bank' : true);
+  const [rateText, setRateText] = useState(loan?.rateBps ? String(loan.rateBps / 100) : '');
+  const [tenureYears, setTenureYears] = useState(
+    Boolean(loan?.tenureMonths && loan.tenureMonths % 12 === 0),
+  );
+  const [tenureText, setTenureText] = useState(
+    loan?.tenureMonths ? String(tenureYears ? loan.tenureMonths / 12 : loan.tenureMonths) : '',
+  );
+  const [frequency, setFrequency] = useState<LoanFrequency>(loan?.frequency ?? 'monthly');
+  const [loanType, setLoanType] = useState<LoanKind | undefined>(loan?.loanType);
+  const [interestType, setInterestType] = useState<InterestType>(loan?.interestType ?? 'reducing');
+  const [autoDebit, setAutoDebit] = useState(loan?.autoDebit ?? '');
+  const [remind, setRemind] = useState(loan ? loan.remindDays !== undefined : true);
+  const [remindEarly, setRemindEarly] = useState(loan?.remindDays === 2);
+  const [dueDate, setDueDate] = useState(loan?.dueDate ?? '');
+  const [showDue, setShowDue] = useState(false);
+  const [more, setMore] = useState(false);
+  // Papers are kept on this phone under the loan's id; a loan not saved yet uses a draft key.
+  const [draftKey] = useState(() => `loan-draft-${randomUUID()}`);
+  const docKey = loan?.id ?? draftKey;
+  const saved = useRef(false);
+  useEffect(
+    () => () => {
+      if (!loan && !saved.current) void deleteAllDocs(draftKey);
+    },
+    [loan, draftKey],
+  );
+
+  const rateBps = Math.max(0, Math.round((parseFloat(rateText.replace(',', '.')) || 0) * 100));
+  const tenureMonths = Math.round((parseFloat(tenureText) || 0) * (tenureYears ? 12 : 1));
+  const calc =
+    emiMode && principal > 0n && tenureMonths > 0
+      ? calcInstalment(principal, rateBps, tenureMonths, frequency, interestType)
+      : 0n;
+  const emi = emiOverride ?? calc;
+  const endDate = tenureMonths > 0 ? addToDate(startDate, 'monthly', tenureMonths) : '';
+  const dayLabel = ordinal(Number(startDate.slice(8, 10)) || 1, locale);
 
   const busy = upsert.isPending || shareLoan.isPending;
-  const canSave = principal > 0n && counterpart.trim().length > 0 && !busy;
+  const canSave =
+    principal > 0n && counterpart.trim().length > 0 && (!emiMode || tenureMonths > 0) && !busy;
 
   const onSave = async (): Promise<void> => {
     if (!canSave) return;
     setError(null);
     const carried = { ...loan?.carried };
-    if (emiAmount > 0n) carried.emiAmount = emiAmount.toString();
-    else delete carried.emiAmount;
+    // A one-time loan keeps whatever payment amount it already had.
+    if (emiMode) {
+      if (emi > 0n) carried.emiAmount = emi.toString();
+      else delete carried.emiAmount;
+    }
     const next = {
       carried: Object.keys(carried).length ? carried : undefined,
       direction,
@@ -827,15 +944,31 @@ function LoanEditor({
       startDate,
       status: loan?.status ?? 'active',
       synced: loan?.synced ?? null,
+      ...(loanType ? { loanType } : {}),
+      ...(rateBps > 0 ? { rateBps } : {}),
+      ...(emiMode
+        ? {
+            kind: 'bank' as const,
+            tenureMonths,
+            frequency,
+            ...(interestType === 'flat' ? { interestType } : {}),
+            ...(autoDebit.trim() ? { autoDebit: autoDebit.trim() } : {}),
+            ...(remind ? { remindDays: remindEarly ? 2 : 0 } : {}),
+          }
+        : dueDate
+          ? { dueDate }
+          : {}),
     };
-    let saved = false;
+    let wrote = false;
     try {
       const recordId = await upsert.mutateAsync({
         recordId: loan?.id,
         recordKind: 'loan',
         data: encodeLoan(next),
       });
-      saved = true;
+      wrote = true;
+      saved.current = true;
+      if (!loan) await rekeyDocs(draftKey, recordId).catch(() => {});
       if (!loan && alsoShare) {
         await shareLoan.mutateAsync({
           loan: { ...next, id: recordId },
@@ -845,7 +978,7 @@ function LoanEditor({
       onClose();
     } catch (caught) {
       setError(
-        friendlyError(caught, saved ? t.personal.shareFailed : t.couldNotSave, 'loans.save'),
+        friendlyError(caught, wrote ? t.personal.shareFailed : t.couldNotSave, 'loans.save'),
       );
     }
   };
@@ -861,6 +994,18 @@ function LoanEditor({
     borderRadius: 16,
     backgroundColor: lavender,
   };
+  const sym = (
+    <>
+      <Text style={{ fontSize: 22, fontWeight: '600', color: ink }}>
+        {currencySymbol(loanCurrency, locale)}
+      </Text>
+      <View
+        style={{ width: 1, height: 26, backgroundColor: dark ? theme.color.border : '#E0DCF3' }}
+      />
+    </>
+  );
+  const pair = { flexDirection: 'row' as const, gap: theme.spacing.md };
+  const col = { flex: 1, minWidth: 0, gap: 6 };
 
   return (
     <>
@@ -872,14 +1017,24 @@ function LoanEditor({
             paddingBottom: theme.spacing.sm,
           }}
         >
-          <Row style={{ alignItems: 'flex-start', gap: theme.spacing.md }}>
+          <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+            <View
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: 16,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: lavender,
+              }}
+            >
+              <Ionicons name="cash-outline" size={26} color={accent} />
+            </View>
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text style={{ fontSize: 24, fontWeight: '800', color: ink }} numberOfLines={1}>
-                {loan ? t.personal.editLoan : t.personal.addLoan}
+                {loan ? t.personal.editLoan : lt.title}
               </Text>
-              {!loan ? (
-                <Text style={{ fontSize: 14, color: muted }}>{t.personal.addLoanSub}</Text>
-              ) : null}
+              {!loan ? <Text style={{ fontSize: 14, color: muted }}>{lt.subtitle}</Text> : null}
             </View>
             <Pressable
               accessibilityRole="button"
@@ -900,6 +1055,7 @@ function LoanEditor({
           }}
           keyboardShouldPersistTaps="handled"
         >
+          {loan && emiMode ? <BankLoanDetail loan={loan} space={space} today={today} /> : null}
           <Row
             accessibilityRole="tablist"
             style={{ padding: 4, borderRadius: 26, backgroundColor: lavender, gap: 4 }}
@@ -950,63 +1106,219 @@ function LoanEditor({
             })}
           </Row>
 
-          <FieldLabel>{t.personal.loanAmount}</FieldLabel>
-          <View style={fieldBox} pointerEvents={locked ? 'none' : 'auto'}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={loanCurrency}
-              disabled={!!loan}
-              hitSlop={6}
-              onPress={() => setPickingCurrency(true)}
-            >
-              <Text style={{ fontSize: 22, fontWeight: '600', color: ink }}>
-                {currencySymbol(loanCurrency, locale)}
-              </Text>
-            </Pressable>
-            <View
-              style={{
-                width: 1,
-                height: 26,
-                backgroundColor: dark ? theme.color.border : '#E0DCF3',
-              }}
-            />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <AmountField
-                currency={loanCurrency}
-                value={principal}
-                onChange={setPrincipal}
-                size="compact"
-                showSymbol={false}
-                align="start"
-              />
+          <View style={pair}>
+            <View style={col}>
+              <FieldLabel>{t.personal.loanAmount}</FieldLabel>
+              <View style={fieldBox} pointerEvents={locked ? 'none' : 'auto'}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={loanCurrency}
+                  disabled={!!loan}
+                  hitSlop={6}
+                  onPress={() => setPickingCurrency(true)}
+                >
+                  <Text style={{ fontSize: 22, fontWeight: '600', color: ink }}>
+                    {currencySymbol(loanCurrency, locale)}
+                  </Text>
+                </Pressable>
+                <View
+                  style={{
+                    width: 1,
+                    height: 26,
+                    backgroundColor: dark ? theme.color.border : '#E0DCF3',
+                  }}
+                />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <AmountField
+                    currency={loanCurrency}
+                    value={principal}
+                    onChange={setPrincipal}
+                    size="compact"
+                    showSymbol={false}
+                    align="start"
+                  />
+                </View>
+              </View>
+            </View>
+            <View style={col}>
+              <FieldLabel>{`${lt.rate} ${lt.optional}`}</FieldLabel>
+              <View style={fieldBox}>
+                <TextInput
+                  value={rateText}
+                  onChangeText={setRateText}
+                  keyboardType="decimal-pad"
+                  placeholder="0"
+                  placeholderTextColor={theme.color.textFaint}
+                  accessibilityLabel={lt.rate}
+                  style={{ flex: 1, fontSize: 16, color: ink, paddingVertical: 12 }}
+                />
+                <Text style={{ fontSize: 16, color: muted }}>%</Text>
+              </View>
             </View>
           </View>
 
-          <FieldLabel>{t.personalSetup.emiLabel}</FieldLabel>
-          <View style={fieldBox} pointerEvents={locked ? 'none' : 'auto'}>
-            <Text style={{ fontSize: 22, fontWeight: '600', color: ink }}>
-              {currencySymbol(loanCurrency, locale)}
+          <View style={pair}>
+            <View style={col}>
+              <FieldLabel>{lt.repaymentType}</FieldLabel>
+              <Row style={{ gap: 6 }}>
+                {(
+                  [
+                    { value: true, label: lt.instalment },
+                    { value: false, label: lt.oneTime },
+                  ] as const
+                ).map((o) => (
+                  <Pressable
+                    key={o.label}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: emiMode === o.value }}
+                    onPress={() => setEmiMode(o.value)}
+                    style={{ ...fieldBox, flex: 1, gap: 6, paddingHorizontal: 8 }}
+                  >
+                    <Ionicons
+                      name={emiMode === o.value ? 'radio-button-on' : 'radio-button-off'}
+                      size={20}
+                      color={emiMode === o.value ? accent : muted}
+                    />
+                    <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, color: ink }}>
+                      {o.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </Row>
+            </View>
+            {emiMode ? (
+              <View style={col}>
+                <FieldLabel>{lt.instalment}</FieldLabel>
+                <View style={fieldBox} pointerEvents={locked ? 'none' : 'auto'}>
+                  {sym}
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <AmountField
+                      currency={loanCurrency}
+                      value={emi}
+                      onChange={(v) => setEmiOverride(v > 0n ? v : null)}
+                      size="compact"
+                      showSymbol={false}
+                      align="start"
+                    />
+                  </View>
+                </View>
+              </View>
+            ) : null}
+          </View>
+          {emiMode && emiOverride !== null && calc > 0n && emiOverride !== calc ? (
+            <Text variant="caption" tone="muted">
+              {fill(lt.differs, {
+                amount: format(money(calc, loanCurrency as CurrencyCode), { locale }),
+              })}
             </Text>
-            <View
-              style={{
-                width: 1,
-                height: 26,
-                backgroundColor: dark ? theme.color.border : '#E0DCF3',
-              }}
-            />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <AmountField
-                currency={loanCurrency}
-                value={emiAmount}
-                onChange={setEmiAmount}
-                size="compact"
-                showSymbol={false}
-                align="start"
-              />
-            </View>
-          </View>
+          ) : null}
 
-          <FieldLabel>{t.personal.counterpart}</FieldLabel>
+          {/* The same `DetailRow` the expense and personal-entry forms state
+            their date in, so a screen reader hears what the date is for. */}
+          <View style={pair}>
+            <View style={col}>
+              <View style={{ borderRadius: 16, backgroundColor: lavender, paddingHorizontal: 12 }}>
+                <DetailRow
+                  icon="calendar-outline"
+                  label={t.personal.startsOn}
+                  value={formatLoanPaymentDate(startDate, locale)}
+                  stacked
+                  onPress={() => setShowDate(true)}
+                />
+              </View>
+            </View>
+            {emiMode ? (
+              <View style={col}>
+                <FieldLabel>{lt.repeats}</FieldLabel>
+                <Dropdown
+                  icon="calendar-outline"
+                  label={fill(lt.repeatsOn[frequency], { day: dayLabel })}
+                  value={frequency}
+                  options={LOAN_FREQUENCIES.map((f) => ({
+                    value: f,
+                    label: fill(lt.repeatsOn[f], { day: dayLabel }),
+                  }))}
+                  onPick={setFrequency}
+                  box={fieldBox}
+                  ink={ink}
+                  accessibilityLabel={lt.repeats}
+                />
+              </View>
+            ) : (
+              <View style={col}>
+                <FieldLabel>{lt.dueDate}</FieldLabel>
+                <View
+                  style={{ borderRadius: 16, backgroundColor: lavender, paddingHorizontal: 12 }}
+                >
+                  <DetailRow
+                    icon="calendar-outline"
+                    label={dueDate ? formatLoanPaymentDate(dueDate, locale) : '—'}
+                    value=""
+                    onPress={() => setShowDue(true)}
+                  />
+                </View>
+              </View>
+            )}
+          </View>
+          <DatePickerBlock
+            open={showDate}
+            value={startDate}
+            onChange={setStartDate}
+            onClose={() => setShowDate(false)}
+          />
+          <DatePickerBlock
+            open={showDue}
+            value={dueDate || startDate}
+            onChange={setDueDate}
+            onClose={() => setShowDue(false)}
+          />
+
+          {emiMode ? (
+            <View style={pair}>
+              <View style={col}>
+                <FieldLabel>{lt.tenure}</FieldLabel>
+                <Row style={{ gap: 6, alignItems: 'flex-start' }}>
+                  <View style={{ ...fieldBox, flex: 1, paddingHorizontal: 12 }}>
+                    <TextInput
+                      value={tenureText}
+                      onChangeText={setTenureText}
+                      keyboardType="number-pad"
+                      accessibilityLabel={lt.tenure}
+                      style={{ flex: 1, fontSize: 16, color: ink, paddingVertical: 12 }}
+                    />
+                  </View>
+                  <Dropdown
+                    label={tenureYears ? lt.years : lt.months}
+                    value={tenureYears ? 'years' : 'months'}
+                    options={[
+                      { value: 'months', label: lt.months },
+                      { value: 'years', label: lt.years },
+                    ]}
+                    onPick={(v) => setTenureYears(v === 'years')}
+                    box={{ ...fieldBox, paddingHorizontal: 10, gap: 6 }}
+                    ink={ink}
+                    accessibilityLabel={lt.tenure}
+                  />
+                </Row>
+              </View>
+              <View style={col}>
+                <FieldLabel>{lt.endDate}</FieldLabel>
+                <View
+                  accessible
+                  accessibilityLabel={`${lt.endDate}. ${lt.endInfo}`}
+                  style={{ ...fieldBox, backgroundColor: theme.color.brandSoft, gap: 8 }}
+                >
+                  <Ionicons name="calendar-outline" size={20} color={accent} />
+                  <Text numberOfLines={1} style={{ flex: 1, fontSize: 15, color: accent }}>
+                    {endDate ? formatLoanPaymentDate(endDate, locale) : '—'}
+                  </Text>
+                  <Ionicons name="information-circle-outline" size={20} color={accent} />
+                </View>
+              </View>
+            </View>
+          ) : null}
+
+          <FieldLabel>{emiMode ? lt.paymentTo : t.personal.counterpart}</FieldLabel>
           <View style={{ gap: 6 }}>
             <View style={fieldBox}>
               <Ionicons name="person-outline" size={20} color={muted} />
@@ -1066,6 +1378,90 @@ function LoanEditor({
             ) : null}
           </View>
 
+          <FieldLabel>{lt.purpose}</FieldLabel>
+          {/* The shared note field, so the mic comes with it. The person the
+            loan is with is handed to the recogniser: "lent to Ravi for the
+            deposit" is exactly the sentence a general model turns into a name
+            that was never said. */}
+          <PersonalNoteField
+            value={note}
+            onChange={setNote}
+            placeholder={lt.purposePlaceholder}
+            accessibilityLabel={lt.purpose}
+            hints={counterpart.trim() ? [counterpart.trim()] : undefined}
+          />
+          <ChipRow
+            wrap
+            variant="brand"
+            value={(loanType ?? '') as string}
+            onChange={(v) => {
+              const kind = v as Exclude<LoanKind, 'other'>;
+              if (loanType === kind) return setLoanType(undefined);
+              setLoanType(kind);
+              if (
+                !note.trim() ||
+                (loanType && note === lt.kinds[loanType as Exclude<LoanKind, 'other'>])
+              )
+                setNote(lt.kinds[kind]);
+            }}
+            options={LOAN_KINDS.filter((k) => k !== 'other').map((k) => ({
+              value: k as string,
+              label: lt.kinds[k as Exclude<LoanKind, 'other'>],
+            }))}
+          />
+
+          {emiMode ? (
+            <>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: more }}
+                onPress={() => setMore((m) => !m)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
+              >
+                <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: ink }}>
+                  {lt.moreDetails}
+                </Text>
+                <DropChevron open={more} color={ink} />
+              </Pressable>
+              {more ? (
+                <View style={{ gap: theme.spacing.md }}>
+                  <FieldLabel>{lt.interestType}</FieldLabel>
+                  <ChipRow
+                    variant="brand"
+                    value={interestType}
+                    onChange={setInterestType}
+                    options={[
+                      { value: 'reducing' as const, label: lt.reducing },
+                      { value: 'flat' as const, label: lt.flat },
+                    ]}
+                  />
+                  <FieldLabel>{lt.autoDebit}</FieldLabel>
+                  <View style={fieldBox}>
+                    <TextInput
+                      value={autoDebit}
+                      onChangeText={setAutoDebit}
+                      accessibilityLabel={lt.autoDebit}
+                      placeholderTextColor={theme.color.textFaint}
+                      style={{ flex: 1, fontSize: 16, color: ink, paddingVertical: 12 }}
+                    />
+                  </View>
+                  <FieldLabel>{lt.remindWhen}</FieldLabel>
+                  <ChipRow
+                    variant="brand"
+                    value={remindEarly ? 'early' : 'day'}
+                    onChange={(v) => setRemindEarly(v === 'early')}
+                    options={[
+                      { value: 'day', label: lt.onTheDay },
+                      { value: 'early', label: lt.twoDays },
+                    ]}
+                  />
+                </View>
+              ) : null}
+            </>
+          ) : null}
+
+          <LoanAttachments ownerId={docKey} tint={lavender} />
+
           {loan?.synced ? (
             <Row style={{ alignItems: 'center', gap: 6 }}>
               <Ionicons name="people-outline" size={16} color={accent} />
@@ -1091,36 +1487,21 @@ function LoanEditor({
             </Pressable>
           ) : null}
 
-          <FieldLabel>{t.personal.notePlaceholder}</FieldLabel>
-          {/* The shared note field, so the mic comes with it. The person the
-            loan is with is handed to the recogniser: "lent to Ravi for the
-            deposit" is exactly the sentence a general model turns into a name
-            that was never said. */}
-          <PersonalNoteField
-            value={note}
-            onChange={setNote}
-            placeholder={t.personal.loanForPlaceholder}
-            accessibilityLabel={t.personal.note}
-            hints={counterpart.trim() ? [counterpart.trim()] : undefined}
-          />
-
-          {/* The same `DetailRow` the expense and personal-entry forms state
-            their date in, so a screen reader hears what the date is for. */}
-          <View style={{ borderRadius: 16, backgroundColor: lavender, paddingHorizontal: 16 }}>
-            <DetailRow
-              icon="calendar-outline"
-              label={t.personal.startsOn}
-              value={formatLoanPaymentDate(startDate, locale)}
-              onPress={() => setShowDate(true)}
-            />
-          </View>
-          <DatePickerBlock
-            open={showDate}
-            value={startDate}
-            onChange={setStartDate}
-            onClose={() => setShowDate(false)}
-          />
-
+          {emiMode ? (
+            <Pressable
+              accessibilityRole="switch"
+              accessibilityState={{ checked: remind }}
+              onPress={() => setRemind((on) => !on)}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
+            >
+              <Ionicons
+                name={remind ? 'checkbox' : 'square-outline'}
+                size={22}
+                color={remind ? accent : muted}
+              />
+              <Text style={{ flex: 1, fontSize: 15, color: ink }}>{lt.remindOn}</Text>
+            </Pressable>
+          ) : null}
           {payments.length > 0 ? (
             <View style={{ gap: theme.spacing.xs }}>
               <Text variant="caption" tone="muted">
@@ -1170,7 +1551,8 @@ function LoanEditor({
             </Text>
           ) : null}
           <Button
-            label={t.personal.save}
+            label={lt.save}
+            icon={<Ionicons name="checkmark" size={20} color="#FFFFFF" />}
             fullWidth
             variant="brand"
             disabled={!canSave}
@@ -1185,9 +1567,10 @@ function LoanEditor({
             setPrincipal(
               amountInCurrency(principal, loanCurrency as CurrencyCode, code as CurrencyCode),
             );
-            setEmiAmount(
-              amountInCurrency(emiAmount, loanCurrency as CurrencyCode, code as CurrencyCode),
-            );
+            if (emiOverride !== null)
+              setEmiOverride(
+                amountInCurrency(emiOverride, loanCurrency as CurrencyCode, code as CurrencyCode),
+              );
             setPickedCurrency(code);
             setPickingCurrency(false);
           }}
