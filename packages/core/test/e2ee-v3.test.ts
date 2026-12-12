@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generateDeviceKeyPair } from '../src/e2ee/keys';
-import { seal3, open3 } from '../src/e2ee/envelope3';
+import { seal3, open3, peekEpoch } from '../src/e2ee/envelope3';
 import { signingPublicKey, signDevice, verifyDeviceSignature } from '../src/e2ee/sign';
 import {
   Directory,
@@ -30,6 +30,7 @@ describe('v3 authenticated E2EE primitives', () => {
     const senderSeed = rand(1)(32),
       recipient = generateDeviceKeyPair(rand(9));
     const env = seal3(plain, aad, senderSeed, recipient.publicKey, 7, rand(45));
+    expect(peekEpoch(env)).toBe(7);
     expect(env.slice(0, 3)).toEqual(Uint8Array.of(0x57, 0x33, 3));
     expect(
       open3(env, aad, {
@@ -78,9 +79,16 @@ describe('v3 authenticated E2EE primitives', () => {
       open3(env, aad, {
         recipientPrivateKey: recipient.privateKey,
         expectedSenderSigKey: signingPublicKey(senderSeed),
-        expectedEpoch: 8,
+        expectedEpoch: 6,
       }),
-    ).toThrow(/epoch/);
+    ).toThrow('e2ee: unknown newer epoch');
+    expect(
+      open3(env, aad, {
+        recipientPrivateKey: recipient.privateKey,
+        expectedSenderSigKey: signingPublicKey(senderSeed),
+        expectedEpoch: 8,
+      }).epoch,
+    ).toBe(7);
     const tamperOffsets = Array.from({ length: 63 }, (_, i) => i).concat(
       Array.from({ length: 64 }, (_, i) => env.length - 64 + i),
     );

@@ -84,6 +84,12 @@ export function isEnvelope3(bytes: Uint8Array): boolean {
   );
 }
 
+/** Read a v3 envelope's membership epoch without attempting authentication or decryption. */
+export function peekEpoch(bytes: Uint8Array): number {
+  if (!isEnvelope3(bytes)) throw new Error('e2ee: invalid v3 envelope');
+  return readU32(bytes.subarray(3, 7));
+}
+
 export function seal3(
   plaintext: Omit<Plaintext, 'kv'>,
   aad: Envelope3Aad,
@@ -119,8 +125,8 @@ export function open3(
   options: Envelope3OpenOptions,
 ): Envelope3Result {
   if (!isEnvelope3(bytes)) throw new Error('e2ee: invalid v3 envelope');
-  const epoch = readU32(bytes.subarray(3, 7));
-  if (epoch !== options.expectedEpoch) throw new Error('e2ee: stale membership epoch');
+  const epoch = peekEpoch(bytes);
+  if (epoch > options.expectedEpoch) throw new Error('e2ee: unknown newer epoch');
   const ephPub = bytes.subarray(7, 39);
   const nonce = bytes.subarray(39, 63);
   const ct = bytes.subarray(63, bytes.length - 64);

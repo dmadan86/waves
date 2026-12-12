@@ -8,7 +8,7 @@ import * as Crypto from 'expo-crypto';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { materialiseMembers, SyncTable } from '@waves/core';
+import { e2ee, materialiseMembers, SyncTable, variantFor, type FeatureFlag } from '@waves/core';
 
 import { displayName, type MemberRow } from '@/data/types';
 
@@ -43,6 +43,7 @@ export const e2eeSpace = new E2eeSpace(
 syncEngine.beforeE2eeWipe = drainE2ee;
 
 const registering = new Map<string, Promise<string>>();
+const capsRegistered = new Set<string>();
 let activeProfileId: string | null = null;
 let hydratedOwnerId: string | null = null;
 const hydrationListeners = new Set<() => void>();
@@ -114,9 +115,15 @@ export async function ensureDeviceId(profileId = activeProfileId): Promise<strin
       await AsyncStorage.setItem(`${META_PREFIX}device-revoked:${storedDeviceId}`, '1');
       throw new Error('E2EE device was revoked');
     }
+    await maybeRegisterV3Caps(profileId, storedDeviceId, current);
+    if (!current()) throw new Error('E2EE session changed');
   }
   const known = registeredDeviceId(profileId);
-  if (known) return known;
+  if (known) {
+    await maybeRegisterV3Caps(profileId, known, current);
+    if (!current()) throw new Error('E2EE session changed');
+    return known;
+  }
   let pending = registering.get(profileId);
   if (!pending) {
     pending = registerDevice(profileId, async (publicKey) => {
@@ -134,6 +141,8 @@ export async function ensureDeviceId(profileId = activeProfileId): Promise<strin
   }
   const id = await pending;
   if (!current()) throw new Error('E2EE session changed');
+  await maybeRegisterV3Caps(profileId, id, current);
+  if (!current()) throw new Error('E2EE session changed');
   // The same install now has a new device id: tell the server the old one is replaced.
   const previous = storedDeviceId ?? (await readInstallDevice(profileId));
   if (previous && previous !== id) {
@@ -150,6 +159,47 @@ export async function ensureDeviceId(profileId = activeProfileId): Promise<strin
     throw new Error('E2EE device was revoked');
   }
   return id;
+}
+
+/** Capability registration follows waves_register_device and stays opt-in by account variant. */
+async function maybeRegisterV3Caps(
+  profileId: string,
+  deviceId: string,
+  current: () => boolean,
+): Promise<void> {
+  const key = `${profileId}:${deviceId}`;
+  if (capsRegistered.has(key)) return;
+  const { data, error } = await backend
+    .from('feature_flags')
+    .select('key, enabled, rollout_percent, variants')
+    .eq('key', 'e2ee_kv3')
+    .maybeSingle();
+  if (!current()) throw new Error('E2EE session changed');
+  if (error) return; // offline flag reads keep v3 off
+  const row = data as {
+    key: string;
+    enabled: boolean;
+    rollout_percent: number;
+    variants: string[];
+  } | null;
+  if (!row) return;
+  const flag: FeatureFlag = {
+    key: row.key,
+    enabled: row.enabled,
+    rolloutPercent: row.rollout_percent,
+    variants: row.variants,
+  };
+  if (variantFor(flag, profileId) === null) return;
+  const pair = await loadDeviceKey(profileId);
+  if (!current()) throw new Error('E2EE session changed');
+  const { error: capsError } = await authedRpc('waves_set_device_caps', {
+    p_device: deviceId,
+    p_kv: 3,
+    p_sig_key: `\\x${Array.from(e2ee.signingPublicKey(pair.privateKey), (b) => b.toString(16).padStart(2, '0')).join('')}`,
+  });
+  if (!current()) throw new Error('E2EE session changed');
+  if (capsError) throw capsError;
+  capsRegistered.add(key);
 }
 
 /** Record a server-side device revocation so background restart cannot re-enrol it. */
