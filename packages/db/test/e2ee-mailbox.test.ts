@@ -161,27 +161,27 @@ describe('devices', () => {
   });
 
   it('negotiates device caps only for the owner and appends directory columns', async () => {
-    const own = await register(couple.profileIds[alice]!);
+    const own = await register(family.profileIds[alice]!);
     const sig = randomBytes(32);
-    await as(couple.profileIds[alice]!, () =>
+    await as(family.profileIds[alice]!, () =>
       client.query(`SELECT waves_set_device_caps($1, 3::smallint, $2::bytea)`, [own, sig]),
     );
     await expect(
-      as(couple.profileIds[bob]!, () =>
+      as(family.profileIds[bob]!, () =>
         client.query(`SELECT waves_set_device_caps($1, 2::smallint, NULL)`, [own]),
       ),
     ).rejects.toThrow();
     await expect(
-      as(couple.profileIds[alice]!, () =>
+      as(family.profileIds[alice]!, () =>
         client.query(`SELECT waves_set_device_caps($1, 3::smallint, $2::bytea)`, [
           own,
           randomBytes(31),
         ]),
       ),
     ).rejects.toThrow();
-    const rows = await as(couple.profileIds[alice]!, () =>
+    const rows = await as(family.profileIds[alice]!, () =>
       client.query(`SELECT * FROM waves_group_devices($1) WHERE device_id = $2`, [
-        couple.groupId,
+        family.groupId,
         own,
       ]),
     );
