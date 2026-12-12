@@ -46,6 +46,7 @@ import {
   SCENIC_OVERLAP,
   ScenicHeader,
   SectionHeader,
+  SegmentedPills,
   StandardCard,
 } from '@/components/standard';
 import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
@@ -63,6 +64,12 @@ import { openBalances, removeMemberBody } from '@/data/removeMemberConfirm';
 import { groupDeleteWarning, orderDebtsForWarning } from '@/lib/groupDeleteWarning';
 import { normaliseGroupDescription } from '@/lib/groupDescription';
 import { pickGroupPhoto, type PickedImage } from '@/lib/image';
+import { backend } from '@/lib/backend';
+import {
+  availableClaimTemplates,
+  resolveClaimTemplate,
+  type ClaimTemplateId,
+} from '@/lib/claim/claimTemplates';
 import { logoRefusal } from '@/lib/logoGate';
 import { requestContacts } from '@/lib/contactPickerBridge';
 import { router } from '@/lib/navigation';
@@ -507,6 +514,19 @@ function GroupSettingsScreen() {
 
   // Company logo: admin only. The client asks the server first and never tries an
   // upload it would refuse; the result is an inline message, not a thrown error.
+  // The company's claim PDF layout: a direct admin RPC, then the row is read again.
+  const saveClaimTemplate = async (template: ClaimTemplateId): Promise<void> => {
+    try {
+      const { error } = await backend.rpc('waves_company_claim_template_set', {
+        p_group_id: groupId,
+        p_template: template,
+      });
+      if (error) throw new Error(error.message);
+      await group.refetch();
+    } catch (caught) {
+      setStatus(friendlyError(caught, t.couldNotSave, 'groupSettings.claimTemplate'));
+    }
+  };
   const saveLogo = async (picked: PickedImage): Promise<string | null> => {
     try {
       // A company still on its way to the server: the server does not know the
@@ -1896,6 +1916,25 @@ function GroupSettingsScreen() {
                 router.push('/settings/two-step');
               },
             }}
+          />
+          <Text variant="body" style={{ fontWeight: '700', marginTop: theme.spacing.lg }}>
+            {t.claim.companyTemplate}
+          </Text>
+          <Text variant="caption" tone="muted" style={{ marginBottom: theme.spacing.sm }}>
+            {t.claim.companyTemplateHint}
+          </Text>
+          <SegmentedPills
+            options={availableClaimTemplates().map((id) => ({
+              value: id,
+              label:
+                id === 'classic'
+                  ? t.claim.templateClassic
+                  : id === 'compact'
+                    ? t.claim.templateCompact
+                    : t.claim.templateModern,
+            }))}
+            value={resolveClaimTemplate({ companyDefault: group.data.company_claim_template })}
+            onChange={(next) => void saveClaimTemplate(next)}
           />
         </Sheet>
       ) : null}

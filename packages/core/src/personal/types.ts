@@ -86,6 +86,9 @@ export interface PersonalTxn {
   readonly place?: string | null;
   /** A work spend to claim back. Never changes a total; it only marks the entry. */
   readonly reimbursable?: boolean;
+  /** When the entry was first captured (ISO instant), for a work claim's evidence. Lives in the
+   *  blob, so it needs no migration; absent on older entries. Never part of any total. */
+  readonly capturedAt?: string | null;
   /** The object key of a receipt photo kept for this entry, in the private
    *  `receipts` bucket under `personal/<owner id>/…`. Only the owner can be
    *  signed a URL for it (r2-sign). Absent when there is none. Lives in the
@@ -379,6 +382,7 @@ const KNOWN_TXN = [
   'paymentMethod',
   'place',
   'reimbursable',
+  'capturedAt',
   'receiptKey',
   'investmentId',
   'propertyId',
@@ -551,6 +555,7 @@ export function decodeTxn(id: string, data: Record<string, unknown>): PersonalTx
   const place = str(data.place);
   const reimbursable = data.reimbursable === true;
   const receiptKey = str(data.receiptKey);
+  const capturedAt = str(data.capturedAt);
   const investmentId = str(data.investmentId);
   const propertyId = str(data.propertyId);
   const occurrenceDate = str(data.occurrenceDate);
@@ -576,6 +581,7 @@ export function decodeTxn(id: string, data: Record<string, unknown>): PersonalTx
     ...(paymentMethod !== null ? { paymentMethod } : {}),
     ...(place !== null ? { place } : {}),
     ...(reimbursable ? { reimbursable } : {}),
+    ...(capturedAt !== null ? { capturedAt } : {}),
     ...(receiptKey !== null ? { receiptKey } : {}),
     ...(investmentId !== null ? { investmentId } : {}),
     ...(propertyId !== null ? { propertyId } : {}),
@@ -783,6 +789,8 @@ export function encodeTxn(txn: Omit<PersonalTxn, 'id'>): Record<string, unknown>
       place: txn.place ?? null,
       reimbursable: !!txn.reimbursable,
       receiptKey: txn.receiptKey ?? null,
+      // Only when set, so an entry that never had one stays byte-for-byte the blob it was.
+      ...(txn.capturedAt ? { capturedAt: txn.capturedAt } : {}),
       ...(txn.investmentId ? { investmentId: txn.investmentId } : {}),
       ...(txn.propertyId ? { propertyId: txn.propertyId } : {}),
       ...(txn.vehicleId

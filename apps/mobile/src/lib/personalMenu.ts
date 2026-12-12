@@ -13,6 +13,7 @@ export type PersonalMenuKey =
   | 'calendar'
   | 'bigBills'
   | 'import'
+  | 'claims'
   | 'categories'
   | 'dates'
   | 'settings';
@@ -30,6 +31,7 @@ export const PERSONAL_MENU: readonly { key: PersonalMenuKey; section: string }[]
   // One row for every import (bank statement, another app or a spreadsheet, Money
   // Manager): the chooser at /personal/import keeps each of them one tap away.
   { key: 'import', section: 'tools' },
+  { key: 'claims', section: 'tools' },
   { key: 'categories', section: 'tools' },
   { key: 'dates', section: 'tools' },
   { key: 'settings', section: 'settings' },

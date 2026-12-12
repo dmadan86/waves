@@ -73,6 +73,10 @@ export interface EntryDraft {
   readonly reimbursable?: boolean;
   /** The receipt photo kept for this entry (`personal/<owner>/…`), if any. */
   readonly receiptKey?: string | null;
+  /** Where a work expense was spent, as a name; kept so editing never drops it. */
+  readonly place?: string | null;
+  /** When it was first captured (ISO instant): the claim PDF's time evidence. */
+  readonly capturedAt?: string | null;
 }
 
 /** Exactly the upsert the ledger takes — see `useUpsertPersonalRecord`. */
@@ -124,6 +128,8 @@ export function entryRecord(
         paymentMethod: draft.paymentMethod ?? null,
         ...(draft.reimbursable ? { reimbursable: true } : {}),
         ...(draft.receiptKey ? { receiptKey: draft.receiptKey } : {}),
+        ...(draft.place ? { place: draft.place } : {}),
+        ...(draft.capturedAt ? { capturedAt: draft.capturedAt } : {}),
         // Carried through so editing a txn here never drops a field a newer
         // version of the app wrote — see personal/types.ts. The form rebuilds
         // the payload from its own state, so without this the round trip is
