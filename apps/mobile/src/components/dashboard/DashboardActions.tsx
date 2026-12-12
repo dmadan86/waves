@@ -20,12 +20,13 @@ import type { RefObject } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
-import { iconSize, Row, Text, useTheme } from '@waves/ui';
+import { Row, Text, useTheme } from '@waves/ui';
 
 import { TourTarget } from '@/lib/tour';
+import { HERO_ACTION_ICON, HERO_ACTION_SLOT } from '@/components/dashboard/heroSizes';
 
 /** One box for every icon in the row, so all the labels start on the same line. */
-export const ICON_SLOT = 26;
+export const ICON_SLOT = HERO_ACTION_SLOT;
 /** A label wraps to this many lines at most, the same for every column. */
 export const LABEL_LINES = 2;
 /** The smallest a column may be, top to bottom: the 44pt touch target. */
@@ -107,12 +108,12 @@ export function DashboardActions({ items }: { items: readonly DashboardAction[] 
                     backgroundColor: theme.color.brand,
                   }}
                 >
-                  <Ionicons name={a.icon} size={iconSize.md} color={theme.color.onBrand} />
+                  <Ionicons name={a.icon} size={HERO_ACTION_ICON} color={theme.color.onBrand} />
                 </View>
               ) : (
                 <Ionicons
                   name={a.icon}
-                  size={iconSize.xxl}
+                  size={HERO_ACTION_ICON}
                   color={a.iconColor ?? theme.color.brand}
                 />
               )}

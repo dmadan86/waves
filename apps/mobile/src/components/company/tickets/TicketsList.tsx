@@ -1,12 +1,17 @@
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, ScrollView, View } from 'react-native';
 
 import { filterTickets, ticketCounts, type TicketTab } from '@waves/core';
 import { Button, Screen, Text, useTheme } from '@waves/ui';
 
 import { TicketRow } from '@/components/company/tickets/parts';
-import { EmptyCard, ScenicBody, ScenicHeader, StandardCard } from '@/components/standard';
+import {
+  EmptyCard,
+  PlainHeader,
+  ScenicBody,
+  SegmentedPills,
+  StandardCard,
+} from '@/components/standard';
 import { useCompanySuspended } from '@/data/companyEntries';
 import { useCompanyTickets, useNow } from '@/data/companyTickets';
 import { fill, useStrings } from '@/i18n';
@@ -35,9 +40,9 @@ export function TicketsList({ groupId, clientId }: { groupId: string; clientId?:
   return (
     <Screen edges={[]}>
       <StatusScrollView contentContainerStyle={{ paddingBottom: clearance + theme.spacing.xl }}>
-        <ScenicHeader
+        <PlainHeader
           title={s.title}
-          action={
+          trailing={
             canAdd && scoped.length > 0 ? (
               <Button
                 label={s.newComplaint}
@@ -50,75 +55,16 @@ export function TicketsList({ groupId, clientId }: { groupId: string; clientId?:
           }
         />
         <ScenicBody>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View
-              accessibilityRole="tablist"
-              style={{ flexDirection: 'row', gap: theme.spacing.sm }}
-            >
-              {(
-                [
-                  ['open', s.tOpen, counts.open],
-                  ['escalated', s.tEscalated, counts.escalated],
-                  ['resolved', s.tResolved, counts.resolved],
-                ] as const
-              ).map(([value, label, n]) => {
-                const on = tab === value;
-                // Every locale writes these as "<label> · {n}"; the count goes in its own badge here.
-                const name = label.split(' · ')[0];
-                return (
-                  <Pressable
-                    hitSlop={{ top: 2, bottom: 2 }}
-                    key={value}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: on }}
-                    accessibilityLabel={fill(label, { n })}
-                    onPress={() => setTab(value)}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 8,
-                      minHeight: 40,
-                      paddingHorizontal: 16,
-                      borderRadius: 20,
-                      borderWidth: 1,
-                      borderColor: on ? theme.color.brand : theme.color.border,
-                      backgroundColor: on ? theme.color.brand : theme.color.surface,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontWeight: '600',
-                        color: on ? theme.color.onBrand : theme.color.text,
-                      }}
-                    >
-                      {name}
-                    </Text>
-                    <View
-                      style={{
-                        minWidth: 22,
-                        height: 22,
-                        borderRadius: 11,
-                        paddingHorizontal: 6,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: on ? 'rgba(255,255,255,0.25)' : theme.color.brandSoft,
-                      }}
-                    >
-                      <Text
-                        variant="caption"
-                        style={{
-                          fontWeight: '700',
-                          color: on ? theme.color.onBrand : theme.color.brand,
-                        }}
-                      >
-                        {n}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </ScrollView>
+          <SegmentedPills
+            options={[
+              { value: 'open', label: fill(s.tOpen, { n: counts.open }) },
+              { value: 'escalated', label: fill(s.tEscalated, { n: counts.escalated }) },
+              { value: 'resolved', label: fill(s.tResolved, { n: counts.resolved }) },
+            ]}
+            value={tab}
+            onChange={setTab}
+            filled
+          />
           {scoped.length === 0 ? (
             <EmptyCard
               icon="clipboard-outline"

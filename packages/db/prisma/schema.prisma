@@ -298,6 +298,8 @@ model Group {
   companyDefaultMileageRateMinor      BigInt?              @map("company_default_mileage_rate_minor")
   /// Unit new mileage entries default to ('km' or 'mi'); CHECK-constrained in SQL.
   distanceUnit                        String               @default("km") @map("distance_unit")
+  /// Default claim PDF layout (classic | compact | modern); CHECK-constrained in SQL.
+  companyClaimTemplate                String?              @map("company_claim_template")
   companyApprovalsEnabled             Boolean              @default(false) @map("company_approvals_enabled")
   companyAgentsEnabled                Boolean              @default(false) @map("company_agents_enabled")
   companyAgentApproval                Boolean              @default(true) @map("company_agent_approval")

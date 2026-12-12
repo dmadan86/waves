@@ -3,10 +3,19 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { nextFollowUpDay, type MirrorWorkTask, type NextFollowUp } from '@waves/core';
-import { Button, directionalIcon, Screen, Sheet, Text, useTheme } from '@waves/ui';
+import { iconSize, Screen, Sheet, Text, useTheme } from '@waves/ui';
 
 import { useWhen } from '@/components/company/clients/parts';
-import { ScenicBody, ScenicHeader, SectionHeader, StandardCard } from '@/components/standard';
+import {
+  EmptyCard,
+  ListCard,
+  ListItem,
+  RowTile,
+  ScenicBody,
+  ScenicHeader,
+  SectionHeader,
+  SegmentedPills,
+} from '@/components/standard';
 import { useCompanyEntries } from '@/data/companyEntries';
 import {
   stageChange,
@@ -251,168 +260,103 @@ export function FollowUps({ groupId }: { groupId: string }) {
               }}
             />
           ) : null}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View
-              accessibilityRole="tablist"
-              style={{ flexDirection: 'row', gap: theme.spacing.sm }}
-            >
-              {(
-                [
-                  ['all', s.everyone],
-                  ['today', s.fuToday],
-                  ['upcoming', s.fuUpcoming],
-                  ['overdue', s.gOverdue],
-                ] as const
-              ).map(([value, label]) => {
-                const on = filter === value;
-                return (
-                  <Pressable
-                    hitSlop={{ top: 2, bottom: 2 }}
-                    key={value}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: on }}
-                    onPress={() => setFilter(value)}
-                    style={{
-                      justifyContent: 'center',
-                      minHeight: 40,
-                      paddingHorizontal: 16,
-                      borderRadius: 20,
-                      borderWidth: 1,
-                      borderColor: on ? theme.color.brand : theme.color.border,
-                      backgroundColor: on ? theme.color.brand : theme.color.surface,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontWeight: '600',
-                        color: on ? theme.color.onBrand : theme.color.text,
-                      }}
-                    >
-                      {label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </ScrollView>
+          <SegmentedPills
+            options={[
+              { value: 'all', label: s.everyone },
+              { value: 'today', label: s.fuToday },
+              { value: 'upcoming', label: s.fuUpcoming },
+              { value: 'overdue', label: s.gOverdue },
+            ]}
+            value={filter}
+            onChange={setFilter}
+            filled
+          />
           {empty ? (
-            <StandardCard
-              style={{
-                alignItems: 'center',
-                gap: theme.spacing.sm,
-                paddingVertical: theme.spacing.xl,
-              }}
-            >
-              <View
-                accessible={false}
-                style={{
-                  width: 132,
-                  height: 112,
-                  borderRadius: 56,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: theme.color.brandSoft,
-                  marginBottom: theme.spacing.sm,
-                }}
-              >
-                <Ionicons name="calendar-outline" size={64} color={theme.color.brand} />
-                <View style={{ position: 'absolute', bottom: 8, right: 18 }}>
-                  <Ionicons name="notifications" size={34} color={theme.color.brand} />
-                </View>
-              </View>
-              <Text variant="title" style={{ fontSize: 22 }}>
-                {s.fuEmptyTitle}
-              </Text>
-              <Text tone="muted" style={{ textAlign: 'center' }}>
-                {s.fuEmptyBody}
-              </Text>
-              {canAdd ? (
-                <Button
-                  fullWidth
-                  label={s.fuAdd}
-                  variant="brand"
-                  icon={<Ionicons name="add" size={20} color={theme.color.onBrand} />}
-                  onPress={() => setPick('client')}
-                />
-              ) : null}
-            </StandardCard>
+            <EmptyCard
+              icon="calendar-outline"
+              title={s.fuEmptyTitle}
+              helper={s.fuEmptyBody}
+              action={canAdd ? { label: s.fuAdd, onPress: () => setPick('client') } : undefined}
+            />
           ) : (
             sections.map((g) =>
               g.rows.length ? (
                 <View key={g.key} style={{ gap: theme.spacing.sm }}>
                   <SectionHeader title={`${g.label} · ${g.rows.length}`} />
-                  {g.rows.map((task) => {
-                    const client = byId.get(task.clientId ?? '')!;
-                    return (
-                      <StandardCard
-                        key={task.id}
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          gap: theme.spacing.sm,
-                        }}
-                      >
-                        <Pressable
-                          accessibilityRole="button"
-                          style={{ flex: 1, minWidth: 0 }}
+                  <ListCard>
+                    {g.rows.map((task, index) => {
+                      const client = byId.get(task.clientId ?? '')!;
+                      return (
+                        <ListItem
+                          key={task.id}
+                          divider={index > 0}
+                          title={client.name}
+                          subtitle={task.title}
+                          caption={
+                            g.key === 'overdue'
+                              ? fill(s.fuOverdueDays, { n: daysAgo(task.day, today) })
+                              : when(task.day, today, task.dueTime)
+                          }
+                          captionTone={g.key === 'overdue' ? 'negative' : 'muted'}
+                          accessibilityLabel={`${client.name}, ${task.title}, ${when(task.day, today, task.dueTime)}`}
                           onPress={() =>
                             router.push(`/group/${groupId}/company-client?clientId=${client.id}`)
                           }
-                        >
-                          <Text numberOfLines={1} style={{ fontWeight: '700' }}>
-                            {client.name}
-                          </Text>
-                          <Text variant="caption" tone="muted" numberOfLines={1}>
-                            {task.title}
-                          </Text>
-                          {g.key === 'overdue' ? (
-                            <Text
-                              variant="caption"
-                              style={{ fontWeight: '700', color: theme.color.negative }}
+                          trailing={
+                            <View
+                              style={{
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: theme.spacing.xs,
+                              }}
                             >
-                              {fill(s.fuOverdueDays, { n: daysAgo(task.day, today) })}
-                            </Text>
-                          ) : (
-                            <Text variant="caption" style={{ fontWeight: '700' }}>
-                              {when(task.day, today, task.dueTime)}
-                            </Text>
-                          )}
-                        </Pressable>
-                        {client.phone ? (
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={s.call}
-                            hitSlop={8}
-                            onPress={() => void Linking.openURL(`tel:${client.phone}`)}
-                          >
-                            <Ionicons name="call-outline" size={22} color={theme.color.brand} />
-                          </Pressable>
-                        ) : null}
-                        {client.phone ? (
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={s.whatsapp}
-                            hitSlop={8}
-                            onPress={() => void Linking.openURL(whatsappUrl(client.phone!))}
-                          >
-                            <Ionicons name="logo-whatsapp" size={22} color={theme.color.positive} />
-                          </Pressable>
-                        ) : null}
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={s.done}
-                          hitSlop={8}
-                          onPress={() => void done(task)}
-                        >
-                          <Ionicons
-                            name="checkmark-circle-outline"
-                            size={26}
-                            color={theme.color.positive}
-                          />
-                        </Pressable>
-                      </StandardCard>
-                    );
-                  })}
+                              {client.phone ? (
+                                <Pressable
+                                  accessibilityRole="button"
+                                  accessibilityLabel={s.call}
+                                  hitSlop={8}
+                                  onPress={() => void Linking.openURL(`tel:${client.phone}`)}
+                                >
+                                  <Ionicons
+                                    name="call-outline"
+                                    size={22}
+                                    color={theme.color.brand}
+                                  />
+                                </Pressable>
+                              ) : null}
+                              {client.phone ? (
+                                <Pressable
+                                  accessibilityRole="button"
+                                  accessibilityLabel={s.whatsapp}
+                                  hitSlop={8}
+                                  onPress={() => void Linking.openURL(whatsappUrl(client.phone!))}
+                                >
+                                  <Ionicons
+                                    name="logo-whatsapp"
+                                    size={22}
+                                    color={theme.color.positive}
+                                  />
+                                </Pressable>
+                              ) : null}
+                              <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={s.done}
+                                hitSlop={8}
+                                onPress={() => void done(task)}
+                              >
+                                <Ionicons
+                                  name="checkmark-circle-outline"
+                                  size={26}
+                                  color={theme.color.positive}
+                                />
+                              </Pressable>
+                            </View>
+                          }
+                          stackTrailing
+                        />
+                      );
+                    })}
+                  </ListCard>
                 </View>
               ) : null,
             )
@@ -420,50 +364,23 @@ export function FollowUps({ groupId }: { groupId: string }) {
           {canAdd ? (
             <View style={{ gap: theme.spacing.sm }}>
               <SectionHeader title={s.quickActions} />
-              <StandardCard style={{ paddingVertical: 0 }}>
+              <ListCard>
                 {quick.map(([mode, icon, title, sub], i) => (
-                  <Pressable
+                  <ListItem
                     key={mode}
-                    accessibilityRole="button"
-                    accessibilityLabel={title}
+                    divider={i > 0}
+                    leading={
+                      <RowTile tint={theme.color.brandSoft}>
+                        <Ionicons name={icon} size={iconSize.lg} color={theme.color.brand} />
+                      </RowTile>
+                    }
+                    title={title}
+                    subtitle={sub}
+                    chevron
                     onPress={() => setPick(mode)}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: theme.spacing.md,
-                      minHeight: 64,
-                      paddingVertical: theme.spacing.sm,
-                      borderTopWidth: i ? 1 : 0,
-                      borderTopColor: theme.color.border,
-                    }}
-                  >
-                    <View
-                      accessible={false}
-                      style={{
-                        width: 44,
-                        height: 44,
-                        borderRadius: theme.radius.md,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: theme.color.brandSoft,
-                      }}
-                    >
-                      <Ionicons name={icon} size={22} color={theme.color.brand} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ fontWeight: '700' }}>{title}</Text>
-                      <Text variant="caption" tone="muted">
-                        {sub}
-                      </Text>
-                    </View>
-                    <Ionicons
-                      name={directionalIcon('chevron-forward')}
-                      size={20}
-                      color={theme.color.textMuted}
-                    />
-                  </Pressable>
+                  />
                 ))}
-              </StandardCard>
+              </ListCard>
             </View>
           ) : null}
         </ScenicBody>

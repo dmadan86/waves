@@ -50,7 +50,7 @@ export function BillsStatCard({
           style={{
             width: 24,
             height: 24,
-            borderRadius: 12,
+            borderRadius: theme.radius.lg,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: theme.color.surface,

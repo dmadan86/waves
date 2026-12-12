@@ -77,6 +77,10 @@ export function QuickActionsRow({
         flexDirection: 'row',
         borderBottomLeftRadius: radius,
         borderBottomRightRadius: radius,
+        // The standard list divider between the stats above and this strip.
+        borderTopWidth: tile ? 0 : 1,
+        borderTopColor: theme.color.border,
+        marginTop: tile ? 0 : theme.spacing.xs,
         paddingVertical: rowPadding ?? theme.spacing.sm,
         paddingHorizontal: tile ? 0 : theme.spacing.xs,
         gap: tile ? theme.spacing.sm : 0,

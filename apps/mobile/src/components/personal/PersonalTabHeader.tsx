@@ -210,6 +210,7 @@ export function usePersonalHeader(): {
       label: t.ledgerImport.chooser.menu,
       route: '/personal/import',
     },
+    claims: { icon: 'briefcase-outline', label: t.claim.title, route: '/personal/claims' },
     categories: {
       icon: 'pricetags-outline',
       label: t.personal.dash.toolCategories,

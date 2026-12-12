@@ -29,12 +29,13 @@ export function birthdayText(dates: MirrorMemberDates | undefined, locale: strin
 }
 
 function IconDot({ icon, tint, color }: { icon: Icon; tint: string; color: string }) {
+  const theme = useTheme();
   return (
     <View
       style={{
         width: 32,
         height: 32,
-        borderRadius: 16,
+        borderRadius: theme.radius.xxl,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: tint,
@@ -217,7 +218,7 @@ export function RateTile({
         style={{
           width: 44,
           height: 44,
-          borderRadius: 12,
+          borderRadius: theme.radius.lg,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: theme.color.brandSoft,
