@@ -14,10 +14,18 @@ describe('Home first frame', () => {
   it('never draws the older snapshot body while hydrating', () => {
     expect(home).toMatch(/showStale = showSkeleton && !hydrating && stored !== null/);
   });
-  it('keeps Credits out of the core quick actions (they live in All actions; no 0 badge)', () => {
+  it("puts Credits in Settle up's slot for Free (Pro keeps Settle up); Settle up stays in All actions", () => {
     const qa = read('src/components/home/HomeQuickActions.tsx');
-    expect(qa).not.toMatch(/key: 'credits'|badge/);
+    expect(qa).toContain('useHeroCreditsAction');
+    expect(qa.match(/key: 'credits'/g)?.length).toBe(2);
+    expect(qa.match(/key: 'settle'/g)?.length).toBe(2);
+    expect(qa.match(/credits\s*\? \[/g)?.length).toBe(2);
+    const hook = read('src/lib/useHeroCreditsAction.tsx');
+    expect(hook).toMatch(/!isPaid && !resolving/);
+    expect(hook).toContain('homeCredits: true');
+    expect(read('src/app/(tabs)/friends.tsx')).toContain('useHeroCreditsAction');
     expect(read('src/lib/allActions.ts')).toContain("tile('credits'");
+    expect(read('src/lib/allActions.ts')).toContain("tile('settleUp'");
   });
   it('claims "All settled" only once loaded', () => {
     expect(read('src/components/home/CollectPayTiles.tsx')).toMatch(/loading\s*\?\s*null/);

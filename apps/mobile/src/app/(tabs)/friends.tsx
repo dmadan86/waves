@@ -93,6 +93,7 @@ import { useBalanceHidden } from '@/lib/balanceHidden';
 import { useDefaultCurrency } from '@/lib/currency';
 import { useHeroScene } from '@/lib/heroScenePreference';
 import { usePullRefresh } from '@/lib/pullRefresh';
+import { useHeroCreditsAction } from '@/lib/useHeroCreditsAction';
 
 enum SortKey {
   Amount = 'amount',
@@ -801,6 +802,7 @@ function FriendsQuickActions({
   radius: number;
 }): React.JSX.Element {
   const theme = useTheme();
+  const { action: credits, sheet } = useHeroCreditsAction();
 
   const actions: QuickAction[] = [
     {
@@ -816,12 +818,22 @@ function FriendsQuickActions({
       glyph: (color) => <Ionicons name="qr-code-outline" size={28} color={color} />,
       onPress: onScan,
     },
-    {
-      key: 'settle',
-      label: t.homeDash.settleUp,
-      glyph: (color) => <Ionicons name="cash-outline" size={28} color={color} />,
-      onPress: onSettleUp,
-    },
+    credits
+      ? {
+          key: 'credits',
+          label: credits.label,
+          accessibilityLabel: credits.accessibilityLabel,
+          badge: credits.badge,
+          badgeColor: theme.color.brand,
+          glyph: () => <Ionicons name="flash" size={28} color={theme.color.warning} />,
+          onPress: credits.onPress,
+        }
+      : {
+          key: 'settle',
+          label: t.homeDash.settleUp,
+          glyph: (color) => <Ionicons name="cash-outline" size={28} color={color} />,
+          onPress: onSettleUp,
+        },
     {
       key: 'merge',
       label: t.mergePeople.entry,
@@ -835,14 +847,17 @@ function FriendsQuickActions({
   ];
 
   return (
-    <QuickActionsRow
-      actions={actions}
-      radius={radius}
-      discColor="transparent"
-      iconColor={theme.color.brand}
-      discSize={32}
-      rowPadding={theme.spacing.sm}
-    />
+    <>
+      <QuickActionsRow
+        actions={actions}
+        radius={radius}
+        discColor="transparent"
+        iconColor={theme.color.brand}
+        discSize={32}
+        rowPadding={theme.spacing.sm}
+      />
+      {sheet}
+    </>
   );
 }
 
