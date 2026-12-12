@@ -16,6 +16,7 @@ import {
   PlainHeader,
   SegmentedPills,
 } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useCompanyDocs } from '@/data/companyDocuments';
 import { todayIso } from '@/data/personal';
 import {
@@ -47,6 +48,7 @@ export default function CompanyBillsScreen() {
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const plusRef = useRef<View>(null);
+  const [collapseRef, collapse] = useCollapsingTitle();
   const create = (type: 'estimate' | 'bill') =>
     router.push(`/group/${id}/company-bill-form?type=${type}`);
   const fmt = (v: bigint) => format(money(v, view.currency as CurrencyCode), { locale });
@@ -80,6 +82,7 @@ export default function CompanyBillsScreen() {
     <Screen edges={[]}>
       <PlainHeader
         title={c.title}
+        collapse={collapse}
         trailing={
           <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
             <Pressable
@@ -117,12 +120,15 @@ export default function CompanyBillsScreen() {
         }
       />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           padding: theme.spacing.lg,
           paddingBottom: clearance,
           gap: theme.spacing.md,
         }}
       >
+        <LargeTitle collapse={collapse} title={c.title} />
         {searching ? (
           <TextInput
             autoFocus

@@ -39,6 +39,7 @@ import {
 } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { ContactPicker, type PickedContact } from '@/components/ContactPicker';
 import { friendlyError } from '@/lib/errors';
 import { requestPhonePrompt } from '@/lib/phonePrompt';
@@ -103,6 +104,7 @@ export default function AddPersonScreen() {
   // Under the persistent bottom nav (like friends/contacts and friends/merge),
   // so pad for the bar, not just the system inset.
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t } = useStrings();
   const { profile, session } = useAuth();
   const guard = useGuestGuard();
@@ -238,9 +240,11 @@ export default function AddPersonScreen() {
   };
 
   return (
-    <Screen>
-      <PlainHeader title={t.addPerson.title} />
+    <Screen edges={[]}>
+      <PlainHeader title={t.addPerson.title} collapse={collapse} />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
@@ -252,6 +256,7 @@ export default function AddPersonScreen() {
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.addPerson.title} />
         {/* The person is the subject of this screen, so the card leads with
             them: an avatar that fills in with the name's own colour and initial
             as it is typed, the name as the field beside it, and picking from

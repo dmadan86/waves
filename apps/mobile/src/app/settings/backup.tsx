@@ -150,6 +150,7 @@ import {
 } from '@waves/ui';
 
 import { DriveMark } from '@/components/BackupIllustration';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { StandardCard } from '@/components/standard';
 import { relativeTime } from '@/data/activity';
@@ -263,6 +264,7 @@ function StepMark({ number, done, active }: { number: number; done: boolean; act
 export default function BackupSettingsScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   usePreventCapture('backup-key');
   const { t, locale } = useStrings();
   const { confirm, choose } = useDialog();
@@ -290,10 +292,9 @@ export default function BackupSettingsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   // The error callout sits at the top; bring it into view when a button far down fails.
-  const scrollRef = useRef<ScrollView>(null);
   useEffect(() => {
-    if (error) scrollRef.current?.scrollTo({ y: 0, animated: true });
-  }, [error]);
+    if (error) collapseRef.current?.scrollTo({ y: 0, animated: true });
+  }, [error, collapseRef]);
   const [shownKey, setShownKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [entering, setEntering] = useState(false);
@@ -944,6 +945,7 @@ export default function BackupSettingsScreen() {
       <PlainHeader
         title={t.backup.title}
         subtitle={t.backup.subtitle}
+        collapse={collapse}
         trailing={
           <IconButton label={t.backup.aboutLabel} onPress={() => setAbout(true)}>
             <Ionicons name="help-circle-outline" size={iconSize.lg} color={theme.color.text} />
@@ -952,7 +954,8 @@ export default function BackupSettingsScreen() {
       />
 
       <ScrollView
-        ref={scrollRef}
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -962,6 +965,7 @@ export default function BackupSettingsScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.backup.title} subtitle={t.backup.subtitle} />
         {error ? <Callout tone="negative">{error}</Callout> : null}
         {error && errorCode ? (
           <Text variant="micro" tone="muted">

@@ -18,6 +18,7 @@ import {
   SectionHeader,
   StandardCard,
 } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { KidsReport } from '@/components/kids/KidsReport';
 import { StatusPill, useWealthMoney } from '@/components/wealth/parts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
@@ -34,6 +35,7 @@ import { spaceParams } from '@/lib/rentalScope';
 function KidsBody() {
   const theme = useTheme();
   const clearance = useBottomClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const k = t.kids;
   const fmt = useWealthMoney();
@@ -83,6 +85,7 @@ function KidsBody() {
 
   const header = (
     <View style={{ gap: theme.spacing.md, paddingBottom: theme.spacing.md }}>
+      <LargeTitle collapse={collapse} title={k.kids} subtitle={subtitle} />
       {due.length > 0 ? (
         <StandardCard style={{ gap: theme.spacing.sm }}>
           <Text variant="body" style={{ fontWeight: '700' }}>
@@ -112,8 +115,10 @@ function KidsBody() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={k.kids} subtitle={subtitle} trailing={addButton} />
+      <PlainHeader title={k.kids} subtitle={subtitle} trailing={addButton} collapse={collapse} />
       <FlashList
+        ref={collapseRef}
+        scrollEventThrottle={16}
         data={kids}
         keyExtractor={(c) => c.id}
         extraData={`${theme.scheme}|${locale}`}

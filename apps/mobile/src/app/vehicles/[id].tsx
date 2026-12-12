@@ -20,6 +20,7 @@ import {
   SectionHeader,
   StandardCard,
 } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { RecordMissing, StatusPill, RenameSheet, useWealthMoney } from '@/components/wealth/parts';
 import { DocumentsCard } from '@/components/wealth/RentalExtras';
 import { ExpenseSheet, FieldsSheet, RenewalSheet } from '@/components/wealth/VehicleSheets';
@@ -162,14 +163,14 @@ function DetailBody() {
   const [jumpDocs, setJumpDocs] = useState(0);
   const [moveTo, setMoveTo] = useState<{ space: string | undefined } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const scroll = useRef<ScrollView>(null);
+  const [collapseRef, collapse] = useCollapsingTitle();
   const docsY = useSharedValue(0);
   const [today] = useState(() => todayIso());
 
   useEffect(() => {
     if (jumpDocs === 0) return;
-    scroll.current?.scrollTo({ y: docsY.get(), animated: true });
-  }, [jumpDocs, docsY]);
+    (collapseRef.current as ScrollView | null)?.scrollTo({ y: docsY.get(), animated: true });
+  }, [jumpDocs, docsY, collapseRef]);
   const veh = vehicles.find((x) => x.id === id);
   // No orphan sweep: records hydrate store by store and skip rows that cannot be read, so an
   // incomplete list is indistinguishable from "deleted". Folders go only on an explicit delete.
@@ -305,15 +306,25 @@ function DetailBody() {
             <Ionicons name="ellipsis-vertical" size={iconSize.md} color={theme.color.text} />
           </IconButton>
         }
+        collapse={collapse}
       />
       <ScrollView
-        ref={scroll}
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: clearance + theme.spacing.lg,
           gap: theme.spacing.md,
         }}
       >
+        <LargeTitle
+          collapse={collapse}
+          title={veh.name}
+          subtitle={[v.types[veh.type], spaceName].filter(Boolean).join(' · ')}
+          subtitleIcon={
+            <Ionicons name={VEHICLE_ICON[veh.type]} size={iconSize.sm} color={theme.color.brand} />
+          }
+        />
         <Row style={{ gap: theme.spacing.sm }}>
           {(
             [

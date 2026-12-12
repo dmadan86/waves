@@ -40,6 +40,11 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import {
+  LargeTitle,
+  useCollapsingTitle,
+  type TitleCollapse,
+} from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { fill, plural, useStrings } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
@@ -58,6 +63,7 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { LIST_TILE, ListCard, ListItem } from '@/components/standard';
 
 export default function ContactsScreen(): React.JSX.Element {
+  const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const { t, locale } = useStrings();
   const queryClient = useQueryClient();
@@ -212,8 +218,8 @@ export default function ContactsScreen(): React.JSX.Element {
   // The group step keeps its plain page: it is a question about the people
   // picked, not the address book.
   return (
-    <Screen edges={['top', 'bottom']}>
-      <PlainHeader title={t.misc.fromYourContacts} />
+    <Screen edges={['bottom']}>
+      <PlainHeader title={t.misc.fromYourContacts} collapse={collapse} />
       <View
         style={{
           flex: 1,
@@ -223,6 +229,8 @@ export default function ContactsScreen(): React.JSX.Element {
         }}
       >
         <ChooseGroup
+          collapseRef={collapseRef}
+          collapse={collapse}
           contacts={picked}
           groups={groups.data}
           alreadyIn={alreadyIn}
@@ -247,6 +255,8 @@ export default function ContactsScreen(): React.JSX.Element {
  * nothing to owe or be owed, and would sit in the app looking like a mistake.
  */
 function ChooseGroup({
+  collapseRef,
+  collapse,
   contacts,
   groups,
   alreadyIn,
@@ -255,6 +265,8 @@ function ChooseGroup({
   onCancel,
   onChoose,
 }: {
+  collapseRef: ReturnType<typeof useCollapsingTitle>[0];
+  collapse: TitleCollapse;
   contacts: readonly PickedContact[];
   groups: readonly { id: string; name: string | null; cover_emoji: string | null }[];
   /** How many of `contacts` each group already holds, keyed by group id. */
@@ -273,9 +285,12 @@ function ChooseGroup({
 
   return (
     <ScrollView
+      ref={collapseRef}
+      scrollEventThrottle={16}
       contentContainerStyle={{ paddingBottom: clearance, gap: theme.spacing.xl }}
       showsVerticalScrollIndicator={false}
     >
+      <LargeTitle collapse={collapse} title={t.misc.fromYourContacts} />
       <Card style={{ gap: theme.spacing.xs }}>
         <Row style={{ gap: theme.spacing.md }}>
           {only ? (

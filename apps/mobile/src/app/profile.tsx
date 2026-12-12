@@ -1,5 +1,6 @@
 import { AdSlot } from '@/components/AdSlot';
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useAdPlan } from '@/lib/useAdPlan';
 import { useQuery } from '@tanstack/react-query';
 import { queryCredits } from '@/lib/adCredits';
@@ -125,6 +126,7 @@ function ProfileForm() {
   const theme = useTheme();
   const settingsAds = useAdPlan('settings');
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const referralsLive = useReferralsLive();
   const { profile, isGuest, signOut, session } = useAuth();
@@ -271,9 +273,11 @@ function ProfileForm() {
   const finishRows = isGuest || !profile ? [] : completion.missing.map(finishRow);
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.account.faceSettings} />
+      <PlainHeader title={t.account.faceSettings} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
@@ -284,6 +288,7 @@ function ProfileForm() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        <LargeTitle collapse={collapse} title={t.account.faceSettings} />
         {personal ? (
           <SettingsSection
             title={pm.settingsTitle}

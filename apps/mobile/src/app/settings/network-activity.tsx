@@ -16,6 +16,7 @@ import { FlatList, Platform, ScrollView, View } from 'react-native';
 import { Chip, IconButton, iconSize, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { ListCard, ListItem, ListRow } from '@/components/standard';
 import { plural, useStrings, type UiStrings } from '@/i18n';
 import { useDialog } from '@/lib/dialog';
@@ -152,6 +153,7 @@ export default function NetworkActivityScreen() {
   const log = useNetLog();
   const sync = useSyncStats();
   const [filter, setFilter] = useState<NetPurpose | 'all'>('all');
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   // The store already keeps to the last 7 days and 1000 entries.
   const recent = log;
@@ -193,6 +195,7 @@ export default function NetworkActivityScreen() {
 
   const header = (
     <View style={{ gap: theme.spacing.md, paddingBottom: theme.spacing.sm }}>
+      <LargeTitle collapse={collapse} title={t.netlog.title} />
       <Text variant="caption" tone="muted">
         {t.netlog.explainer}
       </Text>
@@ -274,6 +277,7 @@ export default function NetworkActivityScreen() {
     <Screen edges={[]}>
       <PlainHeader
         title={t.netlog.title}
+        collapse={collapse}
         trailing={
           <IconButton label={t.netlog.clear} onPress={() => void onClear()}>
             <Ionicons name="trash-outline" size={iconSize.lg} color={theme.color.text} />
@@ -282,6 +286,8 @@ export default function NetworkActivityScreen() {
       />
 
       <FlatList
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,

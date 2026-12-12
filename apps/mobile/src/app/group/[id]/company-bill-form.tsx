@@ -27,6 +27,7 @@ import { useGroupPhotoUrl } from '@/components/GroupPhoto';
 import { useOverflowAnchor, useRowAnchors } from '@/lib/useOverflowAnchor';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { ListRow, PlainHeader, RowTile } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useCompanyClients } from '@/data/companyClients';
 import {
   useCompanyDocs,
@@ -77,7 +78,7 @@ function BillForm() {
   if (!view.canUse) return null;
   if ((docId && !doc) || (copyFrom && !copy))
     return (
-      <Screen>
+      <Screen edges={[]}>
         <PlainHeader title={t.companyDocs.title} />
         {view.ready ? <Text>{t.companyDocs.notFound}</Text> : null}
       </Screen>
@@ -136,6 +137,7 @@ function DocumentForm({
   const { t, locale } = useStrings();
   const c = t.companyDocs;
   const theme = useTheme();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const clearance = useBottomClearance();
   const currency = view.currency as CurrencyCode;
   const [docType, setDocType] = useState<'bill' | 'estimate'>(
@@ -360,19 +362,20 @@ function DocumentForm({
     ...(busy ? [] : [saveAndShare]),
   ];
   const statusOptions = ['draft', 'sent', 'accepted', 'declined'] as const;
+  const headerTitle = doc
+    ? docType === 'bill'
+      ? c.editBill
+      : c.editEstimate
+    : docType === 'bill'
+      ? c.newBill
+      : c.newEstimate;
+  const headerSubtitle = doc ? `${numberLabel} · ${c[doc.status]}` : undefined;
   return (
     <Screen edges={[]}>
       <PlainHeader
-        title={
-          doc
-            ? docType === 'bill'
-              ? c.editBill
-              : c.editEstimate
-            : docType === 'bill'
-              ? c.newBill
-              : c.newEstimate
-        }
-        subtitle={doc ? `${numberLabel} · ${c[doc.status]}` : undefined}
+        title={headerTitle}
+        subtitle={headerSubtitle}
+        collapse={collapse}
         trailing={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
             {doc && printAvailable() ? (
@@ -415,6 +418,8 @@ function DocumentForm({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             padding: theme.spacing.lg,
@@ -423,6 +428,7 @@ function DocumentForm({
             gap: theme.spacing.md,
           }}
         >
+          <LargeTitle collapse={collapse} title={headerTitle} subtitle={headerSubtitle} />
           <View style={card}>
             <View style={rowStyle}>
               <Pressable

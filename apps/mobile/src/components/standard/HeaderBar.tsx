@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
 
 import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
+import { useBarFold, type TitleCollapse } from './CollapsingTitle';
 
 /** The round back and action buttons of every screen header. */
 export const HEADER_BUTTON = 40;
@@ -16,6 +18,10 @@ export const HEADER_BUTTON = 40;
  * render it): a round back button, a 21sp title with an optional one-line 13sp subtitle, up to
  * two round actions at the right, and an optional row of controls underneath. It sits directly
  * under the status bar with a single top inset. Change the family here, not on a screen.
+ *
+ * With `collapse` (a screen whose body scrolls, see CollapsingTitle) the title and subtitle
+ * live in the body as a LargeTitle at rest, and the bar shows only the back button and the
+ * actions; the title fades into the bar as the large one goes under it, and back.
  */
 export function HeaderBar({
   title,
@@ -28,6 +34,7 @@ export function HeaderBar({
   onTitlePress,
   titleHint,
   below,
+  collapse,
 }: {
   title: string;
   subtitle?: string;
@@ -45,10 +52,14 @@ export function HeaderBar({
   titleHint?: string;
   /** Controls on their own row under the title (pills, a month switcher). */
   below?: ReactNode;
+  /** Fold the title into the bar as the body scrolls (from useCollapsingTitle). */
+  collapse?: TitleCollapse;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
   const insets = useSafeAreaInsets();
+  const fold = useBarFold(collapse);
+  const folds = collapse !== undefined;
   return (
     <View
       style={{
@@ -56,6 +67,9 @@ export function HeaderBar({
         paddingBottom: theme.spacing.sm,
         paddingHorizontal: theme.spacing.lg,
         gap: theme.spacing.sm,
+        // Over the body that scrolls under it.
+        backgroundColor: folds ? theme.color.bg : undefined,
+        zIndex: folds ? 1 : undefined,
       }}
     >
       <Row style={{ alignItems: 'center', gap: theme.spacing.sm, minHeight: HEADER_BUTTON }}>
@@ -85,6 +99,18 @@ export function HeaderBar({
         )}
         {identity ? (
           <View style={{ flex: 1, minWidth: 0 }}>{identity}</View>
+        ) : folds ? (
+          // The large title in the body is the screen's heading for a screen reader; this
+          // small copy is decoration that arrives as it scrolls away.
+          <Animated.View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[{ flex: 1, minWidth: 0 }, fold.title]}
+          >
+            <Text numberOfLines={1} style={{ fontSize: 17, lineHeight: 22, fontWeight: '700' }}>
+              {title}
+            </Text>
+          </Animated.View>
         ) : (
           <Pressable
             disabled={!onTitlePress}
@@ -124,6 +150,22 @@ export function HeaderBar({
         {action ? <View>{action}</View> : null}
       </Row>
       {below}
+      {folds ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            {
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 1,
+              backgroundColor: theme.color.border,
+            },
+            fold.rule,
+          ]}
+        />
+      ) : null}
     </View>
   );
 }

@@ -30,6 +30,7 @@ import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { ListRow, PlainHeader, StandardCard } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { stageChange, useCompanyClients, useSetClient } from '@/data/companyClients';
 import {
   useCompanyDocs,
@@ -102,6 +103,7 @@ export default function CompanyBillScreen() {
   const c = t.companyDocs;
   const theme = useTheme();
   const clearance = useBottomClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { confirm } = useDialog();
   const [menu, setMenu] = useState(false);
   // Destructured so the anchor rectangle is a plain value, not read off a ref object.
@@ -353,14 +355,21 @@ export default function CompanyBillScreen() {
             </Pressable>
           ) : undefined
         }
+        collapse={collapse}
       />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           padding: theme.spacing.lg,
           paddingBottom: clearance,
           gap: theme.spacing.md,
         }}
       >
+        <LargeTitle
+          collapse={collapse}
+          title={`${c[doc.docType]} ${docNumberLabel(doc.docType, doc.number)}`}
+        />
         <StandardCard>
           <View style={{ flexDirection: 'row', gap: theme.spacing.md, alignItems: 'flex-start' }}>
             <Tile icon="storefront-outline" />

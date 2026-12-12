@@ -23,6 +23,7 @@ import { iconSize, Text, useTabBarClearance, useTheme } from '@waves/ui';
 import { useArchivedGroups } from '@/data/hooks';
 import { GroupPhoto } from '@/components/GroupPhoto';
 import { groupLabel, type MemberRow } from '@/data/types';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { LIST_TILE, ListCard, ListItem, ListPill } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
@@ -35,6 +36,7 @@ import { dateTimeFormat } from '@/lib/dateTimeFormat';
 const ARCHIVED_ART = require('../../../assets/images/archived-empty-art.webp') as number;
 
 export default function ArchivedGroupsScreen() {
+  const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
@@ -66,9 +68,15 @@ export default function ArchivedGroupsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
-      <PlainHeader title={t.group.archivedTitle} subtitle={t.group.archivedSubtitle} />
+      <PlainHeader
+        title={t.group.archivedTitle}
+        subtitle={t.group.archivedSubtitle}
+        collapse={collapse}
+      />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -77,6 +85,11 @@ export default function ArchivedGroupsScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle
+          collapse={collapse}
+          title={t.group.archivedTitle}
+          subtitle={t.group.archivedSubtitle}
+        />
         {groups.length === 0 ? (
           <View
             style={{ alignItems: 'center', gap: theme.spacing.md, paddingTop: theme.spacing.xl }}

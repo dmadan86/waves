@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { COMPANIES_ENABLED } from '@/lib/companiesEnabled';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, AppState, Linking, Pressable, ScrollView, View } from 'react-native';
@@ -142,6 +143,7 @@ function pushFailureCopy(t: UiStrings): Record<PushFailure, string> {
 
 export default function NotificationSettingsScreen() {
   const theme = useTheme();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const clearance = useTabBarClearance();
   const { t } = useStrings();
   const { profile, profileSettled, reloadProfile } = useAuth();
@@ -366,9 +368,11 @@ export default function NotificationSettingsScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.notifications.title} />
+      <PlainHeader title={t.notifications.title} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -378,6 +382,7 @@ export default function NotificationSettingsScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.notifications.title} />
         {/* ADR-010: the competition is simultaneously spammy and silent. These
             defaults are the fix, and they are all off-switchable — said once at
             the top, on a lavender band with a bell beside it. */}

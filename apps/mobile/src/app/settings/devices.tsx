@@ -38,6 +38,7 @@ import {
 
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader, ScenicBody, SectionHeader, StandardCard } from '@/components/standard';
 import { fetchDevices } from '@/data/api';
 import { fill, plural, useStrings } from '@/i18n';
@@ -107,6 +108,7 @@ export default function DevicesScreen() {
   const queryClient = useQueryClient();
   const { signOutOthers, status } = useDeviceSession();
   const { tier } = useEntitlement();
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   const [myDeviceId, setMyDeviceId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -222,14 +224,22 @@ export default function DevicesScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.devices.title} subtitle={t.devices.subtitle} />
+      <PlainHeader title={t.devices.title} subtitle={t.devices.subtitle} collapse={collapse} />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: clearance }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={pulling} onRefresh={onPull} tintColor={theme.color.brand} />
         }
       >
+        <LargeTitle
+          collapse={collapse}
+          title={t.devices.title}
+          subtitle={t.devices.subtitle}
+          padded
+        />
         <ScenicBody>
           <StandardCard>
             <Row style={{ gap: theme.spacing.md, alignItems: 'center' }}>

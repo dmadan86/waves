@@ -21,6 +21,7 @@ import { GroupRow } from '@/components/home/GroupRow';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { AddReminderSheet } from '@/components/personal/AddReminderSheet';
 import { ICON_FOR, useWealthRows } from '@/components/personal/PersonalHomeParts';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { ListCard, PlainHeader, RowTile, SegmentedPills } from '@/components/standard';
 import { MarkPaidButton } from '@/components/personal/MarkPaidButton';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
@@ -82,6 +83,7 @@ function PersonalUpcomingBody() {
   // The row that was just marked paid: only it fades out, and only now do the others glide up.
   const [postedKey, setPostedKey] = useState<string | null>(null);
   const clearPosted = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [collapseRef, collapse] = useCollapsingTitle();
   useEffect(
     () => () => {
       if (clearPosted.current) clearTimeout(clearPosted.current);
@@ -227,6 +229,7 @@ function PersonalUpcomingBody() {
       <PlainHeader
         title={h.upcomingTitle}
         subtitle={h.upcomingSubtitle}
+        collapse={collapse}
         trailing={
           <Row style={{ gap: theme.spacing.xs }}>
             <IconButton label={t.calendar.title} onPress={() => router.push('/personal/calendar')}>
@@ -239,12 +242,15 @@ function PersonalUpcomingBody() {
         }
       />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: clearance + theme.spacing.lg,
           gap: theme.spacing.md,
         }}
       >
+        <LargeTitle collapse={collapse} title={h.upcomingTitle} subtitle={h.upcomingSubtitle} />
         <SegmentedPills
           options={TABS.map(({ value, label, icon }) => ({ value, label: h[label], icon }))}
           value={tab}

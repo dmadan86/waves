@@ -6,6 +6,7 @@
 
 export { SCENIC_OVERLAP, ScenicBody, ScenicHeader, useScenicOverlap } from './ScenicHeader';
 export { PlainHeader } from './PlainHeader';
+export { LargeTitle, useCollapsingTitle, type TitleCollapse } from './CollapsingTitle';
 export { EmptyCard } from './EmptyCard';
 export { MonthSwitcher } from './MonthSwitcher';
 export { RowTile } from './RowTile';

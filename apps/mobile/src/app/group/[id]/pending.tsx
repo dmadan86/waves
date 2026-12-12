@@ -26,6 +26,7 @@ import {
   useGroupLedger,
 } from '@/data/hooks';
 import { PlainHeader } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { SettlementProof } from '@/components/SettlementProof';
 import { useBlockedUsers } from '@/data/blocked';
@@ -74,6 +75,7 @@ function PendingConfirmationsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = id ?? '';
   const { profile } = useAuth();
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   const { everyone, settlements } = useGroup(groupId);
   const ledger = useGroupLedger(groupId, profile?.id ?? null);
@@ -135,10 +137,12 @@ function PendingConfirmationsScreen() {
         : plural(locale, pending.length, t.group.claimsCount);
 
   return (
-    <Screen>
-      <PlainHeader title={t.group.pendingTitle} subtitle={subtitle} />
+    <Screen edges={[]}>
+      <PlainHeader title={t.group.pendingTitle} subtitle={subtitle} collapse={collapse} />
       <View style={{ flex: 1, paddingHorizontal: theme.spacing.xl }}>
         <FlashList
+          ref={collapseRef}
+          scrollEventThrottle={16}
           data={pending}
           extraData={`${locale}|${pending.length}|${theme.scheme}`}
           keyExtractor={(settlement) => settlement.id}
@@ -212,17 +216,20 @@ function PendingConfirmationsScreen() {
             );
           }}
           ListHeaderComponent={
-            pending.length > 1 ? (
-              <View style={{ marginBottom: theme.spacing.md }}>
-                <Button
-                  label={t.group.confirmAll}
-                  variant="secondary"
-                  fullWidth
-                  disabled={busy}
-                  onPress={() => void confirmAll()}
-                />
-              </View>
-            ) : null
+            <>
+              <LargeTitle collapse={collapse} title={t.group.pendingTitle} subtitle={subtitle} />
+              {pending.length > 1 ? (
+                <View style={{ marginBottom: theme.spacing.md }}>
+                  <Button
+                    label={t.group.confirmAll}
+                    variant="secondary"
+                    fullWidth
+                    disabled={busy}
+                    onPress={() => void confirmAll()}
+                  />
+                </View>
+              ) : null}
+            </>
           }
           ListEmptyComponent={
             <View style={{ paddingTop: theme.spacing.xxxl }}>

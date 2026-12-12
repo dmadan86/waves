@@ -30,6 +30,7 @@ import {
 } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { redeemPromoCode, type PromoOutcome } from '@/data/api';
 import { fill, useStrings, type UiStrings } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
@@ -71,6 +72,7 @@ export default function RedeemScreen() {
   const accent = dark ? theme.color.brand : SPEC_ACCENT;
 
   const queryClient = useQueryClient();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -101,9 +103,11 @@ export default function RedeemScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.promo.title} />
+      <PlainHeader title={t.promo.title} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -115,6 +119,7 @@ export default function RedeemScreen() {
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.promo.title} />
         {granted ? (
           <View style={{ gap: 12, alignItems: 'center' }}>
             <Ionicons name="checkmark-circle" size={44} color={theme.color.positive} />

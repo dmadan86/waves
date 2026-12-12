@@ -51,6 +51,7 @@ import {
 } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { frequencyLabel } from '@/lib/frequencyLabel';
 import { SourceGlyph, useSourceLabel } from '@/components/IncomeSource';
 import { todayIso, usePersonalLedger, useUpsertPersonalRecord } from '@/data/personal';
@@ -86,6 +87,7 @@ function longDate(iso: string, locale: string): string {
 function SourceTimelineScreenBody() {
   const theme = useTheme();
   const clearance = useBottomClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { txns, recurrings } = usePersonalLedger();
@@ -109,7 +111,7 @@ function SourceTimelineScreenBody() {
 
   if (!rule) {
     return (
-      <Screen>
+      <Screen edges={[]}>
         <Header title={t.personal.recurring} />
         <View style={{ paddingTop: theme.spacing.xxxl }}>
           <EmptyState title={t.personal.entryMissing} />
@@ -132,10 +134,12 @@ function SourceTimelineScreenBody() {
         : plural(locale, inDays, h.inDays);
 
   return (
-    <Screen>
-      <Header title={title} />
+    <Screen edges={[]}>
+      <PlainHeader title={title} collapse={collapse} />
 
       <FlashList
+        ref={collapseRef}
+        scrollEventThrottle={16}
         data={timeline}
         keyExtractor={(item) => item.periodKey}
         extraData={`${locale}|${theme.scheme}`}
@@ -146,6 +150,7 @@ function SourceTimelineScreenBody() {
         }}
         ListHeaderComponent={
           <View style={{ gap: theme.spacing.xl, paddingBottom: theme.spacing.sm }}>
+            <LargeTitle collapse={collapse} title={title} />
             <Card style={{ gap: theme.spacing.sm }}>
               <Row style={{ gap: theme.spacing.md, alignItems: 'center' }}>
                 <SourceGlyph id={rule.category} />

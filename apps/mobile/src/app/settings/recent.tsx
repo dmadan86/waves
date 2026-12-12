@@ -12,6 +12,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { RECENT_COUNT_OPTIONS, type RecentCount } from '@waves/core';
 import { Card, Divider, Screen, Text, iconSize, useTabBarClearance, useTheme } from '@waves/ui';
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { useStrings } from '@/i18n';
 import { useRecentCount } from '@/lib/recentCount';
@@ -19,14 +20,17 @@ import { useRecentCount } from '@/lib/recentCount';
 export default function RecentSettingsScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t } = useStrings();
   const { count, setCount } = useRecentCount();
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.recent.title} />
+      <PlainHeader title={t.recent.title} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
@@ -36,6 +40,7 @@ export default function RecentSettingsScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.recent.title} />
         <Text variant="body" tone="muted">
           {t.recent.intro}
         </Text>

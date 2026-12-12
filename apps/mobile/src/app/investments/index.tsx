@@ -26,6 +26,7 @@ import {
   SectionHeader,
   StandardCard,
 } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { StatusPill, useWealthMoney } from '@/components/wealth/parts';
 import { todayIso, usePersonalLedger } from '@/data/personal';
 import { usePersonalWealth, useSpaceName, useSpaceCurrency } from '@/data/personalWealth';
@@ -41,6 +42,7 @@ import { dateTimeFormat } from '@/lib/dateTimeFormat';
 function InvestmentsBody() {
   const theme = useTheme();
   const clearance = useBottomClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const w = t.wealth;
   const fmt = useWealthMoney();
@@ -115,6 +117,7 @@ function InvestmentsBody() {
       <PlainHeader
         title={w.investments}
         subtitle={spaceName}
+        collapse={collapse}
         trailing={
           <IconButton label={w.addInvestment} onPress={add}>
             <Ionicons name="add" size={iconSize.xl} color={theme.color.brand} />
@@ -122,12 +125,15 @@ function InvestmentsBody() {
         }
       />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: clearance + theme.spacing.xl,
           gap: theme.spacing.lg,
         }}
       >
+        <LargeTitle collapse={collapse} title={w.investments} subtitle={spaceName} />
         <StandardCard style={{ gap: theme.spacing.md }}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Text variant="body">{w.goingIn}</Text>

@@ -12,6 +12,7 @@ import {
 } from '@waves/ui';
 
 import { LIST_TILE, ListCard, ListItem, PlainHeader } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { isDemoGroupId } from '@/demo/ids';
 import { useGroups, useHomeSummary } from '@/data/hooks';
 import { groupLabel, GroupType } from '@/data/types';
@@ -33,6 +34,7 @@ import { router } from '@/lib/navigation';
  * the one you starred, and it should be the first thing under your thumb.
  */
 export default function CloneGroupScreen() {
+  const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
@@ -51,10 +53,12 @@ export default function CloneGroupScreen() {
     .sort((a, b) => Number(isFavorite(b.id)) - Number(isFavorite(a.id)));
 
   return (
-    <Screen edges={['top', 'bottom']}>
-      <PlainHeader title={t.clone.pickTitle} />
+    <Screen edges={['bottom']}>
+      <PlainHeader title={t.clone.pickTitle} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: clearance,
@@ -62,6 +66,7 @@ export default function CloneGroupScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.clone.pickTitle} />
         <Text variant="caption" tone="muted" style={{ paddingVertical: theme.spacing.md }}>
           {t.clone.pickIntro}
         </Text>

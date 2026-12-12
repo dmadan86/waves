@@ -56,6 +56,7 @@ import { ChoiceRow, SheetOverlay } from '@/components/expense/SheetOverlay';
 import { ImportReportButton } from '@/components/ImportReportButton';
 import type { HeldFile } from '@/lib/importReport/prepare';
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { ListCard, SectionHeader, StandardCard } from '@/components/standard';
 import { createGroup, fetchMembers, importLedger, type ImportPerson } from '@/data/api';
 import { beginImport } from '@/lib/importProgress';
@@ -189,7 +190,7 @@ export default function ImportScreen() {
   /** Import was tapped before "you" was answered: show the question, loudly. */
   const [needYou, setNeedYou] = useState(false);
   const hintedMe = parsed ? maybeSelf(parsed.people, profile?.display_name) : null;
-  const scrollRef = useRef<ScrollView>(null);
+  const [collapseRef, collapse] = useCollapsingTitle();
   const youSectionY = useRef(0);
   /**
    * Generated once per parsed file and reused on every retry. This is what
@@ -430,7 +431,7 @@ export default function ImportScreen() {
   const onImportPress = (): void => {
     if (importGate({ claimedByMe, notInFile }) === 'needYou') {
       setNeedYou(true);
-      scrollRef.current?.scrollTo({ y: Math.max(0, youSectionY.current - 12), animated: true });
+      collapseRef.current?.scrollTo({ y: Math.max(0, youSectionY.current - 12), animated: true });
       return;
     }
     run().catch((caught: unknown) =>
@@ -575,6 +576,7 @@ export default function ImportScreen() {
       {adGate.sheet}
       <PlainHeader
         title={t.importLedger.ledgerTitle}
+        collapse={collapse}
         trailing={
           <IconButton label={t.importLedger.helpTitle} onPress={() => setHelpOpen(true)}>
             <Ionicons name="help-circle-outline" size={iconSize.lg} color={ink} />
@@ -586,7 +588,8 @@ export default function ImportScreen() {
        */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
-          ref={scrollRef}
+          ref={collapseRef}
+          scrollEventThrottle={16}
           keyboardDismissMode="on-drag"
           style={{ flex: 1 }}
           contentContainerStyle={{
@@ -597,6 +600,7 @@ export default function ImportScreen() {
           }}
           showsVerticalScrollIndicator={false}
         >
+          <LargeTitle collapse={collapse} title={t.importLedger.ledgerTitle} />
           <View
             style={[
               { backgroundColor: theme.color.surface },

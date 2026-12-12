@@ -30,6 +30,7 @@ import {
 } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { canUploadGroupPhoto, myStorageUsage } from '@/data/api';
 import { formatBytes } from '@/lib/bytes';
 import { PRO_DEVICE_LIMIT } from '@waves/core';
@@ -44,6 +45,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
 export default function StorageUsageScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const { ink, muted, accent } = useStorageInks();
 
@@ -71,7 +73,7 @@ export default function StorageUsageScreen() {
     enabled: shouldMeasure,
   });
 
-  const header = <PlainHeader title={t.storage.title} />;
+  const header = <PlainHeader title={t.storage.title} collapse={collapse} />;
 
   const body = () => {
     // Paid, or R2 not yet live: no ceiling applies, so state it plainly rather
@@ -199,6 +201,8 @@ export default function StorageUsageScreen() {
     <Screen edges={[]}>
       {header}
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -211,6 +215,7 @@ export default function StorageUsageScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.storage.title} />
         {body()}
       </ScrollView>
     </Screen>

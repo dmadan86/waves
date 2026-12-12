@@ -13,6 +13,7 @@ import { ScrollView } from 'react-native';
 import { Screen, useTabBarClearance, useTheme } from '@waves/ui';
 
 import { LanguageChoiceList } from '@/components/LanguageChoiceList';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { useStrings } from '@/i18n';
 
@@ -20,12 +21,15 @@ export default function LanguageSettingsScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const { t } = useStrings();
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.language} />
+      <PlainHeader title={t.language} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
@@ -35,6 +39,7 @@ export default function LanguageSettingsScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.language} />
         <LanguageChoiceList />
       </ScrollView>
     </Screen>

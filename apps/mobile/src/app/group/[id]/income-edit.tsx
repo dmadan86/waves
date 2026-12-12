@@ -15,6 +15,7 @@ import { PersonAvatar } from '@/components/PersonAvatar';
 import { DayStepper } from '@/components/RepeatPicker';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { PlainHeader } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useDeleteIncome, useGroupIncome, useSetIncome } from '@/data/groupIncome';
 import { useGroup } from '@/data/hooks';
 import { displayName, isGhost, isViewer } from '@/data/types';
@@ -40,6 +41,7 @@ function IncomeEditForm() {
   const clearance = useBottomClearance(theme.spacing.md);
   const { t } = useStrings();
   const { confirm } = useDialog();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const h = t.hhome;
   const viewerId = useViewerId();
   const { group, members } = useGroup(groupId);
@@ -100,11 +102,13 @@ function IncomeEditForm() {
 
   return (
     <Screen edges={['bottom']}>
-      <PlainHeader title={editing ? h.incomeEditTitle : h.incomeNewTitle} />
+      <PlainHeader title={editing ? h.incomeEditTitle : h.incomeNewTitle} collapse={collapse} />
       {/* The keyboard lifts the form and the pinned Save bar, as on Add vehicle, so the field being
           typed in stays in view. */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -115,6 +119,7 @@ function IncomeEditForm() {
           }}
           showsVerticalScrollIndicator={false}
         >
+          <LargeTitle collapse={collapse} title={editing ? h.incomeEditTitle : h.incomeNewTitle} />
           <Text variant="subheading" accessibilityRole="header">
             {h.whoQ}
           </Text>

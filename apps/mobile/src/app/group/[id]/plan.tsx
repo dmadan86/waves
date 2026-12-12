@@ -51,6 +51,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard';
 import {
   useAddPlanItem,
@@ -110,6 +111,7 @@ function PlanScreen() {
   const { confirm } = useDialog();
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = id ?? '';
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   // Identity for "which member am I", from the session rather than the profile:
   // the session is on the device at launch, the profile is a fetch that lands
@@ -505,7 +507,7 @@ function PlanScreen() {
     // navigation; only the list below stands in as a skeleton while the mirror
     // read lands.
     return (
-      <Screen>
+      <Screen edges={[]}>
         <PlainHeader title={t.plan} />
         <View style={{ paddingHorizontal: theme.spacing.xl }}>
           <SkeletonList rows={5} trailing={false} />
@@ -515,13 +517,15 @@ function PlanScreen() {
   }
 
   return (
-    <Screen edges={isEvent ? ['bottom'] : undefined}>
-      {isEvent ? <EventPlanHeader /> : <PlainHeader title={t.plan} />}
+    <Screen edges={isEvent ? ['bottom'] : []}>
+      {isEvent ? <EventPlanHeader /> : <PlainHeader title={t.plan} collapse={collapse} />}
 
       {/* The keyboard lifts the plan, as on Add vehicle, so the amount fields stay in view while
           typing. */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           keyboardDismissMode="on-drag"
           style={{ flex: 1 }}
           contentContainerStyle={{
@@ -532,6 +536,7 @@ function PlanScreen() {
           }}
           showsVerticalScrollIndicator={false}
         >
+          {isEvent ? null : <LargeTitle collapse={collapse} title={t.plan} />}
           {error ? <Callout tone="negative">{error}</Callout> : null}
 
           {/* Planned against actual, per currency and never added together. An

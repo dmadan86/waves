@@ -62,6 +62,7 @@ import {
   useGlass,
   ValueTick,
 } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { sharePayslipPdf } from '@/lib/payslipPdf';
 import { syncedSlip, type SlipKey } from '@/lib/payslipSlip';
 import { useGroupPhotoUrl } from '@/components/GroupPhoto';
@@ -129,6 +130,7 @@ function CompanyWagesScreenInner() {
   const groupId = id ?? '';
   const theme = useTheme();
   const clearance = useBottomClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const view = useCompanyEntries(groupId);
   const pay = usePayWages(groupId);
@@ -533,12 +535,16 @@ function CompanyWagesScreenInner() {
             />
           </Pressable>
         }
+        collapse={collapse}
       />
       <StatusScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: clearance + 112, paddingTop: theme.spacing.sm }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.company.wagesSheetTitle} padded />
         <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.lg }}>
           <SegmentedPills
             options={[

@@ -73,6 +73,7 @@ import { SPEC_ACCENT, SPEC_INK, SPEC_MUTED } from '@/lib/specPalette';
 import { settleHref } from '@/lib/groupTab';
 import { BALANCE_MASK } from '@/components/home/HomeBalanceCard';
 import { AddReminderSheet } from '@/components/personal/AddReminderSheet';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { ListCard, ListItem, PlainHeader, StandardCard, SummaryCard } from '@/components/standard';
 import { CalmIconButton } from '@/components/calm/CalmHeader';
 import { PlanningScreen } from '@/components/PlanningTabs';
@@ -117,6 +118,7 @@ function LoansScreenBody() {
     height: number;
   } | null>(null);
   const loanButtonRefs = useRef(new Map<string, View>());
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { upsert: loanUpsert, remove: loanRemove } = useRecordWrites(space);
   const spaceName = useSpaceName(space);
   const loanUnshare = useUnshareLoan();
@@ -604,6 +606,7 @@ function LoansScreenBody() {
         <PlainHeader
           title={t.personal.loans}
           subtitle={spaceName}
+          collapse={collapse}
           trailing={
             loanHeaderAddVisible(sorted.length) ? (
               <CalmIconButton
@@ -615,6 +618,8 @@ function LoansScreenBody() {
           }
         />
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           contentContainerStyle={{
             paddingHorizontal: theme.spacing.lg,
             paddingBottom: clearance,
@@ -622,6 +627,7 @@ function LoansScreenBody() {
           }}
           showsVerticalScrollIndicator={false}
         >
+          <LargeTitle collapse={collapse} title={t.personal.loans} subtitle={spaceName} />
           {content}
         </ScrollView>
         {overlays}

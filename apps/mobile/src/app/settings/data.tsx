@@ -14,19 +14,23 @@ import { ScrollView, View } from 'react-native';
 import { iconSize, useTabBarClearance, useTheme } from '@waves/ui';
 
 import { ListRow, PlainHeader, RowTile, SectionHeader, StandardCard } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 
 export default function DataScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t } = useStrings();
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
-      <PlainHeader title={t.yourData.title} />
+      <PlainHeader title={t.yourData.title} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -35,6 +39,7 @@ export default function DataScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.yourData.title} />
         {/* Export section */}
         <View style={{ gap: theme.spacing.sm }}>
           <SectionHeader title={t.yourData.exportSection} />

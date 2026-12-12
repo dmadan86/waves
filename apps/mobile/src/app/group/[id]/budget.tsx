@@ -17,6 +17,7 @@ import {
 import { AmountField, Button, Card, ProgressBar, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { CategoryBudgets } from '@/components/CategoryBudgets';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { toLedgerSnapshots, useGroup, useGroupBudget, useSetGroupBudget } from '@/data/hooks';
@@ -30,6 +31,7 @@ import { friendlyError } from '@/lib/errors';
 function HouseholdBudgetScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = id ?? '';
+  const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
@@ -82,11 +84,16 @@ function HouseholdBudgetScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={isTrip ? t.tripInsights.budget : t.household.budgetTitle} />
+      <PlainHeader
+        title={isTrip ? t.tripInsights.budget : t.household.budgetTitle}
+        collapse={collapse}
+      />
       {/* The keyboard lifts the page, as on Add vehicle, so the budget amount stays in view while
           typing. */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           keyboardDismissMode="on-drag"
           contentContainerStyle={{
@@ -96,6 +103,10 @@ function HouseholdBudgetScreen() {
           }}
           showsVerticalScrollIndicator={false}
         >
+          <LargeTitle
+            collapse={collapse}
+            title={isTrip ? t.tripInsights.budget : t.household.budgetTitle}
+          />
           <Card style={{ gap: theme.spacing.sm }}>
             <Text variant="subheading">
               {isTrip ? t.tripInsights.budget : t.household.budgetMonthly}

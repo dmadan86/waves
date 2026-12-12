@@ -68,6 +68,7 @@ import { fillEntries, SplitKind, type SplitEntries } from '@/lib/split';
 import { useViewerId } from '@/lib/auth';
 import { router } from '@/lib/navigation';
 import { PlainHeader } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PersonAvatar } from '@/components/PersonAvatar';
 
 function GroupRecurringEditScreen() {
@@ -96,6 +97,7 @@ function GroupRecurringEditScreen() {
 }
 
 function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
+  const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
@@ -226,12 +228,14 @@ function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={r.editTitle} />
+      <PlainHeader title={r.editTitle} collapse={collapse} />
 
       {/* The keyboard lifts the form, as on Add vehicle, so the field being typed in stays in view.
        */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -242,6 +246,7 @@ function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
           }}
           showsVerticalScrollIndicator={false}
         >
+          <LargeTitle collapse={collapse} title={r.editTitle} />
           <Text variant="micro" tone="muted" align="center">
             {r.editHint}
           </Text>
