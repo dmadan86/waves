@@ -41,12 +41,14 @@ export function VerdictCard({
   currency,
   actions,
   breakdown,
+  hideSafeToday = false,
 }: {
   verdict: MonthVerdict;
   currency: string;
   actions: VerdictActions;
   /** "See breakdown" inside the card, as a pill at its top end. */
   breakdown?: { readonly open: boolean; readonly onToggle: () => void };
+  hideSafeToday?: boolean;
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -82,13 +84,16 @@ export function VerdictCard({
             ? s.noIncome
             : s.soFar;
   // The big figure: safe to spend with income; otherwise what was spent so far.
-  const big = v.status === 'low' || v.status === 'noIncome' ? v.spent : (v.safeToday ?? 0n);
+  const big =
+    hideSafeToday || v.status === 'low' || v.status === 'noIncome' ? v.spent : (v.safeToday ?? 0n);
   const projectionLine =
     v.projection !== null ? fill(s.atThisPace, { amount: signed(v.projection) }) : null;
 
   const spoken = [
     headline,
-    v.safeToday !== null ? `${s.safeToday}: ${fmt(big, currency)}` : fmt(big, currency),
+    !hideSafeToday && v.safeToday !== null
+      ? `${s.safeToday}: ${fmt(big, currency)}`
+      : fmt(big, currency),
     projectionLine,
   ]
     .filter(Boolean)
@@ -104,7 +109,7 @@ export function VerdictCard({
           style={{ flex: 1, minWidth: 0, gap: 2 }}
         >
           <Text variant="micro" tone="muted" style={{ fontWeight: '700' }}>
-            {full ? s.thisMonth : s.soFar}
+            {full && !hideSafeToday ? s.thisMonth : s.soFar}
           </Text>
           {full ? (
             <Text
@@ -125,7 +130,7 @@ export function VerdictCard({
               {fmt(big, currency)}
             </Text>
           </ValueTick>
-          {full && v.status !== 'noIncome' ? (
+          {full && v.status !== 'noIncome' && !hideSafeToday ? (
             <Text variant="caption" tone="muted">
               {s.safeToday}
             </Text>

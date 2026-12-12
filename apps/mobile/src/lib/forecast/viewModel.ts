@@ -55,6 +55,15 @@ export interface ForecastView {
   } | null;
 }
 
+export function homeNeeds(asks: readonly Ask[]): { income: boolean; historyWeeks: number | null } {
+  return {
+    income: asks.some((ask) => ask.kind === 'income'),
+    historyWeeks:
+      asks.find((ask): ask is Extract<Ask, { kind: 'history' }> => ask.kind === 'history')?.weeks ??
+      null,
+  };
+}
+
 const STATUS_ORDER: Record<GoalStatus, number> = { short: 0, tight: 1, onTrack: 2, done: 3 };
 
 /** The engine's data needs as friendly asks: income first, then history, then optional cash. */

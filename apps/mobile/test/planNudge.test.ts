@@ -18,6 +18,8 @@ import {
   recordPlanOpened,
   recordPlanScheduled,
   savePlanPref,
+  loadForecastMissing,
+  saveForecastMissing,
 } from '@/lib/planNudge/settings';
 
 const os = vi.hoisted(() => ({
@@ -86,6 +88,7 @@ const input = (o: Partial<PlanNudgeInput> = {}): PlanNudgeInput => ({
   prefs: { bills: true, recap: true, daily: false },
   history,
   textKey: 'en|0',
+  forecastMissing: false,
   ...o,
 });
 const at = (d: number, h: number, m = 10): number => new Date(2026, m, d, h).getTime();
@@ -191,9 +194,48 @@ describe('planNudges', () => {
         recurrings: [rule({ nextDate: '2026-11-25' })],
         prefs: { bills: true, recap: true, daily: true },
         history: ignored,
+        forecastMissing: true,
       }),
     );
     expect(kinds(items)).toEqual(['week@22']);
+  });
+
+  it('adds the Wednesday forecast reminder only while data is missing', () => {
+    const wedMorning = new Date(2026, 10, 18, 8).getTime();
+    const prefs = { bills: false, recap: false, daily: false };
+    const items = planNudges(input({ now: wedMorning, prefs, forecastMissing: true }));
+    expect(items).toEqual([
+      expect.objectContaining({
+        kind: 'forecast',
+        fireAt: at(18, 19),
+        url: 'waves://personal/forecast',
+      }),
+    ]);
+    expect(planNudges(input({ now: wedMorning, prefs, forecastMissing: false }))).toEqual([]);
+  });
+
+  it('plans at most one forecast reminder per rolling seven-day window', () => {
+    const prefs = { bills: false, recap: false, daily: false };
+    for (let d = 0; d < 14; d += 1) {
+      const current = new Date(2026, 10, 17 + d, 10).getTime();
+      expect(
+        planNudges(input({ now: current, prefs, forecastMissing: true })).filter(
+          (i) => i.kind === 'forecast',
+        ).length,
+      ).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('drops the forecast reminder when the last three notifications were unopened', () => {
+    const sent = [at(10, 19), at(11, 19), at(12, 19)];
+    const items = planNudges(
+      input({
+        prefs: { bills: false, recap: true, daily: false },
+        forecastMissing: true,
+        history: { scheduled: sent, opened: [] },
+      }),
+    );
+    expect(items.some((i) => i.kind === 'forecast')).toBe(false);
   });
 
   it('plans nothing when every switch is off', () => {
@@ -227,6 +269,18 @@ describe('planNudgeText', () => {
         expect(planNudgeText(item, ctx(lang, true)).body).not.toMatch(/₹|\d/);
       }
     }
+  });
+
+  it('writes the forecast reminder without an amount, even when amounts are hidden', () => {
+    const forecast = planNudges(
+      input({ prefs: { bills: false, recap: false, daily: false }, forecastMissing: true }),
+    )[0]!;
+    const visible = planNudgeText(forecast, ctx('en', false)).body;
+    expect(visible).toBe(
+      'Add a few more expenses and your income so Waves can plan ahead for you.',
+    );
+    expect(planNudgeText(forecast, ctx('en', true)).body).toBe(visible);
+    expect(visible).not.toMatch(/\d|₹/);
   });
 
   it('words the weekly and monthly recaps', () => {
@@ -265,12 +319,20 @@ describe('plan nudge settings', () => {
     await recordPlanOpened('o1', 2);
     expect(await loadPlanHistory('o1')).toEqual({ scheduled: [1, 2, 3], opened: [2] });
     expect(await loadPlanHistory('o2')).toEqual({ scheduled: [], opened: [] });
+    await saveForecastMissing('o1', true);
+    expect(await loadForecastMissing('o1')).toBe(true);
+    expect(await loadForecastMissing('o2')).toBe(false);
   });
 });
 
 describe('syncPlanNudges', () => {
   const run = (ownerId = 'u1') =>
-    syncPlanNudges({ ...input(), ownerId, text: () => ({ title: 't', body: 'b' }) });
+    syncPlanNudges({
+      ...input(),
+      ownerId,
+      forecastOn: false,
+      text: () => ({ title: 't', body: 'b' }),
+    });
   beforeEach(() => {
     os.held = [];
     os.allowed = true;
