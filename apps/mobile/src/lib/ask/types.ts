@@ -264,6 +264,8 @@ export type AskCard =
       retry?: string;
       done?: boolean;
     }
+  /** Free and low on (or out of) credits: a calm line with "Add credits". `blocked`: the question needed the model. */
+  | { kind: 'credits'; level: 'low' | 'zero'; left: number; blocked?: boolean }
   /** A file made from the chat on the phone: share it again from here. */
   | {
       kind: 'export';
@@ -299,6 +301,8 @@ export interface AskAnswerMessage {
   card: AskCard;
   followUps: AskChipSpec[];
   feedback?: 'up' | 'down';
+  /** A phone answer given while out of credits: says the model could add more. */
+  quick?: boolean;
 }
 
 export type AskMessage = AskQuestionMessage | AskAnswerMessage;

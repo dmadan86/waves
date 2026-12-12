@@ -25,6 +25,7 @@ import { usePersonalDates } from '@/data/personalDates';
 import { useRentalStore } from '@/data/personalWealth';
 import { usePersonalVehicles } from '@/data/vehicles';
 import { fill, useStrings } from '@/i18n';
+import { askCost } from '@/lib/adCreditsPure';
 import { queryCredits } from '@/lib/adCredits';
 import { ensureAiConsent } from '@/lib/aiConsent';
 import { chooseChatChips } from '@/lib/askChips';
@@ -45,6 +46,7 @@ import { useToast } from '@/lib/toast';
 import { useAdGate } from '@/lib/useAdGate';
 import { useAssistantAnswerer } from '@/lib/useAssistantAnswerer';
 import { useEntitlement } from '@/lib/useEntitlement';
+import { useRewardedAdOffer } from '@/lib/useRewardedAdOffer';
 import { watchCreditAd } from '@/lib/watchCreditAd';
 
 import { actionCard, answerRequest, type AskData } from './answer';
@@ -52,7 +54,9 @@ import { onAttachment, takeAttachment } from './attachmentHandoff';
 import { followUpsFor, topChips } from './chips';
 import {
   costLine,
-  lowBalanceAfter,
+  atZeroCredits,
+  creditLevel,
+  nudgeFor,
   rerunSettled,
   shouldRerun,
   topupCard,
@@ -79,7 +83,7 @@ import {
 } from './exportShare';
 import { capMessages, mergeLoaded, nextTurn, updateTopup, withAttachment } from './history';
 import { readChildRecord, type AskRecords } from './records';
-import { baseQuery, intentOf, routeAsk } from './route';
+import { baseQuery, intentOf, nearestChips, routeAsk } from './route';
 import { openAskToday, saveAskDay } from './sessionStore';
 import { shouldTurnDay } from './sessions';
 import type {
@@ -136,7 +140,9 @@ export function useAskChat(options: { space?: string; householdName?: string } =
   const [thinking, setThinking] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
   const [usage, setUsage] = useState<PlanUsage | null>(null);
-  const [lowBalance, setLowBalance] = useState<number | null>(null);
+  // The calm in-chat nudges already given this session (once at low, once at zero).
+  const nudged = useRef({ low: false, zero: false });
+  const creditsOffer = useRewardedAdOffer();
   const [watching, setWatching] = useState(false);
   const consentAnswer = useRef<((yes: boolean) => void) | null>(null);
   const chatRef = useRef<AskChat | null>(null);
@@ -462,6 +468,10 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     consentAnswer.current = null;
   };
 
+  /** Phone answers given while out of credits say the model could add more. */
+  const quickMark = (): { quick?: true } =>
+    atZeroCredits(isPaid, wallet.data) ? { quick: true } : {};
+
   const refreshCredits = useCallback(
     () => queryClient.invalidateQueries({ queryKey: ['credits', viewerId] }),
     [queryClient, viewerId],
@@ -500,6 +510,7 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     });
     setThinking(false);
     let card: AskCard;
+    let afterAnswer: AskAnswerMessage | null = null;
     const refusal = topupCard(result, question, {
       credits: wallet.data,
       strings: v2,
@@ -510,8 +521,23 @@ export function useAskChat(options: { space?: string; householdName?: string } =
       card = { kind: 'ai', answer: result.answer };
       const plan = usageFrom(result.charge);
       if (plan) setUsage(plan);
-      setLowBalance(lowBalanceAfter(result.charge));
-      if (result.charge?.source === 'credits') void refreshCredits();
+      if (result.charge?.source === 'credits') {
+        void refreshCredits();
+        const left = result.charge.creditsLeft;
+        const level = left === null ? 'ok' : creditLevel(left, askCost(wallet.data));
+        const nudge = isPaid || left === null ? null : nudgeFor(level, nudged.current);
+        if (nudge && left !== null) {
+          nudged.current[nudge] = true;
+          afterAnswer = answerMessage(
+            turn,
+            'no_match',
+            null,
+            null,
+            { kind: 'credits', level: nudge, left },
+            [],
+          );
+        }
+      }
     } else if (refusal) {
       card = refusal;
       void refreshCredits();
@@ -530,6 +556,7 @@ export function useAskChat(options: { space?: string; householdName?: string } =
       card = { kind: 'error', text };
     }
     append(answerMessage(turn, 'ai', null, null, card, []));
+    if (afterAnswer) append(afterAnswer);
     log({ turn, question, chip: null, intent: null, source: 'ai', card, eventId });
     return { kind: result.kind };
   };
@@ -618,14 +645,38 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     const turn = nextTurn(chatRef.current?.messages ?? []);
     append({ id: randomUUID(), role: 'question', text: question, at: Date.now() });
     const today = todayIso();
+    const atZero = atZeroCredits(isPaid, wallet.data);
+    // Out of credits: the model is not called; a kind reply with "Add credits" and the nearest free chips.
+    const hold = (): void => {
+      nudged.current.zero = true;
+      const card: AskCard = {
+        kind: 'credits',
+        level: 'zero',
+        left: wallet.data?.credits ?? 0,
+        blocked: true,
+      };
+      append(
+        answerMessage(
+          turn,
+          'no_match',
+          null,
+          null,
+          card,
+          space ? [] : nearestChips(question, chips),
+        ),
+      );
+      log({ turn, question, chip: null, intent: null, source: 'no_match', card });
+    };
     // A household's questions are about the group's shared spend, which only the server reads.
     if (space) {
-      await askModel(question, turn);
+      if (atZero) hold();
+      else await askModel(question, turn);
       return;
     }
     const route = routeAsk(question, { today, isPro: isPaid, groupNames, currency });
     if (route.source === 'ai') {
-      await askModel(question, turn);
+      if (atZero) hold();
+      else await askModel(question, turn);
       return;
     }
     // A command: what was understood, and a way into the voice screen's review. Never written here.
@@ -658,7 +709,10 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     const request = route.request;
     const card = answerRequest(request, data());
     const followUps = followUpsFor(request, today, s);
-    append(answerMessage(turn, 'phone', route.intent, request, card, followUps));
+    append({
+      ...answerMessage(turn, 'phone', route.intent, request, card, followUps),
+      ...quickMark(),
+    });
     log({ turn, question, chip: null, intent: route.intent, source: 'phone', card });
   };
 
@@ -675,7 +729,17 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     const card = answerRequest(chip.request, data());
     append(
       { id: randomUUID(), role: 'question', text: chip.label, at: Date.now() },
-      answerMessage(turn, 'chip', intent, chip.request, card, followUpsFor(chip.request, today, s)),
+      {
+        ...answerMessage(
+          turn,
+          'chip',
+          intent,
+          chip.request,
+          card,
+          followUpsFor(chip.request, today, s),
+        ),
+        ...quickMark(),
+      },
     );
     log({ turn, question: chip.label, chip: chip.id, intent, source: 'chip', card });
   };
@@ -751,7 +815,6 @@ export function useAskChat(options: { space?: string; householdName?: string } =
       );
       return;
     }
-    setLowBalance(null);
     toast.show(v2.topupDone);
     if (!card || !messageId || !chatRef.current) return;
     if (next !== 'rerun') {
@@ -788,7 +851,7 @@ export function useAskChat(options: { space?: string; householdName?: string } =
 
   const newChat = (): void => {
     save({ chatId: randomUUID(), messages: [], attachment: null });
-    setLowBalance(null);
+    nudged.current = { low: false, zero: false };
   };
 
   /**
@@ -804,7 +867,7 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     if (!shouldTurnDay(dayRef.current, localDayKey(Date.now()), busyRef.current)) return;
     chatRef.current = null;
     setChat(null);
-    setLowBalance(null);
+    nudged.current = { low: false, zero: false };
     setDayTick((n) => n + 1);
   }, []);
   useFocusEffect(turnDay);
@@ -842,7 +905,9 @@ export function useAskChat(options: { space?: string; householdName?: string } =
     feedback,
     newChat,
     costFor,
-    lowBalance,
+    wallet: wallet.data ?? null,
+    addCredits: () => void creditsOffer.offer('voice', { homeCredits: true, userInitiated: true }),
+    creditsSheet: creditsOffer.sheet,
     watchAd,
     shareAgain,
     attachStatement: () => router.push({ pathname: '/captures/statement', params: { for: 'ask' } }),

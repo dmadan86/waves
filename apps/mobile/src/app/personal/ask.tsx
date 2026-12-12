@@ -57,6 +57,7 @@ import { PlainHeader } from '@/components/standard';
 import { todayIso } from '@/data/personal';
 import { useSpaceName } from '@/data/personalWealth';
 import { fill, useStrings } from '@/i18n';
+import { homeCreditsAction } from '@/lib/isHomeCreditsLow';
 import { homeChipRequest } from '@/lib/ask/chips';
 import { readAskDay } from '@/lib/ask/sessionStore';
 import { mayAsk } from '@/lib/ask/sessions';
@@ -192,6 +193,17 @@ function AskScreenBody() {
   const { costFor } = chat;
   const cost = useMemo(() => costFor(text), [costFor, text]);
   const v2 = t.askV2;
+  // Free only: the balance, amber when low; it opens the same credits sheet as Home.
+  const wallet = chat.wallet;
+  const creditsAction = chat.isPaid
+    ? null
+    : homeCreditsAction(wallet?.credits, wallet?.costs.voice);
+  const homeDash = t.homeDash;
+  const creditsLabel = !creditsAction
+    ? ''
+    : creditsAction.labelKey === 'creditMany' || creditsAction.labelKey === 'creditOne'
+      ? fill(homeDash[creditsAction.labelKey], { n: wallet?.credits ?? 0 })
+      : homeDash[creditsAction.labelKey];
 
   const renderItem = ({ item }: { item: AskMessage }) =>
     item.role === 'question' ? (
@@ -215,6 +227,7 @@ function AskScreenBody() {
             onChip={chat.askChip}
             onFeedback={(value) => chat.feedback(item.id, value)}
             onWatchAd={() => void chat.watchAd(item.id)}
+            onAddCredits={chat.addCredits}
             onShareAgain={() => void chat.shareAgain(item.id)}
             kidsScreens={chat.kidsScreens}
           />
@@ -232,7 +245,36 @@ function AskScreenBody() {
         subtitle={spaceName}
         trailing={
           <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-            {chat.isPaid ? <Badge label={s.pro} tone="brand" /> : null}
+            {chat.isPaid ? (
+              <Badge label={s.pro} tone="brand" />
+            ) : creditsAction ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={creditsLabel}
+                hitSlop={8}
+                onPress={chat.addCredits}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: theme.spacing.xs,
+                  borderRadius: theme.radius.pill,
+                  paddingVertical: theme.spacing.xs,
+                  paddingHorizontal: theme.spacing.sm,
+                  backgroundColor: creditsAction.highlight
+                    ? theme.color.warningSoft
+                    : theme.color.brandSoft,
+                }}
+              >
+                <Ionicons
+                  name="flash-outline"
+                  size={iconSize.sm}
+                  color={creditsAction.highlight ? theme.color.warning : theme.color.brand}
+                />
+                <Text variant="caption" style={{ fontWeight: '700' }}>
+                  {creditsLabel}
+                </Text>
+              </Pressable>
+            ) : null}
             {chat.ready ? (
               <ChatHeaderAction
                 icon="time-outline"
@@ -454,22 +496,6 @@ function AskScreenBody() {
                   {cost}
                 </Text>
               </Row>
-            ) : chat.lowBalance !== null ? (
-              <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-                <Text variant="micro" tone="muted" style={{ flexShrink: 1 }}>
-                  {fill(v2.lowBalance, { n: chat.lowBalance })}
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  hitSlop={10}
-                  disabled={chat.thinking}
-                  onPress={() => void chat.watchAd()}
-                >
-                  <Text variant="micro" style={{ fontWeight: '700', color: theme.color.brand }}>
-                    {v2.lowBalanceAction}
-                  </Text>
-                </Pressable>
-              </Row>
             ) : null}
             {text.length >= COUNTER_FROM ? (
               <Text variant="micro" tone="muted">
@@ -480,6 +506,7 @@ function AskScreenBody() {
         )}
       </KeyboardAvoidingView>
       {chat.adSheet}
+      {chat.creditsSheet}
       <AskSessionsSheet
         visible={sessionsOpen}
         onClose={() => setSessionsOpen(false)}
