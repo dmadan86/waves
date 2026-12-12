@@ -101,21 +101,41 @@ const rankOf = (op: SignedDirectoryOp, chain: string): string =>
  * two non-revoking ops are enough to prove equivocation; revoking ops (admin removals, rotations) keep four.
  */
 function pruneRivals(ops: readonly SignedDirectoryOp[], chain: string): SignedDirectoryOp[] {
+  // Group by signer, kind and target so one kind of op can never crowd out another: a device's
+  // rotations cannot displace its (or anyone's) removal of a member.
+  const target = (o: SignedDirectoryOp): string =>
+    o.kind === 'member_remove'
+      ? o.memberId
+      : o.kind === 'key_rotate'
+        ? o.deviceId
+        : o.kind === 'member_add'
+          ? o.memberId
+          : o.device.deviceId;
+  const groups = new Map<string, SignedDirectoryOp[]>();
+  for (const o of ops) {
+    const key = `${o.signerDeviceId}\u0000${o.kind}\u0000${target(o)}`;
+    groups.set(key, [...(groups.get(key) ?? []), o]);
+  }
   const keep: SignedDirectoryOp[] = [];
-  const by = new Map<string, SignedDirectoryOp[]>();
-  for (const o of ops) by.set(o.signerDeviceId, [...(by.get(o.signerDeviceId) ?? []), o]);
-  for (const list of by.values())
-    for (const [revoking, limit] of [
-      [true, 4],
-      [false, 2],
-    ] as const)
-      keep.push(
-        ...list
-          .filter((o) => (o.kind === 'member_remove' || o.kind === 'key_rotate') === revoking)
-          .sort((a, b) => (rankOf(a, chain) < rankOf(b, chain) ? -1 : 1))
-          .slice(0, limit),
-      );
-  return keep;
+  for (const [key, list] of groups) {
+    const revoking =
+      key.includes('\u0000member_remove\u0000') || key.includes('\u0000key_rotate\u0000');
+    keep.push(
+      ...list
+        .sort((a, b) => (rankOf(a, chain) < rankOf(b, chain) ? -1 : 1))
+        .slice(0, revoking ? 1 : 2),
+    );
+  }
+  // Non-revoking ops per signer: two are enough to show equivocation.
+  const bySigner = new Map<string, SignedDirectoryOp[]>();
+  const out: SignedDirectoryOp[] = [];
+  for (const o of keep) {
+    if (o.kind === 'member_remove' || o.kind === 'key_rotate') out.push(o);
+    else bySigner.set(o.signerDeviceId, [...(bySigner.get(o.signerDeviceId) ?? []), o]);
+  }
+  for (const list of bySigner.values())
+    out.push(...list.sort((a, b) => (rankOf(a, chain) < rankOf(b, chain) ? -1 : 1)).slice(0, 2));
+  return out;
 }
 const active = (d: DirectoryDevice): boolean => d.active && d.trusted;
 function validateDevice(d: Omit<DirectoryDevice, 'trusted' | 'active'>): void {
@@ -290,7 +310,7 @@ export class Directory {
     this.tieBreak = next.tieBreak;
   }
   /** Verify one op against the current state and apply it (no epoch bookkeeping). */
-  private applyOne(op: SignedDirectoryOp, now: number, authority: Directory = this): void {
+  private applyOne(op: SignedDirectoryOp, _now: number, authority: Directory = this): void {
     // `authority` is the pre-epoch state when several same-epoch revocations are composed.
     const signer = authority.devices.get(op.signerDeviceId);
     if (
@@ -332,7 +352,7 @@ export class Directory {
             this.devices.set(id, { ...d, active: false });
             this.removed.set(id, {
               epoch: op.epoch,
-              at: now,
+              at: 0, // receipt time is local, so it is not replicated state
               counters: [...(op.lastSeen?.[id] ?? [])],
             });
           }

@@ -537,6 +537,39 @@ describe('v3 authenticated E2EE primitives', () => {
       expect(view(forward)).toEqual(view(shuffled));
       expect(forward.getDevice('u1')?.active).toBe(false);
     });
+    it("an admin device flooding rotations cannot crowd out another admin's removal of a member", () => {
+      const rotations = [0, 1, 2, 3, 4, 5].map((i) =>
+        signDirectoryOp(
+          {
+            kind: 'key_rotate',
+            deviceId: 'admin1',
+            x25519Key: rand(120 + i)(32),
+            sigKey: signingPublicKey(rand(130 + i)(32)),
+            kv: 3,
+          },
+          'g',
+          1,
+          'admin1',
+          seeds.admin,
+        ),
+      );
+      const remove = signDirectoryOp(
+        { kind: 'member_remove', memberId: 'u' },
+        'g',
+        1,
+        'admin2',
+        seed2,
+      );
+      const run = (list: typeof rotations) => {
+        const d = base();
+        for (const o of list) d.apply(o);
+        return d;
+      };
+      const one = run([...rotations, remove]);
+      const two = run([remove, ...rotations.reverse()]);
+      expect(view(one)).toEqual(view(two));
+      expect(one.getDevice('u1')?.active).toBe(false);
+    });
     it('an invalid competitor changes nothing', () => {
       const d = base();
       d.apply(addMember('a'));
