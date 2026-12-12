@@ -280,6 +280,7 @@ export function SpacePill({
   plain = false,
   photoPath = null,
   onSelect,
+  locked = false,
 }: {
   current: Space;
   label: string;
@@ -289,6 +290,8 @@ export function SpacePill({
   photoPath?: string | null;
   /** Pick a space in place (see SpaceSwitchSheet). */
   onSelect?: (space: Space) => void;
+  /** Dims the pill and stops it opening (a chat answer is still on its way). */
+  locked?: boolean;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -305,7 +308,7 @@ export function SpacePill({
         ref={pillRef}
         accessibilityRole="button"
         accessibilityLabel={switchable ? `${label}, ${t.spaces.pillLabel}` : label}
-        disabled={!switchable}
+        disabled={!switchable || locked}
         onPress={() => {
           if (open) return setOpen(false);
           measureAnchor(pillRef, (a) => {
@@ -327,6 +330,7 @@ export function SpacePill({
           backgroundColor: theme.color.surface,
           borderWidth: 1,
           borderColor: theme.color.border,
+          opacity: locked ? 0.5 : 1,
         }}
       >
         <View

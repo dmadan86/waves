@@ -725,6 +725,11 @@ export function useAskChat(options: { space?: string; householdName?: string } =
   /** A chip: its request is answered directly, no words parsed. */
   const askChip = (chip: AskChipSpec): void => {
     if (thinking) return;
+    // A chip is answered from Personal's own ledger: a Family or Company chat asks its words instead.
+    if (space) {
+      void ask(chip.label);
+      return;
+    }
     if (chip.request.kind === 'addExpense') {
       router.push({ pathname: '/personal/entry', params: { kind: 'expense' } });
       return;

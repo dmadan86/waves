@@ -136,6 +136,8 @@ describe('the screen and readers are wired to the scope', () => {
     expect(hook).toContain("useOwedByGroup(viewerId, 'owed', true)");
     expect(hook).toContain("useOwedByGroup(viewerId, 'owe', true)");
     expect(hook).toContain('scopeGroups(undefined');
+    // A chip is Personal's own ledger: a group chat asks its words instead.
+    expect(hook).toMatch(/if \(space\) \{\s+void ask\(chip\.label\)/);
     expect(hook).toMatch(/openAskToday\(viewerId, today, randomUUID, space\)/);
     expect(hook).toMatch(/saveAskDay\(viewerId, dayRef\.current, next, space\)/);
   });
@@ -145,6 +147,9 @@ describe('the screen and readers are wired to the scope', () => {
     expect(screen).toContain('key={scopeKey(space)}');
     expect(screen).toContain('<SpacePill');
     expect(screen).toContain('onSelect=');
+    // One answer at a time, and the opening question never runs again on a return.
+    expect(screen).toContain('locked={chat.thinking}');
+    expect(screen).toContain('primed={picked === null}');
   });
 
   it('the answerer drops non-personal groups only when asked to', () => {

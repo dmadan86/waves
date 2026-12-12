@@ -313,6 +313,8 @@ function AskScreenBody({
           plain={spaceGroup?.type === 'home'}
           photoPath={spaceGroup?.type === 'company' ? spaceGroup.photo_path : null}
           onSelect={(next) => onSpace(next === 'money' || next === 'personal' ? undefined : next)}
+          // One answer at a time per chat, so it always lands in its own space's session.
+          locked={chat.thinking}
         />
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
@@ -559,14 +561,22 @@ export default function AskScreen() {
   // Personal) and the switcher moves it. The body is keyed by space, so a switch mounts a fresh
   // chat that reads only that space's session; an answer still on its way lands in its own.
   const { space: initial } = useLocalSearchParams<{ space?: string }>();
-  const [space, setSpace] = useState<string | undefined>(initial || undefined);
+  const [picked, setPicked] = useState<{ space: string | undefined } | null>(null);
+  // A space the person is no longer in (a removed member's old link) opens Personal instead.
+  const groups = useGroups().data;
+  const wanted = picked ? picked.space : initial || undefined;
+  const space =
+    wanted && groups && groups.length > 0 && !groups.some((g) => g.id === wanted)
+      ? undefined
+      : wanted;
   return (
     <PersonalGuard>
       <AskScreenBody
         key={scopeKey(space)}
         space={space}
-        onSpace={setSpace}
-        primed={space === (initial || undefined)}
+        onSpace={(next) => setPicked({ space: next })}
+        // The route's own question belongs to the opening space and runs once, never on a return.
+        primed={picked === null}
       />
     </PersonalGuard>
   );

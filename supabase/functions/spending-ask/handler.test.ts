@@ -570,6 +570,36 @@ describe('one chat per space', () => {
     expect((await res.json()).facts[0].amountMinor).toBe('50000');
   });
 
+  it('a statement is never added to a Family or Company chat', async () => {
+    const { deps, fetchMock } = makeDeps({
+      spaceType: 'company',
+      role: 'admin',
+      companyRows: [entry('e1')],
+    });
+    await handleSpendingAsk(
+      req(
+        good({
+          space: COMPANY,
+          attachment: {
+            name: 'HDFC',
+            from: '2026-03-01',
+            to: '2026-03-31',
+            currency: 'INR',
+            count: 1,
+            totalOut: '100',
+            totalIn: '0',
+            byCategory: [],
+            topMerchants: [],
+            largest: [],
+            monthly: [],
+          },
+        }),
+      ),
+      deps,
+    );
+    expect(userText(fetchMock)).not.toContain('<statement>');
+  });
+
   it('a Family space still reads the shared group expenses', async () => {
     const { deps, from } = makeDeps({ spaceType: 'home' });
     await handleSpendingAsk(req(good({ space: GROUP_A })), deps);

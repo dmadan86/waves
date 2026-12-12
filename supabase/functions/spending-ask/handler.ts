@@ -604,7 +604,7 @@ export async function handleSpendingAsk(request: Request, deps: Deps): Promise<R
   } else {
     eventId = (deps.newId ?? (() => crypto.randomUUID()))();
   }
-  const attachment = readAttachment(body.attachment);
+  let attachment = readAttachment(body.attachment);
 
   // A household question: never trust the id alone, the caller must be a current member.
   let space: string | null = null;
@@ -626,6 +626,8 @@ export async function handleSpendingAsk(request: Request, deps: Deps): Promise<R
     if (!member || member.length === 0)
       throw fail(403, 'NOT_A_MEMBER', 'You are not in that group');
     space = body.space;
+    // A statement is Personal's: a Family or Company chat never carries one.
+    attachment = null;
     const m = member[0] as { id: string; role?: string; groups?: unknown };
     const g = (Array.isArray(m.groups) ? m.groups[0] : m.groups) as { type?: string } | undefined;
     if (g?.type === 'company') {
