@@ -64,3 +64,16 @@ describe('rent recorded in a couple space', () => {
     }
   });
 });
+
+describe('family reminder notification', () => {
+  it('keeps reminder details out of copy in every locale', () => {
+    for (const locale of ['en', 'ta', 'hi', 'ar']) {
+      const out = renderPrivateNotification(
+        'family_reminder',
+        { group: 'Family', description: 'Take medicine', amount: '₹500' },
+        locale,
+      );
+      expect(out.title + out.body).not.toMatch(/Take medicine|500/);
+    }
+  });
+});

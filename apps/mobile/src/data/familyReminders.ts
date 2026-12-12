@@ -63,7 +63,14 @@ export function useReminderWrites(groupId: string) {
 
   const create = useCallback(
     async (draft: ReminderDraft): Promise<void> =>
-      e2eeSpace.upsert(groupId, await me(), randomUUID(), 'reminder', encodeReminder(draft)),
+      e2eeSpace.upsert(
+        groupId,
+        await me(),
+        randomUUID(),
+        'reminder',
+        encodeReminder(draft),
+        'family_reminder',
+      ),
     [groupId, me],
   );
 
