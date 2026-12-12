@@ -9,7 +9,7 @@ import { signDevice, signingPublicKey, verifyDeviceSignature } from './sign';
 const te = new TextEncoder();
 const td = new TextDecoder();
 const PREFIX = Uint8Array.of(0x57, 0x33, 3);
-const HEADER_LEN = 3 + 4 + 32 + 24;
+const HEADER_LEN = 3 + 4 + 4 + 32 + 24;
 
 export interface Envelope3Aad {
   readonly groupId: string;
@@ -23,15 +23,13 @@ export interface Envelope3OpenOptions {
   readonly expectedEpoch: number;
   /**
    * Older epochs are refused unless this says the sender device was a member at that epoch and the
-   * message predates its removal (HLC or server created_at against the removal op).
+   * signed per-sender counter is within what the removal op recorded. The relay's clock is never used.
    */
   readonly acceptHistoricalEpoch?: (
     epoch: number,
     senderDevice: string,
-    createdAtMs?: number,
+    counter: number,
   ) => boolean;
-  /** Server timestamp in milliseconds, used to decide whether delayed mail predates removal. */
-  readonly createdAtMs?: number;
 }
 export interface Envelope3Plaintext {
   readonly v: 1;
@@ -42,6 +40,7 @@ export interface Envelope3Plaintext {
 export interface Envelope3Result {
   readonly plaintext: Envelope3Plaintext;
   readonly epoch: number;
+  readonly counter: number;
   readonly senderSigKey: Uint8Array;
 }
 
@@ -61,7 +60,13 @@ function concat(...parts: Uint8Array[]): Uint8Array {
   }
   return out;
 }
-function aadBytes(a: Envelope3Aad, epoch: number, eph: Uint8Array, sigKey: Uint8Array): Uint8Array {
+function aadBytes(
+  a: Envelope3Aad,
+  epoch: number,
+  counter: number,
+  eph: Uint8Array,
+  sigKey: Uint8Array,
+): Uint8Array {
   // JSON array has an unambiguous encoding for arbitrary IDs.
   return te.encode(
     JSON.stringify([
@@ -70,6 +75,7 @@ function aadBytes(a: Envelope3Aad, epoch: number, eph: Uint8Array, sigKey: Uint8
       a.recipientDevice,
       a.msgId,
       epoch,
+      counter,
       hex(eph),
       hex(sigKey),
     ]),
@@ -101,12 +107,19 @@ export function peekEpoch(bytes: Uint8Array): number {
   return readU32(bytes.subarray(3, 7));
 }
 
+/** The sender's signed per-group message counter (monotonic, starts at 1). */
+export function peekCounter(bytes: Uint8Array): number {
+  if (!isEnvelope3(bytes)) throw new Error('e2ee: invalid v3 envelope');
+  return readU32(bytes.subarray(7, 11));
+}
+
 export function seal3(
   plaintext: Omit<Plaintext, 'kv'>,
   aad: Envelope3Aad,
   senderDeviceSeed: Uint8Array,
   recipientPublicKey: Uint8Array,
   epoch: number,
+  counter: number,
   randomBytes: (length: number) => Uint8Array,
 ): Uint8Array {
   if (recipientPublicKey.length !== 32) throw new Error('e2ee: recipient key must be 32 bytes');
@@ -115,8 +128,8 @@ export function seal3(
   if (ephPriv.length !== 32 || nonce.length !== 24) throw new Error('e2ee: invalid random bytes');
   const ephPub = x25519.getPublicKey(ephPriv);
   const sigKey = signingPublicKey(senderDeviceSeed);
-  const header = concat(PREFIX, u32(epoch), ephPub, nonce);
-  const aadData = aadBytes(aad, epoch, ephPub, sigKey);
+  const header = concat(PREFIX, u32(epoch), u32(counter), ephPub, nonce);
+  const aadData = aadBytes(aad, epoch, counter, ephPub, sigKey);
   const recipientPub = recipientPublicKey;
   const shared = x25519.getSharedSecret(ephPriv, recipientPub);
   if (shared.every((x) => x === 0)) throw new Error('e2ee: degenerate shared secret');
@@ -137,17 +150,18 @@ export function open3(
 ): Envelope3Result {
   if (!isEnvelope3(bytes)) throw new Error('e2ee: invalid v3 envelope');
   const epoch = peekEpoch(bytes);
+  const counter = peekCounter(bytes);
   if (epoch > options.expectedEpoch) throw new Error('e2ee: unknown newer epoch');
   if (
     epoch < options.expectedEpoch &&
-    !options.acceptHistoricalEpoch?.(epoch, aad.senderDevice, options.createdAtMs)
+    !options.acceptHistoricalEpoch?.(epoch, aad.senderDevice, counter)
   )
     throw new Error('e2ee: stale membership epoch');
-  const ephPub = bytes.subarray(7, 39);
-  const nonce = bytes.subarray(39, 63);
-  const ct = bytes.subarray(63, bytes.length - 64);
+  const ephPub = bytes.subarray(11, 43);
+  const nonce = bytes.subarray(43, 67);
+  const ct = bytes.subarray(67, bytes.length - 64);
   const signature = bytes.subarray(bytes.length - 64);
-  const aadData = aadBytes(aad, epoch, ephPub, options.expectedSenderSigKey);
+  const aadData = aadBytes(aad, epoch, counter, ephPub, options.expectedSenderSigKey);
   if (
     !verifyDeviceSignature(
       signature,
@@ -173,7 +187,7 @@ export function open3(
     )
       throw new Error('e2ee: bad v3 plaintext');
     if (p.msgId !== aad.msgId) throw new Error('e2ee: message id mismatch');
-    return { plaintext: p, epoch, senderSigKey: options.expectedSenderSigKey.slice() };
+    return { plaintext: p, epoch, counter, senderSigKey: options.expectedSenderSigKey.slice() };
   } catch {
     throw new Error('e2ee: v3 decryption failed');
   }

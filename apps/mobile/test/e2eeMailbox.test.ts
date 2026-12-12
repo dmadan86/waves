@@ -1051,4 +1051,54 @@ describe('authenticated envelope v3 opt-in', () => {
     expect(Object.keys(b.data(G))).not.toContain('late');
     expect(Object.keys(a.data(G))).not.toContain('late');
   });
+
+  it('after a removal, old-epoch mail from the removed phone is accepted only up to the counter the remover saw, whatever the relay clock says', async () => {
+    const server = world();
+    server.groups.set(G, [
+      { memberId: 'mA', profileId: 'pA' },
+      { memberId: 'mB', profileId: 'pB' },
+      { memberId: 'mC', profileId: 'pC' },
+    ]);
+    const a = phone(server, 'pA', 'mA', 31, undefined, [G]);
+    const b = phone(server, 'pB', 'mB', 32, a.clock, [G]);
+    const c = phone(server, 'pC', 'mC', 33, a.clock, [G]);
+    await Promise.all([a.deviceId(), b.deviceId(), c.deviceId()]);
+    await Promise.all([a.enableV3(), b.enableV3(), c.enableV3()]);
+    await a.set(G, 'shared', 'property', prop);
+    await a.mailbox.flushOutbox();
+    await Promise.all([b.sync(), c.sync()]);
+    const aId = await a.deviceId();
+    const bId = await b.deviceId();
+    const cId = await c.deviceId();
+    await c.set(G, 'within', 'property', prop);
+    await c.mailbox.flushOutbox();
+    await a.sync(); // A has now seen C's first counter
+    await c.set(G, 'above', 'property', prop);
+    await c.mailbox.flushOutbox();
+    // Hold C's mail to B back so B learns of the removal first.
+    const held = server.mailbox.filter(
+      (r) => r.sender_device_id === cId && r.recipient_device_id === bId,
+    );
+    server.mailbox = server.mailbox.filter((r) => !held.includes(r));
+    const lastSeen = await a.mailbox.lastSeenFrom(G, 'mC');
+    expect(lastSeen[cId]).toBeGreaterThan(0);
+    await a.mailbox.publishControlOp(
+      G,
+      e2ee.signDirectoryOp(
+        { kind: 'member_remove', memberId: 'mC', lastSeen },
+        G,
+        1,
+        aId,
+        a.key.privateKey,
+      ),
+    );
+    await a.mailbox.flushOutbox();
+    await b.sync();
+    expect((await b.mailbox.getDirectory(G))?.getDevice(cId)?.active).toBe(false);
+    // The relay backdates everything so created_at proves nothing; only the signed counter counts.
+    for (const row of held) server.mailbox.push({ ...row, created_at: new Date(0).toISOString() });
+    await b.sync().catch(() => undefined);
+    expect(Object.keys(b.data(G))).toContain('within');
+    expect(Object.keys(b.data(G))).not.toContain('above');
+  });
 });

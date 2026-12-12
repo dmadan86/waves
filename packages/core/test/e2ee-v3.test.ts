@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generateDeviceKeyPair } from '../src/e2ee/keys';
-import { seal3, open3, peekEpoch } from '../src/e2ee/envelope3';
+import { seal3, open3, peekEpoch, peekCounter } from '../src/e2ee/envelope3';
 import { signingPublicKey, signDevice, verifyDeviceSignature } from '../src/e2ee/sign';
 import {
   Directory,
@@ -29,8 +29,9 @@ describe('v3 authenticated E2EE primitives', () => {
   it('round trips v3 and binds routing, epoch, signature, ciphertext and sender attribution', () => {
     const senderSeed = rand(1)(32),
       recipient = generateDeviceKeyPair(rand(9));
-    const env = seal3(plain, aad, senderSeed, recipient.publicKey, 7, rand(45));
+    const env = seal3(plain, aad, senderSeed, recipient.publicKey, 7, 5, rand(45));
     expect(peekEpoch(env)).toBe(7);
+    expect(peekCounter(env)).toBe(5);
     expect(env.slice(0, 3)).toEqual(Uint8Array.of(0x57, 0x33, 3));
     expect(
       open3(env, aad, {
@@ -90,18 +91,27 @@ describe('v3 authenticated E2EE primitives', () => {
         acceptHistoricalEpoch: (e, d) => e === 7 && d === aad.senderDevice,
       }).epoch,
     ).toBe(7);
-    let createdAtMs: number | undefined;
+    let counter: number | undefined;
     open3(env, aad, {
       recipientPrivateKey: recipient.privateKey,
       expectedSenderSigKey: signingPublicKey(senderSeed),
       expectedEpoch: 8,
-      createdAtMs: 1234,
-      acceptHistoricalEpoch: (_e, _d, timestamp) => {
-        createdAtMs = timestamp;
+      acceptHistoricalEpoch: (_e, _d, c) => {
+        counter = c;
         return true;
       },
     });
-    expect(createdAtMs).toBe(1234);
+    expect(counter).toBe(5);
+    // The counter is signed: rewriting it breaks the signature.
+    const forgedCounter = env.slice();
+    forgedCounter[10] = 1;
+    expect(() =>
+      open3(forgedCounter, aad, {
+        recipientPrivateKey: recipient.privateKey,
+        expectedSenderSigKey: signingPublicKey(senderSeed),
+        expectedEpoch: 7,
+      }),
+    ).toThrow('e2ee: invalid sender signature');
     // No predicate (or a removed device, sent after its removal): an old epoch is refused.
     const old = {
       recipientPrivateKey: recipient.privateKey,
@@ -112,7 +122,7 @@ describe('v3 authenticated E2EE primitives', () => {
     expect(() => open3(env, aad, { ...old, acceptHistoricalEpoch: () => false })).toThrow(
       'e2ee: stale membership epoch',
     );
-    const tamperOffsets = Array.from({ length: 63 }, (_, i) => i).concat(
+    const tamperOffsets = Array.from({ length: 67 }, (_, i) => i).concat(
       Array.from({ length: 64 }, (_, i) => env.length - 64 + i),
     );
     for (const i of tamperOffsets) {
@@ -130,7 +140,7 @@ describe('v3 authenticated E2EE primitives', () => {
   it('rejects a valid envelope falsely attributed to another member', () => {
     const seed = rand(10)(32),
       recipient = generateDeviceKeyPair(rand(20));
-    const env = seal3(plain, aad, seed, recipient.publicKey, 1, rand(90));
+    const env = seal3(plain, aad, seed, recipient.publicKey, 1, 1, rand(90));
     expect(() =>
       open3(env, aad, {
         recipientPrivateKey: recipient.privateKey,
@@ -216,17 +226,18 @@ describe('v3 authenticated E2EE primitives', () => {
     directory.apply(approved);
     expect(directory.recipients().some((d) => d.deviceId === phone2.deviceId)).toBe(true);
     const remove = signDirectoryOp(
-      { kind: 'member_remove', memberId: 'user' },
+      { kind: 'member_remove', memberId: 'user', lastSeen: { 'user-phone': 5 } },
       'g',
       3,
       admin.deviceId,
       adminSeed,
     );
     directory.apply(remove, 10_000);
-    // Removed device: in-flight (before removal epoch and time) is accepted, later mail is not.
-    expect(directory.acceptHistorical('user-phone', 2, 9_000)).toBe(true);
-    expect(directory.acceptHistorical('user-phone', 2, 10_001)).toBe(false);
-    expect(directory.acceptHistorical('user-phone', 3, 9_000)).toBe(false);
+    // Removed device: in-flight mail up to the counter the remover saw is accepted; a backdated
+    // message above it, a message at the removal epoch, or an unknown device is not.
+    expect(directory.acceptHistorical('user-phone', 2, 5)).toBe(true);
+    expect(directory.acceptHistorical('user-phone', 2, 6)).toBe(false);
+    expect(directory.acceptHistorical('user-phone', 3, 1)).toBe(false);
     expect(directory.acceptHistorical('unknown-phone', 2, 1)).toBe(false);
     expect(directory.getDevice(stranger.deviceId)?.active).toBe(false);
     expect(directory.recipients().some((d) => d.memberId === 'user')).toBe(false);

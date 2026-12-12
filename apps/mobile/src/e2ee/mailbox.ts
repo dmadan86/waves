@@ -78,13 +78,6 @@ export interface MailboxDeps {
   v3Enabled?: () => Promise<boolean>;
   /** Signed group membership epoch, defaulting to the grandfathered baseline. */
   groupEpoch?: (groupId: string) => Promise<number>;
-  /** Local signed-membership policy for delayed mail from a prior epoch. */
-  acceptHistoricalEpoch?: (
-    groupId: string,
-    epoch: number,
-    senderDevice: string,
-    createdAtMs: number,
-  ) => boolean;
 }
 
 interface GroupDevice {
@@ -594,6 +587,7 @@ export function createMailbox(deps: MailboxDeps) {
                       ? Math.max(0, control.signed.epoch - 1)
                       : (directory?.epoch ?? (await deps.groupEpoch?.(row.groupId)) ?? 0);
                   })(),
+                  await counterFor(row.groupId, partIndex),
                   deps.randomBytes,
                 )
               : e2ee.seal(await keyFor(r), part, aad, deps.randomBytes(24));
@@ -928,20 +922,8 @@ export function createMailbox(deps: MailboxDeps) {
                   recipientPrivateKey: pair!.privateKey,
                   expectedSenderSigKey: sender.sigKey!,
                   expectedEpoch: currentDirectory.epoch,
-                  createdAtMs: Date.parse(row.created_at),
-                  acceptHistoricalEpoch: (epoch, senderDevice, createdAtMs) =>
-                    currentDirectory.acceptHistorical(
-                      senderDevice,
-                      epoch,
-                      createdAtMs ?? Date.parse(row.created_at),
-                    ) ||
-                    (deps.acceptHistoricalEpoch?.(
-                      row.group_id,
-                      epoch,
-                      senderDevice,
-                      createdAtMs ?? Date.parse(row.created_at),
-                    ) ??
-                      false),
+                  acceptHistoricalEpoch: (epoch, senderDevice, counter) =>
+ currentDirectory.acceptHistorical(senderDevice, epoch, counter),
                 }),
               );
             } catch (error) {
@@ -958,25 +940,16 @@ export function createMailbox(deps: MailboxDeps) {
                       recipientPrivateKey: pair!.privateKey,
                       expectedSenderSigKey: refreshedSender.sigKey!,
                       expectedEpoch: refreshedDirectory.epoch,
-                      createdAtMs: Date.parse(row.created_at),
-                      acceptHistoricalEpoch: (epoch, senderDevice, createdAtMs) =>
-                        refreshedDirectory.acceptHistorical(
-                          senderDevice,
-                          epoch,
-                          createdAtMs ?? Date.parse(row.created_at),
-                        ) ||
-                        (deps.acceptHistoricalEpoch?.(
-                          row.group_id,
-                          epoch,
-                          senderDevice,
-                          createdAtMs ?? Date.parse(row.created_at),
-                        ) ??
-                          false),
+                      acceptHistoricalEpoch: (epoch, senderDevice, counter) =>
+ refreshedDirectory.acceptHistorical(senderDevice, epoch, counter),
                     }),
                 );
               } else throw error;
             }
             pt = opened.plaintext as unknown as e2ee.Plaintext;
+            const seenKey = `seenctr:${row.group_id}:${sender.deviceId}`;
+            if (opened.counter > Number((await metaRead(meta, seenKey)) ?? 0))
+              await metaWrite(meta, seenKey, String(opened.counter));
           } else
             try {
               if (
@@ -1448,6 +1421,19 @@ export function createMailbox(deps: MailboxDeps) {
   }
 
   /** Safety number between this phone and one device of the group (null until it has a v3 key). */
+  /** Monotonic per-group send counter for this device, signed into every v3 envelope. */
+  const counters = new Map<string, number>();
+  async function counterFor(groupId: string, partIndex: number): Promise<number> {
+    const key = `${groupId}:${partIndex}`;
+    const hit = counters.get(key);
+    if (hit !== undefined) return hit;
+    const metaKey = `sendctr:${groupId}`;
+    const next = Number((await metaRead(meta, metaKey)) ?? 0) + 1;
+    await metaWrite(meta, metaKey, String(next));
+    counters.set(key, next);
+    if (counters.size > 256) counters.delete(counters.keys().next().value!);
+    return next;
+  }
   async function safetyOf(groupId: string, deviceId: string, list?: GroupDevice[]) {
     const peer = (list ?? (await groupDevices(groupId, false))).find(
       (d) => d.deviceId === deviceId,
@@ -1489,6 +1475,15 @@ export function createMailbox(deps: MailboxDeps) {
     v3Enabled: () => deps.v3Enabled?.() ?? Promise.resolve(false),
     safetyOf,
     isVerified,
+    /** For a removal op: the highest counter this phone has seen from each of the member's devices. */
+    async lastSeenFrom(groupId: string, memberId: string): Promise<Record<string, number>> {
+      const out: Record<string, number> = {};
+      for (const d of await groupDevices(groupId)) {
+        if (d.memberId !== memberId) continue;
+        out[d.deviceId] = Number((await metaRead(meta, `seenctr:${groupId}:${d.deviceId}`)) ?? 0);
+      }
+      return out;
+    },
     async markVerified(groupId: string, deviceId: string): Promise<void> {
       const safety = await safetyOf(groupId, deviceId);
       if (!safety) throw new Error('e2ee: device has no v3 key');

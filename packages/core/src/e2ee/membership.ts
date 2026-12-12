@@ -21,7 +21,12 @@ type OpBody =
       readonly admin?: boolean;
       readonly devices: readonly Omit<DirectoryDevice, 'trusted' | 'active'>[];
     }
-  | { readonly kind: 'member_remove'; readonly memberId: string }
+  | {
+      readonly kind: 'member_remove';
+      readonly memberId: string;
+      /** Highest sender counter the remover's phone had seen from each of the member's devices. */
+      readonly lastSeen?: Readonly<Record<string, number>>;
+    }
   | { readonly kind: 'device_add'; readonly device: Omit<DirectoryDevice, 'trusted' | 'active'> }
   | {
       readonly kind: 'key_rotate';
@@ -81,7 +86,7 @@ export class Directory {
   private readonly devices = new Map<string, DirectoryDevice>();
   private adopted = false;
   /** Device id -> removal epoch and the time (ms) this phone applied the removal. */
-  private readonly removed = new Map<string, { epoch: number; at: number }>();
+  private readonly removed = new Map<string, { epoch: number; at: number; last: number }>();
   epoch = 0;
   /** `deviceId:sigKeyHex` for every key that arrived in a verified signed op (never from server data). */
   private readonly signedKeys = new Set<string>();
@@ -93,7 +98,7 @@ export class Directory {
     adopted: boolean;
     members: DirectoryMember[];
     devices: DirectoryDevice[];
-    removed: [string, { epoch: number; at: number }][];
+    removed: [string, { epoch: number; at: number; last?: number }][];
     signedKeys?: string[];
   } {
     return {
@@ -121,7 +126,7 @@ export class Directory {
         sigKey: d.sigKey.slice(),
       }),
     );
-    state.removed.forEach(([id, value]) => directory.removed.set(id, { ...value }));
+    state.removed.forEach(([id, value]) => directory.removed.set(id, { last: 0, ...value }));
     (state.signedKeys ?? []).forEach((k) => directory.signedKeys.add(k));
     return directory;
   }
@@ -176,15 +181,15 @@ export class Directory {
   }
   /**
    * For open3's acceptHistoricalEpoch: an old-epoch envelope is fine from a device that was a
-   * member at that epoch, and (if since removed) was both sealed before the removal epoch and
-   * created before the removal was applied (server created_at, in ms).
+   * member at that epoch, and (if since removed) was sealed before the removal epoch with a signed
+   * sender counter no higher than the remover had seen. Relay timestamps are never trusted.
    */
-  acceptHistorical(deviceId: string, epoch: number, createdAtMs: number): boolean {
+  acceptHistorical(deviceId: string, epoch: number, counter: number): boolean {
     const d = this.devices.get(deviceId);
     if (!d) return false;
     const r = this.removed.get(deviceId);
     if (!r) return active(d) || epoch <= this.epoch;
-    return epoch < r.epoch && createdAtMs < r.at;
+    return epoch < r.epoch && counter <= r.last;
   }
   apply(op: SignedDirectoryOp, now: number = Date.now()): boolean {
     if (op.groupId !== this.groupId) throw new Error('e2ee: wrong directory group');
@@ -201,6 +206,9 @@ export class Directory {
     if (!signerMember?.active) throw new Error('e2ee: inactive signer');
     if (op.kind === 'member_add' || op.kind === 'member_remove') {
       if (!signerMember.admin) throw new Error('e2ee: admin required');
+      if (op.kind === 'member_remove')
+        for (const n of Object.values(op.lastSeen ?? {}))
+          if (!Number.isInteger(n) || n < 0) throw new Error('e2ee: invalid removal counter');
       if (op.kind === 'member_add') {
         if (!op.memberId || this.members.get(op.memberId)?.active)
           throw new Error('e2ee: invalid member add');
@@ -223,7 +231,7 @@ export class Directory {
         for (const [id, d] of this.devices)
           if (d.memberId === op.memberId) {
             this.devices.set(id, { ...d, active: false });
-            this.removed.set(id, { epoch: op.epoch, at: now });
+            this.removed.set(id, { epoch: op.epoch, at: now, last: op.lastSeen?.[id] ?? 0 });
           }
       }
     } else if (op.kind === 'device_add') {

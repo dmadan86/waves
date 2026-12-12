@@ -62,6 +62,7 @@ describe('persisted E2EE device key rotation', () => {
       peer.privateKey,
       old.publicKey,
       2,
+      1,
       (n) => globalThis.crypto.getRandomValues(new Uint8Array(n)),
     );
     ring.rotate(Date.now(), (n) => globalThis.crypto.getRandomValues(new Uint8Array(n)));

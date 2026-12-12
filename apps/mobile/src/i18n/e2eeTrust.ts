@@ -10,6 +10,7 @@ export interface E2eeTrustStrings {
   scanCode: string;
   typeDigits: string;
   noTrustInfo: string;
+  keyChangedNotice: string;
   approveFailed: string;
 }
 export const trustEn: E2eeTrustStrings = {
@@ -24,10 +25,12 @@ export const trustEn: E2eeTrustStrings = {
   scanCode: 'Scan code',
   typeDigits: 'Or type the 60 digits',
   noTrustInfo: 'Safety details are not available yet.',
+  keyChangedNotice: "A member's security code changed. Tap to check it.",
   approveFailed: 'This phone could not be approved. Try again.',
 };
 export const trustTa: E2eeTrustStrings = {
   ...trustEn,
+  keyChangedNotice: 'ஒரு உறுப்பினரின் பாதுகாப்புக் குறியீடு மாறியது. சரிபார்க்கத் தட்டுங்கள்.',
   approveHelp: "புதிய போனில் 'உங்கள் போன்கள்' திறந்து அதன் குறியீட்டைக் காட்டுங்கள், பிறகு இங்கே ஸ்கேன் செய்யுங்கள்.",
   scanCode: 'குறியீட்டை ஸ்கேன் செய்',
   typeDigits: 'அல்லது 60 இலக்கங்களை உள்ளிடுங்கள்',
@@ -43,6 +46,7 @@ export const trustTa: E2eeTrustStrings = {
 };
 export const trustHi: E2eeTrustStrings = {
   ...trustEn,
+  keyChangedNotice: 'किसी सदस्य का सुरक्षा कोड बदल गया है। जाँचने के लिए टैप करें।',
   approveHelp: "नए फ़ोन पर 'आपके फ़ोन' खोलकर उसका कोड दिखाएँ, फिर यहाँ स्कैन करें।",
   scanCode: 'कोड स्कैन करें',
   typeDigits: 'या 60 अंक टाइप करें',
@@ -58,6 +62,7 @@ export const trustHi: E2eeTrustStrings = {
 };
 export const trustAr: E2eeTrustStrings = {
   ...trustEn,
+  keyChangedNotice: 'تغيّر رمز الأمان لأحد الأعضاء. اضغط للتحقق.',
   approveHelp: 'على الهاتف الجديد افتح هواتفك واعرض رمزه، ثم امسحه هنا.',
   scanCode: 'امسح الرمز',
   typeDigits: 'أو اكتب الأرقام الستين',

@@ -170,6 +170,7 @@ import { groupTabFromParam } from '@/lib/groupTab';
 import { showEmptyAddCta } from '@/lib/emptyAddCta';
 import { EmptyStateCta } from '@/components/EmptyStateCta';
 import { DepartedExpensesBanner } from '@/components/DepartedExpensesBanner';
+import { KeyChangedBanner } from '@/components/KeyChangedBanner';
 import { ImportProgressBanner } from '@/components/ImportProgressBanner';
 import { useImportProgress } from '@/lib/importProgress';
 import { useGuestGuard } from '@/lib/guestGuard';
@@ -2254,6 +2255,7 @@ function LedgerGroupScreen() {
                     }}
                   >
                     <DepartedExpensesBanner groupId={groupId} />
+                    <KeyChangedBanner groupId={groupId} />
                     <View style={{ gap: theme.spacing.xl }}>
                       <ImportProgressBanner groupId={groupId} />
                       {/* The demo trip says what it is before anything else on the
