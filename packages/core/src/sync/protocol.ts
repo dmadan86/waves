@@ -178,6 +178,39 @@ export enum MutationKind {
   // personal, derived id, soft tombstone — see the `group_mutes` migration.
   GroupMuteSet = 'group_mute.set',
   GroupMuteClear = 'group_mute.clear',
+  // Family groups (TDR A87). Labels only: none of these moves a share or a
+  // balance. Each is applied by the sync function calling a definer RPC as the
+  // caller, so who may do what (admin / self / whoever added the kid) is
+  // decided in SQL; the client only hides what it knows will be refused.
+  /** Set or clear one member's relationship (admin: anyone; a member: themselves). */
+  MemberRelationshipSet = 'member.relationship_set',
+  /** Add or edit a dependent (a kid with no account), by the id the phone chose. */
+  DependentSet = 'dependent.set',
+  /** Remove a dependent (a tombstone). */
+  DependentRemove = 'dependent.remove',
+  /** Mark an expense as "for" one dependent, or clear it (null). Never changes shares. */
+  ExpenseDependentSet = 'expense.dependent_set',
+}
+
+/** `member.relationship_set`. `relationship` is a `FamilyRelationship`, or null to clear. */
+export interface MemberRelationshipSetPayload {
+  readonly memberId: string;
+  readonly relationship: string | null;
+}
+/** `dependent.set`. `relationship` is a `DependentRelationship`. */
+export interface DependentSetPayload {
+  readonly id: string;
+  readonly name: string;
+  readonly relationship: string;
+  readonly birthYear: number | null;
+}
+export interface DependentRemovePayload {
+  readonly id: string;
+}
+/** `expense.dependent_set`. `dependentId` null clears the tag. */
+export interface ExpenseDependentSetPayload {
+  readonly expenseId: string;
+  readonly dependentId: string | null;
 }
 
 export interface MutationEnvelope<K extends MutationKind = MutationKind, P = unknown> {
@@ -1236,6 +1269,14 @@ export enum SyncTable {
    * log RPC and the attachment RPCs, which stamp the actor from the session; a
    * `parties` row is RLS-filtered so a non-party never receives it. */
   ExpenseImageEvents = 'expense_image_events',
+  /** Group-scoped, Family groups (A87): kids and other dependents, no account,
+   * never a member. Read + write (`dependent.set` / `dependent.remove`);
+   * removals arrive as `deleted_at` tombstones. */
+  GroupDependents = 'group_dependents',
+  /** Group-scoped (A87): which dependent an expense was "for", one row per
+   * tagged expense; `dependent_id` null means cleared. Read + write
+   * (`expense.dependent_set`). Never read by shares or balances. */
+  ExpenseDependents = 'expense_dependents',
   /** Personal scope (A48): the caller's own personal-finance ledger — solo
    * expenses/income, recurring rules, loans and budgets. Read + write, one
    * generic row per record, keyed by the owner's user id under `personalScope`. */

@@ -61,6 +61,10 @@ import type {
   CompanyPoolPostPayload,
   CompanyProjectSetPayload,
   CompanyMemberDepartmentSetPayload,
+  DependentRemovePayload,
+  DependentSetPayload,
+  ExpenseDependentSetPayload,
+  MemberRelationshipSetPayload,
   CompanyMemberEmployeeIdSetPayload,
   CompanyDocSavePayload,
   CompanyDocStatusPayload,
@@ -174,6 +178,8 @@ const TABLES: readonly SyncTable[] = [
   SyncTable.ExpenseAttachments,
   SyncTable.ExpenseComments,
   SyncTable.ExpenseImageEvents,
+  SyncTable.GroupDependents,
+  SyncTable.ExpenseDependents,
   SyncTable.PersonalRecords,
   SyncTable.GroupPins,
   SyncTable.GroupMutes,
@@ -659,6 +665,8 @@ export interface MirrorMember extends MirrorRow {
   readonly department_id?: string | null;
   /** Company: full_time | part_time | contractor (null/absent = not set). */
   readonly employment_type?: string | null;
+  /** Family groups (A87): who this person is to the family, a `FamilyRelationship`; null/absent = not set. */
+  readonly relationship?: string | null;
   readonly pending?: boolean;
   /**
    * Only on a row drawn from a queued "add member": the server's refusal of
@@ -749,6 +757,15 @@ export function materialiseMembers(
       const existing = byId.get(set.memberId);
       if (existing)
         byId.set(set.memberId, { ...existing, employee_id: normaliseEmployeeId(set.employeeId) });
+      continue;
+    }
+
+    // A queued relationship label reads as set at once (A87).
+    if (mutation.kind === 'member.relationship_set') {
+      if (mutation.rejection) continue;
+      const set = mutation.payload as unknown as MemberRelationshipSetPayload;
+      const existing = byId.get(set.memberId);
+      if (existing) byId.set(set.memberId, { ...existing, relationship: set.relationship ?? null });
       continue;
     }
 
@@ -1643,6 +1660,97 @@ export function materialiseExpenseImageEvents(
   return (rowsFor(state, SyncTable.ExpenseImageEvents) as MirrorExpenseImageEvent[])
     .filter((row) => row.expense_id === options.expenseId)
     .sort(byOldest((row) => row.created_at));
+}
+
+// ───────────────────────────────────────── family dependents (A87) ──
+//
+// Kids and other dependents of a Family group, and the "for" tag on an
+// expense. A dependent is never a member: nothing here is read by a split, a
+// balance or a settle-up. The queue is replayed over the pulled rows so an add
+// or a tag made offline reads as made at once; a refused mutation is skipped
+// (it stays in the queue for the person to see, but it did not happen).
+
+export interface MirrorDependent {
+  readonly id: string;
+  readonly groupId: string;
+  readonly name: string;
+  /** A `DependentRelationship`: 'son' | 'daughter' | 'other'. */
+  readonly relationship: string;
+  readonly birthYear: number | null;
+  /** The member who added them (they and the admins may edit or remove). */
+  readonly createdBy: string | null;
+  readonly createdAt: string | null;
+  /** True while the add or edit exists only in this phone's queue. */
+  readonly pending: boolean;
+}
+
+/** The live dependents of one group, oldest first (the order they were added). */
+export function materialiseDependents(
+  state: MirrorState,
+  queue: readonly QueuedMutation[],
+  options: { readonly groupId: string; readonly meId?: string | null },
+): MirrorDependent[] {
+  const byId = new Map<string, MirrorDependent>();
+  for (const row of rowsFor(state, SyncTable.GroupDependents, options.groupId)) {
+    if (row.deleted_at !== null && row.deleted_at !== undefined) continue;
+    byId.set(row.id as string, {
+      id: row.id as string,
+      groupId: row.group_id as string,
+      name: String(row.name ?? ''),
+      relationship: String(row.relationship ?? 'other'),
+      birthYear: typeof row.birth_year === 'number' ? row.birth_year : null,
+      createdBy: (row.created_by as string | null) ?? null,
+      createdAt: (row.created_at as string | null) ?? null,
+      pending: false,
+    });
+  }
+  for (const m of [...queue].sort((a, b) => a.seq - b.seq)) {
+    if (m.groupId !== options.groupId || m.rejection) continue;
+    if (m.kind === 'dependent.set') {
+      const p = m.payload as unknown as DependentSetPayload;
+      const existing = byId.get(p.id);
+      byId.set(p.id, {
+        id: p.id,
+        groupId: options.groupId,
+        name: p.name,
+        relationship: p.relationship,
+        birthYear: p.birthYear ?? null,
+        createdBy: existing?.createdBy ?? options.meId ?? null,
+        createdAt: existing?.createdAt ?? m.clientCreatedAt ?? null,
+        pending: true,
+      });
+    } else if (m.kind === 'dependent.remove') {
+      byId.delete((m.payload as unknown as DependentRemovePayload).id);
+    }
+  }
+  return [...byId.values()].sort(byOldest((d) => d.createdAt));
+}
+
+/**
+ * expense id → the dependent it was "for", for one group. Only tags naming a
+ * dependent are kept: a cleared tag (null) is simply absent. A tag pointing at
+ * a dependent who has since been removed is kept here; callers decide whether
+ * to show it (the screens look the id up in `materialiseDependents`).
+ */
+export function materialiseExpenseDependents(
+  state: MirrorState,
+  queue: readonly QueuedMutation[],
+  options: { readonly groupId: string },
+): Map<string, string> {
+  const tags = new Map<string, string>();
+  for (const row of rowsFor(state, SyncTable.ExpenseDependents, options.groupId)) {
+    const expenseId = row.expense_id as string | undefined;
+    const dependentId = row.dependent_id as string | null | undefined;
+    if (expenseId && dependentId) tags.set(expenseId, dependentId);
+  }
+  for (const m of [...queue].sort((a, b) => a.seq - b.seq)) {
+    if (m.groupId !== options.groupId || m.rejection || m.kind !== 'expense.dependent_set')
+      continue;
+    const p = m.payload as unknown as ExpenseDependentSetPayload;
+    if (p.dependentId) tags.set(p.expenseId, p.dependentId);
+    else tags.delete(p.expenseId);
+  }
+  return tags;
 }
 
 /** The plan to render: what has not been removed. */

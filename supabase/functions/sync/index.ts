@@ -508,6 +508,12 @@ const GROUP_TABLES = [
   // it describes, so a non-party never receives the line. Append-only, no
   // tombstone.
   ['expense_image_events', '*'],
+  // Family groups (A87): kids and other dependents (never members), and which
+  // one an expense was for. Group-visible, read as the caller (is_group_member
+  // RLS); a removed dependent rides the pull as a deleted_at tombstone, a
+  // cleared tag as dependent_id null.
+  ['group_dependents', '*'],
+  ['expense_dependents', '*'],
 ] as const;
 
 // Only these child tables can be skipped when the group high-water mark is
@@ -559,6 +565,8 @@ const GROUP_SEQ_STAMPED_TABLES = new Set([
   'expense_attachments',
   'expense_comments',
   'expense_image_events',
+  'group_dependents',
+  'expense_dependents',
 ]);
 
 serveWithCors(async (request) => {
@@ -1173,6 +1181,33 @@ export class SyncSession {
         return await this.setGroupMute(mutation);
       case 'group_mute.clear':
         return await this.clearGroupMute(mutation);
+      // Family groups (A87): labels only. Each RPC decides who may (admin, self,
+      // whoever added the kid) and refuses outside a Family group.
+      case 'member.relationship_set':
+        return await this.rpcAsCaller('waves_set_member_relationship', {
+          p_group_id: mutation.groupId,
+          p_member_id: companyUuid(mutation.payload.memberId, 'memberId'),
+          p_relationship: optionalString(mutation.payload.relationship, 'relationship'),
+        });
+      case 'dependent.set':
+        return await this.rpcAsCaller('waves_group_dependent_set', {
+          p_group_id: mutation.groupId,
+          p_id: companyUuid(mutation.payload.id, 'id'),
+          p_name: requireString(mutation.payload.name, 'name'),
+          p_relationship: requireString(mutation.payload.relationship, 'relationship'),
+          p_birth_year: dependentBirthYear(mutation.payload.birthYear),
+        });
+      case 'dependent.remove':
+        return await this.rpcAsCaller('waves_group_dependent_remove', {
+          p_group_id: mutation.groupId,
+          p_id: companyUuid(mutation.payload.id, 'id'),
+        });
+      case 'expense.dependent_set':
+        return await this.rpcAsCaller('waves_expense_dependent_set', {
+          p_group_id: mutation.groupId,
+          p_expense_id: companyUuid(mutation.payload.expenseId, 'expenseId'),
+          p_dependent_id: companyUuid(mutation.payload.dependentId ?? null, 'dependentId', true),
+        });
       case 'personal.upsert':
         return await this.upsertPersonal(mutation);
       case 'personal.delete':
@@ -3200,6 +3235,15 @@ function optionalText(value: unknown, field: string): string | null {
  * destructive answer to a client bug. Only null and undefined mean "not given";
  * anything else is refused and says so.
  */
+/** A dependent's birth year: a whole number, or null/absent for none. The range is the RPC's. */
+function dependentBirthYear(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
+    throw new HttpError(400, 'VALIDATION_FAILED', 'birthYear must be a whole number');
+  }
+  return value;
+}
+
 function optionalString(value: unknown, field: string): string | null {
   if (value === null || value === undefined) return null;
   if (typeof value !== 'string') {
