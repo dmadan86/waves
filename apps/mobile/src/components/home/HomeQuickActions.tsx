@@ -21,12 +21,13 @@ import { DashboardActions, type DashboardAction } from '@/components/dashboard/D
 import { QuickActionsRow, type QuickAction } from '@/components/home/QuickActionsRow';
 import { useStrings } from '@/i18n';
 import { useHeroCreditsAction } from '@/lib/useHeroCreditsAction';
+import { HERO_ACTION_ICON, HERO_ACTION_SLOT } from '@/components/dashboard/heroSizes';
 import { measureAnchor } from '@/lib/measureAnchor';
 import { router } from '@/lib/navigation';
 import type { AnchorRect } from '@/lib/overflowMenuPlacement';
 
 /** Compact strip: a 24dp glyph in a 28dp disc (Friends' strip uses the same). */
-const GLYPH = 24;
+const GLYPH = HERO_ACTION_ICON;
 
 export function HomeQuickActions({
   onAddExpense,
@@ -213,7 +214,7 @@ export function HomeQuickActions({
         tile={tile}
         discColor={tile ? theme.color.surface : 'transparent'}
         iconColor={theme.color.brand}
-        discSize={28}
+        discSize={HERO_ACTION_SLOT}
         rowPadding={tile ? 0 : theme.spacing.xs}
       />
       {sheet}
