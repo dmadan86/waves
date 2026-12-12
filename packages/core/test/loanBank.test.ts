@@ -81,3 +81,23 @@ describe('forecast fixed costs from loans', () => {
       expect(fixedCosts([], [], [], '2026-12-12', 100, 'INR', undefined, [l])).toEqual([]);
   });
 });
+
+describe('forecast with a co-borrower and prepayment', () => {
+  const base = decodeLoan('l1', {
+    ...bank,
+    coBorrower: { name: 'Asha', sharePct: 40 },
+  });
+  it('counts only my share of each instalment', () => {
+    const out = fixedCosts([], [], [], '2026-12-12', 100, 'INR', undefined, [base]);
+    expect(out.every((f) => f.amount === 525000n)).toBe(true);
+  });
+  it('a prepayment shortens what is left to pay', () => {
+    const pre = decodeLoan('l1', {
+      ...bank,
+      events: [{ id: 'e1', type: 'prepay', date: '2026-12-20', amount: '9000000', mode: 'tenure' }],
+    });
+    const out = fixedCosts([], [], [], '2026-12-12', 400, 'INR', undefined, [pre]);
+    expect(out.length).toBeLessThan(12);
+    expect(decodeLoan('l1', encodeLoan(pre)).events).toEqual(pre.events);
+  });
+});

@@ -38,7 +38,7 @@
  */
 
 import type { CurrencyCode } from '../money/currency';
-import type { InterestType, LoanFrequency, LoanKind } from './loanTerms';
+import type { InterestType, LoanEvent, LoanFrequency, LoanKind } from './loanTerms';
 import { parseAmount, serialiseAmount, type PersonalRecordKind } from '../sync/protocol';
 
 export type { PersonalRecordKind };
@@ -193,6 +193,16 @@ export interface PersonalLoan {
   readonly remindDays?: number;
   /** When a one-time (friend) loan is due back. */
   readonly dueDate?: string;
+  /** 'atEnd' = no instalments: principal and interest fall due at the end (gold loans). */
+  readonly repayment?: 'emi' | 'atEnd';
+  /** Prepayments and rate changes, recorded on the loan's timeline. */
+  readonly events?: readonly LoanEvent[];
+  /** Who else owes this loan, and their share in percent. The forecast counts only mine. */
+  readonly coBorrower?: {
+    readonly name: string;
+    readonly memberId?: string;
+    readonly sharePct: number;
+  };
   /** Interest per year in basis points (900 = 9%). */
   readonly rateBps?: number;
   readonly tenureMonths?: number;
@@ -443,6 +453,9 @@ const KNOWN_LOAN = [
   'autoDebit',
   'remindDays',
   'dueDate',
+  'repayment',
+  'events',
+  'coBorrower',
   'lender',
   'rateBps',
   'tenureMonths',
@@ -706,6 +719,47 @@ const LOAN_KIND_VALUES = [
 ] as const;
 const LOAN_FREQUENCY_VALUES = ['monthly', 'quarterly', 'halfyearly', 'yearly'] as const;
 
+function decodeLoanExtras(data: Record<string, unknown>): Partial<PersonalLoan> {
+  const events: LoanEvent[] = [];
+  for (const e of Array.isArray(data.events) ? data.events : []) {
+    const r = (e ?? {}) as Record<string, unknown>;
+    const id = str(r.id);
+    const date = str(r.date);
+    if (!id || !date) continue;
+    if (r.type === 'prepay')
+      events.push({
+        id,
+        date,
+        type: 'prepay',
+        amount: money(r.amount),
+        mode: oneOf(r.mode, ['tenure', 'emi'] as const, 'tenure'),
+      });
+    else if (r.type === 'rate' && typeof r.rateBps === 'number' && r.rateBps >= 0)
+      events.push({
+        id,
+        date,
+        type: 'rate',
+        rateBps: r.rateBps,
+        mode: oneOf(r.mode, ['emi', 'tenure'] as const, 'emi'),
+      });
+  }
+  const co = (data.coBorrower ?? {}) as Record<string, unknown>;
+  const coName = str(co.name);
+  const sharePct = typeof co.sharePct === 'number' ? co.sharePct : NaN;
+  return {
+    ...(events.length ? { events } : {}),
+    ...(coName && sharePct >= 0 && sharePct <= 100
+      ? {
+          coBorrower: {
+            name: coName,
+            ...(str(co.memberId) ? { memberId: str(co.memberId) as string } : {}),
+            sharePct,
+          },
+        }
+      : {}),
+  };
+}
+
 function decodeLoanTerms(data: Record<string, unknown>): Partial<PersonalLoan> {
   const whole = (v: unknown): number | undefined =>
     typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : undefined;
@@ -730,6 +784,8 @@ function decodeLoanTerms(data: Record<string, unknown>): Partial<PersonalLoan> {
       ? { remindDays: data.remindDays }
       : {}),
     ...(str(data.dueDate) ? { dueDate: str(data.dueDate) as string } : {}),
+    ...(data.repayment === 'atEnd' ? { repayment: 'atEnd' as const } : {}),
+    ...decodeLoanExtras(data),
     ...(frequency ? { frequency } : {}),
     ...(rateBps !== undefined ? { rateBps } : {}),
     ...(tenureMonths ? { tenureMonths } : {}),
@@ -923,6 +979,15 @@ export function encodeLoan(loan: Omit<PersonalLoan, 'id'>): Record<string, unkno
       ...(loan.autoDebit ? { autoDebit: loan.autoDebit } : {}),
       ...(loan.remindDays !== undefined ? { remindDays: loan.remindDays } : {}),
       ...(loan.dueDate ? { dueDate: loan.dueDate } : {}),
+      ...(loan.repayment === 'atEnd' ? { repayment: 'atEnd' } : {}),
+      ...(loan.events?.length
+        ? {
+            events: loan.events.map((e) =>
+              e.type === 'prepay' ? { ...e, amount: serialiseAmount(e.amount) } : e,
+            ),
+          }
+        : {}),
+      ...(loan.coBorrower ? { coBorrower: loan.coBorrower } : {}),
       ...(loan.lender ? { lender: loan.lender } : {}),
       ...(loan.rateBps !== undefined ? { rateBps: loan.rateBps } : {}),
       ...(loan.tenureMonths ? { tenureMonths: loan.tenureMonths } : {}),

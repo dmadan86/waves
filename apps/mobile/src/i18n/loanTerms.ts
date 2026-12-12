@@ -56,6 +56,28 @@ export interface LoanTermsStrings {
   reminderBody: string;
   today: string;
   inTwoDays: string;
+  timeline: string;
+  prepay: string;
+  rateChange: string;
+  prepaid: string;
+  newRate: string;
+  date: string;
+  amount: string;
+  whatChanges: string;
+  modeTenure: string;
+  modeEmi: string;
+  repayment: string;
+  repayEmi: string;
+  repayEnd: string;
+  coBorrower: string;
+  coShare: string;
+  planner: string;
+  snowball: string;
+  avalanche: string;
+  extraMonthly: string;
+  /** {n} */
+  monthsCount: string;
+  saves: string;
 }
 
 export const loanTermsEn: LoanTermsStrings = {
@@ -115,6 +137,27 @@ export const loanTermsEn: LoanTermsStrings = {
   reminderBody: '{name} is due {when}',
   today: 'today',
   inTwoDays: 'in 2 days',
+  timeline: 'Timeline',
+  prepay: 'Prepayment',
+  rateChange: 'Rate change',
+  prepaid: 'Prepaid',
+  newRate: 'New rate (%)',
+  date: 'Date',
+  amount: 'Amount',
+  whatChanges: 'What changes?',
+  modeTenure: 'Change tenure',
+  modeEmi: 'Change instalment',
+  repayment: 'Repayment',
+  repayEmi: 'Instalments',
+  repayEnd: 'All at the end',
+  coBorrower: 'Co-borrower (optional)',
+  coShare: 'Their share (%)',
+  planner: 'Payoff planner',
+  snowball: 'Snowball',
+  avalanche: 'Avalanche',
+  extraMonthly: 'Extra per month',
+  monthsCount: '{n} months',
+  saves: 'Interest',
 };
 
 export const loanTermsHi: LoanTermsStrings = {
@@ -125,6 +168,7 @@ export const loanTermsHi: LoanTermsStrings = {
   endInfo: 'शुरुआत की तारीख और अवधि से निकाली गई',
   purposePlaceholder: 'जैसे पर्सनल लोन, कार, घर, यात्रा आदि',
   remindOn: 'EMI के दिन याद दिलाएँ',
+  repayEnd: 'सब अंत में',
 };
 export const loanTermsTa: LoanTermsStrings = {
   ...loanTermsEn,
@@ -134,6 +178,7 @@ export const loanTermsTa: LoanTermsStrings = {
   endInfo: 'தொடக்கத் தேதி மற்றும் காலத்திலிருந்து கணக்கிடப்பட்டது',
   purposePlaceholder: 'எ.கா. தனிநபர் கடன், கார், வீடு, பயணம் போன்றவை',
   remindOn: 'EMI நாளில் நினைவூட்டு',
+  repayEnd: 'அனைத்தும் இறுதியில்',
 };
 export const loanTermsAr: LoanTermsStrings = {
   ...loanTermsEn,
@@ -142,4 +187,5 @@ export const loanTermsAr: LoanTermsStrings = {
   endInfo: 'محسوب من تاريخ البدء والمدة',
   purposePlaceholder: 'مثال: قرض شخصي، سيارة، منزل، سفر، إلخ',
   remindOn: 'أضف تذكيرًا في يوم القسط',
+  repayEnd: 'الكل في النهاية',
 };
