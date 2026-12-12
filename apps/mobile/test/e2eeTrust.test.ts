@@ -10,7 +10,7 @@ vi.mock('../src/e2ee/deviceKey', () => ({ loadDeviceKey: async () => fake.pair }
 
 import { e2ee } from '@waves/core';
 import { approveDevice, getTrustState } from '../src/e2ee/trust';
-import { formatSafetyNumber, shortCode } from '../src/e2ee/trustFormat';
+import { deviceFingerprint, fingerprintMatches, formatSafetyNumber } from '../src/e2ee/trustFormat';
 
 const ownPair = e2ee.generateDeviceKeyPair((n) => new Uint8Array(n).fill(7));
 const peerKey = (n: number) => new Uint8Array(32).fill(n);
@@ -97,11 +97,17 @@ describe('E2EE trust display helpers', () => {
     expect(() => formatSafetyNumber('12345')).toThrow('60 digits');
   });
 
-  it('returns the same six digit code regardless of key order', () => {
+  it('derives a full 256-bit fingerprint plus 60 digits and matches only the exact keys', () => {
     const xKey = new Uint8Array(32).fill(11);
     const sigKey = new Uint8Array(32).fill(29);
-    expect(shortCode(xKey, sigKey)).toBe(shortCode(sigKey, xKey));
-    expect(shortCode(xKey, sigKey)).toMatch(/^\d{6}$/);
+    const fp = deviceFingerprint('dev', xKey, sigKey);
+    expect(fp.hex).toMatch(/^[0-9a-f]{64}$/);
+    expect(fp.digits).toMatch(/^\d{60}$/);
+    expect(fingerprintMatches(fp.hex, fp)).toBe(true);
+    expect(fingerprintMatches(formatSafetyNumber(fp.digits), fp)).toBe(true);
+    const other = deviceFingerprint('dev', xKey, new Uint8Array(32).fill(30));
+    expect(fingerprintMatches(other.hex, fp)).toBe(false);
+    expect(fingerprintMatches('123456', fp)).toBe(false);
   });
 
   it('keeps trust hidden with the flag off and reports pending, trusted and quarantined devices', async () => {
@@ -124,7 +130,17 @@ describe('E2EE trust display helpers', () => {
   });
 
   it('publishes an epoch-advanced signed device_add for an eligible pending phone', async () => {
-    await approveDevice('group', 'pending-device');
+    const proof = deviceFingerprint('pending-device', peerKey(5), peerKey(6)).hex;
+    await expect(approveDevice('group', 'pending-device', '123456')).rejects.toThrow(
+      'does not match',
+    );
+    // The relay swaps the key after the new phone showed its code: the old proof no longer matches.
+    const swapped = deviceFingerprint('pending-device', peerKey(5), peerKey(7)).hex;
+    await expect(approveDevice('group', 'pending-device', swapped)).rejects.toThrow(
+      'does not match',
+    );
+    expect(fake.mailbox.published).toHaveLength(0);
+    await approveDevice('group', 'pending-device', proof);
     const op = fake.mailbox.published[0];
     expect(op).toMatchObject({
       kind: 'device_add',

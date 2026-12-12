@@ -1,20 +1,35 @@
-import { sha256 } from '@noble/hashes/sha2.js';
+import { sha256, sha512 } from '@noble/hashes/sha2.js';
 
-const bytesCompare = (a: Uint8Array, b: Uint8Array): number => {
-  for (let i = 0; i < Math.min(a.length, b.length); i++) {
-    if (a[i] !== b[i]) return a[i]! - b[i]!;
+/**
+ * Full device fingerprint: 256-bit hex (for the QR) and 60 digits (typed fallback, ~199 bits).
+ * A short code would let a hostile relay grind device keys until the codes collide.
+ */
+export function deviceFingerprint(
+  deviceId: string,
+  x25519Key: Uint8Array,
+  sigKey: Uint8Array,
+): { hex: string; digits: string } {
+  const id = new TextEncoder().encode(`waves-device-fp-v1:${deviceId}`);
+  const input = new Uint8Array([...id, ...x25519Key, ...sigKey]);
+  const hex = Array.from(sha256(input), (b) => b.toString(16).padStart(2, '0')).join('');
+  const wide = sha512(input);
+  let digits = '';
+  for (let i = 0; i < 12; i++) {
+    const n =
+      (wide[i * 4]! * 0x1000000 +
+        wide[i * 4 + 1]! * 0x10000 +
+        wide[i * 4 + 2]! * 0x100 +
+        wide[i * 4 + 3]!) >>>
+      0;
+    digits += String(n % 100000).padStart(5, '0');
   }
-  return a.length - b.length;
-};
+  return { hex, digits };
+}
 
-/** Stable six-digit comparison code from one device's two public keys. */
-export function shortCode(x25519Key: Uint8Array, sigKey: Uint8Array): string {
-  const ordered = bytesCompare(x25519Key, sigKey) <= 0 ? [x25519Key, sigKey] : [sigKey, x25519Key];
-  const digest = sha256(new Uint8Array([...ordered[0]!, ...ordered[1]!]));
-  const value =
-    ((digest[0]! * 0x1000000 + digest[1]! * 0x10000 + digest[2]! * 0x100 + digest[3]!) >>> 0) %
-    1_000_000;
-  return String(value).padStart(6, '0');
+/** True when the scanned QR text or typed digits match this device's full fingerprint. */
+export function fingerprintMatches(proof: string, fp: { hex: string; digits: string }): boolean {
+  const text = proof.trim().toLowerCase();
+  return text === fp.hex || text.replace(/\D/g, '') === fp.digits;
 }
 
 export function formatSafetyNumber(value: string): string {

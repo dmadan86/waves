@@ -2,13 +2,17 @@ import { e2ee } from '@waves/core';
 
 import { loadDeviceKey } from './deviceKey';
 import { ensureDeviceId, getActiveE2eeProfileId, getActiveMailbox } from './runtime';
-import { shortCode } from './trustFormat';
-export { formatSafetyNumber, shortCode } from './trustFormat';
+import { deviceFingerprint, fingerprintMatches } from './trustFormat';
+export { deviceFingerprint, fingerprintMatches, formatSafetyNumber } from './trustFormat';
 
 export type TrustStatus = 'trusted' | 'pending' | 'quarantined';
 export interface TrustState {
   enabled: boolean;
-  ownDevice: { deviceId: string; code: string; status: TrustStatus } | null;
+  ownDevice: {
+    deviceId: string;
+    fingerprint: { hex: string; digits: string } | null;
+    status: TrustStatus;
+  } | null;
   members: {
     memberId: string;
     devices: {
@@ -16,7 +20,6 @@ export interface TrustState {
       status: TrustStatus;
       verified: boolean;
       safetyNumber: string | null;
-      code: string;
     }[];
   }[];
 }
@@ -71,21 +74,25 @@ export async function getTrustState(groupId: string): Promise<TrustState> {
       status,
       verified,
       safetyNumber: safety?.number ?? null,
-      code: device.sigKey ? shortCode(device.publicKey, device.sigKey) : '000000',
     });
   }
   return {
     enabled: true,
     ownDevice: {
       deviceId: ownDeviceId,
-      code: own ? shortCode(own.publicKey, ownSig) : '000000',
+      fingerprint: own ? deviceFingerprint(own.deviceId, own.publicKey, ownSig) : null,
       status: ownStatus,
     },
     members: [...membersById.values()],
   };
 }
 
-export async function approveDevice(groupId: string, deviceId: string): Promise<void> {
+/** `proof` is the QR text or typed 60 digits shown on the new phone; it must match the keys the relay lists. */
+export async function approveDevice(
+  groupId: string,
+  deviceId: string,
+  proof: string,
+): Promise<void> {
   const profileId = getActiveE2eeProfileId();
   if (!profileId) throw new Error('E2EE session not ready');
   const mailbox = getActiveMailbox();
@@ -96,6 +103,11 @@ export async function approveDevice(groupId: string, deviceId: string): Promise<
   const target = devices.find((d) => d.deviceId === deviceId);
   if (!target || target.kv < 3 || directory.getDevice(deviceId))
     throw new Error('Device is not awaiting approval');
+  if (
+    !target.sigKey ||
+    !fingerprintMatches(proof, deviceFingerprint(target.deviceId, target.publicKey, target.sigKey))
+  )
+    throw new Error('Approval code does not match this phone');
   const signerId = await ensureDeviceId();
   const signer = directory.getDevice(signerId);
   if (!signer?.active || !signer.trusted) throw new Error('This phone is not approved');

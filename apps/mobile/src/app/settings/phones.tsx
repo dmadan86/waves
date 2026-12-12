@@ -2,8 +2,9 @@
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pressable, ScrollView, View } from 'react-native';
-import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import QRCode from 'react-native-qrcode-svg';
 
 import { Button, iconSize, Screen, Sheet, Text, useTheme } from '@waves/ui';
 
@@ -25,6 +26,8 @@ import {
   type TrustState,
 } from '@/e2ee/trust';
 
+const QrScan = lazy(() => import('@/components/company/vendors/VendorQrScan'));
+
 interface Phone {
   id: string;
   last_seen_at: string;
@@ -44,6 +47,23 @@ export default function PhonesScreen() {
       unsubscribe();
     };
   }, [queryClient]);
+  const [approveTarget, setApproveTarget] = useState<{ groupId: string; deviceId: string } | null>(
+    null,
+  );
+  const [scanning, setScanning] = useState(false);
+  const [typed, setTyped] = useState('');
+  const approveWith = async (proof: string) => {
+    if (!approveTarget) return;
+    setTrustError(null);
+    try {
+      await approveDevice(approveTarget.groupId, approveTarget.deviceId, proof);
+      setApproveTarget(null);
+      setTyped('');
+      await queryClient.invalidateQueries({ queryKey: ['e2ee-trust'] });
+    } catch (caught) {
+      setTrustError(friendlyError(caught, t.e2eeTrust.approveFailed, 'phones.approve'));
+    }
+  };
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [trustError, setTrustError] = useState<string | null>(null);
   const [safetyTarget, setSafetyTarget] = useState<{
@@ -127,17 +147,7 @@ export default function PhonesScreen() {
                   groupId={groupId}
                   state={state}
                   onSafety={setSafetyTarget}
-                  onApprove={async (deviceId) => {
-                    setTrustError(null);
-                    try {
-                      await approveDevice(groupId, deviceId);
-                      await queryClient.invalidateQueries({ queryKey: ['e2ee-trust'] });
-                    } catch (caught) {
-                      setTrustError(
-                        friendlyError(caught, t.e2eeTrust.approveFailed, 'phones.approve'),
-                      );
-                    }
-                  }}
+                  onApprove={(deviceId) => setApproveTarget({ groupId, deviceId })}
                 />
               ))}
           </>
@@ -187,6 +197,49 @@ export default function PhonesScreen() {
         ) : null}
       </ScrollView>
       <Sheet
+        visible={approveTarget !== null}
+        onClose={() => setApproveTarget(null)}
+        closeLabel={t.common.close}
+      >
+        <View style={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
+          <Text>{t.e2eeTrust.approveHelp}</Text>
+          <Button
+            testID="trust-scan"
+            label={t.e2eeTrust.scanCode}
+            onPress={() => setScanning(true)}
+          />
+          <Text tone="muted">{t.e2eeTrust.typeDigits}</Text>
+          <TextInput
+            testID="trust-type-digits"
+            value={typed}
+            onChangeText={setTyped}
+            keyboardType="number-pad"
+            style={{
+              color: theme.color.text,
+              borderWidth: 1,
+              borderColor: theme.color.border,
+              padding: 10,
+            }}
+          />
+          <Button
+            testID="trust-approve-confirm"
+            label={t.e2eeTrust.approve}
+            onPress={() => void approveWith(typed)}
+          />
+        </View>
+      </Sheet>
+      {scanning ? (
+        <Suspense fallback={null}>
+          <QrScan
+            onClose={() => setScanning(false)}
+            onRead={(data) => {
+              setScanning(false);
+              void approveWith(data);
+            }}
+          />
+        </Suspense>
+      ) : null}
+      <Sheet
         visible={safetyTarget !== null}
         onClose={() => setSafetyTarget(null)}
         closeLabel={t.common.close}
@@ -230,7 +283,7 @@ function TrustGroup({
   groupId: string;
   state: TrustState;
   onSafety: (target: { groupId: string; deviceId: string; number: string }) => void;
-  onApprove: (deviceId: string) => Promise<void>;
+  onApprove: (deviceId: string) => void;
 }) {
   const { t } = useStrings();
   const pending = state.members.flatMap((member) =>
@@ -247,8 +300,13 @@ function TrustGroup({
           <ListItem
             testID="trust-waiting-approval"
             title={t.e2eeTrust.waitingApproval}
-            subtitle={fill(t.e2eeTrust.securityCode, { code: state.ownDevice.code })}
+            subtitle={state.ownDevice.fingerprint?.digits}
           />
+          {state.ownDevice.fingerprint ? (
+            <View testID="trust-own-qr" style={{ alignItems: 'center', padding: 12 }}>
+              <QRCode value={state.ownDevice.fingerprint.hex} size={160} />
+            </View>
+          ) : null}
         </ListCard>
       ) : null}
       {pending.length ? (
@@ -260,13 +318,12 @@ function TrustGroup({
                 key={`${groupId}:${device.deviceId}`}
                 divider={index > 0}
                 title={fill(t.wealth.phoneNumbered, { n: index + 1 })}
-                subtitle={fill(t.e2eeTrust.securityCode, { code: device.code })}
                 trailing={
                   <Pressable
                     testID="trust-approve-device"
                     accessibilityRole="button"
                     accessibilityLabel={t.e2eeTrust.approve}
-                    onPress={() => void onApprove(device.deviceId)}
+                    onPress={() => onApprove(device.deviceId)}
                   >
                     <Text style={{ fontWeight: '700' }}>{t.e2eeTrust.approve}</Text>
                   </Pressable>

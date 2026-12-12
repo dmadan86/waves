@@ -978,4 +978,77 @@ describe('authenticated envelope v3 opt-in', () => {
     await b.sync().catch(() => undefined);
     expect(Object.keys(b.data(G))).not.toContain('second');
   });
+
+  it('an unknown sender is refused until verified, accepted after, and refused again after a key swap', async () => {
+    const server = world();
+    const a = phone(server, 'pA', 'mA', 25, undefined, [G]);
+    const b = phone(server, 'pB', 'mB', 26, a.clock, [G]);
+    await Promise.all([a.deviceId(), b.deviceId()]);
+    // B adopts its signed baseline while A is still a legacy (kv 2) phone, so A is not vouched for.
+    await b.enableV3();
+    await b.sync();
+    await a.enableV3();
+    const aId = await a.deviceId();
+    b.mailbox.forgetDevices();
+    await a.set(G, 'hello', 'property', prop);
+    await a.mailbox.flushOutbox();
+    await b.sync().catch(() => undefined);
+    expect(Object.keys(b.data(G))).not.toContain('hello');
+    expect(await b.mailbox.isVerified(G, aId)).toBe(false);
+    await b.mailbox.markVerified(G, aId);
+    expect(await b.mailbox.isVerified(G, aId)).toBe(true);
+    await b.sync();
+    expect(Object.keys(b.data(G))).toContain('hello');
+    // The relay swaps A's published key: the verification no longer matches, so mail is refused.
+    server.setCaps(aId, e2ee.signingPublicKey(new Uint8Array(32).fill(7)));
+    b.mailbox.forgetDevices();
+    expect(await b.mailbox.isVerified(G, aId)).toBe(false);
+    await a.set(G, 'after-swap', 'property', prop);
+    await a.mailbox.flushOutbox();
+    await b.sync().catch(() => undefined);
+    expect(Object.keys(b.data(G))).not.toContain('after-swap');
+  });
+
+  it('delayed removal across three phones: a removed phone that has not heard is dropped once the others did', async () => {
+    const server = world();
+    server.groups.set(G, [
+      { memberId: 'mA', profileId: 'pA' },
+      { memberId: 'mB', profileId: 'pB' },
+      { memberId: 'mC', profileId: 'pC' },
+    ]);
+    const a = phone(server, 'pA', 'mA', 27, undefined, [G]);
+    const b = phone(server, 'pB', 'mB', 28, a.clock, [G]);
+    const c = phone(server, 'pC', 'mC', 29, a.clock, [G]);
+    await Promise.all([a.deviceId(), b.deviceId(), c.deviceId()]);
+    await Promise.all([a.enableV3(), b.enableV3(), c.enableV3()]);
+    await a.set(G, 'shared', 'property', prop);
+    await a.mailbox.flushOutbox();
+    await b.sync();
+    await c.sync();
+    const aId = await a.deviceId();
+    const cId = await c.deviceId();
+    // C writes just before the removal reaches B: that mail predates it and is kept.
+    a.clock.t += 1000;
+    await c.set(G, 'early', 'property', prop);
+    await c.mailbox.flushOutbox();
+    a.clock.t += 1000;
+    await a.mailbox.publishControlOp(
+      G,
+      e2ee.signDirectoryOp({ kind: 'member_remove', memberId: 'mC' }, G, 1, aId, a.key.privateKey),
+    );
+    await a.mailbox.flushOutbox();
+    a.clock.t += 1000;
+    await b.sync();
+    expect(Object.keys(b.data(G))).toContain('early');
+    expect((await b.mailbox.getDirectory(G))?.getDevice(cId)?.active).toBe(false);
+    // C, still unaware, keeps sending at the old epoch after B applied the removal: dropped.
+    a.clock.t += 5000;
+    await c.set(G, 'late', 'property', prop);
+    await c.mailbox.flushOutbox();
+    a.clock.t += 1000;
+    await b.sync().catch(() => undefined);
+    await a.sync().catch(() => undefined);
+    expect(Object.keys(b.data(G))).not.toContain('late');
+    expect(Object.keys(a.data(G))).not.toContain('late');
+  });
 });

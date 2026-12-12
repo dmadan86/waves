@@ -6,7 +6,9 @@ export interface E2eeTrustStrings {
   approve: string;
   securityKeyChanged: string;
   waitingApproval: string;
-  securityCode: string;
+  approveHelp: string;
+  scanCode: string;
+  typeDigits: string;
   noTrustInfo: string;
   approveFailed: string;
 }
@@ -18,7 +20,9 @@ export const trustEn: E2eeTrustStrings = {
   approve: 'Approve',
   securityKeyChanged: 'Security key changed',
   waitingApproval: 'Waiting for approval',
-  securityCode: 'Your security code: {code}',
+  approveHelp: 'On the new phone, open Your phones and show its code, then scan it here.',
+  scanCode: 'Scan code',
+  typeDigits: 'Or type the 60 digits',
   noTrustInfo: 'Safety details are not available yet.',
   approveFailed: 'This phone could not be approved. Try again.',
 };
