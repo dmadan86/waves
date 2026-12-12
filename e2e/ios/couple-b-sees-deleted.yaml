@@ -1,0 +1,6 @@
+# Sim B (Bala): "Delete me" disappears from the list.
+appId: app.wavs.mobile
+---
+- extendedWaitUntil:
+    notVisible: 'Delete me.*'
+    timeout: 90000

@@ -1,0 +1,6 @@
+# Dev client only: a RevenueCat "failed to download remote config" LogBox covers the screen.
+appId: app.wavs.mobile
+---
+- tapOn:
+    text: 'Dismiss'
+    optional: true

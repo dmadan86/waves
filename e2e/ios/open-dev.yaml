@@ -1,0 +1,21 @@
+# Reusable: load the dev client from Metro (localhost:8081) and wait for the app.
+# The "Open in Waves?" system dialog is invisible to Maestro's text matching,
+# so it is dismissed by a point tap on the "Open" button.
+appId: app.wavs.mobile
+---
+- launchApp
+- openLink:
+    link: 'exp+waves://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081'
+    autoVerify: false
+- tapOn:
+    point: '67%,55%'
+- extendedWaitUntil:
+    visible: 'Continue'
+    timeout: 240000
+    optional: true
+- tapOn:
+    text: 'Continue'
+    optional: true
+- extendedWaitUntil:
+    visible: 'Sign in'
+    timeout: 240000

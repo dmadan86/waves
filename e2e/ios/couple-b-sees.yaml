@@ -1,0 +1,15 @@
+# Sim B (Bala): signed in via login-ios.yaml. The expense Asha added must sync in.
+# The list did not refresh live while open: it showed up after a Home -> Transactions switch.
+appId: app.wavs.mobile
+---
+- tapOn:
+    text: 'Us.*Couple.*'
+    optional: true # already inside the space on a re-run
+- tapOn: 'Home'
+- extendedWaitUntil:
+    visible: 'Spent this month'
+    timeout: 20000
+- tapOn: 'Transactions'
+- extendedWaitUntil:
+    visible: 'Couple sync.*'
+    timeout: 90000

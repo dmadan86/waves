@@ -1,0 +1,16 @@
+# Sim A (Asha): Bala's payment arrives as "Confirm received" (a payment needs the
+# receiver's confirmation before balances clear); confirm it, Home reads settled.
+appId: app.wavs.mobile
+---
+- runFlow: dismiss-logbox.yaml
+- tapOn: 'Home'
+- tapOn: 'Settle up'
+- extendedWaitUntil:
+    visible: '.*paid you.*'
+    timeout: 90000
+- tapOn:
+    point: '76%,45%' # "Confirm received" (not exposed to Maestro as text)
+- tapOn: 'Home'
+- extendedWaitUntil:
+    visible: '.*settled.*'
+    timeout: 60000

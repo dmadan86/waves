@@ -1,0 +1,19 @@
+# Sim A (Asha): signed in via login-ios.yaml. Adds a Couple-space expense.
+appId: app.wavs.mobile
+---
+- tapOn:
+    text: 'Us.*Couple.*'
+    optional: true # already inside the space on a re-run
+- extendedWaitUntil:
+    visible: 'Add expense'
+    timeout: 20000
+- tapOn: 'Add expense'
+- inputText: '240'
+- tapOn: 'Beach shack dinner'
+- inputText: 'Couple sync test'
+- hideKeyboard:
+    optional: true
+- tapOn: 'Save expense'
+- extendedWaitUntil:
+    visible: 'Couple sync.*'
+    timeout: 30000

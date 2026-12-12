@@ -1,0 +1,18 @@
+# Sim A (Asha), on the Us home: add "Delete me" (100), open it, open the detail menu.
+appId: app.wavs.mobile
+---
+- runFlow: dismiss-logbox.yaml
+- tapOn: 'Home'
+- tapOn: 'Add expense'
+- inputText: '100'
+- tapOn: 'Beach shack dinner'
+- inputText: 'Delete me'
+- hideKeyboard:
+    optional: true
+- tapOn: 'Save expense'
+- extendedWaitUntil:
+    visible: 'Delete me.*'
+    timeout: 30000
+- tapOn: 'Delete me.*'
+- tapOn:
+    point: '90%,12%' # detail header menu

@@ -1,0 +1,9 @@
+# Sim B (Bala): "Delete me" arrives from Asha (run before the delete).
+appId: app.wavs.mobile
+---
+- tapOn: 'Home'
+- tapOn: 'Transactions'
+- tapOn: 'Expenses'
+- extendedWaitUntil:
+    visible: 'Delete me.*'
+    timeout: 90000
