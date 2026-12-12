@@ -4,7 +4,7 @@ appId: app.wavs.mobile
 ---
 - tapOn:
     text: 'Us.*Couple.*'
-    optional: true  # already inside the space on a re-run
+    optional: true # already inside the space on a re-run
 - tapOn: 'Home'
 - extendedWaitUntil:
     visible: 'Spent this month'

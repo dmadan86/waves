@@ -10,16 +10,16 @@ appId: app.wavs.mobile
     point: '50%,31%'
 - inputText: 'Flat 4B'
 - tapOn:
-    point: '85%,39%'  # Currently rented
+    point: '85%,39%' # Currently rented
 - tapOn:
-    point: '50%,14%'  # blur the keyboard
+    point: '50%,14%' # blur the keyboard
 - tapOn:
-    point: '60%,48%'  # Rent amount
+    point: '60%,48%' # Rent amount
 - inputText: '12000'
 - tapOn:
     point: '50%,14%'
 - tapOn:
-    point: '50%,76%'  # Tenant name
+    point: '50%,76%' # Tenant name
 - inputText: 'Ravi'
 - tapOn:
     point: '50%,14%'

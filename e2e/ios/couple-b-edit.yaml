@@ -3,7 +3,7 @@ appId: app.wavs.mobile
 ---
 - tapOn: 'Couple sync.*'
 - tapOn:
-    point: '79%,12%'  # pencil in the detail header
+    point: '79%,12%' # pencil in the detail header
 - tapOn: '240.00'
 - eraseText: 10
 - inputText: '300'

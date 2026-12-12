@@ -3,7 +3,7 @@ appId: app.wavs.mobile
 ---
 - tapOn:
     text: 'Us.*Couple.*'
-    optional: true  # already inside the space on a re-run
+    optional: true # already inside the space on a re-run
 - extendedWaitUntil:
     visible: 'Add expense'
     timeout: 20000

@@ -15,4 +15,4 @@ appId: app.wavs.mobile
     timeout: 30000
 - tapOn: 'Delete me.*'
 - tapOn:
-    point: '90%,12%'  # detail header menu
+    point: '90%,12%' # detail header menu

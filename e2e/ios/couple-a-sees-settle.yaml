@@ -9,7 +9,7 @@ appId: app.wavs.mobile
     visible: '.*paid you.*'
     timeout: 90000
 - tapOn:
-    point: '76%,45%'  # "Confirm received" (not exposed to Maestro as text)
+    point: '76%,45%' # "Confirm received" (not exposed to Maestro as text)
 - tapOn: 'Home'
 - extendedWaitUntil:
     visible: '.*settled.*'

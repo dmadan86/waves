@@ -4,4 +4,4 @@ appId: app.wavs.mobile
 ---
 - tapOn: 'Delete expense'
 - tapOn:
-    point: '50%,53%'  # red "Delete" in "Delete this expense?"
+    point: '50%,53%' # red "Delete" in "Delete this expense?"

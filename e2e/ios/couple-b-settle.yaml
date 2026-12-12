@@ -7,9 +7,9 @@ appId: app.wavs.mobile
     visible: 'Payments to make'
     timeout: 20000
 - tapOn:
-    point: '33%,38%'  # the "Tap to mark paid" row (its text is not exposed on its own)
+    point: '33%,38%' # the "Tap to mark paid" row (its text is not exposed on its own)
 - tapOn:
-    point: '71%,61%'  # "Yes, paid" in the confirm sheet (not exposed to Maestro)
+    point: '71%,61%' # "Yes, paid" in the confirm sheet (not exposed to Maestro)
 - extendedWaitUntil:
     notVisible: 'No payments yet'
     timeout: 30000

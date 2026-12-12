@@ -6,4 +6,4 @@ appId: app.wavs.mobile
 - extendedWaitUntil:
     visible: '.*₹300.*'
     timeout: 90000
-- assertVisible: '.*₹150.*'  # Who paid 150 / Bala owes you 150
+- assertVisible: '.*₹150.*' # Who paid 150 / Bala owes you 150
