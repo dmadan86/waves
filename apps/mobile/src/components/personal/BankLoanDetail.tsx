@@ -46,6 +46,7 @@ export function BankLoanDetail({
   const { txns } = usePersonalLedger(space);
   const { upsert } = useRecordWrites(space);
   const [error, setError] = useState<string | null>(null);
+  const [adding, setAdding] = useState<'prepay' | 'rate' | null>(null);
   const terms = loanTermsOf(loan);
   if (!terms) return null;
   const paid = loanPaidCount(loan.id, txns);
@@ -57,7 +58,6 @@ export function BankLoanDetail({
     left: Math.max(0, rows.length - paid),
     totalInterest: rows.reduce((a, r) => a + r.interest, 0n),
   };
-  const [adding, setAdding] = useState<'prepay' | 'rate' | null>(null);
   const fmt = (n: bigint) =>
     format(money(n, loan.currency as CurrencyCode), { locale, trimZeros: true });
   const date = (d: string) => formatLoanPaymentDate(d, locale);
