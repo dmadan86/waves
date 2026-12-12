@@ -27,7 +27,7 @@ import {
   type PersonalTxn,
 } from '@waves/core';
 
-export type PlanKind = 'bill' | 'week' | 'month' | 'daily';
+export type PlanKind = 'bill' | 'week' | 'month' | 'daily' | 'forecast';
 
 export interface PlanPrefs {
   readonly bills: boolean;
@@ -43,6 +43,7 @@ export const PLAN_HOURS: Readonly<Record<PlanKind, number>> = {
   week: 19,
   month: 10,
   daily: 9,
+  forecast: 19,
 };
 const HORIZON_MS = 7 * 86_400_000;
 const MAX_BILLS_PER_WEEK = 2;
@@ -66,6 +67,7 @@ export type PlanItem = Common &
     | { readonly kind: 'week'; readonly spent: bigint; readonly delta: bigint | null }
     | { readonly kind: 'month'; readonly month: string; readonly leftOver: bigint }
     | { readonly kind: 'daily'; readonly amount: bigint }
+    | { readonly kind: 'forecast' }
   );
 
 export interface PlanHistory {
@@ -85,6 +87,7 @@ export interface PlanNudgeInput {
   readonly history: PlanHistory;
   /** Language + amounts-hidden, baked into the id because both change the text. */
   readonly textKey: string;
+  readonly forecastMissing: boolean;
 }
 
 export function localIso(ms: number): string {
@@ -109,7 +112,7 @@ export function lastThreeUnopened(history: PlanHistory, now: number): boolean {
   );
 }
 
-const PRIORITY: Record<PlanKind, number> = { bill: 0, month: 1, week: 2, daily: 3 };
+const PRIORITY: Record<PlanKind, number> = { bill: 0, month: 1, week: 2, daily: 3, forecast: 4 };
 
 export function planNudges(input: PlanNudgeInput): PlanItem[] {
   const { now, txns, recurrings, budgets, currency, prefs, textKey } = input;
@@ -121,11 +124,13 @@ export function planNudges(input: PlanNudgeInput): PlanItem[] {
     const fireAt = atHour(date, PLAN_HOURS[kind]);
     if (fireAt <= now || fireAt > limit) return;
     const url =
-      kind === 'bill'
-        ? 'waves://personal/recurring'
-        : kind === 'daily'
-          ? 'waves://me'
-          : `waves://personal/recap?kind=${kind}`;
+      kind === 'forecast'
+        ? 'waves://personal/forecast'
+        : kind === 'bill'
+          ? 'waves://personal/recurring'
+          : kind === 'daily'
+            ? 'waves://me'
+            : `waves://personal/recap?kind=${kind}`;
     const id = `${kind}|${fireAt}|${detail}|${textKey}`;
     cands.push({ date, item: { kind, id, fireAt, url, ...extra } as PlanItem });
   };
@@ -181,6 +186,16 @@ export function planNudges(input: PlanNudgeInput): PlanItem[] {
     if (dp && dp.leftToday > 0n) add(date, 'daily', `${dp.leftToday}`, { amount: dp.leftToday });
   }
 
+  if (input.forecastMissing) {
+    for (let d = 0; d <= 7; d += 1) {
+      const date = addPlanDays(today, d);
+      if (new Date(`${date}T00:00:00Z`).getUTCDay() === 3) {
+        add(date, 'forecast', '', {});
+        break;
+      }
+    }
+  }
+
   const recapsOnly = lastThreeUnopened(input.history, now);
   const taken = new Set<string>();
   const weeks = new Map<string, { bills: number; recaps: number }>();
@@ -191,7 +206,7 @@ export function planNudges(input: PlanNudgeInput): PlanItem[] {
   for (const { date, item } of sorted) {
     if (taken.has(date)) continue;
     if (recapsOnly && item.kind !== 'week' && item.kind !== 'month') continue;
-    if (item.kind !== 'daily') {
+    if (item.kind !== 'daily' && item.kind !== 'forecast') {
       const wk = weekStartOf(date);
       const n = weeks.get(wk) ?? { bills: 0, recaps: 0 };
       if (item.kind === 'bill' ? n.bills >= MAX_BILLS_PER_WEEK : n.recaps >= 1) continue;
