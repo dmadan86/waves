@@ -1,15 +1,15 @@
 // Waves home-screen widgets (iOS).
 //
-// One launcher widget on a dark card — the iOS twin of the Android widget
+// Two launcher widgets on a dark card — the iOS twins of the Android widgets
 // emitted by plugins/withWavesWidgets.js:
 //
-//   - Speak: one mic circle that opens voice, and a small vertical "Waves" label.
+//   - Speak & Add: two equal tiles (Speak opens voice, Add opens quick add) and
+//     a small vertical "Waves" label.
+//   - Speak: one mic circle that opens voice.
 //
-// (A Speak & Add widget, with a second tile for quick add, was removed.)
+// Their labels are localised through Localizable.xcstrings (en, hi, ta, ar).
 //
-// Its label is localised through Localizable.xcstrings (en, hi, ta, ar).
-//
-// The widget opens a deep link the app already resolves through
+// Each region is a `Link` to a deep link the app already resolves through
 // +native-intent.ts, so there is no timeline, no shared data, no App Group. The
 // entry never changes and the timeline never reloads.
 
@@ -37,10 +37,9 @@ struct LauncherProvider: TimelineProvider {
 
 // MARK: - Deep links (match plugins/withWavesWidgets.js)
 
-// `src=widget` marks the tap as a widget's, so the draft it makes shows "Widget" in
-// Review. The app accepts that exact value only; a link without it is untagged.
 private enum Links {
-    static let voice = URL(string: "waves:///voice?src=widget")!
+    static let manual = URL(string: "waves:///capture")!
+    static let voice = URL(string: "waves:///voice")!
 }
 
 // MARK: - Palette (packages/ui themes: the brand)
@@ -82,7 +81,7 @@ struct OpenScanIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & OpensIntent {
         let nonce = Int(Date().timeIntervalSince1970 * 1000)
-        return .result(opensIntent: OpenURLIntent(URL(string: "https://app.wavs.co.in/capture?scan=\(nonce)&src=widget")!))
+        return .result(opensIntent: OpenURLIntent(URL(string: "https://app.wavs.co.in/capture?scan=\(nonce)")!))
     }
 }
 
@@ -99,7 +98,31 @@ struct WavesScanControl: ControlWidget {
     }
 }
 
-// MARK: - Speak
+// MARK: - Speak & Add
+
+/// One of the two equal tiles: a 22pt glyph over a short label.
+struct ActionTile: View {
+    let systemImage: String
+    let title: LocalizedStringKey
+    let url: URL
+    let fill: Color
+
+    var body: some View {
+        Link(destination: url) {
+            VStack(spacing: 4) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 22, weight: .semibold))
+                Text(title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(fill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+    }
+}
 
 /// "Waves" reading bottom-to-top.
 struct BrandColumn: View {
@@ -116,6 +139,29 @@ struct BrandColumn: View {
                 .frame(width: width, height: 40)
         }
         .accessibilityHidden(true)
+    }
+}
+
+struct SpeakAddView: View {
+    var body: some View {
+        HStack(spacing: 6) {
+            ActionTile(systemImage: "mic.fill", title: "Speak", url: Links.voice, fill: logoBlue)
+            ActionTile(systemImage: "plus", title: "Add", url: Links.manual, fill: hex(0x2A2A47))
+            BrandColumn(fontSize: 11, width: 14)
+        }
+        .widgetBackground(hex(0x16162A))
+        .widgetURL(Links.manual)
+    }
+}
+
+struct WavesSpeakAddWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "WavesSpeakAdd", provider: LauncherProvider()) { _ in
+            SpeakAddView()
+        }
+        .configurationDisplayName("Speak & Add")
+        .description("Speak or add an expense in one tap.")
+        .supportedFamilies([.systemSmall])
     }
 }
 
@@ -153,6 +199,7 @@ struct WavesVoiceWidget: Widget {
 @main
 struct WavesWidgets: WidgetBundle {
     var body: some Widget {
+        WavesSpeakAddWidget()
         WavesVoiceWidget()
         if #available(iOS 18.0, *) {
             WavesScanControl()
