@@ -46,6 +46,8 @@ function unsigned(op: object): Uint8Array {
     if (k !== 'signature') obj[k] = v instanceof Uint8Array ? bytes(v) : v;
   return new TextEncoder().encode(JSON.stringify(obj));
 }
+const hexOf = (b: Uint8Array): string =>
+  Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 const active = (d: DirectoryDevice): boolean => d.active && d.trusted;
 function validateDevice(d: Omit<DirectoryDevice, 'trusted' | 'active'>): void {
   if (
@@ -81,12 +83,18 @@ export class Directory {
   /** Device id -> removal epoch and the time (ms) this phone applied the removal. */
   private readonly removed = new Map<string, { epoch: number; at: number }>();
   epoch = 0;
+  /** `deviceId:sigKeyHex` for every key that arrived in a verified signed op (never from server data). */
+  private readonly signedKeys = new Set<string>();
+  wasRotatedBySignedOp(deviceId: string, sigKey: Uint8Array): boolean {
+    return this.signedKeys.has(`${deviceId}:${hexOf(sigKey)}`);
+  }
   exportState(): {
     epoch: number;
     adopted: boolean;
     members: DirectoryMember[];
     devices: DirectoryDevice[];
     removed: [string, { epoch: number; at: number }][];
+    signedKeys?: string[];
   } {
     return {
       epoch: this.epoch,
@@ -98,6 +106,7 @@ export class Directory {
         sigKey: d.sigKey.slice(),
       })),
       removed: [...this.removed.entries()],
+      signedKeys: [...this.signedKeys],
     };
   }
   static restore(groupId: string, state: ReturnType<Directory['exportState']>): Directory {
@@ -113,6 +122,7 @@ export class Directory {
       }),
     );
     state.removed.forEach(([id, value]) => directory.removed.set(id, { ...value }));
+    (state.signedKeys ?? []).forEach((k) => directory.signedKeys.add(k));
     return directory;
   }
   constructor(
@@ -203,8 +213,10 @@ export class Directory {
           admin: op.admin === true,
           active: true,
         });
-        for (const d of op.devices)
+        for (const d of op.devices) {
           this.devices.set(d.deviceId, { ...d, trusted: true, active: true });
+          this.signedKeys.add(`${d.deviceId}:${hexOf(d.sigKey)}`);
+        }
       } else {
         const member = this.members.get(op.memberId);
         if (member) this.members.set(op.memberId, { ...member, active: false });
@@ -224,6 +236,7 @@ export class Directory {
         throw new Error('e2ee: device approval required');
       if (this.devices.has(d.deviceId)) throw new Error('e2ee: device already exists');
       this.devices.set(d.deviceId, { ...d, trusted: true, active: true });
+      this.signedKeys.add(`${d.deviceId}:${hexOf(d.sigKey)}`);
     } else {
       if (op.x25519Key.length !== 32 || op.sigKey.length !== 32 || (op.kv !== 2 && op.kv !== 3))
         throw new Error('e2ee: invalid rotated device key');
@@ -231,6 +244,7 @@ export class Directory {
       if (!d || !active(d) || d.deviceId !== signer.deviceId)
         throw new Error('e2ee: old device key required');
       this.devices.set(d.deviceId, { ...d, x25519Key: op.x25519Key, sigKey: op.sigKey, kv: op.kv });
+      this.signedKeys.add(`${d.deviceId}:${hexOf(op.sigKey)}`);
     }
     this.epoch = op.epoch;
     this.adopted = true;

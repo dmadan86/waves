@@ -251,7 +251,18 @@ export function createMailbox(deps: MailboxDeps) {
     }
     const directory = new e2ee.Directory(groupId);
     if (devices && (await deps.v3Enabled?.().catch(() => false))) {
-      const eligible = devices.filter((d) => d.kv === 3 && d.sigKey);
+      const eligible: GroupDevice[] = [];
+      for (const d of devices) {
+        if (d.kv !== 3 || !d.sigKey) continue;
+        // Server data may never replace a key this phone already pinned or verified.
+        const pin = await metaRead(meta, `sigpin:${groupId}:${d.deviceId}`);
+        if (pin && pin !== toBytea(d.sigKey)) {
+          await metaWrite(meta, `sigquarantine:${groupId}:${d.deviceId}`, 'key-change');
+          reportOnce(new Error('e2ee: sender key changed'), 'e2ee.sender.key-change');
+          continue;
+        }
+        eligible.push(d);
+      }
       if (eligible.length) {
         directory.adopt(
           (await deps.groupEpoch?.(groupId)) ?? 0,
@@ -868,10 +879,25 @@ export function createMailbox(deps: MailboxDeps) {
             const pinned = await metaRead(meta, pinKey);
             const currentDirectory = await directoryFor(row.group_id, devices);
             const trustedKey = currentDirectory.getDevice(sender.deviceId)?.sigKey;
+            // Only a key that arrived in a verified signed op may replace a pin, never server data.
             const rotationAuthorized =
               !!trustedKey &&
               toBytea(trustedKey) === sigHex &&
+              currentDirectory.wasRotatedBySignedOp(sender.deviceId, sender.sigKey) &&
               currentDirectory.canSend(sender.deviceId, true);
+            // A pin is a local trust decision. Never create one from the mailbox's
+            // server-provided device row; the signed Directory (or its one-time
+            // grandfathered baseline) must already vouch for this exact key.
+            // Not vouched for by the signed Directory: the user's safety-number check is the
+            // only other way in. It is bound to both devices' keys, so a swapped key clears it.
+            const userVerified = await isVerified(row.group_id, sender.deviceId, devices);
+            if (
+              !userVerified &&
+              (!trustedKey || !currentDirectory.canSend(sender.deviceId, true))
+            ) {
+              reportOnce(new Error('E2EE_SENDER_UNVERIFIED'), 'e2ee.sender.unverified');
+              continue;
+            }
             if (pinned && pinned !== sigHex) {
               if (rotationAuthorized) await metaWrite(meta, pinKey, sigHex);
               else {
@@ -881,9 +907,16 @@ export function createMailbox(deps: MailboxDeps) {
                 continue;
               }
             }
+            if (
+              !userVerified &&
+              !rotationAuthorized &&
+              trustedKey &&
+              toBytea(trustedKey) !== sigHex
+            ) {
+              reportOnce(new Error('E2EE_SENDER_UNVERIFIED'), 'e2ee.sender.unverified');
+              continue;
+            }
             if (!pinned) await metaWrite(meta, pinKey, sigHex);
-            if (!currentDirectory.canSend(sender.deviceId, true))
-              throw new Error('e2ee: unapproved sender device');
             let opened: e2ee.Envelope3Result;
             try {
               opened = e2ee.open3(sealed, aad, {
@@ -1405,9 +1438,49 @@ export function createMailbox(deps: MailboxDeps) {
     return applied;
   }
 
+  /** Safety number between this phone and one device of the group (null until it has a v3 key). */
+  async function safetyOf(groupId: string, deviceId: string, list?: GroupDevice[]) {
+    const peer = (list ?? (await groupDevices(groupId, false))).find(
+      (d) => d.deviceId === deviceId,
+    );
+    if (!peer?.sigKey) return null;
+    const pair = await keys.pair();
+    const mine = {
+      stableId: await keys.deviceId(),
+      x25519PublicKey: pair.publicKey,
+      ed25519PublicKey: e2ee.signingPublicKey(pair.privateKey),
+    };
+    const theirs = {
+      stableId: peer.deviceId,
+      x25519PublicKey: peer.publicKey,
+      ed25519PublicKey: peer.sigKey,
+    };
+    return {
+      number: e2ee.safetyNumber(mine, theirs),
+      qr: e2ee.safetyQrPayload(mine, theirs),
+      fingerprint: e2ee.safetyQrPayload(mine, theirs),
+    };
+  }
+  async function isVerified(
+    groupId: string,
+    deviceId: string,
+    list?: GroupDevice[],
+  ): Promise<boolean> {
+    const saved = await metaRead(meta, `verified:${groupId}:${deviceId}`);
+    if (!saved) return false;
+    return (await safetyOf(groupId, deviceId, list))?.fingerprint === saved;
+  }
+
   return {
     flushOutbox,
     fetch,
+    safetyOf,
+    isVerified,
+    async markVerified(groupId: string, deviceId: string): Promise<void> {
+      const safety = await safetyOf(groupId, deviceId);
+      if (!safety) throw new Error('e2ee: device has no v3 key');
+      await metaWrite(meta, `verified:${groupId}:${deviceId}`, safety.fingerprint);
+    },
     publishControlOp: async (groupId: string, op: e2ee.SignedDirectoryOp): Promise<void> => {
       const encode = (value: unknown): unknown =>
         value instanceof Uint8Array

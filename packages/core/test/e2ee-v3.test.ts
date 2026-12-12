@@ -255,4 +255,41 @@ describe('v3 authenticated E2EE primitives', () => {
     expect(safetyNumber(a, changed)).not.toBe(aSide);
     expect(updateVerificationBadge(verified, safetyFingerprint(a, changed)).verified).toBe(false);
   });
+
+  it('a key rotation only counts when a trusted device signed it', () => {
+    const adminSeed = rand(31)(32);
+    const admin = {
+      deviceId: 'a1',
+      memberId: 'admin',
+      x25519Key: rand(32)(32),
+      sigKey: signingPublicKey(adminSeed),
+      kv: 3 as const,
+    };
+    const directory = new Directory('g', {
+      epoch: 1,
+      members: [{ memberId: 'admin', admin: true, active: true }],
+      devices: [admin],
+    });
+    const newKey = signingPublicKey(rand(33)(32));
+    const forged = signDirectoryOp(
+      { kind: 'key_rotate', deviceId: 'a1', x25519Key: rand(34)(32), sigKey: newKey, kv: 3 },
+      'g',
+      2,
+      'a1',
+      rand(35)(32), // not the admin's key
+    );
+    expect(() => directory.apply(forged)).toThrow(/signature/);
+    expect(directory.wasRotatedBySignedOp('a1', newKey)).toBe(false);
+    const good = signDirectoryOp(
+      { kind: 'key_rotate', deviceId: 'a1', x25519Key: rand(34)(32), sigKey: newKey, kv: 3 },
+      'g',
+      2,
+      'a1',
+      adminSeed,
+    );
+    expect(directory.apply(good)).toBe(true);
+    expect(directory.wasRotatedBySignedOp('a1', newKey)).toBe(true);
+    // The baseline key was never rotated by an op.
+    expect(directory.wasRotatedBySignedOp('a1', admin.sigKey)).toBe(false);
+  });
 });

@@ -959,4 +959,23 @@ describe('authenticated envelope v3 opt-in', () => {
     await b.sync();
     expect(Object.keys(b.data(G))).toContain('v3-property');
   });
+
+  it('a server-substituted key for a pinned device is refused and nothing is applied', async () => {
+    const server = world();
+    const a = phone(server, 'pA', 'mA', 23, undefined, [G]);
+    const b = phone(server, 'pB', 'mB', 24, a.clock, [G]);
+    await Promise.all([a.enableV3(), b.enableV3()]);
+    await a.set(G, 'first', 'property', prop);
+    await a.mailbox.flushOutbox();
+    await b.sync();
+    expect(Object.keys(b.data(G))).toContain('first');
+    // The relay swaps A's published signing key; A keeps sealing with its real key.
+    const aId = await a.deviceId();
+    server.setCaps(aId, e2ee.signingPublicKey(new Uint8Array(32).fill(9)));
+    b.mailbox.forgetDevices();
+    await a.set(G, 'second', 'property', prop);
+    await a.mailbox.flushOutbox();
+    await b.sync().catch(() => undefined);
+    expect(Object.keys(b.data(G))).not.toContain('second');
+  });
 });
