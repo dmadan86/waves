@@ -10,12 +10,12 @@ import { proTrialDays, usdPlans, voiceCommands } from './plans';
 /** "Waves" alone is ambiguous, so every mention carries the domain. */
 export const entity = `${site.name} (${site.domain}), the money app for friends, family and teams`;
 
-export const whatIs = `${entity}, is a free-to-start app (iPhone, Android and web) that splits bills and tracks shared money. It covers groups (friends, trips, flatmates, couples and families, with budgets and shared bills), a private Personal money space (recurring bills, monthly view, budgets, loans, investments, rentals), and Waves for business (employee expenses, approvals, wages). Add an expense by typing, scanning a receipt or speaking it in English, Hindi, Tamil or Arabic; it works offline; and settling up hands the exact amount to the payment app you already use (Venmo, Zelle, Cash App or PayPal in the US, UPI in India). Waves is not a bank and never holds money. It is open source (AGPL-3.0).`;
+export const whatIs = `${entity}, is a free-to-start app (iPhone, Android and web) that splits bills and tracks shared money. It covers groups (friends, trips, flatmates and one Family space for two people or more, with budgets and shared bills), a private Personal money space (recurring bills, monthly view, budgets, loans with EMIs and payoff planning, investments, rentals), and Waves for business (employee expenses, approvals, wages, work expense claims as PDF). Add an expense by typing, scanning a receipt or speaking it in English, Hindi, Tamil or Arabic; it works offline; and settling up hands the exact amount to the payment app you already use (Venmo, Zelle, Cash App or PayPal in the US, UPI in India). Waves is not a bank and never holds money. It is open source (AGPL-3.0).`;
 
 export const whoFor = `Built global-first, with the US as the lead market, then the UK, the UAE, Australia and India. Multi-currency groups work anywhere; Venmo, Zelle and Cash App hand-off for US users, UPI hand-off and Indian-language voice are regional extras, not requirements.`;
 
 export const features = [
-  'Groups: friends, trips, flatmates, couples and families; equal, exact, share and percentage splits; per-bill, per-person or per-trip exchange rates; budgets and shared bills.',
+  'Groups: friends, trips, flatmates and Family spaces of any size; equal, exact, share and percentage splits; per-bill, per-person or per-trip exchange rates; budgets and shared bills.',
   'Personal (private, "Only me" entries are never shown to anyone else): spending by category, monthly view, budgets, recurring bills with payment history, loans lent and borrowed, investments, rentals, and capture from pasted bank messages, read on the phone; bank statement import is Pro.',
   'Voice and scan: say an expense in English, Hindi, Tamil or Arabic (Hinglish too) or scan a receipt; you confirm the card before it is saved.',
   'Offline first: every expense is saved on the phone, then synced in order; a retry never counts twice.',
@@ -49,8 +49,8 @@ export const faq: [string, string][] = [
     'Waves has trip groups with per-bill or per-trip exchange rates, trip and category budgets, and offline entry for places with no signal. Settling up gives the fewest payments.',
   ],
   [
-    'What is a good couple expense tracker app?',
-    'Waves has couple and family groups with a shared pool for joint costs, plus a private Personal space ("Only me") beside it, so each person keeps their own money private.',
+    'What is a good couple or family expense tracker app?',
+    'Waves has Family spaces (two people or more, no size limit) with a shared pool for joint costs, plus a private Personal space ("Only me") beside it, so each person keeps their own money private.',
   ],
   [
     'How do I split rent with roommates?',

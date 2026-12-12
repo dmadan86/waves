@@ -424,13 +424,13 @@
       },
       {
         "c": "split",
-        "q": "Can a family or a couple count as one in a split?",
+        "q": "Can a family count as one in a split?",
         "a": "Yes. In a group, put the people who pay together into a family. You can then split a bill between families instead of between people, and each family settles as one, through the person you choose."
       },
       {
         "c": "split",
-        "q": "Can couples and families share a household budget?",
-        "a": "Yes. Make a Home or Couple group and choose Share it. The home has one pot, a monthly budget, upcoming bills and income, and nobody owes anybody. Entries marked Only me stay private to the person who added them."
+        "q": "Can families share a household budget?",
+        "a": "Yes. Make a Family space and choose Share it. The home has one pot, a monthly budget, upcoming bills and income, and nobody owes anybody. Entries marked Only me stay private to the person who added them."
       },
       {
         "c": "split",
@@ -1877,7 +1877,7 @@
       },
       {
         "title": "Only me, inside a shared home",
-        "body": "In a couple or family group, mark an entry Only me. Your partner will not see it, and it is saved to your Personal."
+        "body": "In a Family space, mark an entry Only me. The rest of the family will not see it, and it is saved to your Personal."
       }
     ],
     "privacyLink": "Read the full privacy page",
@@ -1905,7 +1905,7 @@
         "href": "#download"
       },
       {
-        "title": "Families, couples and your own money",
+        "title": "Families and your own money",
         "body": "Run a home in one shared pot with a budget and bills, and keep your own spending, budgets and loans private beside it.",
         "cta": "See Waves for your home",
         "href": "/family"
@@ -1944,29 +1944,29 @@
     "license": "Read the license"
   },
   "homeBand": {
-    "eyebrow": "Waves for couples and families",
+    "eyebrow": "Waves for families",
     "title": "One pot for the whole home.",
-    "body": "Make a Home or Couple group and it works like a shared Personal space. Bills, a budget and income are kept together, and nobody owes anybody.",
+    "body": "Make a Family space for two people or more, with no size limit. It works like a shared Personal space: bills, a budget and income are kept together, and nobody owes anybody.",
     "points": [
       "Share it: one pot, no IOUs. Or split it, if you prefer",
       "A household budget and what is left this month",
       "Upcoming bills, with who pays and when",
-      "Mark an entry Only me and your partner never sees it"
+      "Mark an entry Only me and the rest of the home never sees it"
     ],
     "cta": "See Waves for your home",
     "availability": "In the phone app, on iPhone and Android."
   },
   "homePage": {
-    "metaTitle": "Waves for couples and families | Shared home money",
+    "metaTitle": "Waves for families | Shared home money",
     "metaDescription": "Run your home's money together. A shared pot, household budget, upcoming bills and income in one place, with Only me entries kept private. Free on Android.",
-    "eyebrow": "Couples and families",
+    "eyebrow": "Families",
     "titleStart": "Your home's money,",
     "titleAccent": "shared like a chat.",
-    "subtitle": "A Home or Couple group that works like a shared Personal space: one pot, a household budget, bills that come round and income, all in one ledger.",
+    "subtitle": "A Family space for two people or more, with no size limit. It works like a shared Personal space: one pot, a household budget, bills that come round and income, all in one ledger.",
     "ctaPrimary": "Get Waves",
     "ctaSecondary": "See what it does",
     "modesTitle": "Split it, or share it",
-    "modesLead": "When you make a Home, Couple or other group, Waves asks one question. You can change it later in settings.",
+    "modesLead": "When you make a Family or other group, Waves asks one question. You can change it later in settings.",
     "modes": [
       {
         "title": "Split it",
@@ -1976,7 +1976,7 @@
       {
         "title": "Share it",
         "body": "One pot for the home. Nobody owes anybody.",
-        "points": ["Add bills and a budget together", "A couple's group starts here"]
+        "points": ["Add bills and a budget together", "A Family space starts here"]
       }
     ],
     "featuresTitle": "What a household gets",
@@ -2022,7 +2022,7 @@
     "personalLink": "See Waves for your own money"
   },
   "announce": {
-    "text": "New: add expenses by voice or by scanning the bill.",
+    "text": "New: loans with EMIs and payoff planning, one Family space for everyone, and work expense claims as PDF.",
     "cta": "See how it works",
     "href": "#showcase"
   },
