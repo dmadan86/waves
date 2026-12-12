@@ -53,6 +53,7 @@ import {
   importReportTa,
   type ImportReportStrings,
 } from './importReport';
+import { forecastAr, forecastEn, forecastHi, forecastTa, type ForecastStrings } from './forecast';
 import {
   personalToolsAr,
   personalToolsEn,
@@ -347,6 +348,7 @@ export interface UiStrings {
   askV2: AskV2Strings;
   askResults: AskResultsStrings;
   personalTools: PersonalToolStrings;
+  forecast: ForecastStrings;
   claim: ClaimStrings;
   /** Bringing history from another app: benefits and the switcher bonus. */
   switcher: SwitcherStrings;
@@ -10691,6 +10693,7 @@ const en: UiStrings = {
   askV2: askV2En,
   askResults: askResultsEn,
   personalTools: personalToolsEn,
+  forecast: forecastEn,
   claim: claimEn,
   switcher: switcherEn,
   askSessions: askSessionsEn,
@@ -20127,6 +20130,7 @@ const ta: UiStrings = {
   askV2: askV2Ta,
   askResults: askResultsTa,
   personalTools: personalToolsTa,
+  forecast: forecastTa,
   claim: claimTa,
   switcher: switcherTa,
   askSessions: askSessionsTa,
@@ -29633,6 +29637,7 @@ const hi: UiStrings = {
   askV2: askV2Hi,
   askResults: askResultsHi,
   personalTools: personalToolsHi,
+  forecast: forecastHi,
   claim: claimHi,
   switcher: switcherHi,
   askSessions: askSessionsHi,
@@ -38935,6 +38940,7 @@ const ar: UiStrings = {
   askV2: askV2Ar,
   askResults: askResultsAr,
   personalTools: personalToolsAr,
+  forecast: forecastAr,
   claim: claimAr,
   switcher: switcherAr,
   askSessions: askSessionsAr,

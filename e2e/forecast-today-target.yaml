@@ -1,0 +1,47 @@
+# Forecast, behind the `forecast` flag (seed extra `forecast` turns it on in staging): set a monthly
+# income, add a Gold goal from its chip, then see Today's target on the Personal Home card.
+# Fixture: e2e/seed-e2e.mjs with E2E_SEED_EXTRAS=forecast (run-maestro.sh does this for forecast-* flows).
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+
+# The Forecast screen, thin data: the first ask is the income.
+- openLink: waves:///personal/forecast
+- extendedWaitUntil:
+    visible:
+      id: 'forecast-ask-income'
+    timeout: 20000
+- assertVisible: 'Worked out on your phone. Nothing leaves it.'
+
+# Income setup, one sheet: Monthly salary is the first pick and the payday is pre-filled.
+- tapOn:
+    id: 'forecast-ask-income'
+- tapOn:
+    id: 'income-amount'
+- inputText: '60000'
+- hideKeyboard
+- tapOn:
+    id: 'income-save'
+
+# A goal from the Gold chip, one sheet.
+- extendedWaitUntil:
+    visible:
+      id: 'forecast-add-goal'
+    timeout: 10000
+- tapOn:
+    id: 'forecast-add-goal'
+- tapOn: 'Gold'
+- tapOn:
+    id: 'goal-amount'
+- inputText: '30000'
+- hideKeyboard
+- tapOn:
+    id: 'goal-save'
+- assertVisible: 'Gold'
+
+# Back to Personal Home: the compact card shows Today's target.
+- pressKey: Back
+- tapOn: 'Personal'
+- extendedWaitUntil:
+    visible: ".*Today's target.*"
+    timeout: 20000
