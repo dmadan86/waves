@@ -3,7 +3,8 @@
  * the income behind it, and how it is all worked out. Everything runs on this phone.
  */
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScrollView, View } from 'react-native';
 
@@ -62,6 +63,8 @@ function ForecastBody() {
   const [explain, setExplain] = useState(false);
   const [menu, setMenu] = useState(false);
   const anchors = useRowAnchors<'menu'>();
+  const params = useLocalSearchParams<{ open?: string }>();
+  const handledOpen = useRef(false);
 
   const fail = () => toast.show(t.couldNotSave, 'negative');
   const run = (job: Promise<unknown>, done?: () => void) => job.then(() => done?.(), fail);
@@ -70,6 +73,12 @@ function ForecastBody() {
     setEditStream(stream);
     setSheet('income');
   };
+  useEffect(() => {
+    if (fc.loaded && params.open === 'income' && !handledOpen.current) {
+      handledOpen.current = true;
+      openIncome(null);
+    }
+  }, [fc.loaded, params.open]);
   const openGoal = (goal: Goal | null) => {
     setDetail(null);
     setEditGoal(goal);

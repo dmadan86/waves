@@ -89,6 +89,9 @@ export interface ForecastStrings {
     /** {name} */
     goalShort: string;
     setup: string;
+    needs: string;
+    needIncome: string;
+    needHistory: PluralForms;
   };
   income: {
     title: string;
@@ -243,6 +246,9 @@ export const forecastEn: ForecastStrings = {
     goalTight: 'Goal: {name} is tight',
     goalShort: 'Goal: {name} needs a look',
     setup: 'Add your income to see your target',
+    needs: 'Add {items} so Waves can forecast for you',
+    needIncome: 'your income',
+    needHistory: { one: '1 more week of spending', other: '{n} more weeks of spending' },
   },
   income: {
     title: 'Your income',
@@ -348,7 +354,12 @@ export const forecastHi = over({
       action: 'हाथ में नकद जोड़ें',
     },
   },
-  home: { setup: 'लक्ष्य देखने के लिए अपनी आमदनी जोड़ें' },
+  home: {
+    setup: 'लक्ष्य देखने के लिए अपनी आमदनी जोड़ें',
+    needs: 'Waves से पूर्वानुमान पाने के लिए {items} जोड़ें',
+    needIncome: 'अपनी आमदनी',
+    needHistory: { one: 'खर्च का 1 और सप्ताह', other: 'खर्च के {n} और सप्ताह' },
+  },
   income: {
     shape: 'आपको भुगतान कैसे मिलता है?',
     amountDaily: 'हर काम वाले दिन की रकम',
@@ -385,7 +396,12 @@ export const forecastTa = over({
       action: 'கையில் உள்ள பணத்தைச் சேர்க்கவும்',
     },
   },
-  home: { setup: 'இலக்கைப் பார்க்க உங்கள் வருமானத்தைச் சேர்க்கவும்' },
+  home: {
+    setup: 'இலக்கைப் பார்க்க உங்கள் வருமானத்தைச் சேர்க்கவும்',
+    needs: 'Waves உங்களுக்காகக் கணிக்க {items} சேர்க்கவும்',
+    needIncome: 'உங்கள் வருமானம்',
+    needHistory: { one: 'செலவின் இன்னொரு வாரம்', other: 'செலவின் மேலும் {n} வாரங்கள்' },
+  },
   income: {
     shape: 'உங்களுக்கு எப்படிச் சம்பளம் வருகிறது?',
     amountDaily: 'வேலை செய்யும் நாளுக்கான தொகை',
@@ -422,7 +438,19 @@ export const forecastAr = over({
       action: 'أضف النقد المتوفر',
     },
   },
-  home: { setup: 'أضف دخلك لترى هدفك' },
+  home: {
+    setup: 'أضف دخلك لترى هدفك',
+    needs: 'أضف {items} كي تتمكن Waves من التوقع لك',
+    needIncome: 'دخلك',
+    needHistory: {
+      zero: 'لا أسابيع إضافية من المصروفات',
+      one: 'أسبوع إضافي من المصروفات',
+      two: 'أسبوعين إضافيين من المصروفات',
+      few: '{n} أسابيع إضافية من المصروفات',
+      many: '{n} أسبوعًا إضافيًا من المصروفات',
+      other: '{n} أسبوع إضافي من المصروفات',
+    },
+  },
   income: {
     shape: 'كيف يصلك الدخل؟',
     amountDaily: 'المبلغ عن كل يوم عمل',

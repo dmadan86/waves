@@ -14,6 +14,7 @@ import { useStrings } from '@/i18n';
 import { usePersonalAmountsHidden } from '@/lib/amountsHidden';
 import { useAuth } from '@/lib/auth';
 import { useDefaultCurrency } from '@/lib/currency';
+import { useForecastEnabled } from '@/lib/forecast/enabled';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { reportHandled } from '@/lib/observability';
 
@@ -26,6 +27,7 @@ export function usePlanNudgePass(): () => void {
   const { t, locale } = useStrings();
   const { hidden } = usePersonalAmountsHidden();
   const currency = useDefaultCurrency();
+  const forecastOn = useForecastEnabled();
   const { txns, recurrings, budgets } = usePersonalLedger();
 
   return useCallback(() => {
@@ -41,6 +43,7 @@ export function usePlanNudgePass(): () => void {
     };
     void syncPlanNudges({
       ownerId,
+      forecastOn,
       now: Date.now(),
       txns,
       recurrings,
@@ -59,7 +62,7 @@ export function usePlanNudgePass(): () => void {
           monthName,
         }),
     }).catch((error: unknown) => reportHandled(error, 'planNudge.sync'));
-  }, [ownerId, locale, hidden, currency, txns, recurrings, budgets, t]);
+  }, [ownerId, locale, hidden, currency, txns, recurrings, budgets, t, forecastOn]);
 }
 
 export function PlanNudge() {

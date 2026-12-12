@@ -52,8 +52,15 @@ describe('Forecast is behind the flag, off by default', () => {
   });
 
   it('mounts the Home card only on Personal and only when on', () => {
+    const home = read('components/personal/PersonalToday.tsx');
+    expect(home).toMatch(/!scope && forecastOn \? <ForecastHomeCard \/>/);
+    expect(home.indexOf('<ForecastHomeCard')).toBeGreaterThan(home.indexOf('<VerdictCard'));
+    expect(home.indexOf('<ForecastHomeCard')).toBeLessThan(home.indexOf('<AskCard'));
+  });
+
+  it('hides safe-today only on Personal when forecast is on', () => {
     expect(read('components/personal/PersonalToday.tsx')).toMatch(
-      /!scope && forecastOn \? <ForecastHomeCard \/>/,
+      /hideSafeToday=\{!scope && forecastOn\}/,
     );
   });
 
