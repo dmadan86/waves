@@ -10,7 +10,7 @@
 import { backoffMs, e2ee } from '@waves/core';
 
 import { base64ToBytes, bytesToBase64 } from '@/sync/rowCipher';
-import type { E2eeOutboxRow } from '@/sync/store';
+import type { E2eeCounterRow, E2eeOutboxRow } from '@/sync/store';
 
 import { fromBytea, toBytea } from './deviceKey';
 import {
@@ -45,6 +45,8 @@ export interface MailboxDeps {
     readE2eeOutbox(): Promise<E2eeOutboxRow[]>;
     deleteE2eeOutbox(ids: readonly string[]): Promise<void>;
     updateE2eeOutbox(row: E2eeOutboxRow): Promise<void>;
+    readE2eeCounters(): Promise<E2eeCounterRow[]>;
+    writeE2eeCounters(rows: readonly E2eeCounterRow[]): Promise<void>;
   };
   keys: {
     pair(): Promise<e2ee.DeviceKeyPair>;
@@ -1150,11 +1152,12 @@ export function createMailbox(deps: MailboxDeps) {
         }
       }
       if (!isCurrent()) return applied;
-      const committed = await space.applyIncoming(entries, isCurrent);
+      const savedCounters = await counterRows(accepted);
+      const committed = await space.applyIncoming(entries, isCurrent, savedCounters);
       if (!committed || !isCurrent()) return applied;
-      // shortcut: counters are saved after the commit; a crash between the two lets one replay
-      // through once, which the idempotent per-field merge absorbs. Upgrade: one transaction.
-      for (const [g, d, c] of accepted) await recordCounter(g, d, c);
+      if (entries.length === 0) await outbox.writeE2eeCounters(savedCounters);
+      for (const c of savedCounters)
+        counterCache?.set(`${c.groupId}:${c.deviceId}`, { max: c.max, seen: c.seen });
       applied += entries.length;
       for (const g of closed) {
         if (!isCurrent()) return applied;
@@ -1465,31 +1468,34 @@ export function createMailbox(deps: MailboxDeps) {
    */
   const COUNTER_WINDOW = 64;
   type CounterState = { max: number; seen: number[] };
+  // Saved in the sealed local DB in the same transaction as the records they admitted.
+  let counterCache: Map<string, CounterState> | null = null;
   async function counterState(groupId: string, deviceId: string): Promise<CounterState> {
-    const raw = await metaRead(meta, `ctr:${groupId}:${deviceId}`);
-    if (!raw) return { max: 0, seen: [] };
-    try {
-      const parsed = JSON.parse(raw) as CounterState;
-      if (
-        !Number.isInteger(parsed.max) ||
-        parsed.max < 0 ||
-        !Array.isArray(parsed.seen) ||
-        !parsed.seen.every((x) => Number.isInteger(x) && x >= 0)
-      )
-        throw new Error('bad counter state');
-      return { max: parsed.max, seen: parsed.seen };
-    } catch {
-      return { max: Number.MAX_SAFE_INTEGER, seen: [] }; // unreadable state fails closed
+    if (!counterCache) {
+      counterCache = new Map();
+      for (const c of await outbox.readE2eeCounters())
+        counterCache.set(`${c.groupId}:${c.deviceId}`, { max: c.max, seen: c.seen });
     }
+    return counterCache.get(`${groupId}:${deviceId}`) ?? { max: 0, seen: [] };
   }
   const isFresh = (st: CounterState, c: number): boolean =>
     c > st.max || (c > st.max - COUNTER_WINDOW && !st.seen.includes(c));
-  async function recordCounter(groupId: string, deviceId: string, c: number): Promise<void> {
-    const st = await counterState(groupId, deviceId);
-    if (!isFresh(st, c)) return;
-    const max = Math.max(st.max, c);
-    const seen = [...st.seen, c].filter((x) => x > max - COUNTER_WINDOW);
-    await metaWrite(meta, `ctr:${groupId}:${deviceId}`, JSON.stringify({ max, seen }));
+  /** The rows to persist for these accepted counters, folded in arrival order. */
+  async function counterRows(list: readonly [string, string, number][]): Promise<E2eeCounterRow[]> {
+    const next = new Map<string, E2eeCounterRow>();
+    for (const [groupId, deviceId, c] of list) {
+      const key = `${groupId}:${deviceId}`;
+      const st = next.get(key) ?? { groupId, deviceId, ...(await counterState(groupId, deviceId)) };
+      if (!isFresh(st, c)) continue;
+      const max = Math.max(st.max, c);
+      next.set(key, {
+        groupId,
+        deviceId,
+        max,
+        seen: [...st.seen, c].filter((x) => x > max - COUNTER_WINDOW),
+      });
+    }
+    return [...next.values()];
   }
   async function safetyOf(groupId: string, deviceId: string, list?: GroupDevice[]) {
     const peer = (list ?? (await groupDevices(groupId, false))).find(

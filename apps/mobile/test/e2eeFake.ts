@@ -5,7 +5,7 @@ import { e2ee } from '@waves/core';
 import { fromBytea, toBytea } from '../src/e2ee/deviceKey';
 import { createMailbox } from '../src/e2ee/mailbox';
 import { E2eeSpace } from '../src/e2ee/space';
-import type { E2eeOutboxRow, E2eeRecordRow } from '../src/sync/store';
+import type { E2eeCounterRow, E2eeOutboxRow, E2eeRecordRow } from '../src/sync/store';
 
 interface Device {
   id: string;
@@ -207,6 +207,15 @@ export class MemStore {
   quarantine: unknown[] = [];
   bindings = new Map<string, { memberId: string; publicKey: Uint8Array }>();
   pending = new Map<string, e2ee.PendingOp[]>();
+  counters = new Map<string, E2eeCounterRow>();
+  /** Test hook: the next records write throws before changing anything (an all-or-nothing commit). */
+  failNextRecordsWrite = false;
+  async readE2eeCounters() {
+    return [...this.counters.values()].map((c) => structuredClone(c));
+  }
+  async writeE2eeCounters(rows: readonly E2eeCounterRow[]) {
+    for (const c of rows) this.counters.set(`${c.groupId}:${c.deviceId}`, structuredClone(c));
+  }
   async quarantineE2eeMail(row: unknown) {
     this.quarantine.push(structuredClone(row));
   }
@@ -232,8 +241,17 @@ export class MemStore {
     if (rows.length) this.pending.set(groupId, structuredClone([...rows]));
     else this.pending.delete(groupId);
   }
-  async writeE2eeRecords(rows: readonly E2eeRecordRow[], outbox: readonly E2eeOutboxRow[] = []) {
+  async writeE2eeRecords(
+    rows: readonly E2eeRecordRow[],
+    outbox: readonly E2eeOutboxRow[] = [],
+    counters: readonly E2eeCounterRow[] = [],
+  ) {
+    if (this.failNextRecordsWrite) {
+      this.failNextRecordsWrite = false;
+      throw new Error('simulated crash before commit');
+    }
     this.writes += 1;
+    for (const c of counters) this.counters.set(`${c.groupId}:${c.deviceId}`, structuredClone(c));
     for (const r of rows) this.records.set(`${r.groupId}:${r.id}`, structuredClone(r));
     for (const o of outbox) if (!this.outbox.has(o.id)) this.outbox.set(o.id, structuredClone(o));
   }

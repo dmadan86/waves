@@ -9,7 +9,7 @@
 import { byCodeUnit, e2ee, isSharedOccurrenceId } from '@waves/core';
 
 import type { BackupCouple } from '@/lib/backup/payload';
-import type { E2eeOutboxRow, E2eeRecordRow } from '@/sync/store';
+import type { E2eeCounterRow, E2eeOutboxRow, E2eeRecordRow } from '@/sync/store';
 
 type Store = e2ee.Store;
 
@@ -76,6 +76,7 @@ export interface SpaceIo {
   writeE2eeRecords(
     rows: readonly E2eeRecordRow[],
     outbox?: readonly E2eeOutboxRow[],
+    counters?: readonly E2eeCounterRow[],
   ): Promise<void>;
   /** Replace every row and message of `groupId` with `rows` (stored under their own group ids). */
   replaceE2eeGroup(groupId: string, rows: readonly E2eeRecordRow[]): Promise<void>;
@@ -535,6 +536,8 @@ export class E2eeSpace {
   applyIncoming(
     entries: readonly Incoming[],
     canCommit: () => boolean = () => true,
+    /** Replay counters saved in the same transaction as the records they admitted. */
+    counters: readonly E2eeCounterRow[] = [],
   ): Promise<boolean> {
     if (entries.length === 0) return Promise.resolve(true);
     return this.run(async () => {
@@ -604,7 +607,7 @@ export class E2eeSpace {
         for (const id of g.touched)
           if (g.next[id]) rows.push({ groupId, id, kind: g.next[id]!.kind, state: g.next[id]! });
       if (!canCommit()) return false;
-      await this.io.writeE2eeRecords(rows);
+      await this.io.writeE2eeRecords(rows, [], counters);
       if (!canCommit()) return false;
       for (const [groupId, pending] of pendingUpdates) {
         if (!canCommit()) return false;

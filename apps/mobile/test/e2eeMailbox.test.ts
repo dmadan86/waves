@@ -1157,4 +1157,29 @@ describe('authenticated envelope v3 opt-in', () => {
     expect(await b.sync()).toBe(0);
     expect(aId).toBeTruthy();
   });
+
+  it('a failure between applying a message and its counter changes nothing, so the redelivery applies once', async () => {
+    const server = world();
+    const a = phone(server, 'pA', 'mA', 37, undefined, [G]);
+    const b = phone(server, 'pB', 'mB', 38, a.clock, [G]);
+    await Promise.all([a.deviceId(), b.deviceId()]);
+    await Promise.all([a.enableV3(), b.enableV3()]);
+    await a.set(G, 'crashy', 'property', prop);
+    await a.mailbox.flushOutbox();
+    // The commit fails after the payload was merged in memory but before it reached the database.
+    b.store.failNextRecordsWrite = true;
+    await b.sync().catch(() => undefined);
+    expect(Object.keys(b.data(G))).not.toContain('crashy');
+    expect(b.store.counters.size).toBe(0);
+    expect([...b.store.records.values()].some((r) => r.id === 'crashy')).toBe(false);
+    // After a restart the same mail is still queued and now applies exactly once.
+    b.recreateMailbox();
+    expect(await b.sync()).toBeGreaterThan(0);
+    expect(Object.keys(b.data(G))).toContain('crashy');
+    expect(b.store.counters.size).toBe(1);
+    // Payload and counter landed together, so a replay is refused.
+    const bId = await b.deviceId();
+    const row = server.mailbox.find((r) => r.recipient_device_id === bId);
+    expect(row).toBeUndefined();
+  });
 });

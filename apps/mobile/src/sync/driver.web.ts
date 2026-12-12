@@ -30,7 +30,7 @@ import { legacyKeysMigrated } from '@/lib/legacyKeys';
 import type { RetainedWork } from './retention';
 import { DEFERRED_TABLES } from './deferredTables';
 import { Serial } from './serial';
-import type { E2eeOutboxRow, E2eeRecordRow, LocalStore, StoredRow } from './store';
+import type { E2eeCounterRow, E2eeOutboxRow, E2eeRecordRow, LocalStore, StoredRow } from './store';
 
 const WEB_KEYS = {
   rows: 'waves:mirror',
@@ -52,8 +52,17 @@ type WebE2eeStore = {
   records: E2eeRecordRow[];
   outbox: E2eeOutboxRow[];
   pending: [string, e2ee.PendingOp[]][];
+  counters: E2eeCounterRow[];
 };
-const emptyE2eeStore = (): WebE2eeStore => ({ records: [], outbox: [], pending: [] });
+const mergeCounters = (
+  old: readonly E2eeCounterRow[],
+  next: readonly E2eeCounterRow[],
+): E2eeCounterRow[] => {
+  const byKey = new Map(old.map((c) => [`${c.groupId}:${c.deviceId}`, c]));
+  for (const c of next) byKey.set(`${c.groupId}:${c.deviceId}`, c);
+  return [...byKey.values()];
+};
+const emptyE2eeStore = (): WebE2eeStore => ({ records: [], outbox: [], pending: [], counters: [] });
 
 /**
  * `Serial` plus a Web Lock, so another tab over the same browser storage can't commit between
@@ -102,6 +111,7 @@ class AsyncStorageStore implements LocalStore {
           records: Array.isArray(parsed.records) ? parsed.records : [],
           outbox: Array.isArray(parsed.outbox) ? parsed.outbox : [],
           pending: Array.isArray(parsed.pending) ? parsed.pending : [],
+          counters: Array.isArray(parsed.counters) ? parsed.counters : [],
         };
       } catch {
         // Never let the next write replace a value we could not read: set it aside first.
@@ -113,6 +123,7 @@ class AsyncStorageStore implements LocalStore {
       records: await this.readJson<E2eeRecordRow[]>(WEB_E2EE_LEGACY_KEYS.records, []),
       outbox: await this.readJson<E2eeOutboxRow[]>(WEB_E2EE_LEGACY_KEYS.outbox, []),
       pending: await this.readJson<[string, e2ee.PendingOp[]][]>(WEB_E2EE_LEGACY_KEYS.pending, []),
+      counters: [] as E2eeCounterRow[],
     };
     await AsyncStorage.setItem(WEB_E2EE_KEY, e2ee.encodeJson(legacy));
     await AsyncStorage.removeMany(Object.values(WEB_E2EE_LEGACY_KEYS));
@@ -284,6 +295,7 @@ class AsyncStorageStore implements LocalStore {
   writeE2eeRecords(
     rows: readonly E2eeRecordRow[],
     outbox: readonly E2eeOutboxRow[] = [],
+    counters: readonly E2eeCounterRow[] = [],
   ): Promise<void> {
     return this.serial.run(async () => {
       const state = await this.e2eeStore();
@@ -294,8 +306,20 @@ class AsyncStorageStore implements LocalStore {
         ...state,
         records: [...byKey.values()],
         outbox: [...state.outbox, ...outbox.filter((o) => !ids.has(o.id))],
+        counters: mergeCounters(state.counters, counters),
       });
     });
+  }
+
+  writeE2eeCounters(rows: readonly E2eeCounterRow[]): Promise<void> {
+    return this.serial.run(async () => {
+      const state = await this.e2eeStore();
+      await this.writeE2eeStore({ ...state, counters: mergeCounters(state.counters, rows) });
+    });
+  }
+
+  readE2eeCounters(): Promise<E2eeCounterRow[]> {
+    return this.serial.run(async () => (await this.e2eeStore()).counters);
   }
 
   replaceE2eeGroup(groupId: string, rows: readonly E2eeRecordRow[]): Promise<void> {
@@ -306,6 +330,7 @@ class AsyncStorageStore implements LocalStore {
       await this.writeE2eeStore({
         records: [...recs, ...rows],
         outbox: out,
+        counters: state.counters,
         pending: state.pending.filter(([g]) => g !== groupId),
       });
     });
