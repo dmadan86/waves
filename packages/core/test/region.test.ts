@@ -9,6 +9,7 @@ import {
   isCountryCode,
   dialingCodeForCountry,
   splitDialCode,
+  phoneCountryDefault,
 } from '../src/money/region';
 import { isCurrencyCode, minorUnitExponent } from '../src/money/currency';
 
@@ -209,5 +210,16 @@ describe('taking a typed number apart', () => {
       expect(split?.dialCode, entry.code).toBe(dialCode);
       expect(split?.national, entry.code).toBe('5551234567');
     }
+  });
+});
+
+describe('phone sign-in default country', () => {
+  it('follows the time zone, then the region, then US', () => {
+    expect(phoneCountryDefault(['US'], 'Asia/Kolkata')).toBe('IN');
+    expect(phoneCountryDefault(['AE'], 'Australia/Perth')).toBe('AU');
+    expect(phoneCountryDefault(['gb'], 'America/New_York')).toBe('GB');
+    expect(phoneCountryDefault([null, 'IN'], null)).toBe('IN');
+    expect(phoneCountryDefault([null], undefined)).toBe('US');
+    expect(phoneCountryDefault(['ZZ'], 'Etc/UTC')).toBe('US');
   });
 });

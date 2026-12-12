@@ -173,6 +173,35 @@ export function dialingCodeForCountry(countryCode: string | null | undefined): s
   return DIALING_CODE_BY_COUNTRY[country] ?? null;
 }
 
+const COUNTRY_BY_TIME_ZONE: Readonly<Record<string, string>> = {
+  'Asia/Kolkata': 'IN', 'Asia/Calcutta': 'IN', 'Asia/Dubai': 'AE', 'Asia/Riyadh': 'SA',
+  'Asia/Qatar': 'QA', 'Asia/Kuwait': 'KW', 'Asia/Bahrain': 'BH', 'Asia/Muscat': 'OM',
+  'Asia/Singapore': 'SG', 'Asia/Kuala_Lumpur': 'MY', 'Asia/Jakarta': 'ID', 'Asia/Bangkok': 'TH',
+  'Asia/Manila': 'PH', 'Asia/Ho_Chi_Minh': 'VN', 'Asia/Colombo': 'LK', 'Asia/Kathmandu': 'NP',
+  'Asia/Dhaka': 'BD', 'Asia/Karachi': 'PK', 'Europe/London': 'GB', 'Europe/Dublin': 'IE',
+  'Pacific/Auckland': 'NZ', 'Asia/Tokyo': 'JP', 'Europe/Berlin': 'DE', 'Europe/Paris': 'FR',
+  'Europe/Madrid': 'ES', 'Europe/Rome': 'IT', 'Europe/Amsterdam': 'NL', 'Europe/Lisbon': 'PT',
+  'Europe/Zurich': 'CH', 'Europe/Vienna': 'AT', 'Europe/Brussels': 'BE', 'Europe/Athens': 'GR',
+  'Europe/Helsinki': 'FI', 'America/Sao_Paulo': 'BR',
+};
+
+/**
+ * The country a phone sign-in field starts on: the time zone when it names a
+ * stocked country (where the handset physically is — Android reports a US
+ * locale for many phones elsewhere), else the first device region we stock,
+ * else US only when nothing is known. The picker makes a wrong guess a tap.
+ */
+export function phoneCountryDefault(
+  regions: readonly (string | null | undefined)[],
+  timeZone?: string | null,
+): string {
+  const zone = timeZone ?? '';
+  const fromZone = COUNTRY_BY_TIME_ZONE[zone] ?? (zone.startsWith('Australia/') ? 'AU' : null);
+  if (fromZone) return fromZone;
+  const region = regions.map((r) => (r ?? '').toUpperCase()).find((r) => dialingCodeForCountry(r));
+  return region ?? 'US'; // shortcut: US when nothing is known, until a region is always set
+}
+
 /**
  * The countries worth showing in a picker, most relevant first.
  *
