@@ -25,7 +25,7 @@ import { iconSize, Row, Text, useTheme } from '@waves/ui';
 import { TourTarget } from '@/lib/tour';
 
 /** One box for every icon in the row, so all the labels start on the same line. */
-export const ICON_SLOT = 30;
+export const ICON_SLOT = 26;
 /** A label wraps to this many lines at most, the same for every column. */
 export const LABEL_LINES = 2;
 /** The smallest a column may be, top to bottom: the 44pt touch target. */
@@ -59,7 +59,7 @@ export function DashboardActions({ items }: { items: readonly DashboardAction[] 
         borderTopWidth: 1,
         borderTopColor: theme.color.border,
         marginTop: theme.spacing.xs,
-        paddingVertical: theme.spacing.sm,
+        paddingVertical: theme.spacing.xs,
         // A breath at both ends, so the last label never touches the card's edge.
         paddingHorizontal: theme.spacing.xs,
       }}
@@ -107,12 +107,12 @@ export function DashboardActions({ items }: { items: readonly DashboardAction[] 
                     backgroundColor: theme.color.brand,
                   }}
                 >
-                  <Ionicons name={a.icon} size={iconSize.lg} color={theme.color.onBrand} />
+                  <Ionicons name={a.icon} size={iconSize.md} color={theme.color.onBrand} />
                 </View>
               ) : (
                 <Ionicons
                   name={a.icon}
-                  size={iconSize.xxxl}
+                  size={iconSize.xxl}
                   color={a.iconColor ?? theme.color.brand}
                 />
               )}
