@@ -338,6 +338,17 @@ const mailbox = createMailbox({
   report: reportHandled,
 });
 
+/** Runtime access for the opt-in trust settings and its group list. */
+export function getActiveMailbox() {
+  return mailbox;
+}
+export function getTrustGroupIds(): string[] {
+  return coupleGroupIds();
+}
+export function getActiveE2eeProfileId(): string | null {
+  return activeProfileId;
+}
+
 // A local write is sent at once; a failure stays in the outbox for the next round.
 e2eeSpace.onOutbox = () => void withE2eeLock(() => mailbox.flushOutbox()).catch(() => undefined);
 

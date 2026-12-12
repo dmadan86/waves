@@ -1474,6 +1474,10 @@ export function createMailbox(deps: MailboxDeps) {
   return {
     flushOutbox,
     fetch,
+    /** Read-only surfaces for the flag-gated phone trust settings. */
+    groupDevices: (groupId: string) => groupDevices(groupId),
+    trustMeta: (key: string) => metaRead(meta, key),
+    v3Enabled: () => deps.v3Enabled?.() ?? Promise.resolve(false),
     safetyOf,
     isVerified,
     async markVerified(groupId: string, deviceId: string): Promise<void> {

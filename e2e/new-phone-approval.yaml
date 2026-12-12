@@ -1,0 +1,17 @@
+# An approved phone authorizes a newly registered phone using its short code.
+# Requires e2ee_kv3 enabled and a second, newly registered phone in the group.
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+- openLink: waves:///settings/phones
+- extendedWaitUntil:
+    visible:
+      id: trust-approve-device
+    timeout: 30000
+- assertVisible: 'Your security code:'
+- tapOn:
+    id: trust-approve-device
+- extendedWaitUntil:
+    notVisible:
+      id: trust-approve-device
+    timeout: 30000

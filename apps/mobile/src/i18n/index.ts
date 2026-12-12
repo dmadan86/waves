@@ -30,6 +30,7 @@
  */
 
 import { wealthAr, wealthEn, wealthHi, wealthTa, type WealthStrings } from './wealth';
+import { trustAr, trustEn, trustHi, trustTa, type E2eeTrustStrings } from './e2eeTrust';
 import {
   familyAr,
   familyEn,
@@ -353,6 +354,7 @@ const askResultsAr: AskResultsStrings = {
 };
 
 export interface UiStrings {
+  e2eeTrust: E2eeTrustStrings;
   wealth: WealthStrings;
   family: FamilyStrings;
   familyPeople: FamilyPeopleStrings;
@@ -10697,6 +10699,7 @@ const askChatAr: UiStrings['askChat'] = {
   actionReview: 'مراجعة وحفظ',
 };
 const en: UiStrings = {
+  e2eeTrust: trustEn,
   wealth: wealthEn,
   family: familyEn,
   familyPeople: familyPeopleEn,
@@ -20148,6 +20151,7 @@ const en: UiStrings = {
  * compile error in every language until somebody writes the words.
  */
 const ta: UiStrings = {
+  e2eeTrust: trustTa,
   wealth: wealthTa,
   family: familyTa,
   familyPeople: familyPeopleTa,
@@ -29668,6 +29672,7 @@ const ta: UiStrings = {
 };
 
 const hi: UiStrings = {
+  e2eeTrust: trustHi,
   wealth: wealthHi,
   family: familyHi,
   familyPeople: familyPeopleHi,
@@ -38984,6 +38989,7 @@ const hi: UiStrings = {
  * is why it is not translated away here.
  */
 const ar: UiStrings = {
+  e2eeTrust: trustAr,
   wealth: wealthAr,
   family: familyAr,
   familyPeople: familyPeopleAr,
