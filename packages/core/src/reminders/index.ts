@@ -87,6 +87,11 @@ export function decodeReminder(rec: RecordState): Reminder | null {
 }
 export const statusId = (reminderId: string, memberId: string, date: string): string =>
   `rs:${reminderId}:${memberId}:${date}`;
+/** Returns the member encoded in a reminder status id, or null for malformed ids. */
+export function statusOwner(id: string): string | null {
+  const match = /^rs:[^:]+:([^:]+):\d{4}-\d{2}-\d{2}$/.exec(id);
+  return match?.[1] ?? null;
+}
 export function encodeStatus(
   s: Omit<DecodedStatus, 'createdBy'> | DecodedStatus,
 ): Record<string, unknown> {
@@ -108,6 +113,7 @@ export function decodeStatus(rec: RecordState): DecodedStatus | null {
   if (
     typeof memberId !== 'string' ||
     rec.createdBy !== memberId ||
+    statusOwner(rec.id) !== memberId ||
     typeof reminderId !== 'string' ||
     typeof date !== 'string'
   )

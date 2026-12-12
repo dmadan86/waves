@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { applyOps, validateOp, type MergeOp, type Store } from '../src/e2ee/merge';
+import {
+  applyOps,
+  getMergeDiagnostics,
+  validateOp,
+  type MergeOp,
+  type PutOp,
+  type Store,
+} from '../src/e2ee/merge';
 import {
   buildAgenda,
   decodeReminder,
@@ -11,6 +18,7 @@ import {
   occurrenceMs,
   pendingFor,
   statusId,
+  statusOwner,
   type Reminder,
 } from '../src/reminders';
 const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
@@ -197,6 +205,10 @@ describe('occurrences', () => {
 describe('member and status', () => {
   it('status id is deterministic and safe', () =>
     expect(statusId(ID, A, '2026-01-31')).toMatch(/^rs:[A-Za-z0-9_:-]{1,128}$/));
+  it('parses the status owner from its id', () => {
+    expect(statusOwner(statusId(ID, A, '2026-01-31'))).toBe(A);
+    expect(statusOwner('rs:bad')).toBeNull();
+  });
   it('round trips an authenticated status', () =>
     expect(
       decodeStatus(statusStore(A, { response: 'accepted' })[statusId(ID, A, '2026-01-31')]!),
@@ -216,6 +228,66 @@ describe('member and status', () => {
       { trusted: true },
     );
     expect(decodeStatus(s[statusId(ID, A, '2026-01-31')]!)).toBeNull();
+  });
+  it('rejects another sender squatting on an owner status id', () => {
+    const id = statusId(ID, A, '2026-01-31');
+    const forged = put(id, 'reminder_status', B, {
+      ...encodeStatus({
+        reminderId: ID,
+        memberId: A,
+        date: '2026-01-31',
+        response: 'declined',
+        doneAt: null,
+      }),
+    });
+    const first = applyOps({}, [forged], B);
+    expect(first[id]).toBeUndefined();
+    expect(getMergeDiagnostics(first).rejected).toMatchObject([{ reason: 'status-owner' }]);
+    const ownerPut = put(id, 'reminder_status', A, {
+      ...encodeStatus({
+        reminderId: ID,
+        memberId: A,
+        date: '2026-01-31',
+        response: 'accepted',
+        doneAt: null,
+      }),
+    });
+    expect(decodeStatus(applyOps(first, [ownerPut], A)[id]!)).toMatchObject({
+      memberId: A,
+      response: 'accepted',
+    });
+  });
+  it('loads trusted status snapshots and rejects id/member mismatches', () => {
+    const id = statusId(ID, A, '2026-01-31');
+    const snapshot = put(id, 'reminder_status', A, {
+      ...encodeStatus({
+        reminderId: ID,
+        memberId: A,
+        date: '2026-01-31',
+        response: 'accepted',
+        doneAt: null,
+      }),
+    });
+    expect(decodeStatus(applyOps({}, [snapshot], '', { trusted: true })[id]!)).toMatchObject({
+      memberId: A,
+    });
+    const mismatch = applyOps(
+      {},
+      [
+        put(id, 'reminder_status', A, {
+          ...encodeStatus({
+            reminderId: ID,
+            memberId: B,
+            date: '2026-01-31',
+            response: 'accepted',
+            doneAt: null,
+          }),
+        }),
+      ],
+      '',
+      { trusted: true },
+    );
+    expect(decodeStatus(mismatch[id]!)).toBeNull();
   });
   it('pending applies before the due time', () =>
     expect(memberStatus(undefined, 1000, 999)).toBe('pending'));
@@ -327,4 +399,35 @@ describe('agenda and validation', () => {
     expect(validateOp(put('rs:x', 'reminder_status', A, { doneAt: null, response: null })).ok).toBe(
       true,
     ));
+});
+
+describe('status ownership on delete and createdBy', () => {
+  const owner = 'm-owner';
+  const other = 'm-other';
+  const id = statusId('r1', owner, '2027-01-01');
+  const put = (createdBy: string, hlc: string): PutOp => ({
+    op: 'put',
+    id,
+    kind: 'reminder_status',
+    createdBy,
+    create: true,
+    fields: {
+      v: [1, hlc],
+      memberId: [owner, hlc],
+      reminderId: ['r1', hlc],
+      date: ['2027-01-01', hlc],
+    },
+  });
+  const t = (n: number) => `${Date.now() - 1000 + n}:0:dA`;
+  it('rejects another member deleting a status', () => {
+    const base = applyOps({}, [put(owner, t(1))], owner);
+    const after = applyOps(base, [{ op: 'del', id, hlc: t(5) }], other);
+    expect(after[id]?.deleted).toBeUndefined();
+    expect(applyOps(base, [{ op: 'del', id, hlc: t(5) }], owner)[id]?.deleted).toBeDefined();
+  });
+  it('rejects an owner-id put whose createdBy is someone else', () => {
+    const out = applyOps({}, [{ ...put(other, t(1)), create: undefined } as PutOp], owner);
+    expect(out[id]).toBeUndefined();
+    expect(getMergeDiagnostics(out).pending).toHaveLength(0);
+  });
 });

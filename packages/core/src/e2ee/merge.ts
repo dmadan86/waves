@@ -22,6 +22,7 @@
 import { compareHlc } from './hlc';
 import { parseHlc } from './hlc';
 import { byCodeUnit } from '../text/order';
+import { statusOwner } from '../reminders';
 
 export type Field = readonly [value: unknown, hlc: string];
 
@@ -558,11 +559,25 @@ export function applyOps(
     const op = valid.op;
     const cur = Object.hasOwn(out, op.id) ? out[op.id] : undefined;
     if (op.op === 'del') {
+      // A status belongs to its member: nobody else may delete it (see the put check below).
+      if (!opts.trusted && op.id.startsWith('rs:') && statusOwner(op.id) !== senderMemberId) {
+        rejected.push({ op: raw, reason: 'status-owner' });
+        continue;
+      }
       if (!cur) out[op.id] = { id: op.id, kind: '', createdBy: '', fields: {}, deleted: op.hlc };
       else if (newer(op.hlc, cur.deleted)) out[op.id] = { ...cur, deleted: op.hlc };
       continue;
     }
     if (op.op !== 'put') continue;
+    // F3 sender signatures (PR series #2670+) will make this sender identity cryptographic.
+    if (
+      !opts.trusted &&
+      op.kind === 'reminder_status' &&
+      (statusOwner(op.id) !== senderMemberId || op.createdBy !== senderMemberId)
+    ) {
+      rejected.push({ op: raw, reason: 'status-owner' });
+      continue;
+    }
     const known = cur && cur.createdBy !== '';
     if (known && op.kind !== cur.kind) continue;
     if (!opts.trusted && !known && op.createdBy !== senderMemberId && op.create !== true) {

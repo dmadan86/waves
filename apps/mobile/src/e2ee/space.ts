@@ -454,6 +454,8 @@ export class E2eeSpace {
     id: string,
     kind: string,
     data: Record<string, unknown>,
+    /** Push hint for a NEW record; carries no content (the server only learns the kind of event). */
+    hint: string | null = null,
   ): Promise<void> {
     return this.run(async () => {
       if (isFormer(groupId)) throw new Error('e2ee: a former couple is read-only');
@@ -480,7 +482,14 @@ export class E2eeSpace {
       };
       const rent =
         !known && kind === 'txn' && data.kind === 'income' && data.category === 'inc.rent';
-      await this.send(groupId, me, store, [op], [id], rent ? 'rent_recorded' : null);
+      await this.send(
+        groupId,
+        me,
+        store,
+        [op],
+        [id],
+        rent ? 'rent_recorded' : !known ? hint : null,
+      );
     });
   }
 

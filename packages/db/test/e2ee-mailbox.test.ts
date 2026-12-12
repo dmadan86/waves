@@ -507,6 +507,25 @@ describe('rent hint', () => {
   });
 });
 
+describe('family reminder hint', () => {
+  it('pushes only the group name, once per send event, with no activity row', async () => {
+    const a = await register(couple.profileIds[alice]!);
+    const b = await register(couple.profileIds[bob]!);
+    const items = [{ recipient_device: b, ciphertext: ct() }];
+    for (let i = 0; i < 2; i++)
+      await send(couple.profileIds[alice]!, couple.groupId, a, items, 'family_reminder');
+    const { rows } = await client.query(
+      `SELECT profile_id, title, body, payload FROM notifications WHERE kind = 'family_reminder' AND group_id = $1`,
+      [couple.groupId],
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ profile_id: couple.profileIds[bob], body: 'Us' });
+    expect(rows[0].payload).toEqual({ group: 'Us' });
+    const q = `SELECT count(*) n FROM activity_log WHERE group_id = $1 AND verb = 'family_reminder'`;
+    expect(await n(q, [couple.groupId])).toBe(0);
+  });
+});
+
 describe('surface', () => {
   it('anon cannot execute any new function', async () => {
     for (const sig of [
