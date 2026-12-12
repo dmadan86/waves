@@ -1,6 +1,6 @@
 /**
- * Every pushed screen with a back header behaves one way: its title sits large at the top
- * of the scrolling body and folds into the header bar as the body scrolls (PlainHeader
+ * Every pushed screen with a back header behaves one way: its title stays beside the back
+ * arrow on one line, while the body scrolls under the header hairline (PlainHeader
  * `collapse` + LargeTitle + the scroll view's `ref={collapseRef}`), and the header bar,
  * which applies the status-bar inset itself, is never inside a Screen that adds it again.
  *
