@@ -6,6 +6,7 @@ import { iconSize, Sheet, Text, Toggle, useTabBarClearance, useTheme } from '@wa
 
 import { VoiceConsentSheet } from '@/components/VoiceConsentSheet';
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { RowTile } from '@/components/standard/RowTile';
 import { ListRow, SectionHeader, StandardCard } from '@/components/standard/parts';
 import { useBlockedUsers } from '@/data/blocked';
@@ -88,6 +89,7 @@ const POLICY_UPDATED = '2026-11-29';
 export default function PrivacyScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const toast = useToast();
   const adChoices = useAdChoicesVisible();
@@ -196,12 +198,15 @@ export default function PrivacyScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
-      <PlainHeader title={t.privacy.title} />
+      <PlainHeader title={t.privacy.title} collapse={collapse} />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: clearance }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.privacy.title} padded />
         <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.lg }}>
           {/* Signed in, the controls over other people's view of you: who may
               find you, who may no longer reach you, and — on a build with a

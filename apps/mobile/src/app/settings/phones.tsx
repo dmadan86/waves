@@ -7,6 +7,7 @@ import { useState } from 'react';
 
 import { iconSize, Screen, Text, useTheme } from '@waves/ui';
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { ListCard, ListItem, PlainHeader, RowTile } from '@/components/standard';
 import { ensureDeviceId } from '@/e2ee/runtime';
 import { fill, useStrings } from '@/i18n';
@@ -30,6 +31,7 @@ export default function PhonesScreen() {
   const queryClient = useQueryClient();
   const [removeError, setRemoveError] = useState<string | null>(null);
   const viewerId = useViewerId();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const phones = useQuery({
     queryKey: ['e2ee-phones'],
     enabled: viewerId !== null,
@@ -61,14 +63,25 @@ export default function PhonesScreen() {
   };
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.wealth.yourPhones} subtitle={t.wealth.yourPhonesSub} />
+      <PlainHeader
+        title={t.wealth.yourPhones}
+        subtitle={t.wealth.yourPhonesSub}
+        collapse={collapse}
+      />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: clearance + theme.spacing.xl,
           gap: theme.spacing.sm,
         }}
       >
+        <LargeTitle
+          collapse={collapse}
+          title={t.wealth.yourPhones}
+          subtitle={t.wealth.yourPhonesSub}
+        />
         {phones.error ? (
           <Text tone="muted">{friendlyError(phones.error, t.loadErrorBody, 'phones.load')}</Text>
         ) : null}

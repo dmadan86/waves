@@ -47,6 +47,7 @@ import {
 } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { claimReferral, fetchMyReferral } from '@/data/api';
 import { fill, plural, useStrings, type UiStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
@@ -83,6 +84,7 @@ function refusalText(reason: Extract<ClaimOutcome, { ok: false }>['reason'], t: 
 export default function InviteFriendsScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const live = useReferralsLive();
   const viewerId = useViewerId();
@@ -171,17 +173,20 @@ export default function InviteFriendsScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.referral.title} />
+      <PlainHeader title={t.referral.title} collapse={collapse} />
       {/* The keyboard lifts the page, as on Add vehicle, so the field being typed in stays in view.
        */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           contentContainerStyle={{ flexGrow: 1, paddingBottom: clearance }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
+          <LargeTitle collapse={collapse} title={t.referral.title} padded />
           {live ? (
             <View
               style={{

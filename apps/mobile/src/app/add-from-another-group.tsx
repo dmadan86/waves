@@ -155,7 +155,7 @@ export default function AddFromAnotherGroupScreen(): React.JSX.Element {
   };
 
   return (
-    <Screen edges={['top', 'bottom']}>
+    <Screen edges={['bottom']}>
       <PlainHeader title={t.people.fromAnotherGroup} />
       <View
         style={{

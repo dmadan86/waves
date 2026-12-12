@@ -9,8 +9,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Image, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, {
-  Extrapolation,
-  interpolate,
   runOnJS,
   useAnimatedProps,
   useAnimatedScrollHandler,
@@ -26,7 +24,7 @@ import { useTheme } from '@waves/ui';
 import { HOME_HERO_PHOTOS } from '@/components/home/HomeHeroBackground';
 import { useHomeHero } from '@/lib/useHomeHero';
 import { useReducedMotion } from '@/lib/reducedMotion';
-import { collapseProgress, heroFrame, snapOffset } from './collapseMath';
+import { collapseProgress, foldOpacity, heroFrame, snapOffset } from './collapseMath';
 
 /** The slim bar's height below the status bar. */
 const SLIM_BODY = 56;
@@ -119,13 +117,12 @@ export function CollapsingHero({
   const slimShift = useAnimatedStyle(() => ({
     transform: [{ translateY: -heroFrame(progress(scrollY.value), full, slimH).translateY }],
   }));
-  // Sequential, never both at once: the hero's words are gone by 45% of the fold
-  // and the slim bar's arrive after 55%, so nothing ghosts through the middle.
+  // Sequential, never both at once (see foldOpacity).
   const fullStyle = useAnimatedStyle(() => ({
-    opacity: 1 - interpolate(progress(scrollY.value), [0, 0.45], [0, 1], Extrapolation.CLAMP),
+    opacity: foldOpacity(progress(scrollY.value)).full,
   }));
   const slimStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress(scrollY.value), [0.55, 1], [0, 1], Extrapolation.CLAMP),
+    opacity: foldOpacity(progress(scrollY.value)).slim,
   }));
   const fullProps = useAnimatedProps(() => ({
     pointerEvents: progress(scrollY.value) > 0.5 ? ('none' as const) : ('auto' as const),

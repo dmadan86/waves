@@ -12,6 +12,7 @@ import {
   SectionHeader,
   StandardCard,
 } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { fill, plural, useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { queryCredits, readCredits } from '@/lib/adCredits';
@@ -32,6 +33,7 @@ const USES = [
 ] as const;
 
 export default function CreditsScreen() {
+  const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const c = theme.color;
   const clearance = useBottomClearance();
@@ -128,11 +130,15 @@ export default function CreditsScreen() {
             <Ionicons name="help-circle-outline" size={iconSize.lg} color={c.text} />
           </Pressable>
         }
+        collapse={collapse}
       />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: clearance }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.credits.title} padded />
         <ScenicBody>
           {free ? (
             <>

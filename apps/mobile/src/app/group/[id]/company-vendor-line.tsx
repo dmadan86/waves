@@ -10,6 +10,7 @@ import { RejectBillSheet } from '@/components/company/vendors/RejectBillSheet';
 import { Pill, useMethodLabels, useVendorFormat } from '@/components/company/vendors/parts';
 import { VendorLineActions } from '@/components/company/vendors/VendorLineActions';
 import { PlainHeader, ScenicBody, StandardCard } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useCompanyProjects, useCompanySuspended } from '@/data/companyEntries';
 import { useCompanyVendors, useReviewVendorLine, useVoidVendorLine } from '@/data/companyVendors';
 import { fill, useStrings } from '@/i18n';
@@ -23,6 +24,7 @@ export default function CompanyVendorLineScreen() {
   const { id = '', entryId = '' } = useLocalSearchParams<{ id: string; entryId?: string }>();
   const goBack = useGoBack(`/group/${id}`);
   const theme = useTheme();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t } = useStrings();
   const s = t.companyVendors;
   const raw = useCompanyVendors(id);
@@ -87,8 +89,13 @@ export default function CompanyVendorLineScreen() {
   const withdraw = vendorView && pending;
   return (
     <Screen edges={[]}>
-      <StatusScrollView contentContainerStyle={{ paddingBottom: theme.spacing.xxl }}>
-        <PlainHeader title={s[line.kind]} />
+      <PlainHeader title={s[line.kind]} collapse={collapse} />
+      <StatusScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingBottom: theme.spacing.xxl }}
+      >
+        <LargeTitle collapse={collapse} title={s[line.kind]} padded />
         <ScenicBody flush>
           <StandardCard style={{ gap: theme.spacing.md }}>
             <Text variant="caption" tone="muted">

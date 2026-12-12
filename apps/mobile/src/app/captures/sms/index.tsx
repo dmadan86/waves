@@ -619,7 +619,7 @@ export default function SmsInboxScreen(): React.JSX.Element | null {
         : t.smsInbox.tabOther;
 
   return (
-    <Screen edges={['top']}>
+    <Screen edges={[]}>
       {/* A plain header on the screen's own background: back, the name, the
           date filter and the scan options. The figure, the search and the
           piles sit below it as cards of their own. */}

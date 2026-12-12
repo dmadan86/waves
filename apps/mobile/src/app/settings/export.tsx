@@ -21,6 +21,7 @@ import { Callout, iconSize, Row, Text, useTabBarClearance, useTheme } from '@wav
 import { ChoiceRow, SheetOverlay } from '@/components/expense/SheetOverlay';
 import { GroupMark } from '@/components/GroupMark';
 import { ListRow, PlainHeader, RowTile, SectionHeader, StandardCard } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { exportData } from '@/data/api';
 import { useGroupLabeller, useGroups } from '@/data/hooks';
 import { friendlyError } from '@/lib/errors';
@@ -50,6 +51,7 @@ export default function ExportScreen() {
   const labelOf = useGroupLabeller();
   const theme = useTheme();
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const groups = useGroups();
   const { t } = useStrings();
 
@@ -125,9 +127,11 @@ export default function ExportScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
       {adGate.sheet}
-      <PlainHeader title={t.exportData.title} />
+      <PlainHeader title={t.exportData.title} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -136,6 +140,7 @@ export default function ExportScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.exportData.title} />
         <View style={{ gap: theme.spacing.sm }}>
           <SectionHeader
             title={t.exportData.format}

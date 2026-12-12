@@ -11,6 +11,7 @@ import { Button, iconSize, Screen, Text, useTheme } from '@waves/ui';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { FieldLabel } from '@/components/company/EntryForm';
 import { PlainHeader, StandardCard } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { DateAnswer, RecordMissing, TextAnswer } from '@/components/wealth/parts';
 import { DocumentsCard } from '@/components/wealth/RentalExtras';
 import { keepPhotosOnPhone, PendingPhotos } from '@/components/wealth/PendingPhotos';
@@ -29,6 +30,7 @@ import { useToast } from '@/lib/toast';
 import { regionOf } from '@/lib/wealthPlan';
 
 function LicenceBody() {
+  const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t } = useStrings();
@@ -118,8 +120,10 @@ function LicenceBody() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={v.licenceTitle} subtitle={subtitle} />
+      <PlainHeader title={v.licenceTitle} subtitle={subtitle} collapse={collapse} />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -127,6 +131,7 @@ function LicenceBody() {
           gap: theme.spacing.md,
         }}
       >
+        <LargeTitle collapse={collapse} title={v.licenceTitle} subtitle={subtitle} />
         <FieldLabel>{v.holderName}</FieldLabel>
         <TextAnswer
           value={holder}

@@ -37,6 +37,7 @@ import { LinkMemberSheet } from '@/components/LinkMemberSheet';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { PlainHeader } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { ProfileAvatar } from '@/components/ProfileAvatar';
 import { SettingsSection, type SettingsRow } from '@/components/SettingsSection';
 import {
@@ -293,7 +294,7 @@ function MemberScreen() {
 
   // Arrived from the Members suggestion: ask the merge question once, with the
   // same dialog and rules as picking the person from the link sheet.
-  const scrollRef = useRef<ScrollView>(null);
+  const [collapseRef, collapse] = useCollapsingTitle();
   const scrolledToLink = useRef(false);
   const [askedMerge, setAskedMerge] = useState(false);
   const mergeReady =
@@ -966,6 +967,10 @@ function MemberScreen() {
     </View>
   );
 
+  const headerSubtitle = family
+    ? `${membersSummary} · ${fill(t.families.partOf, { name: family.name })}`
+    : membersSummary;
+
   return (
     // No top edge: PlainHeader's HeaderBar already pads itself by the status-bar inset, so
     // the default ['top'] here doubled it and left an empty band above the header.
@@ -984,11 +989,8 @@ function MemberScreen() {
       />
       <PlainHeader
         title={groupTitle}
-        subtitle={
-          family
-            ? `${membersSummary} · ${fill(t.families.partOf, { name: family.name })}`
-            : membersSummary
-        }
+        subtitle={headerSubtitle}
+        collapse={collapse}
         trailing={
           <IconButton
             label={t.group.more}
@@ -1010,7 +1012,8 @@ function MemberScreen() {
       ) : null}
 
       <ScrollView
-        ref={scrollRef}
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -1021,6 +1024,7 @@ function MemberScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={groupTitle} subtitle={headerSubtitle} />
         {/* The person card: who, whether they are an admin, and — across a
             divider — which way the balance runs and by how much. The amount
             used to stand alone in a big tinted hero; a direction in words
@@ -1225,7 +1229,7 @@ function MemberScreen() {
             onLayout={(event) => {
               if (focus !== 'link' || scrolledToLink.current) return;
               scrolledToLink.current = true;
-              scrollRef.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: false });
+              collapseRef.current?.scrollTo({ y: event.nativeEvent.layout.y, animated: false });
             }}
           >
             <SettingsSection title={t.people.manageTitle} rows={manageRows} lines={2} />

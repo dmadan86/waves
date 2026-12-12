@@ -9,6 +9,7 @@ import { ScrollView, View } from 'react-native';
 import { ChipRow, EmptyState, MoneyText, Screen, useTheme } from '@waves/ui';
 import type { CurrencyCode } from '@waves/core';
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { ListCard, ListItem, LIST_TILE } from '@/components/standard';
 import { PersonAvatar } from '@/components/PersonAvatar';
@@ -32,6 +33,7 @@ export default function FriendsSettlePick() {
   const balances = usePeopleBalances(useViewerId());
   const rows = balances.data;
   const [filter, setFilter] = useState<DirectionFilter>('all');
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   const everyone = useMemo(() => groupByPerson(rows).filter((p) => !p.is_demo), [rows]);
   const dir = availableDirections(everyone);
@@ -58,9 +60,11 @@ export default function FriendsSettlePick() {
   }, [sole, isBlocked, t.misc.someone]);
 
   return (
-    <Screen>
-      <PlainHeader title={t.person.settlePickTitle} />
+    <Screen edges={[]}>
+      <PlainHeader title={t.person.settlePickTitle} collapse={collapse} />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: theme.spacing.xl,
@@ -68,6 +72,7 @@ export default function FriendsSettlePick() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.person.settlePickTitle} />
         {chips ? (
           <ChipRow
             value={filter}

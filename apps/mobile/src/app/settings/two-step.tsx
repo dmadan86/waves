@@ -20,6 +20,7 @@ import { Button, Text, useTabBarClearance, useTheme } from '@waves/ui';
 import { totpSecondsLeft } from '@waves/core';
 
 import { PlainHeader, ScenicBody, SectionLabel, StandardCard } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { fill, useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { proveOwner } from '@/lib/lock';
@@ -42,6 +43,7 @@ export default function TwoStepScreen() {
   const viewer = useViewerId();
   const trust = useTrustPhone();
   const status = useTwoStepStatus();
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   const [result, setResult] = useState<TrustResult | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
@@ -155,11 +157,13 @@ export default function TwoStepScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
-      <PlainHeader title={t.twoStep.title} />
+      <PlainHeader title={t.twoStep.title} collapse={collapse} />
       {/* The keyboard lifts the page, as on Add vehicle, so the code field stays in view while
           typing. */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           keyboardDismissMode="on-drag"
           style={{ flex: 1 }}
           contentContainerStyle={{ paddingBottom: clearance }}
@@ -174,6 +178,7 @@ export default function TwoStepScreen() {
           }
           showsVerticalScrollIndicator={false}
         >
+          <LargeTitle collapse={collapse} title={t.twoStep.title} padded />
           <ScenicBody>
             {waiting ? (
               <StandardCard style={{ gap: theme.spacing.md }}>

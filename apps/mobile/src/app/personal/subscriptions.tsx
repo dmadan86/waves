@@ -16,6 +16,7 @@ import { OverflowMenu } from '@/components/OverflowMenu';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { LIST_TILE, ListCard, ListItem } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { SummaryCard } from '@/components/standard/SummaryCard';
 import { todayIso, usePersonalLedger } from '@/data/personal';
@@ -32,6 +33,7 @@ import { useRowAnchors } from '@/lib/useOverflowAnchor';
 function SubscriptionsBody() {
   const theme = useTheme();
   const clearance = useBottomClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const s = t.personalTools.subs;
   const { txns } = usePersonalLedger();
@@ -50,11 +52,18 @@ function SubscriptionsBody() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={s.title} onBack={() => router.back()} />
+      {/* The empty state does not scroll, so its title stays in the bar. */}
+      {rows.length === 0 ? (
+        <PlainHeader title={s.title} onBack={() => router.back()} />
+      ) : (
+        <PlainHeader title={s.title} onBack={() => router.back()} collapse={collapse} />
+      )}
       {rows.length === 0 ? (
         <PersonalEmpty icon="repeat" title={s.emptyTitle} body={s.emptyBody} />
       ) : (
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           contentContainerStyle={{
             paddingHorizontal: theme.spacing.lg,
             paddingBottom: clearance,
@@ -62,6 +71,7 @@ function SubscriptionsBody() {
           }}
           showsVerticalScrollIndicator={false}
         >
+          <LargeTitle collapse={collapse} title={s.title} />
           <SummaryCard
             title={s.title}
             subtitle={fill(s.found, { n: String(rows.length) })}

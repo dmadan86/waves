@@ -33,6 +33,7 @@ import { PersonalGuard } from '@/components/PersonalGuard';
 import { FieldLabel, SelectField } from '@/components/company/EntryForm';
 import { CurrencySheet } from '@/components/expense/CurrencySheet';
 import { PlainHeader } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { Pick } from '@/components/wealth/parts';
 import { todayIso } from '@/data/personal';
 import {
@@ -60,6 +61,7 @@ const INCREASES = [3, 5, 7, 10];
 function AddBody() {
   const theme = useTheme();
   const clearance = useBottomClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const w = t.wealth;
   const { space } = useLocalSearchParams<{ space?: string }>();
@@ -170,11 +172,13 @@ function AddBody() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={w.addProperty} />
+      <PlainHeader title={w.addProperty} collapse={collapse} />
       {/* The keyboard lifts the form and the pinned Save bar, as on Add vehicle, so the
           tenant fields at the foot stay in view while typing. */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -184,6 +188,7 @@ function AddBody() {
             gap: theme.spacing.md,
           }}
         >
+          <LargeTitle collapse={collapse} title={w.addProperty} />
           <FieldLabel>{w.propertyTypeLabel}</FieldLabel>
           <Row accessibilityRole="radiogroup" style={{ gap: theme.spacing.sm }}>
             {SHOWN_TYPES.map((v) => {

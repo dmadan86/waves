@@ -33,6 +33,7 @@ import {
 
 import { SkeletonList } from '@/components/Skeletons';
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useInstalledPacks, usePacks, useRequestPack, type ShelfPack } from '@/data/packs';
 import { plural, useStrings } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
@@ -41,6 +42,7 @@ import { router } from '@/lib/navigation';
 export default function PacksScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const packs = usePacks();
   const installed = useInstalledPacks();
@@ -50,9 +52,11 @@ export default function PacksScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.packs.title} />
+      <PlainHeader title={t.packs.title} collapse={collapse} />
 
       <FlashList
+        ref={collapseRef}
+        scrollEventThrottle={16}
         data={packs.data ?? []}
         keyExtractor={(pack) => pack.id}
         extraData={`${locale}|${theme.scheme}|${installedIds.size}`}
@@ -62,14 +66,17 @@ export default function PacksScreen() {
           paddingBottom: clearance,
         }}
         ListHeaderComponent={
-          <Text
-            variant="caption"
-            tone="muted"
-            align="center"
-            style={{ paddingTop: theme.spacing.sm, paddingBottom: theme.spacing.lg }}
-          >
-            {t.packs.subtitle}
-          </Text>
+          <>
+            <LargeTitle collapse={collapse} title={t.packs.title} />
+            <Text
+              variant="caption"
+              tone="muted"
+              align="center"
+              style={{ paddingTop: theme.spacing.sm, paddingBottom: theme.spacing.lg }}
+            >
+              {t.packs.subtitle}
+            </Text>
+          </>
         }
         ListEmptyComponent={
           packs.isLoading ? (

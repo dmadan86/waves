@@ -42,6 +42,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { findPerson, type FoundPerson } from '@/data/api';
 import { FindSomeoneFooter } from '@/components/FindSomeoneFooter';
@@ -89,6 +90,7 @@ export default function FindPersonScreen() {
   const { t } = useStrings();
   const { width } = useWindowDimensions();
   const keyboardOpen = useKeyboardOpen();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const dark = theme.scheme === 'dark';
   // Compact: the art never grows past 190 dp, however wide the screen.
   const artHeight = Math.min(width / ART_RATIO, 190);
@@ -121,12 +123,14 @@ export default function FindPersonScreen() {
   };
 
   return (
-    <Screen>
-      <PlainHeader title={t.person.findTitle} />
+    <Screen edges={[]}>
+      <PlainHeader title={t.person.findTitle} collapse={collapse} />
 
       {keyboardOpen ? null : <FindSomeoneFooter />}
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingTop: theme.spacing.sm,
@@ -135,6 +139,7 @@ export default function FindPersonScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.person.findTitle} padded />
         <Text tone="muted" style={{ paddingHorizontal: theme.spacing.xl }}>
           {t.person.findHint}
         </Text>

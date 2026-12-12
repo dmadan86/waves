@@ -50,6 +50,7 @@ import {
   SectionHeader,
   StandardCard,
 } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { RecordMissing, RenameSheet, useWealthMoney } from '@/components/wealth/parts';
 import { useKids, useKidWrites } from '@/data/kids';
 import { todayIso } from '@/data/personal';
@@ -97,6 +98,7 @@ function ItemBody() {
 }
 
 function NewItem({ child, space }: { child: PersonalChild; space?: string }) {
+  const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t } = useStrings();
@@ -136,9 +138,11 @@ function NewItem({ child, space }: { child: PersonalChild; space?: string }) {
   };
   return (
     <Screen edges={[]}>
-      <PlainHeader title={k.newItem} subtitle={child.name} />
+      <PlainHeader title={k.newItem} subtitle={child.name} collapse={collapse} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
@@ -147,6 +151,7 @@ function NewItem({ child, space }: { child: PersonalChild; space?: string }) {
             gap: theme.spacing.md,
           }}
         >
+          <LargeTitle collapse={collapse} title={k.newItem} subtitle={child.name} />
           <Text variant="heading" accessibilityRole="header">
             {k.itemName}
           </Text>
@@ -232,6 +237,7 @@ function ItemView({
   item: ChildItem;
   space?: string;
 }) {
+  const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
@@ -326,11 +332,14 @@ function ItemView({
     if (ok) await quick(() => writes.unpayTerm(child, item.id, term.id), 'kids.term.unpay');
   };
 
+  const headerSubtitle = [child.name, spaceName].filter(Boolean).join(' · ');
+
   return (
     <Screen edges={[]}>
       <PlainHeader
         title={name}
-        subtitle={[child.name, spaceName].filter(Boolean).join(' · ')}
+        subtitle={headerSubtitle}
+        collapse={collapse}
         trailing={
           menuItems.length > 0 ? (
             <IconButton
@@ -344,12 +353,15 @@ function ItemView({
         }
       />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: clearance + theme.spacing.lg,
           gap: theme.spacing.md,
         }}
       >
+        <LargeTitle collapse={collapse} title={name} subtitle={headerSubtitle} />
         <SectionHeader title={k.termsTitle} />
         {item.terms.length === 0 ? (
           <StandardCard>

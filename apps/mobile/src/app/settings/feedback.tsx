@@ -24,6 +24,7 @@ import {
 } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { FeedbackTopicGrid, type FeedbackTopic } from '@/components/FeedbackTopics';
 import { submitFeedback, type FeedbackRating } from '@/data/api';
 import { plural, useStrings } from '@/i18n';
@@ -52,6 +53,7 @@ export default function FeedbackScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   const [topics, setTopics] = useState<readonly FeedbackTopic[]>([]);
   // 1–5, or null when they write without rating. The table and RPC have always
@@ -92,7 +94,12 @@ export default function FeedbackScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.privacy.feedbackTitle} />
+      {/* The thank-you page does not scroll, so its title stays in the bar. */}
+      {sent ? (
+        <PlainHeader title={t.privacy.feedbackTitle} />
+      ) : (
+        <PlainHeader title={t.privacy.feedbackTitle} collapse={collapse} />
+      )}
 
       {sent ? (
         <Sent
@@ -110,6 +117,8 @@ export default function FeedbackScreen() {
         />
       ) : (
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           contentContainerStyle={{
             paddingHorizontal: theme.spacing.xl,
@@ -121,6 +130,7 @@ export default function FeedbackScreen() {
           automaticallyAdjustKeyboardInsets
           showsVerticalScrollIndicator={false}
         >
+          <LargeTitle collapse={collapse} title={t.privacy.feedbackTitle} />
           <>
             <Text variant="body" tone="muted">
               {t.privacy.feedbackHint}

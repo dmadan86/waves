@@ -7,6 +7,7 @@ import { blockedBy, isStaleOverlay, type QueuedMutation } from '@waves/core';
 import { Button, iconSize, Row, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { IconDisc } from '@/components/company/dashboard/overviewKit';
 import { StandardCard } from '@/components/standard';
 import { plural, useStrings } from '@/i18n';
@@ -40,6 +41,7 @@ export default function PendingChangesScreen() {
   const { queue, retry, discard } = useSync();
   const { confirm } = useDialog();
   const [copied, setCopied] = useState(false);
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   // Taken once when the screen opens; reopening refreshes "stuck" (render must stay pure).
   const [now] = useState(() => Date.now());
@@ -157,9 +159,11 @@ export default function PendingChangesScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={p.row} />
+      <PlainHeader title={p.row} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
@@ -169,6 +173,7 @@ export default function PendingChangesScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={p.row} />
         <View style={{ alignItems: 'center', gap: theme.spacing.sm }}>
           <View
             accessibilityElementsHidden

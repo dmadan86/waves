@@ -22,10 +22,12 @@ import { useDialog } from '@/lib/dialog';
 import { router } from '@/lib/navigation';
 import { renderOrderHtml, shareHtmlAsPdf } from '@/lib/vendorPdf';
 import { StatusScrollView } from '@/components/standard/StatusScrollView';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export default function CompanyVendorOrderDetailScreen() {
   const { id = '', orderId = '' } = useLocalSearchParams<{ id: string; orderId?: string }>();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const { t, locale } = useStrings();
   const s = t.companyVendors;
@@ -78,10 +80,16 @@ export default function CompanyVendorOrderDetailScreen() {
       setPdfError(true);
     }
   };
+  const title = `${s.purchaseOrder} ${orderLabel(order.orderNo)}`.trim();
   return (
     <Screen edges={[]}>
-      <StatusScrollView contentContainerStyle={{ paddingBottom: theme.spacing.xxl }}>
-        <PlainHeader title={`${s.purchaseOrder} ${orderLabel(order.orderNo)}`.trim()} />
+      <PlainHeader title={title} collapse={collapse} />
+      <StatusScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingBottom: theme.spacing.xxl }}
+      >
+        <LargeTitle collapse={collapse} title={title} padded />
         <ScenicBody flush>
           <StandardCard style={{ gap: theme.spacing.md }}>
             <View

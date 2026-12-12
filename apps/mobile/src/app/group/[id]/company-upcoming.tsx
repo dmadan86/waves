@@ -9,6 +9,7 @@ import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { type MenuAnchor } from '@/components/SortMenu';
 import { SuspendedGate } from '@/components/company/SuspendedBanner';
 import { withAlpha } from '@/components/company/dashboard/overviewKit';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { EmptyCard, ListCard, ListItem, PlainHeader, RowTile } from '@/components/standard';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { useMoneyDates } from '@/data/companyMoneyDates';
@@ -74,6 +75,7 @@ function UpcomingBody({ groupId }: { groupId: string }) {
   // Payroll is the owner's; a manager never sees what the company owes.
   const all = useMoneyDates(groupId).filter((item) => item.kind !== 'wage' || view.isOwner);
   const [filter, setFilter] = useState<UpcomingFilter>('all');
+  const [collapseRef, collapse] = useCollapsingTitle();
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [menu, setMenu] = useState<{ item: MoneyDate; anchor: MenuAnchor | null } | null>(null);
@@ -125,6 +127,7 @@ function UpcomingBody({ groupId }: { groupId: string }) {
     <Screen edges={[]}>
       <PlainHeader
         title={t.calendar.upcoming}
+        collapse={collapse}
         trailing={
           <Pressable
             hitSlop={2}
@@ -152,6 +155,8 @@ function UpcomingBody({ groupId }: { groupId: string }) {
         }
       />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           padding: theme.spacing.lg,
           paddingBottom: clearance + theme.spacing.lg,
@@ -159,6 +164,7 @@ function UpcomingBody({ groupId }: { groupId: string }) {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.calendar.upcoming} />
         {searching ? (
           <TextInput
             autoFocus

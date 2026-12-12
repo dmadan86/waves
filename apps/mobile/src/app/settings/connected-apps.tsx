@@ -25,6 +25,7 @@ import {
 } from '@waves/ui';
 
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { fill, useStrings, type UiStrings } from '@/i18n';
 import {
   CONNECT_GUIDE_URL,
@@ -59,6 +60,7 @@ function scopeSummary(scopes: readonly string[], t: UiStrings): string {
 export default function ConnectedAppsScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const queryClient = useQueryClient();
   const { confirm } = useDialog();
@@ -105,9 +107,11 @@ export default function ConnectedAppsScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.connectedApps.title} />
+      <PlainHeader title={t.connectedApps.title} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
@@ -120,6 +124,7 @@ export default function ConnectedAppsScreen() {
           <RefreshControl refreshing={pulling} onRefresh={onPull} tintColor={theme.color.brand} />
         }
       >
+        <LargeTitle collapse={collapse} title={t.connectedApps.title} />
         <Text variant="caption" tone="muted">
           {t.connectedApps.intro}
         </Text>

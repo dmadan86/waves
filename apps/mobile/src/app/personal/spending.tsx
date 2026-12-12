@@ -64,6 +64,7 @@ import {
   StandardCard,
 } from '@/components/standard';
 import { PersonalTabScreen } from '@/components/personal/PersonalTabScreen';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { useBottomClearance } from '@/lib/clearance';
 import { CategoryRows } from '@/components/personal/CategoryRows';
@@ -80,6 +81,7 @@ import { dateTimeFormat } from '@/lib/dateTimeFormat';
 const WINDOW = 6;
 
 function SpendingScreenBody() {
+  const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
@@ -274,8 +276,14 @@ function SpendingScreenBody() {
   if (returnTo)
     return (
       <Screen edges={[]}>
-        <PlainHeader title={t.personalHome.navReports} subtitle={t.personalHome.reportsSub} />
+        <PlainHeader
+          title={t.personalHome.navReports}
+          subtitle={t.personalHome.reportsSub}
+          collapse={collapse}
+        />
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           contentContainerStyle={{
             paddingHorizontal: theme.spacing.lg,
             paddingBottom: clearance + theme.spacing.xl,
@@ -283,6 +291,11 @@ function SpendingScreenBody() {
           }}
           showsVerticalScrollIndicator={false}
         >
+          <LargeTitle
+            collapse={collapse}
+            title={t.personalHome.navReports}
+            subtitle={t.personalHome.reportsSub}
+          />
           {card}
           {body}
         </ScrollView>

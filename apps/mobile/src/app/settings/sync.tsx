@@ -12,11 +12,13 @@ import { ScrollView, View } from 'react-native';
 
 import { Card, iconSize, ListRow, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { useStrings } from '@/i18n';
 import { SyncNetworkPreference, useSyncNetwork } from '@/lib/syncNetwork';
 
 export default function SyncSettingsScreen() {
+  const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const { t } = useStrings();
@@ -54,9 +56,11 @@ export default function SyncSettingsScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.sync.title} />
+      <PlainHeader title={t.sync.title} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
@@ -66,6 +70,7 @@ export default function SyncSettingsScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.sync.title} />
         <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
           {rows.map((row, index) => {
             const chosen = preference === row.value;

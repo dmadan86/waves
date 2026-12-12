@@ -29,6 +29,7 @@ import {
   useTheme,
 } from '@waves/ui';
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { useInstallPack, useInstalledPacks, usePacks, useUninstallPack } from '@/data/packs';
 import { plural, useStrings } from '@/i18n';
@@ -36,6 +37,7 @@ import { useDialog } from '@/lib/dialog';
 import { useToast } from '@/lib/toast';
 
 export default function PackScreen() {
+  const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
@@ -103,8 +105,10 @@ export default function PackScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={pack.title} />
+      <PlainHeader title={pack.title} collapse={collapse} />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
           paddingBottom: clearance,
@@ -112,6 +116,7 @@ export default function PackScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={pack.title} />
         <Text variant="body" tone="muted">
           {pack.summary}
         </Text>

@@ -18,6 +18,7 @@ import {
 } from '@waves/ui';
 
 import { PlainHeader, StandardCard } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { useCompanyStorage } from '@/data/companyStorage';
 import { useStrings } from '@/i18n';
@@ -40,6 +41,7 @@ export default function CompanyStorageScreen() {
   const view = useCompanyEntries(groupId);
   const queryClient = useQueryClient();
   const { notify } = useDialog();
+  const [collapseRef, collapse] = useCollapsingTitle();
   // Only the owner buys, and only once the store actually returns the products.
   const [packs, setPacks] = useState<PurchasesStoreProduct[]>([]);
   const [buying, setBuying] = useState(false);
@@ -95,8 +97,10 @@ export default function CompanyStorageScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.companyStorage.title} />
+      <PlainHeader title={t.companyStorage.title} collapse={collapse} />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: clearance,
@@ -105,6 +109,7 @@ export default function CompanyStorageScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.companyStorage.title} />
         {usage.isError && !data ? (
           <StandardCard style={{ gap: theme.spacing.sm }}>
             <Text variant="body" tone="muted">

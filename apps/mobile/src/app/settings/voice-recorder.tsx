@@ -28,6 +28,7 @@ import {
 import { useExpenseGroups, useHomeSummary } from '@/data/hooks';
 import { displayName, isViewer } from '@/data/types';
 import { PlainHeader } from '@/components/standard/PlainHeader';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { phoneLocale, useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useDialog } from '@/lib/dialog';
@@ -78,6 +79,7 @@ const ACCENTS = [
 export default function VoiceRecorderScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t } = useStrings();
   const { profile: me } = useAuth();
   const groups = useExpenseGroups();
@@ -286,12 +288,14 @@ export default function VoiceRecorderScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.voiceRecorder.title} />
+      <PlainHeader title={t.voiceRecorder.title} collapse={collapse} />
 
       {/* The keyboard lifts the page, as on Add vehicle, so the label field stays in view while
           typing. */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -302,6 +306,7 @@ export default function VoiceRecorderScreen() {
             gap: theme.spacing.lg,
           }}
         >
+          <LargeTitle collapse={collapse} title={t.voiceRecorder.title} />
           {!available ? (
             <Text variant="caption" tone="muted">
               {t.voiceRecorder.unavailable}

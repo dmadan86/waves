@@ -30,6 +30,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { COUNTRIES, countryFlag, railsFor } from '@waves/core';
 import { Row, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { useStrings } from '@/i18n';
 
@@ -49,6 +50,7 @@ export default function CountryScreen(): React.JSX.Element {
   const theme = useTheme();
   const { t, locale } = useStrings();
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   // Taken once on mount — this captures the request and clears the bridge in
   // one step, so the route owns it outright and no re-render or later open can
@@ -67,10 +69,12 @@ export default function CountryScreen(): React.JSX.Element {
   };
 
   return (
-    <Screen>
-      <PlainHeader title={t.misc.whereSettle} />
+    <Screen edges={[]}>
+      <PlainHeader title={t.misc.whereSettle} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
@@ -82,6 +86,7 @@ export default function CountryScreen(): React.JSX.Element {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.misc.whereSettle} />
         <Text variant="caption" tone="muted" style={{ paddingBottom: theme.spacing.xs }}>
           {t.pickers.countryNote}
         </Text>

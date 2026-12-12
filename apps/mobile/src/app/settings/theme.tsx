@@ -13,6 +13,7 @@ import { ScrollView, View } from 'react-native';
 
 import { Card, iconSize, ListRow, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { useStrings } from '@/i18n';
 import { SchemePreference, useThemePreference } from '@/lib/theme';
@@ -20,6 +21,7 @@ import { SchemePreference, useThemePreference } from '@/lib/theme';
 export default function ThemeSettingsScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t } = useStrings();
   const { preference, systemScheme, setPreference } = useThemePreference();
 
@@ -58,9 +60,11 @@ export default function ThemeSettingsScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.theme.title} />
+      <PlainHeader title={t.theme.title} collapse={collapse} />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,
@@ -70,6 +74,7 @@ export default function ThemeSettingsScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.theme.title} />
         <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
           {rows.map((row, index) => {
             const chosen = preference === row.value;

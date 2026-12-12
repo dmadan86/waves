@@ -11,6 +11,7 @@
  * It writes only the payment fields, so saving here never touches the name.
  */
 
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { StandardCard } from '@/components/standard';
 import { syncEngine } from '@/sync';
@@ -90,6 +91,7 @@ export default function PayingScreen() {
 function PayingForm() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   // The raised mic sat over Save; this form has the bottom of the phone to itself.
   useTabBarStandDown(true);
   const { t } = useStrings();
@@ -168,12 +170,15 @@ function PayingForm() {
       <PlainHeader
         title={t.receiving.title}
         subtitle={t.receiving.subtitle}
+        collapse={collapse}
         trailing={<WalletArt symbol={currencySymbol(currency)} />}
       />
       {/* The keyboard lifts the page, as on Add vehicle, so the field being typed in stays in view.
        */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           contentContainerStyle={{
             paddingHorizontal: theme.spacing.lg,
@@ -184,6 +189,11 @@ function PayingForm() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
+          <LargeTitle
+            collapse={collapse}
+            title={t.receiving.title}
+            subtitle={t.receiving.subtitle}
+          />
           {/* The country decides which rails exist below, so it sits above them
             and is changeable here — the device guess is only a start. */}
           <Card style={{ padding: theme.spacing.md }}>

@@ -119,6 +119,7 @@ import {
   PlainHeader,
   SectionHeader,
 } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 
 /**
  * How much of the hand-pick roster is drawn before asking. It is every ghost in
@@ -162,6 +163,7 @@ export default function MergePeopleScreen() {
   const { t, locale } = useStrings();
   const { flush } = useSync();
   const { profile } = useAuth();
+  const [collapseRef, collapse] = useCollapsingTitle();
 
   // People pre-picked on the Friends tab (its multiselect merge) arrive as a
   // comma-joined list of person_keys, plus the name to pre-fill. They seed the
@@ -447,9 +449,15 @@ export default function MergePeopleScreen() {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.mergePeople.title} subtitle={t.mergePeople.subtitle} />
+      <PlainHeader
+        title={t.mergePeople.title}
+        subtitle={t.mergePeople.subtitle}
+        collapse={collapse}
+      />
 
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -461,6 +469,11 @@ export default function MergePeopleScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle
+          collapse={collapse}
+          title={t.mergePeople.title}
+          subtitle={t.mergePeople.subtitle}
+        />
         {people.isLoading ? (
           <PeopleSkeleton />
         ) : guests.length === 0 ? (

@@ -25,6 +25,7 @@ import {
 } from '@waves/ui';
 
 import { ListRow, PlainHeader, RowTile, StandardCard } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useCompanyEntries, useCompanySuspended } from '@/data/companyEntries';
 import {
   daysText,
@@ -242,6 +243,7 @@ export default function CompanyLeavePolicyScreen() {
   const groupId = id ?? '';
   const theme = useTheme();
   const clearance = useTabBarClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t } = useStrings();
   const view = useCompanyEntries(groupId);
   const types = useLeaveTypes(groupId);
@@ -257,8 +259,10 @@ export default function CompanyLeavePolicyScreen() {
       .join(' · ');
   return (
     <Screen edges={[]}>
-      <PlainHeader title={t.calendar.leavePolicy} />
+      <PlainHeader title={t.calendar.leavePolicy} collapse={collapse} />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: clearance,
@@ -266,6 +270,7 @@ export default function CompanyLeavePolicyScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.calendar.leavePolicy} />
         <Text variant="caption" tone="muted">
           {t.calendar.leavePolicyHint}
         </Text>

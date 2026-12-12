@@ -25,7 +25,7 @@ export default function TimelineScreen() {
   const focusId = typeof params.focus === 'string' && params.focus ? params.focus : null;
 
   return (
-    <Screen>
+    <Screen edges={[]}>
       <PlainHeader title={t.timeline.title} />
 
       <TimelineBody focusId={focusId} initialView={params.view === 'map' ? 'map' : 'timeline'} />

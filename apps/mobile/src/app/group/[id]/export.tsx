@@ -38,6 +38,7 @@ import {
   SegmentedPills,
   StandardCard,
 } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useBottomClearance } from '@/lib/clearance';
 
 /** The correct OOXML spreadsheet MIME type + Apple UTI for an .xlsx. */
@@ -74,6 +75,7 @@ function GroupExportScreen() {
   const adGate = useAdGate();
   const theme = useTheme();
   const clearance = useBottomClearance();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = id ?? '';
@@ -326,10 +328,12 @@ function GroupExportScreen() {
   const creditLine = exportCreditsLabel(isPaid, wallet.data, t.groupExport.creditUsage);
 
   return (
-    <Screen>
+    <Screen edges={[]}>
       {adGate.sheet}
-      <PlainHeader title={t.groupExport.title} />
+      <PlainHeader title={t.groupExport.title} collapse={collapse} />
       <ScrollView
+        ref={collapseRef}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -339,6 +343,7 @@ function GroupExportScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        <LargeTitle collapse={collapse} title={t.groupExport.title} />
         <StandardCard>
           <Text variant="subheading" numberOfLines={1}>
             {title}

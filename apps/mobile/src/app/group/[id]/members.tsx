@@ -34,6 +34,7 @@ import { EMPLOYEE_ID_MAX, fallbackCurrency, hasHouseholdHome } from '@waves/core
 import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { EmptyCard, LIST_TILE, ListCard, ListItem, PlainHeader } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { SkeletonList } from '@/components/Skeletons';
 import { familyOf } from '@/lib/families';
 import {
@@ -92,6 +93,7 @@ const TEAM = require('../../../../assets/images/company/team.webp') as number;
 
 function MembersScreen() {
   const theme = useTheme();
+  const [collapseRef, collapse] = useCollapsingTitle();
   const inputStyle = {
     flex: 1,
     fontSize: 15,
@@ -363,7 +365,7 @@ function MembersScreen() {
   };
 
   return (
-    <Screen edges={hasHouseholdHome(group.data) ? [] : undefined}>
+    <Screen edges={[]}>
       {hasHouseholdHome(group.data) ? (
         <HouseholdTabHeader
           groupId={groupId}
@@ -395,13 +397,19 @@ function MembersScreen() {
           }
         />
       ) : (
-        <PlainHeader title={t.members} subtitle={groupLabel(group.data, members.data ?? [])} />
+        <PlainHeader
+          title={t.members}
+          subtitle={groupLabel(group.data, members.data ?? [])}
+          collapse={collapse}
+        />
       )}
 
       {/* The keyboard lifts the list, as on Add vehicle, so the add-member fields stay in view
           while typing. */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
+          ref={collapseRef}
+          scrollEventThrottle={16}
           style={{ flex: 1 }}
           contentContainerStyle={{
             paddingHorizontal: theme.spacing.lg,
@@ -413,6 +421,13 @@ function MembersScreen() {
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
+          {hasHouseholdHome(group.data) ? null : (
+            <LargeTitle
+              collapse={collapse}
+              title={t.members}
+              subtitle={groupLabel(group.data, members.data ?? [])}
+            />
+          )}
           {/* Above the member list, because it is a question and the list is not.
             Only admins ever see anything here: the function returns no rows to
             anybody else, so the screen does not have to know who is one. */}

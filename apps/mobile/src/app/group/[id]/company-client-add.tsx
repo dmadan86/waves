@@ -38,6 +38,7 @@ import {
 } from '@/components/company/clients/parts';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { PlainHeader, StandardCard } from '@/components/standard';
+import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import {
   useAddClientNote,
   useAddFollowUp,
@@ -223,7 +224,7 @@ function ClientForm({ groupId }: { groupId: string }) {
   const sourceLabel = useSourceLabel();
   const categoryLabel = useCategoryLabel();
   const priorityLabel = usePriorityLabel();
-  const scroller = useRef<ScrollView>(null);
+  const [collapseRef, collapse] = useCollapsingTitle();
   // One set of ids per form: a retry after a half-finished save updates the same rows instead of adding twins.
   const newIds = () => ({
     client: randomUUID(),
@@ -323,7 +324,7 @@ function ClientForm({ groupId }: { groupId: string }) {
     setNotes('');
     setAttached(null);
     ids.current = newIds();
-    scroller.current?.scrollTo({ y: 0, animated: true });
+    collapseRef.current?.scrollTo({ y: 0, animated: true });
   };
   const submit = async (another: boolean) => {
     if (busy || !name.trim()) return;
@@ -446,16 +447,23 @@ function ClientForm({ groupId }: { groupId: string }) {
       <PlainHeader
         title={existing ? s.editClient : s.newInquiry}
         subtitle={existing ? undefined : s.newInquirySub}
+        collapse={collapse}
       />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
-          ref={scroller}
+          ref={collapseRef}
+          scrollEventThrottle={16}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.lg }}
         >
+          <LargeTitle
+            collapse={collapse}
+            title={existing ? s.editClient : s.newInquiry}
+            subtitle={existing ? undefined : s.newInquirySub}
+          />
           <Section icon="person-outline" title={s.customerDetails}>
             <View style={{ gap: 4 }}>
               <Required label={s.namePh} />
