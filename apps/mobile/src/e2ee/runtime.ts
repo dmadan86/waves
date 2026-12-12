@@ -482,6 +482,12 @@ async function startE2eeLocked(profileId: string, generation: number): Promise<v
   notifyHydration();
   await pendingMetaCleanup;
   if (!isCurrent()) return;
+  // Replay counters live in the sealed DB (e2ee_counters). The earlier `ctr:*` meta keys came only
+  // from unreleased code behind the off e2ee_kv3 flag, so nothing is migrated; just drop leftovers.
+  const leftovers = (await AsyncStorage.getAllKeys()).filter((k) =>
+    k.startsWith(`${META_PREFIX}ctr:`),
+  );
+  if (leftovers.length) await AsyncStorage.multiRemove(leftovers);
   const storedOwner = await AsyncStorage.getItem(OWNER_KEY);
   if (ownerMismatch(storedOwner, profileId)) {
     if (!isCurrent()) return;
