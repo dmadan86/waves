@@ -259,6 +259,17 @@ const groupMembers = (groupId: string): FormerMembers => {
     out[m.id] = [displayName(m, activeProfileId, null, ''), m.left_at ? 1 : 0];
   return out;
 };
+const directoryMembers = (groupId: string) =>
+  (
+    materialiseMembers(syncEngine.getState().mirror, syncEngine.getState().queue, {
+      groupId,
+      includeLeft: true,
+    }) as unknown as MemberRow[]
+  ).map((m) => ({
+    memberId: m.id,
+    admin: m.role === 'admin',
+    active: !m.left_at,
+  }));
 syncEngine.beforeGroupDropped = (groupId, name) =>
   e2eeSpace.retire(groupId, name, () => true, groupMembers(groupId));
 
@@ -267,6 +278,7 @@ const mailbox = createMailbox({
   groups: coupleGroupIds,
   groupName,
   groupMembers,
+  directoryMembers,
   meta,
   space: e2eeSpace,
   outbox: syncEngine.localStore,

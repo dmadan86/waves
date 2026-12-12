@@ -81,6 +81,40 @@ export class Directory {
   /** Device id -> removal epoch and the time (ms) this phone applied the removal. */
   private readonly removed = new Map<string, { epoch: number; at: number }>();
   epoch = 0;
+  exportState(): {
+    epoch: number;
+    adopted: boolean;
+    members: DirectoryMember[];
+    devices: DirectoryDevice[];
+    removed: [string, { epoch: number; at: number }][];
+  } {
+    return {
+      epoch: this.epoch,
+      adopted: this.adopted,
+      members: [...this.members.values()].map((m) => ({ ...m })),
+      devices: [...this.devices.values()].map((d) => ({
+        ...d,
+        x25519Key: d.x25519Key.slice(),
+        sigKey: d.sigKey.slice(),
+      })),
+      removed: [...this.removed.entries()],
+    };
+  }
+  static restore(groupId: string, state: ReturnType<Directory['exportState']>): Directory {
+    const directory = new Directory(groupId);
+    directory.epoch = state.epoch;
+    directory.adopted = state.adopted;
+    state.members.forEach((m) => directory.members.set(m.memberId, { ...m }));
+    state.devices.forEach((d) =>
+      directory.devices.set(d.deviceId, {
+        ...d,
+        x25519Key: d.x25519Key.slice(),
+        sigKey: d.sigKey.slice(),
+      }),
+    );
+    state.removed.forEach(([id, value]) => directory.removed.set(id, { ...value }));
+    return directory;
+  }
   constructor(
     readonly groupId: string,
     baseline?: {

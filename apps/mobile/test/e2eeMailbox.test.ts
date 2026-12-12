@@ -101,6 +101,61 @@ describe('partner device changes', () => {
   });
 });
 
+describe('signed membership control ops', () => {
+  it('applies and persists a removal, then excludes that member from later sends', async () => {
+    const server = world();
+    const a = phone(server, 'pA', 'mA', 1, undefined, [G]);
+    const b = phone(server, 'pB', 'mB', 2, a.clock, [G]);
+    await Promise.all([a.deviceId(), b.deviceId()]);
+    await a.enableV3();
+    await b.enableV3();
+    await a.set(G, 'before', 'property', prop);
+    await a.mailbox.flushOutbox();
+    await b.sync();
+    const aId = await a.deviceId();
+    const bId = await b.deviceId();
+    const changes: string[] = [];
+    b.mailbox.onDirectoryChange((_group, kind) => changes.push(kind));
+    const remove = e2ee.signDirectoryOp(
+      { kind: 'member_remove', memberId: 'mB' },
+      G,
+      1,
+      aId,
+      a.key.privateKey,
+    );
+    await a.mailbox.publishControlOp(G, remove);
+    await a.mailbox.flushOutbox();
+    expect(server.mailbox.some((row) => row.recipient_device_id === bId)).toBe(true);
+    await b.sync();
+    expect((await b.mailbox.getDirectory(G))?.getDevice(bId)?.active).toBe(false);
+    expect(changes).toContain('member_remove');
+    await a.set(G, 'after', 'property', prop);
+    await a.mailbox.flushOutbox();
+    expect(server.mailbox.some((row) => row.recipient_device_id === bId)).toBe(false);
+    a.recreateMailbox();
+    expect((await a.mailbox.getDirectory(G))?.getDevice(bId)?.active).toBe(false);
+  });
+
+  it('pauses stale membership sends and requests a server directory refresh', async () => {
+    const server = world();
+    const a = phone(server, 'pA', 'mA', 1, undefined, [G]);
+    const b = phone(server, 'pB', 'mB', 2, a.clock, [G]);
+    await Promise.all([a.deviceId(), b.deviceId()]);
+    await a.enableV3();
+    await b.enableV3();
+    await a.set(G, 'initial', 'property', prop);
+    await a.mailbox.flushOutbox();
+    await b.sync();
+    const bId = await b.deviceId();
+    const before = server.directoryCalls;
+    a.clock.t += 24 * 60 * 60 * 1000;
+    await a.set(G, 'paused', 'property', prop);
+    await a.mailbox.flushOutbox();
+    expect(server.directoryCalls).toBeGreaterThan(before);
+    expect(server.mailbox.some((row) => row.recipient_device_id === bId)).toBe(false);
+  });
+});
+
 describe('housekeeping failures', () => {
   it('skips a group the server no longer lets this phone into, silently, every round', async () => {
     const server = world();

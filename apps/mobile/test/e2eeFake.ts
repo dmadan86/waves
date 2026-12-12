@@ -333,6 +333,12 @@ export function phone(
     outbox: store,
     meta,
     groups: () => groups,
+    directoryMembers: (groupId: string) =>
+      (server.groups.get(groupId) ?? []).map((m) => ({
+        memberId: m.memberId,
+        admin: m.memberId === 'mA',
+        active: true,
+      })),
     v3Enabled: async () => v3Enabled,
     keys: {
       pair: async () => key,

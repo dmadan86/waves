@@ -9,7 +9,7 @@
 
 import { backoffMs, e2ee } from '@waves/core';
 
-import { bytesToBase64 } from '@/sync/rowCipher';
+import { base64ToBytes, bytesToBase64 } from '@/sync/rowCipher';
 import type { E2eeOutboxRow } from '@/sync/store';
 
 import { fromBytea, toBytea } from './deviceKey';
@@ -53,6 +53,10 @@ export interface MailboxDeps {
   groupName?(groupId: string): string;
   /** Who is in a group (names and left flags), kept on its read-only copy. */
   groupMembers?(groupId: string): FormerMembers | undefined;
+  /** Current member roles, used only to seed the signed directory on first v3 adoption. */
+  directoryMembers?(
+    groupId: string,
+  ): readonly { memberId: string; admin: boolean; active: boolean }[];
   /** Small durable key-value (last fetch, last ask, known devices, notices). In memory when absent. */
   meta?: Meta;
   randomBytes(length: number): Uint8Array;
@@ -217,6 +221,8 @@ export function createMailbox(deps: MailboxDeps) {
   let housekeepingStreak = 0;
   const devicesCache = new Map<string, { at: number; list: GroupDevice[] }>();
   const pairKeys = new Map<string, Uint8Array>();
+  const directories = new Map<string, e2ee.Directory>();
+  const directoryListeners = new Set<(groupId: string, kind: string) => void>();
   const attempts = new Map<string, { n: number; next: number }>();
   let flushing: Promise<void> | null = null;
   let flushAgain = false;
@@ -224,6 +230,47 @@ export function createMailbox(deps: MailboxDeps) {
   const isCurrent = (): boolean => deps.isCurrent?.() ?? true;
   const captureCurrent = (): (() => boolean) => deps.captureCurrent?.() ?? isCurrent;
   const fixedPayloadError = (): e2ee.E2eeError => new e2ee.E2eeError('E2EE_DECODE_FAILED');
+
+  const directoryStateJson = (directory: e2ee.Directory): string =>
+    JSON.stringify(directory.exportState(), (_key, value) =>
+      value instanceof Uint8Array ? { __bytes: Array.from(value) } : value,
+    );
+  async function directoryFor(groupId: string, devices?: GroupDevice[]): Promise<e2ee.Directory> {
+    const cached = directories.get(groupId);
+    if (cached) return cached;
+    const raw = await metaRead(meta, `directory:${groupId}`);
+    if (raw) {
+      const state = JSON.parse(raw, (_key, value) =>
+        value && typeof value === 'object' && Array.isArray(value.__bytes)
+          ? Uint8Array.from(value.__bytes)
+          : value,
+      ) as ReturnType<e2ee.Directory['exportState']>;
+      const restored = e2ee.Directory.restore(groupId, state);
+      directories.set(groupId, restored);
+      return restored;
+    }
+    const directory = new e2ee.Directory(groupId);
+    if (devices && (await deps.v3Enabled?.().catch(() => false))) {
+      const eligible = devices.filter((d) => d.kv === 3 && d.sigKey);
+      if (eligible.length) {
+        directory.adopt(
+          (await deps.groupEpoch?.(groupId)) ?? 0,
+          deps.directoryMembers?.(groupId) ?? [],
+          eligible.map((d) => ({
+            deviceId: d.deviceId,
+            memberId: d.memberId,
+            x25519Key: d.publicKey,
+            sigKey: d.sigKey!,
+            kv: 3 as const,
+          })),
+        );
+        await metaWrite(meta, `directory:${groupId}`, directoryStateJson(directory));
+        await metaWrite(meta, `directory-seen:${groupId}`, String(deps.now()));
+      }
+    }
+    directories.set(groupId, directory);
+    return directory;
+  }
 
   async function revoked(current = isCurrent): Promise<boolean> {
     const id = await keys.deviceId();
@@ -445,9 +492,35 @@ export function createMailbox(deps: MailboxDeps) {
     // Always seal to the partner's CURRENT devices: refresh once per flush, not on the 60s cache.
     const refresh = !directoryFresh.has(row.groupId);
     directoryFresh.add(row.groupId);
-    const recipients = (await groupDevices(row.groupId, refresh, isCurrent)).filter(
-      (d) => d.deviceId !== me && (msg.to === undefined || d.deviceId === msg.to),
+    const serverDevices = await groupDevices(row.groupId, refresh, isCurrent);
+    const enabled = (await deps.v3Enabled?.().catch(() => false)) ?? false;
+    const directory = enabled ? await directoryFor(row.groupId, serverDevices) : null;
+    if (directory?.hasAdopted()) {
+      const lastSeen = Number((await metaRead(meta, `directory-seen:${row.groupId}`)) ?? 0);
+      if (e2ee.membershipIsStale(lastSeen, deps.now(), true)) {
+        await groupDevices(row.groupId, true, isCurrent);
+        return 'wait';
+      }
+    }
+    const removalTargets = new Set(
+      msg.plaintext.ops.flatMap((op) => {
+        if (!op || typeof op !== 'object' || (op as { op?: unknown }).op !== 'control') return [];
+        const signed = (op as { signed?: { kind?: unknown; memberId?: unknown } }).signed;
+        if (signed?.kind !== 'member_remove' || typeof signed.memberId !== 'string') return [];
+        return serverDevices
+          .filter((device) => device.memberId === signed.memberId)
+          .map((device) => device.deviceId);
+      }),
     );
+    const recipients = serverDevices
+      .filter((d) => d.deviceId !== me && (msg.to === undefined || d.deviceId === msg.to))
+      .filter(
+        (d) =>
+          !enabled ||
+          d.kv < 3 ||
+          !!directory?.canSend(d.deviceId, true) ||
+          removalTargets.has(d.deviceId),
+      );
     if (!isCurrent()) return 'wait';
     // Nobody to tell yet (the partner has not set up): keep it for when they do.
     // A targeted resync answer is obsolete once that device leaves the directory.
@@ -489,7 +562,6 @@ export function createMailbox(deps: MailboxDeps) {
             recipientDevice: r.deviceId,
             msgId: part.msgId,
           };
-          const enabled = (await deps.v3Enabled?.().catch(() => false)) ?? false;
           const own = await keys.pair();
           const sealed =
             enabled && r.kv >= 3 && r.sigKey
@@ -498,7 +570,15 @@ export function createMailbox(deps: MailboxDeps) {
                   aad,
                   own.privateKey,
                   r.publicKey,
-                  (await deps.groupEpoch?.(row.groupId)) ?? 0,
+                  await (async () => {
+                    const control = part.ops.find(
+                      (op) =>
+                        op && typeof op === 'object' && (op as { op?: unknown }).op === 'control',
+                    ) as { signed?: { epoch?: number } } | undefined;
+                    return control?.signed?.epoch !== undefined
+                      ? Math.max(0, control.signed.epoch - 1)
+                      : (directory?.epoch ?? (await deps.groupEpoch?.(row.groupId)) ?? 0);
+                  })(),
                   deps.randomBytes,
                 )
               : e2ee.seal(await keyFor(r), part, aad, deps.randomBytes(24));
@@ -786,27 +866,44 @@ export function createMailbox(deps: MailboxDeps) {
             const pinKey = `sigpin:${row.group_id}:${sender.deviceId}`;
             const sigHex = toBytea(sender.sigKey);
             const pinned = await metaRead(meta, pinKey);
+            const currentDirectory = await directoryFor(row.group_id, devices);
+            const trustedKey = currentDirectory.getDevice(sender.deviceId)?.sigKey;
+            const rotationAuthorized =
+              !!trustedKey &&
+              toBytea(trustedKey) === sigHex &&
+              currentDirectory.canSend(sender.deviceId, true);
             if (pinned && pinned !== sigHex) {
-              await quarantine(row, 'sender-key-changed', isCurrent);
-              done.push(row.id);
-              reportOnce(new Error('e2ee: sender key changed'), 'e2ee.sender.key-change');
-              continue;
+              if (rotationAuthorized) await metaWrite(meta, pinKey, sigHex);
+              else {
+                await quarantine(row, 'sender-key-changed', isCurrent);
+                done.push(row.id);
+                reportOnce(new Error('e2ee: sender key changed'), 'e2ee.sender.key-change');
+                continue;
+              }
             }
             if (!pinned) await metaWrite(meta, pinKey, sigHex);
+            if (!currentDirectory.canSend(sender.deviceId, true))
+              throw new Error('e2ee: unapproved sender device');
             let opened: e2ee.Envelope3Result;
             try {
               opened = e2ee.open3(sealed, aad, {
                 recipientPrivateKey: (await keys.pair()).privateKey,
                 expectedSenderSigKey: sender.sigKey,
-                expectedEpoch: (await deps.groupEpoch?.(row.group_id)) ?? 0,
+                expectedEpoch: currentDirectory.epoch,
                 createdAtMs: Date.parse(row.created_at),
                 acceptHistoricalEpoch: (epoch, senderDevice, createdAtMs) =>
-                  deps.acceptHistoricalEpoch?.(
+                  currentDirectory.acceptHistorical(
+                    senderDevice,
+                    epoch,
+                    createdAtMs ?? Date.parse(row.created_at),
+                  ) ||
+                  (deps.acceptHistoricalEpoch?.(
                     row.group_id,
                     epoch,
                     senderDevice,
                     createdAtMs ?? Date.parse(row.created_at),
-                  ) ?? false,
+                  ) ??
+                    false),
               });
             } catch (error) {
               if (String((error as Error)?.message).includes('unknown newer epoch')) {
@@ -815,18 +912,25 @@ export function createMailbox(deps: MailboxDeps) {
                   (d) => d.deviceId === sender!.deviceId,
                 );
                 if (!refreshedSender?.sigKey) throw error;
+                const refreshedDirectory = await directoryFor(row.group_id, refreshedDevices);
                 opened = e2ee.open3(sealed, aad, {
                   recipientPrivateKey: (await keys.pair()).privateKey,
                   expectedSenderSigKey: refreshedSender.sigKey,
-                  expectedEpoch: (await deps.groupEpoch?.(row.group_id)) ?? 0,
+                  expectedEpoch: refreshedDirectory.epoch,
                   createdAtMs: Date.parse(row.created_at),
                   acceptHistoricalEpoch: (epoch, senderDevice, createdAtMs) =>
-                    deps.acceptHistoricalEpoch?.(
+                    refreshedDirectory.acceptHistorical(
+                      senderDevice,
+                      epoch,
+                      createdAtMs ?? Date.parse(row.created_at),
+                    ) ||
+                    (deps.acceptHistoricalEpoch?.(
                       row.group_id,
                       epoch,
                       senderDevice,
                       createdAtMs ?? Date.parse(row.created_at),
-                    ) ?? false,
+                    ) ??
+                      false),
                 });
               } else throw error;
             }
@@ -850,6 +954,51 @@ export function createMailbox(deps: MailboxDeps) {
           if (pt.msgId !== msgId) throw new Error('e2ee: msgId mismatch');
           if (!Array.isArray(pt.ops) || typeof pt.msgId !== 'string') throw fixedPayloadError();
           const rawOps = Array.isArray(pt.ops) ? (pt.ops as unknown[]) : [];
+          const v3 = e2ee.isEnvelope3(sealed);
+          if (v3) {
+            const directory = await directoryFor(row.group_id, devices);
+            for (const value of rawOps) {
+              if (
+                !value ||
+                typeof value !== 'object' ||
+                (value as { op?: unknown }).op !== 'control'
+              )
+                continue;
+              try {
+                const encoded = (value as { signed?: unknown }).signed;
+                if (!encoded || typeof encoded !== 'object') throw new Error('invalid control op');
+                const signed = JSON.parse(JSON.stringify(encoded), (_key, item) =>
+                  item && typeof item === 'object' && typeof item.__base64 === 'string'
+                    ? base64ToBytes(item.__base64)
+                    : item,
+                ) as e2ee.SignedDirectoryOp;
+                const kind = signed.kind;
+                if (directory.apply(signed, deps.now())) {
+                  await metaWrite(meta, `directory:${row.group_id}`, directoryStateJson(directory));
+                  await metaWrite(meta, `directory-seen:${row.group_id}`, String(deps.now()));
+                  directoryListeners.forEach((listener) => listener(row.group_id, kind));
+                  if (kind === 'member_remove') {
+                    const removedIds = new Set(
+                      devices.filter((d) => d.memberId === signed.memberId).map((d) => d.deviceId),
+                    );
+                    const queued = await outbox.readE2eeOutbox();
+                    await outbox.deleteE2eeOutbox(
+                      queued
+                        .filter(
+                          (item) =>
+                            item.groupId === row.group_id &&
+                            removedIds.has((item.msg as OutboxMsg).to ?? ''),
+                        )
+                        .map((item) => item.id),
+                    );
+                    devicesCache.delete(row.group_id);
+                  }
+                }
+              } catch {
+                reportOnce(new Error('E2EE_CONTROL_OP_INVALID'), 'e2ee.control.invalid');
+              }
+            }
+          }
           const mergeInput = rawOps.filter(
             (op) =>
               !!op &&
@@ -863,6 +1012,7 @@ export function createMailbox(deps: MailboxDeps) {
           // An op this build does not know is skipped.
           for (const op of rawOps as ({ op: string } | e2ee.SnapshotOp)[]) {
             if (op.op === 'put' || op.op === 'del') merge.push(op as e2ee.MergeOp);
+            else if (op.op === 'control') continue;
             else if (op.op === 'snapshot') {
               const so = op as e2ee.SnapshotOp & {
                 to?: unknown;
@@ -1093,6 +1243,21 @@ export function createMailbox(deps: MailboxDeps) {
     await space.queue(groupId, [{ op: 'resync_req', reqId } as unknown as e2ee.MergeOp]);
   }
 
+  // Restore previously adopted trust state as the mailbox comes online. Never seed trust here:
+  // adoption is bound to a successful, flag-enabled server directory read in directoryFor.
+  for (const groupId of liveGroups())
+    void metaRead(meta, `directory:${groupId}`)
+      .then((raw) => {
+        if (!raw || directories.has(groupId)) return;
+        const state = JSON.parse(raw, (_key, value) =>
+          value && typeof value === 'object' && Array.isArray(value.__bytes)
+            ? Uint8Array.from(value.__bytes)
+            : value,
+        ) as ReturnType<e2ee.Directory['exportState']>;
+        directories.set(groupId, e2ee.Directory.restore(groupId, state));
+      })
+      .catch((error) => reportOnce(error, `e2ee.directory.restore:${groupId}`));
+
   /** Tell the server this phone is alive. True when it had been dropped as stale (mail was missed). */
   async function heartbeat(current: () => boolean): Promise<boolean> {
     try {
@@ -1243,6 +1408,41 @@ export function createMailbox(deps: MailboxDeps) {
   return {
     flushOutbox,
     fetch,
+    publishControlOp: async (groupId: string, op: e2ee.SignedDirectoryOp): Promise<void> => {
+      const encode = (value: unknown): unknown =>
+        value instanceof Uint8Array
+          ? { __base64: bytesToBase64(value) }
+          : Array.isArray(value)
+            ? value.map(encode)
+            : value && typeof value === 'object'
+              ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, encode(item)]))
+              : value;
+      const directory = await directoryFor(groupId, await groupDevices(groupId, false));
+      if (directory.apply(op, deps.now())) {
+        await metaWrite(meta, `directory:${groupId}`, directoryStateJson(directory));
+        await metaWrite(meta, `directory-seen:${groupId}`, String(deps.now()));
+        directoryListeners.forEach((listener) => listener(groupId, op.kind));
+      }
+      await space.queue(groupId, [{ op: 'control', signed: encode(op) }]);
+    },
+    getDirectory: async (groupId: string) => {
+      const cached = directories.get(groupId);
+      if (cached) return cached;
+      const raw = await metaRead(meta, `directory:${groupId}`);
+      if (!raw) return undefined;
+      const state = JSON.parse(raw, (_key, value) =>
+        value && typeof value === 'object' && Array.isArray(value.__bytes)
+          ? Uint8Array.from(value.__bytes)
+          : value,
+      ) as ReturnType<e2ee.Directory['exportState']>;
+      const directory = e2ee.Directory.restore(groupId, state);
+      directories.set(groupId, directory);
+      return directory;
+    },
+    onDirectoryChange: (listener: (groupId: string, kind: string) => void) => {
+      directoryListeners.add(listener);
+      return () => directoryListeners.delete(listener);
+    },
     sync,
     requestResync,
     setHistoryGrant(groupId: string, profileId: string, grant: e2ee.HistoryGrant): Promise<void> {
