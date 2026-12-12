@@ -13,6 +13,16 @@ export class DeviceKeyring {
   current(): DeviceKeyPair {
     return this.currentPair;
   }
+  exportState(): {
+    current: DeviceKeyPair;
+    createdAt: number;
+    previous: { pair: DeviceKeyPair; expiresAt: number } | null;
+  } {
+    return { current: this.currentPair, createdAt: this.createdAt, previous: this.previous };
+  }
+  restorePrevious(pair: DeviceKeyPair, expiresAt: number): void {
+    this.previous = { pair, expiresAt };
+  }
   shouldRotate(now: number): boolean {
     return now - this.createdAt >= KEY_ROTATE_AFTER_MS;
   }

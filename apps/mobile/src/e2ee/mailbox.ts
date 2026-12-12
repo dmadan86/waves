@@ -46,7 +46,11 @@ export interface MailboxDeps {
     deleteE2eeOutbox(ids: readonly string[]): Promise<void>;
     updateE2eeOutbox(row: E2eeOutboxRow): Promise<void>;
   };
-  keys: { pair(): Promise<e2ee.DeviceKeyPair>; deviceId(): Promise<string> };
+  keys: {
+    pair(): Promise<e2ee.DeviceKeyPair>;
+    openPair?<T>(open: (pair: e2ee.DeviceKeyPair) => T): Promise<T>;
+    deviceId(): Promise<string>;
+  };
   /** The couple/home groups this account is in right now (from the sync mirror). */
   groups?(): readonly string[];
   /** Display name of a group, kept on its read-only copy once the phone leaves it. */
@@ -919,40 +923,14 @@ export function createMailbox(deps: MailboxDeps) {
             if (!pinned) await metaWrite(meta, pinKey, sigHex);
             let opened: e2ee.Envelope3Result;
             try {
-              opened = e2ee.open3(sealed, aad, {
-                recipientPrivateKey: (await keys.pair()).privateKey,
-                expectedSenderSigKey: sender.sigKey,
-                expectedEpoch: currentDirectory.epoch,
-                createdAtMs: Date.parse(row.created_at),
-                acceptHistoricalEpoch: (epoch, senderDevice, createdAtMs) =>
-                  currentDirectory.acceptHistorical(
-                    senderDevice,
-                    epoch,
-                    createdAtMs ?? Date.parse(row.created_at),
-                  ) ||
-                  (deps.acceptHistoricalEpoch?.(
-                    row.group_id,
-                    epoch,
-                    senderDevice,
-                    createdAtMs ?? Date.parse(row.created_at),
-                  ) ??
-                    false),
-              });
-            } catch (error) {
-              if (String((error as Error)?.message).includes('unknown newer epoch')) {
-                const refreshedDevices = await groupDevices(row.group_id, true, isCurrent);
-                const refreshedSender = refreshedDevices.find(
-                  (d) => d.deviceId === sender!.deviceId,
-                );
-                if (!refreshedSender?.sigKey) throw error;
-                const refreshedDirectory = await directoryFor(row.group_id, refreshedDevices);
-                opened = e2ee.open3(sealed, aad, {
-                  recipientPrivateKey: (await keys.pair()).privateKey,
-                  expectedSenderSigKey: refreshedSender.sigKey,
-                  expectedEpoch: refreshedDirectory.epoch,
+              opened = await (keys.openPair ?? (async (open) => open(await keys.pair())))((pair) =>
+                e2ee.open3(sealed, aad, {
+                  recipientPrivateKey: pair!.privateKey,
+                  expectedSenderSigKey: sender.sigKey!,
+                  expectedEpoch: currentDirectory.epoch,
                   createdAtMs: Date.parse(row.created_at),
                   acceptHistoricalEpoch: (epoch, senderDevice, createdAtMs) =>
-                    refreshedDirectory.acceptHistorical(
+                    currentDirectory.acceptHistorical(
                       senderDevice,
                       epoch,
                       createdAtMs ?? Date.parse(row.created_at),
@@ -964,7 +942,38 @@ export function createMailbox(deps: MailboxDeps) {
                       createdAtMs ?? Date.parse(row.created_at),
                     ) ??
                       false),
-                });
+                }),
+              );
+            } catch (error) {
+              if (String((error as Error)?.message).includes('unknown newer epoch')) {
+                const refreshedDevices = await groupDevices(row.group_id, true, isCurrent);
+                const refreshedSender = refreshedDevices.find(
+                  (d) => d.deviceId === sender!.deviceId,
+                );
+                if (!refreshedSender?.sigKey) throw error;
+                const refreshedDirectory = await directoryFor(row.group_id, refreshedDevices);
+                opened = await (keys.openPair ?? (async (open) => open(await keys.pair())))(
+                  (pair) =>
+                    e2ee.open3(sealed, aad, {
+                      recipientPrivateKey: pair!.privateKey,
+                      expectedSenderSigKey: refreshedSender.sigKey!,
+                      expectedEpoch: refreshedDirectory.epoch,
+                      createdAtMs: Date.parse(row.created_at),
+                      acceptHistoricalEpoch: (epoch, senderDevice, createdAtMs) =>
+                        refreshedDirectory.acceptHistorical(
+                          senderDevice,
+                          epoch,
+                          createdAtMs ?? Date.parse(row.created_at),
+                        ) ||
+                        (deps.acceptHistoricalEpoch?.(
+                          row.group_id,
+                          epoch,
+                          senderDevice,
+                          createdAtMs ?? Date.parse(row.created_at),
+                        ) ??
+                          false),
+                    }),
+                );
               } else throw error;
             }
             pt = opened.plaintext as unknown as e2ee.Plaintext;

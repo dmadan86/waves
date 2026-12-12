@@ -18,6 +18,10 @@ import { syncEngine } from '@/sync/engine';
 
 import {
   loadDeviceKey,
+  loadDeviceKeyring,
+  saveKeyring,
+  openWithDeviceKeys,
+  toBytea,
   registerDevice,
   registeredDeviceId,
   forgetDeviceId,
@@ -282,7 +286,11 @@ const mailbox = createMailbox({
   meta,
   space: e2eeSpace,
   outbox: syncEngine.localStore,
-  keys: { pair: () => loadDeviceKey(activeProfileId ?? ''), deviceId: () => ensureDeviceId() },
+  keys: {
+    pair: () => loadDeviceKey(activeProfileId ?? ''),
+    openPair: (open) => openWithDeviceKeys(activeProfileId ?? '', Date.now(), open),
+    deviceId: () => ensureDeviceId(),
+  },
   v3Enabled: async () => {
     const profileId = activeProfileId;
     if (!profileId) return false;
@@ -348,6 +356,72 @@ export function getTrustGroupIds(): string[] {
 export function getActiveE2eeProfileId(): string | null {
   return activeProfileId;
 }
+
+const rotations = new Map<string, Promise<boolean>>();
+/** Serialize startup and removal-triggered rotations for the same profile. */
+export function rotateIfDue(
+  profileId: string,
+  now = Date.now(),
+  memberRemoved = false,
+): Promise<boolean> {
+  const pending = rotations.get(profileId);
+  if (pending) return pending;
+  const work = rotateIfDueOnce(profileId, now, memberRemoved).finally(() =>
+    rotations.delete(profileId),
+  );
+  rotations.set(profileId, work);
+  return work;
+}
+
+/** Rotate the persisted identity when due. The device id is stable across this operation. */
+async function rotateIfDueOnce(
+  profileId: string,
+  now: number,
+  memberRemoved: boolean,
+): Promise<boolean> {
+  if (profileId !== activeProfileId || !(await mailbox.v3Enabled())) return false;
+  const ring = await loadDeviceKeyring(profileId);
+  const state = ring.exportState();
+  if (!ring.shouldRotate(now) && !(memberRemoved && now - state.createdAt >= 24 * 60 * 60 * 1000)) {
+    ring.purge(now);
+    await saveKeyring(profileId, ring);
+    return false;
+  }
+  const old = ring.current();
+  const fresh = e2ee.generateDeviceKeyPair((n) => Crypto.getRandomBytes(n));
+  const id = await ensureDeviceId(profileId);
+  const sigKey = e2ee.signingPublicKey(fresh.privateKey);
+  const { error } = await authedRpc('waves_rotate_device_key', {
+    p_device: id,
+    p_new_public_key: toBytea(fresh.publicKey),
+    p_new_sig_key: toBytea(sigKey),
+  });
+  if (error) throw error;
+  ring.rotate(now, () => fresh.privateKey.slice());
+  await saveKeyring(profileId, ring);
+  const groups = coupleGroupIds();
+  for (const groupId of groups) {
+    const directory = await mailbox.getDirectory(groupId);
+    const own = directory?.getDevice(id);
+    if (!directory?.hasAdopted() || !own?.active || !own.trusted) continue;
+    const op = e2ee.signDirectoryOp(
+      { kind: 'key_rotate', deviceId: id, x25519Key: fresh.publicKey, sigKey, kv: 3 },
+      groupId,
+      directory.epoch + 1,
+      id,
+      old.privateKey,
+    );
+    await mailbox.publishControlOp(groupId, op);
+  }
+  return true;
+}
+
+mailbox.onDirectoryChange((groupId, kind) => {
+  if (kind !== 'member_remove' || !activeProfileId) return;
+  void rotateIfDue(activeProfileId, Date.now(), true).catch((error) =>
+    reportHandled(error, 'e2ee.key-rotation'),
+  );
+});
 
 // A local write is sent at once; a failure stays in the outbox for the next round.
 e2eeSpace.onOutbox = () => void withE2eeLock(() => mailbox.flushOutbox()).catch(() => undefined);
@@ -447,6 +521,8 @@ async function startE2eeLocked(profileId: string, generation: number): Promise<v
   forgetDeviceId(profileId);
   mailbox.forgetDevices();
   await ensureDeviceId(profileId).catch(() => undefined);
+  if (!isCurrent()) return;
+  await rotateIfDue(profileId).catch((error) => reportHandled(error, 'e2ee.key-rotation'));
   if (!isCurrent()) return;
   // Starting without a network is normal; the foreground poll and the sync cycle retry quietly.
   await mailbox.sync().catch(() => undefined);

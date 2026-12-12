@@ -750,6 +750,7 @@ describe('surface', () => {
   it('anon cannot execute any new function', async () => {
     for (const sig of [
       'waves_register_device(bytea)',
+      'waves_rotate_device_key(uuid, bytea, bytea)',
       'waves_remove_device(uuid)',
       'waves_group_devices(uuid)',
       'waves_mailbox_send(uuid, uuid, jsonb, text, text)',
