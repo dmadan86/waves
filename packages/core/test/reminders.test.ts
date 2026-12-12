@@ -4,6 +4,7 @@ import {
   getMergeDiagnostics,
   validateOp,
   type MergeOp,
+  type PutOp,
   type Store,
 } from '../src/e2ee/merge';
 import {
