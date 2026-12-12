@@ -80,6 +80,37 @@ export function TopupBody({
   );
 }
 
+export function CreditsBody({
+  card,
+  busy,
+  onAddCredits,
+}: {
+  card: Extract<AskCard, { kind: 'credits' }>;
+  busy: boolean;
+  onAddCredits?: () => void;
+}) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  const s = t.askV2;
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      <Text tone="muted">
+        {card.blocked
+          ? s.creditsBlocked
+          : card.level === 'zero'
+            ? s.creditsZero
+            : fill(s.creditsLow, { n: card.left })}
+      </Text>
+      <Button
+        label={s.creditsAdd}
+        size="sm"
+        disabled={busy || !onAddCredits}
+        onPress={onAddCredits}
+      />
+    </View>
+  );
+}
+
 export function ExportBody({
   card,
   busy,

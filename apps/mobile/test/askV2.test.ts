@@ -22,7 +22,9 @@ import { STRINGS_BY_LANGUAGE } from '../src/i18n';
 import { answerRequest, type AskData } from '../src/lib/ask/answer';
 import {
   costLine,
-  lowBalanceAfter,
+  atZeroCredits,
+  creditLevel,
+  nudgeFor,
   rerunSettled,
   rerunUsed,
   shouldRerun,
@@ -453,11 +455,42 @@ describe('top-up: 402 → card, re-run once after the credits land', () => {
     // Survives a reload.
     expect(parseChat(JSON.stringify(done))?.messages[0]).toMatchObject({ card: { done: true } });
   });
-  it('nudges at a low balance after a credits-paid answer only', () => {
-    expect(lowBalanceAfter({ source: 'credits', creditsLeft: 1 })).toBe(1);
-    expect(lowBalanceAfter({ source: 'credits', creditsLeft: 4 })).toBeNull();
-    expect(lowBalanceAfter({ source: 'plan', used: 1, limit: 60 })).toBeNull();
+  it('reads the Pro allowance a plan-paid answer reports', () => {
     expect(usageFrom({ source: 'plan', used: 12, limit: 60 })).toEqual({ used: 12, limit: 60 });
+  });
+});
+
+describe('credit gate and nudges', () => {
+  it('levels a balance against the price of one answer', () => {
+    expect(creditLevel(null, 1)).toBe('ok');
+    expect(creditLevel(0, 1)).toBe('zero');
+    expect(creditLevel(1, 1)).toBe('low');
+    expect(creditLevel(2, 1)).toBe('low');
+    expect(creditLevel(3, 1)).toBe('ok');
+    expect(creditLevel(1, 2)).toBe('zero');
+    expect(creditLevel(4, 2)).toBe('low');
+  });
+  it('holds only Free with an empty wallet; Pro and unknown wallets go to the server', () => {
+    expect(atZeroCredits(false, wallet({ credits: 0 }))).toBe(true);
+    expect(atZeroCredits(false, wallet({ credits: 1 }))).toBe(false);
+    expect(atZeroCredits(true, wallet({ credits: 0 }))).toBe(false);
+    expect(atZeroCredits(false, null)).toBe(false);
+    expect(atZeroCredits(false, wallet({ credits: 1, costs: { ...wallet().costs, ask: 2 } }))).toBe(
+      true,
+    );
+  });
+  it('nudges once at low and once at zero', () => {
+    expect(nudgeFor('ok', { low: false, zero: false })).toBeNull();
+    expect(nudgeFor('low', { low: false, zero: false })).toBe('low');
+    expect(nudgeFor('low', { low: true, zero: false })).toBeNull();
+    expect(nudgeFor('zero', { low: true, zero: false })).toBe('zero');
+    expect(nudgeFor('zero', { low: true, zero: true })).toBeNull();
+  });
+  it('sends a question the phone can read to the phone, and the rest to the model', () => {
+    const ctx = { today: '2026-12-12' };
+    expect(routeAsk('how much did I spend on food this month', ctx).source).toBe('phone');
+    expect(routeAsk('who owes me money', ctx).source).toBe('phone');
+    expect(routeAsk('should I rent or buy a flat given my savings', ctx).source).toBe('ai');
   });
 });
 
