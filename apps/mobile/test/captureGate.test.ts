@@ -14,6 +14,9 @@ describe('captureBlockAllowed', () => {
   it('allows screenshots in any development bundle', () => {
     expect(captureBlockAllowed('app.waves.mobile', true)).toBe(false);
   });
+  it('allows screenshots in a test build (EXPO_PUBLIC_ALLOW_SCREENSHOTS=1)', () => {
+    expect(captureBlockAllowed('app.waves.mobile', false, true)).toBe(false);
+  });
   it('keeps blocking when the id is unknown', () => {
     expect(captureBlockAllowed(null, false)).toBe(true);
   });

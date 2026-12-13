@@ -114,7 +114,7 @@ jobs:
           E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
           E2E_SUPABASE_ANON_KEY: ${{ secrets.E2E_SUPABASE_ANON_KEY }}
         run: |
-          printf 'EXPO_PUBLIC_SUPABASE_URL=%s\nEXPO_PUBLIC_SUPABASE_ANON_KEY=%s\n' \
+          printf 'EXPO_PUBLIC_SUPABASE_URL=%s\nEXPO_PUBLIC_SUPABASE_ANON_KEY=%s\nEXPO_PUBLIC_ALLOW_SCREENSHOTS=1\n' \
             "$E2E_SUPABASE_URL" "$E2E_SUPABASE_ANON_KEY" \
             > apps/mobile/.env
       # BEFORE prebuild, and into apps/mobile — not after, and not into
