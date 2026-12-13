@@ -71,8 +71,19 @@ export function setSettingsSpace(space: string | undefined): void {
   settingsSpace = space;
 }
 
+// Every method reads expoRouter when called, never when this module loads:
+// expo-router 58 fills its `router` in place only once the root has mounted,
+// so a copy taken at import (`...expoRouter`) keeps the "unavailable before the
+// first render" stubs forever and every canGoBack() throws.
 export const router: ImperativeRouter = {
-  ...expoRouter,
+  canGoBack: () => expoRouter.canGoBack(),
+  canDismiss: () => expoRouter.canDismiss(),
+  goBack: (options) => expoRouter.goBack(options),
+  setParams: (params) => expoRouter.setParams(params),
+  prefetch: (href, options) => expoRouter.prefetch(href, options),
+  reload: () => expoRouter.reload(),
+  linkTo: (href, options) => expoRouter.linkTo(href, options),
+  setTransitionMode: (mode) => expoRouter.setTransitionMode(mode),
 
   push: (href, options) => {
     const target = inheritSettingsSpace(href, settingsSpace);
