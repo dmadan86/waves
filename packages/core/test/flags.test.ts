@@ -10,7 +10,14 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { BUCKET_FIXTURES, bucketOf, isEnabled, variantFor, type FeatureFlag } from '../src/index';
+import {
+  ALLOWLIST_FIXTURES,
+  BUCKET_FIXTURES,
+  bucketOf,
+  isEnabled,
+  variantFor,
+  type FeatureFlag,
+} from '../src/index';
 
 const flag = (over: Partial<FeatureFlag> = {}): FeatureFlag => ({
   key: 'itemized_receipts',
@@ -149,5 +156,25 @@ describe('who is in the experiment', () => {
   it('refuses a flag with fewer than two variants', () => {
     // An experiment with one arm is a flag pretending to be a test.
     expect(variantFor(flag({ variants: ['only'] }), 'anybody')).toBeNull();
+  });
+});
+
+describe('the allowlist', () => {
+  it('matches the recorded fixtures the plpgsql is also held to', () => {
+    for (const fixture of ALLOWLIST_FIXTURES) {
+      const f = flag({
+        enabled: fixture.enabled,
+        rolloutPercent: fixture.rolloutPercent,
+        variants: fixture.variants,
+        allowProfileIds: fixture.listed ? ['tester'] : [],
+      });
+      expect(variantFor(f, 'tester'), fixture.name).toBe(fixture.variant);
+    }
+  });
+
+  it('turns a flag on for a listed person at 0% and leaves everyone else out', () => {
+    const f = flag({ rolloutPercent: 0, allowProfileIds: ['tester'] });
+    expect(isEnabled(f, 'tester')).toBe(true);
+    expect(isEnabled(f, 'someone-else')).toBe(false);
   });
 });

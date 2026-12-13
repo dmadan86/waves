@@ -70,6 +70,8 @@ import {
   hasFamilies,
 } from '@/lib/families';
 import { useFlagEnabled } from '@/lib/flags';
+import { useCalmScreens } from '@/lib/calmScreens';
+import { GroupCalmBalance, GroupCalmHeader } from '@/components/calmScreens/GroupCalm';
 import { useRemoveDemo } from '@/demo/useRemoveDemo';
 import { useRemind } from '@/lib/useRemind';
 import { expenseTitle } from '@/data/expenseTitle';
@@ -316,6 +318,8 @@ interface ExpenseSection<T> {
  */
 function groupExpensesByMonth<T extends { currentVersion: ExpenseVersionRow | null }>(
   items: readonly T[],
+  /** 7 = "YYYY-MM" (a month section); 10 = "YYYY-MM-DD" (a day section, the calm screens). */
+  keyLength: 7 | 10 = 7,
 ): ExpenseSection<T>[] {
   const order: string[] = [];
   const buckets = new Map<string, T[]>();
@@ -328,7 +332,7 @@ function groupExpensesByMonth<T extends { currentVersion: ExpenseVersionRow | nu
   for (const item of byDate) {
     const date = item.currentVersion?.expense_date ?? null;
     // "YYYY-MM" groups a calendar month; "~" is the bucket for the rare undated row.
-    const key = date ? date.slice(0, 7) : '~';
+    const key = date ? date.slice(0, keyLength) : '~';
     let bucket = buckets.get(key);
     if (!bucket) {
       bucket = [];
@@ -448,7 +452,10 @@ const ExpenseFeedRow = memo(function ExpenseFeedRow({
   nameOf,
   forName,
   onRowMenu,
+  calm = false,
 }: {
+  /** The calm screens: the right side says "you lent $715" in colour, with no pill under it. */
+  calm?: boolean;
   expense: ExpenseRow;
   mark: NewKind | null;
   isFirst: boolean;
@@ -636,7 +643,27 @@ const ExpenseFeedRow = memo(function ExpenseFeedRow({
           .filter(Boolean)
           .join(' · ')}
         amount={
-          version ? (
+          calm && version ? (
+            <Row style={{ gap: theme.spacing.xs, alignItems: 'center' }}>
+              <Text
+                numberOfLines={1}
+                style={{ fontSize: 14, fontWeight: '600', color: stakeColor, textAlign: 'right' }}
+              >
+                {stake === null || stake === 0n
+                  ? directionLabel
+                  : directionLabel +
+                    ' ' +
+                    formatParts(
+                      stakeHere ?? {
+                        minor: stake < 0n ? -stake : stake,
+                        currency: version.currency,
+                      },
+                      { locale, trimZeros: true },
+                    ).text}
+              </Text>
+              {expense.pending ? <PendingMark /> : null}
+            </Row>
+          ) : version ? (
             <Row style={{ gap: theme.spacing.xs, alignItems: 'center' }}>
               {stake !== null && stake !== 0n ? (
                 <MoneyText
@@ -655,7 +682,9 @@ const ExpenseFeedRow = memo(function ExpenseFeedRow({
           ) : undefined
         }
         caption={
-          version ? <StakePill label={pillLabel} kind={pillKind} color={stakeColor} /> : undefined
+          version && !calm ? (
+            <StakePill label={pillLabel} kind={pillKind} color={stakeColor} />
+          ) : undefined
         }
       />
     </View>
@@ -707,6 +736,8 @@ function LedgerGroupScreen() {
   const tabBarClearance = useTabBarClearance();
   const clearance = tabBarClearance + 36;
   const pull = usePullRefresh();
+  // The calm Expenses screen for assigned testers who have it on (Settings → Try the new screens).
+  const calm = useCalmScreens();
   const { t, locale } = useStrings();
   // `?welcome=trip` is set once, by the create screen, when a trip is made
   // without dates — it opens this group with a one-time plan-your-trip nudge.
@@ -1049,6 +1080,12 @@ function LedgerGroupScreen() {
     () => dateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }),
     [locale],
   );
+  // The calm screens head each day ("Sun 7 Dec") instead of each month.
+  const dayFmt = useMemo(
+    () =>
+      dateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }),
+    [locale],
+  );
 
   // The feed, memoized so a re-render that leaves the ledger untouched does not
   // re-filter and re-section every expense. Hoisted above the loading/error
@@ -1121,7 +1158,10 @@ function LedgerGroupScreen() {
       return true;
     });
   }, [visibleExpenses, scope, activeMonth, query, myId, t, drill]);
-  const expenseSections = useMemo(() => groupExpensesByMonth(filteredExpenses), [filteredExpenses]);
+  const expenseSections = useMemo(
+    () => groupExpensesByMonth(filteredExpenses, calm ? 10 : 7),
+    [filteredExpenses, calm],
+  );
   const payerSections = useMemo(
     () =>
       byPerson ? groupExpensesByPayer(filteredExpenses, group.data?.default_currency ?? '') : [],
@@ -1560,7 +1600,9 @@ function LedgerGroupScreen() {
             fontWeight: '600',
           }}
         >
-          {monthLabel(monthFmtWithYear, monthFmtWithYear, item.date)}
+          {calm
+            ? dayFmt.format(new Date(item.date))
+            : monthLabel(monthFmtWithYear, monthFmtWithYear, item.date)}
         </Text>
       );
     }
@@ -1622,6 +1664,7 @@ function LedgerGroupScreen() {
           nameOf={nameOf}
           forName={forNames.get(item.expense.id) ?? null}
           onRowMenu={openRowMenu}
+          calm={calm}
         />
       );
     }
@@ -2205,7 +2248,7 @@ function LedgerGroupScreen() {
               // tappability it was drawn with. `myMemberId` arrives a beat after
               // the members do, and a merge that syncs in mid-scroll only ever adds
               // a row, so its size is enough to notice one landing.
-              extraData={`${locale}|${ledger.myMemberId ?? ''}|${mergePersonIds.size}|${theme.scheme}|${forNamesKey}`}
+              extraData={`${locale}|${ledger.myMemberId ?? ''}|${mergePersonIds.size}|${theme.scheme}|${forNamesKey}|${calm}`}
               keyExtractor={(item) => item.key}
               onViewableItemsChanged={onViewableItemsChanged}
               getItemType={(item) => item.kind}
@@ -2518,30 +2561,32 @@ function LedgerGroupScreen() {
     );
   };
 
+  // The claims waiting on you, as a card to the review screen (the household and the calm screens).
+  const pendingTop =
+    pendingForMe.length > 0 ? (
+      <View style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${plural(locale, pendingForMe.length, t.group.peopleSaidPaid)}. ${fill(t.group.reviewClaims, { count: pendingForMe.length })}`}
+          onPress={() => router.push(`/group/${groupId}/pending`)}
+        >
+          <Card>
+            <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+              <Text numberOfLines={2} style={{ flex: 1, fontWeight: '600' }}>
+                {plural(locale, pendingForMe.length, t.group.peopleSaidPaid)}
+              </Text>
+              <Text tone="brand" style={{ fontWeight: '700' }}>
+                {fill(t.group.reviewClaims, { count: pendingForMe.length })}
+              </Text>
+            </Row>
+          </Card>
+        </Pressable>
+      </View>
+    ) : null;
+
   // A household's ledger wears its Home's dashboard, like every household bar tab: the
   // Expenses | Balances switch rides on the photo, the rows scroll under it.
   if (!classic) {
-    const pendingTop =
-      pendingForMe.length > 0 ? (
-        <View style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${plural(locale, pendingForMe.length, t.group.peopleSaidPaid)}. ${fill(t.group.reviewClaims, { count: pendingForMe.length })}`}
-            onPress={() => router.push(`/group/${groupId}/pending`)}
-          >
-            <Card>
-              <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-                <Text numberOfLines={2} style={{ flex: 1, fontWeight: '600' }}>
-                  {plural(locale, pendingForMe.length, t.group.peopleSaidPaid)}
-                </Text>
-                <Text tone="brand" style={{ fontWeight: '700' }}>
-                  {fill(t.group.reviewClaims, { count: pendingForMe.length })}
-                </Text>
-              </Row>
-            </Card>
-          </Pressable>
-        </View>
-      ) : null;
     return (
       <HouseholdTabScreen
         groupId={groupId}
@@ -2574,6 +2619,41 @@ function LedgerGroupScreen() {
           })
         }
       />
+    );
+  }
+
+  // The calm Expenses screen: the same tabs, filters, rows and menus under a quiet header, with
+  // your balance and Add expense where the photo hero was. No hero, so nothing collapses.
+  if (calm) {
+    return (
+      <Screen edges={[]}>
+        <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
+        {renderList({
+          top: (
+            <>
+              <GroupCalmHeader
+                groupId={groupId}
+                group={groupData}
+                members={members.data ?? []}
+                profileId={viewerId}
+                spend={isPool ? undefined : ledger.spend}
+                pendingForMe={pendingForMe.length}
+                menuItems={menuItems}
+              />
+              {tabsBlock}
+              <View style={{ height: theme.spacing.sm }} />
+              <GroupCalmBalance
+                groupId={groupId}
+                currency={ledger.myCurrency}
+                balance={ledger.myBalance}
+                verdict={verdict}
+                onSettle={() => setTab(Tab.Balances)}
+              />
+              {pendingTop}
+            </>
+          ),
+        })}
+      </Screen>
     );
   }
 

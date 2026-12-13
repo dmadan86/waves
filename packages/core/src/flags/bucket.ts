@@ -53,6 +53,12 @@ export interface FeatureFlag {
   readonly rolloutPercent: number;
   /** At least two. The first is the control by convention, never by force. */
   readonly variants: readonly string[];
+  /**
+   * People the flag is on for whatever the rollout says. Never fetched in bulk:
+   * the flag table is client-readable, so a phone fills this with only its own
+   * id (when the server says it is listed) and the console fills it server-side.
+   */
+  readonly allowProfileIds?: readonly string[];
 }
 
 /**
@@ -71,6 +77,8 @@ export interface FeatureFlag {
 export function variantFor(flag: FeatureFlag, profileId: string): string | null {
   if (!flag.enabled) return null;
   if (flag.variants.length < 2) return null;
+  // Allowlisted people skip the rollout and take the first arm (plpgsql: waves_variant).
+  if (flag.allowProfileIds?.includes(profileId)) return flag.variants[0] ?? null;
   if (bucketOf(`${flag.key}:${profileId}`) >= flag.rolloutPercent) return null;
   return flag.variants[bucketOf(`${flag.key}:${profileId}:variant`) % flag.variants.length] ?? null;
 }
@@ -103,4 +111,52 @@ export const BUCKET_FIXTURES: readonly { input: string; bucket: number }[] = [
   // bytes. A plpgsql `ascii()` over characters would pass every other row here
   // and fail this one.
   { input: 'பாக்கி', bucket: 34 },
+];
+
+/**
+ * Allowlist cases both implementations must agree on, asserted here against
+ * `variantFor` and in `packages/db/test/featureFlags.test.ts` against
+ * `waves_variant`. `variant` is what a listed person gets; null means the
+ * allowlist did not apply.
+ */
+export const ALLOWLIST_FIXTURES: readonly {
+  name: string;
+  enabled: boolean;
+  rolloutPercent: number;
+  variants: readonly string[];
+  listed: boolean;
+  variant: string | null;
+}[] = [
+  {
+    name: 'listed, 0% rollout',
+    enabled: true,
+    rolloutPercent: 0,
+    variants: ['control', 'calm'],
+    listed: true,
+    variant: 'control',
+  },
+  {
+    name: 'not listed, 0% rollout',
+    enabled: true,
+    rolloutPercent: 0,
+    variants: ['control', 'calm'],
+    listed: false,
+    variant: null,
+  },
+  {
+    name: 'listed but flag off',
+    enabled: false,
+    rolloutPercent: 100,
+    variants: ['control', 'calm'],
+    listed: true,
+    variant: null,
+  },
+  {
+    name: 'listed, one arm only',
+    enabled: true,
+    rolloutPercent: 0,
+    variants: ['control'],
+    listed: true,
+    variant: null,
+  },
 ];

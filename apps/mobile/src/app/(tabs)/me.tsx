@@ -24,6 +24,8 @@ import { DashboardScreen } from '@/components/dashboard/DashboardScreen';
 import { DashboardStats } from '@/components/dashboard/DashboardStats';
 import { HomeBalanceCard } from '@/components/home/ScenicBalanceCard';
 import { PersonalToday } from '@/components/personal/PersonalToday';
+import { PersonalTodayCalm } from '@/components/calmScreens/PersonalTodayCalm';
+import { useCalmScreens } from '@/lib/calmScreens';
 import { MINUS } from '@/components/personal/TxnRow';
 import { useWealthMoney } from '@/components/wealth/parts';
 import { ResumeVehicleMoves } from '@/components/wealth/ResumeVehicleMoves';
@@ -75,6 +77,8 @@ export default function MeScreen() {
 
 function MeLedger() {
   const theme = useTheme();
+  // The calm Today for assigned testers who have it switched on (Settings → Try the new screens).
+  const calm = useCalmScreens();
   const { t, locale } = useStrings();
   const deviceCurrency = useDefaultCurrency();
   const { hydrated } = useSync();
@@ -176,6 +180,18 @@ function MeLedger() {
   );
   const net = figures.net;
   const masked = hidden || !hiddenReady;
+
+  if (calm) {
+    return (
+      <PersonalTodayCalm
+        today={today}
+        currency={dc}
+        name={(displayProfile?.display_name ?? '').trim().split(/\s+/)[0] ?? ''}
+        intro={intro}
+        overlays={<ResumeVehicleMoves />}
+      />
+    );
+  }
 
   return (
     <DashboardScreen
