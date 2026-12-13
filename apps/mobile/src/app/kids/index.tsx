@@ -2,9 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { FlashList } from '@shopify/flash-list';
 
 import type { PersonalChild } from '@waves/core';
 import { iconSize, Screen, Text, useTheme } from '@waves/ui';
@@ -116,21 +115,17 @@ function KidsBody() {
   return (
     <Screen edges={[]}>
       <PlainHeader title={k.kids} subtitle={subtitle} trailing={addButton} collapse={collapse} />
-      <FlashList
+      {/* A plain ScrollView, not FlashList: a family has a handful of children, and FlashList's view recycling crashed Fabric ("addViewAt ... already has a parent") when the list first replaced the empty state after saving a child. */}
+      <ScrollView
         ref={collapseRef}
         scrollEventThrottle={16}
-        data={kids}
-        keyExtractor={(c) => c.id}
-        extraData={`${theme.scheme}|${locale}`}
-        drawDistance={1500}
-        maintainVisibleContentPosition={{ disabled: true }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: clearance + theme.spacing.xl,
         }}
-        ListHeaderComponent={header}
-        ListFooterComponent={footer}
-        renderItem={({ item: c, index }) => {
+      >
+        {header}
+        {kids.map((c, index) => {
           const first = index === 0;
           const last = index === kids.length - 1;
           const {
@@ -141,6 +136,7 @@ function KidsBody() {
           } = kidRowFigures(c, tagged, today, dc, locale);
           return (
             <ListItem
+              key={c.id}
               position={first ? (last ? 'only' : 'first') : last ? 'last' : 'middle'}
               leading={
                 <View
@@ -174,8 +170,9 @@ function KidsBody() {
               onPress={() => open(c)}
             />
           );
-        }}
-      />
+        })}
+        {footer}
+      </ScrollView>
     </Screen>
   );
 }
