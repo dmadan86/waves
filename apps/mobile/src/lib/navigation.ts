@@ -78,11 +78,9 @@ export function setSettingsSpace(space: string | undefined): void {
 export const router: ImperativeRouter = {
   canGoBack: () => expoRouter.canGoBack(),
   canDismiss: () => expoRouter.canDismiss(),
-  goBack: (options) => expoRouter.goBack(options),
   setParams: (params) => expoRouter.setParams(params),
   prefetch: (href, options) => expoRouter.prefetch(href, options),
   reload: () => expoRouter.reload(),
-  linkTo: (href, options) => expoRouter.linkTo(href, options),
   setTransitionMode: (mode) => expoRouter.setTransitionMode(mode),
 
   push: (href, options) => {
