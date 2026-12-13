@@ -45,6 +45,7 @@ export function AmountField({
   showSymbol = true,
   align = 'default',
   label = 'Amount',
+  fontFamily,
 }: {
   currency: CurrencyCode;
   value: bigint;
@@ -85,6 +86,8 @@ export function AmountField({
   /** 'start' sets the amount against the leading edge instead of centring it
    *  (display) or right-aligning it (compact), e.g. in a bordered form box. */
   align?: 'default' | 'start';
+  /** A face for the digits and symbol (the calm screens' serif); regular weight when set. */
+  fontFamily?: string;
 }) {
   const theme = useTheme();
   const compact = size === 'compact';
@@ -232,7 +235,8 @@ export function AmountField({
           style={{
             fontSize: symbolSize,
             lineHeight: metrics.line,
-            fontWeight: '700',
+            fontWeight: fontFamily ? 'normal' : '700',
+            ...(fontFamily ? { fontFamily } : null),
             color: symbolInk,
           }}
         >
@@ -260,7 +264,8 @@ export function AmountField({
           padding: 0,
           fontSize: digitSize,
           lineHeight: metrics.line,
-          fontWeight: '700',
+          fontWeight: fontFamily ? 'normal' : '700',
+          ...(fontFamily ? { fontFamily } : null),
           color: digitInk,
           fontVariant: ['tabular-nums'],
           // Physical, not logical, on purpose: React Native flips `textAlign`

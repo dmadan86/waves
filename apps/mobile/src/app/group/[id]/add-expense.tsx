@@ -101,7 +101,11 @@ import {
   AddExpenseMicButton,
   AddExpenseCalmHeader,
   AddExpenseMoreToggle,
+  AddExpenseActionButton,
+  AmountFrame,
+  CategoryChipCalm,
 } from '@/components/calmScreens/AddExpenseCalm';
+import { useSerifFamily } from '@/components/calmScreens/CalmKit';
 import { useCalmScreens } from '@/lib/calmScreens';
 import { routeAmount } from '@/lib/routeAmount';
 import { receiptCapStatus, receiptTapAction } from '@/lib/receiptCapGate';
@@ -382,6 +386,9 @@ function AddExpenseScreen() {
   const { t, locale } = useStrings();
   // Calm frame for assigned testers; the rows under "More options" fold in place there.
   const calm = useCalmScreens();
+  const serif = useSerifFamily();
+  // Calm: an equal split says so in a line; "Change split" brings the kinds back in place.
+  const [changeSplit, setChangeSplit] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const { confirm } = useDialog();
   // The capture params are the inbox handoff (A34): assigning a capture opens
@@ -2290,6 +2297,59 @@ function AddExpenseScreen() {
             )
           : plural(locale, participants.length, t.memberCount);
 
+  const payersNode = (
+    <PayersEditor
+      calm={calm}
+      members={members.data ?? []}
+      viewerId={viewerId}
+      payers={payers}
+      paidText={paidText}
+      manyPayers={manyPayers}
+      amount={amount}
+      currency={currency}
+      message={payerMessage}
+      leading={
+        familiesOn && !manyPayers
+          ? Object.entries(group.data?.units ?? {}).map(([id, unit]) => {
+              const head = headOf(unit);
+              if (!head || !(members.data ?? []).some((member) => member.id === head)) return null;
+              return (
+                <Pressable
+                  key={id}
+                  accessibilityRole="radio"
+                  accessibilityState={{
+                    selected: payerFamily === id && payers.has(head),
+                  }}
+                  accessibilityLabel={`${t.paidBy}: ${unit.name}`}
+                  onPress={() => {
+                    seedSolePayer(head, amount);
+                    setPayerFamily(id);
+                  }}
+                  style={{
+                    width: PAYER_TILE_WIDTH,
+                    alignItems: 'center',
+                    gap: 4,
+                    opacity: payerFamily === id ? 1 : 0.45,
+                  }}
+                >
+                  <RowTile tint={theme.color.brandSoft}>
+                    <Ionicons name="people-outline" size={iconSize.lg} color={theme.color.brand} />
+                  </RowTile>
+                  <Text variant="micro" numberOfLines={1}>
+                    {unit.name}
+                  </Text>
+                </Pressable>
+              );
+            })
+          : null
+      }
+      onToggle={togglePayer}
+      onEntry={setPaidEntry}
+      onEvenly={splitPaidEvenly}
+      onMany={setManyPayers}
+    />
+  );
+
   return (
     // No safe-area edges: this screen reserves neither end itself. The hero pads
     // the status bar into its own gradient at the top, and the action bar pads
@@ -2371,11 +2431,11 @@ function AddExpenseScreen() {
 
           {/* The amount, laid over the banner's bottom edge: the one number the
             screen is for, with the currency it is counted in beside it. */}
-          <Card
-            padded={false}
+          <AmountFrame
+            calm={calm}
             style={{
               padding: theme.spacing.md,
-              marginTop: calm ? 0 : -(theme.spacing.md + theme.spacing.lg),
+              marginTop: -(theme.spacing.md + theme.spacing.lg),
             }}
           >
             <Row
@@ -2386,10 +2446,13 @@ function AddExpenseScreen() {
               }}
             >
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text variant="caption" tone="muted">
-                  {t.captures.amount}
-                </Text>
+                {calm ? null : (
+                  <Text variant="caption" tone="muted">
+                    {t.captures.amount}
+                  </Text>
+                )}
                 <AmountField
+                  fontFamily={calm ? serif : undefined}
                   label={t.common.amountField}
                   currency={currency}
                   value={amount}
@@ -2429,7 +2492,7 @@ function AddExpenseScreen() {
                 <Ionicons name="chevron-down" size={iconSize.base} color={theme.color.brand} />
               </Pressable>
             </Row>
-          </Card>
+          </AmountFrame>
 
           {/* The bill, first — the order the expense screen reads in.
 
@@ -2463,7 +2526,7 @@ function AddExpenseScreen() {
               small pill beside it, the same split `ReceiptField` on the
               no-group capture screen draws. New expenses only: an existing
               one's bills are already managed by the gallery beneath this. */}
-            {!editing ? (
+            {!editing && !calm ? (
               <Card padded={false} style={{ padding: theme.spacing.md }}>
                 <Pressable
                   accessibilityRole="button"
@@ -2618,17 +2681,44 @@ function AddExpenseScreen() {
             ever needed back. The field still scrolls its own text if someone
             types past the edge — nothing is lost, it just no longer grows the
             screen to show it. */}
-          <DescriptionField
-            value={description}
-            onChange={setDescription}
-            placeholder={
-              isDeposit ? t.eventOrganizer.vendorNamePlaceholder : t.expense.descriptionPlaceholder
-            }
-            accessibilityLabel={isDeposit ? t.eventOrganizer.vendorNameLabel : t.description}
-            hints={nameHints}
-            autoFocus={focus === 'description'}
-            card
-          />
+          {calm ? (
+            <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <DescriptionField
+                  value={description}
+                  onChange={setDescription}
+                  placeholder={
+                    isDeposit
+                      ? t.eventOrganizer.vendorNamePlaceholder
+                      : t.expense.descriptionPlaceholder
+                  }
+                  accessibilityLabel={isDeposit ? t.eventOrganizer.vendorNameLabel : t.description}
+                  hints={nameHints}
+                  autoFocus={focus === 'description'}
+                  card
+                />
+              </View>
+              <CategoryChipCalm
+                value={category}
+                meta={categoryMeta}
+                onPress={() => setPickingCategory(true)}
+              />
+            </Row>
+          ) : (
+            <DescriptionField
+              value={description}
+              onChange={setDescription}
+              placeholder={
+                isDeposit
+                  ? t.eventOrganizer.vendorNamePlaceholder
+                  : t.expense.descriptionPlaceholder
+              }
+              accessibilityLabel={isDeposit ? t.eventOrganizer.vendorNameLabel : t.description}
+              hints={nameHints}
+              autoFocus={focus === 'description'}
+              card
+            />
+          )}
 
           {/* The three facts nearly every bill has — what kind, who paid, which
             day — as one card of stacked rows: a tinted disc, the field's name
@@ -2637,142 +2727,118 @@ function AddExpenseScreen() {
             common shape (one payer) and open on its own when it is not. The
             day opens the native dialogs on Android and an inline picker on iOS.
             Everything else about the bill sits in the card under the split. */}
-          <Card padded={false} style={{ paddingHorizontal: theme.spacing.md }}>
-            <DetailRows>
-              <CategoryRow
-                value={category}
-                meta={categoryMeta}
-                onPress={() => setPickingCategory(true)}
-                label={t.captureForm.category}
-                tinted
-                dense
-                stacked
-              />
-
-              {/* Who paid — on an edit as much as on a new expense, and now as
-              many people as actually put money in. Collapsed, the row says
-              who in a word ("You", "You +2"); tapping it unfolds the same
-              lane of avatars — and, once several are on it, each one's own
-              figure — this used to carry in a card of its own below.
-
-              The picker used to be hidden the moment the form opened on an
-              existing bill, so the correction people most often come back
-              to make had no control anywhere on the screen; and it was
-              single-select, so "she got the taxi, I got the tickets" had to
-              be entered as two expenses. Both fixes are unchanged here. */}
-              <View
+          {calm ? (
+            <>
+              {/* Paid by: the people as chips, always in view; several payers still one tap away. */}
+              <Card
+                padded={false}
+                style={{ padding: theme.spacing.md, gap: theme.spacing.sm }}
                 onLayout={(event) => {
                   if (focus !== 'payers' || scrolledToPayers.current) return;
                   scrolledToPayers.current = true;
-                  const top = Math.max(0, event.nativeEvent.layout.y - theme.spacing.lg);
+                  const top = Math.max(
+                    0,
+                    event.nativeEvent.layout.y - insets.top - theme.spacing.lg,
+                  );
                   requestAnimationFrame(() =>
                     scrollRef.current?.scrollTo({ y: top, animated: true }),
                   );
                 }}
               >
-                <DetailRow
-                  icon="people-outline"
-                  tint={theme.tint.sky}
+                <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Text variant="subheading" accessibilityRole="header">
+                    {t.paidBy}
+                  </Text>
+                  <Text variant="caption" tone="muted">
+                    {t.calmScreens.addTapToChange}
+                  </Text>
+                </Row>
+                {payersNode}
+              </Card>
+            </>
+          ) : (
+            <Card padded={false} style={{ paddingHorizontal: theme.spacing.md }}>
+              <DetailRows>
+                <CategoryRow
+                  value={category}
+                  meta={categoryMeta}
+                  onPress={() => setPickingCategory(true)}
+                  label={t.captureForm.category}
+                  tinted
                   dense
                   stacked
-                  label={t.paidBy}
-                  value={payerSummary}
-                  expanded={showPayerSection}
-                  onPress={() => setPayerSectionChoice(!showPayerSection)}
                 />
-                {showPayerSection ? (
-                  <PayersEditor
-                    members={members.data ?? []}
-                    viewerId={viewerId}
-                    payers={payers}
-                    paidText={paidText}
-                    manyPayers={manyPayers}
-                    amount={amount}
-                    currency={currency}
-                    message={payerMessage}
-                    leading={
-                      familiesOn && !manyPayers
-                        ? Object.entries(group.data?.units ?? {}).map(([id, unit]) => {
-                            const head = headOf(unit);
-                            if (!head || !(members.data ?? []).some((member) => member.id === head))
-                              return null;
-                            return (
-                              <Pressable
-                                key={id}
-                                accessibilityRole="radio"
-                                accessibilityState={{
-                                  selected: payerFamily === id && payers.has(head),
-                                }}
-                                accessibilityLabel={`${t.paidBy}: ${unit.name}`}
-                                onPress={() => {
-                                  seedSolePayer(head, amount);
-                                  setPayerFamily(id);
-                                }}
-                                style={{
-                                  width: PAYER_TILE_WIDTH,
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  opacity: payerFamily === id ? 1 : 0.45,
-                                }}
-                              >
-                                <RowTile tint={theme.color.brandSoft}>
-                                  <Ionicons
-                                    name="people-outline"
-                                    size={iconSize.lg}
-                                    color={theme.color.brand}
-                                  />
-                                </RowTile>
-                                <Text variant="micro" numberOfLines={1}>
-                                  {unit.name}
-                                </Text>
-                              </Pressable>
-                            );
-                          })
-                        : null
-                    }
-                    onToggle={togglePayer}
-                    onEntry={setPaidEntry}
-                    onEvenly={splitPaidEvenly}
-                    onMany={setManyPayers}
-                  />
-                ) : null}
-              </View>
 
-              {/* One row for the day and the time: "Mon, 5 Oct · 8:17 PM", or just
-                  the day while no time is set. Android opens the native date
-                  then time dialogs; iOS unfolds one inline date-and-time sheet. */}
-              <View>
-                <DetailRow
-                  icon="calendar-outline"
-                  tint={theme.tint.pink}
-                  dense
-                  stacked
-                  label={t.captures.date}
-                  value={
-                    shownTime != null
-                      ? `${showDate(expenseDate, locale)} · ${showTime(shownTime, locale)}`
-                      : showDate(expenseDate, locale)
-                  }
-                  expanded={Platform.OS === 'ios' ? editingDate : undefined}
-                  onPress={() => {
-                    if (Platform.OS === 'android') openAndroidDateTime();
-                    else setEditingDate((open) => !open);
+                {/* Who paid — on an edit as much as on a new expense, and now as
+                many people as actually put money in. Collapsed, the row says
+                who in a word ("You", "You +2"); tapping it unfolds the same
+                lane of avatars — and, once several are on it, each one's own
+                figure — this used to carry in a card of its own below.
+  
+                The picker used to be hidden the moment the form opened on an
+                existing bill, so the correction people most often come back
+                to make had no control anywhere on the screen; and it was
+                single-select, so "she got the taxi, I got the tickets" had to
+                be entered as two expenses. Both fixes are unchanged here. */}
+                <View
+                  onLayout={(event) => {
+                    if (focus !== 'payers' || scrolledToPayers.current) return;
+                    scrolledToPayers.current = true;
+                    const top = Math.max(0, event.nativeEvent.layout.y - theme.spacing.lg);
+                    requestAnimationFrame(() =>
+                      scrollRef.current?.scrollTo({ y: top, animated: true }),
+                    );
                   }}
-                />
-                {Platform.OS === 'ios' && editingDate ? (
-                  <View>
-                    <DateTimePicker
-                      value={mergeDateAndTime(expenseDate, pickerTime(shownTime, openedAt))}
-                      mode="datetime"
-                      display="inline"
-                      onChange={applyDateTime}
-                    />
-                    <Button label={t.common.done} onPress={() => setEditingDate(false)} />
-                  </View>
-                ) : null}
-              </View>
-            </DetailRows>
-          </Card>
+                >
+                  <DetailRow
+                    icon="people-outline"
+                    tint={theme.tint.sky}
+                    dense
+                    stacked
+                    label={t.paidBy}
+                    value={payerSummary}
+                    expanded={showPayerSection}
+                    onPress={() => setPayerSectionChoice(!showPayerSection)}
+                  />
+                  {showPayerSection ? payersNode : null}
+                </View>
+
+                {/* One row for the day and the time: "Mon, 5 Oct · 8:17 PM", or just
+                    the day while no time is set. Android opens the native date
+                    then time dialogs; iOS unfolds one inline date-and-time sheet. */}
+                <View>
+                  <DetailRow
+                    icon="calendar-outline"
+                    tint={theme.tint.pink}
+                    dense
+                    stacked
+                    label={t.captures.date}
+                    value={
+                      shownTime != null
+                        ? `${showDate(expenseDate, locale)} · ${showTime(shownTime, locale)}`
+                        : showDate(expenseDate, locale)
+                    }
+                    expanded={Platform.OS === 'ios' ? editingDate : undefined}
+                    onPress={() => {
+                      if (Platform.OS === 'android') openAndroidDateTime();
+                      else setEditingDate((open) => !open);
+                    }}
+                  />
+                  {Platform.OS === 'ios' && editingDate ? (
+                    <View>
+                      <DateTimePicker
+                        value={mergeDateAndTime(expenseDate, pickerTime(shownTime, openedAt))}
+                        mode="datetime"
+                        display="inline"
+                        onChange={applyDateTime}
+                      />
+                      <Button label={t.common.done} onPress={() => setEditingDate(false)} />
+                    </View>
+                  ) : null}
+                </View>
+              </DetailRows>
+            </Card>
+          )}
 
           {/* How the bill divides: the ways to split, who is in it, and what each
             owes. New expenses can still split line by line from here. */}
@@ -2820,7 +2886,9 @@ function AddExpenseScreen() {
             >
               <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
                 <Text variant="subheading" accessibilityRole="header">
-                  {t.expense.howToSplit}
+                  {calm && splitKind === SplitKind.Equal && !changeSplit
+                    ? t.calmScreens.addSplitEqually
+                    : t.expense.howToSplit}
                 </Text>
                 {/* Splitting the bill line by line is another answer to "how is this
                 split". New expenses only — an existing one is edited in place,
@@ -2855,14 +2923,28 @@ function AddExpenseScreen() {
                   </Text>
                 </Pressable>
               ) : null}
-              <SplitKindSegments
-                value={splitKind}
-                onChange={(next) => {
-                  setSavedUnits(null);
-                  setLastSplitRestored(false);
-                  setSplitKind(next);
-                }}
-              />
+              {calm && splitKind === SplitKind.Equal && !changeSplit ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t.calmScreens.addChangeSplit}
+                  onPress={() => setChangeSplit(true)}
+                  hitSlop={LINK_HIT_SLOP}
+                  style={{ alignSelf: 'flex-start' }}
+                >
+                  <Text variant="caption" tone="brand" style={{ fontWeight: '700' }}>
+                    {t.calmScreens.addChangeSplit}
+                  </Text>
+                </Pressable>
+              ) : (
+                <SplitKindSegments
+                  value={splitKind}
+                  onChange={(next) => {
+                    setSavedUnits(null);
+                    setLastSplitRestored(false);
+                    setSplitKind(next);
+                  }}
+                />
+              )}
               {lastSplitRestored ? (
                 <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text variant="caption" tone="muted" style={{ flex: 1 }}>
@@ -2951,9 +3033,70 @@ function AddExpenseScreen() {
                 onSelectAll={selectAllParticipants}
                 units={byFamily}
                 onToggleFamily={toggleFamily}
+                calm={calm}
               />
             </Card>
           )}
+
+          {calm ? (
+            <View style={{ gap: theme.spacing.xs }}>
+              <Row style={{ gap: theme.spacing.sm }}>
+                <AddExpenseActionButton
+                  icon="calendar-outline"
+                  label={t.captures.date}
+                  value={
+                    shownTime != null
+                      ? `${showDate(expenseDate, locale)} · ${showTime(shownTime, locale)}`
+                      : showDate(expenseDate, locale)
+                  }
+                  onPress={() => {
+                    if (Platform.OS === 'android') openAndroidDateTime();
+                    else setEditingDate((open) => !open);
+                  }}
+                />
+                {!editing ? (
+                  <AddExpenseActionButton
+                    icon="scan-outline"
+                    label={t.calmScreens.addReceipt}
+                    value={
+                      capLocked
+                        ? t.expense.addPhoto
+                        : scanning
+                          ? t.expense.reading
+                          : t.expense.scanReceipt
+                    }
+                    disabled={scanning || saving || (!capLocked && capStatus === 'loading')}
+                    onPress={() => (capLocked ? void attach() : void scan())}
+                  />
+                ) : null}
+              </Row>
+              {Platform.OS === 'ios' && editingDate ? (
+                <View>
+                  <DateTimePicker
+                    value={mergeDateAndTime(expenseDate, pickerTime(shownTime, openedAt))}
+                    mode="datetime"
+                    display="inline"
+                    onChange={applyDateTime}
+                  />
+                  <Button label={t.common.done} onPress={() => setEditingDate(false)} />
+                </View>
+              ) : null}
+              {!editing && !capLocked ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t.expense.addPhoto}
+                  disabled={saving}
+                  onPress={() => void attach()}
+                  hitSlop={LINK_HIT_SLOP}
+                  style={{ alignSelf: 'flex-start' }}
+                >
+                  <Text variant="caption" tone="brand" style={{ fontWeight: '700' }}>
+                    {t.expense.addPhoto}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
 
           {/* What the card above does not carry — a vendor deposit and its
             sub-event on an Event group, how it was paid, who it was paid to, what

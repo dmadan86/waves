@@ -19,7 +19,7 @@ describe('Add expense, calm', () => {
     expect(screen).toMatch(/\) : \(\s*<ExpenseBanner/);
     expect(screen).toMatch(/\{calm \? \(\s*<AddExpenseMicButton/);
     expect(screen).toMatch(/\) : \(\s*<View style=\{\{ flex: 1, minWidth: 0 \}\}>\s*<MoneyText/);
-    expect(screen).toMatch(/marginTop: calm \? 0 : -\(theme\.spacing\.md \+ theme\.spacing\.lg\)/);
+    expect(screen).toMatch(/<AmountFrame\s+calm=\{calm\}/);
   });
   it('keeps the same save, validation and every field', () => {
     expect(screen).toMatch(/onPress=\{\(\) => void submit\(\)\}/);
@@ -42,5 +42,24 @@ describe('Add expense, calm', () => {
     expect(calm).toMatch(/pathname: '\/voice', params: \{ group: groupId \}/);
     expect(calm).not.toMatch(/height: 4[0-9]/);
     expect(i18n.match(/sayItInstead:/g)).toHaveLength(5);
+  });
+  it('matches the mockup: serif amount, Paid by and Split as avatar chips, Date and Receipt buttons', () => {
+    expect(screen).toMatch(/fontFamily=\{calm \? serif : undefined\}/);
+    expect(screen).toMatch(/<CategoryChipCalm/);
+    expect(screen).toMatch(/\{payersNode\}/);
+    expect(screen).toMatch(/<PayersEditor\s+calm=\{calm\}/);
+    expect(screen).toMatch(/calm=\{calm\}\s+\/>/);
+    expect(screen).toMatch(/<AddExpenseActionButton/);
+    expect(screen).toMatch(/t\.calmScreens\.addChangeSplit/);
+    expect(calm).toMatch(/export function PersonChip/);
+    expect(read('../src/components/expense/SplitEditor.tsx')).toMatch(
+      /calm && splitKind === SplitKind\.Equal/,
+    );
+  });
+  it('keeps several payers, every split kind and the old facts card when the hook is off', () => {
+    expect(read('../src/components/expense/PayersEditor.tsx')).toMatch(/paidBySeveral/);
+    expect(screen).toMatch(/\{calm \? \(\s*<>\s*\{\/\* Paid by/);
+    expect(screen).toMatch(/<DetailRows>/);
+    expect(screen).toMatch(/\{!editing && !calm \? \(/);
   });
 });

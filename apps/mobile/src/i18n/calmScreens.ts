@@ -94,6 +94,10 @@ export interface CalmScreensStrings {
   groupPlanPays: string;
   groupPlanYouPay: string;
   groupPlanRecord: string;
+  addSplitEqually: string;
+  addChangeSplit: string;
+  addTapToChange: string;
+  addReceipt: string;
 }
 
 export const calmScreensEn: CalmScreensStrings = {
@@ -170,6 +174,10 @@ export const calmScreensEn: CalmScreensStrings = {
   groupPlanPays: 'pays you',
   groupPlanYouPay: 'you pay',
   groupPlanRecord: 'Record',
+  addSplitEqually: 'Split equally',
+  addChangeSplit: 'Change split',
+  addTapToChange: 'tap to change',
+  addReceipt: 'Receipt',
 };
 
 export const calmScreensTa: CalmScreensStrings = {
@@ -243,6 +251,10 @@ export const calmScreensTa: CalmScreensStrings = {
   groupPlanPays: 'உங்களுக்கு தருவார்',
   groupPlanYouPay: 'நீங்கள் தர வேண்டும்',
   groupPlanRecord: 'பதிவு செய்',
+  addSplitEqually: 'சமமாக பிரி',
+  addChangeSplit: 'பிரிவை மாற்று',
+  addTapToChange: 'மாற்ற தட்டவும்',
+  addReceipt: 'ரசீது',
 };
 
 export const calmScreensHi: CalmScreensStrings = {
@@ -316,6 +328,10 @@ export const calmScreensHi: CalmScreensStrings = {
   groupPlanPays: 'आपको देंगे',
   groupPlanYouPay: 'आप देंगे',
   groupPlanRecord: 'दर्ज करें',
+  addSplitEqually: 'बराबर बाँटें',
+  addChangeSplit: 'बँटवारा बदलें',
+  addTapToChange: 'बदलने के लिए छुएँ',
+  addReceipt: 'रसीद',
 };
 
 export const calmScreensAr: CalmScreensStrings = {
@@ -395,4 +411,8 @@ export const calmScreensAr: CalmScreensStrings = {
   groupPlanPays: 'يدفع لك',
   groupPlanYouPay: 'تدفع',
   groupPlanRecord: 'تسجيل',
+  addSplitEqually: 'تقسيم بالتساوي',
+  addChangeSplit: 'تغيير التقسيم',
+  addTapToChange: 'اضغط للتغيير',
+  addReceipt: 'الإيصال',
 };

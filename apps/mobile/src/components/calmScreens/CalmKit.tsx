@@ -69,6 +69,14 @@ export function SerifText({
   );
 }
 
+/** The serif's family name once loaded, undefined until then (the caller keeps its own face). */
+export function useSerifFamily(): string | undefined {
+  const [loaded] = useFonts({
+    [SERIF_FAMILY]: require('../../../assets/fonts/InstrumentSerif-Regular.ttf'),
+  });
+  return loaded ? SERIF_FAMILY : undefined;
+}
+
 /** A small pill: a status, a day count, a suggestion. 28dp tall. */
 export function CapsuleChip({
   label,
