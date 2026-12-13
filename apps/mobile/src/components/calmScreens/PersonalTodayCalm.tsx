@@ -17,7 +17,7 @@ import { iconSize, Row, Screen, Text, useTabBarClearance, useTheme } from '@wave
 import { CategorizeSheet, RentNeedRow } from '@/components/personal/PersonalToday';
 import { useRentActions } from '@/components/calm/useRentActions';
 import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
-import { StandardCard } from '@/components/standard';
+import { SectionHeader, StandardCard } from '@/components/standard';
 import { useWealthMoney } from '@/components/wealth/parts';
 import { usePersonalWealth } from '@/data/personalWealth';
 import { useGroups, usePeopleBalances } from '@/data/hooks';
@@ -40,53 +40,28 @@ import { billRows } from '@/lib/personalUpcoming';
 import { usePullRefresh } from '@/lib/pullRefresh';
 import { useAttempt } from '@/lib/useAttempt';
 import { useMonthVerdict } from '@/lib/useMonthVerdict';
-import type { PersonalTxn } from '@waves/core';
+import { useForecast } from '@/lib/forecast/useForecast';
+import { useForecastEnabled } from '@/lib/forecast/enabled';
+import { MINUS } from '@/components/personal/TxnRow';
+import {
+  hasHouseholdHome,
+  ledgerIncomeAndBills,
+  type CurrencyCode,
+  type PersonalTxn,
+} from '@waves/core';
 
 import { AskSheetCalm } from './AskSheetCalm';
-import { CapsuleButton, CapsuleChip, SerifText, useCalmAccent } from './CalmKit';
-
-/** Seven bars, one per day of the week, today in the accent. Tap one to open that day. */
-function WeekBars({
-  bars,
-  onPress,
-}: {
-  bars: readonly { date: string; letter: string; spent: bigint; today: boolean; label: string }[];
-  onPress: (date: string) => void;
-}) {
-  const theme = useTheme();
-  const accent = useCalmAccent();
-  const max = bars.reduce((m, b) => (b.spent > m ? b.spent : m), 0n);
-  return (
-    <Row style={{ gap: theme.spacing.sm, alignItems: 'flex-end' }}>
-      {bars.map((b) => {
-        const pct = max > 0n && b.spent > 0n ? Math.max(10, Number((b.spent * 100n) / max)) : 6;
-        return (
-          <Pressable
-            key={b.date}
-            accessibilityRole="button"
-            accessibilityLabel={b.label}
-            onPress={() => onPress(b.date)}
-            hitSlop={{ top: 6, bottom: 6 }}
-            style={{ flex: 1, alignItems: 'center', gap: theme.spacing.xs }}
-          >
-            <View style={{ height: 44, width: '100%', justifyContent: 'flex-end' }}>
-              <View
-                style={{
-                  height: `${pct}%`,
-                  borderRadius: theme.radius.sm,
-                  backgroundColor: b.today ? accent : `${accent}40`,
-                }}
-              />
-            </View>
-            <Text variant="micro" tone={b.today ? 'default' : 'muted'}>
-              {b.letter}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </Row>
-  );
-}
+import { CapsuleButton, SerifText, useCalmAccent } from './CalmKit';
+import {
+  ActivityCard,
+  CalmFigure,
+  CalmTiles,
+  ComingUpStrip,
+  GoalsCard,
+  MonthCard,
+  WeekBars,
+  type CalmTileData,
+} from './CalmSections';
 
 /** One thing that needs the person: a tinted glyph, a title, a line under it and its buttons. */
 function NeedCard({
@@ -139,6 +114,18 @@ function NeedCard({
         ))}
       </Row>
     </StandardCard>
+  );
+}
+
+/** Goals from the on-device forecast (behind its own flag); the hook runs only when it is on. */
+function TodayGoals({ fmt }: { fmt: (minor: bigint) => string }) {
+  const { allGoals } = useForecast();
+  return (
+    <GoalsCard
+      goals={allGoals.slice(0, 3)}
+      fmt={fmt}
+      onOpen={() => router.push('/personal/forecast')}
+    />
   );
 }
 
@@ -254,6 +241,82 @@ export function PersonalTodayCalm({
   const sourceLabel = (category: string | null | undefined): string | null =>
     category ? (t.categories[category as keyof typeof t.categories] ?? null) : null;
 
+  // Below the fold: the month's end, the next bills, your spaces, goals and today's entries.
+  const { income, billsDue } = useMemo(
+    () => ledgerIncomeAndBills(ledger.txns, ledger.recurrings, today, currency as CurrencyCode),
+    [ledger.txns, ledger.recurrings, today, currency],
+  );
+  const comingUp = billRows(ledger.txns, ledger.recurrings, currency, today, 30)
+    .filter((row) => row.kind === 'bill' && row.date && row.amount !== undefined && row.inDays >= 0)
+    .slice(0, 6)
+    .map((row) => ({
+      key: row.key,
+      date: row.date!,
+      title: row.title?.trim() || sourceLabel(row.category) || t.personal.expense,
+      amount: fmt(row.amount!, (row.currency ?? currency) as CurrencyCode),
+    }));
+  const owedTotal = (owed ?? [])
+    .filter((row) => row.currency === currency && BigInt(row.net) > 0n)
+    .reduce((sum, row) => sum + BigInt(row.net), 0n);
+  const family = groups.data?.find((g) => hasHouseholdHome(g));
+  const sharedGroups = (groups.data ?? []).filter((g) => !hasHouseholdHome(g));
+  const openLoans = ledger.loans.filter((loan) => loan.status !== 'closed').length;
+  const tiles: CalmTileData[] = [
+    ...(sharedGroups.length > 0
+      ? [
+          {
+            key: 'groups',
+            tint: 'sky' as const,
+            label: t.allActions.tiles.groups,
+            value:
+              owedTotal > 0n
+                ? `+${fmt(owedTotal, currency as CurrencyCode)}`
+                : plural(locale, sharedGroups.length, k.todayGroupsCount),
+            sub:
+              owedTotal > 0n
+                ? `${k.todayOwedToYou} · ${plural(locale, sharedGroups.length, k.todayGroupsCount)}`
+                : undefined,
+            onPress: () => router.push('/groups'),
+          },
+        ]
+      : []),
+    ...(family
+      ? [
+          {
+            key: 'family',
+            tint: 'mint' as const,
+            label: family.name?.trim() || t.allActions.tiles.groups,
+            value: k.todayFamilySub,
+            onPress: () => router.push(`/group/${family.id}` as never),
+          },
+        ]
+      : []),
+    ...(openLoans > 0
+      ? [
+          {
+            key: 'loans',
+            tint: 'peach' as const,
+            label: t.allActions.tiles.loans,
+            value: plural(locale, openLoans, k.todayLoansCount),
+            sub: k.todayLoansSub,
+            onPress: () => openPlanning('loans'),
+          },
+        ]
+      : []),
+  ];
+  const forecastOn = useForecastEnabled();
+  const todays = ledger.txns
+    .filter((x) => x.date === today && x.currency === currency)
+    .slice(0, 4)
+    .map((x) => ({
+      id: x.id,
+      category: x.category,
+      title: x.note?.trim() || sourceLabel(x.category) || t.personal.expense,
+      subtitle: sourceLabel(x.category) ?? '',
+      amount: `${x.kind === 'income' ? '+' : MINUS}${fmt(x.amount, x.currency)}`,
+      onPress: () => router.push({ pathname: '/personal/entry', params: { id: x.id } }),
+    }));
+
   // The biggest amount somebody owes the person, in this currency; Remind lives in that group's Balances.
   const owes = (owed ?? [])
     .filter((row) => row.currency === currency && BigInt(row.net) > 0n)
@@ -286,20 +349,27 @@ export function PersonalTodayCalm({
         </SerifText>
 
         <View style={{ gap: theme.spacing.sm }}>
-          <Row style={{ alignItems: 'baseline', gap: theme.spacing.sm }}>
-            <SerifText size={48} numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1 }}>
-              {heroText}
-            </SerifText>
-            <Text variant="caption" tone="muted" style={{ flexShrink: 1 }}>
-              {heroLabel}
-            </Text>
-          </Row>
-          <Row style={{ gap: theme.spacing.xs, flexWrap: 'wrap' }}>
-            {statusChip ? <CapsuleChip label={statusChip.label} tone={statusChip.tone} /> : null}
-            {daysLeft > 0 ? <CapsuleChip label={plural(locale, daysLeft, k.daysLeft)} /> : null}
-          </Row>
+          <CalmFigure
+            text={heroText}
+            label={heroLabel}
+            chips={[
+              ...(statusChip ? [statusChip] : []),
+              ...(daysLeft > 0 ? [{ label: plural(locale, daysLeft, k.daysLeft) }] : []),
+            ]}
+          />
           <WeekBars bars={bars} onPress={goDay} />
         </View>
+
+        {verdict.projection !== null && income > 0n ? (
+          <MonthCard
+            monthEnd={verdict.monthEnd}
+            projection={verdict.projection}
+            spent={verdict.spent}
+            bills={billsDue}
+            income={income}
+            fmt={(n) => fmt(n, currency)}
+          />
+        ) : null}
 
         {items.length > 0 ? (
           <View style={{ gap: theme.spacing.sm }}>
@@ -421,6 +491,23 @@ export function PersonalTodayCalm({
             </Row>
           </StandardCard>
         ) : null}
+
+        <ComingUpStrip
+          items={comingUp}
+          onSeeAll={() => router.push('/personal/upcoming')}
+          onItem={() => router.push('/personal/upcoming')}
+        />
+
+        {tiles.length > 0 ? (
+          <View style={{ gap: theme.spacing.sm }}>
+            <SectionHeader title={k.todaySpaces} />
+            <CalmTiles tiles={tiles} />
+          </View>
+        ) : null}
+
+        {forecastOn ? <TodayGoals fmt={(n) => fmt(n, currency as CurrencyCode)} /> : null}
+
+        <ActivityCard rows={todays} onAll={() => router.push('/personal/transactions')} />
 
         <Pressable
           accessibilityRole="button"

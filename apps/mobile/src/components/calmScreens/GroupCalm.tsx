@@ -30,7 +30,7 @@ import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { router, useGoBack } from '@/lib/navigation';
 import { formatShortDateRange } from '@/lib/tripDateRange';
 
-import { CapsuleButton, CalmRoundButton, SerifText } from './CalmKit';
+import { CapsuleButton, CalmRoundButton, CapsuleDot, SerifText } from './CalmKit';
 
 const FACES = 4;
 
@@ -275,6 +275,87 @@ export function GroupCalmBalance({
           {t.addExpense}
         </Text>
       </Pressable>
+    </View>
+  );
+}
+
+/**
+ * The payments that square you up, from the group overview: who pays you and whom you pay, the
+ * fewest the plan needs. Record opens the Balances tab, where the existing record-a-payment flow
+ * (rails, confirmations) lives, so no route changes mid-flow and no write is repeated here.
+ */
+export function GroupCalmPlan({
+  transfers,
+  nameOf,
+  onRecord,
+}: {
+  /** Your side of the settle-up plan: `owed` true when they pay you. */
+  transfers: readonly {
+    key: string;
+    memberId: string;
+    owed: boolean;
+    amount: bigint;
+    currency: string;
+  }[];
+  nameOf: (memberId: string) => string;
+  onRecord: () => void;
+}) {
+  const theme = useTheme();
+  const { t, locale } = useStrings();
+  const { hidden, ready } = useBalanceHidden();
+  const masked = hidden || !ready;
+  if (transfers.length === 0) return null;
+  return (
+    <View style={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.sm }}>
+      <StandardCard style={{ gap: theme.spacing.xs }}>
+        <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text
+            accessibilityRole="header"
+            style={{ fontWeight: '600', fontSize: 15, flexShrink: 1 }}
+          >
+            {plural(locale, transfers.length, t.calmScreens.groupPlanTitle)}
+          </Text>
+        </Row>
+        {transfers.slice(0, 3).map((row) => {
+          const name = nameOf(row.memberId);
+          const amount = masked
+            ? BALANCE_MASK
+            : formatParts(
+                { minor: row.amount, currency: row.currency },
+                { locale, trimZeros: true },
+              ).text;
+          return (
+            <Row
+              key={row.key}
+              style={{ alignItems: 'center', gap: theme.spacing.md, minHeight: 52 }}
+            >
+              <CapsuleDot letter={name.slice(0, 1).toUpperCase()} size={32} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text numberOfLines={1} style={{ fontWeight: '600', fontSize: 14 }}>
+                  {name}
+                </Text>
+                <Text variant="caption" tone="muted" numberOfLines={1}>
+                  {row.owed ? t.calmScreens.groupPlanPays : t.calmScreens.groupPlanYouPay}
+                </Text>
+              </View>
+              <Text
+                style={{
+                  fontWeight: '600',
+                  fontSize: 14,
+                  color: row.owed ? theme.color.positive : theme.color.text,
+                }}
+              >
+                {amount}
+              </Text>
+              <CapsuleButton
+                label={t.calmScreens.groupPlanRecord}
+                variant="ghost"
+                onPress={onRecord}
+              />
+            </Row>
+          );
+        })}
+      </StandardCard>
     </View>
   );
 }

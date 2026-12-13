@@ -97,6 +97,12 @@ import {
   uploadExpenseReceipt,
 } from '@/data/api';
 import { router } from '@/lib/navigation';
+import {
+  AddExpenseMicButton,
+  AddExpenseCalmHeader,
+  AddExpenseMoreToggle,
+} from '@/components/calmScreens/AddExpenseCalm';
+import { useCalmScreens } from '@/lib/calmScreens';
 import { routeAmount } from '@/lib/routeAmount';
 import { receiptCapStatus, receiptTapAction } from '@/lib/receiptCapGate';
 import { shareDecodeMode } from '@/lib/sharedReceipt';
@@ -374,6 +380,9 @@ function AddExpenseScreen() {
   const insets = useSafeAreaInsets();
   const [footerHeight, setFooterHeight] = useState(0);
   const { t, locale } = useStrings();
+  // Calm frame for assigned testers; the rows under "More options" fold in place there.
+  const calm = useCalmScreens();
+  const [moreOpen, setMoreOpen] = useState(false);
   const { confirm } = useDialog();
   // The capture params are the inbox handoff (A34): assigning a capture opens
   // this form prefilled and carries the capture id so a successful save can
@@ -2266,6 +2275,8 @@ function AddExpenseScreen() {
     previewValues.length > 0 && previewValues.every((value) => value === previewValues[0])
       ? previewValues[0]
       : null;
+  // Calm: the second card of rows stays folded, except where it holds what the bill is about.
+  const moreShown = moreOpen || Boolean(editing) || isDeposit;
   const savePreview = saveOnlyMe
     ? t.spacePrivacy.onlyMeTitle
     : poolDefault && !splitThis
@@ -2322,10 +2333,17 @@ function AddExpenseScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <ExpenseBanner
-            title={editing ? t.expense.edit : t.addExpense}
-            subtitle={groupLabel(group.data, members.data ?? [], viewerId)}
-          />
+          {calm ? (
+            <AddExpenseCalmHeader
+              title={editing ? t.expense.edit : t.addExpense}
+              groupName={groupLabel(group.data, members.data ?? [], viewerId)}
+            />
+          ) : (
+            <ExpenseBanner
+              title={editing ? t.expense.edit : t.addExpense}
+              subtitle={groupLabel(group.data, members.data ?? [], viewerId)}
+            />
+          )}
 
           {draftRestored ? (
             <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
@@ -2357,7 +2375,7 @@ function AddExpenseScreen() {
             padded={false}
             style={{
               padding: theme.spacing.md,
-              marginTop: -(theme.spacing.md + theme.spacing.lg),
+              marginTop: calm ? 0 : -(theme.spacing.md + theme.spacing.lg),
             }}
           >
             <Row
@@ -2941,9 +2959,13 @@ function AddExpenseScreen() {
             sub-event on an Event group, how it was paid, who it was paid to, what
             it was paid in, where it happened — as the same kind of card, in
             single-line rows. `dense` keeps each to a 48pt line. */}
-          <Card padded={false} style={{ paddingHorizontal: theme.spacing.md }}>
-            <DetailRows>
-              {/* Event organizer (docs/event-organizer.md): a vendor deposit
+          {calm ? (
+            <AddExpenseMoreToggle open={moreShown} onPress={() => setMoreOpen((open) => !open)} />
+          ) : null}
+          {calm && !moreShown ? null : (
+            <Card padded={false} style={{ paddingHorizontal: theme.spacing.md }}>
+              <DetailRows>
+                {/* Event organizer (docs/event-organizer.md): a vendor deposit
                   — this expense is a part-payment, with a balance still
                   owing. The row's own control states the value and changes
                   it in the same gesture (tapping toggles it on/off), the same
@@ -2954,219 +2976,220 @@ function AddExpenseScreen() {
                   Only on an Event group: a deposit means nothing on a personal
                   or one-on-one expense. An expense already marked as one keeps
                   the row, so it can still be turned off. */}
-              {showsDepositRow(group.data?.type, originalIsDeposit) ? (
-                <View>
-                  <DetailRow
-                    icon="pricetag-outline"
-                    tint={theme.tint.coral}
-                    dense
-                    label={t.eventOrganizer.depositLabel}
-                    value={isDeposit ? t.eventOrganizer.depositOn : t.eventOrganizer.depositOff}
-                    expanded={isDeposit}
-                    onPress={() => setIsDeposit((was) => !was)}
-                  />
-                  {isDeposit ? (
-                    <View style={{ gap: theme.spacing.xs, paddingBottom: theme.spacing.sm }}>
-                      <DetailRow
-                        icon="cash-outline"
-                        label={t.eventOrganizer.balanceDueLabel}
-                        trailing={
-                          <AmountField
-                            label={t.eventOrganizer.balanceDueLabel}
-                            currency={currency}
-                            value={balanceDueMinor ?? 0n}
-                            onChange={setBalanceDueMinor}
-                            size="compact"
+                {showsDepositRow(group.data?.type, originalIsDeposit) ? (
+                  <View>
+                    <DetailRow
+                      icon="pricetag-outline"
+                      tint={theme.tint.coral}
+                      dense
+                      label={t.eventOrganizer.depositLabel}
+                      value={isDeposit ? t.eventOrganizer.depositOn : t.eventOrganizer.depositOff}
+                      expanded={isDeposit}
+                      onPress={() => setIsDeposit((was) => !was)}
+                    />
+                    {isDeposit ? (
+                      <View style={{ gap: theme.spacing.xs, paddingBottom: theme.spacing.sm }}>
+                        <DetailRow
+                          icon="cash-outline"
+                          label={t.eventOrganizer.balanceDueLabel}
+                          trailing={
+                            <AmountField
+                              label={t.eventOrganizer.balanceDueLabel}
+                              currency={currency}
+                              value={balanceDueMinor ?? 0n}
+                              onChange={setBalanceDueMinor}
+                              size="compact"
+                            />
+                          }
+                        />
+                        <DetailRow
+                          icon="calendar-outline"
+                          label={t.eventOrganizer.balanceDueDateLabel}
+                          value={balanceDueDate ? showDate(balanceDueDate, locale) : t.add}
+                          placeholder={!balanceDueDate}
+                          onPress={() => setEditingBalanceDueDate(true)}
+                        />
+                        {editingBalanceDueDate ? (
+                          <DateTimePicker
+                            value={dateFrom(balanceDueDate ?? expenseDate)}
+                            mode="date"
+                            display={Platform.OS === 'ios' ? 'inline' : 'default'}
+                            onChange={applyBalanceDueDate}
                           />
-                        }
-                      />
-                      <DetailRow
-                        icon="calendar-outline"
-                        label={t.eventOrganizer.balanceDueDateLabel}
-                        value={balanceDueDate ? showDate(balanceDueDate, locale) : t.add}
-                        placeholder={!balanceDueDate}
-                        onPress={() => setEditingBalanceDueDate(true)}
-                      />
-                      {editingBalanceDueDate ? (
-                        <DateTimePicker
-                          value={dateFrom(balanceDueDate ?? expenseDate)}
-                          mode="date"
-                          display={Platform.OS === 'ios' ? 'inline' : 'default'}
-                          onChange={applyBalanceDueDate}
-                        />
-                      ) : null}
-                      {editingBalanceDueDate && Platform.OS === 'ios' ? (
-                        <Button
-                          label={t.common.done}
-                          onPress={() => setEditingBalanceDueDate(false)}
-                        />
-                      ) : null}
-                    </View>
-                  ) : null}
-                </View>
-              ) : null}
+                        ) : null}
+                        {editingBalanceDueDate && Platform.OS === 'ios' ? (
+                          <Button
+                            label={t.common.done}
+                            onPress={() => setEditingBalanceDueDate(false)}
+                          />
+                        ) : null}
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
 
-              {/* Event organizer (docs/event-organizer.md): which sub-event this
+                {/* Event organizer (docs/event-organizer.md): which sub-event this
               spend is for — a row like the ones beside it, collapsed to its
               label until tapped. Only on an Event group whose template
               suggests any; a plain Trip/Home/Couple/Friends/Other group, or
               an Event with no template, never grows this row. */}
-              {subEventRowShown ? (
-                <View>
-                  <DetailRow
-                    icon="sparkles-outline"
-                    tint={theme.tint.mint}
-                    dense
-                    label={t.eventOrganizer.subEventLabel}
-                    value={
-                      subEventId
-                        ? `${eventSubEvents.find((subEvent) => subEvent.id === subEventId)?.emoji ?? ''} ${
-                            t.eventSubEvents[subEventId] ?? subEventId
-                          }`.trim()
-                        : t.eventOrganizer.noSubEvent
-                    }
-                    placeholder={!subEventId}
-                    expanded={showSubEventSection}
-                    onPress={() => setShowSubEventSection((was) => !was)}
-                  />
-                  {showSubEventSection ? (
-                    <View style={{ paddingBottom: theme.spacing.sm }}>
-                      <ChipRow
-                        options={[
-                          { value: 'none', label: t.eventOrganizer.noSubEvent },
-                          ...eventSubEvents.map((subEvent) => ({
-                            value: subEvent.id,
-                            label: `${subEvent.emoji} ${t.eventSubEvents[subEvent.id] ?? subEvent.id}`,
-                          })),
-                        ]}
-                        value={subEventId ?? 'none'}
-                        onChange={(picked) => setSubEventId(picked === 'none' ? null : picked)}
-                      />
-                    </View>
-                  ) : null}
-                </View>
-              ) : null}
-
-              <PaymentMethodRow
-                value={paymentMethod}
-                onPress={() => setPickingPayment(true)}
-                tinted
-                dense
-              />
-
-              {/* A rent, a subscription: the same expense again on a schedule,
-                  added for everyone on its date. New expenses only. */}
-              {(!GROUP_REPEAT_HIDDEN || poolDefault) && !expenseId && !fx ? (
-                <View>
-                  <DetailRow
-                    icon={repeat ? 'repeat' : 'repeat-outline'}
-                    tint={theme.tint.mint}
-                    dense
-                    label={t.groupRecurring.repeat}
-                    value={
-                      repeat
-                        ? frequencyLabel(t, repeat.frequency, repeat.interval)
-                        : t.groupRecurring.never
-                    }
-                    placeholder={!repeat}
-                    onPress={() => setPickingRepeat(true)}
-                  />
-                  {repeat?.frequency === Frequency.TwiceAMonth ? (
-                    <View style={{ paddingBottom: theme.spacing.sm }}>
-                      <DayStepper
-                        label={t.personal.secondDay}
-                        value={repeat.secondDay}
-                        min={1}
-                        max={31}
-                        onChange={(secondDay) => setRepeat({ ...repeat, secondDay })}
-                      />
-                    </View>
-                  ) : null}
-                  {repeat?.frequency === Frequency.EveryNMonths ? (
-                    <View style={{ paddingBottom: theme.spacing.sm }}>
-                      <DayStepper
-                        label={t.personal.everyNMonths}
-                        value={repeat.interval}
-                        min={2}
-                        max={24}
-                        onChange={(interval) => setRepeat({ ...repeat, interval })}
-                      />
-                    </View>
-                  ) : null}
-                </View>
-              ) : null}
-
-              {/* Who outside the group the money went to: the landlord, the
-                  car rental, the maid. Optional, so a faint "Add" until set. */}
-              <DetailRow
-                icon="send-outline"
-                tint={theme.tint.coral}
-                dense
-                label={t.expense.payee.label}
-                value={payee ?? t.expense.payee.add}
-                placeholder={!payee}
-                onPress={() => setPickingPayee(true)}
-              />
-
-              {/* A tag, not a split: the spender will claim this back from work. */}
-              <DetailRow
-                icon="briefcase-outline"
-                tint={theme.tint.sky}
-                dense
-                label={t.expense.reimbursable.row}
-                value={reimbursable ? t.expense.reimbursable.yes : t.expense.reimbursable.no}
-                placeholder={!reimbursable}
-                onPress={() => setReimbursable((on) => !on)}
-              />
-
-              {onlyMeOffered ? (
-                <Row
-                  style={{
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    paddingHorizontal: theme.spacing.md,
-                    paddingVertical: theme.spacing.sm,
-                  }}
-                >
-                  <View style={{ flex: 1, paddingRight: theme.spacing.md }}>
-                    <Text variant="body">{t.spacePrivacy.onlyMeTitle}</Text>
-                    <Text variant="micro" tone="muted">
-                      {t.spacePrivacy.onlyMeHint}
-                    </Text>
+                {subEventRowShown ? (
+                  <View>
+                    <DetailRow
+                      icon="sparkles-outline"
+                      tint={theme.tint.mint}
+                      dense
+                      label={t.eventOrganizer.subEventLabel}
+                      value={
+                        subEventId
+                          ? `${eventSubEvents.find((subEvent) => subEvent.id === subEventId)?.emoji ?? ''} ${
+                              t.eventSubEvents[subEventId] ?? subEventId
+                            }`.trim()
+                          : t.eventOrganizer.noSubEvent
+                      }
+                      placeholder={!subEventId}
+                      expanded={showSubEventSection}
+                      onPress={() => setShowSubEventSection((was) => !was)}
+                    />
+                    {showSubEventSection ? (
+                      <View style={{ paddingBottom: theme.spacing.sm }}>
+                        <ChipRow
+                          options={[
+                            { value: 'none', label: t.eventOrganizer.noSubEvent },
+                            ...eventSubEvents.map((subEvent) => ({
+                              value: subEvent.id,
+                              label: `${subEvent.emoji} ${t.eventSubEvents[subEvent.id] ?? subEvent.id}`,
+                            })),
+                          ]}
+                          value={subEventId ?? 'none'}
+                          onChange={(picked) => setSubEventId(picked === 'none' ? null : picked)}
+                        />
+                      </View>
+                    ) : null}
                   </View>
-                  <Toggle
-                    value={onlyMe}
-                    onValueChange={setOnlyMe}
-                    accessibilityLabel={t.spacePrivacy.onlyMeTitle}
-                  />
-                </Row>
-              ) : null}
+                ) : null}
 
-              {/* What it was paid in, as a named row rather than only as the
+                <PaymentMethodRow
+                  value={paymentMethod}
+                  onPress={() => setPickingPayment(true)}
+                  tinted
+                  dense
+                />
+
+                {/* A rent, a subscription: the same expense again on a schedule,
+                  added for everyone on its date. New expenses only. */}
+                {(!GROUP_REPEAT_HIDDEN || poolDefault) && !expenseId && !fx ? (
+                  <View>
+                    <DetailRow
+                      icon={repeat ? 'repeat' : 'repeat-outline'}
+                      tint={theme.tint.mint}
+                      dense
+                      label={t.groupRecurring.repeat}
+                      value={
+                        repeat
+                          ? frequencyLabel(t, repeat.frequency, repeat.interval)
+                          : t.groupRecurring.never
+                      }
+                      placeholder={!repeat}
+                      onPress={() => setPickingRepeat(true)}
+                    />
+                    {repeat?.frequency === Frequency.TwiceAMonth ? (
+                      <View style={{ paddingBottom: theme.spacing.sm }}>
+                        <DayStepper
+                          label={t.personal.secondDay}
+                          value={repeat.secondDay}
+                          min={1}
+                          max={31}
+                          onChange={(secondDay) => setRepeat({ ...repeat, secondDay })}
+                        />
+                      </View>
+                    ) : null}
+                    {repeat?.frequency === Frequency.EveryNMonths ? (
+                      <View style={{ paddingBottom: theme.spacing.sm }}>
+                        <DayStepper
+                          label={t.personal.everyNMonths}
+                          value={repeat.interval}
+                          min={2}
+                          max={24}
+                          onChange={(interval) => setRepeat({ ...repeat, interval })}
+                        />
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
+
+                {/* Who outside the group the money went to: the landlord, the
+                  car rental, the maid. Optional, so a faint "Add" until set. */}
+                <DetailRow
+                  icon="send-outline"
+                  tint={theme.tint.coral}
+                  dense
+                  label={t.expense.payee.label}
+                  value={payee ?? t.expense.payee.add}
+                  placeholder={!payee}
+                  onPress={() => setPickingPayee(true)}
+                />
+
+                {/* A tag, not a split: the spender will claim this back from work. */}
+                <DetailRow
+                  icon="briefcase-outline"
+                  tint={theme.tint.sky}
+                  dense
+                  label={t.expense.reimbursable.row}
+                  value={reimbursable ? t.expense.reimbursable.yes : t.expense.reimbursable.no}
+                  placeholder={!reimbursable}
+                  onPress={() => setReimbursable((on) => !on)}
+                />
+
+                {onlyMeOffered ? (
+                  <Row
+                    style={{
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      paddingHorizontal: theme.spacing.md,
+                      paddingVertical: theme.spacing.sm,
+                    }}
+                  >
+                    <View style={{ flex: 1, paddingRight: theme.spacing.md }}>
+                      <Text variant="body">{t.spacePrivacy.onlyMeTitle}</Text>
+                      <Text variant="micro" tone="muted">
+                        {t.spacePrivacy.onlyMeHint}
+                      </Text>
+                    </View>
+                    <Toggle
+                      value={onlyMe}
+                      onValueChange={setOnlyMe}
+                      accessibilityLabel={t.spacePrivacy.onlyMeTitle}
+                    />
+                  </Row>
+                ) : null}
+
+                {/* What it was paid in, as a named row rather than only as the
                 pill in the header. The pill is still there and still works —
                 but it is a hairline outline on a gradient beside a large
                 amount, and "there is no currency selection" is what somebody
                 looking for one reported. This names the field and opens the
                 same sheet. */}
-              <DetailRow
-                icon="globe-outline"
-                tint={theme.tint.lilac}
-                dense
-                label={t.captures.currencyLabel}
-                value={`${currencySymbol(currency)} ${currency}`}
-                onPress={() => setPickingCurrency(true)}
-              />
+                <DetailRow
+                  icon="globe-outline"
+                  tint={theme.tint.lilac}
+                  dense
+                  label={t.captures.currencyLabel}
+                  value={`${currencySymbol(currency)} ${currency}`}
+                  onPress={() => setPickingCurrency(true)}
+                />
 
-              {/* Where it happened (A43) — optional, opt-in, never a background
+                {/* Where it happened (A43) — optional, opt-in, never a background
                 track — as the one-line row `compact` draws: a pin, the
                 address, a small map thumbnail that doubles as the fold into
                 the full map and the change/clear actions, the same disclosure
                 every other row in this card uses. */}
-              <View style={{ paddingVertical: theme.spacing.sm }}>
-                <LocationField value={location} onChange={setLocation} compact />
-              </View>
-            </DetailRows>
-          </Card>
+                <View style={{ paddingVertical: theme.spacing.sm }}>
+                  <LocationField value={location} onChange={setLocation} compact />
+                </View>
+              </DetailRows>
+            </Card>
+          )}
 
           {/* The one thing left that is still genuinely optional: the FX rate
             for a foreign-currency bill. This used to sit behind a "More
@@ -3240,13 +3263,23 @@ function AddExpenseScreen() {
             </Animated.View>
           ) : null}
           <Row style={{ justifyContent: 'space-between', gap: theme.spacing.lg }}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <MoneyText amount={amount} currency={currency} locale={locale} variant="title" />
-              <Text variant="micro" tone="muted">
-                {savePreview}
-              </Text>
-            </View>
-            <Row style={{ gap: theme.spacing.md, flexGrow: 0, flexShrink: 0 }}>
+            {calm ? (
+              <AddExpenseMicButton groupId={groupId} />
+            ) : (
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <MoneyText amount={amount} currency={currency} locale={locale} variant="title" />
+                <Text variant="micro" tone="muted">
+                  {savePreview}
+                </Text>
+              </View>
+            )}
+            <Row
+              style={
+                calm
+                  ? { gap: theme.spacing.md, flex: 1, minWidth: 0 }
+                  : { gap: theme.spacing.md, flexGrow: 0, flexShrink: 0 }
+              }
+            >
               {saving ? <ActivityIndicator color={theme.color.brand} /> : null}
               {/* 46pt, not the stock 56pt `lg` button: a slimmer footer needs a
                   shorter Save to match, and the label stays one line at this
@@ -3255,16 +3288,16 @@ function AddExpenseScreen() {
               <SaveMomentButton
                 done={saveMoment.done}
                 haptic={false}
-                label={
+                label={`${
                   namePrompted && isDeposit && !description.trim()
                     ? t.eventOrganizer.saveWithoutName
                     : editing
                       ? t.expense.saveChanges
                       : t.expense.saveExpense
-                }
+                }${calm && amount > 0n ? ` · ${savePreview}` : ''}`}
                 variant="brand"
                 size="lg"
-                style={{ height: 52, ...theme.shadow.soft }}
+                style={calm ? { flex: 1, height: 44 } : { height: 52, ...theme.shadow.soft }}
                 disabled={!canSave || saving}
                 onPress={() => void submit()}
               />

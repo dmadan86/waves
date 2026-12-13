@@ -71,7 +71,11 @@ import {
 } from '@/lib/families';
 import { useFlagEnabled } from '@/lib/flags';
 import { useCalmScreens } from '@/lib/calmScreens';
-import { GroupCalmBalance, GroupCalmHeader } from '@/components/calmScreens/GroupCalm';
+import {
+  GroupCalmBalance,
+  GroupCalmHeader,
+  GroupCalmPlan,
+} from '@/components/calmScreens/GroupCalm';
 import { useRemoveDemo } from '@/demo/useRemoveDemo';
 import { useRemind } from '@/lib/useRemind';
 import { expenseTitle } from '@/data/expenseTitle';
@@ -2648,6 +2652,20 @@ function LedgerGroupScreen() {
                 balance={ledger.myBalance}
                 verdict={verdict}
                 onSettle={() => setTab(Tab.Balances)}
+              />
+              <GroupCalmPlan
+                transfers={[
+                  ...settleFlow.split.owesMe.map((x) => ({ ...x, memberId: x.from, owed: true })),
+                  ...settleFlow.split.iOwe.map((x) => ({ ...x, memberId: x.to, owed: false })),
+                ].map((x) => ({
+                  key: `${x.from}|${x.to}|${x.currency}`,
+                  memberId: x.memberId,
+                  owed: x.owed,
+                  amount: x.amount,
+                  currency: x.currency,
+                }))}
+                nameOf={(memberId) => settleFlow.nameOf(memberId, true)}
+                onRecord={() => setTab(Tab.Balances)}
               />
               {pendingTop}
             </>

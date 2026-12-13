@@ -45,6 +45,55 @@ export interface CalmScreensStrings {
   yourBalance: string;
   /** {amount}. */
   spentLine: string;
+  /** Add expense: the line that unfolds the rest of the rows, and folds them again. */
+  moreOptions: string;
+  fewerOptions: string;
+  sayItInstead: string;
+  /** Loans screen. */
+  loansTitle: string;
+  leftToRepay: string;
+  /** {n}. */
+  loansCount: PluralForms;
+  /** {amount}. */
+  paymentsMonth: string;
+  /** {n}. */
+  termMonths: PluralForms;
+  extraTitle: string;
+  extraBody: string;
+  seePlan: string;
+  hidePlan: string;
+  /** Today, full page. {date}: the month's last day. */
+  todayMonthBy: string;
+  /** {amount}. */
+  todayMonthLeft: string;
+  todayMonthOver: string;
+  todayMonthSpent: string;
+  todayMonthBills: string;
+  todayMonthIncome: string;
+  todayComingUp: string;
+  todaySeeAll: string;
+  todaySpaces: string;
+  todayOwedToYou: string;
+  todayGroupsCount: PluralForms;
+  todayFamilySub: string;
+  todayLoansCount: PluralForms;
+  todayLoansSub: string;
+  todayGoals: string;
+  /** {saved}, {target}. */
+  todayGoalOf: string;
+  todayToday: string;
+  todayAllActivity: string;
+  /** Family home. {month}, {amount}. */
+  familyTitle: string;
+  familyYou: string;
+  familySpentIn: string;
+  familyUnderPlan: string;
+  familyOverPlan: string;
+  /** Group overview: the payments that square you up. {n}. */
+  groupPlanTitle: PluralForms;
+  groupPlanPays: string;
+  groupPlanYouPay: string;
+  groupPlanRecord: string;
 }
 
 export const calmScreensEn: CalmScreensStrings = {
@@ -79,6 +128,48 @@ export const calmScreensEn: CalmScreensStrings = {
   chatSubtitle: 'Answers from your phone and your space only',
   yourBalance: 'Your balance',
   spentLine: '{amount} spent',
+  moreOptions: 'More options: note, currency, repeat',
+  fewerOptions: 'Fewer options',
+  sayItInstead: 'Say it instead',
+  loansTitle: 'Your loans.',
+  leftToRepay: 'Left to repay',
+  loansCount: { one: '{n} loan', other: '{n} loans' },
+  paymentsMonth: '{amount} payments a month',
+  termMonths: { one: '{n} month', other: '{n} months' },
+  extraTitle: 'Pay extra on a loan?',
+  extraBody: 'See when you would be debt-free and how much interest you would save.',
+  seePlan: 'See the plan',
+  hidePlan: 'Hide the plan',
+  todayMonthBy: 'By {date} you should have',
+  todayMonthLeft: '{amount} left',
+  todayMonthOver: '{amount} over',
+  todayMonthSpent: '{amount} spent',
+  todayMonthBills: '{amount} bills left',
+  todayMonthIncome: 'of {amount} income',
+  todayComingUp: 'Coming up',
+  todaySeeAll: 'See all',
+  todaySpaces: 'Your spaces',
+  todayOwedToYou: 'owed to you',
+  todayGroupsCount: { one: '{n} group', other: '{n} groups' },
+  todayFamilySub: 'Shared space',
+  todayLoansCount: { one: '{n} loan', other: '{n} loans' },
+  todayLoansSub: 'Repayments and what is left',
+  todayGoals: 'Goals',
+  todayGoalOf: '{saved} of {target}',
+  todayToday: 'Today',
+  todayAllActivity: 'All activity',
+  familyTitle: 'Family, sorted.',
+  familyYou: 'you',
+  familySpentIn: 'Spent in {month}',
+  familyUnderPlan: '{amount} under plan',
+  familyOverPlan: '{amount} over plan',
+  groupPlanTitle: {
+    one: '{n} payment and you are square',
+    other: '{n} payments and you are square',
+  },
+  groupPlanPays: 'pays you',
+  groupPlanYouPay: 'you pay',
+  groupPlanRecord: 'Record',
 };
 
 export const calmScreensTa: CalmScreensStrings = {
@@ -113,6 +204,45 @@ export const calmScreensTa: CalmScreensStrings = {
   chatSubtitle: 'உங்கள் ஃபோன் மற்றும் உங்கள் இடத்தின் பதில்கள் மட்டும்',
   yourBalance: 'உங்கள் இருப்பு',
   spentLine: '{amount} செலவு',
+  moreOptions: 'மேலும் விருப்பங்கள்: குறிப்பு, நாணயம், திரும்பத் திரும்ப',
+  fewerOptions: 'குறைவான விருப்பங்கள்',
+  sayItInstead: 'சொல்லிச் சேருங்கள்',
+  loansTitle: 'உங்கள் கடன்கள்.',
+  leftToRepay: 'திருப்பிச் செலுத்த மீதம்',
+  loansCount: { one: '{n} கடன்', other: '{n} கடன்கள்' },
+  paymentsMonth: 'மாதம் {amount} தவணை',
+  termMonths: { one: '{n} மாதம்', other: '{n} மாதங்கள்' },
+  extraTitle: 'கடனுக்கு கூடுதலாக செலுத்தலாமா?',
+  extraBody: 'எப்போது கடன் இல்லாமல் ஆவீர்கள், எவ்வளவு வட்டி மிச்சமாகும் என்று பாருங்கள்.',
+  seePlan: 'திட்டத்தைப் பார்',
+  hidePlan: 'திட்டத்தை மறை',
+  todayMonthBy: '{date} க்குள் உங்களிடம் இருக்க வேண்டியது',
+  todayMonthLeft: '{amount} மீதம்',
+  todayMonthOver: '{amount} அதிகம்',
+  todayMonthSpent: '{amount} செலவு',
+  todayMonthBills: '{amount} பில்கள் மீதம்',
+  todayMonthIncome: '{amount} வருமானத்தில்',
+  todayComingUp: 'வரவிருப்பவை',
+  todaySeeAll: 'அனைத்தும்',
+  todaySpaces: 'உங்கள் இடங்கள்',
+  todayOwedToYou: 'உங்களுக்கு வர வேண்டியது',
+  todayGroupsCount: { one: '{n} குழு', other: '{n} குழுக்கள்' },
+  todayFamilySub: 'பகிரப்பட்ட இடம்',
+  todayLoansCount: { one: '{n} கடன்', other: '{n} கடன்கள்' },
+  todayLoansSub: 'தவணைகளும் மீதமுள்ளதும்',
+  todayGoals: 'இலக்குகள்',
+  todayGoalOf: '{target} இல் {saved}',
+  todayToday: 'இன்று',
+  todayAllActivity: 'எல்லா செயல்பாடும்',
+  familyTitle: 'குடும்பம், சீராக.',
+  familyYou: 'நீங்கள்',
+  familySpentIn: '{month} மாத செலவு',
+  familyUnderPlan: 'திட்டத்தை விட {amount} குறைவு',
+  familyOverPlan: 'திட்டத்தை விட {amount} அதிகம்',
+  groupPlanTitle: { one: '{n} பணம் செலுத்தினால் கணக்கு சமம்', other: '{n} பணம் செலுத்தினால் கணக்கு சமம்' },
+  groupPlanPays: 'உங்களுக்கு தருவார்',
+  groupPlanYouPay: 'நீங்கள் தர வேண்டும்',
+  groupPlanRecord: 'பதிவு செய்',
 };
 
 export const calmScreensHi: CalmScreensStrings = {
@@ -147,6 +277,45 @@ export const calmScreensHi: CalmScreensStrings = {
   chatSubtitle: 'जवाब सिर्फ़ आपके फ़ोन और आपके स्पेस से',
   yourBalance: 'आपका बैलेंस',
   spentLine: '{amount} खर्च',
+  moreOptions: 'और विकल्प: नोट, मुद्रा, दोहराव',
+  fewerOptions: 'कम विकल्प',
+  sayItInstead: 'बोलकर जोड़ें',
+  loansTitle: 'आपके लोन।',
+  leftToRepay: 'चुकाने को बाकी',
+  loansCount: { one: '{n} लोन', other: '{n} लोन' },
+  paymentsMonth: 'हर महीने {amount} की किस्तें',
+  termMonths: { one: '{n} महीना', other: '{n} महीने' },
+  extraTitle: 'लोन पर ज़्यादा चुकाएँ?',
+  extraBody: 'देखें कब कर्ज़ मुक्त होंगे और कितना ब्याज बचेगा।',
+  seePlan: 'योजना देखें',
+  hidePlan: 'योजना छिपाएँ',
+  todayMonthBy: '{date} तक आपके पास होना चाहिए',
+  todayMonthLeft: '{amount} बचे',
+  todayMonthOver: '{amount} ज़्यादा',
+  todayMonthSpent: '{amount} खर्च',
+  todayMonthBills: '{amount} बिल बाकी',
+  todayMonthIncome: '{amount} आमदनी में से',
+  todayComingUp: 'आगे आने वाले',
+  todaySeeAll: 'सब देखें',
+  todaySpaces: 'आपकी जगहें',
+  todayOwedToYou: 'आपको मिलने हैं',
+  todayGroupsCount: { one: '{n} ग्रुप', other: '{n} ग्रुप' },
+  todayFamilySub: 'साझा जगह',
+  todayLoansCount: { one: '{n} लोन', other: '{n} लोन' },
+  todayLoansSub: 'किस्तें और जो बाकी है',
+  todayGoals: 'लक्ष्य',
+  todayGoalOf: '{target} में से {saved}',
+  todayToday: 'आज',
+  todayAllActivity: 'सारी गतिविधि',
+  familyTitle: 'परिवार, सब ठीक।',
+  familyYou: 'आप',
+  familySpentIn: '{month} का खर्च',
+  familyUnderPlan: 'योजना से {amount} कम',
+  familyOverPlan: 'योजना से {amount} ज़्यादा',
+  groupPlanTitle: { one: '{n} भुगतान और हिसाब बराबर', other: '{n} भुगतान और हिसाब बराबर' },
+  groupPlanPays: 'आपको देंगे',
+  groupPlanYouPay: 'आप देंगे',
+  groupPlanRecord: 'दर्ज करें',
 };
 
 export const calmScreensAr: CalmScreensStrings = {
@@ -187,4 +356,43 @@ export const calmScreensAr: CalmScreensStrings = {
   chatSubtitle: 'إجابات من هاتفك ومساحتك فقط',
   yourBalance: 'رصيدك',
   spentLine: 'أُنفق {amount}',
+  moreOptions: 'خيارات أكثر: ملاحظة، عملة، تكرار',
+  fewerOptions: 'خيارات أقل',
+  sayItInstead: 'قلها بدلاً من ذلك',
+  loansTitle: 'قروضك.',
+  leftToRepay: 'المتبقي للسداد',
+  loansCount: { one: '{n} قرض', other: '{n} قروض' },
+  paymentsMonth: 'أقساط {amount} شهريًا',
+  termMonths: { one: '{n} شهر', other: '{n} أشهر' },
+  extraTitle: 'تدفع أكثر على قرض؟',
+  extraBody: 'اعرف متى تتحرر من الدين وكم من الفائدة توفّر.',
+  seePlan: 'اعرض الخطة',
+  hidePlan: 'أخفِ الخطة',
+  todayMonthBy: 'بحلول {date} يجب أن يكون لديك',
+  todayMonthLeft: 'يتبقى {amount}',
+  todayMonthOver: 'تجاوز {amount}',
+  todayMonthSpent: 'أُنفق {amount}',
+  todayMonthBills: 'فواتير متبقية {amount}',
+  todayMonthIncome: 'من دخل {amount}',
+  todayComingUp: 'القادم',
+  todaySeeAll: 'عرض الكل',
+  todaySpaces: 'مساحاتك',
+  todayOwedToYou: 'مستحق لك',
+  todayGroupsCount: { one: '{n} مجموعة', other: '{n} مجموعات' },
+  todayFamilySub: 'مساحة مشتركة',
+  todayLoansCount: { one: '{n} قرض', other: '{n} قروض' },
+  todayLoansSub: 'الأقساط والمتبقي',
+  todayGoals: 'الأهداف',
+  todayGoalOf: '{saved} من {target}',
+  todayToday: 'اليوم',
+  todayAllActivity: 'كل النشاط',
+  familyTitle: 'العائلة، مرتبة.',
+  familyYou: 'أنت',
+  familySpentIn: 'المصروف في {month}',
+  familyUnderPlan: '{amount} أقل من الخطة',
+  familyOverPlan: '{amount} أكثر من الخطة',
+  groupPlanTitle: { one: 'دفعة واحدة وتتساوى الحسابات', other: '{n} دفعات وتتساوى الحسابات' },
+  groupPlanPays: 'يدفع لك',
+  groupPlanYouPay: 'تدفع',
+  groupPlanRecord: 'تسجيل',
 };
