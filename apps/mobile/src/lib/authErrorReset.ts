@@ -12,9 +12,11 @@ import { shouldClearAuthError } from '@/lib/authErrorResetPure';
 
 export function useClearAuthErrorOnForeground(clear: () => void, busy: boolean): void {
   const busyRef = useRef(busy);
-  busyRef.current = busy;
   const clearRef = useRef(clear);
-  clearRef.current = clear;
+  useEffect(() => {
+    busyRef.current = busy;
+    clearRef.current = clear;
+  });
   useEffect(() => {
     clear();
     const sub = AppState.addEventListener('change', (next) => {

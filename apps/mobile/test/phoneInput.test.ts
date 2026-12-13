@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/observability', () => ({ reportHandled: vi.fn() }));
-
 import { shouldClearAuthError } from '../src/lib/authErrorResetPure';
 import { friendlyError, rateLimitWaitSeconds } from '../src/lib/errors';
 import { applyTypedPhone } from '../src/lib/phoneInput';
+
+vi.mock('@/lib/observability', () => ({ reportHandled: vi.fn() }));
 
 describe('applyTypedPhone', () => {
   it('leaves plain digits alone', () => {
