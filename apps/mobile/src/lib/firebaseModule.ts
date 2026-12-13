@@ -58,6 +58,14 @@ export function loadFirebaseAuth(): FirebaseAuth | null {
     ) {
       return () => {
         const auth = getAuth();
+        // Tester builds only (EXPO_PUBLIC_PHONE_TEST_MODE=1): CI emulators fail Play Integrity, so
+        // Firebase falls back to reCAPTCHA. This skips app verification; it works only for the
+        // fictional numbers listed under "Phone numbers for testing", never for real ones.
+        if (process.env.EXPO_PUBLIC_PHONE_TEST_MODE === '1') {
+          const settings = (auth as { settings?: { appVerificationDisabledForTesting?: boolean } })
+            .settings;
+          if (settings) settings.appVerificationDisabledForTesting = true;
+        }
         return {
           signInWithPhoneNumber: (phone: string) => signInWithPhoneNumber(auth, phone),
           signOut: () => signOut(auth),
