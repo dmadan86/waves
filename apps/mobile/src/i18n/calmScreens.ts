@@ -38,6 +38,12 @@ export interface CalmScreensStrings {
   askSubtitle: string;
   askSubtitleSpace: string;
   askHello: string;
+  /** {name}: the greeting bubble in the Ask sheet, by time of day. */
+  askHelloMorning: string;
+  askHelloAfternoon: string;
+  askHelloEvening: string;
+  /** Used to fill the sheet's three suggestions when the chat offers fewer. */
+  askFallbackChips: readonly string[];
   /** {space}: Personal or the group's name. */
   askPlaceholder: string;
   openChat: string;
@@ -127,6 +133,17 @@ export interface CalmScreensStrings {
   everyWork: string;
   everyWaves: string;
   every: Record<EverythingKey, string>;
+  remindersThisWeek: PluralForms;
+  familyTopCategory: string;
+  groupSplitWays: PluralForms;
+  groupFewest: string;
+  groupLatest: string;
+  groupYouAreOwed: string;
+  groupYouOwe: string;
+  groupAllSettled: string;
+  groupTitle: string;
+  groupPeople: PluralForms;
+  groupTotalSpent: string;
   owesNudge: string;
   owesNudged: string;
 }
@@ -157,6 +174,14 @@ export const calmScreensEn: CalmScreensStrings = {
   askSubtitle: 'It knows your spending, bills, groups and loans. Personal only.',
   askSubtitleSpace: 'It knows this space only.',
   askHello: 'What do you want to know?',
+  askHelloMorning: 'Morning {name}. What do you want to know?',
+  askHelloAfternoon: 'Afternoon {name}. What do you want to know?',
+  askHelloEvening: 'Evening {name}. What do you want to know?',
+  askFallbackChips: [
+    'What bills are due this week?',
+    'Am I on budget this month?',
+    'Who owes me money?',
+  ],
   askPlaceholder: 'Ask about {space}…',
   openChat: 'Open full chat',
   closeSheet: 'Close',
@@ -268,6 +293,17 @@ export const calmScreensEn: CalmScreensStrings = {
     credits: 'Credits',
     settings: 'Settings',
   },
+  remindersThisWeek: { one: '{n} this week', other: '{n} this week' },
+  familyTopCategory: 'Biggest category',
+  groupSplitWays: { one: 'split {n} way', other: 'split {n} ways' },
+  groupFewest: 'fewest',
+  groupLatest: 'Latest',
+  groupYouAreOwed: 'You are owed',
+  groupYouOwe: 'You owe',
+  groupAllSettled: 'All settled',
+  groupTitle: 'Split it. Settle it.',
+  groupPeople: { one: '{n} person', other: '{n} people' },
+  groupTotalSpent: 'Total {amount}',
   owesNudge: 'Nudge',
   owesNudged: 'Nudged',
 };
@@ -372,6 +408,25 @@ export const calmScreensTa: CalmScreensStrings = {
   everyWaves: 'Waves',
   owesNudge: 'நினைவூட்டு',
   owesNudged: 'நினைவூட்டப்பட்டது',
+  askHelloMorning: 'காலை வணக்கம் {name}. என்ன தெரிந்துகொள்ள வேண்டும்?',
+  askHelloAfternoon: 'மதிய வணக்கம் {name}. என்ன தெரிந்துகொள்ள வேண்டும்?',
+  askHelloEvening: 'மாலை வணக்கம் {name}. என்ன தெரிந்துகொள்ள வேண்டும்?',
+  askFallbackChips: [
+    'இந்த வாரம் என்ன பில்கள் உள்ளன?',
+    'இந்த மாதம் பட்ஜெட்டில் இருக்கிறேனா?',
+    'யார் எனக்கு பணம் தர வேண்டும்?',
+  ],
+  remindersThisWeek: { one: 'இந்த வாரம் {n}', other: 'இந்த வாரம் {n}' },
+  familyTopCategory: 'மிகப் பெரிய வகை',
+  groupSplitWays: { one: '{n} பேருக்குப் பிரிப்பு', other: '{n} பேருக்குப் பிரிப்பு' },
+  groupFewest: 'குறைந்தபட்சம்',
+  groupLatest: 'சமீபத்தியவை',
+  groupYouAreOwed: 'உங்களுக்கு வர வேண்டியது',
+  groupYouOwe: 'நீங்கள் தர வேண்டியது',
+  groupAllSettled: 'எல்லாம் தீர்ந்தது',
+  groupTitle: 'பிரியுங்கள். தீருங்கள்.',
+  groupPeople: { one: '{n} நபர்', other: '{n} நபர்கள்' },
+  groupTotalSpent: 'மொத்தம் {amount}',
 };
 
 export const calmScreensHi: CalmScreensStrings = {
@@ -474,6 +529,21 @@ export const calmScreensHi: CalmScreensStrings = {
   everyWaves: 'Waves',
   owesNudge: 'याद दिलाएँ',
   owesNudged: 'याद दिलाया',
+  askHelloMorning: 'सुप्रभात {name}. आप क्या जानना चाहते हैं?',
+  askHelloAfternoon: 'नमस्ते {name}. आप क्या जानना चाहते हैं?',
+  askHelloEvening: 'शुभ संध्या {name}. आप क्या जानना चाहते हैं?',
+  askFallbackChips: ['इस हफ़्ते कौन से बिल हैं?', 'क्या मैं इस महीने बजट में हूँ?', 'मुझे किससे पैसे लेने हैं?'],
+  remindersThisWeek: { one: 'इस हफ़्ते {n}', other: 'इस हफ़्ते {n}' },
+  familyTopCategory: 'सबसे बड़ी श्रेणी',
+  groupSplitWays: { one: '{n} में बँटा', other: '{n} में बँटा' },
+  groupFewest: 'कम से कम',
+  groupLatest: 'ताज़ा',
+  groupYouAreOwed: 'आपको मिलना है',
+  groupYouOwe: 'आपको देना है',
+  groupAllSettled: 'सब चुकता',
+  groupTitle: 'बाँटो। चुकाओ।',
+  groupPeople: { one: '{n} व्यक्ति', other: '{n} लोग' },
+  groupTotalSpent: 'कुल {amount}',
 };
 
 export const calmScreensAr: CalmScreensStrings = {
@@ -582,4 +652,23 @@ export const calmScreensAr: CalmScreensStrings = {
   everyWaves: 'Waves',
   owesNudge: 'ذكّره',
   owesNudged: 'تم التذكير',
+  askHelloMorning: 'صباح الخير {name}. ماذا تريد أن تعرف؟',
+  askHelloAfternoon: 'مساء الخير {name}. ماذا تريد أن تعرف؟',
+  askHelloEvening: 'مساء الخير {name}. ماذا تريد أن تعرف؟',
+  askFallbackChips: [
+    'ما الفواتير المستحقة هذا الأسبوع؟',
+    'هل أنا ضمن الميزانية هذا الشهر؟',
+    'من يدين لي بالمال؟',
+  ],
+  remindersThisWeek: { one: '{n} هذا الأسبوع', other: '{n} هذا الأسبوع' },
+  familyTopCategory: 'أكبر فئة',
+  groupSplitWays: { one: 'مقسّم على {n}', other: 'مقسّم على {n}' },
+  groupFewest: 'الأقل',
+  groupLatest: 'الأحدث',
+  groupYouAreOwed: 'لك',
+  groupYouOwe: 'عليك',
+  groupAllSettled: 'تمت التسوية',
+  groupTitle: 'قسّمها. سوِّها.',
+  groupPeople: { one: '{n} شخص', other: '{n} أشخاص' },
+  groupTotalSpent: 'الإجمالي {amount}',
 };

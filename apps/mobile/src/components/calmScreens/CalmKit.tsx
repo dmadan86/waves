@@ -17,7 +17,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { Row, Text, useTheme } from '@waves/ui';
 
@@ -60,12 +60,15 @@ export function CalmGlow() {
       pointerEvents="none"
       style={{ position: 'absolute', top: -110, end: -90, width: 300, height: 300 }}
     >
-      <LinearGradient
-        colors={['rgba(110,160,255,0.40)', 'rgba(110,160,255,0)']}
-        start={{ x: 0.5, y: 0.5 }}
-        end={{ x: 1, y: 1 }}
-        style={{ flex: 1, borderRadius: 150 }}
-      />
+      <Svg width={300} height={300}>
+        <Defs>
+          <RadialGradient id="calmGlow" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#6EA0FF" stopOpacity={0.4} />
+            <Stop offset="1" stopColor="#6EA0FF" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x={0} y={0} width={300} height={300} fill="url(#calmGlow)" />
+      </Svg>
     </View>
   );
 }

@@ -322,8 +322,8 @@ interface ExpenseSection<T> {
  */
 function groupExpensesByMonth<T extends { currentVersion: ExpenseVersionRow | null }>(
   items: readonly T[],
-  /** 7 = "YYYY-MM" (a month section); 10 = "YYYY-MM-DD" (a day section, the calm screens). */
-  keyLength: 7 | 10 = 7,
+  /** 7 = "YYYY-MM" (a month section); 0 = one section for everything (the calm screens' "Latest"). */
+  keyLength: 0 | 7 | 10 = 7,
 ): ExpenseSection<T>[] {
   const order: string[] = [];
   const buckets = new Map<string, T[]>();
@@ -614,12 +614,14 @@ const ExpenseFeedRow = memo(function ExpenseFeedRow({
           onRowMenu(expense, { x: pageX, y: pageY, width: 0, height: 0 });
         }}
         leading={
-          <CategoryBadge
-            category={version?.category}
-            meta={version?.category_meta}
-            description={version?.description}
-            size={LIST_TILE}
-          />
+          calm ? undefined : (
+            <CategoryBadge
+              category={version?.category}
+              meta={version?.category_meta}
+              description={version?.description}
+              size={LIST_TILE}
+            />
+          )
         }
         title={title}
         titleAccessory={
@@ -630,40 +632,47 @@ const ExpenseFeedRow = memo(function ExpenseFeedRow({
             </>
           ) : undefined
         }
-        subtitle={[
-          paidLineWithRate,
-          // "Paid to", only when set: "You paid ₹1,000 · to Car rental".
-          version?.payee ? fill(t.expense.payee.to, { payee: version.payee }) : null,
-          // The work tag, only when set: "You paid ₹500 · Work".
-          version?.reimbursable ? t.expense.reimbursable.chip : null,
-          // Family: "School fees · for Aarav". A label; the split is unchanged.
-          forName ? fill(t.familyPeople.forTag, { name: forName }) : null,
-          expense.deleted_at ? t.expense.deleted : null,
-          dateStamp,
-          (version?.version_no ?? 1) > 1
-            ? plural(locale, version!.version_no - 1, t.expense.editedTimes)
-            : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
+        subtitle={
+          calm && version
+            ? [
+                fill(t.expense.paidByName, {
+                  name:
+                    paid.kind === 'several'
+                      ? plural(locale, paid.count, t.misc.peopleCount)
+                      : nameOf(paid.memberId),
+                }),
+                plural(locale, version.shares.length, t.calmScreens.groupSplitWays),
+              ].join(' · ')
+            : [
+                paidLineWithRate,
+                // "Paid to", only when set: "You paid ₹1,000 · to Car rental".
+                version?.payee ? fill(t.expense.payee.to, { payee: version.payee }) : null,
+                // The work tag, only when set: "You paid ₹500 · Work".
+                version?.reimbursable ? t.expense.reimbursable.chip : null,
+                // Family: "School fees · for Aarav". A label; the split is unchanged.
+                forName ? fill(t.familyPeople.forTag, { name: forName }) : null,
+                expense.deleted_at ? t.expense.deleted : null,
+                dateStamp,
+                (version?.version_no ?? 1) > 1
+                  ? plural(locale, version!.version_no - 1, t.expense.editedTimes)
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')
+        }
         amount={
           calm && version ? (
             <Row style={{ gap: theme.spacing.xs, alignItems: 'center' }}>
               <Text
                 numberOfLines={1}
-                style={{ fontSize: 14, fontWeight: '600', color: stakeColor, textAlign: 'right' }}
+                style={{ fontSize: 15, fontWeight: '700', textAlign: 'right' }}
               >
-                {stake === null || stake === 0n
-                  ? directionLabel
-                  : directionLabel +
-                    ' ' +
-                    formatParts(
-                      stakeHere ?? {
-                        minor: stake < 0n ? -stake : stake,
-                        currency: version.currency,
-                      },
-                      { locale, trimZeros: true },
-                    ).text}
+                {
+                  formatParts(
+                    { minor: BigInt(version.amount), currency: version.currency },
+                    { locale, trimZeros: true },
+                  ).text
+                }
               </Text>
               {expense.pending ? <PendingMark /> : null}
             </Row>
@@ -1084,13 +1093,6 @@ function LedgerGroupScreen() {
     () => dateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }),
     [locale],
   );
-  // The calm screens head each day ("Sun 7 Dec") instead of each month.
-  const dayFmt = useMemo(
-    () =>
-      dateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }),
-    [locale],
-  );
-
   // The feed, memoized so a re-render that leaves the ledger untouched does not
   // re-filter and re-section every expense. Hoisted above the loading/error
   // guards below so these hooks run in the same order on every render.
@@ -1163,7 +1165,7 @@ function LedgerGroupScreen() {
     });
   }, [visibleExpenses, scope, activeMonth, query, myId, t, drill]);
   const expenseSections = useMemo(
-    () => groupExpensesByMonth(filteredExpenses, calm ? 10 : 7),
+    () => groupExpensesByMonth(filteredExpenses, calm ? 0 : 7),
     [filteredExpenses, calm],
   );
   const payerSections = useMemo(
@@ -1450,6 +1452,35 @@ function LedgerGroupScreen() {
   // Sections, top to bottom: people · money views · voice · data in/out · settings ·
   // destructive. `section` draws a divider between them (docs/design-standard.md).
   const menuItems: OverflowMenuItem[] = [
+    // The calm screens have no segmented tabs: the views live here.
+    ...(calm
+      ? (
+          [
+            { icon: 'receipt-outline', label: t.expenses, tab: Tab.Expenses },
+            ...(isEvent
+              ? [
+                  {
+                    icon: 'storefront-outline',
+                    label: t.eventOrganizer.vendorsTab,
+                    tab: Tab.Vendors,
+                  },
+                ]
+              : []),
+            { icon: 'swap-horizontal-outline', label: t.balances, tab: Tab.Balances },
+            ...(hasHouseholdHome(groupData)
+              ? []
+              : [
+                  { icon: 'time-outline', label: t.timeline.viewTimeline, tab: Tab.Timeline },
+                  { icon: 'map-outline', label: t.timeline.viewMap, tab: Tab.Map },
+                ]),
+          ] as { icon: OverflowMenuItem['icon']; label: string; tab: Tab }[]
+        ).map(({ icon, label, tab: next }) => ({
+          icon,
+          label,
+          onPress: () => setTab(next),
+          section: 'views',
+        }))
+      : []),
     // The hero's QR used to open this; the hero's corner is Activity now.
     {
       icon: 'qr-code-outline',
@@ -1605,7 +1636,7 @@ function LedgerGroupScreen() {
           }}
         >
           {calm
-            ? dayFmt.format(new Date(item.date))
+            ? t.calmScreens.groupLatest.toLocaleUpperCase(locale)
             : monthLabel(monthFmtWithYear, monthFmtWithYear, item.date)}
         </Text>
       );
@@ -2197,7 +2228,7 @@ function LedgerGroupScreen() {
 
         {/* The waves close the page above the tab bar on every tab, behind the
             content — rows and cards scroll over them. */}
-        {classic ? <FooterWaves bottom={tabBarClearance - WAVES_TUCK} /> : null}
+        {classic && !calm ? <FooterWaves bottom={tabBarClearance - WAVES_TUCK} /> : null}
         {activeTab === Tab.Vendors ? (
           <>
             {top}
@@ -2644,14 +2675,13 @@ function LedgerGroupScreen() {
                 pendingForMe={pendingForMe.length}
                 menuItems={menuItems}
               />
-              {tabsBlock}
-              <View style={{ height: theme.spacing.sm }} />
               <GroupCalmBalance
-                groupId={groupId}
+                group={groupData}
+                members={members.data ?? []}
+                spend={isPool ? undefined : ledger.spend}
                 currency={ledger.myCurrency}
                 balance={ledger.myBalance}
                 verdict={verdict}
-                onSettle={() => setTab(Tab.Balances)}
               />
               <GroupCalmPlan
                 transfers={[

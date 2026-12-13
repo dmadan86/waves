@@ -10,28 +10,31 @@
 
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { iconSize, Row, Text, useTheme } from '@waves/ui';
 import { formatParts, type GroupSpend } from '@waves/core';
 
 import { BALANCE_MASK } from '@/components/home/ScenicBalanceCard';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
-import { PersonAvatar } from '@/components/PersonAvatar';
 import { SyncStatusIcon } from '@/components/SyncBanner';
 import { StandardCard } from '@/components/standard';
-import { useBlockedUsers } from '@/data/blocked';
-import { groupLabel, isBlockedMember, isGhost, type GroupRow, type MemberRow } from '@/data/types';
+import { groupLabel, type GroupRow, type MemberRow } from '@/data/types';
 import { fill, plural, useStrings } from '@/i18n';
 import { useBalanceHidden } from '@/lib/balanceHidden';
 import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { router } from '@/lib/navigation';
 import { formatShortDateRange } from '@/lib/tripDateRange';
 
-import { CapsuleButton, CalmGlow, CalmRoundButton, CapsuleDot, SerifText } from './CalmKit';
+import {
+  CapsuleButton,
+  CapsuleChip,
+  CalmGlow,
+  CalmRoundButton,
+  CapsuleDot,
+  SerifText,
+} from './CalmKit';
 import { CalmSpaceHeader } from './CalmSections';
-
-const FACES = 4;
 
 export function GroupCalmHeader({
   groupId,
@@ -53,32 +56,10 @@ export function GroupCalmHeader({
   menuItems: readonly OverflowMenuItem[];
 }) {
   const theme = useTheme();
-  const { t, locale } = useStrings();
+  const { t } = useStrings();
   const [menuOpen, setMenuOpen] = useState(false);
   const { ref: menuRef, anchor: menuAt, open: openMenuAt } = useOverflowAnchor();
-  const { blockedIds } = useBlockedUsers();
-  const { hidden, ready } = useBalanceHidden();
-  const masked = hidden || !ready;
   const name = group.name?.trim() || groupLabel(group, members, profileId);
-  const dates =
-    group.type === 'trip' || group.type === 'event'
-      ? formatShortDateRange(group.start_date, group.end_date, locale)
-      : null;
-  const first = spend?.[0];
-  const spent = first
-    ? masked
-      ? BALANCE_MASK
-      : formatParts({ minor: first.total, currency: first.currency }, { locale, trimZeros: true })
-          .text
-    : null;
-  const line = [
-    dates ?? plural(locale, members.length, t.memberCount),
-    spent ? fill(t.calmScreens.spentLine, { amount: spent }) : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  const faces = members.slice(0, FACES);
-
   return (
     <View
       style={{
@@ -118,117 +99,63 @@ export function GroupCalmHeader({
         items={menuItems}
         anchor={menuAt}
       />
-      <Row
-        style={{ alignItems: 'flex-end', justifyContent: 'space-between', gap: theme.spacing.md }}
-      >
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <SerifText accessibilityRole="header" size={40} numberOfLines={1} adjustsFontSizeToFit>
-            {name}
-          </SerifText>
-          <Text variant="caption" tone="muted" numberOfLines={1}>
-            {line}
-          </Text>
-        </View>
-        <Row style={{ paddingStart: theme.spacing.sm }}>
-          {faces.map((member, index) => (
-            <View
-              key={member.id}
-              style={{
-                marginStart: index === 0 ? 0 : -8,
-                borderRadius: theme.radius.pill,
-                borderWidth: 2,
-                borderColor: theme.color.bg,
-              }}
-            >
-              <PersonAvatar
-                member={member}
-                name={name}
-                ghost={isGhost(member) || isBlockedMember(member, blockedIds)}
-                size={28}
-              />
-            </View>
-          ))}
-        </Row>
-      </Row>
+      <SerifText accessibilityRole="header" size={40} numberOfLines={2} adjustsFontSizeToFit>
+        {t.calmScreens.groupTitle}
+      </SerifText>
     </View>
   );
 }
 
-/** Your balance in this group, on the dark card, with the one action that settles it. */
+/** "You are owed" over the big serif amount, then grey chips: people, dates, total spent. */
 export function GroupCalmBalance({
-  groupId,
+  group,
+  members,
+  spend,
   currency,
   balance,
   verdict,
-  onSettle,
 }: {
-  groupId: string;
+  group: GroupRow;
+  members: readonly MemberRow[];
+  spend: readonly GroupSpend[] | undefined;
   currency: string;
   balance: bigint;
   /** "You are owed", "You owe" or "All settled", worded by the screen. */
   verdict: string;
-  onSettle: () => void;
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
   const { hidden, ready } = useBalanceHidden();
   const masked = hidden || !ready;
-  const amount = masked
-    ? BALANCE_MASK
-    : formatParts(
-        { minor: balance < 0n ? -balance : balance, currency },
-        { locale, trimZeros: true },
-      ).text;
-  const text = balance === 0n ? verdict : `${verdict} ${amount}`;
+  const money = (minor: bigint, cur: string): string =>
+    masked ? BALANCE_MASK : formatParts({ minor, currency: cur }, { locale, trimZeros: true }).text;
+  const dates =
+    group.type === 'trip' || group.type === 'event'
+      ? formatShortDateRange(group.start_date, group.end_date, locale)
+      : null;
+  const first = spend?.[0];
+  const chips = [
+    plural(locale, members.filter((m) => !m.left_at).length, t.calmScreens.groupPeople),
+    dates,
+    first
+      ? fill(t.calmScreens.groupTotalSpent, { amount: money(first.total, first.currency) })
+      : null,
+  ].filter((x): x is string => Boolean(x));
   return (
     <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.sm }}>
-      <StandardCard
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: theme.spacing.md,
-          backgroundColor: theme.color.selectedFill,
-          borderColor: theme.color.selectedFill,
-        }}
-      >
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="micro" style={{ color: theme.color.textFaint }}>
-            {t.calmScreens.yourBalance}
-          </Text>
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            style={{ color: theme.color.onSelectedFill, fontWeight: '600', fontSize: 18 }}
-          >
-            {text}
-          </Text>
-        </View>
-        {balance !== 0n ? (
-          <CapsuleButton label={t.homeDash.settleUp} variant="light" onPress={onSettle} />
-        ) : null}
-      </StandardCard>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t.addExpense}
-        onPress={() => router.push(`/group/${groupId}/add-expense`)}
-        style={({ pressed }) => ({
-          height: 44,
-          borderRadius: theme.radius.pill,
-          backgroundColor: theme.color.surface,
-          borderWidth: 1,
-          borderColor: theme.color.border,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: theme.spacing.sm,
-          opacity: pressed ? 0.7 : 1,
-        })}
-      >
-        <Ionicons name="add" size={iconSize.lg} color={theme.color.brand} />
-        <Text tone="brand" style={{ fontWeight: '600', fontSize: 14 }}>
-          {t.addExpense}
+      <View>
+        <Text variant="caption" tone="muted">
+          {verdict}
         </Text>
-      </Pressable>
+        <SerifText size={64} numberOfLines={1} adjustsFontSizeToFit>
+          {money(balance < 0n ? -balance : balance, currency)}
+        </SerifText>
+      </View>
+      <Row style={{ gap: theme.spacing.xs, flexWrap: 'wrap' }}>
+        {chips.map((label) => (
+          <CapsuleChip key={label} label={label} />
+        ))}
+      </Row>
     </View>
   );
 }
@@ -268,6 +195,9 @@ export function GroupCalmPlan({
             style={{ fontWeight: '600', fontSize: 15, flexShrink: 1 }}
           >
             {plural(locale, transfers.length, t.calmScreens.groupPlanTitle)}
+          </Text>
+          <Text variant="caption" tone="muted">
+            {t.calmScreens.groupFewest}
           </Text>
         </Row>
         {transfers.slice(0, 3).map((row) => {

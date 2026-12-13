@@ -269,9 +269,7 @@ function SpaceCard({ row }: { row: SpaceRow }) {
             justifyContent: 'center',
           }}
         >
-          <Text style={{ fontWeight: '600', fontSize: 13, color: ink }}>
-            {row.title.trim().slice(0, 2).toLocaleUpperCase()}
-          </Text>
+          <Text style={{ fontWeight: '600', fontSize: 13, color: ink }}>{initials(row.title)}</Text>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={1} style={{ fontWeight: '600', fontSize: 15 }}>
@@ -290,6 +288,13 @@ function SpaceCard({ row }: { row: SpaceRow }) {
 }
 
 const scanHref = (): never => `/capture?scan=${Date.now()}` as never;
+
+/** One letter; two only for a multi-word name ("Arjun Traders" is AT). */
+function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const first = words[0]?.[0] ?? '';
+  return (words.length > 1 ? first + (words[1]?.[0] ?? '') : first).toLocaleUpperCase();
+}
 
 const COLS = 4;
 const GAP = 10;
@@ -437,7 +442,8 @@ export function EverythingPanel() {
                     onPress={() => run(tile)}
                     style={({ pressed }) => ({
                       width: tileWidth,
-                      minHeight: 72,
+                      height: 84,
+                      justifyContent: 'flex-start',
                       borderRadius: 16,
                       paddingVertical: 10,
                       paddingHorizontal: 4,

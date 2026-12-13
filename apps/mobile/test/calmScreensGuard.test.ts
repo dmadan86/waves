@@ -91,19 +91,21 @@ describe('Group expenses, calm', () => {
   });
   it('keeps the same tabs, list, menu and settle flow', () => {
     expect(group).toMatch(/top: \(\s*<>\s*<GroupCalmHeader/);
-    expect(group).toMatch(/\{tabsBlock\}/);
-    expect(group).toMatch(/onSettle=\{\(\) => setTab\(Tab\.Balances\)\}/);
+    // No segmented tabs on the calm page: the views are in the ⋮ menu.
+    expect(group).toMatch(/section: 'views'/);
     expect(group).toMatch(/menuItems=\{menuItems\}/);
   });
   it('rows say "you lent $715" in colour with no pill, and days head the sections', () => {
-    expect(group).toMatch(/calm \? 10 : 7/);
+    expect(group).toMatch(/calm \? 0 : 7/);
+    expect(group).toMatch(/groupLatest/);
     expect(group).toMatch(/version && !calm \?/);
     expect(group).toMatch(/stakeColor/);
   });
-  it('states your balance from the ledger, with Add expense, and masks it when hidden', () => {
+  it('states your balance from the ledger as a big serif figure, and masks it when hidden', () => {
     expect(groupCalm).toMatch(/balance=\{ledger\.myBalance\}|balance: bigint/);
     expect(groupCalm).toMatch(/useBalanceHidden\(\)/);
-    expect(groupCalm).toMatch(/add-expense/);
+    expect(groupCalm).toMatch(/<SerifText size=\{64\}/);
+    expect(groupCalm).not.toMatch(/add-expense/);
   });
 });
 

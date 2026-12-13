@@ -9,38 +9,29 @@
  * overview stays as it is. Nothing here reads a server.
  */
 
-import { useMemo } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import {} from 'react';
+import { RefreshControl, ScrollView } from 'react-native';
 
 import { Screen, useTabBarClearance, useTheme } from '@waves/ui';
-import type { CurrencyCode, PersonalTxn } from '@waves/core';
+import type { PersonalTxn } from '@waves/core';
 
 import type { PeriodScope } from '@/components/personal/PersonalToday';
 import { useHouseholdHeader } from '@/components/household/HouseholdTabHeader';
-import { RemindersRow } from '@/components/household/RemindersRow';
+import { FamilyRemindersCalm } from './FamilyRemindersCalm';
 import { MINUS } from '@/components/personal/TxnRow';
 import type { MemberRow } from '@/data/types';
-import { plural, useStrings } from '@/i18n';
-import { WEEK_START } from '@/lib/calendarGrid';
-import { addDays } from '@/lib/calm/weekPace';
-import { dateTimeFormat } from '@/lib/dateTimeFormat';
+import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
-import { periodOf } from '@/lib/period';
-import { periodFigures } from '@/lib/personalPeriod';
 import { usePullRefresh } from '@/lib/pullRefresh';
-import { useMonthVerdict } from '@/lib/useMonthVerdict';
 
 import { CalmGlow, SerifText } from './CalmKit';
 import {
   ActivityCard,
-  CalmFigure,
   CalmSpaceHeader,
   CalmVoiceBar,
   CalmTiles,
   ComingUpStrip,
   MembersRow,
-  MonthCard,
-  WeekBars,
   type CalmTileData,
 } from './CalmSections';
 
@@ -74,62 +65,42 @@ export function FamilyCalm({
 }) {
   const theme = useTheme();
   const clearance = useTabBarClearance();
-  const { t, locale } = useStrings();
+  const { t } = useStrings();
   const k = t.calmScreens;
   const pull = usePullRefresh();
   const header = useHouseholdHeader(groupId, onBell);
-  const verdict = useMonthVerdict(today, currency, {
-    txns: scope.txns,
-    budgets: scope.budgets,
-    upcoming: scope.upcoming,
-    monthlyIncome: scope.monthlyIncome,
-  });
-
-  const left = verdict.safeToday;
-  const daysLeft = verdict.daysInMonth - verdict.dayOfMonth;
-  const statusChip =
-    verdict.status === 'onTrack'
-      ? { label: k.statusOnTrack, tone: 'positive' as const }
-      : verdict.status === 'heading'
-        ? { label: k.statusHeading, tone: 'muted' as const }
-        : verdict.status === 'over'
-          ? { label: k.statusOver, tone: 'muted' as const }
-          : null;
-
-  const period = useMemo(() => periodOf('week', today, WEEK_START), [today]);
-  const figures = useMemo(
-    () =>
-      periodFigures({
-        txns: scope.txns,
-        budgets: scope.budgets,
-        currency: currency as CurrencyCode,
-        period,
-        weekStart: WEEK_START,
-      }),
-    [scope.txns, scope.budgets, currency, period],
-  );
-  const bars = Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(period.from, i);
-    const spent = figures.byDay[date] ?? 0n;
-    const day = new Date(`${date}T00:00:00Z`);
-    return {
-      date,
-      spent,
-      today: date === today,
-      letter: dateTimeFormat(locale, { weekday: 'narrow', timeZone: 'UTC' }).format(day),
-      label: `${dateTimeFormat(locale, {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        timeZone: 'UTC',
-      }).format(day)}, ${fmt(spent, currency)}`,
-    };
-  });
 
   const month = today.slice(0, 7);
-  const billsLeft = scope.upcoming
-    .filter((b) => b.currency === currency && b.date.slice(0, 7) === month)
-    .reduce((sum, b) => sum + b.amount, 0n);
+  // The mockup's grid: spent, then what is due, the biggest category and who owes whom. Income stays on Overview.
+  const topCategory = (() => {
+    const by = new Map<string, bigint>();
+    for (const x of scope.txns) {
+      if (
+        x.kind !== 'expense' ||
+        x.currency !== currency ||
+        x.date.slice(0, 7) !== month ||
+        !x.category
+      )
+        continue;
+      by.set(x.category, (by.get(x.category) ?? 0n) + x.amount);
+    }
+    return [...by.entries()].sort((a, b) => (a[1] < b[1] ? 1 : -1))[0];
+  })();
+  const gridTiles: CalmTileData[] = [
+    ...tiles.filter((x) => x.key !== 'income'),
+    ...(topCategory
+      ? [
+          {
+            key: 'top',
+            tint: 'mint' as const,
+            label: t.categories[topCategory[0] as keyof typeof t.categories] ?? topCategory[0],
+            value: fmt(topCategory[1], currency),
+            sub: k.familyTopCategory,
+            onPress: () => scope.go.transactions(),
+          },
+        ]
+      : []),
+  ].slice(0, 4);
   const comingUp = scope.upcoming
     .filter((b) => b.currency === currency && b.inDays >= 0)
     .slice(0, 6)
@@ -179,36 +150,13 @@ export function FamilyCalm({
           onPress={() => router.push(`/group/${groupId}/members` as never)}
         />
 
-        <View style={{ gap: theme.spacing.sm }}>
-          <CalmFigure
-            text={fmt(left !== null ? left : verdict.spent, currency)}
-            label={left !== null ? k.leftToday : t.period.spentMonth}
-            chips={[
-              ...(statusChip ? [statusChip] : []),
-              ...(daysLeft > 0 ? [{ label: plural(locale, daysLeft, k.daysLeft) }] : []),
-            ]}
-          />
-          <WeekBars bars={bars} onPress={() => scope.go.transactions()} />
-        </View>
-
-        {verdict.projection !== null && scope.monthlyIncome > 0n ? (
-          <MonthCard
-            monthEnd={verdict.monthEnd}
-            projection={verdict.projection}
-            spent={verdict.spent}
-            bills={billsLeft}
-            income={scope.monthlyIncome}
-            fmt={(n) => fmt(n, currency)}
-          />
-        ) : null}
-
         {scope.needs}
 
-        <CalmTiles tiles={tiles} />
+        <CalmTiles tiles={gridTiles} />
 
         <ComingUpStrip items={comingUp} onSeeAll={scope.go.calendar} onItem={scope.go.calendar} />
 
-        <RemindersRow groupId={groupId} />
+        <FamilyRemindersCalm groupId={groupId} />
 
         <ActivityCard rows={todays} onAll={scope.go.transactions} />
 

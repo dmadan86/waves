@@ -58,11 +58,9 @@ describe('Family, calm', () => {
     expect(branch).toBeLessThan(old);
     expect(household).toMatch(/<FamilyCalm/);
   });
-  it('looks like Personal: the same figure, bars, month card, tiles, voice bar', () => {
+  it('looks like the mockup: members, a tile grid, reminders, coming up, voice bar', () => {
     for (const piece of [
-      '<CalmFigure',
-      '<WeekBars',
-      '<MonthCard',
+      '<MembersRow',
       '<CalmTiles',
       '<ComingUpStrip',
       '<ActivityCard',
@@ -73,7 +71,7 @@ describe('Family, calm', () => {
   });
   it('works like Personal: the screen keeps its writes, needs and reminders', () => {
     expect(family).toMatch(/\{scope\.needs\}/);
-    expect(family).toMatch(/<RemindersRow/);
+    expect(family).toMatch(/<FamilyRemindersCalm/);
     expect(household).toMatch(/overlays=\{categorize\}/);
     expect(household).toMatch(/onBell=\{go\(pick\(buttons, 'bell'\)\)\}/);
   });

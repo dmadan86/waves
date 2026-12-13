@@ -369,7 +369,12 @@ export function PersonalTodayCalm({
             key: 'family',
             tint: 'mint' as const,
             label: family.name?.trim() || t.allActions.tiles.groups,
-            value: k.todayFamilySub,
+            value: plural(
+              locale,
+              allMembers.filter((m) => m.group_id === family.id && m.left_at === null).length,
+              k.spacesPeople,
+            ),
+            sub: k.todayFamilySub,
             onPress: () => router.push(`/group/${family.id}` as never),
           },
         ]
@@ -393,6 +398,11 @@ export function PersonalTodayCalm({
             tint: 'lilac' as const,
             label: business.name?.trim() || k.spacesBusiness,
             value: k.spacesBusiness,
+            sub: plural(
+              locale,
+              allMembers.filter((m) => m.group_id === business.id && m.left_at === null).length,
+              k.spacesPeople,
+            ),
             onPress: () => router.push(`/group/${business.id}` as never),
           },
         ]

@@ -179,25 +179,27 @@ export function CalmComposer({
         }}
       />
       <DictateButton compact value={value} onChange={(next) => onChange(next.slice(0, ASK_MAX))} />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={sendLabel}
-        accessibilityState={{ disabled: !canSend }}
-        disabled={!canSend}
-        hitSlop={4}
-        onPress={onSend}
-        style={{
-          width: 36,
-          height: 36,
-          borderRadius: theme.radius.pill,
-          backgroundColor: accent,
-          alignItems: 'center',
-          justifyContent: 'center',
-          opacity: canSend ? 1 : 0.45,
-        }}
-      >
-        <Ionicons name="arrow-up" size={iconSize.md} color={theme.color.fixedWhite} />
-      </Pressable>
+      {value.trim().length > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={sendLabel}
+          accessibilityState={{ disabled: !canSend }}
+          disabled={!canSend}
+          hitSlop={4}
+          onPress={onSend}
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: theme.radius.pill,
+            backgroundColor: accent,
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: canSend ? 1 : 0.45,
+          }}
+        >
+          <Ionicons name="arrow-up" size={iconSize.md} color={theme.color.fixedWhite} />
+        </Pressable>
+      ) : null}
     </Row>
   );
 }

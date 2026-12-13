@@ -20,6 +20,7 @@ import { ListRow, StandardCard } from '@/components/standard';
 import { isViewer, type MemberRow } from '@/data/types';
 import { router } from '@/lib/navigation';
 import { fill, plural, useStrings } from '@/i18n';
+import { relationshipLabel } from '@/lib/familyPeople';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 import {
@@ -73,7 +74,7 @@ export function WeekBars({
   const pal = useCalmPalette();
   const max = bars.reduce((m, b) => (b.spent > m ? b.spent : m), 0n);
   return (
-    <Row style={{ gap: theme.spacing.sm, alignItems: 'flex-end', height: 62 }}>
+    <Row style={{ gap: theme.spacing.sm, alignItems: 'flex-end' }}>
       {bars.map((b) => {
         const px =
           max > 0n && b.spent > 0n ? Math.max(8, Math.round(Number((b.spent * 48n) / max))) : 6;
@@ -291,9 +292,11 @@ export function CalmTiles({ tiles }: { tiles: readonly CalmTileData[] }) {
               style={{
                 backgroundColor: bg,
                 borderRadius: 18,
+                height: 88,
                 paddingVertical: 12,
                 paddingHorizontal: 14,
                 gap: 2,
+                justifyContent: 'center',
               }}
             >
               <Text
@@ -442,6 +445,7 @@ export function MembersRow({
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
+  const ownName = (useProfileForDisplay()?.display_name ?? '').trim();
   return (
     <Pressable
       accessibilityRole="button"
@@ -450,18 +454,20 @@ export function MembersRow({
       style={{ flexDirection: 'row', gap: theme.spacing.md }}
     >
       {members.slice(0, FACES).map((member) => {
-        const name = nameOf(member);
+        const viewer = isViewer(member, viewerId);
+        const name = viewer && ownName ? ownName : nameOf(member);
+        const sub = viewer
+          ? t.calmScreens.familyYou
+          : (relationshipLabel(member.relationship, t.familyPeople) ?? '');
         return (
           <View key={member.id} style={{ alignItems: 'center', gap: 2, width: 60 }}>
             <PersonAvatar member={member} name={name} size={40} />
             <Text variant="caption" numberOfLines={1} style={{ fontWeight: '600' }}>
               {name.split(/\s+/)[0]}
             </Text>
-            {isViewer(member, viewerId) ? (
-              <Text variant="micro" tone="muted">
-                {t.calmScreens.familyYou}
-              </Text>
-            ) : null}
+            <Text variant="micro" tone="muted" numberOfLines={1}>
+              {sub && sub.toLocaleLowerCase() !== name.toLocaleLowerCase() ? sub : ' '}
+            </Text>
           </View>
         );
       })}

@@ -7,7 +7,7 @@
 
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { iconSize, Row, Sheet, Text, useTheme } from '@waves/ui';
 
@@ -16,6 +16,8 @@ import { fill, useStrings } from '@/i18n';
 import { mayAsk } from '@/lib/ask/sessions';
 import { useAskChat } from '@/lib/ask/useAskChat';
 import { router } from '@/lib/navigation';
+import { setCalmPanel } from '@/lib/calmDockStore';
+import { useProfileForDisplay } from '@/lib/profileCache';
 
 import {
   AskMessageCalm,
@@ -31,6 +33,14 @@ function Body({ onClose }: { onClose: () => void }) {
   const { t } = useStrings();
   const k = t.calmScreens;
   const chat = useAskChat({});
+  const profile = useProfileForDisplay();
+  const [hour] = useState(() => new Date().getHours());
+  const first = (profile?.display_name ?? '').trim().split(/\s+/)[0] ?? '';
+  const hello = first
+    ? fill(hour < 12 ? k.askHelloMorning : hour < 18 ? k.askHelloAfternoon : k.askHelloEvening, {
+        name: first,
+      })
+    : k.askHello;
   const [text, setText] = useState('');
   const canSend = mayAsk({ readOnly: false, thinking: chat.thinking, text });
   // The sheet shows the latest exchange only; the full chat keeps the whole day.
@@ -49,15 +59,40 @@ function Body({ onClose }: { onClose: () => void }) {
           <Text style={{ fontSize: 24, fontWeight: '300' }}>{`${k.askLead} `}</Text>
           <Text style={{ fontSize: 24, fontWeight: '700' }}>{k.askBold}</Text>
         </Text>
-        <CalmRoundButton
-          label={k.openChat}
-          onPress={() => {
-            onClose();
-            router.push('/personal/ask');
-          }}
-        >
-          <Ionicons name="expand-outline" size={iconSize.md} color={theme.color.text} />
-        </CalmRoundButton>
+        <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+          <CalmRoundButton
+            label={k.openChat}
+            onPress={() => {
+              onClose();
+              router.push('/personal/ask');
+            }}
+          >
+            <Ionicons name="expand-outline" size={iconSize.md} color={theme.color.text} />
+          </CalmRoundButton>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.spaces.personal}
+            hitSlop={{ top: 8, bottom: 8 }}
+            onPress={() => {
+              onClose();
+              setCalmPanel('spaces');
+            }}
+            style={{
+              height: 34,
+              borderRadius: 17,
+              paddingHorizontal: 14,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              backgroundColor: theme.color.surface,
+              borderWidth: 1,
+              borderColor: theme.color.border,
+            }}
+          >
+            <Text style={{ fontSize: 13, fontWeight: '500' }}>{t.spaces.personal}</Text>
+            <Ionicons name="chevron-down" size={12} color={theme.color.text} />
+          </Pressable>
+        </Row>
       </Row>
       <Text variant="caption" tone="muted">
         {k.askSubtitle}
@@ -68,7 +103,7 @@ function Body({ onClose }: { onClose: () => void }) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ gap: theme.spacing.xs, paddingVertical: theme.spacing.xs }}
       >
-        {recent.length === 0 ? <WavesBubble text={k.askHello} /> : null}
+        {recent.length === 0 ? <WavesBubble text={hello} /> : null}
         {recent.map((item) => (
           <AskMessageCalm key={item.id} item={item} chat={chat} />
         ))}
@@ -80,6 +115,14 @@ function Body({ onClose }: { onClose: () => void }) {
           label={chip.label}
           disabled={chat.thinking}
           onPress={() => chat.askChip(chip)}
+        />
+      ))}
+      {k.askFallbackChips.slice(0, Math.max(0, 3 - chat.chips.length)).map((label) => (
+        <SuggestionChip
+          key={label}
+          label={label}
+          disabled={chat.thinking}
+          onPress={() => void chat.ask(label)}
         />
       ))}
       <CalmComposer

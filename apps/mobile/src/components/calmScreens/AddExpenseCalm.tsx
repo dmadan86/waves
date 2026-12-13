@@ -44,7 +44,7 @@ export function AddExpenseCalmHeader({ title, groupName }: { title: string; grou
       <Text
         accessibilityRole="header"
         numberOfLines={1}
-        style={{ flex: 1, fontWeight: '700', fontSize: 20 }}
+        style={{ flex: 1, fontWeight: '600', fontSize: 17, textAlign: 'center' }}
       >
         {title}
       </Text>
