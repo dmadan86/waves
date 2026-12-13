@@ -24,17 +24,18 @@ describe('Personal Today, full page', () => {
   });
   it('draws the sections below the fold from the shared pieces, before the voice bar', () => {
     const order = [
-      '<MonthCard',
       'k.needsYou',
+      '<MonthCard',
       '<ComingUpStrip',
       '<CalmTiles',
       '<TodayGoals',
       '<ActivityCard',
-      '<CalmVoiceBar',
     ];
     const at = order.map((key) => today.indexOf(key));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
+    // The say-it card follows the needs, or closes the page when there are none.
+    expect(today.match(/<CalmVoiceBar/g)).toHaveLength(2);
   });
   it('computes from the on-device ledger and the forecast, never a server', () => {
     expect(today).toMatch(/ledgerIncomeAndBills\(/);
@@ -57,7 +58,7 @@ describe('Family, calm', () => {
     expect(branch).toBeLessThan(old);
     expect(household).toMatch(/<FamilyCalm/);
   });
-  it('looks like Personal: the same figure, bars, month card, tiles, voice bar and Ask button', () => {
+  it('looks like Personal: the same figure, bars, month card, tiles, voice bar', () => {
     for (const piece of [
       '<CalmFigure',
       '<WeekBars',
@@ -66,7 +67,6 @@ describe('Family, calm', () => {
       '<ComingUpStrip',
       '<ActivityCard',
       '<CalmVoiceBar',
-      '<CalmAskFab',
     ])
       expect(family).toContain(piece);
     expect(family).toMatch(/<HouseholdTabHeader/);
@@ -98,7 +98,7 @@ describe('Group overview, calm', () => {
 
 describe('the shared sections', () => {
   it('stay compact and use the standard components', () => {
-    expect(sections).toMatch(/SectionHeader/);
+    expect(sections).toMatch(/<CalmLabel/);
     expect(sections).toMatch(/StandardCard/);
     expect(sections).toMatch(/<ListRow/);
   });

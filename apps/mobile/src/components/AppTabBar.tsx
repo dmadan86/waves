@@ -110,6 +110,8 @@ import {
 import { useHouseholdMode } from '@/lib/useHouseholdMode';
 import { useTabBarSuppressed } from '@/lib/tabBarSuppress';
 import { useVoiceWarmup } from '@/lib/voiceWarmup';
+import { CalmDock } from '@/components/calmScreens/CalmDock';
+import { useCalmScreens } from '@/lib/calmScreens';
 
 /**
  * How far the finger has to slide off the mic to call the whole thing off.
@@ -168,7 +170,7 @@ const tabBackDeps: TabBackDeps = {
   addHardwareBack: (handler) => BackHandler.addEventListener('hardwareBackPress', handler),
 };
 
-export function AppTabBar() {
+function ClassicTabBar() {
   const { t, locale } = useStrings();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
@@ -754,4 +756,12 @@ export function AppTabBar() {
       ) : null}
     </>
   );
+}
+
+/**
+ * The one bottom navigation. With the calm screens on, the floating dock (Spaces, Everything, mic,
+ * add) replaces every tab bar; with them off this is exactly the old bar, untouched.
+ */
+export function AppTabBar() {
+  return useCalmScreens() ? <CalmDock /> : <ClassicTabBar />;
 }

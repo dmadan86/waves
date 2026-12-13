@@ -33,7 +33,6 @@ import { useMonthVerdict } from '@/lib/useMonthVerdict';
 import { SerifText } from './CalmKit';
 import {
   ActivityCard,
-  CalmAskFab,
   CalmFigure,
   CalmVoiceBar,
   CalmTiles,
@@ -208,8 +207,6 @@ export function FamilyCalm({
 
         <CalmVoiceBar group={groupId} />
       </ScrollView>
-
-      <CalmAskFab onPress={() => router.push(`/personal/ask?space=${groupId}` as never)} />
       {overlays}
     </Screen>
   );

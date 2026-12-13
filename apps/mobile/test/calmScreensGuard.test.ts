@@ -38,16 +38,14 @@ describe('Personal Today, calm', () => {
   it('reads no personal money from a server', () => {
     expect(today).not.toMatch(/backend|supabase|[a-z]\.from\('/);
   });
-  it('draws the header, greeting, figure, week, needs, nudge, voice bar and the Ask button in order', () => {
+  it('draws the header, greeting, figure, week, needs, nudge, voice bar in order (Ask lives in the dock)', () => {
     const order = [
-      '<PersonalTabHeader',
+      '<CalmTodayHeader',
       '<SerifText',
       '<WeekBars',
       'k.needsYou',
-      'k.owesYou',
+      '<OwesRow',
       '<CalmVoiceBar',
-      '<CalmAskFab',
-      '<AskSheetCalm',
     ];
     const at = order.map((key) => today.indexOf(key));
     expect(at.every((i) => i > 0)).toBe(true);
@@ -118,7 +116,8 @@ describe('the kit and the switch', () => {
   it('keeps controls compact: chips 28, buttons and round controls 36', () => {
     expect(kit).toMatch(/height: 28/);
     expect(kit).toMatch(/height: 36/);
-    expect(kit).not.toMatch(/height: 4[0-9]/);
+    // The round bell/back button is 40 like the mockups; nothing else in the kit is taller than 36.
+    expect(kit.match(/height: 4[0-9]/g) ?? []).toHaveLength(1);
   });
   it('the Settings row shows only for assigned testers and is a standard toggle row', () => {
     expect(profile).toMatch(/\.\.\.\(calmSwitch\.available/);

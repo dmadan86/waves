@@ -7,18 +7,22 @@
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { iconSize, Row, Text, useTabBarClearance, useTheme, type TintName } from '@waves/ui';
+import { iconSize, Row, Text, useTheme, type TintName } from '@waves/ui';
 
 import { CategoryBadge } from '@/components/Category';
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { ListRow, SectionHeader, StandardCard } from '@/components/standard';
+import { usePersonalHeader } from '@/components/personal/PersonalTabHeader';
+import { setCalmPanel } from '@/lib/calmDockStore';
+import { useProfileForDisplay } from '@/lib/profileCache';
+import { ListRow, StandardCard } from '@/components/standard';
 import { isViewer, type MemberRow } from '@/data/types';
 import { router } from '@/lib/navigation';
 import { fill, plural, useStrings } from '@/i18n';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
-import { CapsuleChip, SerifText, useCalmAccent } from './CalmKit';
+import { CalmLabel, CalmRoundButton, CapsuleChip, SerifText, useCalmAccent, useCalmPalette } from './CalmKit';
 
 /** The big figure and its caption, with the status chips under it. */
 export function CalmFigure({
@@ -34,7 +38,7 @@ export function CalmFigure({
   return (
     <View style={{ gap: theme.spacing.sm }}>
       <Row style={{ alignItems: 'baseline', gap: theme.spacing.sm }}>
-        <SerifText size={48} numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1 }}>
+        <SerifText size={64} numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1 }}>
           {text}
         </SerifText>
         <Text variant="caption" tone="muted" style={{ flexShrink: 1 }}>
@@ -50,7 +54,7 @@ export function CalmFigure({
   );
 }
 
-/** Seven bars, one per day of the week, today in the accent. Tap one to open that day. */
+/** Seven rounded bars, one per day, as tall as that day's spend, with the day letter under each. */
 export function WeekBars({
   bars,
   onPress,
@@ -59,12 +63,12 @@ export function WeekBars({
   onPress: (date: string) => void;
 }) {
   const theme = useTheme();
-  const accent = useCalmAccent();
+  const pal = useCalmPalette();
   const max = bars.reduce((m, b) => (b.spent > m ? b.spent : m), 0n);
   return (
-    <Row style={{ gap: theme.spacing.sm, alignItems: 'flex-end' }}>
+    <Row style={{ gap: theme.spacing.sm, alignItems: 'flex-end', height: 62 }}>
       {bars.map((b) => {
-        const pct = max > 0n && b.spent > 0n ? Math.max(10, Number((b.spent * 100n) / max)) : 6;
+        const px = max > 0n && b.spent > 0n ? Math.max(8, Math.round(Number((b.spent * 48n) / max))) : 6;
         return (
           <Pressable
             key={b.date}
@@ -72,18 +76,10 @@ export function WeekBars({
             accessibilityLabel={b.label}
             onPress={() => onPress(b.date)}
             hitSlop={{ top: 6, bottom: 6 }}
-            style={{ flex: 1, alignItems: 'center', gap: theme.spacing.xs }}
+            style={{ flex: 1, alignItems: 'center', gap: 4 }}
           >
-            <View style={{ height: 44, width: '100%', justifyContent: 'flex-end' }}>
-              <View
-                style={{
-                  height: `${pct}%`,
-                  borderRadius: theme.radius.sm,
-                  backgroundColor: b.today ? accent : `${accent}40`,
-                }}
-              />
-            </View>
-            <Text variant="micro" tone={b.today ? 'default' : 'muted'}>
+            <View style={{ width: '100%', height: px, borderRadius: 6, backgroundColor: pal.bar }} />
+            <Text variant="micro" tone={b.today ? 'default' : 'muted'} style={{ fontSize: 10, fontWeight: b.today ? '700' : '400' }}>
               {b.letter}
             </Text>
           </Pressable>
@@ -115,6 +111,7 @@ export function MonthCard({
 }) {
   const theme = useTheme();
   const accent = useCalmAccent();
+  const pal = useCalmPalette();
   const { t, locale } = useStrings();
   const k = t.calmScreens;
   const date = dateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
@@ -132,8 +129,8 @@ export function MonthCard({
           numberOfLines={1}
           adjustsFontSizeToFit
           style={{
-            fontWeight: '600',
-            fontSize: 22,
+            fontWeight: '700',
+            fontSize: 24,
             color: under ? theme.color.text : theme.color.negative,
           }}
         >
@@ -147,14 +144,14 @@ export function MonthCard({
         accessibilityValue={{ min: 0, max: 100, now: share(spent, income) }}
         style={{
           flexDirection: 'row',
-          height: 8,
-          borderRadius: 4,
+          height: 10,
+          borderRadius: 5,
           overflow: 'hidden',
-          backgroundColor: theme.color.surfaceMuted,
+          backgroundColor: pal.track,
         }}
       >
         <View style={{ width: `${share(spent, income)}%`, backgroundColor: accent }} />
-        <View style={{ width: `${share(bills, income)}%`, backgroundColor: `${accent}40` }} />
+        <View style={{ width: `${share(bills, income)}%`, backgroundColor: pal.bar }} />
       </View>
       <Row style={{ justifyContent: 'space-between', gap: theme.spacing.sm, flexWrap: 'wrap' }}>
         <Text variant="micro" tone="muted">
@@ -187,10 +184,7 @@ export function ComingUpStrip({
   if (items.length === 0) return null;
   return (
     <View style={{ gap: theme.spacing.sm }}>
-      <SectionHeader
-        title={t.calmScreens.todayComingUp}
-        action={{ label: t.calmScreens.todaySeeAll, onPress: onSeeAll }}
-      />
+      <CalmLabel title={t.calmScreens.todayComingUp} action={{ label: t.calmScreens.todaySeeAll, onPress: onSeeAll }} />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -255,10 +249,12 @@ export interface CalmTileData {
 /** Two tinted tiles to a row, each a figure and where it goes: spaces on Today, stats on Family. */
 export function CalmTiles({ tiles }: { tiles: readonly CalmTileData[] }) {
   const theme = useTheme();
+  const pal = useCalmPalette();
   return (
     <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
       {tiles.map((tile) => {
         const tint = theme.tint[tile.tint];
+        const bg = pal.tiles ? (pal.tiles[tile.tint as keyof typeof pal.tiles] ?? tint.bg) : tint.bg;
         return (
           <Pressable
             key={tile.key}
@@ -274,20 +270,20 @@ export function CalmTiles({ tiles }: { tiles: readonly CalmTileData[] }) {
           >
             <View
               style={{
-                backgroundColor: tint.bg,
-                borderRadius: theme.radius.lg,
-                paddingVertical: theme.spacing.md,
-                paddingHorizontal: theme.spacing.md,
+                backgroundColor: bg,
+                borderRadius: 18,
+                paddingVertical: 12,
+                paddingHorizontal: 14,
                 gap: 2,
               }}
             >
-              <Text variant="caption" numberOfLines={1} style={{ color: tint.ink }}>
+              <Text variant="caption" numberOfLines={1} style={{ color: pal.tiles ? '#334155' : tint.ink }}>
                 {tile.label}
               </Text>
               <Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
-                style={{ fontWeight: '600', fontSize: 18 }}
+                style={{ fontWeight: '700', fontSize: 19, marginTop: 2 }}
               >
                 {tile.value}
               </Text>
@@ -320,10 +316,7 @@ export function GoalsCard({
   if (goals.length === 0) return null;
   return (
     <View style={{ gap: theme.spacing.sm }}>
-      <SectionHeader
-        title={t.calmScreens.todayGoals}
-        action={{ label: t.calmScreens.todaySeeAll, onPress: onOpen }}
-      />
+      <CalmLabel title={t.calmScreens.todayGoals} action={{ label: t.calmScreens.todaySeeAll, onPress: onOpen }} />
       <StandardCard style={{ gap: theme.spacing.md }}>
         {goals.map((goal) => (
           <Pressable
@@ -386,10 +379,7 @@ export function ActivityCard({
   if (rows.length === 0) return null;
   return (
     <View style={{ gap: theme.spacing.sm }}>
-      <SectionHeader
-        title={t.calmScreens.todayToday}
-        action={{ label: t.calmScreens.todayAllActivity, onPress: onAll }}
-      />
+      <CalmLabel title={t.calmScreens.todayToday} action={{ label: t.calmScreens.todayAllActivity, onPress: onAll }} />
       <StandardCard style={{ paddingVertical: theme.spacing.xs }}>
         {rows.map((row, index) => (
           <ListRow
@@ -455,10 +445,10 @@ export function MembersRow({
   );
 }
 
-/** "Say it, scan it or type it": the voice and scan bar at the foot of Today, Personal's and Family's. */
+/** "Say it, scan it or type it": a plain card, the words centred, the scan button on the right. */
 export function CalmVoiceBar({ group }: { group: string | undefined }) {
   const theme = useTheme();
-  const accent = useCalmAccent();
+  const pal = useCalmPalette();
   const { t } = useStrings();
   const k = t.calmScreens;
   return (
@@ -473,22 +463,11 @@ export function CalmVoiceBar({ group }: { group: string | undefined }) {
         )
       }
     >
-      <StandardCard style={{ paddingVertical: theme.spacing.sm }}>
+      <StandardCard style={{ paddingVertical: theme.spacing.md }}>
         <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-          <View
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: theme.radius.pill,
-              backgroundColor: accent,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Ionicons name="mic" size={iconSize.lg} color={theme.color.fixedWhite} />
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text numberOfLines={1} style={{ fontWeight: '600', fontSize: 15 }}>
+          <View style={{ width: 40 }} />
+          <View style={{ flex: 1, minWidth: 0, alignItems: 'center' }}>
+            <Text numberOfLines={1} style={{ fontWeight: '700', fontSize: 15 }}>
               {k.voiceTitle}
             </Text>
             <Text variant="caption" tone="muted" numberOfLines={1}>
@@ -503,10 +482,10 @@ export function CalmVoiceBar({ group }: { group: string | undefined }) {
               router.push(`/capture?scan=${Date.now()}${group ? `&group=${group}` : ''}` as never)
             }
             style={{
-              width: 36,
-              height: 36,
+              width: 40,
+              height: 40,
               borderRadius: theme.radius.pill,
-              backgroundColor: theme.color.surfaceMuted,
+              backgroundColor: pal.chipMutedBg,
               alignItems: 'center',
               justifyContent: 'center',
             }}
@@ -519,32 +498,71 @@ export function CalmVoiceBar({ group }: { group: string | undefined }) {
   );
 }
 
-/** The round Ask Waves button over the page. */
-export function CalmAskFab({ onPress }: { onPress: () => void }) {
+/** Today's header: a small "A Personal" pill that opens Spaces, and one bell in a white circle. */
+export function CalmTodayHeader() {
   const theme = useTheme();
-  const accent = useCalmAccent();
-  const clearance = useTabBarClearance();
-  const k = useStrings().t.calmScreens;
+  const pal = useCalmPalette();
+  const insets = useSafeAreaInsets();
+  const { t } = useStrings();
+  const { bell } = usePersonalHeader();
+  const profile = useProfileForDisplay();
+  const letter = (profile?.display_name ?? t.spaces.personal).trim().slice(0, 1).toLocaleUpperCase();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={k.askFab}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        position: 'absolute',
-        end: theme.spacing.lg,
-        bottom: clearance + theme.spacing.sm,
-        width: 52,
-        height: 52,
-        borderRadius: theme.radius.pill,
-        backgroundColor: accent,
+    <Row
+      style={{
+        paddingTop: insets.top + theme.spacing.sm,
+        paddingHorizontal: theme.spacing.xl,
+        paddingBottom: theme.spacing.xs,
         alignItems: 'center',
-        justifyContent: 'center',
-        opacity: pressed ? 0.85 : 1,
-        ...theme.shadow.lifted,
-      })}
+        justifyContent: 'space-between',
+      }}
     >
-      <Ionicons name="sparkles" size={iconSize.xl} color={theme.color.fixedWhite} />
-    </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t.spaces.personal}
+        onPress={() => setCalmPanel('spaces')}
+        style={{
+          height: 34,
+          borderRadius: 17,
+          paddingStart: 6,
+          paddingEnd: 12,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          backgroundColor: theme.color.surface,
+        }}
+      >
+        <View
+          style={{
+            width: 22,
+            height: 22,
+            borderRadius: 11,
+            backgroundColor: pal.avatarBg,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ fontSize: 11, fontWeight: '600', color: pal.avatarInk }}>{letter}</Text>
+        </View>
+        <Text style={{ fontSize: 13, fontWeight: '500' }}>{t.spaces.personal}</Text>
+        <Ionicons name="chevron-down" size={12} color={theme.color.text} />
+      </Pressable>
+      <CalmRoundButton label={bell.label} onPress={bell.onPress}>
+        <Ionicons name="notifications-outline" size={iconSize.md} color={theme.color.text} />
+        {bell.dot ? (
+          <View
+            style={{
+              position: 'absolute',
+              top: 9,
+              end: 10,
+              width: 8,
+              height: 8,
+              borderRadius: 4,
+              backgroundColor: '#E5484D',
+            }}
+          />
+        ) : null}
+      </CalmRoundButton>
+    </Row>
   );
 }

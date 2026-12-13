@@ -5,6 +5,7 @@
  */
 
 import type { PluralForms } from './index';
+import type { EverythingKey } from '@/lib/calmNav';
 
 export interface CalmScreensStrings {
   /** The Settings row for testers, and its hint. */
@@ -98,6 +99,36 @@ export interface CalmScreensStrings {
   addChangeSplit: string;
   addTapToChange: string;
   addReceipt: string;
+  /** The dock, the Spaces picker and Everything (calm navigation). */
+  dockSpaces: string;
+  dockToday: string;
+  dockAdd: string;
+  dockMenu: string;
+  dockVoice: string;
+  dockClose: string;
+  /** {space}. */
+  spacesKicker: string;
+  spacesTitle: string;
+  spacesSub: string;
+  spacesJustYou: string;
+  /** {amount}. */
+  spacesLeftToday: string;
+  spacesPeople: PluralForms;
+  spacesGroupsEmpty: string;
+  spacesLoansOpen: PluralForms;
+  spacesBusiness: string;
+  /** {space}. */
+  spacesAsk: string;
+  everythingTitle: string;
+  everythingSearch: string;
+  everythingNone: string;
+  everyMoney: string;
+  everyPeople: string;
+  everyWork: string;
+  everyWaves: string;
+  every: Record<EverythingKey, string>;
+  owesNudge: string;
+  owesNudged: string;
 }
 
 export const calmScreensEn: CalmScreensStrings = {
@@ -178,6 +209,67 @@ export const calmScreensEn: CalmScreensStrings = {
   addChangeSplit: 'Change split',
   addTapToChange: 'tap to change',
   addReceipt: 'Receipt',
+  dockSpaces: 'Spaces',
+  dockToday: 'Today',
+  dockAdd: 'Add',
+  dockMenu: 'Everything',
+  dockVoice: 'Say it',
+  dockClose: 'Close',
+  spacesKicker: 'You are in {space}',
+  spacesTitle: 'Where to?',
+  spacesSub: 'Each space keeps its own money, people and Ask chat. Nothing mixes.',
+  spacesJustYou: 'Just you',
+  spacesLeftToday: '{amount} left today',
+  spacesPeople: { one: '{n} person', other: '{n} people' },
+  spacesGroupsEmpty: 'Split bills with friends',
+  spacesLoansOpen: { one: '{n} open loan', other: '{n} open loans' },
+  spacesBusiness: 'Business',
+  spacesAsk: 'Ask Waves about {space}',
+  everythingTitle: 'Everything.',
+  everythingSearch: 'Find anything: loans, claims, budgets',
+  everythingNone: 'Nothing matches that.',
+  everyMoney: 'Money',
+  everyPeople: 'People',
+  everyWork: 'Work',
+  everyWaves: 'Waves',
+  every: {
+    spending: 'Spending',
+    transactions: 'Transactions',
+    budgets: 'Budgets',
+    recurring: 'Recurring',
+    goals: 'Goals & forecast',
+    loans: 'Loans',
+    bills: 'Bills',
+    calendar: 'Calendar',
+    bigBills: 'Big bills',
+    recap: 'Recap',
+    accounts: 'Accounts',
+    importStatement: 'Import statement',
+    categories: 'Categories',
+    rentals: 'Rentals',
+    vehicles: 'Vehicles',
+    kids: 'Kids',
+    investments: 'Investments',
+    groups: 'Groups',
+    friends: 'Friends',
+    family: 'Family',
+    reminders: 'Reminders',
+    dates: 'Dates',
+    review: 'Review',
+    settleUp: 'Settle up',
+    newGroup: 'New group',
+    business: 'Business',
+    claims: 'Claims',
+    wages: 'Wages & advances',
+    ask: 'Ask Waves',
+    voice: 'Say it',
+    scan: 'Scan a bill',
+    privacy: 'Privacy & backup',
+    credits: 'Credits',
+    settings: 'Settings',
+  },
+  owesNudge: 'Nudge',
+  owesNudged: 'Nudged',
 };
 
 export const calmScreensTa: CalmScreensStrings = {
@@ -255,6 +347,31 @@ export const calmScreensTa: CalmScreensStrings = {
   addChangeSplit: 'பிரிவை மாற்று',
   addTapToChange: 'மாற்ற தட்டவும்',
   addReceipt: 'ரசீது',
+  dockSpaces: 'இடங்கள்',
+  dockToday: 'இன்று',
+  dockAdd: 'சேர்',
+  dockMenu: 'எல்லாம்',
+  dockVoice: 'சொல்லுங்கள்',
+  dockClose: 'மூடு',
+  spacesKicker: 'நீங்கள் இருப்பது {space}',
+  spacesTitle: 'எங்கே?',
+  spacesSub: 'ஒவ்வொரு இடத்திற்கும் தனி பணம், நபர்கள், Ask அரட்டை. எதுவும் கலக்காது.',
+  spacesJustYou: 'நீங்கள் மட்டும்',
+  spacesLeftToday: 'இன்று {amount} மீதம்',
+  spacesPeople: { one: '{n} நபர்', other: '{n} நபர்கள்' },
+  spacesGroupsEmpty: 'நண்பர்களுடன் பில் பிரிக்கவும்',
+  spacesLoansOpen: { one: '{n} கடன் நிலுவை', other: '{n} கடன்கள் நிலுவை' },
+  spacesBusiness: 'வணிகம்',
+  spacesAsk: '{space} பற்றி Waves-இடம் கேளுங்கள்',
+  everythingTitle: 'எல்லாம்.',
+  everythingSearch: 'எதையும் தேடுங்கள்: கடன், கிளெய்ம், பட்ஜெட்',
+  everythingNone: 'பொருந்துவது எதுவும் இல்லை.',
+  everyMoney: 'பணம்',
+  everyPeople: 'நபர்கள்',
+  everyWork: 'வேலை',
+  everyWaves: 'Waves',
+  owesNudge: 'நினைவூட்டு',
+  owesNudged: 'நினைவூட்டப்பட்டது',
 };
 
 export const calmScreensHi: CalmScreensStrings = {
@@ -332,6 +449,31 @@ export const calmScreensHi: CalmScreensStrings = {
   addChangeSplit: 'बँटवारा बदलें',
   addTapToChange: 'बदलने के लिए छुएँ',
   addReceipt: 'रसीद',
+  dockSpaces: 'जगहें',
+  dockToday: 'आज',
+  dockAdd: 'जोड़ें',
+  dockMenu: 'सब कुछ',
+  dockVoice: 'बोलें',
+  dockClose: 'बंद करें',
+  spacesKicker: 'आप {space} में हैं',
+  spacesTitle: 'कहाँ जाना है?',
+  spacesSub: 'हर जगह का अपना पैसा, लोग और Ask चैट है। कुछ मिलता नहीं।',
+  spacesJustYou: 'सिर्फ़ आप',
+  spacesLeftToday: 'आज {amount} बचे',
+  spacesPeople: { one: '{n} व्यक्ति', other: '{n} लोग' },
+  spacesGroupsEmpty: 'दोस्तों के साथ बिल बाँटें',
+  spacesLoansOpen: { one: '{n} लोन चालू', other: '{n} लोन चालू' },
+  spacesBusiness: 'बिज़नेस',
+  spacesAsk: '{space} के बारे में Waves से पूछें',
+  everythingTitle: 'सब कुछ.',
+  everythingSearch: 'कुछ भी खोजें: लोन, क्लेम, बजट',
+  everythingNone: 'कुछ नहीं मिला।',
+  everyMoney: 'पैसा',
+  everyPeople: 'लोग',
+  everyWork: 'काम',
+  everyWaves: 'Waves',
+  owesNudge: 'याद दिलाएँ',
+  owesNudged: 'याद दिलाया',
 };
 
 export const calmScreensAr: CalmScreensStrings = {
@@ -415,4 +557,29 @@ export const calmScreensAr: CalmScreensStrings = {
   addChangeSplit: 'تغيير التقسيم',
   addTapToChange: 'اضغط للتغيير',
   addReceipt: 'الإيصال',
+  dockSpaces: 'المساحات',
+  dockToday: 'اليوم',
+  dockAdd: 'إضافة',
+  dockMenu: 'كل شيء',
+  dockVoice: 'قلها',
+  dockClose: 'إغلاق',
+  spacesKicker: 'أنت في {space}',
+  spacesTitle: 'إلى أين؟',
+  spacesSub: 'لكل مساحة أموالها وأشخاصها ودردشة Ask الخاصة بها. لا شيء يختلط.',
+  spacesJustYou: 'أنت فقط',
+  spacesLeftToday: 'متبقٍ اليوم {amount}',
+  spacesPeople: { one: '{n} شخص', other: '{n} أشخاص' },
+  spacesGroupsEmpty: 'قسّم الفواتير مع الأصدقاء',
+  spacesLoansOpen: { one: '{n} قرض مفتوح', other: '{n} قروض مفتوحة' },
+  spacesBusiness: 'الأعمال',
+  spacesAsk: 'اسأل Waves عن {space}',
+  everythingTitle: 'كل شيء.',
+  everythingSearch: 'ابحث عن أي شيء: القروض، المطالبات، الميزانيات',
+  everythingNone: 'لا شيء يطابق ذلك.',
+  everyMoney: 'المال',
+  everyPeople: 'الناس',
+  everyWork: 'العمل',
+  everyWaves: 'Waves',
+  owesNudge: 'ذكّره',
+  owesNudged: 'تم التذكير',
 };

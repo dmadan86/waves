@@ -16,8 +16,8 @@ import { iconSize, Row, Screen, Text, useTabBarClearance, useTheme } from '@wave
 
 import { CategorizeSheet, RentNeedRow } from '@/components/personal/PersonalToday';
 import { useRentActions } from '@/components/calm/useRentActions';
-import { PersonalTabHeader } from '@/components/personal/PersonalTabHeader';
-import { SectionHeader, StandardCard } from '@/components/standard';
+import { usePersonalHeader } from '@/components/personal/PersonalTabHeader';
+import { StandardCard } from '@/components/standard';
 import { useWealthMoney } from '@/components/wealth/parts';
 import { usePersonalWealth } from '@/data/personalWealth';
 import { useGroups, usePeopleBalances } from '@/data/hooks';
@@ -39,6 +39,9 @@ import { periodFigures } from '@/lib/personalPeriod';
 import { billRows } from '@/lib/personalUpcoming';
 import { usePullRefresh } from '@/lib/pullRefresh';
 import { useAttempt } from '@/lib/useAttempt';
+import { useNudge } from '@/lib/nudge';
+import { useAllGroupMembers } from '@/data/hooks';
+import { isViewer } from '@/data/types';
 import { useMonthVerdict } from '@/lib/useMonthVerdict';
 import { useForecast } from '@/lib/forecast/useForecast';
 import { useForecastEnabled } from '@/lib/forecast/enabled';
@@ -50,11 +53,10 @@ import {
   type PersonalTxn,
 } from '@waves/core';
 
-import { AskSheetCalm } from './AskSheetCalm';
-import { CapsuleButton, SerifText, useCalmAccent } from './CalmKit';
+import { CalmGlow, CalmLabel, CapsuleButton, SerifText, useCalmAccent, useCalmPalette } from './CalmKit';
 import {
   ActivityCard,
-  CalmAskFab,
+  CalmTodayHeader,
   CalmFigure,
   CalmVoiceBar,
   CalmTiles,
@@ -70,13 +72,11 @@ function NeedCard({
   icon,
   title,
   subtitle,
-  subtitleNegative,
   actions,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
   subtitle?: string;
-  subtitleNegative?: boolean;
   actions: readonly { label: string; primary?: boolean; onPress: () => void }[];
 }) {
   const theme = useTheme();
@@ -97,9 +97,9 @@ function NeedCard({
           <Ionicons name={icon} size={iconSize.md} color={accent} />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text style={{ fontWeight: '600', fontSize: 15 }}>{title}</Text>
+          <Text style={{ fontWeight: '700', fontSize: 16 }}>{title}</Text>
           {subtitle ? (
-            <Text variant="caption" tone={subtitleNegative ? 'negative' : 'muted'}>
+            <Text variant="caption" tone="muted">
               {subtitle}
             </Text>
           ) : null}
@@ -114,6 +114,70 @@ function NeedCard({
             onPress={a.onPress}
           />
         ))}
+      </Row>
+    </StandardCard>
+  );
+}
+
+/** "Priya owes you" with a light Nudge pill: the same one-tap reminder Friends uses. */
+function OwesRow({
+  name,
+  amount,
+  groupName,
+  groupId,
+  memberId,
+  currency,
+}: {
+  name: string;
+  amount: string;
+  groupName?: string;
+  groupId: string | null;
+  memberId: string;
+  currency: string;
+}) {
+  const theme = useTheme();
+  const pal = useCalmPalette();
+  const { t } = useStrings();
+  const k = t.calmScreens;
+  const nudge = useNudge({ groupId: groupId ?? '', memberId, currency });
+  const done = nudge.outcome?.ok === true;
+  return (
+    <StandardCard style={{ paddingVertical: theme.spacing.md }}>
+      <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+        <View
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: theme.radius.pill,
+            backgroundColor: pal.avatarBg,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ fontWeight: '600', fontSize: 14, color: pal.avatarInk }}>
+            {name.trim().slice(0, 1).toLocaleUpperCase()}
+          </Text>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text numberOfLines={2} style={{ fontWeight: '700', fontSize: 15 }}>
+            {fill(k.owesYou, { name, amount })}
+          </Text>
+          {groupName ? (
+            <Text variant="caption" tone="muted" numberOfLines={1}>
+              {groupName}
+            </Text>
+          ) : null}
+        </View>
+        {groupId ? (
+          <CapsuleButton
+            label={done ? k.owesNudged : k.owesNudge}
+            variant="ghost"
+            disabled={nudge.pending || done}
+            onPress={() => void nudge.send()}
+          />
+        ) : (
+          <CapsuleButton label={k.owesOpen} variant="ghost" onPress={() => router.push('/groups')} />
+        )}
       </Row>
     </StandardCard>
   );
@@ -162,10 +226,10 @@ export function PersonalTodayCalm({
   const verdict = useMonthVerdict(today, currency);
   const viewerId = useViewerId();
   const groups = useGroups();
+  const allMembers = useAllGroupMembers();
   const owed = usePeopleBalances(viewerId).data;
   const [expanded, setExpanded] = useState(false);
   const [categorizing, setCategorizing] = useState<PersonalTxn | null>(null);
-  const [askOpen, setAskOpen] = useState(false);
   const [hour] = useState(() => new Date().getHours());
   const month = today.slice(0, 7);
 
@@ -260,7 +324,14 @@ export function PersonalTodayCalm({
     .filter((row) => row.currency === currency && BigInt(row.net) > 0n)
     .reduce((sum, row) => sum + BigInt(row.net), 0n);
   const family = groups.data?.find((g) => hasHouseholdHome(g));
-  const sharedGroups = (groups.data ?? []).filter((g) => !hasHouseholdHome(g));
+  const sharedGroups = (groups.data ?? []).filter((g) => !hasHouseholdHome(g) && g.type !== 'company');
+  const business = (groups.data ?? []).find(
+    (g) =>
+      g.type === 'company' &&
+      !g.archived_at &&
+      !g.deleted_at &&
+      allMembers.some((m) => m.group_id === g.id && m.left_at === null && isViewer(m, viewerId)),
+  );
   const openLoans = ledger.loans.filter((loan) => loan.status !== 'closed').length;
   const tiles: CalmTileData[] = [
     ...(sharedGroups.length > 0
@@ -304,6 +375,17 @@ export function PersonalTodayCalm({
           },
         ]
       : []),
+    ...(business
+      ? [
+          {
+            key: 'business',
+            tint: 'lilac' as const,
+            label: business.name?.trim() || k.spacesBusiness,
+            value: k.spacesBusiness,
+            onPress: () => router.push(`/group/${business.id}` as never),
+          },
+        ]
+      : []),
   ];
   const forecastOn = useForecastEnabled();
   const todays = ledger.txns
@@ -326,6 +408,9 @@ export function PersonalTodayCalm({
     ? groups.data?.find((g) => g.id === owes.only_group_id)
     : undefined;
 
+  // The say-it card follows the needs (the mockup's first screen); with none it closes the page.
+  const needsAny = items.length > 0 || Boolean(owes) || Boolean(nudge);
+
   const goDay = (date: string): void =>
     router.push({
       pathname: '/personal/transactions',
@@ -334,18 +419,19 @@ export function PersonalTodayCalm({
 
   return (
     <Screen edges={[]}>
-      <PersonalTabHeader />
+      <CalmGlow />
+      <CalmTodayHeader />
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingTop: theme.spacing.sm,
-          paddingBottom: clearance + 72,
+          paddingBottom: clearance,
           gap: theme.spacing.md,
         }}
       >
-        <SerifText accessibilityRole="header" size={28} numberOfLines={1} adjustsFontSizeToFit>
+        <SerifText accessibilityRole="header" size={40} numberOfLines={1} adjustsFontSizeToFit>
           {greeting}
         </SerifText>
 
@@ -361,22 +447,9 @@ export function PersonalTodayCalm({
           <WeekBars bars={bars} onPress={goDay} />
         </View>
 
-        {verdict.projection !== null && income > 0n ? (
-          <MonthCard
-            monthEnd={verdict.monthEnd}
-            projection={verdict.projection}
-            spent={verdict.spent}
-            bills={billsDue}
-            income={income}
-            fmt={(n) => fmt(n, currency)}
-          />
-        ) : null}
-
         {items.length > 0 ? (
           <View style={{ gap: theme.spacing.sm }}>
-            <Text accessibilityRole="header" style={{ fontWeight: '700', fontSize: 17 }}>
-              {k.needsYou}
-            </Text>
+            <CalmLabel title={k.needsYou} />
             {shown.map((item) => {
               if (item.kind === 'rent') {
                 const r = rent.find((x) => x.key === item.key)!;
@@ -401,7 +474,6 @@ export function PersonalTodayCalm({
                         ? plural(locale, -item.inDays, c.billOverdue).replaceAll('{amount}', amount)
                         : fill(c.billDueToday, { amount })
                     }
-                    subtitleNegative={item.inDays < 0}
                     actions={[
                       { label: c.markPaid, onPress: () => void post(item.rule, item.date) },
                     ]}
@@ -439,32 +511,14 @@ export function PersonalTodayCalm({
         ) : null}
 
         {owes ? (
-          <StandardCard>
-            <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={2} style={{ fontWeight: '600', fontSize: 14 }}>
-                  {fill(k.owesYou, {
-                    name: owes.display_name,
-                    amount: fmt(BigInt(owes.net), owes.currency),
-                  })}
-                </Text>
-                {owesGroup?.name ? (
-                  <Text variant="caption" tone="muted" numberOfLines={1}>
-                    {owesGroup.name}
-                  </Text>
-                ) : null}
-              </View>
-              <CapsuleButton
-                label={k.owesOpen}
-                variant="ghost"
-                onPress={() =>
-                  owes.only_group_id
-                    ? router.push(`/group/${owes.only_group_id}?tab=balances` as never)
-                    : router.push('/groups')
-                }
-              />
-            </Row>
-          </StandardCard>
+          <OwesRow
+            name={owes.display_name}
+            amount={fmt(BigInt(owes.net), owes.currency)}
+            groupName={owesGroup?.name ?? undefined}
+            groupId={owes.only_group_id ?? null}
+            memberId={owes.member_id}
+            currency={owes.currency}
+          />
         ) : nudge ? (
           <StandardCard>
             <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
@@ -493,6 +547,19 @@ export function PersonalTodayCalm({
           </StandardCard>
         ) : null}
 
+        {needsAny ? <CalmVoiceBar group={undefined} /> : null}
+
+        {verdict.projection !== null && income > 0n ? (
+          <MonthCard
+            monthEnd={verdict.monthEnd}
+            projection={verdict.projection}
+            spent={verdict.spent}
+            bills={billsDue}
+            income={income}
+            fmt={(n) => fmt(n, currency)}
+          />
+        ) : null}
+
         <ComingUpStrip
           items={comingUp}
           onSeeAll={() => router.push('/personal/upcoming')}
@@ -501,7 +568,7 @@ export function PersonalTodayCalm({
 
         {tiles.length > 0 ? (
           <View style={{ gap: theme.spacing.sm }}>
-            <SectionHeader title={k.todaySpaces} />
+            <CalmLabel title={k.todaySpaces} />
             <CalmTiles tiles={tiles} />
           </View>
         ) : null}
@@ -510,12 +577,9 @@ export function PersonalTodayCalm({
 
         <ActivityCard rows={todays} onAll={() => router.push('/personal/transactions')} />
 
-        <CalmVoiceBar group={undefined} />
+        {needsAny ? null : <CalmVoiceBar group={undefined} />}
       </ScrollView>
 
-      <CalmAskFab onPress={() => setAskOpen(true)} />
-
-      <AskSheetCalm visible={askOpen} onClose={() => setAskOpen(false)} />
       <CategorizeSheet
         visible={categorizing !== null}
         onClose={() => setCategorizing(null)}

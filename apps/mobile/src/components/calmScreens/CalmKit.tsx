@@ -17,7 +17,11 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { LinearGradient } from 'expo-linear-gradient';
+
 import { Row, Text, useTheme } from '@waves/ui';
+
+import { useStrings } from '@/i18n';
 
 const CALM_ACCENT = '#1E6BDB';
 
@@ -25,6 +29,76 @@ const CALM_ACCENT = '#1E6BDB';
 export function useCalmAccent(): string {
   const theme = useTheme();
   return theme.scheme === 'dark' ? theme.color.brand : CALM_ACCENT;
+}
+
+/**
+ * The mockups' own colours for the calm screens in light mode (green chip, light-blue bars, blue
+ * link, tile tints); dark mode keeps the theme's tokens so nothing turns unreadable.
+ */
+export function useCalmPalette() {
+  const theme = useTheme();
+  const light = theme.scheme !== 'dark';
+  return {
+    chipPositiveBg: light ? '#E3F3EA' : theme.color.positiveSoft,
+    chipPositiveInk: light ? '#1C6B47' : theme.color.positive,
+    chipMutedBg: light ? '#EDF1F8' : theme.color.surfaceMuted,
+    bar: light ? '#BFD3F8' : `${theme.color.brand}55`,
+    link: light ? '#1D4FA3' : theme.color.brand,
+    avatarBg: light ? '#E1EBFD' : theme.color.brandSoft,
+    avatarInk: light ? '#1D4FA3' : theme.color.brand,
+    track: light ? '#E6EBF3' : theme.color.surfaceMuted,
+    tiles: light
+      ? { sky: '#E4EDFD', mint: '#E2F4EA', peach: '#F6ECD9', lilac: '#F1E6F7' }
+      : null,
+  };
+}
+
+/** The soft blue glow in the page's top-right corner (the mockups' radial gradient). */
+export function CalmGlow() {
+  const theme = useTheme();
+  if (theme.scheme === 'dark') return null;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: -110, end: -90, width: 300, height: 300 }}>
+      <LinearGradient
+        colors={['rgba(110,160,255,0.40)', 'rgba(110,160,255,0)']}
+        start={{ x: 0.5, y: 0.5 }}
+        end={{ x: 1, y: 1 }}
+        style={{ flex: 1, borderRadius: 150 }}
+      />
+    </View>
+  );
+}
+
+/**
+ * A calm screen's section label: small, grey, upper case, with a blue link on the right. This is
+ * the mockups' look; it knowingly departs from the design standard's "no uppercase labels" for
+ * the calm screens only (upper-cased in code, so scripts without case are left as they are).
+ */
+export function CalmLabel({
+  title,
+  action,
+}: {
+  title: string;
+  action?: { label: string; onPress: () => void };
+}) {
+  const theme = useTheme();
+  const { link } = useCalmPalette();
+  const { locale } = useStrings();
+  return (
+    <Row style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: theme.spacing.xs }}>
+      <Text
+        accessibilityRole="header"
+        style={{ fontSize: 12, fontWeight: '600', letterSpacing: 0.7, color: theme.color.textMuted }}
+      >
+        {title.toLocaleUpperCase(locale)}
+      </Text>
+      {action ? (
+        <Pressable accessibilityRole="button" onPress={action.onPress} hitSlop={10}>
+          <Text style={{ fontSize: 12, fontWeight: '600', color: link }}>{action.label}</Text>
+        </Pressable>
+      ) : null}
+    </Row>
+  );
 }
 
 const SERIF_FAMILY = 'InstrumentSerif';
@@ -91,14 +165,19 @@ export function CapsuleChip({
 }) {
   const theme = useTheme();
   const accent = useCalmAccent();
+  const pal = useCalmPalette();
   const bg =
     tone === 'positive'
-      ? theme.color.positiveSoft
+      ? pal.chipPositiveBg
       : tone === 'accent'
         ? theme.color.brandSoft
-        : theme.color.surfaceMuted;
+        : pal.chipMutedBg;
   const ink =
-    tone === 'positive' ? theme.color.positive : tone === 'accent' ? accent : theme.color.textMuted;
+    tone === 'positive'
+      ? pal.chipPositiveInk
+      : tone === 'accent'
+        ? accent
+        : theme.color.textMuted;
   const body = (
     <Row
       style={{
@@ -204,8 +283,8 @@ export function CalmRoundButton({
       onPress={onPress}
       hitSlop={6}
       style={({ pressed }) => ({
-        width: 36,
-        height: 36,
+        width: 40,
+        height: 40,
         borderRadius: theme.radius.pill,
         backgroundColor: theme.color.surface,
         borderWidth: 1,
