@@ -21,6 +21,7 @@
 
 import { useEffect, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useNavigation } from 'expo-router';
 import { Image, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
@@ -114,7 +115,10 @@ export default function WelcomeScreen() {
     Math.max(0, Math.min(screenHeight * aboveSheet, stage - 12) - 46);
   // Three chips need ~430pt of width; narrower phones get two, apart, at the edges.
   const narrow = windowWidth < 428;
-  const canGoBack = router.canGoBack();
+  // The navigation of this screen, not the imperative router: expo-router 58
+  // throws if the router is asked anything before the first render finishes.
+  const navigation = useNavigation();
+  const canGoBack = navigation.canGoBack();
 
   // The same busy/error pair the auth sheet keeps: one provider round-trip at a
   // time, and whatever comes back said in words rather than in the SDK's.
