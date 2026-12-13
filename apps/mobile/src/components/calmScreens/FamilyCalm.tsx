@@ -100,6 +100,16 @@ export function FamilyCalm({
           },
         ]
       : []),
+    // Keeps the grid a full 2x2 when a family has little data yet.
+    {
+      key: 'entries',
+      tint: 'lilac' as const,
+      label: k.familyEntries,
+      value: String(
+        scope.txns.filter((x) => x.date.slice(0, 7) === month && x.currency === currency).length,
+      ),
+      onPress: () => scope.go.transactions(),
+    },
   ].slice(0, 4);
   const comingUp = scope.upcoming
     .filter((b) => b.currency === currency && b.inDays >= 0)

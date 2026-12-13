@@ -534,7 +534,7 @@ export function CalmVoiceBar({ group }: { group: string | undefined }) {
 }
 
 /** Personal Today's header. */
-export function CalmTodayHeader() {
+export function CalmTodayHeader({ trailing }: { trailing?: React.ReactNode } = {}) {
   const { t } = useStrings();
   const { bell } = usePersonalHeader();
   const profile = useProfileForDisplay();
@@ -543,6 +543,7 @@ export function CalmTodayHeader() {
       label={t.spaces.personal}
       letter={(profile?.display_name ?? t.spaces.personal).trim().slice(0, 1).toLocaleUpperCase()}
       bell={bell}
+      trailing={trailing}
     />
   );
 }

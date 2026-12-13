@@ -101,6 +101,8 @@ import { deleteAllDocs, rekeyDocs } from '@/lib/propertyDocs';
 import { randomUUID } from 'expo-crypto';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { CalmGlow, SerifText } from '@/components/calmScreens/CalmKit';
+import { CalmTodayHeader } from '@/components/calmScreens/CalmSections';
 import { LoansCalm } from '@/components/calmScreens/LoansCalm';
 import { useCalmScreens } from '@/lib/calmScreens';
 import { loanHeaderAddVisible, loanNextStatus } from '@/lib/personalLayoutRules';
@@ -712,6 +714,42 @@ function LoansScreenBody() {
           <LargeTitle collapse={collapse} title={t.personal.loans} subtitle={spaceName} />
           {content}
         </ScrollView>
+        {overlays}
+      </Screen>
+    );
+
+  // Calm: the same quiet frame as Today (pill, bell, glow), not the scenic Plan tabs.
+  if (calm)
+    return (
+      <Screen edges={[]}>
+        <CalmGlow />
+        <CalmTodayHeader
+          trailing={
+            loanHeaderAddVisible(sorted.length) ? (
+              <CalmIconButton
+                icon="add"
+                label={t.personal.addLoan}
+                onPress={() => setCreating(true)}
+              />
+            ) : undefined
+          }
+        />
+        {sorted.length === 0 ? (
+          <ScrollView
+            contentContainerStyle={{
+              paddingHorizontal: theme.spacing.lg,
+              paddingBottom: clearance,
+              gap: theme.spacing.md,
+            }}
+          >
+            <SerifText accessibilityRole="header" size={40}>
+              {t.calmScreens.loansTitle}
+            </SerifText>
+            {content}
+          </ScrollView>
+        ) : (
+          content
+        )}
         {overlays}
       </Screen>
     );

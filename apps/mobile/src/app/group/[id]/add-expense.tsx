@@ -2443,9 +2443,13 @@ function AddExpenseScreen() {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: theme.spacing.md,
+                // Calm: the number is centred with the currency pill under it.
+                ...(calm ? { flexDirection: 'column' as const } : null),
               }}
             >
-              <View style={{ flex: 1, minWidth: 0 }}>
+              <View
+                style={{ flex: calm ? 0 : 1, minWidth: 0, alignSelf: calm ? 'stretch' : undefined }}
+              >
                 {calm ? null : (
                   <Text variant="caption" tone="muted">
                     {t.captures.amount}
@@ -2457,7 +2461,7 @@ function AddExpenseScreen() {
                   currency={currency}
                   value={amount}
                   onChange={setAmount}
-                  align="start"
+                  align={calm ? 'default' : 'start'}
                   onFocus={() => setEditingDate(false)}
                   // Opened by tapping the total on the expense screen: land in
                   // the amount field with the keyboard already up.

@@ -52,6 +52,7 @@ import { expenseCaption } from '@/lib/expenseCaption';
 import { StakePill, stakeColorFor } from '@/components/standard/StakePill';
 import {
   LIST_TILE,
+  ListCard,
   ListItem,
   PillButton,
   RowTile,
@@ -70,6 +71,7 @@ import {
   hasFamilies,
 } from '@/lib/families';
 import { useFlagEnabled } from '@/lib/flags';
+import { CalmLabel } from '@/components/calmScreens/CalmKit';
 import { useCalmScreens } from '@/lib/calmScreens';
 import {
   GroupCalmBalance,
@@ -1019,14 +1021,6 @@ function LedgerGroupScreen() {
     },
     [blockedIds, lookup, viewerId, t.misc.someone, t.misc.memberLeft],
   );
-  const verdict = balanceVerdict(
-    ledger.myBalance,
-    {
-      settlerName: ledger.familySettler ? nameOf(ledger.familySettler) : null,
-      forFamily: ledger.forFamily,
-    },
-    t,
-  );
 
   // Where a Balances row goes when it is tapped: that person, un-collapsed
   // across every group you share with them.
@@ -1396,6 +1390,15 @@ function LedgerGroupScreen() {
   // Split groups wear the original photo hero; a household's ledger view keeps
   // the scenic shell.
   const classic = !hasHouseholdHome(groupData);
+  const verdict = balanceVerdict(
+    ledger.myBalance,
+    {
+      settlerName: ledger.familySettler ? nameOf(ledger.familySettler) : null,
+      // Calm: only a family's own home says "your family"; a trip says "you".
+      forFamily: calm ? ledger.forFamily && hasHouseholdHome(groupData) : ledger.forFamily,
+    },
+    t,
+  );
   // The Vendors tab is Event-only; a stale selection on a group that is not one
   // falls back to Expenses rather than an empty body.
   const activeTab = tab === Tab.Vendors && !isEvent ? Tab.Expenses : tab;
@@ -2457,7 +2460,7 @@ function LedgerGroupScreen() {
                       {/* A bill somebody at this table scanned and shared. Without this the
             second person has no way to reach it, and the claims CRDT is
             plumbing with no tap. */}
-                      {(openReceipts.data ?? []).map((receipt) => (
+                      {(calm ? [] : (openReceipts.data ?? [])).map((receipt) => (
                         <Pressable
                           key={receipt.id}
                           accessibilityRole="button"
@@ -2521,7 +2524,48 @@ function LedgerGroupScreen() {
                 </>
               }
               ListFooterComponent={
-                tab === Tab.Balances && !settleFlow.loading ? (
+                calm && tab === Tab.Expenses && (openReceipts.data?.length ?? 0) > 0 ? (
+                  <View style={{ gap: theme.spacing.xs, paddingTop: theme.spacing.lg }}>
+                    <CalmLabel
+                      title={plural(
+                        locale,
+                        openReceipts.data?.length ?? 0,
+                        t.calmScreens.groupBillsToSplit,
+                      )}
+                    />
+                    <ListCard>
+                      {(openReceipts.data ?? []).map((receipt, i) => (
+                        <ListItem
+                          key={receipt.id}
+                          position={
+                            (openReceipts.data?.length ?? 0) === 1
+                              ? 'only'
+                              : i === 0
+                                ? 'first'
+                                : i === (openReceipts.data?.length ?? 0) - 1
+                                  ? 'last'
+                                  : 'middle'
+                          }
+                          onPress={() =>
+                            router.push(`/group/${groupId}/itemize?receipt=${receipt.id}`)
+                          }
+                          accessibilityLabel={fill(t.expense.splitBillA11y, {
+                            merchant: receipt.parsed?.merchant ?? t.expense.aBill,
+                          })}
+                          title={receipt.parsed?.merchant ?? t.expense.aBill}
+                          subtitle={
+                            receipt.claimed === 0
+                              ? plural(locale, receipt.items, t.expense.receiptClaimedNone)
+                              : fill(t.expense.receiptClaimedSome, {
+                                  claimed: receipt.claimed,
+                                  items: receipt.items,
+                                })
+                          }
+                        />
+                      ))}
+                    </ListCard>
+                  </View>
+                ) : tab === Tab.Balances && !settleFlow.loading ? (
                   <View style={{ gap: theme.spacing.sm, paddingTop: theme.spacing.xl }}>
                     <SettleHistory flow={settleFlow} />
                   </View>

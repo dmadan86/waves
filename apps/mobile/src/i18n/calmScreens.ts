@@ -135,8 +135,10 @@ export interface CalmScreensStrings {
   every: Record<EverythingKey, string>;
   remindersThisWeek: PluralForms;
   familyTopCategory: string;
+  familyEntries: string;
   groupSplitWays: PluralForms;
   groupFewest: string;
+  groupBillsToSplit: PluralForms;
   groupLatest: string;
   groupYouAreOwed: string;
   groupYouOwe: string;
@@ -295,8 +297,10 @@ export const calmScreensEn: CalmScreensStrings = {
   },
   remindersThisWeek: { one: '{n} this week', other: '{n} this week' },
   familyTopCategory: 'Biggest category',
+  familyEntries: 'Entries this month',
   groupSplitWays: { one: 'split {n} way', other: 'split {n} ways' },
   groupFewest: 'fewest',
+  groupBillsToSplit: { one: '{n} bill to split', other: '{n} bills to split' },
   groupLatest: 'Latest',
   groupYouAreOwed: 'You are owed',
   groupYouOwe: 'You owe',
@@ -427,6 +431,8 @@ export const calmScreensTa: CalmScreensStrings = {
   groupTitle: 'பிரியுங்கள். தீருங்கள்.',
   groupPeople: { one: '{n} நபர்', other: '{n} நபர்கள்' },
   groupTotalSpent: 'மொத்தம் {amount}',
+  groupBillsToSplit: { one: '{n} பில் பிரிக்க', other: '{n} பில்கள் பிரிக்க' },
+  familyEntries: 'இந்த மாத பதிவுகள்',
 };
 
 export const calmScreensHi: CalmScreensStrings = {
@@ -544,6 +550,8 @@ export const calmScreensHi: CalmScreensStrings = {
   groupTitle: 'बाँटो। चुकाओ।',
   groupPeople: { one: '{n} व्यक्ति', other: '{n} लोग' },
   groupTotalSpent: 'कुल {amount}',
+  groupBillsToSplit: { one: '{n} बिल बाँटना है', other: '{n} बिल बाँटने हैं' },
+  familyEntries: 'इस महीने की प्रविष्टियाँ',
 };
 
 export const calmScreensAr: CalmScreensStrings = {
@@ -671,4 +679,6 @@ export const calmScreensAr: CalmScreensStrings = {
   groupTitle: 'قسّمها. سوِّها.',
   groupPeople: { one: '{n} شخص', other: '{n} أشخاص' },
   groupTotalSpent: 'الإجمالي {amount}',
+  groupBillsToSplit: { one: 'فاتورة {n} للتقسيم', other: '{n} فواتير للتقسيم' },
+  familyEntries: 'إدخالات هذا الشهر',
 };
