@@ -70,3 +70,8 @@ $$;
 INSERT INTO public.feature_flags (key, description, enabled, rollout_percent, variants)
 VALUES ('calm_screens', 'Calm assistant-style screens (Today, Ask Waves, Group expenses). Tester allowlist only; rollout stays 0.', true, 0, '{control,calm}')
 ON CONFLICT (key) DO NOTHING;
+
+-- Every public table carries the view-only assistant guard (agent-caps-currency test).
+DROP TRIGGER IF EXISTS zz_agent_read_only_guard ON public.feature_flag_allowlist;
+CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE ON public.feature_flag_allowlist
+  FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_read_only_guard();
