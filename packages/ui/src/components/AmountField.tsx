@@ -46,6 +46,7 @@ export function AmountField({
   align = 'default',
   label = 'Amount',
   fontFamily,
+  large = false,
 }: {
   currency: CurrencyCode;
   value: bigint;
@@ -88,6 +89,8 @@ export function AmountField({
   align?: 'default' | 'start';
   /** A face for the digits and symbol (the calm screens' serif); regular weight when set. */
   fontFamily?: string;
+  /** The calm entry screen's bigger display amount (64pt digits). */
+  large?: boolean;
 }) {
   const theme = useTheme();
   const compact = size === 'compact';
@@ -100,7 +103,9 @@ export function AmountField({
     ? { symbol: 26, digits: 26, line: 32, minWidth: 24 }
     : compact
       ? { symbol: 18, digits: 18, line: 24, minWidth: 40 }
-      : { symbol: 30, digits: 44, line: 50, minWidth: 28 };
+      : large
+        ? { symbol: 40, digits: 68, line: 76, minWidth: 28 }
+        : { symbol: 30, digits: 44, line: 50, minWidth: 28 };
   const digitInk = onBrand ? theme.color.onBrand : theme.color.text;
   const symbolInk = onBrand
     ? 'rgba(255,255,255,0.72)'

@@ -156,7 +156,7 @@ export function CalmComposer({
             opacity: editable ? 1 : 0.45,
           }}
         >
-          <Ionicons name="attach" size={iconSize.md} color={theme.color.text} />
+          <Ionicons name="add" size={iconSize.md} color={theme.color.text} />
         </Pressable>
       ) : null}
       <TextInput

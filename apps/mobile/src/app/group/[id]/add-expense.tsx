@@ -1053,7 +1053,8 @@ function AddExpenseScreen() {
         setBalanceDueDate(draft.balanceDueDate ?? null);
       }
       if (draft.repeat !== undefined && !version) setRepeat(draft.repeat);
-      if (!version) setDraftRestored(true);
+      // A form opened and left blank is not worth announcing.
+      if (!version && (draftAmount > 0n || draft.description.trim() !== '')) setDraftRestored(true);
     } else if (version) {
       // The saved version as an edit starts from it — the same seeding the
       // expense screen's pop-ups use (lib/expenseEdit), so the two write the same
@@ -2457,6 +2458,7 @@ function AddExpenseScreen() {
                 )}
                 <AmountField
                   fontFamily={calm ? serif : undefined}
+                  large={calm}
                   label={t.common.amountField}
                   currency={currency}
                   value={amount}
@@ -2465,7 +2467,8 @@ function AddExpenseScreen() {
                   onFocus={() => setEditingDate(false)}
                   // Opened by tapping the total on the expense screen: land in
                   // the amount field with the keyboard already up.
-                  autoFocus={focus === 'amount' || (!expenseId && !focus)}
+                  // Calm keeps the keypad closed until the amount is tapped.
+                  autoFocus={focus === 'amount' || (!expenseId && !focus && !calm)}
                 />
               </View>
               <Pressable

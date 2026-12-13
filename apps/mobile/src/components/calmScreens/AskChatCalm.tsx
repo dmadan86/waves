@@ -14,12 +14,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Badge, Button, directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
 
-import { SpacePill } from '@/components/SpaceSwitcher';
+import { useGroups } from '@/data/hooks';
 import { fill, useStrings } from '@/i18n';
 import type { AskChipSpec, AskMessage } from '@/lib/ask/types';
 import type { useAskChat } from '@/lib/ask/useAskChat';
 import { useBottomClearance } from '@/lib/clearance';
 import { useGoBack } from '@/lib/navigation';
+import { useViewerCompanyIds } from '@/lib/useCompanyTab';
 
 import {
   ASK_MAX,
@@ -55,6 +56,68 @@ export interface AskChatCalmProps {
   creditsHighlight: boolean;
   /** The credits pill shows for free accounts; `null` hides it. */
   showCredits: boolean;
+}
+
+/** The mockup's space tabs: Personal, each Family, each company. Calm-only; the standard SpacePill stays for the classic chat. */
+function AskSpaceTabs({
+  current,
+  locked,
+  onSelect,
+}: {
+  current: string;
+  locked: boolean;
+  onSelect: (space: string | undefined) => void;
+}) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  const companyIds = useViewerCompanyIds();
+  const groups = useGroups().data ?? [];
+  const tabs = [
+    { id: 'money', label: t.spaces.personal },
+    ...groups
+      .filter((g) => g.type === 'home' || companyIds.includes(g.id))
+      .map((g) => ({ id: g.id, label: g.name?.trim() || t.company.tab })),
+  ];
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      accessibilityRole="tablist"
+      contentContainerStyle={{
+        padding: 4,
+        gap: 2,
+        borderRadius: theme.radius.pill,
+        backgroundColor: theme.color.surfaceMuted,
+      }}
+      style={{ flexGrow: 0, borderRadius: theme.radius.pill }}
+    >
+      {tabs.map((tab) => {
+        const on = tab.id === current;
+        return (
+          <Pressable
+            key={tab.id}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on, disabled: locked }}
+            disabled={locked}
+            hitSlop={{ top: 4, bottom: 4 }}
+            onPress={() => onSelect(tab.id === 'money' ? undefined : tab.id)}
+            style={{
+              minHeight: 36,
+              justifyContent: 'center',
+              paddingHorizontal: theme.spacing.md,
+              borderRadius: theme.radius.pill,
+              backgroundColor: on ? theme.color.surface : 'transparent',
+              opacity: locked && !on ? 0.5 : 1,
+            }}
+          >
+            <Text numberOfLines={1} style={{ fontWeight: on ? '700' : '500' }}>
+              {tab.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
 }
 
 export function AskChatCalm({ list, ...p }: AskChatCalmProps) {
@@ -99,64 +162,50 @@ export function AskChatCalm({ list, ...p }: AskChatCalmProps) {
               {k.chatSubtitle}
             </Text>
           </View>
-          {chat.ready ? (
-            <CalmRoundButton label={t.askSessions.title} onPress={p.openSessions}>
-              <Ionicons name="time-outline" size={iconSize.md} color={theme.color.text} />
-            </CalmRoundButton>
-          ) : (
-            <View style={{ width: 36 }} />
-          )}
+          <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+            {chat.isPaid ? (
+              <Badge label={s.pro} tone="brand" />
+            ) : p.showCredits ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={p.creditsLabel}
+                hitSlop={8}
+                onPress={chat.addCredits}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: theme.spacing.xs,
+                  borderRadius: theme.radius.pill,
+                  paddingVertical: theme.spacing.xs,
+                  paddingHorizontal: theme.spacing.sm,
+                  backgroundColor: p.creditsHighlight
+                    ? theme.color.warningSoft
+                    : theme.color.brandSoft,
+                }}
+              >
+                <Ionicons
+                  name="flash-outline"
+                  size={iconSize.sm}
+                  color={p.creditsHighlight ? theme.color.warning : theme.color.brand}
+                />
+                <Text variant="caption" style={{ fontWeight: '700' }}>
+                  {p.creditsLabel}
+                </Text>
+              </Pressable>
+            ) : null}
+            {chat.messages.length > 0 && !readOnly ? (
+              <CalmRoundButton label={s.newChat} onPress={chat.newChat}>
+                <Ionicons name="create-outline" size={iconSize.md} color={theme.color.text} />
+              </CalmRoundButton>
+            ) : null}
+            {chat.ready ? (
+              <CalmRoundButton label={t.askSessions.title} onPress={p.openSessions}>
+                <Ionicons name="time-outline" size={iconSize.md} color={theme.color.text} />
+              </CalmRoundButton>
+            ) : null}
+          </Row>
         </Row>
-        <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <SpacePill
-              current={p.space ?? 'money'}
-              label={p.spaceLabel}
-              plain={p.spaceIsHome}
-              photoPath={p.spacePhotoPath}
-              onSelect={(next) =>
-                p.onSpace(next === 'money' || next === 'personal' ? undefined : next)
-              }
-              // One answer at a time per chat, so it always lands in its own space's session.
-              locked={chat.busy}
-            />
-          </View>
-          {chat.isPaid ? (
-            <Badge label={s.pro} tone="brand" />
-          ) : p.showCredits ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={p.creditsLabel}
-              hitSlop={8}
-              onPress={chat.addCredits}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: theme.spacing.xs,
-                borderRadius: theme.radius.pill,
-                paddingVertical: theme.spacing.xs,
-                paddingHorizontal: theme.spacing.sm,
-                backgroundColor: p.creditsHighlight
-                  ? theme.color.warningSoft
-                  : theme.color.brandSoft,
-              }}
-            >
-              <Ionicons
-                name="flash-outline"
-                size={iconSize.sm}
-                color={p.creditsHighlight ? theme.color.warning : theme.color.brand}
-              />
-              <Text variant="caption" style={{ fontWeight: '700' }}>
-                {p.creditsLabel}
-              </Text>
-            </Pressable>
-          ) : null}
-          {chat.messages.length > 0 && !readOnly ? (
-            <CalmRoundButton label={s.newChat} onPress={chat.newChat}>
-              <Ionicons name="create-outline" size={iconSize.md} color={theme.color.text} />
-            </CalmRoundButton>
-          ) : null}
-        </Row>
+        <AskSpaceTabs current={p.space ?? 'money'} locked={chat.busy} onSelect={p.onSpace} />
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">

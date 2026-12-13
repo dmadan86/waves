@@ -68,7 +68,7 @@ describe('Ask Waves, calm', () => {
   it('the full chat has back, earlier chats, the space switcher, suggestions and the composer', () => {
     expect(askChat).toMatch(/t\.common\.back/);
     expect(askChat).toMatch(/t\.askSessions\.title/);
-    expect(askChat).toMatch(/<SpacePill/);
+    expect(askChat).toMatch(/<AskSpaceTabs/);
     expect(askChat).toMatch(/<SuggestionChip/);
     expect(askChat).toMatch(/<CalmComposer/);
     expect(askChat).toMatch(/chat\.attachStatement/);

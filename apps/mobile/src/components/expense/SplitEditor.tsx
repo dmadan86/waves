@@ -615,9 +615,9 @@ export function SplitParticipants({
                 label={name}
                 onPress={() => onToggle(member.id)}
                 sub={
-                  selected && amount > 0n ? (
+                  selected ? (
                     <MoneyText
-                      amount={lineAmount(member.id)}
+                      amount={amount > 0n ? lineAmount(member.id) : 0n}
                       currency={currency}
                       locale={locale}
                       variant="micro"
