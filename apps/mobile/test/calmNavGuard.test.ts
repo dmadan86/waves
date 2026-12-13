@@ -8,7 +8,12 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { buildEverything, dockPlace, matchesEverything, MENU_KEY_TO_TILE } from '../src/lib/calmNav';
+import {
+  buildEverything,
+  dockPlace,
+  matchesEverything,
+  MENU_KEY_TO_TILE,
+} from '../src/lib/calmNav';
 import { PERSONAL_MENU } from '../src/lib/personalMenu';
 import { calmScreensEn } from '../src/i18n/calmScreens';
 
@@ -25,11 +30,14 @@ const tiles = buildEverything(ctx).flatMap((s) => s.tiles);
 
 describe('the dock replaces the tab bars only when calm is on', () => {
   it('AppTabBar picks the dock from useCalmScreens and otherwise the old bar', () => {
-    expect(tabBar).toMatch(/useCalmScreens\(\) \? <CalmDock \/> : <ClassicTabBar \/>/);
+    expect(tabBar).toMatch(/useCalmScreens\(\) \? <LazyCalmDock \/> : <ClassicTabBar \/>/);
     expect(tabBar).toMatch(/function ClassicTabBar\(\)/);
   });
   it('the old bar never reads the calm flag itself', () => {
-    const classic = tabBar.slice(tabBar.indexOf('function ClassicTabBar'), tabBar.lastIndexOf('export function AppTabBar'));
+    const classic = tabBar.slice(
+      tabBar.indexOf('function ClassicTabBar'),
+      tabBar.lastIndexOf('export function AppTabBar'),
+    );
     expect(classic).not.toMatch(/useCalmScreens/);
   });
   it('the dock hides where the old bar hid and opens Spaces, Everything, voice and add', () => {
@@ -47,7 +55,15 @@ describe('the dock replaces the tab bars only when calm is on', () => {
 
 describe('Spaces', () => {
   it('lists Personal, family, Groups, Loans and companies, and offers Ask', () => {
-    for (const piece of ["key: 'personal'", 'families.map', "key: 'groups'", "key: 'loans'", 'companies.map', 'k.spacesAsk', "setCalmPanel('ask')"])
+    for (const piece of [
+      "key: 'personal'",
+      'families.map',
+      "key: 'groups'",
+      "key: 'loans'",
+      'companies.map',
+      'k.spacesAsk',
+      "setCalmPanel('ask')",
+    ])
       expect(panels).toContain(piece);
   });
   it('reads no server: only the local mirror hooks', () => {
@@ -62,7 +78,10 @@ describe('Everything', () => {
   it('keeps every Personal menu row reachable, Settings included', () => {
     const keys = new Set(tiles.map((x) => x.key));
     for (const { key } of PERSONAL_MENU) expect(keys.has(MENU_KEY_TO_TILE[key])).toBe(true);
-    expect(tiles.find((x) => x.key === 'settings')?.target).toEqual({ kind: 'route', href: '/profile' });
+    expect(tiles.find((x) => x.key === 'settings')?.target).toEqual({
+      kind: 'route',
+      href: '/profile',
+    });
   });
   it('keeps the old bars reachable: Groups, Review, Transactions, Plan, Reports, Money', () => {
     const byKey = Object.fromEntries(tiles.map((x) => [x.key, x.target]));
@@ -79,7 +98,9 @@ describe('Everything', () => {
   it('a company admin gets wages; a member without a family gets no family tiles', () => {
     expect(tiles.some((x) => x.key === 'wages')).toBe(true);
     const bare = buildEverything({ family: [], companies: [] }).flatMap((s) => s.tiles);
-    expect(bare.some((x) => x.key === 'family' || x.key === 'reminders' || x.key === 'wages')).toBe(false);
+    expect(bare.some((x) => x.key === 'family' || x.key === 'reminders' || x.key === 'wages')).toBe(
+      false,
+    );
   });
   it('search matches the localized label', () => {
     expect(matchesEverything('Import statement', 'stat')).toBe(true);
@@ -93,6 +114,7 @@ describe('the dock label', () => {
     expect(dockPlace(['(tabs)', 'me'])).toEqual({ kind: 'today' });
     expect(dockPlace(['group', '[id]'], 'g1')).toEqual({ kind: 'group', id: 'g1' });
     expect(dockPlace(['groups'])).toEqual({ kind: 'groups' });
-    expect(dockPlace(['personal', 'loans'])).toEqual({ kind: 'personal' });
+    expect(dockPlace(['personal', 'loans'])).toEqual({ kind: 'loans' });
+    expect(dockPlace(['personal', 'budgets'])).toEqual({ kind: 'personal' });
   });
 });

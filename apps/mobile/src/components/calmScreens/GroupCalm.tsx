@@ -11,14 +11,12 @@
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
+import { iconSize, Row, Text, useTheme } from '@waves/ui';
 import { formatParts, type GroupSpend } from '@waves/core';
 
 import { BALANCE_MASK } from '@/components/home/ScenicBalanceCard';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
-import { GroupPhoto } from '@/components/GroupPhoto';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { SyncStatusIcon } from '@/components/SyncBanner';
 import { StandardCard } from '@/components/standard';
@@ -27,10 +25,11 @@ import { groupLabel, isBlockedMember, isGhost, type GroupRow, type MemberRow } f
 import { fill, plural, useStrings } from '@/i18n';
 import { useBalanceHidden } from '@/lib/balanceHidden';
 import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
-import { router, useGoBack } from '@/lib/navigation';
+import { router } from '@/lib/navigation';
 import { formatShortDateRange } from '@/lib/tripDateRange';
 
-import { CapsuleButton, CalmRoundButton, CapsuleDot, SerifText } from './CalmKit';
+import { CapsuleButton, CalmGlow, CalmRoundButton, CapsuleDot, SerifText } from './CalmKit';
+import { CalmSpaceHeader } from './CalmSections';
 
 const FACES = 4;
 
@@ -54,9 +53,7 @@ export function GroupCalmHeader({
   menuItems: readonly OverflowMenuItem[];
 }) {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const { t, locale } = useStrings();
-  const goBack = useGoBack();
   const [menuOpen, setMenuOpen] = useState(false);
   const { ref: menuRef, anchor: menuAt, open: openMenuAt } = useOverflowAnchor();
   const { blockedIds } = useBlockedUsers();
@@ -85,79 +82,36 @@ export function GroupCalmHeader({
   return (
     <View
       style={{
-        paddingTop: insets.top + theme.spacing.xs,
         paddingHorizontal: theme.spacing.lg,
         paddingBottom: theme.spacing.sm,
         gap: theme.spacing.sm,
       }}
     >
-      <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-        <CalmRoundButton label={t.common.back} onPress={goBack}>
-          <Ionicons
-            name={directionalIcon('arrow-back')}
-            size={iconSize.md}
-            color={theme.color.text}
-          />
-        </CalmRoundButton>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.group.settings}
-          onPress={() => router.push(`/group/${groupId}/settings`)}
-          hitSlop={{ top: 4, bottom: 4 }}
-          style={({ pressed }) => ({
-            flex: 1,
-            minWidth: 0,
-            flexDirection: 'row',
-            alignItems: 'center',
-            alignSelf: 'flex-start',
-            gap: theme.spacing.sm,
-            height: 36,
-            paddingStart: theme.spacing.xs,
-            paddingEnd: theme.spacing.md,
-            borderRadius: theme.radius.pill,
-            backgroundColor: theme.color.surface,
-            borderWidth: 1,
-            borderColor: theme.color.border,
-            opacity: pressed ? 0.7 : 1,
-          })}
-        >
-          <GroupPhoto
-            photoPath={group.photo_path}
-            emoji={group.cover_emoji}
-            color={group.cover_color}
-            size={26}
-            round
-          />
-          <Text numberOfLines={1} style={{ flexShrink: 1, fontWeight: '600', fontSize: 14 }}>
-            {name}
-          </Text>
-        </Pressable>
-        <SyncStatusIcon onBrand={false} groupId={groupId} />
-        <CalmRoundButton
-          label={t.activity}
-          onPress={() => router.push({ pathname: '/activity', params: { group: groupId } })}
-        >
-          <Ionicons name="notifications-outline" size={iconSize.md} color={theme.color.text} />
-          {pendingForMe > 0 ? (
-            <View
-              style={{
-                position: 'absolute',
-                top: 6,
-                end: 7,
-                width: 8,
-                height: 8,
-                borderRadius: theme.radius.pill,
-                backgroundColor: theme.color.negative,
-              }}
-            />
-          ) : null}
-        </CalmRoundButton>
-        <View ref={menuRef} collapsable={false}>
-          <CalmRoundButton label={t.group.more} onPress={() => openMenuAt(() => setMenuOpen(true))}>
-            <Ionicons name="ellipsis-vertical" size={iconSize.md} color={theme.color.text} />
-          </CalmRoundButton>
-        </View>
-      </Row>
+      <CalmGlow />
+      <View style={{ marginHorizontal: -theme.spacing.lg }}>
+        <CalmSpaceHeader
+          label={name}
+          letter={name.trim().slice(0, 1).toLocaleUpperCase()}
+          bell={{
+            label: t.activity,
+            dot: pendingForMe > 0,
+            onPress: () => router.push({ pathname: '/activity', params: { group: groupId } }),
+          }}
+          trailing={
+            <>
+              <SyncStatusIcon onBrand={false} groupId={groupId} />
+              <View ref={menuRef} collapsable={false}>
+                <CalmRoundButton
+                  label={t.group.more}
+                  onPress={() => openMenuAt(() => setMenuOpen(true))}
+                >
+                  <Ionicons name="ellipsis-vertical" size={iconSize.md} color={theme.color.text} />
+                </CalmRoundButton>
+              </View>
+            </>
+          }
+        />
+      </View>
       <OverflowMenu
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}
@@ -168,7 +122,7 @@ export function GroupCalmHeader({
         style={{ alignItems: 'flex-end', justifyContent: 'space-between', gap: theme.spacing.md }}
       >
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <SerifText accessibilityRole="header" size={28} numberOfLines={1} adjustsFontSizeToFit>
+          <SerifText accessibilityRole="header" size={40} numberOfLines={1} adjustsFontSizeToFit>
             {name}
           </SerifText>
           <Text variant="caption" tone="muted" numberOfLines={1}>

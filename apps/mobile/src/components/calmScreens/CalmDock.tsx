@@ -33,7 +33,7 @@ let openedOnToday = false;
 
 function useGroupName(id: string | undefined): string | undefined {
   const groups = useGroups().data;
-  return id ? (groups?.find((g) => g.id === id)?.name?.trim() || undefined) : undefined;
+  return id ? groups?.find((g) => g.id === id)?.name?.trim() || undefined : undefined;
 }
 
 export function CalmDock() {
@@ -92,7 +92,9 @@ export function CalmDock() {
           ? (groupName ?? k.dockSpaces)
           : place.kind === 'groups'
             ? t.allActions.tiles.groups
-            : k.dockSpaces;
+            : place.kind === 'loans'
+              ? t.allActions.tiles.loans
+              : k.dockSpaces;
 
   const circle = (size: number, bg: string) => ({
     width: size,
@@ -137,7 +139,8 @@ export function CalmDock() {
             paddingHorizontal: 8,
             alignItems: 'center',
             justifyContent: 'space-between',
-            backgroundColor: theme.scheme === 'dark' ? theme.color.surface : 'rgba(255,255,255,0.94)',
+            backgroundColor:
+              theme.scheme === 'dark' ? theme.color.surface : 'rgba(255,255,255,0.94)',
             ...theme.shadow.lifted,
           }}
         >
@@ -145,6 +148,7 @@ export function CalmDock() {
             accessibilityRole="button"
             accessibilityLabel={label}
             accessibilityState={{ expanded: panel === 'spaces' }}
+            hitSlop={{ top: 8, bottom: 8 }}
             onPress={() => setCalmPanel(panel === 'spaces' ? null : 'spaces')}
             style={{
               height: 40,
@@ -160,7 +164,12 @@ export function CalmDock() {
             <Ionicons name="reorder-three" size={iconSize.md} color={theme.color.onSelectedFill} />
             <Text
               numberOfLines={1}
-              style={{ fontWeight: '700', fontSize: 15, color: theme.color.onSelectedFill, flexShrink: 1 }}
+              style={{
+                fontWeight: '700',
+                fontSize: 15,
+                color: theme.color.onSelectedFill,
+                flexShrink: 1,
+              }}
             >
               {label}
             </Text>

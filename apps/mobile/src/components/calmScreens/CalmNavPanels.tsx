@@ -127,7 +127,8 @@ export function SpacesPanel({ place }: { place: DockPlace }) {
     .reduce((sum, row) => sum + BigInt(row.net), 0n);
   const openLoans = ledger.loans.filter((loan) => loan.status !== 'closed').length;
 
-  const personalHere = place.kind === 'today' || place.kind === 'personal' || place.kind === 'other';
+  const personalHere =
+    place.kind === 'today' || place.kind === 'personal' || place.kind === 'other';
   const rows: SpaceRow[] = [
     {
       key: 'personal',
@@ -160,7 +161,9 @@ export function SpacesPanel({ place }: { place: DockPlace }) {
           .filter(Boolean)
           .join(', ') || k.spacesGroupsEmpty,
       right: owedTotal > 0n ? `+${fmt(owedTotal, currency as CurrencyCode)}` : undefined,
-      current: place.kind === 'groups' || (place.kind === 'group' && shared.some((g) => g.id === place.id)),
+      current:
+        place.kind === 'groups' ||
+        (place.kind === 'group' && shared.some((g) => g.id === place.id)),
       onPress: go(() => router.push('/groups')),
     },
     {
@@ -168,7 +171,7 @@ export function SpacesPanel({ place }: { place: DockPlace }) {
       kind: 'loans',
       title: t.allActions.tiles.loans,
       sub: plural(locale, openLoans, k.spacesLoansOpen),
-      current: false,
+      current: place.kind === 'loans',
       onPress: go(() => openPlanning('loans')),
     },
     ...companies.map((g) => ({
@@ -192,7 +195,14 @@ export function SpacesPanel({ place }: { place: DockPlace }) {
           gap: theme.spacing.md,
         }}
       >
-        <Text style={{ fontSize: 12, fontWeight: '600', letterSpacing: 0.7, color: theme.color.textMuted }}>
+        <Text
+          style={{
+            fontSize: 12,
+            fontWeight: '600',
+            letterSpacing: 0.7,
+            color: theme.color.textMuted,
+          }}
+        >
           {fill(k.spacesKicker, { space: here.title }).toLocaleUpperCase(locale)}
         </Text>
         <SerifText accessibilityRole="header" size={40}>
@@ -279,6 +289,8 @@ function SpaceCard({ row }: { row: SpaceRow }) {
   );
 }
 
+const scanHref = (): never => `/capture?scan=${Date.now()}` as never;
+
 const COLS = 4;
 const GAP = 10;
 
@@ -307,9 +319,12 @@ export function EverythingPanel() {
   ).currency;
 
   const live = (groups ?? []).filter((g) => !g.archived_at && !g.deleted_at);
-  const mine = (id: string) => members.find((m) => m.group_id === id && m.left_at === null && isViewer(m, viewerId));
+  const mine = (id: string) =>
+    members.find((m) => m.group_id === id && m.left_at === null && isViewer(m, viewerId));
   const sections = buildEverything({
-    family: live.filter((g) => hasHouseholdHome(g) && mine(g.id)).map((g) => ({ id: g.id, name: g.name ?? '' })),
+    family: live
+      .filter((g) => hasHouseholdHome(g) && mine(g.id))
+      .map((g) => ({ id: g.id, name: g.name ?? '' })),
     companies: COMPANIES_ENABLED
       ? live.flatMap((g) => {
           const me = g.type === 'company' ? mine(g.id) : undefined;
@@ -339,13 +354,17 @@ export function EverythingPanel() {
     setCalmPanel(null);
     if (target.kind === 'planning') return openPlanning(target.segment);
     if (target.kind === 'tab') return switchTab(target.href as never);
-    if (target.kind === 'scan') return router.push(`/capture?scan=${Date.now()}` as never);
-    if (target.kind === 'voice') return router.push({ pathname: '/voice', params: { scope: 'personal' } });
+    if (target.kind === 'scan') return router.push(scanHref());
+    if (target.kind === 'voice')
+      return router.push({ pathname: '/voice', params: { scope: 'personal' } });
     router.push(target.href as never);
   };
 
   const shown = sections
-    .map((s) => ({ ...s, tiles: s.tiles.filter((x) => matchesEverything(k.every[x.key], query, locale)) }))
+    .map((s) => ({
+      ...s,
+      tiles: s.tiles.filter((x) => matchesEverything(k.every[x.key], query, locale)),
+    }))
     .filter((s) => s.tiles.length > 0);
 
   return (
@@ -394,7 +413,14 @@ export function EverythingPanel() {
         ) : null}
         {shown.map((section) => (
           <View key={section.group} style={{ gap: 10 }}>
-            <Text style={{ fontSize: 12, fontWeight: '600', letterSpacing: 0.7, color: theme.color.textMuted }}>
+            <Text
+              style={{
+                fontSize: 12,
+                fontWeight: '600',
+                letterSpacing: 0.7,
+                color: theme.color.textMuted,
+              }}
+            >
               {title[section.group].toLocaleUpperCase(locale)}
             </Text>
             <Row style={{ flexWrap: 'wrap', gap: GAP }}>
@@ -439,7 +465,12 @@ export function EverythingPanel() {
                     </View>
                     <Text
                       numberOfLines={2}
-                      style={{ fontSize: 11, fontWeight: '500', textAlign: 'center', lineHeight: 13 }}
+                      style={{
+                        fontSize: 11,
+                        fontWeight: '500',
+                        textAlign: 'center',
+                        lineHeight: 13,
+                      }}
                     >
                       {k.every[tile.key]}
                     </Text>
@@ -458,7 +489,9 @@ export function EverythingPanel() {
                           justifyContent: 'center',
                         }}
                       >
-                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>{count}</Text>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#FFFFFF' }}>
+                          {count}
+                        </Text>
                       </View>
                     ) : null}
                   </Pressable>

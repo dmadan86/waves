@@ -47,9 +47,7 @@ export function useCalmPalette() {
     avatarBg: light ? '#E1EBFD' : theme.color.brandSoft,
     avatarInk: light ? '#1D4FA3' : theme.color.brand,
     track: light ? '#E6EBF3' : theme.color.surfaceMuted,
-    tiles: light
-      ? { sky: '#E4EDFD', mint: '#E2F4EA', peach: '#F6ECD9', lilac: '#F1E6F7' }
-      : null,
+    tiles: light ? { sky: '#E4EDFD', mint: '#E2F4EA', peach: '#F6ECD9', lilac: '#F1E6F7' } : null,
   };
 }
 
@@ -58,7 +56,10 @@ export function CalmGlow() {
   const theme = useTheme();
   if (theme.scheme === 'dark') return null;
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: -110, end: -90, width: 300, height: 300 }}>
+    <View
+      pointerEvents="none"
+      style={{ position: 'absolute', top: -110, end: -90, width: 300, height: 300 }}
+    >
       <LinearGradient
         colors={['rgba(110,160,255,0.40)', 'rgba(110,160,255,0)']}
         start={{ x: 0.5, y: 0.5 }}
@@ -85,10 +86,17 @@ export function CalmLabel({
   const { link } = useCalmPalette();
   const { locale } = useStrings();
   return (
-    <Row style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: theme.spacing.xs }}>
+    <Row
+      style={{ justifyContent: 'space-between', alignItems: 'center', marginTop: theme.spacing.xs }}
+    >
       <Text
         accessibilityRole="header"
-        style={{ fontSize: 12, fontWeight: '600', letterSpacing: 0.7, color: theme.color.textMuted }}
+        style={{
+          fontSize: 12,
+          fontWeight: '600',
+          letterSpacing: 0.7,
+          color: theme.color.textMuted,
+        }}
       >
         {title.toLocaleUpperCase(locale)}
       </Text>
@@ -173,11 +181,7 @@ export function CapsuleChip({
         ? theme.color.brandSoft
         : pal.chipMutedBg;
   const ink =
-    tone === 'positive'
-      ? pal.chipPositiveInk
-      : tone === 'accent'
-        ? accent
-        : theme.color.textMuted;
+    tone === 'positive' ? pal.chipPositiveInk : tone === 'accent' ? accent : theme.color.textMuted;
   const body = (
     <Row
       style={{

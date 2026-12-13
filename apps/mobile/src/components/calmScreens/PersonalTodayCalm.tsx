@@ -16,11 +16,10 @@ import { iconSize, Row, Screen, Text, useTabBarClearance, useTheme } from '@wave
 
 import { CategorizeSheet, RentNeedRow } from '@/components/personal/PersonalToday';
 import { useRentActions } from '@/components/calm/useRentActions';
-import { usePersonalHeader } from '@/components/personal/PersonalTabHeader';
 import { StandardCard } from '@/components/standard';
 import { useWealthMoney } from '@/components/wealth/parts';
 import { usePersonalWealth } from '@/data/personalWealth';
-import { useGroups, usePeopleBalances } from '@/data/hooks';
+import { useAllGroupMembers, useGroups, usePeopleBalances } from '@/data/hooks';
 import { usePersonalLedger, useUpsertPersonalRecord } from '@/data/personal';
 import { usePostRecurring } from '@/data/postRecurring';
 import { fill, plural, useStrings } from '@/i18n';
@@ -40,7 +39,6 @@ import { billRows } from '@/lib/personalUpcoming';
 import { usePullRefresh } from '@/lib/pullRefresh';
 import { useAttempt } from '@/lib/useAttempt';
 import { useNudge } from '@/lib/nudge';
-import { useAllGroupMembers } from '@/data/hooks';
 import { isViewer } from '@/data/types';
 import { useMonthVerdict } from '@/lib/useMonthVerdict';
 import { useForecast } from '@/lib/forecast/useForecast';
@@ -53,7 +51,14 @@ import {
   type PersonalTxn,
 } from '@waves/core';
 
-import { CalmGlow, CalmLabel, CapsuleButton, SerifText, useCalmAccent, useCalmPalette } from './CalmKit';
+import {
+  CalmGlow,
+  CalmLabel,
+  CapsuleButton,
+  SerifText,
+  useCalmAccent,
+  useCalmPalette,
+} from './CalmKit';
 import {
   ActivityCard,
   CalmTodayHeader,
@@ -176,7 +181,11 @@ function OwesRow({
             onPress={() => void nudge.send()}
           />
         ) : (
-          <CapsuleButton label={k.owesOpen} variant="ghost" onPress={() => router.push('/groups')} />
+          <CapsuleButton
+            label={k.owesOpen}
+            variant="ghost"
+            onPress={() => router.push('/groups')}
+          />
         )}
       </Row>
     </StandardCard>
@@ -324,7 +333,9 @@ export function PersonalTodayCalm({
     .filter((row) => row.currency === currency && BigInt(row.net) > 0n)
     .reduce((sum, row) => sum + BigInt(row.net), 0n);
   const family = groups.data?.find((g) => hasHouseholdHome(g));
-  const sharedGroups = (groups.data ?? []).filter((g) => !hasHouseholdHome(g) && g.type !== 'company');
+  const sharedGroups = (groups.data ?? []).filter(
+    (g) => !hasHouseholdHome(g) && g.type !== 'company',
+  );
   const business = (groups.data ?? []).find(
     (g) =>
       g.type === 'company' &&

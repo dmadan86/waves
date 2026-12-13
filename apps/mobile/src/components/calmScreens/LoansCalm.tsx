@@ -127,13 +127,13 @@ export function LoansCalm({
   return (
     <>
       <View style={{ gap: theme.spacing.xs }}>
-        <SerifText accessibilityRole="header" size={28} numberOfLines={1} adjustsFontSizeToFit>
+        <SerifText accessibilityRole="header" size={40} numberOfLines={1} adjustsFontSizeToFit>
           {k.loansTitle}
         </SerifText>
         <Text variant="caption" tone="muted">
           {k.leftToRepay}
         </Text>
-        <SerifText size={44} numberOfLines={1} adjustsFontSizeToFit>
+        <SerifText size={64} numberOfLines={1} adjustsFontSizeToFit>
           {heroText}
         </SerifText>
         <ScrollView

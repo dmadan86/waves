@@ -69,7 +69,7 @@ describe('Family, calm', () => {
       '<CalmVoiceBar',
     ])
       expect(family).toContain(piece);
-    expect(family).toMatch(/<HouseholdTabHeader/);
+    expect(family).toMatch(/<CalmSpaceHeader/);
   });
   it('works like Personal: the screen keeps its writes, needs and reminders', () => {
     expect(family).toMatch(/\{scope\.needs\}/);

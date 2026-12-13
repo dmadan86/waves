@@ -8,12 +8,40 @@ import type { PlanningSegment } from '@/lib/openPlanning';
 import { PERSONAL_MENU } from '@/lib/personalMenu';
 
 export type EverythingKey =
-  | 'spending' | 'transactions' | 'budgets' | 'recurring' | 'goals' | 'loans' | 'bills'
-  | 'calendar' | 'bigBills' | 'recap' | 'accounts' | 'importStatement' | 'categories'
-  | 'rentals' | 'vehicles' | 'kids' | 'investments'
-  | 'groups' | 'friends' | 'family' | 'reminders' | 'dates' | 'review' | 'settleUp' | 'newGroup'
-  | 'business' | 'claims' | 'wages'
-  | 'ask' | 'voice' | 'scan' | 'privacy' | 'credits' | 'settings';
+  | 'spending'
+  | 'transactions'
+  | 'budgets'
+  | 'recurring'
+  | 'goals'
+  | 'loans'
+  | 'bills'
+  | 'calendar'
+  | 'bigBills'
+  | 'recap'
+  | 'accounts'
+  | 'importStatement'
+  | 'categories'
+  | 'rentals'
+  | 'vehicles'
+  | 'kids'
+  | 'investments'
+  | 'groups'
+  | 'friends'
+  | 'family'
+  | 'reminders'
+  | 'dates'
+  | 'review'
+  | 'settleUp'
+  | 'newGroup'
+  | 'business'
+  | 'claims'
+  | 'wages'
+  | 'ask'
+  | 'voice'
+  | 'scan'
+  | 'privacy'
+  | 'credits'
+  | 'settings';
 
 export type EverythingTarget =
   | { kind: 'route'; href: string }
@@ -89,13 +117,32 @@ export function buildEverything(
       group: 'people',
       tiles: [
         route('groups', 'people-outline', 'sky', '/groups'),
-        { key: 'friends', icon: 'person-outline', tint: 'peach', target: { kind: 'tab', href: '/(tabs)/friends' } },
+        {
+          key: 'friends',
+          icon: 'person-outline',
+          tint: 'peach',
+          target: { kind: 'tab', href: '/(tabs)/friends' },
+        },
         ...(family ? [route('family', 'heart-outline', 'coral', `/group/${family.id}`)] : []),
         ...(family
-          ? [route('reminders', 'notifications-outline', 'peach', `/reminders?space=${family.id}`, 'reminders')]
+          ? [
+              route(
+                'reminders',
+                'notifications-outline',
+                'peach',
+                `/reminders?space=${family.id}`,
+                'reminders',
+              ),
+            ]
           : []),
         route('dates', 'gift-outline', 'coral', '/dates'),
-        { key: 'review', icon: 'file-tray-outline', tint: 'lilac', target: { kind: 'tab', href: '/captures' }, badge: 'review' },
+        {
+          key: 'review',
+          icon: 'file-tray-outline',
+          tint: 'lilac',
+          target: { kind: 'tab', href: '/captures' },
+          badge: 'review',
+        },
         route('settleUp', 'checkmark-circle-outline', 'mint', '/settle-up'),
         route('newGroup', 'person-add-outline', 'sky', '/new-group'),
       ],
@@ -105,7 +152,9 @@ export function buildEverything(
       tiles: [
         route('business', 'briefcase-outline', 'lilac', '/companies'),
         route('claims', 'document-text-outline', 'mint', '/personal/claims', 'claims'),
-        ...(admin ? [route('wages', 'cash-outline', 'sky', `/group/${admin.id}/company-wages`)] : []),
+        ...(admin
+          ? [route('wages', 'cash-outline', 'sky', `/group/${admin.id}/company-wages`)]
+          : []),
       ],
     },
     {
@@ -124,7 +173,9 @@ export function buildEverything(
 }
 
 /** Personal ⋮ menu keys that now live in Everything under another name (a guard test reads this). */
-export const MENU_KEY_TO_TILE: Readonly<Record<(typeof PERSONAL_MENU)[number]['key'], EverythingKey>> = {
+export const MENU_KEY_TO_TILE: Readonly<
+  Record<(typeof PERSONAL_MENU)[number]['key'], EverythingKey>
+> = {
   vehicles: 'vehicles',
   kids: 'kids',
   rentals: 'rentals',
@@ -151,15 +202,21 @@ export type DockPlace =
   | { kind: 'group'; id: string }
   | { kind: 'groups' }
   | { kind: 'personal' }
+  | { kind: 'loans' }
   | { kind: 'other' };
 
 /** What the dock's left button names, from the route alone. */
 export function dockPlace(segments: readonly string[], id?: string): DockPlace {
   const [root, second] = segments;
+  if (root === 'personal' && second === 'loans') return { kind: 'loans' };
   if (root === '(tabs)' && second === 'me') return { kind: 'today' };
   if (root === 'group' && id) return { kind: 'group', id };
-  if (root === 'groups' || (root === '(tabs)' && (second === 'index' || second === 'friends' || second === undefined)))
+  if (
+    root === 'groups' ||
+    (root === '(tabs)' && (second === 'index' || second === 'friends' || second === undefined))
+  )
     return { kind: 'groups' };
-  if (['personal', 'rentals', 'vehicles', 'kids', 'investments'].includes(root ?? '')) return { kind: 'personal' };
+  if (['personal', 'rentals', 'vehicles', 'kids', 'investments'].includes(root ?? ''))
+    return { kind: 'personal' };
   return { kind: 'other' };
 }

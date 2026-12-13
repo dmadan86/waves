@@ -16,7 +16,7 @@ import { Screen, useTabBarClearance, useTheme } from '@waves/ui';
 import type { CurrencyCode, PersonalTxn } from '@waves/core';
 
 import type { PeriodScope } from '@/components/personal/PersonalToday';
-import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
+import { useHouseholdHeader } from '@/components/household/HouseholdTabHeader';
 import { RemindersRow } from '@/components/household/RemindersRow';
 import { MINUS } from '@/components/personal/TxnRow';
 import type { MemberRow } from '@/data/types';
@@ -30,10 +30,11 @@ import { periodFigures } from '@/lib/personalPeriod';
 import { usePullRefresh } from '@/lib/pullRefresh';
 import { useMonthVerdict } from '@/lib/useMonthVerdict';
 
-import { SerifText } from './CalmKit';
+import { CalmGlow, SerifText } from './CalmKit';
 import {
   ActivityCard,
   CalmFigure,
+  CalmSpaceHeader,
   CalmVoiceBar,
   CalmTiles,
   ComingUpStrip,
@@ -76,6 +77,7 @@ export function FamilyCalm({
   const { t, locale } = useStrings();
   const k = t.calmScreens;
   const pull = usePullRefresh();
+  const header = useHouseholdHeader(groupId, onBell);
   const verdict = useMonthVerdict(today, currency, {
     txns: scope.txns,
     budgets: scope.budgets,
@@ -151,18 +153,23 @@ export function FamilyCalm({
 
   return (
     <Screen edges={[]}>
-      <HouseholdTabHeader groupId={groupId} onBell={onBell} />
+      <CalmGlow />
+      <CalmSpaceHeader
+        label={header.name}
+        letter={header.name.trim().slice(0, 1).toLocaleUpperCase()}
+        bell={header.bell}
+      />
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingTop: theme.spacing.sm,
-          paddingBottom: clearance + 72,
+          paddingBottom: clearance,
           gap: theme.spacing.md,
         }}
       >
-        <SerifText accessibilityRole="header" size={28} numberOfLines={1} adjustsFontSizeToFit>
+        <SerifText accessibilityRole="header" size={40} numberOfLines={1} adjustsFontSizeToFit>
           {k.familyTitle}
         </SerifText>
         <MembersRow
