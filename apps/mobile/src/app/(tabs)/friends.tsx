@@ -572,15 +572,7 @@ function FriendsScreen() {
             ListHeaderComponent={
               <View>
                 {top}
-                {people.isLoading ? (
-                  <View style={{ paddingTop: theme.spacing.lg }}>
-                    <PeopleSkeleton />
-                  </View>
-                ) : rows.length === 0 ? (
-                  <View style={{ paddingTop: theme.spacing.lg }}>
-                    <EmptyFriends hasPeople={known.data > 0} t={t} />
-                  </View>
-                ) : (
+                {!people.isLoading && rows.length > 0 ? (
                   <>
                     <FriendsListHeader
                       t={t}
@@ -615,7 +607,19 @@ function FriendsScreen() {
                       </Text>
                     ) : null}
                   </>
-                )}
+                ) : null}
+              </View>
+            }
+            // Skeleton and empty state are the list's empty component, not a branch of the
+            // header: a header swapping children in the commit the first row lands crashed
+            // Fabric on Android ("addViewAt ... already has a parent").
+            ListEmptyComponent={
+              <View style={{ paddingTop: theme.spacing.lg }}>
+                {people.isLoading ? (
+                  <PeopleSkeleton />
+                ) : rows.length === 0 ? (
+                  <EmptyFriends hasPeople={known.data > 0} t={t} />
+                ) : null}
               </View>
             }
             renderItem={({ item, index }) => {

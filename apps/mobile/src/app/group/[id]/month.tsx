@@ -270,44 +270,45 @@ function SpendingMonthScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
-      {expenses.isLoading ? (
-        <>
-          {header}
-          <View style={{ padding: theme.spacing.xl }}>
-            <ActivityIndicator color={theme.color.brand} />
-          </View>
-        </>
-      ) : (
-        <FlashList
-          onScroll={status.onScroll}
-          scrollEventThrottle={32}
-          data={dayItems}
-          extraData={`${locale}|${theme.scheme}|${mine}`}
-          keyExtractor={(item) => item.day}
-          renderItem={renderDay}
-          ListHeaderComponent={header}
-          ListEmptyComponent={<EmptyState title={t.nothingYet} body={t.nothingToChart} />}
-          ItemSeparatorComponent={listGap(theme.spacing.xl)}
-          // The group ledger's settings: render well beyond the viewport so a
-          // hard fling down a busy month never outruns recycling and flashes
-          // blank rows.
-          drawDistance={1500}
-          contentContainerStyle={{ paddingBottom: clearance }}
-          showsVerticalScrollIndicator={false}
-          ListFooterComponent={
-            mine ? (
-              <Text
-                variant="micro"
-                tone="muted"
-                align="center"
-                style={{ marginTop: theme.spacing.md }}
-              >
-                {t.extras.yourShareNote}
-              </Text>
-            ) : null
-          }
-        />
-      )}
+      {/* Always the list: swapping a spinner branch for it crashed Fabric on Android
+          ("addViewAt ... already has a parent"); loading is the empty component. */}
+      <FlashList
+        onScroll={status.onScroll}
+        scrollEventThrottle={32}
+        data={expenses.isLoading ? [] : dayItems}
+        extraData={`${locale}|${theme.scheme}|${mine}`}
+        keyExtractor={(item) => item.day}
+        renderItem={renderDay}
+        ListHeaderComponent={header}
+        ListEmptyComponent={
+          expenses.isLoading ? (
+            <View style={{ padding: theme.spacing.xl }}>
+              <ActivityIndicator color={theme.color.brand} />
+            </View>
+          ) : (
+            <EmptyState title={t.nothingYet} body={t.nothingToChart} />
+          )
+        }
+        ItemSeparatorComponent={listGap(theme.spacing.xl)}
+        // The group ledger's settings: render well beyond the viewport so a
+        // hard fling down a busy month never outruns recycling and flashes
+        // blank rows.
+        drawDistance={1500}
+        contentContainerStyle={{ paddingBottom: clearance }}
+        showsVerticalScrollIndicator={false}
+        ListFooterComponent={
+          mine ? (
+            <Text
+              variant="micro"
+              tone="muted"
+              align="center"
+              style={{ marginTop: theme.spacing.md }}
+            >
+              {t.extras.yourShareNote}
+            </Text>
+          ) : null
+        }
+      />
       {status.scrim}
     </View>
   );
