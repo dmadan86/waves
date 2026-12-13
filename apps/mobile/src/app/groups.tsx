@@ -348,19 +348,20 @@ function AllGroupsScreen() {
                     </View>
                   </StandardCard>
                 ) : null}
-                {loading ? (
-                  <View style={{ paddingTop: theme.spacing.lg }}>{empty}</View>
-                ) : rowList.length === 0 ? (
-                  <View style={{ paddingTop: theme.spacing.lg }}>
-                    {query ? (
-                      <Text tone="muted" style={{ textAlign: 'center' }}>
-                        {t.noGroupsMatch}
-                      </Text>
-                    ) : (
-                      empty
-                    )}
-                  </View>
-                ) : null}
+              </View>
+            }
+            // The empty/loading state is the list's own empty component, not a branch of the
+            // header: a header that swaps its children in the commit the first row lands
+            // crashed Fabric on Android ("addViewAt ... already has a parent").
+            ListEmptyComponent={
+              <View style={{ paddingTop: theme.spacing.lg }}>
+                {!loading && query ? (
+                  <Text tone="muted" style={{ textAlign: 'center' }}>
+                    {t.noGroupsMatch}
+                  </Text>
+                ) : (
+                  empty
+                )}
               </View>
             }
             ListFooterComponent={
