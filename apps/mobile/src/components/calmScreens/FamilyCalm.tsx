@@ -10,17 +10,15 @@
  */
 
 import { useMemo } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 
-import { iconSize, Row, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
+import { Screen, useTabBarClearance, useTheme } from '@waves/ui';
 import type { CurrencyCode, PersonalTxn } from '@waves/core';
 
 import type { PeriodScope } from '@/components/personal/PersonalToday';
 import { HouseholdTabHeader } from '@/components/household/HouseholdTabHeader';
 import { RemindersRow } from '@/components/household/RemindersRow';
 import { MINUS } from '@/components/personal/TxnRow';
-import { StandardCard } from '@/components/standard';
 import type { MemberRow } from '@/data/types';
 import { plural, useStrings } from '@/i18n';
 import { WEEK_START } from '@/lib/calendarGrid';
@@ -32,10 +30,12 @@ import { periodFigures } from '@/lib/personalPeriod';
 import { usePullRefresh } from '@/lib/pullRefresh';
 import { useMonthVerdict } from '@/lib/useMonthVerdict';
 
-import { SerifText, useCalmAccent } from './CalmKit';
+import { SerifText } from './CalmKit';
 import {
   ActivityCard,
+  CalmAskFab,
   CalmFigure,
+  CalmVoiceBar,
   CalmTiles,
   ComingUpStrip,
   MembersRow,
@@ -73,7 +73,6 @@ export function FamilyCalm({
   overlays?: React.ReactNode;
 }) {
   const theme = useTheme();
-  const accent = useCalmAccent();
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
   const k = t.calmScreens;
@@ -207,74 +206,10 @@ export function FamilyCalm({
 
         <ActivityCard rows={todays} onAll={scope.go.transactions} />
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={k.voiceTitle}
-          onPress={() => router.push({ pathname: '/voice', params: { group: groupId } })}
-        >
-          <StandardCard style={{ paddingVertical: theme.spacing.sm }}>
-            <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-              <View
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: theme.radius.pill,
-                  backgroundColor: accent,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="mic" size={iconSize.lg} color={theme.color.fixedWhite} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ fontWeight: '600', fontSize: 15 }}>
-                  {k.voiceTitle}
-                </Text>
-                <Text variant="caption" tone="muted" numberOfLines={1}>
-                  {k.voiceExample}
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={k.scanLabel}
-                hitSlop={6}
-                onPress={() => router.push(`/capture?scan=${Date.now()}&group=${groupId}` as never)}
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: theme.radius.pill,
-                  backgroundColor: theme.color.surfaceMuted,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="scan-outline" size={iconSize.md} color={theme.color.text} />
-              </Pressable>
-            </Row>
-          </StandardCard>
-        </Pressable>
+        <CalmVoiceBar group={groupId} />
       </ScrollView>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={k.askFab}
-        onPress={() => router.push(`/personal/ask?space=${groupId}` as never)}
-        style={({ pressed }) => ({
-          position: 'absolute',
-          end: theme.spacing.lg,
-          bottom: clearance + theme.spacing.sm,
-          width: 52,
-          height: 52,
-          borderRadius: theme.radius.pill,
-          backgroundColor: accent,
-          alignItems: 'center',
-          justifyContent: 'center',
-          opacity: pressed ? 0.85 : 1,
-          ...theme.shadow.lifted,
-        })}
-      >
-        <Ionicons name="sparkles" size={iconSize.xl} color={theme.color.fixedWhite} />
-      </Pressable>
+      <CalmAskFab onPress={() => router.push(`/personal/ask?space=${groupId}` as never)} />
       {overlays}
     </Screen>
   );

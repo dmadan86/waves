@@ -30,7 +30,7 @@ describe('Personal Today, full page', () => {
       '<CalmTiles',
       '<TodayGoals',
       '<ActivityCard',
-      'k.voiceTitle',
+      '<CalmVoiceBar',
     ];
     const at = order.map((key) => today.indexOf(key));
     expect(at.every((i) => i > 0)).toBe(true);
@@ -65,8 +65,8 @@ describe('Family, calm', () => {
       '<CalmTiles',
       '<ComingUpStrip',
       '<ActivityCard',
-      'k.voiceTitle',
-      'k.askFab',
+      '<CalmVoiceBar',
+      '<CalmAskFab',
     ])
       expect(family).toContain(piece);
     expect(family).toMatch(/<HouseholdTabHeader/);

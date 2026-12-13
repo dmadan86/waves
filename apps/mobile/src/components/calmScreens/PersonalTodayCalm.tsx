@@ -54,7 +54,9 @@ import { AskSheetCalm } from './AskSheetCalm';
 import { CapsuleButton, SerifText, useCalmAccent } from './CalmKit';
 import {
   ActivityCard,
+  CalmAskFab,
   CalmFigure,
+  CalmVoiceBar,
   CalmTiles,
   ComingUpStrip,
   GoalsCard,
@@ -145,7 +147,6 @@ export function PersonalTodayCalm({
   overlays?: React.ReactNode;
 }) {
   const theme = useTheme();
-  const accent = useCalmAccent();
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
   const c = t.calm;
@@ -509,74 +510,10 @@ export function PersonalTodayCalm({
 
         <ActivityCard rows={todays} onAll={() => router.push('/personal/transactions')} />
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={k.voiceTitle}
-          onPress={() => router.push({ pathname: '/voice', params: { scope: 'personal' } })}
-        >
-          <StandardCard style={{ paddingVertical: theme.spacing.sm }}>
-            <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-              <View
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: theme.radius.pill,
-                  backgroundColor: accent,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="mic" size={iconSize.lg} color={theme.color.fixedWhite} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ fontWeight: '600', fontSize: 15 }}>
-                  {k.voiceTitle}
-                </Text>
-                <Text variant="caption" tone="muted" numberOfLines={1}>
-                  {k.voiceExample}
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={k.scanLabel}
-                hitSlop={6}
-                onPress={() => router.push(`/capture?scan=${Date.now()}` as never)}
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: theme.radius.pill,
-                  backgroundColor: theme.color.surfaceMuted,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="scan-outline" size={iconSize.md} color={theme.color.text} />
-              </Pressable>
-            </Row>
-          </StandardCard>
-        </Pressable>
+        <CalmVoiceBar group={undefined} />
       </ScrollView>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={k.askFab}
-        onPress={() => setAskOpen(true)}
-        style={({ pressed }) => ({
-          position: 'absolute',
-          end: theme.spacing.lg,
-          bottom: clearance + theme.spacing.sm,
-          width: 52,
-          height: 52,
-          borderRadius: theme.radius.pill,
-          backgroundColor: accent,
-          alignItems: 'center',
-          justifyContent: 'center',
-          opacity: pressed ? 0.85 : 1,
-          ...theme.shadow.lifted,
-        })}
-      >
-        <Ionicons name="sparkles" size={iconSize.xl} color={theme.color.fixedWhite} />
-      </Pressable>
+      <CalmAskFab onPress={() => setAskOpen(true)} />
 
       <AskSheetCalm visible={askOpen} onClose={() => setAskOpen(false)} />
       <CategorizeSheet

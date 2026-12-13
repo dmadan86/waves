@@ -45,8 +45,8 @@ describe('Personal Today, calm', () => {
       '<WeekBars',
       'k.needsYou',
       'k.owesYou',
-      'k.voiceTitle',
-      'k.askFab',
+      '<CalmVoiceBar',
+      '<CalmAskFab',
       '<AskSheetCalm',
     ];
     const at = order.map((key) => today.indexOf(key));

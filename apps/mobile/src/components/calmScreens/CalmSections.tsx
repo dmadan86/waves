@@ -8,12 +8,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { iconSize, Row, Text, useTheme, type TintName } from '@waves/ui';
+import { iconSize, Row, Text, useTabBarClearance, useTheme, type TintName } from '@waves/ui';
 
 import { CategoryBadge } from '@/components/Category';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { ListRow, SectionHeader, StandardCard } from '@/components/standard';
 import { isViewer, type MemberRow } from '@/data/types';
+import { router } from '@/lib/navigation';
 import { fill, plural, useStrings } from '@/i18n';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
@@ -450,6 +451,100 @@ export function MembersRow({
           <Ionicons name="ellipsis-horizontal" size={iconSize.md} color={theme.color.textMuted} />
         </View>
       ) : null}
+    </Pressable>
+  );
+}
+
+/** "Say it, scan it or type it": the voice and scan bar at the foot of Today, Personal's and Family's. */
+export function CalmVoiceBar({ group }: { group: string | undefined }) {
+  const theme = useTheme();
+  const accent = useCalmAccent();
+  const { t } = useStrings();
+  const k = t.calmScreens;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={k.voiceTitle}
+      onPress={() =>
+        router.push(
+          group
+            ? { pathname: '/voice', params: { group } }
+            : { pathname: '/voice', params: { scope: 'personal' } },
+        )
+      }
+    >
+      <StandardCard style={{ paddingVertical: theme.spacing.sm }}>
+        <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+          <View
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: theme.radius.pill,
+              backgroundColor: accent,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name="mic" size={iconSize.lg} color={theme.color.fixedWhite} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={1} style={{ fontWeight: '600', fontSize: 15 }}>
+              {k.voiceTitle}
+            </Text>
+            <Text variant="caption" tone="muted" numberOfLines={1}>
+              {k.voiceExample}
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={k.scanLabel}
+            hitSlop={6}
+            onPress={() =>
+              router.push(`/capture?scan=${Date.now()}${group ? `&group=${group}` : ''}` as never)
+            }
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: theme.radius.pill,
+              backgroundColor: theme.color.surfaceMuted,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name="scan-outline" size={iconSize.md} color={theme.color.text} />
+          </Pressable>
+        </Row>
+      </StandardCard>
+    </Pressable>
+  );
+}
+
+/** The round Ask Waves button over the page. */
+export function CalmAskFab({ onPress }: { onPress: () => void }) {
+  const theme = useTheme();
+  const accent = useCalmAccent();
+  const clearance = useTabBarClearance();
+  const k = useStrings().t.calmScreens;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={k.askFab}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        position: 'absolute',
+        end: theme.spacing.lg,
+        bottom: clearance + theme.spacing.sm,
+        width: 52,
+        height: 52,
+        borderRadius: theme.radius.pill,
+        backgroundColor: accent,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: pressed ? 0.85 : 1,
+        ...theme.shadow.lifted,
+      })}
+    >
+      <Ionicons name="sparkles" size={iconSize.xl} color={theme.color.fixedWhite} />
     </Pressable>
   );
 }
