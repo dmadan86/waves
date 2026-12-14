@@ -44,7 +44,7 @@ function addRoute(groupId: string | undefined, note: string, preset?: string): n
         : addBillRoute(groupId)
       : {
           pathname: '/personal/entry',
-          params: { repeats: '1', addRecurring: '1', note },
+          params: { repeats: '1', addRecurring: '1', bigBill: '1', note },
         }
   ) as never;
 }
@@ -222,7 +222,7 @@ export function BigBills({
                 style={{ marginTop: theme.spacing.md, minWidth: '58%', alignSelf: 'center' }}
                 label={c.addBigBill}
                 icon={<Ionicons name="add" size={iconSize.lg} color={theme.color.onBrand} />}
-                onPress={() => router.push(addBillRoute(groupId))}
+                onPress={() => router.push(addRoute(groupId, ''))}
               />
             </View>
             <Text

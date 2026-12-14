@@ -179,12 +179,20 @@ export function TimelineBody({
   // by a choice anybody made — so it never counts as filtered.
   const filtered = filter.groupId !== null && !lockedGroupId;
 
+  // The map says it is about places; only the timeline says "expenses show up day by day".
+  const onMap = view === 'map';
   const empty = (
     <View style={{ paddingTop: theme.spacing.xxxl }}>
       <EmptyState
-        icon={<Ionicons name="time-outline" size={iconSize.huge} color={theme.color.brand} />}
-        title={t.timeline.empty}
-        body={filtered ? undefined : t.timeline.emptyBody}
+        icon={
+          <Ionicons
+            name={onMap ? 'map-outline' : 'time-outline'}
+            size={iconSize.huge}
+            color={theme.color.brand}
+          />
+        }
+        title={onMap ? t.timeline.noPins : t.timeline.empty}
+        body={filtered ? undefined : onMap ? t.timeline.noPinsBody : t.timeline.emptyBody}
         action={
           filtered ? (
             <Button

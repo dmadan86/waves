@@ -129,6 +129,8 @@ function PersonalEntryScreenBody() {
     recurringId?: string;
     repeats?: string;
     addRecurring?: string;
+    /** Opened from Big Bills: the form is titled for a big bill. */
+    bigBill?: string;
     recordPayment?: string;
     category?: string;
     /** Handed over by the quick sheet's "More details": what was already typed
@@ -192,6 +194,7 @@ function PersonalEntryScreenBody() {
       paramLoanId={typeof params.loanId === 'string' ? params.loanId : null}
       startRepeating={params.repeats === '1'}
       addRecurring={params.addRecurring === '1'}
+      bigBill={params.bigBill === '1'}
       recordPayment={params.recordPayment === '1'}
       startCategory={typeof params.category === 'string' ? params.category : null}
       startAmount={routeAmount(params.amount)}
@@ -210,6 +213,7 @@ function EntryForm({
   paramLoanId,
   startRepeating,
   addRecurring,
+  bigBill,
   recordPayment,
   startCategory,
   startAmount,
@@ -224,6 +228,7 @@ function EntryForm({
   paramLoanId: string | null;
   startRepeating: boolean;
   addRecurring: boolean;
+  bigBill: boolean;
   recordPayment: boolean;
   startCategory: string | null;
   /** What a hand-off already knows the amount to be; zero for a bare new entry. */
@@ -396,8 +401,9 @@ function EntryForm({
     }
   };
 
+  const recurringTitle = bigBill ? t.comingUp.addBigBill : t.personal.addRecurring;
   const title = addRecurring
-    ? t.personal.addRecurring
+    ? recurringTitle
     : recordPayment
       ? t.personal.recordPayment
       : editingRule
@@ -1091,6 +1097,9 @@ function PickTile({
       </View>
       <Text
         numberOfLines={2}
+        // A long single word shrinks to fit rather than breaking mid-word ("Shoppin/g").
+        adjustsFontSizeToFit
+        minimumFontScale={0.75}
         align="center"
         style={{
           fontSize: 12,

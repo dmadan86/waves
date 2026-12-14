@@ -193,7 +193,10 @@ export function personalBarAction(
 export function isNestedPersonal(segments: readonly string[], returnTo?: string): boolean {
   return (
     isPersonalMode(segments) &&
-    (['entry', 'source', 'budgets', 'loans', 'upcoming'].includes(segments[1] ?? '') ||
+    // calendar and bigbills open from the Money tab or Planning: Back pops to that opener.
+    (['entry', 'source', 'budgets', 'loans', 'upcoming', 'calendar', 'bigbills'].includes(
+      segments[1] ?? '',
+    ) ||
       // A drill-down (Budgets/Reports/Me -> transactions) is pushed on top of its opener, so
       // Back must pop to it. Treated as a tab root, the bar's own Back sent it to Personal Home.
       (!!returnTo && ['transactions', 'spending'].includes(segments[1] ?? '')))

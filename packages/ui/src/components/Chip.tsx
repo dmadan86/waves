@@ -49,8 +49,8 @@ export function Chip({
       accessibilityState={{ selected }}
       accessibilityLabel={label}
       onPress={press}
-      // 32–36pt tall chip + 6pt each side = the 44pt minimum target (WCAG 2.5.8).
-      hitSlop={{ top: 6, bottom: 6 }}
+      // 32–36pt tall chip + 8pt each side = the 48dp minimum target.
+      hitSlop={{ top: 8, bottom: 8 }}
       style={[
         {
           flexDirection: 'row',

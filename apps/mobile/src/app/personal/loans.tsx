@@ -851,7 +851,7 @@ function LoanEditor({
   onClose: () => void;
 }) {
   const theme = useTheme();
-  const { height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight, fontScale } = useWindowDimensions();
   const { t, locale } = useStrings();
   const lt = t.loanTerms;
   const { dark, ink, muted, accent, lavender } = useLoanInks();
@@ -1023,8 +1023,14 @@ function LoanEditor({
       />
     </>
   );
-  const pair = { flexDirection: 'row' as const, gap: theme.spacing.md };
-  const col = { flex: 1, minWidth: 0, gap: 6 };
+  // Two fields side by side leave each under 150dp: at a large font the labels and values
+  // ("Instalment", "14th of every month") are cut, so the pairs stack one under the other.
+  const stacked = fontScale > 1.15;
+  const pair = {
+    flexDirection: stacked ? ('column' as const) : ('row' as const),
+    gap: theme.spacing.md,
+  };
+  const col = stacked ? { minWidth: 0, gap: 6 } : { flex: 1, minWidth: 0, gap: 6 };
 
   return (
     <>

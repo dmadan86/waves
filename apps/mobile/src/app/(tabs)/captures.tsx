@@ -870,8 +870,14 @@ function ReviewEmptyState({
   onMessage: () => void;
 }) {
   const theme = useTheme();
-  const { width } = useWindowDimensions();
-  const artWidth = Math.min(width - theme.spacing.xl, 340);
+  const { width, height, fontScale } = useWindowDimensions();
+  // The art gives way on a short screen or a large font, so the title, text and buttons
+  // below it are not left under the tab bar until the list is scrolled.
+  const artWidth = Math.min(
+    width - theme.spacing.xl,
+    340,
+    (height * 0.3 * REVIEW_EMPTY_ART_RATIO) / Math.max(1, fontScale),
+  );
   return (
     <View style={{ alignItems: 'center', paddingHorizontal: theme.spacing.xl }}>
       <Image
