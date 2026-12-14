@@ -166,6 +166,19 @@ describe('with a DSN', () => {
     expect(h.captureException).toHaveBeenCalledWith(error, { tags: { where: 'sync.flush' } });
   });
 
+  it('does not report a phone with no network, but still reports TLS failures', async () => {
+    const obs = await load('dsn');
+    obs.reportHandled(
+      new Error('fetch failed: java.net.UnknownHostException: Unable to resolve host "x.supabase.co"'),
+      'auth.loadProfile',
+    );
+    obs.reportHandled(new TypeError('Network request failed'), 'sync.flush');
+    expect(h.captureException).not.toHaveBeenCalled();
+    const tls = new Error('fetch failed: SSLHandshakeException: trust anchor not found');
+    obs.reportHandled(tls, 'sync.flush');
+    expect(h.captureException).toHaveBeenCalledWith(tls, { tags: { where: 'sync.flush' } });
+  });
+
   it('never logs or reports the message of an e2ee or rentals error', async () => {
     const obs = await load('dsn');
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
