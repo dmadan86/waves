@@ -110,11 +110,22 @@ export function reportHandled(error: unknown, where: string): void {
   // Also to the device log (logcat / Console), so a tester can see it without Sentry.
   console.warn(`[handled] ${where}:`, describeError(error, where));
   showOnTestBuild(error, where);
-  if (!reportingEnabled) return;
+  if (!reportingEnabled || isOffline(error)) return;
   // Couple-space paths handle decrypted text: send only a fixed code, never the original.
   Sentry.captureException(isSensitivePath(where) ? new Error(safeCode(error)) : error, {
     tags: { where },
   });
+}
+
+/**
+ * The phone has no network at all (no DNS, no route): nothing for us to fix, and the app retries
+ * by itself. TLS and timeout failures are not this; those still report (proxy or server trouble).
+ */
+function isOffline(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /UnknownHostException|Unable to resolve host|Network request failed|NSURLErrorDomain.*-1009|not connected to the internet/i.test(
+    message,
+  );
 }
 
 /**
