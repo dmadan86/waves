@@ -431,10 +431,14 @@ export function CompanyPeople({
       {(!tree || notEmployed) && shown.length === 0 && rows.length > 0 ? (
         <EmptyCard
           icon="search-outline"
+          // "No match" only means something after a search or filter; with the
+          // owner as the only row the team is simply empty.
           title={
-            rows.some((r) => r.former === notEmployed)
-              ? t.company.noEmployeesMatch
-              : t.company.noEmployees
+            !filtersOn
+              ? t.company.noEmployeesTitle
+              : rows.some((r) => r.former === notEmployed)
+                ? t.company.noEmployeesMatch
+                : t.company.noEmployees
           }
           action={
             filtersOn

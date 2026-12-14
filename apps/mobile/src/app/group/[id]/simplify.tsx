@@ -257,7 +257,7 @@ function SimplifyScreen() {
       total: blocks
         .map(
           (b) =>
-            `${formatParts({ minor: b.totalMinor, currency: b.currency as CurrencyCode }, { locale, trimZeros: true }).text} · ${fill(t.tripInsights.expenseCount, { n: String(b.expenseCount) })}`,
+            `${formatParts({ minor: b.totalMinor, currency: b.currency as CurrencyCode }, { locale, trimZeros: true }).text} · ${plural(locale, b.expenseCount, t.tripInsights.expenseCount)}`,
         )
         .join(' + '),
       rows,

@@ -192,7 +192,8 @@ export function IntroCards({
           testID="intro-skip"
           accessibilityRole="button"
           accessibilityLabel={skipLabel}
-          hitSlop={12}
+          // The label is 20dp tall; 14 above and below brings the target to 48dp.
+          hitSlop={{ top: 14, bottom: 14, left: 12, right: 12 }}
           style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}
         >
           <Text

@@ -401,7 +401,7 @@ export function CompanyExport({ groupId }: { groupId: string }) {
   );
 
   return (
-    <Screen>
+    <Screen edges={[]}>
       {adGate.sheet}
       <PlainHeader title={c.workExport} />
       <ScrollView
@@ -415,7 +415,7 @@ export function CompanyExport({ groupId }: { groupId: string }) {
         showsVerticalScrollIndicator={false}
       >
         <Text variant="caption" tone="muted">
-          {t.groupExport.subtitle}
+          {c.exportStatementSub}
         </Text>
         <StandardCard style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
           {iconBox('business-outline')}

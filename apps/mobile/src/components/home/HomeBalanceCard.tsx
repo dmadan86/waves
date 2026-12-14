@@ -100,7 +100,7 @@ export function HomeBalanceCard({
             accessibilityRole="button"
             accessibilityLabel={hidden ? t.dashHero.showBalance : t.dashHero.hideBalance}
             onPress={onToggleHide}
-            hitSlop={12}
+            hitSlop={18}
             style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
           >
             <Ionicons

@@ -52,6 +52,7 @@ import {
 } from '@/lib/timeline';
 import { TimelineMapNative } from '@/lib/timelineMap';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
+import { useBottomClearance } from '@/lib/clearance';
 
 const CARD_GAP = 12;
 /** How long each stop holds during a replay, ms. */
@@ -303,6 +304,7 @@ export function TimelineMap({
   const current = replaying ? steps[replayAt ?? 0] : undefined;
 
   const [noPlaceOpen, setNoPlaceOpen] = useState(false);
+  const clearance = useBottomClearance();
 
   if (!TimelineMapNative) {
     return (
@@ -361,7 +363,15 @@ export function TimelineMap({
 
   if (withPlace.length === 0) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', padding: theme.spacing.xl }}>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: 'center',
+          padding: theme.spacing.xl,
+          // Over the bar's mic otherwise: the "no place" button sat against it.
+          paddingBottom: theme.spacing.xl + clearance,
+        }}
+      >
         <EmptyState
           icon={<Ionicons name="location-outline" size={iconSize.huge} color={theme.color.brand} />}
           title={t.timeline.noPins}

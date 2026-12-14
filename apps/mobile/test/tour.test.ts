@@ -15,6 +15,7 @@ const env = vi.hoisted(() => ({
   session: null as null | { user: { id: string } },
   seen: new Map<string, boolean>(),
   remembered: [] as string[],
+  firstRun: [] as string[],
 }));
 
 vi.mock('react-native', () => ({ View: 'View' }));
@@ -24,6 +25,12 @@ vi.mock('@/lib/onboardingSeen', () => ({
   rememberTourSeen: async (owner: string) => {
     env.remembered.push(owner);
     env.seen.set(owner, true);
+  },
+}));
+
+vi.mock('@/lib/firstRunFlow', () => ({
+  rememberFirstRunSeen: async (owner: string) => {
+    env.firstRun.push(owner);
   },
 }));
 
@@ -41,6 +48,7 @@ beforeEach(() => {
   env.session = { user: { id: 'u1' } };
   env.seen.clear();
   env.remembered = [];
+  env.firstRun = [];
 });
 
 describe('whose tour it is', () => {
@@ -101,12 +109,21 @@ describe('walking the steps', () => {
     expect(env.remembered).toEqual(['u1', 'u1']); // on start, and again on finish
   });
 
+  it('skipping or finishing the tour also settles the first-run questions, starting it does not', async () => {
+    const { value } = await mount();
+    value().start();
+    expect(env.firstRun).toEqual([]);
+    value().finish();
+    expect(env.firstRun).toEqual(['u1']);
+  });
+
   it('remembers nothing for nobody when signed out', async () => {
     env.session = null;
     const { value } = await mount();
     value().start();
     value().finish();
     expect(env.remembered).toEqual([]);
+    expect(env.firstRun).toEqual([]);
   });
 
   it('every step has copy, and the middle ones point at something', () => {

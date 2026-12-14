@@ -39,6 +39,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Button,
   ChipRow,
+  directionalIcon,
   EmptyState,
   iconSize,
   initialsOf,
@@ -490,7 +491,11 @@ function FriendsScreen() {
             </>
           ) : (
             <>
-              <Ionicons name="people" size={iconSize.xl} color={ink} />
+              <TabIconButton
+                icon={directionalIcon('chevron-back')}
+                label={t.common.back}
+                onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+              />
               <Text accessibilityRole="header" numberOfLines={1} style={titleStyle(solid, ink)}>
                 {t.friends}
               </Text>

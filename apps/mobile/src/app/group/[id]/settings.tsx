@@ -1677,7 +1677,7 @@ function GroupSettingsScreen() {
                       leading={
                         <PersonAvatar
                           member={member}
-                          name={displayName(member, null, blockedIds, t.misc.someone)}
+                          name={displayName(member, viewerId, blockedIds, t.misc.someone)}
                           ghost={ghost}
                         />
                       }

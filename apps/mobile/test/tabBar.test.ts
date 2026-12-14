@@ -121,6 +121,9 @@ describe('personal mode', () => {
     expect(isPersonalMode(['personal', 'transactions'])).toBe(true);
     expect(isPersonalMode(['(tabs)', 'index'])).toBe(false);
     expect(isPersonalMode(['group', '[id]'])).toBe(false);
+    // Statement import keeps Review's bar when Review opened it, Personal's otherwise.
+    expect(isPersonalMode(['captures', 'statement'])).toBe(true);
+    expect(isPersonalMode(['captures', 'statement'], undefined, 'review')).toBe(false);
   });
 
   it('names the current personal destination', () => {

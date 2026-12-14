@@ -108,9 +108,8 @@ function HouseholdBudgetScreen() {
             title={isTrip ? t.tripInsights.budget : t.household.budgetTitle}
           />
           <Card style={{ gap: theme.spacing.sm }}>
-            <Text variant="subheading">
-              {isTrip ? t.tripInsights.budget : t.household.budgetMonthly}
-            </Text>
+            {/* A trip's title is already "Trip budget" above; saying it again was noise. */}
+            {isTrip ? null : <Text variant="subheading">{t.household.budgetMonthly}</Text>}
             <Text variant="caption" tone="muted">
               {isTrip ? t.tripInsights.budgetHint : t.household.budgetHint}
             </Text>

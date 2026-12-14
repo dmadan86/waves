@@ -191,6 +191,7 @@ function ClassicTabBar() {
     tab?: string;
     hh?: string;
     space?: string;
+    from?: string;
     returnTo?: string;
   }>();
   const groupId = segments[0] === 'group' && typeof params.id === 'string' ? params.id : null;
@@ -200,7 +201,7 @@ function ClassicTabBar() {
   const { hidden, activeKey: sharedKey } = resolveTabBar(segments, !session);
   // On the Personal tab and its screens the bar swaps to the private-money
   // destinations (same look, same mic); leaving them swaps it back. Route-derived.
-  const personal = isPersonalMode(segments, params.space);
+  const personal = isPersonalMode(segments, params.space, params.from);
   // Pages pushed from a Personal-space settings page stay in that space (see inheritSettingsSpace).
   const inSettings = segments[0] === 'settings' || segments[0] === 'profile';
   useEffect(() => {

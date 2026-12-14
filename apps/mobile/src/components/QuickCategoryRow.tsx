@@ -125,6 +125,9 @@ export function QuickCategoryRow({
                 numberOfLines={2}
                 style={{
                   fontSize: 12,
+                  // Two lines tall for every label, so a wrapped "Food & drink" does not
+                  // make its neighbours look uneven.
+                  minHeight: 30,
                   textAlign: 'center',
                   fontWeight: selected ? '700' : '500',
                   color: selected ? accent : theme.color.textMuted,
@@ -166,6 +169,7 @@ export function QuickCategoryRow({
             numberOfLines={2}
             style={{
               fontSize: 12,
+              minHeight: 30,
               textAlign: 'center',
               fontWeight: '500',
               color: theme.color.textMuted,

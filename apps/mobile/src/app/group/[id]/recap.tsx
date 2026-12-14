@@ -21,7 +21,7 @@ import { displayName } from '@/data/types';
 import { useGroup } from '@/data/hooks';
 import { useViewerId } from '@/lib/auth';
 import { InsightsSkeleton } from '@/components/Skeletons';
-import { useStrings, fill } from '@/i18n';
+import { useStrings, plural } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { recapCategoryLabel, tripRecap } from '@/lib/tripRecap';
 
@@ -92,7 +92,7 @@ function RecapScreen() {
                   variant="display"
                 />
                 <Text variant="caption" tone="muted">
-                  {fill(t.tripInsights.expenseCount, { n: String(block.expenseCount) })}
+                  {plural(locale, block.expenseCount, t.tripInsights.expenseCount)}
                 </Text>
               </StandardCard>
 
