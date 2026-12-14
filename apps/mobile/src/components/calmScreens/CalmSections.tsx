@@ -44,9 +44,9 @@ export function CalmFigure({
 }) {
   const theme = useTheme();
   return (
-    <View style={{ gap: theme.spacing.sm }}>
+    <View style={{ gap: theme.spacing.xs }}>
       <Row style={{ alignItems: 'baseline', gap: theme.spacing.sm }}>
-        <SerifText size={64} numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1 }}>
+        <SerifText size={44} numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1 }}>
           {text}
         </SerifText>
         <Text variant="caption" tone="muted" style={{ flexShrink: 1 }}>

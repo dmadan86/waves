@@ -250,7 +250,7 @@ export function PersonalTodayCalm({
 
   // The hero figure: what is left to spend today; with no income to measure against, the month so far.
   const left = verdict.safeToday;
-  const heroText = left !== null ? fmt(left, currency) : fmt(verdict.spent, currency);
+  const heroText = left !== null ? fmt(left, currency, true) : fmt(verdict.spent, currency, true);
   const heroLabel = left !== null ? k.leftToday : t.period.spentMonth;
   const daysLeft = verdict.daysInMonth - verdict.dayOfMonth;
   const statusChip =
@@ -451,7 +451,7 @@ export function PersonalTodayCalm({
           gap: theme.spacing.md,
         }}
       >
-        <SerifText accessibilityRole="header" size={40} numberOfLines={1} adjustsFontSizeToFit>
+        <SerifText accessibilityRole="header" size={34} numberOfLines={1} adjustsFontSizeToFit>
           {greeting}
         </SerifText>
 

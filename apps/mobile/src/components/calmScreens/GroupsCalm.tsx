@@ -92,7 +92,7 @@ export function GroupsCalm<T extends { id: string }>({
           gap: theme.spacing.md,
         }}
       >
-        <SerifText accessibilityRole="header" size={40} numberOfLines={1} adjustsFontSizeToFit>
+        <SerifText accessibilityRole="header" size={34} numberOfLines={1} adjustsFontSizeToFit>
           {t.groupsTitle}
         </SerifText>
         {searchOpen || query ? (

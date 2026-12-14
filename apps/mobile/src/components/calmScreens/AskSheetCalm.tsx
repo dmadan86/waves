@@ -109,22 +109,30 @@ function Body({ onClose }: { onClose: () => void }) {
         ))}
         {chat.thinking ? <ThinkingLine /> : null}
       </ScrollView>
-      {chat.chips.slice(0, 3).map((chip) => (
-        <SuggestionChip
-          key={chip.id}
-          label={chip.label}
-          disabled={chat.thinking}
-          onPress={() => chat.askChip(chip)}
-        />
-      ))}
-      {k.askFallbackChips.slice(0, Math.max(0, 3 - chat.chips.length)).map((label) => (
-        <SuggestionChip
-          key={label}
-          label={label}
-          disabled={chat.thinking}
-          onPress={() => void chat.ask(label)}
-        />
-      ))}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={{ gap: theme.spacing.sm }}
+      >
+        {chat.chips.slice(0, 3).map((chip) => (
+          <SuggestionChip
+            key={chip.id}
+            label={chip.label}
+            disabled={chat.thinking}
+            onPress={() => chat.askChip(chip)}
+          />
+        ))}
+        {k.askFallbackChips.slice(0, Math.max(0, 3 - chat.chips.length)).map((label) => (
+          <SuggestionChip
+            key={label}
+            label={label}
+            disabled={chat.thinking}
+            onPress={() => void chat.ask(label)}
+          />
+        ))}
+      </ScrollView>
       <CalmComposer
         value={text}
         onChange={setText}

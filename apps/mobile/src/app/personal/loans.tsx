@@ -179,7 +179,9 @@ function LoansScreenBody() {
     dc,
   );
   const heroShow = (n: bigint): string =>
-    hidden ? BALANCE_MASK : format(money(n, totals.currency), { locale, trimZeros: true });
+    hidden
+      ? BALANCE_MASK
+      : format(money(n, totals.currency), { locale, whole: calm, trimZeros: !calm });
   const sorted = [...loans].sort((a, b) => {
     if (a.status !== b.status) return a.status === 'active' ? -1 : 1;
     return a.startDate < b.startDate ? 1 : -1;
@@ -741,7 +743,7 @@ function LoansScreenBody() {
               gap: theme.spacing.md,
             }}
           >
-            <SerifText accessibilityRole="header" size={40}>
+            <SerifText accessibilityRole="header" size={34}>
               {t.calmScreens.loansTitle}
             </SerifText>
             {content}

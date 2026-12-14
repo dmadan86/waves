@@ -149,7 +149,7 @@ export function FamilyCalm({
           gap: theme.spacing.md,
         }}
       >
-        <SerifText accessibilityRole="header" size={40} numberOfLines={1} adjustsFontSizeToFit>
+        <SerifText accessibilityRole="header" size={34} numberOfLines={1} adjustsFontSizeToFit>
           {k.familyTitle}
         </SerifText>
         <MembersRow

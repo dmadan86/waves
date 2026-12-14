@@ -182,6 +182,21 @@ export function CalmDock() {
           <Row style={{ alignItems: 'center', gap: 6 }}>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel={k.dockToday}
+              onPress={() => {
+                setCalmPanel(null);
+                switchTab('/me');
+              }}
+              style={circle(40, place.kind === 'today' ? pal.avatarBg : 'transparent')}
+            >
+              <Ionicons
+                name={place.kind === 'today' ? 'home' : 'home-outline'}
+                size={iconSize.md}
+                color={theme.color.textMuted}
+              />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
               accessibilityLabel={k.dockMenu}
               onPress={() => setCalmPanel(panel === 'menu' ? null : 'menu')}
               style={circle(40, panel === 'menu' ? pal.avatarBg : 'transparent')}

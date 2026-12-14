@@ -104,7 +104,7 @@ describe('Group expenses, calm', () => {
   it('states your balance from the ledger as a big serif figure, and masks it when hidden', () => {
     expect(groupCalm).toMatch(/balance=\{ledger\.myBalance\}|balance: bigint/);
     expect(groupCalm).toMatch(/useBalanceHidden\(\)/);
-    expect(groupCalm).toMatch(/<SerifText size=\{64\}/);
+    expect(groupCalm).toMatch(/<SerifText size=\{44\}/);
     expect(groupCalm).not.toMatch(/add-expense/);
   });
 });

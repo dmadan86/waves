@@ -91,7 +91,7 @@ export function GroupCalmHeader({
         items={menuItems}
         anchor={menuAt}
       />
-      <SerifText accessibilityRole="header" size={40} numberOfLines={2} adjustsFontSizeToFit>
+      <SerifText accessibilityRole="header" size={34} numberOfLines={2} adjustsFontSizeToFit>
         {t.calmScreens.groupTitle}
       </SerifText>
     </View>
@@ -139,8 +139,13 @@ export function GroupCalmBalance({
         <Text variant="caption" tone="muted">
           {verdict}
         </Text>
-        <SerifText size={64} numberOfLines={1} adjustsFontSizeToFit>
-          {money(balance < 0n ? -balance : balance, currency)}
+        <SerifText size={44} numberOfLines={1} adjustsFontSizeToFit>
+          {masked
+            ? BALANCE_MASK
+            : formatParts(
+                { minor: balance < 0n ? -balance : balance, currency },
+                { locale, whole: true },
+              ).text}
         </SerifText>
       </View>
       <Row style={{ gap: theme.spacing.xs, flexWrap: 'wrap' }}>
