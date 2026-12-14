@@ -105,7 +105,7 @@ import {
   AmountFrame,
   CategoryChipCalm,
 } from '@/components/calmScreens/AddExpenseCalm';
-import { useSerifFamily } from '@/components/calmScreens/CalmKit';
+import { useCalmPageColor, useSerifFamily } from '@/components/calmScreens/CalmKit';
 import { useCalmScreens } from '@/lib/calmScreens';
 import { routeAmount } from '@/lib/routeAmount';
 import { receiptCapStatus, receiptTapAction } from '@/lib/receiptCapGate';
@@ -386,6 +386,7 @@ function AddExpenseScreen() {
   const { t, locale } = useStrings();
   // Calm frame for assigned testers; the rows under "More options" fold in place there.
   const calm = useCalmScreens();
+  const page = useCalmPageColor();
   const serif = useSerifFamily();
   // Calm: an equal split says so in a line; "Change split" brings the kinds back in place.
   const [changeSplit, setChangeSplit] = useState(false);
@@ -2364,7 +2365,7 @@ function AddExpenseScreen() {
     // the sheet stopped short of the screen edge, its scrim left the navigation
     // bar unwashed, and the sheet then reserved the same inset a second time
     // under its own last row.
-    <Screen edges={[]}>
+    <Screen edges={[]} style={calm && page ? { backgroundColor: page } : undefined}>
       {/* The action bar is pinned to the bottom edge, outside the scroll, and a
           split-share field can be the focused input — on iOS the soft keyboard
           would slide up over both. Lifting the scroll + bar together keeps the

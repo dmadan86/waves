@@ -37,11 +37,12 @@ import { billRows } from '@/lib/personalUpcoming';
 import { useProfileForDisplay } from '@/lib/profileCache';
 import { useMonthVerdict } from '@/lib/useMonthVerdict';
 
-import { CalmGlow, CalmRoundButton, SerifText, useCalmAccent } from './CalmKit';
+import { CalmGlow, useCalmPageColor, CalmRoundButton, SerifText, useCalmAccent } from './CalmKit';
 
 function Overlay({ children }: { children: React.ReactNode }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const page = useCalmPageColor();
   return (
     <View
       style={{
@@ -50,7 +51,7 @@ function Overlay({ children }: { children: React.ReactNode }) {
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: theme.color.bg,
+        backgroundColor: page ?? theme.color.bg,
         paddingTop: insets.top + theme.spacing.lg,
       }}
     >

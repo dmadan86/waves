@@ -29,7 +29,7 @@ import {
   SuggestionChip,
   ThinkingLine,
 } from './AskCalmParts';
-import { CalmGlow, CalmRoundButton } from './CalmKit';
+import { CalmRoundButton } from './CalmKit';
 
 type Chat = ReturnType<typeof useAskChat>;
 
@@ -133,7 +133,6 @@ export function AskChatCalm({ list, ...p }: AskChatCalmProps) {
 
   return (
     <View style={{ flex: 1 }}>
-      <CalmGlow />
       <View
         style={{
           paddingTop: insets.top + theme.spacing.xs,

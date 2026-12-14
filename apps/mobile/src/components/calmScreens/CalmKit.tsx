@@ -19,7 +19,7 @@ import {
 
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { Row, Text, useTheme } from '@waves/ui';
+import { Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { useStrings } from '@/i18n';
 
@@ -51,7 +51,17 @@ export function useCalmPalette() {
   };
 }
 
-/** The soft blue glow in the page's top-right corner (the mockups' radial gradient). */
+/** The mockups' cool off-white page, in light mode; undefined keeps the theme's own page. */
+export function useCalmPageColor(): string | undefined {
+  const theme = useTheme();
+  return theme.scheme === 'dark' ? undefined : '#F6F8FC';
+}
+
+/**
+ * The soft blue glow in the page's top-right corner (the mockups' radial gradient). Render it
+ * once, as a child of the screen root (see CalmScreen): inside a padded or clipping view it
+ * would show an edge. The gradient reaches zero inside the box, so no edge can ever show.
+ */
 export function CalmGlow() {
   const theme = useTheme();
   if (theme.scheme === 'dark') return null;
@@ -62,14 +72,26 @@ export function CalmGlow() {
     >
       <Svg width={300} height={300}>
         <Defs>
-          <RadialGradient id="calmGlow" cx="50%" cy="50%" r="50%">
+          <RadialGradient id="calmGlow" gradientUnits="userSpaceOnUse" cx={150} cy={150} r={212}>
             <Stop offset="0" stopColor="#6EA0FF" stopOpacity={0.4} />
+            <Stop offset="0.7" stopColor="#6EA0FF" stopOpacity={0} />
             <Stop offset="1" stopColor="#6EA0FF" stopOpacity={0} />
           </RadialGradient>
         </Defs>
         <Rect x={0} y={0} width={300} height={300} fill="url(#calmGlow)" />
       </Svg>
     </View>
+  );
+}
+
+/** A calm screen's root: the mockups' page colour and the glow, behind everything. */
+export function CalmScreen({ children }: { children: React.ReactNode }) {
+  const page = useCalmPageColor();
+  return (
+    <Screen edges={[]} style={page ? { backgroundColor: page } : undefined}>
+      <CalmGlow />
+      {children}
+    </Screen>
   );
 }
 

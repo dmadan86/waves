@@ -74,6 +74,7 @@ import { useAskChat } from '@/lib/ask/useAskChat';
 import { useBottomClearance } from '@/lib/clearance';
 import { useCalmScreens } from '@/lib/calmScreens';
 import { AskChatCalm } from '@/components/calmScreens/AskChatCalm';
+import { CalmGlow, useCalmPageColor } from '@/components/calmScreens/CalmKit';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 const MAX = 500;
@@ -128,6 +129,7 @@ function AskScreenBody({
 }) {
   const theme = useTheme();
   const calm = useCalmScreens();
+  const page = useCalmPageColor();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
   const s = t.askChat;
@@ -260,7 +262,8 @@ function AskScreenBody({
     );
 
   return (
-    <Screen edges={[]}>
+    <Screen edges={[]} style={calm && page ? { backgroundColor: page } : undefined}>
+      {calm ? <CalmGlow /> : null}
       {calm ? (
         <AskChatCalm
           chat={chat}

@@ -71,7 +71,7 @@ import {
   hasFamilies,
 } from '@/lib/families';
 import { useFlagEnabled } from '@/lib/flags';
-import { CalmLabel } from '@/components/calmScreens/CalmKit';
+import { CalmLabel, CalmScreen } from '@/components/calmScreens/CalmKit';
 import { useCalmScreens } from '@/lib/calmScreens';
 import {
   GroupCalmBalance,
@@ -2705,7 +2705,7 @@ function LedgerGroupScreen() {
   // your balance and Add expense where the photo hero was. No hero, so nothing collapses.
   if (calm) {
     return (
-      <Screen edges={[]}>
+      <CalmScreen>
         <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
         {renderList({
           top: (
@@ -2745,7 +2745,7 @@ function LedgerGroupScreen() {
             </>
           ),
         })}
-      </Screen>
+      </CalmScreen>
     );
   }
 

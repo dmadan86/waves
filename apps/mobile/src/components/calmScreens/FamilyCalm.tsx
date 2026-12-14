@@ -12,7 +12,7 @@
 import {} from 'react';
 import { RefreshControl, ScrollView } from 'react-native';
 
-import { Screen, useTabBarClearance, useTheme } from '@waves/ui';
+import { useTabBarClearance, useTheme } from '@waves/ui';
 import type { PersonalTxn } from '@waves/core';
 
 import type { PeriodScope } from '@/components/personal/PersonalToday';
@@ -24,7 +24,7 @@ import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { usePullRefresh } from '@/lib/pullRefresh';
 
-import { CalmGlow, SerifText } from './CalmKit';
+import { CalmScreen, SerifText } from './CalmKit';
 import {
   ActivityCard,
   CalmSpaceHeader,
@@ -133,8 +133,7 @@ export function FamilyCalm({
     });
 
   return (
-    <Screen edges={[]}>
-      <CalmGlow />
+    <CalmScreen>
       <CalmSpaceHeader
         label={header.name}
         letter={header.name.trim().slice(0, 1).toLocaleUpperCase()}
@@ -173,6 +172,6 @@ export function FamilyCalm({
         <CalmVoiceBar group={groupId} />
       </ScrollView>
       {overlays}
-    </Screen>
+    </CalmScreen>
   );
 }

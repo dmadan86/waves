@@ -101,7 +101,7 @@ import { deleteAllDocs, rekeyDocs } from '@/lib/propertyDocs';
 import { randomUUID } from 'expo-crypto';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
-import { CalmGlow, SerifText } from '@/components/calmScreens/CalmKit';
+import { CalmScreen, SerifText } from '@/components/calmScreens/CalmKit';
 import { CalmTodayHeader } from '@/components/calmScreens/CalmSections';
 import { LoansCalm } from '@/components/calmScreens/LoansCalm';
 import { useCalmScreens } from '@/lib/calmScreens';
@@ -721,8 +721,7 @@ function LoansScreenBody() {
   // Calm: the same quiet frame as Today (pill, bell, glow), not the scenic Plan tabs.
   if (calm)
     return (
-      <Screen edges={[]}>
-        <CalmGlow />
+      <CalmScreen>
         <CalmTodayHeader
           trailing={
             loanHeaderAddVisible(sorted.length) ? (
@@ -751,7 +750,7 @@ function LoansScreenBody() {
           content
         )}
         {overlays}
-      </Screen>
+      </CalmScreen>
     );
 
   return (

@@ -26,14 +26,7 @@ import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { router } from '@/lib/navigation';
 import { formatShortDateRange } from '@/lib/tripDateRange';
 
-import {
-  CapsuleButton,
-  CapsuleChip,
-  CalmGlow,
-  CalmRoundButton,
-  CapsuleDot,
-  SerifText,
-} from './CalmKit';
+import { CapsuleButton, CapsuleChip, CalmRoundButton, CapsuleDot, SerifText } from './CalmKit';
 import { CalmSpaceHeader } from './CalmSections';
 
 export function GroupCalmHeader({
@@ -68,7 +61,6 @@ export function GroupCalmHeader({
         gap: theme.spacing.sm,
       }}
     >
-      <CalmGlow />
       <View style={{ marginHorizontal: -theme.spacing.lg }}>
         <CalmSpaceHeader
           label={name}

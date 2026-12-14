@@ -12,7 +12,7 @@ import { useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
-import { iconSize, Row, Screen, Text, useTabBarClearance, useTheme } from '@waves/ui';
+import { iconSize, Row, Text, useTabBarClearance, useTheme } from '@waves/ui';
 
 import { CategorizeSheet, RentNeedRow } from '@/components/personal/PersonalToday';
 import { useRentActions } from '@/components/calm/useRentActions';
@@ -52,7 +52,7 @@ import {
 } from '@waves/core';
 
 import {
-  CalmGlow,
+  CalmScreen,
   CalmLabel,
   CapsuleButton,
   SerifText,
@@ -439,8 +439,7 @@ export function PersonalTodayCalm({
     });
 
   return (
-    <Screen edges={[]}>
-      <CalmGlow />
+    <CalmScreen>
       <CalmTodayHeader />
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -617,6 +616,6 @@ export function PersonalTodayCalm({
       />
       {overlays}
       {intro}
-    </Screen>
+    </CalmScreen>
   );
 }

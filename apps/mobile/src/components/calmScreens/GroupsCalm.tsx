@@ -8,7 +8,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
-import { iconSize, Row, Screen, useTabBarClearance, useTheme } from '@waves/ui';
+import { iconSize, Row, useTabBarClearance, useTheme } from '@waves/ui';
 
 import { SearchField } from '@/components/SearchToggle';
 import { StandardCard } from '@/components/standard';
@@ -16,7 +16,7 @@ import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { usePullRefresh } from '@/lib/pullRefresh';
 
-import { CalmGlow, CalmLabel, CalmRoundButton, SerifText } from './CalmKit';
+import { CalmScreen, CalmLabel, CalmRoundButton, SerifText } from './CalmKit';
 import { CalmSpaceHeader } from './CalmSections';
 
 export type GroupsCalmRow<T> = { kind: 'header'; label: string } | { kind: 'group'; item: T };
@@ -61,8 +61,7 @@ export function GroupsCalm<T extends { id: string }>({
   }
 
   return (
-    <Screen edges={[]}>
-      <CalmGlow />
+    <CalmScreen>
       <CalmSpaceHeader
         label={t.groupsTitle}
         letter={t.groupsTitle.trim().slice(0, 1).toLocaleUpperCase()}
@@ -118,6 +117,6 @@ export function GroupsCalm<T extends { id: string }>({
         ))}
         {footer}
       </ScrollView>
-    </Screen>
+    </CalmScreen>
   );
 }
