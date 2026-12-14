@@ -500,15 +500,24 @@ export function useMyTimeline(): LocalRead<TimelineEntry[]> {
   const { mirror, queue } = useSync();
   const viewerId = useViewerId();
   const { blockedIds } = useBlockedUsers();
+  const realGroups = useMemo(() => shownGroups(mirror, queue), [mirror, queue]);
+  const demoActive = useDemoActive(viewerId, realGroups.length === 0);
   const rows = useMemo(() => {
     const out: TimelineEntry[] = [];
-    for (const group of shownGroups(mirror, queue)) {
-      const members = materialiseMembers(mirror, queue, {
-        groupId: group.id,
-      }) as unknown as MemberRow[];
+    // The demo trip lives outside the mirror (as in useHomeSummary), so it is added by hand;
+    // without it a group that shows on Home had an empty Timeline and Map.
+    const groups = demoActive && viewerId ? [...realGroups, demoGroupRow()] : realGroups;
+    for (const group of groups) {
+      const isDemo = group.id === DEMO_GROUP_ID;
+      const members = (
+        isDemo && viewerId
+          ? demoMembers(viewerId)
+          : materialiseMembers(mirror, queue, { groupId: group.id })
+      ) as unknown as MemberRow[];
       const me = members.find((member) => isViewer(member, viewerId))?.id ?? null;
       const groupName = groupLabel(group, members, viewerId);
-      for (const raw of materialiseExpenses(mirror, queue, { groupId: group.id })) {
+      const raws = isDemo ? demoExpenses() : materialiseExpenses(mirror, queue, { groupId: group.id });
+      for (const raw of raws) {
         const expense = raw as unknown as ExpenseRow;
         const version = expense.currentVersion;
         // A malformed amount would otherwise throw in this render-time memo on every launch.
@@ -564,7 +573,7 @@ export function useMyTimeline(): LocalRead<TimelineEntry[]> {
       }
     }
     return out;
-  }, [mirror, queue, viewerId, blockedIds]);
+  }, [mirror, queue, viewerId, blockedIds, realGroups, demoActive]);
   return useLocalRead(rows);
 }
 

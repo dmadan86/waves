@@ -91,7 +91,7 @@ export function Button({
       ? 36
       : size === 'lg'
         ? 50
-        : 46;
+        : 50;
   const paddingHorizontal = size === 'sm' ? theme.spacing.lg : theme.spacing.xxl;
 
   return (
@@ -100,8 +100,8 @@ export function Button({
       accessibilityLabel={label}
       accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
-      // A 36-38pt small button plus this reaches the 44pt target (WCAG 2.5.8).
-      hitSlop={size === 'sm' ? { top: 4, bottom: 4 } : undefined}
+      // A 36-38pt small button plus this reaches the 48dp Android target.
+      hitSlop={size === 'sm' ? { top: 6, bottom: 6 } : undefined}
       style={[
         {
           // minHeight, not height: at a large font scale the label grows and must not clip.
@@ -158,6 +158,9 @@ export function Button({
         // here, and it is a signal to shorten the label rather than to widen
         // the button.
         numberOfLines={1}
+        // At a large font the label shrinks a little rather than ending in an ellipsis.
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
         variant={size === 'sm' ? 'caption' : 'subheading'}
         tone={
           variant === 'primary'
@@ -205,6 +208,8 @@ export function IconButton({
       accessibilityLabel={label}
       onPress={press}
       {...handlers}
+      // The 44 circle plus this is the 48dp Android target; the look is unchanged.
+      hitSlop={2}
       style={[
         {
           width: 44,

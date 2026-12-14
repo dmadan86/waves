@@ -19,11 +19,14 @@ export function GlassSurface({
   blurTarget,
   style,
   folderTab = false,
+  tabDepth = 34,
   joinBelow = false,
 }: {
   children: ReactNode;
   /** Raised start-side header; contents reserve the first 34dp for its label. */
   folderTab?: boolean;
+  /** How far the tab reaches down; grows when a large font wraps its label to two lines. */
+  tabDepth?: number;
   /** A list continues right below: square bottom corners, no shadow seam (folderTab only). */
   joinBelow?: boolean;
   /** What the glass blurs on Android — the hero's scene, wrapped in a
@@ -40,7 +43,7 @@ export function GlassSurface({
     const r = Math.min(theme.radius.xl, w / 4, h / 4);
     const tab = w * 0.5;
     // One continuous silhouette avoids a seam where the tab meets the body.
-    const path = `M ${r} 0 H ${tab - 30} C ${tab - 8} 0 ${tab - 12} 34 ${tab + 12} 34 H ${w - r} Q ${w} 34 ${w} ${34 + r} V ${joinBelow ? h : h - r} ${joinBelow ? `H 0` : `Q ${w} ${h} ${w - r} ${h} H ${r} Q 0 ${h} 0 ${h - r}`} V ${r} Q 0 0 ${r} 0 Z`;
+    const path = `M ${r} 0 H ${tab - 30} C ${tab - 8} 0 ${tab - 12} ${tabDepth} ${tab + 12} ${tabDepth} H ${w - r} Q ${w} ${tabDepth} ${w} ${tabDepth + r} V ${joinBelow ? h : h - r} ${joinBelow ? `H 0` : `Q ${w} ${h} ${w - r} ${h} H ${r} Q 0 ${h} 0 ${h - r}`} V ${r} Q 0 0 ${r} 0 Z`;
     return (
       <View
         onLayout={({ nativeEvent }) => setSize(nativeEvent.layout)}

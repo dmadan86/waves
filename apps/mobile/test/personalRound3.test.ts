@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPersonalMode, personalActiveKey } from '../src/lib/tabBar';
+import { isNestedPersonal, isPersonalMode, personalActiveKey } from '../src/lib/tabBar';
 import { settingsRoute } from '../src/lib/settingsRoute';
 import { resolveFab } from '../src/lib/fabOverride';
 
@@ -83,5 +83,13 @@ describe('room for the round + only where it is drawn', () => {
     expect(
       fabDrawn({ personal: false, company: false, noAdd: false, segments: ['group', 'g1'] }),
     ).toBe(false);
+  });
+});
+
+describe('Money tools pop to their opener', () => {
+  it('the Money calendar and Big bills are nested, so Back is not the tab-root jump to Personal Home', () => {
+    expect(isNestedPersonal(['personal', 'calendar'])).toBe(true);
+    expect(isNestedPersonal(['personal', 'bigbills'])).toBe(true);
+    expect(isNestedPersonal(['personal', 'accounts'])).toBe(false);
   });
 });

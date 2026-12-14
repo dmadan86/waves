@@ -13,9 +13,14 @@ import type { ActionColor } from '@/lib/allActions';
 
 export const ACTION_GAP = 8;
 export const ACTION_PAD = 16;
-/** Four tiles a row, edge to edge inside the page padding. */
-export const actionTileWidth = (screenWidth: number): number =>
-  (screenWidth - 2 * ACTION_PAD - 3 * ACTION_GAP) / 4;
+/**
+ * Four tiles a row, edge to edge inside the page padding; three once the system font is
+ * enlarged, so a single word ("Departments") still fits a tile without splitting.
+ */
+export const actionTileWidth = (screenWidth: number, fontScale = 1): number => {
+  const perRow = fontScale > 1.15 ? 3 : 4;
+  return (screenWidth - 2 * ACTION_PAD - (perRow - 1) * ACTION_GAP) / perRow;
+};
 
 export function ActionSearch({
   value,
@@ -93,7 +98,14 @@ export function ActionTileButton({
           color={ACTION_COLORS[color]}
         />
       </View>
-      <Text variant="micro" numberOfLines={2} style={styles.label}>
+      <Text
+        variant="micro"
+        numberOfLines={2}
+        // A long single word shrinks to fit rather than breaking mid-word.
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+        style={styles.label}
+      >
         {label}
       </Text>
       {badge ? (

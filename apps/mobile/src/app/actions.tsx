@@ -53,7 +53,7 @@ export default function AllActionsScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const [collapseRef, collapse] = useCollapsingTitle();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const { t } = useStrings();
   const a = t.allActions;
   // Opened from Personal: the Personal bar stays, the page is just "All actions" and opens on the
@@ -99,7 +99,7 @@ export default function AllActionsScreen() {
   const [chip, setChip] = useState<ActionChip>(startChip);
   const label = (key: ActionTile['key']) => a.tiles[key];
   const shown = filterActionSections(sections, chip, query, label);
-  const tileWidth = actionTileWidth(width);
+  const tileWidth = actionTileWidth(width, fontScale);
   const chipName: Record<ActionChip, string> = {
     all: a.chipAll,
     personal: a.chipPersonal,

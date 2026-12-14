@@ -355,9 +355,9 @@ export function OverflowMenu({
                         flexDirection: 'row',
                         alignItems: 'center',
                         gap: theme.spacing.md,
-                        // A 44pt floor rather than trusting the padding+text sum to
+                        // A 48dp floor rather than trusting the padding+text sum to
                         // clear it — a menu row is a primary tap target.
-                        minHeight: 44,
+                        minHeight: 48,
                         paddingHorizontal: theme.spacing.lg,
                         paddingVertical: item.subtitle ? theme.spacing.xs : theme.spacing.md,
                         backgroundColor: pressed ? theme.color.surfaceMuted : 'transparent',
@@ -380,7 +380,8 @@ export function OverflowMenu({
                           {item.label}
                         </Text>
                         {item.subtitle ? (
-                          <Text variant="micro" tone="muted" numberOfLines={1}>
+                          // Delete/Leave/Archive explain their consequence here: it must be read whole.
+                          <Text variant="micro" tone="muted" numberOfLines={4}>
                             {item.subtitle}
                           </Text>
                         ) : null}
