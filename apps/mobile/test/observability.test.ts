@@ -169,7 +169,9 @@ describe('with a DSN', () => {
   it('does not report a phone with no network, but still reports TLS failures', async () => {
     const obs = await load('dsn');
     obs.reportHandled(
-      new Error('fetch failed: java.net.UnknownHostException: Unable to resolve host "x.supabase.co"'),
+      new Error(
+        'fetch failed: java.net.UnknownHostException: Unable to resolve host "x.supabase.co"',
+      ),
       'auth.loadProfile',
     );
     obs.reportHandled(new TypeError('Network request failed'), 'sync.flush');
