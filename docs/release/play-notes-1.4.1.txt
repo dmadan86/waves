@@ -1,0 +1,7 @@
+Waves 1.4.1
+- Fixes the "Something went wrong" screen some people saw at sign-in
+- Easier phone sign-in: pick the country by typing its code
+- Text no longer cut off with larger font sizes
+- Bigger, easier-to-tap buttons
+- Invite people, Pay wages and Expense details fixed on small phones
+- A cleaner weekly digest email with your total spent
