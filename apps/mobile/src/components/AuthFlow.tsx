@@ -55,6 +55,7 @@ import { AppleMark, GoogleMark } from '@/components/SocialTile';
 import { useStrings, type UiStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { useIdentityTaken } from '@/lib/useIdentityTaken';
+import { useClearAuthErrorOnForeground } from '@/lib/authErrorReset';
 import { friendlyError } from '@/lib/errors';
 import { pendingInvite } from '@/lib/pendingInvite';
 import { router, useGoBack } from '@/lib/navigation';
@@ -145,6 +146,7 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
     };
   }, []);
   const [error, setError] = useState<string | null>(null);
+  useClearAuthErrorOnForeground(() => setError(null), busy);
 
   const { width: windowWidth, height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -206,6 +208,7 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
           'auth.signIn',
           t.misc.connectionProblem,
           t.misc.tooManyTries,
+          t.misc.tooManyTriesWait,
         ),
       );
       return undefined;
@@ -284,7 +287,7 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
   // them. Fixed height so a box does not breathe when the platform's text
   // input decides on its own padding.
   const fieldStyle = {
-    height: 46,
+    height: 48,
     borderWidth: 1,
     borderColor: theme.color.border,
     borderRadius: 12,
@@ -399,8 +402,10 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
             onPress={() => setPasswordShown((shown) => !shown)}
             hitSlop={12}
             style={({ pressed }) => ({
-              width: 28,
-              height: 28,
+              // 48dp tall like the field; the negative margin keeps the glyph where it was.
+              width: 48,
+              height: 48,
+              marginEnd: -14,
               alignItems: 'center',
               justifyContent: 'center',
               opacity: pressed ? 0.6 : 1,
@@ -419,7 +424,7 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
             forgotten password), not for a guest (a fresh code cannot upgrade their account in
             place). */}
         {!isGuest ? (
-          <Row style={{ justifyContent: 'center', alignItems: 'center', gap: 10, marginTop: 12 }}>
+          <Row style={{ justifyContent: 'center', alignItems: 'center', gap: 10, marginTop: 0 }}>
             <TextLink testID="auth-email-code" onPress={sendCode} disabled={busy}>
               {/* The label follows the field, because the link does: a number
                   in the field sends a text. */}
@@ -877,7 +882,7 @@ function PrimaryPill({
   );
 }
 
-/** A 44pt header glyph — back, language. */
+/** A 48dp header glyph — back, language. */
 function HeaderGlyph({
   label,
   icon,
@@ -895,9 +900,9 @@ function HeaderGlyph({
       hitSlop={12}
       onPress={onPress}
       style={({ pressed }) => ({
-        width: 42,
-        height: 42,
-        borderRadius: 21,
+        width: 48,
+        height: 48,
+        borderRadius: 24,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: 'rgba(255,255,255,0.88)',
@@ -940,7 +945,12 @@ function TextLink({
       onPress={onPress}
       disabled={disabled}
       hitSlop={8}
-      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+      // 48dp tall, so the row of links above and below needs no extra air.
+      style={({ pressed }) => ({
+        minHeight: 48,
+        justifyContent: 'center',
+        opacity: pressed ? 0.6 : 1,
+      })}
     >
       <Text
         maxFontSizeMultiplier={COMPACT_TYPE_CAP}
@@ -1061,9 +1071,9 @@ function RoundWay({
     >
       <View
         style={{
-          width: 44,
-          height: 44,
-          borderRadius: 22,
+          width: 48,
+          height: 48,
+          borderRadius: 24,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: face,

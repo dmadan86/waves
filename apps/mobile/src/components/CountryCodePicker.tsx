@@ -127,6 +127,7 @@ export function CountryCodePicker({
         accessibilityRole="button"
         accessibilityLabel={`${t.pickers.dialCodeTitle}, ${dial}`}
         style={{
+          minHeight: 48,
           flexDirection: 'row',
           alignItems: 'center',
           gap: theme.spacing.xs,
@@ -210,7 +211,14 @@ export function CountryCodePicker({
                   accessibilityLabel={t.entry.clear}
                   hitSlop={12}
                   onPress={() => setQuery('')}
-                  style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+                  style={({ pressed }) => ({
+                    width: 48,
+                    height: 48,
+                    marginEnd: -theme.spacing.md,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    opacity: pressed ? 0.6 : 1,
+                  })}
                 >
                   <Ionicons name="close-circle" size={iconSize.md} color={theme.color.textMuted} />
                 </Pressable>

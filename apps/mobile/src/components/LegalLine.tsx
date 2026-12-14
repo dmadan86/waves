@@ -30,7 +30,8 @@ export function LegalLine({ textStyle }: { textStyle?: TextStyle }) {
   const parts = t.entry.agreeTerms.split(/(\{terms\}|\{privacy\})/);
 
   return (
-    <Text style={[{ textAlign: 'center' }, textStyle]}>
+    // Taller lines keep two links on neighbouring lines from being mis-tapped.
+    <Text style={[{ textAlign: 'center', lineHeight: 22 }, textStyle]}>
       {parts.map((part, index) => {
         if (part === '{privacy}') return link(index, 'privacy', t.entry.privacyWord);
         if (part === '{terms}') return link(index, 'terms', t.entry.termsWord);

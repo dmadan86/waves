@@ -7552,6 +7552,8 @@ export interface UiStrings {
     /** Shown on a 429 from the one-time-code buttons — the request was fine,
         there were just too many in a short window. */
     tooManyTries: string;
+    /** The same, when the server names the wait: `{s}` is seconds. */
+    tooManyTriesWait: string;
     syncingCount: PluralForms;
     notAnAmount: string;
     notARate: string;
@@ -15354,7 +15356,7 @@ const en: UiStrings = {
       'Add an email or phone to create your account. Then we take you back to the invite and add you to the group. Everything you have so far stays with you.',
   },
   entry: {
-    phonePlaceholder: 'Enter your phone number',
+    phonePlaceholder: 'Phone number',
     phoneNote: 'We’ll only use your number for verification and account security.',
     verifyPhoneTitle: 'Verify your phone',
     verifyPhoneBody:
@@ -17342,6 +17344,7 @@ const en: UiStrings = {
     cantReachServerIdle: "Can't reach the server — everything here is saved",
     connectionProblem: 'Check your connection and try again.',
     tooManyTries: 'Too many attempts. Wait a minute and try again.',
+    tooManyTriesWait: 'Too many attempts. Try again in {s} seconds.',
     syncingCount: { one: 'Sending {n} change…', other: 'Sending {n} changes…' },
     offlineSaved: 'Offline — everything here is saved on this phone',
     notAnAmount: 'That does not look like an amount',
@@ -24805,7 +24808,7 @@ const ta: UiStrings = {
       'உங்கள் கணக்கை உருவாக்க மின்னஞ்சல் அல்லது ஃபோன் எண்ணைச் சேர்க்கவும். பிறகு உங்களை அழைப்புக்குத் திரும்ப அழைத்துச் சென்று குழுவில் சேர்ப்போம். இதுவரை உள்ள அனைத்தும் உங்களுடன் இருக்கும்.',
   },
   entry: {
-    phonePlaceholder: 'உங்கள் தொலைபேசி எண்ணை உள்ளிடுங்கள்',
+    phonePlaceholder: 'தொலைபேசி எண்',
     phoneNote: 'உங்கள் எண்ணை சரிபார்ப்புக்கும் கணக்குப் பாதுகாப்புக்கும் மட்டுமே பயன்படுத்துவோம்.',
     verifyPhoneTitle: 'உங்கள் தொலைபேசியைச் சரிபார்க்கவும்',
     verifyPhoneBody:
@@ -26832,6 +26835,7 @@ const ta: UiStrings = {
     cantReachServerIdle: 'சர்வரை அடைய முடியவில்லை — எல்லாம் இங்கே சேமிக்கப்பட்டுள்ளது',
     connectionProblem: 'இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.',
     tooManyTries: 'அதிக முயற்சிகள். ஒரு நிமிடம் காத்திருந்து மீண்டும் முயற்சிக்கவும்.',
+    tooManyTriesWait: 'அதிக முயற்சிகள். {s} விநாடிகளுக்குப் பிறகு மீண்டும் முயற்சிக்கவும்.',
     syncingCount: {
       one: '{n} மாற்றம் அனுப்பப்படுகிறது…',
       other: '{n} மாற்றங்கள் அனுப்பப்படுகின்றன…',
@@ -34280,7 +34284,7 @@ const hi: UiStrings = {
       'खाता बनाने के लिए ईमेल या फ़ोन नंबर जोड़ें। फिर हम आपको निमंत्रण पर वापस ले जाकर ग्रुप में जोड़ देंगे। अब तक का सब कुछ आपके साथ रहेगा।',
   },
   entry: {
-    phonePlaceholder: 'अपना फ़ोन नंबर डालें',
+    phonePlaceholder: 'फ़ोन नंबर',
     phoneNote: 'हम आपका नंबर सिर्फ़ पुष्टि और खाते की सुरक्षा के लिए इस्तेमाल करेंगे।',
     verifyPhoneTitle: 'अपना फ़ोन सत्यापित करें',
     verifyPhoneBody:
@@ -36243,6 +36247,7 @@ const hi: UiStrings = {
     cantReachServerIdle: 'सर्वर तक नहीं पहुँच पा रहे — सब कुछ यहीं सेव है',
     connectionProblem: 'अपना कनेक्शन जाँचें और फिर से कोशिश करें।',
     tooManyTries: 'बहुत ज़्यादा कोशिशें। एक मिनट रुककर फिर से कोशिश करें।',
+    tooManyTriesWait: 'बहुत ज़्यादा कोशिशें। {s} सेकंड बाद फिर से कोशिश करें।',
     syncingCount: { one: '{n} बदलाव भेजा जा रहा है…', other: '{n} बदलाव भेजे जा रहे हैं…' },
     offlineSaved: 'ऑफ़लाइन — यहाँ का सब कुछ इसी फ़ोन पर सेव है',
     notAnAmount: 'यह रकम जैसा नहीं लगता',
@@ -43878,7 +43883,7 @@ const ar: UiStrings = {
       'أضف بريدًا إلكترونيًا أو رقم هاتف لإنشاء حسابك. ثم نعيدك إلى الدعوة ونضيفك إلى المجموعة. كل ما لديك حتى الآن يبقى معك.',
   },
   entry: {
-    phonePlaceholder: 'أدخل رقم هاتفك',
+    phonePlaceholder: 'رقم الهاتف',
     phoneNote: 'لن نستخدم رقمك إلا للتحقق وأمان الحساب.',
     verifyPhoneTitle: 'تحقق من هاتفك',
     verifyPhoneBody: 'نرسل رمزًا لمرة واحدة إلى هذا الرقم لتسجيل دخولك. لا حاجة لتذكر كلمة مرور.',
@@ -46117,6 +46122,7 @@ const ar: UiStrings = {
     cantReachServerIdle: 'تعذّر الوصول إلى الخادم — كل شيء هنا محفوظ',
     connectionProblem: 'تحقّق من اتصالك وحاول مرة أخرى.',
     tooManyTries: 'محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.',
+    tooManyTriesWait: 'محاولات كثيرة. حاول مرة أخرى بعد {s} ثانية.',
     syncingCount: {
       zero: 'جارٍ الإرسال…',
       one: 'جارٍ إرسال تغيير واحد…',

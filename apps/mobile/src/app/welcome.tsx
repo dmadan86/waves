@@ -22,7 +22,15 @@
 import { useEffect, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from 'expo-router';
-import { Image, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Platform,
+  Pressable,
+  ScrollView,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   Easing,
@@ -40,6 +48,7 @@ import { deviceDefaultCurrency, Language, LANGUAGE_NAMES, useStrings } from '@/i
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
 import { router } from '@/lib/navigation';
+import { useClearAuthErrorOnForeground } from '@/lib/authErrorReset';
 import { useSessionLost } from '@/lib/sessionLost';
 import { COMPACT_TYPE_CAP } from '@/lib/typeCap';
 import { welcomeFit } from '@/lib/welcomeFitPure';
@@ -125,6 +134,8 @@ export default function WelcomeScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sessionLost = useSessionLost();
+  const [guestBusy, setGuestBusy] = useState(false);
+  useClearAuthErrorOnForeground(() => setError(null), busy);
 
   const reduceMotion = useReducedMotion();
 
@@ -166,6 +177,7 @@ export default function WelcomeScreen() {
             'auth.signIn',
             t.misc.connectionProblem,
             t.misc.tooManyTries,
+            t.misc.tooManyTriesWait,
           ),
         );
       } finally {
@@ -233,7 +245,7 @@ export default function WelcomeScreen() {
             the language; and Skip, which is the guest way in. */}
           <Row
             style={{
-              minHeight: 44,
+              minHeight: 48,
               alignItems: 'center',
               justifyContent: 'space-between',
               paddingHorizontal: theme.spacing.lg,
@@ -255,7 +267,7 @@ export default function WelcomeScreen() {
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 6,
-                  height: 40,
+                  height: 48,
                   opacity: pressed ? 0.6 : 1,
                 })}
               >
@@ -276,19 +288,29 @@ export default function WelcomeScreen() {
                 accessibilityLabel={t.signIn.continueGuest}
                 accessibilityState={{ disabled: busy }}
                 disabled={busy}
-                onPress={() => run(continueAsGuest)}
+                onPress={() =>
+                  run(async () => {
+                    setGuestBusy(true);
+                    try {
+                      await continueAsGuest();
+                    } finally {
+                      setGuestBusy(false);
+                    }
+                  })
+                }
                 hitSlop={8}
                 style={({ pressed }) => ({
-                  height: 40,
+                  height: 48,
                   paddingHorizontal: 16,
                   borderRadius: 12,
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 6,
                   backgroundColor: 'rgba(255,255,255,0.8)',
-                  opacity: busy ? 0.45 : pressed ? 0.7 : 1,
+                  opacity: busy && !guestBusy ? 0.45 : pressed ? 0.7 : 1,
                 })}
               >
+                {guestBusy ? <ActivityIndicator size="small" color={theme.color.text} /> : null}
                 <Text
                   maxFontSizeMultiplier={COMPACT_TYPE_CAP}
                   numberOfLines={1}
@@ -589,6 +611,7 @@ export default function WelcomeScreen() {
                 onPress={() => router.push('/sign-in')}
                 hitSlop={8}
                 style={({ pressed }) => ({
+                  minHeight: 48,
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 4,
@@ -721,7 +744,7 @@ function WayTile({
       onPress={onPress}
       style={({ pressed }) => ({
         flex: 1,
-        height: 44,
+        height: 48,
         borderRadius: 12,
         borderWidth: 1,
         borderColor: theme.color.border,
@@ -747,7 +770,7 @@ function WayTile({
 /** Both provider pills share their shape: 56 tall, the mark on a disc at the
  *  leading edge, the label centred, a chevron trailing. */
 const providerRow = {
-  height: 46,
+  height: 48,
   borderRadius: 12,
   flexDirection: 'row' as const,
   alignItems: 'center' as const,
@@ -782,8 +805,8 @@ function HeaderGlyph({
       onPress={onPress}
       hitSlop={12}
       style={({ pressed }) => ({
-        width: 44,
-        height: 44,
+        width: 48,
+        height: 48,
         alignItems: 'center',
         justifyContent: 'center',
         opacity: pressed ? 0.6 : 1,
