@@ -29,6 +29,7 @@
  */
 
 import { renderNotification, type NotificationFacts } from './render';
+import { format, money, type CurrencyCode } from '../money/index';
 import { copyFor, interpolate } from './copy';
 
 /**
@@ -264,6 +265,18 @@ export function buildEmail(row: EmailableNotification, options: EmailOptions): B
         ? interpolate(copy.email.why, { group: row.groupName })
         : copy.email.promoReason;
   const direction = RIGHT_TO_LEFT.has(language) ? 'rtl' : 'ltr';
+
+  if (template === EmailTemplate.Digest) {
+    return buildDigestEmail(row, template, {
+      locale,
+      direction,
+      title,
+      link,
+      why,
+      copy: copy.email,
+      unsubscribeUrl: options.unsubscribeUrl,
+    });
+  }
 
   if (security) {
     return buildSecurityEmail(row, template, {
@@ -586,6 +599,213 @@ ${button}
 ${phone}
 </tr></table>
 <p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#78716c;">${escapeHtml(parts.manage)}<br />${escapeHtml(parts.why)}</p>
+</td></tr>
+<tr><td style="padding:16px 8px 0;font-size:12px;color:#736d68;text-align:${align};">${escapeHtml(parts.signature)}</td></tr>
+</table>
+</body>
+</html>`;
+}
+
+// ─────────────────────────────────────────────────────────── the digest ──
+
+/** Where the email images are served from: the user-facing site, not the app. */
+const EMAIL_ASSET_BASE = 'https://openwaves.ai/email';
+const BRAND_MARK_URL = 'https://openwaves.ai/brand/waves-mark.png';
+
+interface DigestParts {
+  readonly locale: string;
+  readonly direction: 'ltr' | 'rtl';
+  readonly title: string;
+  readonly link: string | null;
+  readonly why: string;
+  readonly copy: ReturnType<typeof copyFor>['email'];
+  readonly unsubscribeUrl: string;
+}
+
+/**
+ * The two numbers the digest row really carries: `count` (expenses this week)
+ * and `amount` + `currency` (the person's net balance across groups, in their
+ * own currency, minor units). A missing or malformed fact is `null`, and its
+ * tile is left out rather than guessed.
+ */
+function digestStats(
+  facts: NotificationFacts | undefined,
+  locale: string,
+): { count: string | null; amount: string | null } {
+  const count = facts?.count && /^\d+$/.test(facts.count) ? facts.count : null;
+  let amount: string | null = null;
+  if (facts?.amount && facts.currency) {
+    try {
+      amount = format(money(BigInt(facts.amount), facts.currency as CurrencyCode), { locale });
+    } catch {
+      // Unknown currency or a non-integer amount: no tile.
+    }
+  }
+  return { count, amount };
+}
+
+function buildDigestEmail(
+  row: EmailableNotification,
+  template: EmailTemplate,
+  parts: DigestParts,
+): BuiltEmail {
+  const { copy } = parts;
+  const stats = digestStats(row.facts, parts.locale);
+  const tiles = [
+    ...(stats.count
+      ? [{ icon: '&#129534;', value: stats.count, label: copy.digestExpenses, bg: '#eef3ff' }]
+      : []),
+    ...(stats.amount
+      ? [{ icon: '&#129689;', value: stats.amount, label: copy.digestBalance, bg: '#e9f8ee' }]
+      : []),
+  ];
+  return {
+    notificationId: row.id,
+    to: row.to,
+    subject: parts.title,
+    html: renderDigestHtml({
+      direction: parts.direction,
+      badge: copy.digestBadge,
+      headline: copy.digestHeadline,
+      lead: copy.digestLead,
+      tiles,
+      action: copy.openAction,
+      link: parts.link,
+      why: parts.why,
+      unsubscribe: copy.unsubscribe,
+      unsubscribeUrl: parts.unsubscribeUrl,
+      signature: copy.signature,
+    }),
+    text: [
+      parts.title,
+      '',
+      copy.digestLead,
+      '',
+      ...tiles.map((tile) => `${tile.label}: ${tile.value}`),
+      '',
+      parts.link ? `${copy.openAction}: ${parts.link}` : '',
+      '',
+      parts.why,
+      `${copy.unsubscribe}: ${parts.unsubscribeUrl}`,
+    ]
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim(),
+    template,
+    headers: {
+      'List-Unsubscribe': `<${parts.unsubscribeUrl}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    },
+  };
+}
+
+const NAVY = '#0b1f4d';
+
+interface DigestHtml {
+  readonly direction: 'ltr' | 'rtl';
+  readonly badge: string;
+  /** Copy with a `{brand}` slot that gets the yellow highlight. */
+  readonly headline: string;
+  readonly lead: string;
+  readonly tiles: readonly { icon: string; value: string; label: string; bg: string }[];
+  readonly action: string;
+  readonly link: string | null;
+  readonly why: string;
+  readonly unsubscribe: string;
+  readonly unsubscribeUrl: string;
+  readonly signature: string;
+}
+
+/**
+ * The weekly digest's layout: logo and badge, a headline with "Waves" on a
+ * yellow highlight, two stat tiles, a navy button and a calendar illustration.
+ * Tables and inline styles only; the illustration is a hosted PNG that
+ * `.waves-art` hides on a narrow screen, and the tiles stack there.
+ */
+function renderDigestHtml(parts: DigestHtml): string {
+  const rtl = parts.direction === 'rtl';
+  const align = rtl ? 'right' : 'left';
+  const [before = '', after = ''] = parts.headline.split('{brand}');
+  const strokes = `<span style="display:inline-block;vertical-align:top;margin:-6px 0 0 6px;white-space:nowrap;">${[
+    '30deg',
+    '-5deg',
+    '-35deg',
+  ]
+    .map(
+      (angle) =>
+        `<span style="display:inline-block;width:4px;height:14px;margin:0 2px;border-radius:2px;background:#f6b93b;transform:rotate(${angle});"></span>`,
+    )
+    .join('')}</span>`;
+  const headlineHtml = `${escapeHtml(before)}<span style="display:inline-block;padding:0 12px;border-radius:14px;background:#fde7a6;">Waves</span>${strokes}${escapeHtml(after)}`;
+
+  const tiles = parts.tiles
+    .map(
+      (
+        tile,
+        index,
+      ) => `${index ? '<td class="waves-gap" width="14" style="width:14px;"><div style="width:14px;height:1px;"></div></td>\n' : ''}<td class="waves-tile" valign="middle" style="background:${tile.bg};border-radius:18px;padding:16px 22px;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td valign="middle" style="font-size:30px;line-height:34px;padding:0 14px 0 0;">${tile.icon}</td>
+<td valign="middle" style="text-align:${align};">
+<div style="font-size:24px;line-height:30px;font-weight:800;color:${NAVY};">${escapeHtml(tile.value)}</div>
+<div style="font-size:15px;line-height:20px;color:#5b6477;">${escapeHtml(tile.label)}</div>
+</td></tr></table>
+</td>`,
+    )
+    .join('\n');
+  const tileRow = tiles
+    ? `<table class="waves-tiles" role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;"><tr>
+${tiles}
+</tr></table>`
+    : '';
+  const button = parts.link
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-radius:20px;background:${NAVY};">
+<a href="${escapeHtml(parts.link)}" style="display:inline-block;padding:16px 42px;border-radius:20px;color:#ffffff;text-decoration:none;font-size:18px;font-weight:700;">${escapeHtml(parts.action)} ${rtl ? '&larr;' : '&rarr;'}</a>
+</td></tr></table>`
+    : '';
+  const art = `<td class="waves-art" width="230" valign="bottom" align="center" style="padding:0;">
+<img src="${EMAIL_ASSET_BASE}/digest-calendar.png" width="220" alt="" style="display:block;width:220px;height:auto;border:0;border-radius:24px;" />
+</td>`;
+
+  return `<!doctype html>
+<html dir="${parts.direction}">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light" />
+<style>
+@media (max-width: 600px) {
+  .waves-art { display: none !important; }
+  .waves-card { padding: 24px 20px !important; }
+  .waves-h1 { font-size: 30px !important; }
+  .waves-tiles, .waves-tile { display: block !important; width: 100% !important; box-sizing: border-box; }
+  .waves-gap { display: block !important; height: 12px !important; width: auto !important; }
+}
+</style>
+</head>
+<body style="margin:0;padding:24px 12px;background:#f4f6fa;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:700px;margin:0 auto;">
+<tr><td class="waves-card" style="background:#ffffff;border-radius:28px;padding:36px 44px;text-align:${align};">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
+<td valign="middle" style="text-align:${align};font-size:26px;font-weight:800;color:${NAVY};letter-spacing:-0.5px;">
+<img src="${BRAND_MARK_URL}" width="30" height="30" alt="" style="vertical-align:middle;border:0;border-radius:8px;margin:0 8px;" />Waves
+</td>
+<td valign="middle" align="${rtl ? 'left' : 'right'}">
+<span style="display:inline-block;padding:10px 20px;border-radius:999px;background:#eaf1ff;color:#1d3a8a;font-size:15px;font-weight:600;white-space:nowrap;">&#128197; ${escapeHtml(parts.badge)}</span>
+</td>
+</tr></table>
+<h1 class="waves-h1" style="margin:26px 0 12px;font-size:42px;line-height:1.25;font-weight:800;color:${NAVY};letter-spacing:-1px;">${headlineHtml}</h1>
+<p style="margin:0 0 28px;font-size:17px;line-height:1.5;color:#5b6477;">${escapeHtml(parts.lead)}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
+<td valign="top" style="text-align:${align};">
+${tileRow}
+${button}
+</td>
+${art}
+</tr></table>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:28px;border-top:1px solid #e6e9f0;"><tr>
+<td valign="top" width="36" style="padding:22px 0 0;font-size:24px;line-height:26px;color:#8a93a6;">&#9432;</td>
+<td valign="top" style="padding:22px 0 0;font-size:15px;line-height:1.6;color:#5b6477;text-align:${align};">${escapeHtml(parts.why)}<br /><a href="${escapeHtml(parts.unsubscribeUrl)}" style="color:#1d3a8a;text-decoration:underline;">${escapeHtml(parts.unsubscribe)}</a></td>
+</tr></table>
 </td></tr>
 <tr><td style="padding:16px 8px 0;font-size:12px;color:#736d68;text-align:${align};">${escapeHtml(parts.signature)}</td></tr>
 </table>

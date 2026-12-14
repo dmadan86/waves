@@ -203,6 +203,12 @@ export interface EmailChrome {
    * which is what shipped for one day.
    */
   readonly digestReason: string;
+  readonly digestBadge: string;
+  /** `{brand}` is the word shown on the yellow highlight. */
+  readonly digestHeadline: string;
+  readonly digestLead: string;
+  readonly digestExpenses: string;
+  readonly digestBalance: string;
   readonly unsubscribe: string;
   readonly signature: string;
 }
@@ -517,6 +523,11 @@ const en: CopyStrings = {
     securityManage:
       'You can see and sign out every device on your account in Waves › Settings › Devices.',
     digestReason: 'You are getting this because you turned on the weekly digest.',
+    digestBadge: 'Weekly Digest',
+    digestHeadline: 'Your week on {brand}',
+    digestLead: "Here's a quick summary of your expenses from the past week.",
+    digestExpenses: 'expenses',
+    digestBalance: 'net balance',
     unsubscribe: 'Stop emails like this',
     signature: 'Waves',
   },
@@ -815,6 +826,11 @@ const ta: CopyStrings = {
     securityManage:
       'உங்கள் கணக்கில் உள்ள எல்லாச் சாதனங்களையும் Waves › அமைப்புகள் › சாதனங்கள் இல் பார்த்து வெளியேற்றலாம்.',
     digestReason: 'வாராந்திர சுருக்கத்தை நீங்கள் இயக்கியதால் இந்த மின்னஞ்சல் வந்துள்ளது.',
+    digestBadge: 'வாராந்திர சுருக்கம்',
+    digestHeadline: '{brand}-இல் உங்கள் வாரம்',
+    digestLead: 'கடந்த வாரத்தின் உங்கள் செலவுகளின் சுருக்கம் இங்கே.',
+    digestExpenses: 'செலவுகள்',
+    digestBalance: 'நிகர இருப்பு',
     unsubscribe: 'இதுபோன்ற மின்னஞ்சல்களை நிறுத்தவும்',
     signature: 'Waves',
   },
@@ -1109,6 +1125,11 @@ const hi: CopyStrings = {
     securityTime: 'समय',
     securityManage: 'अपने खाते के सभी डिवाइस आप Waves › सेटिंग्स › डिवाइस में देख और साइन आउट कर सकते हैं।',
     digestReason: 'यह मेल इसलिए आया है क्योंकि आपने साप्ताहिक सारांश चालू किया है।',
+    digestBadge: 'साप्ताहिक सारांश',
+    digestHeadline: '{brand} पर आपका सप्ताह',
+    digestLead: 'पिछले सप्ताह के आपके खर्चों का संक्षिप्त सारांश यह रहा।',
+    digestExpenses: 'खर्चे',
+    digestBalance: 'नेट बैलेंस',
     unsubscribe: 'ऐसे मेल बंद करें',
     signature: 'Waves',
   },
@@ -1403,6 +1424,11 @@ const ar: CopyStrings = {
     securityTime: 'الوقت',
     securityManage: 'يمكنك رؤية كل الأجهزة على حسابك وتسجيل خروجها من Waves › الإعدادات › الأجهزة.',
     digestReason: 'وصلك هذا البريد لأنك فعّلت الملخص الأسبوعي.',
+    digestBadge: 'الملخص الأسبوعي',
+    digestHeadline: 'أسبوعك على {brand}',
+    digestLead: 'إليك ملخصًا سريعًا لمصروفاتك خلال الأسبوع الماضي.',
+    digestExpenses: 'مصروفات',
+    digestBalance: 'صافي الرصيد',
     unsubscribe: 'أوقف هذه الرسائل',
     signature: 'Waves',
   },
