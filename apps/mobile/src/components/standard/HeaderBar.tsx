@@ -128,7 +128,7 @@ export function HeaderBar({
               <Text
                 variant="heading"
                 accessibilityRole="header"
-                numberOfLines={2}
+                numberOfLines={1}
                 style={{ flexShrink: 1, fontWeight: '800', fontSize: 21, lineHeight: 26 }}
               >
                 {title}

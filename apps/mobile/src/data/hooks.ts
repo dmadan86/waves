@@ -509,14 +509,14 @@ export function useMyTimeline(): LocalRead<TimelineEntry[]> {
     const groups = demoActive && viewerId ? [...realGroups, demoGroupRow()] : realGroups;
     for (const group of groups) {
       const isDemo = group.id === DEMO_GROUP_ID;
-      const members = (
-        isDemo && viewerId
-          ? demoMembers(viewerId)
-          : materialiseMembers(mirror, queue, { groupId: group.id })
-      ) as unknown as MemberRow[];
+      const members = (isDemo && viewerId
+        ? demoMembers(viewerId)
+        : materialiseMembers(mirror, queue, { groupId: group.id })) as unknown as MemberRow[];
       const me = members.find((member) => isViewer(member, viewerId))?.id ?? null;
       const groupName = groupLabel(group, members, viewerId);
-      const raws = isDemo ? demoExpenses() : materialiseExpenses(mirror, queue, { groupId: group.id });
+      const raws = isDemo
+        ? demoExpenses()
+        : materialiseExpenses(mirror, queue, { groupId: group.id });
       for (const raw of raws) {
         const expense = raw as unknown as ExpenseRow;
         const version = expense.currentVersion;
