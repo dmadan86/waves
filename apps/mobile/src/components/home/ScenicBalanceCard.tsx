@@ -15,7 +15,7 @@
  * All in the primary currency — there is no total across currencies (ADR-004).
  */
 
-import { type ReactNode, type RefObject } from 'react';
+import { type ReactNode, type RefObject, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
@@ -114,12 +114,20 @@ export function HomeBalanceCard({
           ? t.homeDash.totalOwed
           : t.homeDash.totalOwe);
   const figure = net < 0n ? -net : net;
+  // A large font wraps the label to two lines: the row and the tab grow with it.
+  const [labelRow, setLabelRow] = useState(28);
 
   return (
-    <GlassSurface blurTarget={blurTarget} folderTab joinBelow={joinBelow}>
+    <GlassSurface
+      blurTarget={blurTarget}
+      folderTab
+      tabDepth={Math.max(34, labelRow + 6)}
+      joinBelow={joinBelow}
+    >
       <Row
+        onLayout={({ nativeEvent }) => setLabelRow(nativeEvent.layout.height)}
         style={{
-          height: 28,
+          minHeight: 28,
           width: catchUp || labelAccessory ? '100%' : '50%',
           alignItems: 'center',
           paddingStart: theme.spacing.lg,
@@ -134,7 +142,7 @@ export function HomeBalanceCard({
           accessibilityRole="button"
           accessibilityLabel={hidden ? t.dashHero.showBalance : t.dashHero.hideBalance}
           onPress={onToggleHide}
-          hitSlop={10}
+          hitSlop={18}
           style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
         >
           <Ionicons

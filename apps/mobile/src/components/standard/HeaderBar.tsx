@@ -143,7 +143,8 @@ export function HeaderBar({
                 <Text
                   variant="caption"
                   tone="muted"
-                  numberOfLines={1}
+                  // Two lines: at a large font a one-line subtitle was cut to "Saved expenses waitin…".
+                  numberOfLines={2}
                   style={{ fontSize: 13, flexShrink: 1 }}
                 >
                   {subtitle}

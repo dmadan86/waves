@@ -29,12 +29,24 @@ interface Postgrestish {
   status?: number;
 }
 
+/**
+ * The wait a rate-limit refusal names, in seconds. Supabase Auth words it as
+ * "...you can only request this after 47 seconds"; null when it names none.
+ */
+export function rateLimitWaitSeconds(message: string): number | null {
+  const match = /(\d+)\s*(?:second|sec)/i.exec(message);
+  const seconds = match ? Number(match[1]) : NaN;
+  return seconds > 0 && seconds < 3600 ? seconds : null;
+}
+
 export function friendlyError(
   caught: unknown,
   fallback: string,
   where: string,
   offline?: string,
   tooMany?: string,
+  /** The same sentence with `{s}` where the wait goes, used when the server names one. */
+  tooManyWait?: string,
 ): string {
   const error = (caught ?? {}) as Postgrestish;
   const message =
@@ -92,6 +104,8 @@ export function friendlyError(
     /rate limit|too many requests|over_.*_rate_limit/i.test(message) ||
     /rate.?limit/i.test(typeof error.code === 'string' ? error.code : '')
   ) {
+    const wait = rateLimitWaitSeconds(message);
+    if (wait && tooManyWait) return tooManyWait.replace('{s}', String(wait));
     return tooMany ?? fallback;
   }
 

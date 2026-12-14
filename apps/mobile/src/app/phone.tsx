@@ -40,6 +40,7 @@ import { dialingCodeForCountry, phoneCountryDefault, splitDialCode } from '@wave
 
 import { CountryCodePicker } from '@/components/CountryCodePicker';
 import { OtpInput, OTP_LEN } from '@/components/OtpInput';
+import { applyTypedPhone } from '@/lib/phoneInput';
 import { deviceCountry, useStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
@@ -241,7 +242,7 @@ export default function PhoneScreen() {
             contentContainerStyle={{
               flexGrow: 1,
               paddingHorizontal: 22,
-              paddingBottom: theme.spacing.lg,
+              paddingBottom: theme.spacing.md,
             }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
@@ -254,9 +255,9 @@ export default function PhoneScreen() {
                 hitSlop={12}
                 onPress={onBack}
                 style={({ pressed }) => ({
-                  width: 38,
-                  height: 38,
-                  borderRadius: 19,
+                  width: 48,
+                  height: 48,
+                  borderRadius: 24,
                   alignItems: 'center',
                   justifyContent: 'center',
                   backgroundColor: 'rgba(255,255,255,0.9)',
@@ -357,7 +358,9 @@ export default function PhoneScreen() {
                     onPress={onBack}
                     style={({ pressed }) => ({
                       alignSelf: 'flex-start',
-                      marginTop: 8,
+                      minHeight: 48,
+                      justifyContent: 'center',
+                      marginTop: 0,
                       opacity: pressed ? 0.6 : 1,
                     })}
                   >
@@ -389,7 +392,7 @@ export default function PhoneScreen() {
                     style={{
                       alignItems: 'center',
                       gap: 12,
-                      minHeight: 46,
+                      minHeight: 48,
                       paddingHorizontal: 6,
                       borderRadius: 12,
                       borderWidth: 1,
@@ -401,7 +404,11 @@ export default function PhoneScreen() {
                     <TextInput
                       maxFontSizeMultiplier={COMPACT_TYPE_CAP}
                       value={phone}
-                      onChangeText={setPhone}
+                      onChangeText={(text) => {
+                        const next = applyTypedPhone(text, country);
+                        setCountry(next.country);
+                        setPhone(next.national);
+                      }}
                       keyboardType="phone-pad"
                       autoComplete="tel"
                       autoFocus
@@ -440,30 +447,6 @@ export default function PhoneScreen() {
                     {t.entry.phoneNote}
                   </Text>
                 </Row>
-                {error ? (
-                  <View style={{ marginTop: 14 }}>
-                    <Callout tone="negative">{error}</Callout>
-                  </View>
-                ) : null}
-
-                {/* The action pinned to the foot: a spacer eats the middle so it
-                    sits at the bottom on a tall screen and rides up with the
-                    keyboard on a short one. */}
-                <View style={{ flex: 1, minHeight: 24 }} />
-                <Pill
-                  label={t.signIn.sendCode}
-                  disabled={busy || phone.replace(/\D/g, '').length < 6}
-                  busy={busy}
-                  onPress={() =>
-                    void run(async () => {
-                      // Dev build: no SMS to send — go straight to the code
-                      // field, where 000000 stands in.
-                      if (!devStub) await sendOtp(fullPhone);
-                      setSeconds(RESEND_SECONDS);
-                      setStage('code');
-                    })
-                  }
-                />
               </>
             ) : (
               <>
@@ -498,6 +481,7 @@ export default function PhoneScreen() {
                         })
                       }
                       style={({ pressed }) => ({
+                        minHeight: 48,
                         flexDirection: 'row',
                         alignItems: 'center',
                         gap: 6,
@@ -513,23 +497,39 @@ export default function PhoneScreen() {
                     <Text style={{ fontSize: 14, color: MUTED }}>{t.entry.resendLimit}</Text>
                   )}
                 </View>
-
-                {error ? (
-                  <View style={{ marginTop: 14 }}>
-                    <Callout tone="negative">{error}</Callout>
-                  </View>
-                ) : null}
-
-                <View style={{ flex: 1, minHeight: 24 }} />
-                <Pill
-                  label={t.signIn.verify}
-                  disabled={busy || code.length !== OTP_LEN}
-                  busy={busy}
-                  onPress={submitCode}
-                />
               </>
             )}
           </ScrollView>
+
+          {/* The error and the action sit outside the scroll, under it, so the
+              keyboard lifts them together and a long error never pushes the
+              button out of reach. */}
+          <View style={{ paddingHorizontal: 22, paddingBottom: theme.spacing.lg, gap: 12 }}>
+            {error ? <Callout tone="negative">{error}</Callout> : null}
+            {stage === 'phone' ? (
+              <Pill
+                label={t.signIn.sendCode}
+                disabled={busy || phone.includes('+') || phone.replace(/\D/g, '').length < 6}
+                busy={busy}
+                onPress={() =>
+                  void run(async () => {
+                    // Dev build: no SMS to send — go straight to the code
+                    // field, where 000000 stands in.
+                    if (!devStub) await sendOtp(fullPhone);
+                    setSeconds(RESEND_SECONDS);
+                    setStage('code');
+                  })
+                }
+              />
+            ) : (
+              <Pill
+                label={t.signIn.verify}
+                disabled={busy || code.length !== OTP_LEN}
+                busy={busy}
+                onPress={submitCode}
+              />
+            )}
+          </View>
         </KeyboardAvoidingView>
       </Screen>
     </View>
@@ -571,7 +571,7 @@ function Pill({
     </>
   );
   const shape = {
-    height: 46,
+    height: 48,
     borderRadius: 12,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,

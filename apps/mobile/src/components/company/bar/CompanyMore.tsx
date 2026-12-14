@@ -54,9 +54,9 @@ export function CompanyMore({ groupId }: { groupId: string }) {
   const { t } = useStrings();
   const h = t.companyClients;
   const theme = useTheme();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const [query, setQuery] = useState('');
-  const tileW = actionTileWidth(width);
+  const tileW = actionTileWidth(width, fontScale);
   const go = (route: string) => () => router.push(`/group/${groupId}/${route}`);
   const owed = [...vendors.balances.values()].reduce((a, b) => (b > 0n ? a + b : a), 0n);
   const due = followUps.dueToday + followUps.overdue;
@@ -237,7 +237,7 @@ export function CompanyMore({ groupId }: { groupId: string }) {
             <SectionHeader
               title={g.label}
               trailing={
-                <Text variant="caption" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+                <Text variant="caption" tone="muted" numberOfLines={2} style={{ flexShrink: 1 }}>
                   {g.sub}
                 </Text>
               }
