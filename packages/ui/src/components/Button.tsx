@@ -91,7 +91,7 @@ export function Button({
       ? 36
       : size === 'lg'
         ? 50
-        : 50;
+        : 48;
   const paddingHorizontal = size === 'sm' ? theme.spacing.lg : theme.spacing.xxl;
 
   return (
