@@ -208,7 +208,7 @@ export interface EmailChrome {
   readonly digestHeadline: string;
   readonly digestLead: string;
   readonly digestExpenses: string;
-  readonly digestBalance: string;
+  readonly digestSpent: string;
   readonly unsubscribe: string;
   readonly signature: string;
 }
@@ -527,7 +527,7 @@ const en: CopyStrings = {
     digestHeadline: 'Your week on {brand}',
     digestLead: "Here's a quick summary of your expenses from the past week.",
     digestExpenses: 'expenses',
-    digestBalance: 'net balance',
+    digestSpent: 'total spent',
     unsubscribe: 'Stop emails like this',
     signature: 'Waves',
   },
@@ -830,7 +830,7 @@ const ta: CopyStrings = {
     digestHeadline: '{brand}-இல் உங்கள் வாரம்',
     digestLead: 'கடந்த வாரத்தின் உங்கள் செலவுகளின் சுருக்கம் இங்கே.',
     digestExpenses: 'செலவுகள்',
-    digestBalance: 'நிகர இருப்பு',
+    digestSpent: 'மொத்த செலவு',
     unsubscribe: 'இதுபோன்ற மின்னஞ்சல்களை நிறுத்தவும்',
     signature: 'Waves',
   },
@@ -1129,7 +1129,7 @@ const hi: CopyStrings = {
     digestHeadline: '{brand} पर आपका सप्ताह',
     digestLead: 'पिछले सप्ताह के आपके खर्चों का संक्षिप्त सारांश यह रहा।',
     digestExpenses: 'खर्चे',
-    digestBalance: 'नेट बैलेंस',
+    digestSpent: 'कुल खर्च',
     unsubscribe: 'ऐसे मेल बंद करें',
     signature: 'Waves',
   },
@@ -1428,7 +1428,7 @@ const ar: CopyStrings = {
     digestHeadline: 'أسبوعك على {brand}',
     digestLead: 'إليك ملخصًا سريعًا لمصروفاتك خلال الأسبوع الماضي.',
     digestExpenses: 'مصروفات',
-    digestBalance: 'صافي الرصيد',
+    digestSpent: 'إجمالي المصروف',
     unsubscribe: 'أوقف هذه الرسائل',
     signature: 'Waves',
   },

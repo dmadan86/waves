@@ -371,6 +371,7 @@ export function factsOf(payload: Record<string, unknown>): Record<string, string
     description: text('description'),
     owed: text('owed'),
     count: text('count'),
+    spent: text('spent'),
     device: text('device'),
     name: text('name') ?? text('ghost_name'),
     note: text('note'),

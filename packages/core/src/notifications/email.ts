@@ -610,7 +610,6 @@ ${phone}
 
 /** Where the email images are served from: the user-facing site, not the app. */
 const EMAIL_ASSET_BASE = 'https://openwaves.ai/email';
-const BRAND_MARK_URL = 'https://openwaves.ai/brand/waves-mark.png';
 
 interface DigestParts {
   readonly locale: string;
@@ -623,25 +622,27 @@ interface DigestParts {
 }
 
 /**
- * The two numbers the digest row really carries: `count` (expenses this week)
- * and `amount` + `currency` (the person's net balance across groups, in their
- * own currency, minor units). A missing or malformed fact is `null`, and its
+ * The numbers the digest row carries: `count` (expenses this week) and `spent`
+ * + `currency` (the person's own shares this week, in their own currency,
+ * minor units). A missing or malformed fact is `null`, and its
  * tile is left out rather than guessed.
  */
 function digestStats(
   facts: NotificationFacts | undefined,
   locale: string,
-): { count: string | null; amount: string | null } {
+): { count: string | null; spent: string | null } {
   const count = facts?.count && /^\d+$/.test(facts.count) ? facts.count : null;
-  let amount: string | null = null;
-  if (facts?.amount && facts.currency) {
+  let spent: string | null = null;
+  // Older queued rows have no `spent`; the tile is hidden, never replaced by
+  // the net balance.
+  if (facts?.spent && facts.currency) {
     try {
-      amount = format(money(BigInt(facts.amount), facts.currency as CurrencyCode), { locale });
+      spent = format(money(BigInt(facts.spent), facts.currency as CurrencyCode), { locale });
     } catch {
       // Unknown currency or a non-integer amount: no tile.
     }
   }
-  return { count, amount };
+  return { count, spent };
 }
 
 function buildDigestEmail(
@@ -651,12 +652,19 @@ function buildDigestEmail(
 ): BuiltEmail {
   const { copy } = parts;
   const stats = digestStats(row.facts, parts.locale);
-  const tiles = [
+  const tiles: DigestHtml['tiles'] = [
     ...(stats.count
-      ? [{ icon: '&#129534;', value: stats.count, label: copy.digestExpenses, bg: '#eef3ff' }]
+      ? [
+          {
+            icon: 'receipt' as const,
+            value: stats.count,
+            label: copy.digestExpenses,
+            bg: '#eef3ff',
+          },
+        ]
       : []),
-    ...(stats.amount
-      ? [{ icon: '&#129689;', value: stats.amount, label: copy.digestBalance, bg: '#e9f8ee' }]
+    ...(stats.spent
+      ? [{ icon: 'coins' as const, value: stats.spent, label: copy.digestSpent, bg: '#e9f8ee' }]
       : []),
   ];
   return {
@@ -707,7 +715,12 @@ interface DigestHtml {
   /** Copy with a `{brand}` slot that gets the yellow highlight. */
   readonly headline: string;
   readonly lead: string;
-  readonly tiles: readonly { icon: string; value: string; label: string; bg: string }[];
+  readonly tiles: readonly {
+    icon: 'receipt' | 'coins';
+    value: string;
+    label: string;
+    bg: string;
+  }[];
   readonly action: string;
   readonly link: string | null;
   readonly why: string;
@@ -736,7 +749,8 @@ function renderDigestHtml(parts: DigestHtml): string {
         `<span style="display:inline-block;width:4px;height:14px;margin:0 2px;border-radius:2px;background:#f6b93b;transform:rotate(${angle});"></span>`,
     )
     .join('')}</span>`;
-  const headlineHtml = `${escapeHtml(before)}<span style="display:inline-block;padding:0 12px;border-radius:14px;background:#fde7a6;">Waves</span>${strokes}${escapeHtml(after)}`;
+  // nowrap keeps the strokes on the same line as the word they decorate.
+  const headlineHtml = `${escapeHtml(before)}<span style="white-space:nowrap;"><span style="display:inline-block;padding:0 12px;border-radius:14px;background:#fde7a6;">Waves</span>${strokes}</span>${escapeHtml(after)}`;
 
   const tiles = parts.tiles
     .map(
@@ -745,7 +759,7 @@ function renderDigestHtml(parts: DigestHtml): string {
         index,
       ) => `${index ? '<td class="waves-gap" width="14" style="width:14px;"><div style="width:14px;height:1px;"></div></td>\n' : ''}<td class="waves-tile" valign="middle" style="background:${tile.bg};border-radius:18px;padding:16px 22px;">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-<td valign="middle" style="font-size:30px;line-height:34px;padding:0 14px 0 0;">${tile.icon}</td>
+<td valign="middle" style="font-size:30px;line-height:34px;padding:0 14px 0 0;"><img src="${EMAIL_ASSET_BASE}/digest-${tile.icon === 'coins' ? 'coins' : 'receipt'}.png" width="${tile.icon === 'coins' ? 42 : 34}" height="40" alt="" style="display:block;border:0;" /></td>
 <td valign="middle" style="text-align:${align};">
 <div style="font-size:24px;line-height:30px;font-weight:800;color:${NAVY};">${escapeHtml(tile.value)}</div>
 <div style="font-size:15px;line-height:20px;color:#5b6477;">${escapeHtml(tile.label)}</div>
@@ -777,7 +791,7 @@ ${tiles}
   .waves-art { display: none !important; }
   .waves-card { padding: 24px 20px !important; }
   .waves-h1 { font-size: 30px !important; }
-  .waves-tiles, .waves-tile { display: block !important; width: 100% !important; box-sizing: border-box; }
+  .waves-tiles, .waves-tiles tbody, .waves-tiles tr, .waves-tile { display: block !important; width: 100% !important; box-sizing: border-box; }
   .waves-gap { display: block !important; height: 12px !important; width: auto !important; }
 }
 </style>
@@ -787,7 +801,7 @@ ${tiles}
 <tr><td class="waves-card" style="background:#ffffff;border-radius:28px;padding:36px 44px;text-align:${align};">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
 <td valign="middle" style="text-align:${align};font-size:26px;font-weight:800;color:${NAVY};letter-spacing:-0.5px;">
-<img src="${BRAND_MARK_URL}" width="30" height="30" alt="" style="vertical-align:middle;border:0;border-radius:8px;margin:0 8px;" />Waves
+<img src="${EMAIL_ASSET_BASE}/digest-logo.png" width="42" height="22" alt="" style="vertical-align:middle;border:0;margin:0 8px;" />Waves
 </td>
 <td valign="middle" align="${rtl ? 'left' : 'right'}">
 <span style="display:inline-block;padding:10px 20px;border-radius:999px;background:#eaf1ff;color:#1d3a8a;font-size:15px;font-weight:600;white-space:nowrap;">&#128197; ${escapeHtml(parts.badge)}</span>
@@ -807,7 +821,7 @@ ${art}
 <td valign="top" style="padding:22px 0 0;font-size:15px;line-height:1.6;color:#5b6477;text-align:${align};">${escapeHtml(parts.why)}<br /><a href="${escapeHtml(parts.unsubscribeUrl)}" style="color:#1d3a8a;text-decoration:underline;">${escapeHtml(parts.unsubscribe)}</a></td>
 </tr></table>
 </td></tr>
-<tr><td style="padding:16px 8px 0;font-size:12px;color:#736d68;text-align:${align};">${escapeHtml(parts.signature)}</td></tr>
+<tr><td style="padding:24px 8px 0;font-size:12px;color:#8a8f9c;text-align:center;">${escapeHtml(parts.signature)}</td></tr>
 </table>
 </body>
 </html>`;

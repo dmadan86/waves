@@ -527,7 +527,7 @@ describe('the weekly digest mail', () => {
     title: 'Your week on Waves',
     body: '28 expenses',
     deepLink: 'waves://activity',
-    facts: { count: '28', amount: '21881870', currency: 'INR' },
+    facts: { count: '28', amount: '-500', spent: '21881870', currency: 'INR' },
     groupName: null,
   };
 
@@ -552,15 +552,24 @@ describe('the weekly digest mail', () => {
   it('hides a tile whose fact is missing or malformed', () => {
     const noAmount = buildEmail({ ...DIGEST, facts: { count: '3' } }, OPTIONS);
     expect(noAmount?.html).toContain('>3<');
-    expect(noAmount?.html).not.toContain('net balance');
-    const noCount = buildEmail({ ...DIGEST, facts: { amount: '100', currency: 'INR' } }, OPTIONS);
+    expect(noAmount?.html).not.toContain('total spent');
+    const noCount = buildEmail({ ...DIGEST, facts: { spent: '100', currency: 'INR' } }, OPTIONS);
     expect(noCount?.html).not.toContain('>expenses<');
-    expect(noCount?.html).toContain('net balance');
+    expect(noCount?.html).toContain('total spent');
     const junk = buildEmail(
-      { ...DIGEST, facts: { count: 'x', amount: '1.5', currency: 'INR' } },
+      { ...DIGEST, facts: { count: 'x', spent: '1.5', currency: 'INR' } },
       OPTIONS,
     );
     expect(junk?.html).not.toContain('class="waves-tile"');
+  });
+
+  it('never shows the net balance in place of a missing spent', () => {
+    const built = buildEmail(
+      { ...DIGEST, facts: { count: '2', amount: '21881870', currency: 'INR' } },
+      OPTIONS,
+    );
+    expect(built?.html).not.toContain('2,18,818.70');
+    expect(built?.html).not.toContain('total spent');
   });
 
   it('keeps the unsubscribe link, header and reason', () => {

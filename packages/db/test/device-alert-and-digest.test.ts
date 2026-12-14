@@ -289,6 +289,62 @@ describe('the weekly digest', () => {
     expect(travellerDigest!.payload).toMatchObject({ count: '1', amount: '-5000' });
   });
 
+  it('reports spent as the own share of this week, not payments made for others', async () => {
+    const group = await seedGroup(client, { memberCount: 2 });
+    const [payerProfile, otherProfile] = group.profileIds as [string, string];
+    const [payer, other] = group.memberIds as [string, string];
+    for (const profileId of group.profileIds) {
+      await setEmail(profileId, `${profileId}@example.test`);
+      await optIn(profileId);
+    }
+    // Counts: payer's share is 3000, the other's is 7000, though payer paid 10000.
+    await addSplitExpense(client, {
+      groupId: group.groupId,
+      authorMemberId: payer,
+      payers: { [payer]: 10000n },
+      participants: [payer, other],
+      amount: 10000n,
+      params: { kind: 'exact', amounts: { [payer]: 3000n, [other]: 7000n } },
+    });
+    // Paid for the other only: no share for the payer.
+    await addSplitExpense(client, {
+      groupId: group.groupId,
+      authorMemberId: payer,
+      payers: { [payer]: 5000n },
+      participants: [other],
+      amount: 5000n,
+      params: { kind: 'exact', amounts: { [other]: 5000n } },
+    });
+    // Deleted expense: not counted.
+    const deleted = await addSplitExpense(client, {
+      groupId: group.groupId,
+      payers: { [payer]: 900n },
+      participants: [payer],
+      amount: 900n,
+      params: { kind: 'exact', amounts: { [payer]: 900n } },
+    });
+    await client.query(`UPDATE expenses SET deleted_at = now() WHERE id = $1`, [deleted.expenseId]);
+    // Filed ten days ago: outside the week.
+    const old = await addSplitExpense(client, {
+      groupId: group.groupId,
+      payers: { [payer]: 400n },
+      participants: [payer],
+      amount: 400n,
+      params: { kind: 'exact', amounts: { [payer]: 400n } },
+    });
+    await client.query(
+      `UPDATE expenses SET created_at = now() - interval '10 days' WHERE id = $1`,
+      [old.expenseId],
+    );
+
+    await runDigest();
+
+    const [payerDigest] = await digestsFor(payerProfile);
+    const [otherDigest] = await digestsFor(otherProfile);
+    expect(payerDigest!.payload).toMatchObject({ spent: '3000' });
+    expect(otherDigest!.payload).toMatchObject({ spent: '12000' });
+  });
+
   it('counts an author-only user even when they are not a payer or participant', async () => {
     const group = await seedGroup(client, { memberCount: 2 });
     const [authorProfile, bystanderProfile] = group.profileIds as [string, string];
