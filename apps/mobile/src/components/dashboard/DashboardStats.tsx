@@ -97,7 +97,8 @@ export function DashboardStats({
                   stacked ? { alignSelf: 'stretch', gap: 2 } : { flex: 1, minWidth: 0, gap: 2 }
                 }
               >
-                <Text variant="caption" tone="muted" numberOfLines={1}>
+                {/* Two lines: "Advances outstanding" is cut in a third of a phone. */}
+                <Text variant="caption" tone="muted" numberOfLines={2}>
                   {item.label}
                 </Text>
                 {loading ? (

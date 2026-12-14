@@ -149,14 +149,17 @@ export function GroupRow({
         subtitle={
           <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
             {typeTag && !hideTypeTag ? <GroupTypeTag tag={typeTag} /> : null}
-            <Text variant="caption" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+            <Text variant="caption" tone="muted" numberOfLines={2} style={{ flexShrink: 1 }}>
               {isDemo ? t.demo.rowSubtitle : (pendingLabel ?? memberLabel)}
               {!pendingLabel && draftLabel ? ` · ${draftLabel}` : ''}
             </Text>
           </Row>
         }
+        // The demo's sample balance is not counted in Home's totals, so the row
+        // does not show one either: "£27 you are owed" beside "all settled up"
+        // read as a contradiction.
         amount={
-          pendingBalance ? (
+          isDemo ? undefined : pendingBalance ? (
             <Skeleton width={64} height={16} radius={6} animated={!reduceMotion} />
           ) : hidden ? (
             BALANCE_MASK
@@ -177,7 +180,7 @@ export function GroupRow({
                     ? 'muted'
                     : undefined
         }
-        caption={directionLabel}
+        caption={isDemo ? undefined : directionLabel}
         captionTone={directionTone}
         chevron={chevron}
       />

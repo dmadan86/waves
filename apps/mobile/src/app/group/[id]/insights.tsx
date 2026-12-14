@@ -279,6 +279,9 @@ function InsightsScreen() {
       >
         <ScenicHeader
           title={t.spending}
+          // Back arrow, month chip and the total sit on the photo: give them a base.
+          circleBack
+          wash
           trailing={
             month ? (
               <PillButton

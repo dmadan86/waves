@@ -561,10 +561,9 @@ export function AuthFlow({ flow }: { flow: AuthFlowKind }) {
       />
 
       <Screen edges={['top']} style={{ backgroundColor: 'transparent' }}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={{ flex: 1 }}
-        >
+        {/* Padding on Android too: the app draws edge to edge, so the window no longer
+            resizes for the keyboard and it sat over the Sign in button. */}
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           <View style={{ flex: 1 }} onLayout={(event) => setPageH(event.nativeEvent.layout.height)}>
             {/* Header: back on the leading side, language on the trailing side —
                 reachable from the first frame for somebody who opened the app

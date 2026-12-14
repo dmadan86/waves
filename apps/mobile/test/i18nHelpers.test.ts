@@ -53,6 +53,19 @@ afterEach(() => {
 });
 
 describe('plural', () => {
+  it('trip recap says one expense, not "1 expenses", in every language', () => {
+    const one = (lang: Language) => {
+      const forms = STRINGS_BY_LANGUAGE[lang].tripInsights.expenseCount;
+      return [plural(`${lang}`, 1, forms), plural(`${lang}`, 6, forms)];
+    };
+    expect(one(Language.En)).toEqual(['1 expense', '6 expenses']);
+    expect(one(Language.Ta)[0]).not.toBe(one(Language.Ta)[1]);
+    expect(one(Language.Ar)[0]).toBe('مصروف واحد');
+    for (const lang of [Language.En, Language.Ta, Language.Hi, Language.Ar]) {
+      expect(typeof STRINGS_BY_LANGUAGE[lang].tripInsights.expenseCount).toBe('object');
+    }
+  });
+
   const forms = {
     zero: 'z {n}',
     one: 'one {n}',

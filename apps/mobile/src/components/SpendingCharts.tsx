@@ -128,7 +128,9 @@ export function Donut({
         })}
       </Svg>
       {slices.map(({ item, start, end, percent }) => {
-        if (percent < 4 || item.color === null) return null;
+        // Under 8% the arc is narrower than its label, so the 7% and 4% ones overlapped
+        // each other; the legend beside the ring still names them.
+        if (percent < 8 || item.color === null) return null;
         const mid = (start + end) / 2;
         return (
           <Text

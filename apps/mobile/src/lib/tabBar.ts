@@ -115,14 +115,19 @@ export function resolveTabBar(segments: readonly string[], signedOut = false): T
  * Personal mode: the bar swaps to the private-money destinations while you are
  * on the Personal tab, `personal/*`, or its linked ledger features. Derived from the route alone, so there is no state to forget to reset.
  */
-export function isPersonalMode(segments: readonly string[], space?: string): boolean {
+export function isPersonalMode(
+  segments: readonly string[],
+  space?: string,
+  from?: string,
+): boolean {
   const [root, screen] = segments;
   // Shared settings pages stay in Personal only when opened from Me (`?space=personal`).
   if ((root === 'settings' || root === 'profile') && space === 'personal') return true;
   // All actions opened from Personal stays in Personal (the Money tab's row passes the space).
   if (root === 'actions' && space === 'personal') return true;
-  // Statement import is a personal-ledger feature opened from Overview.
-  if (root === 'captures' && screen === 'statement') return true;
+  // Statement import is a personal-ledger feature opened from Overview; opened from the
+  // Review tab (`from=review`) it keeps Review's own bar rather than swapping to Personal's.
+  if (root === 'captures' && screen === 'statement') return from !== 'review';
   return (
     (root === '(tabs)' && screen === 'me') ||
     root === 'personal' ||

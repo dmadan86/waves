@@ -98,7 +98,8 @@ export function HomeQuickActions({
         ? {
             key: 'join',
             label: t.homeToday.joinGroupShort,
-            glyph: (color) => <Ionicons name="people-outline" size={GLYPH} color={color} />,
+            // Not the people glyph: Friends, next to it, wears that one.
+            glyph: (color) => <Ionicons name="ticket-outline" size={GLYPH} color={color} />,
             onPress: onJoin,
           }
         : {

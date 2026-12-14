@@ -194,7 +194,7 @@ export function ClientsList({ groupId }: { groupId: string }) {
   };
   const statusLabel = (st: ClientStatus) => pill(st).label.replace('✓ ', '');
   return (
-    <Screen>
+    <Screen edges={[]}>
       <PlainHeader
         title={s.title}
         onBack={goBack}

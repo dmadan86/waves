@@ -340,11 +340,11 @@ export function GroupHero({
                 ? group.name.trim()
                 : cleanLabel(groupLabel(group, members ?? [], profileId))}
             </Text>
-            <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+            {/* Wraps at big text: "4 members" was cut to "4 m…" on one line. */}
+            <Row style={{ alignItems: 'center', gap: theme.spacing.xs, flexWrap: 'wrap' }}>
               {typeTagNode}
               <Text
                 variant="micro"
-                numberOfLines={1}
                 style={{ color: ink, opacity: 0.9, flexShrink: 1, minWidth: 0, fontSize: 12 }}
               >
                 {plural(locale, members?.length ?? 0, t.memberCount)}
@@ -469,7 +469,7 @@ export function GroupHero({
                 >
                   <ValueTick value={spendLine}>
                     <Text
-                      numberOfLines={1}
+                      numberOfLines={2}
                       style={{ color: ink, fontSize: 12, lineHeight: 16, opacity: 0.85 }}
                     >
                       {spendLine}

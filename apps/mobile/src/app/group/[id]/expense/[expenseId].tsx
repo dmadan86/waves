@@ -797,7 +797,7 @@ function ExpenseDetailScreen() {
                     <Text
                       variant="subheading"
                       tone="onBrand"
-                      numberOfLines={1}
+                      numberOfLines={2}
                       style={changedFields.has('description') ? changedLine : undefined}
                     >
                       {expenseTitle(

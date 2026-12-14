@@ -11,7 +11,7 @@ import { useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import {
   attendanceHoursText,
@@ -130,6 +130,7 @@ function CompanyWagesScreenInner() {
   const groupId = id ?? '';
   const theme = useTheme();
   const clearance = useBottomClearance();
+  const bigText = useWindowDimensions().fontScale > 1.15;
   const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
   const view = useCompanyEntries(groupId);
@@ -1057,6 +1058,9 @@ function CompanyWagesScreenInner() {
           right: 0,
           bottom: 0,
           flexDirection: 'row',
+          // At big text the totals and the button no longer fit one row: wrap
+          // the button onto its own full-width line instead of off the screen.
+          flexWrap: 'wrap',
           alignItems: 'center',
           gap: theme.spacing.md,
           padding: theme.spacing.lg,
@@ -1103,6 +1107,8 @@ function CompanyWagesScreenInner() {
                 />
               }
               disabled={chosen.length === 0 || paying || pay.isPending}
+              fullWidth={bigText}
+              style={bigText ? { flexBasis: '100%' } : undefined}
               onPress={() => void record()}
             />
           </>

@@ -587,6 +587,16 @@ function InviteScreenInner() {
             disabled={busy}
             onPress={() => void ensure()}
           />
+        ) : isDemoGroupId(groupId) ? (
+          // The demo trip never gets a link (see `ensure()`), so without this it
+          // sat on "Loading…" forever. Say what it is, and offer the real thing.
+          <EmptyState
+            title={t.demo.gateTitle}
+            body={t.demo.gateBody}
+            action={
+              <Button label={t.demo.gateCreateGroup} onPress={() => router.push('/new-group')} />
+            }
+          />
         ) : (
           // First-ever share (or still loading): the durable link is being made.
           // Hold the card's place so the screen reads as "your code is coming".

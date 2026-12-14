@@ -32,6 +32,7 @@ import { View, type ViewStyle } from 'react-native';
 
 import type { UiStrings } from '@/i18n';
 import { useAuth } from '@/lib/auth';
+import { rememberFirstRunSeen } from '@/lib/firstRunFlow';
 import { rememberTourSeen, tourSeen } from '@/lib/onboardingSeen';
 
 /** A measured target, in window (screen) coordinates. */
@@ -179,6 +180,9 @@ export function TourProvider({ children }: { children: ReactNode }) {
     if (!ownerId) return;
     setAnswer({ owner: ownerId, seen: true });
     void rememberTourSeen(ownerId);
+    // Skipping or finishing the tour covers the first-run questions as well: left
+    // unmarked, the first tap on a tab opened "Say it. We'll write it." over it.
+    void rememberFirstRunSeen(ownerId);
   }, [ownerId]);
 
   const finish = useCallback(() => {

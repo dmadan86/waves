@@ -2412,7 +2412,7 @@ function CapturesScreen() {
               <HeroRoundButton
                 icon="document-text-outline"
                 label={t.statementImport.title}
-                onPress={() => router.push('/captures/statement')}
+                onPress={() => router.push('/captures/statement?from=review')}
               />
               {smsReader ? (
                 <HeroRoundButton

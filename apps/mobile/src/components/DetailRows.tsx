@@ -1,6 +1,6 @@
 import { type ReactNode, Children, Fragment, isValidElement } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
 
@@ -125,6 +125,11 @@ export function DetailRow({
         ? 'chevron-up'
         : 'chevron-down'
     : null;
+  // At big text a label and its value cannot share one line without a word
+  // breaking in half ("Dat/e") or the answer being cut. Stack them instead: the
+  // label over the value, each free to wrap.
+  const bigText = useWindowDimensions().fontScale > 1.15;
+  const asStack = stacked || (bigText && !subtitle);
   const discSize = stacked ? 40 : dense ? 28 : 44;
 
   const stackedContent = (
@@ -136,24 +141,32 @@ export function DetailRow({
         minHeight: 56,
       }}
     >
-      <View
-        style={{
-          width: discSize,
-          height: discSize,
-          borderRadius: discSize / 2,
-          backgroundColor: tint?.bg,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Ionicons name={icon} size={iconSize.md} color={iconColor ?? tint?.ink} />
-      </View>
+      {tint || stacked ? (
+        <View
+          style={{
+            width: discSize,
+            height: discSize,
+            borderRadius: discSize / 2,
+            backgroundColor: tint?.bg,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Ionicons name={icon} size={iconSize.md} color={iconColor ?? tint?.ink} />
+        </View>
+      ) : (
+        <Ionicons name={icon} size={iconSize.md} color={iconColor ?? theme.color.textMuted} />
+      )}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="caption" tone="muted" numberOfLines={1}>
+        <Text variant="caption" tone="muted" numberOfLines={stacked ? 1 : 2}>
           {label}
         </Text>
         {value === undefined ? null : (
-          <Text variant="subheading" tone={placeholder ? 'muted' : undefined} numberOfLines={1}>
+          <Text
+            variant={stacked ? 'subheading' : 'body'}
+            tone={placeholder ? 'muted' : undefined}
+            numberOfLines={stacked ? 1 : 3}
+          >
             {value}
           </Text>
         )}
@@ -165,7 +178,7 @@ export function DetailRow({
     </Row>
   );
 
-  const content = stacked ? (
+  const content = asStack ? (
     stackedContent
   ) : (
     <Row
