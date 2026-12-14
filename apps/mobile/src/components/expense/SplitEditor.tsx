@@ -29,6 +29,7 @@ import { fill, plural, useStrings } from '@/i18n';
 import { familyRows } from '@/lib/families';
 import { useReducedMotion } from '@/lib/reducedMotion';
 import { SplitKind, type SplitEntries } from '@/lib/split';
+import { PersonChip } from '@/components/calmScreens/AddExpenseCalm';
 import { PersonAvatar } from '@/components/PersonAvatar';
 
 /**
@@ -356,6 +357,7 @@ export function SplitParticipants({
   onSelectAll,
   units,
   onToggleFamily,
+  calm = false,
 }: {
   members: readonly MemberRow[];
   viewerId: string | null | undefined;
@@ -378,6 +380,8 @@ export function SplitParticipants({
   units?: GroupUnits | null;
   /** Ticks a whole family in (or, when all of them are in, out). */
   onToggleFamily?: (memberIds: readonly MemberId[]) => void;
+  /** The calm screens' look for an equal split of people: avatar chips with a check and the share. */
+  calm?: boolean;
 }): React.JSX.Element {
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -595,6 +599,36 @@ export function SplitParticipants({
           ) : null}
           {grouped.onTheirOwn.map((member, index) => memberRow(member, index, false))}
         </>
+      ) : calm && splitKind === SplitKind.Equal ? (
+        <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
+          {members.map((member) => {
+            const selected = participants.includes(member.id);
+            const name = displayName(member, viewerId);
+            return (
+              <PersonChip
+                key={member.id}
+                member={member}
+                name={name}
+                ghost={isGhost(member)}
+                selected={selected}
+                role="checkbox"
+                label={name}
+                onPress={() => onToggle(member.id)}
+                sub={
+                  selected ? (
+                    <MoneyText
+                      amount={amount > 0n ? lineAmount(member.id) : 0n}
+                      currency={currency}
+                      locale={locale}
+                      variant="micro"
+                      tone="muted"
+                    />
+                  ) : undefined
+                }
+              />
+            );
+          })}
+        </Row>
       ) : (
         members.map((member, index) => memberRow(member, index, false))
       )}

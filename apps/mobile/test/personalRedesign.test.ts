@@ -129,7 +129,7 @@ describe('Personal redesign 3: names, one empty state, insets', () => {
   it('Reports and Ask apply the top inset once, and Ask formats its times', () => {
     expect(read('app/personal/spending.tsx')).toContain('<Screen edges={[]}>');
     const ask = read('app/personal/ask.tsx');
-    expect(ask).toContain('<Screen edges={[]}>');
+    expect(ask).toContain('<Screen edges={[]} style=');
     expect(ask).toContain('timeLabel(item.at)');
   });
 });

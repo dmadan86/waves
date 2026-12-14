@@ -106,11 +106,17 @@ export function StepHeader({ icon, label }: { icon: IconName; label?: string }) 
 }
 
 /** Money as the person's own locale writes it: masked when amounts are hidden, no bare ".00". */
-export function useWealthMoney(): (amount: bigint, currency: CurrencyCode) => string {
+export function useWealthMoney(): (
+  amount: bigint,
+  currency: CurrencyCode,
+  whole?: boolean,
+) => string {
   const { hidden } = usePersonalAmountsHidden();
   const { locale } = useStrings();
-  return (amount, currency) => {
+  return (amount, currency, whole = false) => {
     if (hidden) return BALANCE_MASK;
+    // A headline total rounds to whole units; lists and cards keep their decimals.
+    if (whole) return formatParts(money(amount, currency), { locale, whole: true }).text;
     const p = formatParts(money(amount, currency), { locale });
     return /[1-9]/.test(p.fraction) ? p.text : p.lead + p.trail;
   };

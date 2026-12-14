@@ -295,6 +295,76 @@ export async function saveFlag(input: {
   if (error) throw new Error(`saving ${input.key} failed: ${error.message}`);
 }
 
+export interface FlagAllowRow {
+  flag_key: string;
+  profile_id: string;
+  email: string | null;
+  display_name: string | null;
+}
+
+/**
+ * Who is on each flag's tester allowlist (`feature_flag_allowlist`, service role only), with the
+ * address resolved from `auth` so the console shows people, not ids. Small by nature: a handful
+ * of testers per flag, so one `getUserById` each is fine.
+ */
+export async function flagAllowlist(): Promise<FlagAllowRow[]> {
+  await requireSession();
+  const { data, error } = await client()
+    .from('feature_flag_allowlist')
+    .select('flag_key, profile_id')
+    .order('created_at');
+  if (error) {
+    if (isMissing(error.code, TABLE_MISSING)) return [];
+    throw new Error(`reading feature_flag_allowlist failed: ${error.message}`);
+  }
+  const rows = (data ?? []) as { flag_key: string; profile_id: string }[];
+  const ids = [...new Set(rows.map((row) => row.profile_id))];
+  const names = new Map<string, string | null>();
+  if (ids.length > 0) {
+    const { data: profiles } = await client()
+      .from('profiles')
+      .select('id, display_name')
+      .in('id', ids);
+    for (const p of profiles ?? []) names.set(p.id, (p.display_name as string | null) ?? null);
+  }
+  const emails = new Map<string, string | null>();
+  await Promise.all(
+    ids.map(async (id) => {
+      const { data: user } = await client().auth.admin.getUserById(id);
+      emails.set(id, user?.user?.email ?? null);
+    }),
+  );
+  return rows.map((row) => ({
+    ...row,
+    email: emails.get(row.profile_id) ?? null,
+    display_name: names.get(row.profile_id) ?? null,
+  }));
+}
+
+/** Put the account with this exact email on a flag's allowlist (on for them whatever the rollout). */
+export async function addFlagAllowlist(key: string, email: string): Promise<void> {
+  await requireSession();
+  const wanted = email.trim().toLowerCase();
+  if (!wanted.includes('@')) throw new Error('Type the full email address of the tester.');
+  const match = (await searchUsers(wanted)).find((u) => u.email?.toLowerCase() === wanted);
+  if (!match) throw new Error(`No account has the email ${wanted}.`);
+  const { error } = await client()
+    .from('feature_flag_allowlist')
+    .upsert({ flag_key: key, profile_id: match.id }, { onConflict: 'flag_key,profile_id' });
+  if (error) throw new Error(`adding ${wanted} to ${key} failed: ${error.message}`);
+}
+
+export async function removeFlagAllowlist(key: string, profileId: string): Promise<void> {
+  await requireSession();
+  if (!UUID.test(profileId)) throw new Error('That is not a user id.');
+  const { error } = await client()
+    .from('feature_flag_allowlist')
+    .delete()
+    .eq('flag_key', key)
+    .eq('profile_id', profileId);
+  if (error) throw new Error(`removing from ${key} failed: ${error.message}`);
+}
+
 export interface AppConfigRow {
   key: string;
   value: number;

@@ -19,6 +19,7 @@ const env = vi.hoisted(() => ({
   query: { data: undefined as unknown, isSuccess: false },
   options: null as null | { queryKey: unknown; queryFn: () => Promise<unknown>; staleTime: number },
   table: { data: null as unknown, error: null as unknown },
+  allow: { data: [] as unknown, error: null as unknown },
   selected: '' as string,
 }));
 
@@ -33,6 +34,7 @@ vi.mock('@/lib/backend', () => ({
   backend: {
     from: (table: string) => ({
       select: async (columns: string) => {
+        if (table === 'feature_flag_allowlist') return env.allow;
         env.selected = `${table}:${columns}`;
         return env.table;
       },
@@ -48,6 +50,7 @@ beforeEach(() => {
   env.query = { data: undefined, isSuccess: false };
   env.options = null;
   env.table = { data: null, error: null };
+  env.allow = { data: [], error: null };
 });
 
 describe('reading the flag table', () => {
@@ -62,7 +65,7 @@ describe('reading the flag table', () => {
       error: null,
     };
     await expect(queryFn()).resolves.toEqual([
-      { key: 'k', enabled: true, rolloutPercent: 25, variants: ['a'] },
+      { key: 'k', enabled: true, rolloutPercent: 25, variants: ['a'], allowProfileIds: undefined },
     ]);
     expect(env.selected).toBe('feature_flags:key, enabled, rollout_percent, variants');
 
@@ -71,6 +74,32 @@ describe('reading the flag table', () => {
 
     env.table = { data: null, error: { message: 'denied' } };
     await expect(queryFn()).rejects.toThrow('denied');
+  });
+
+  it('puts only the caller own id on a flag they are listed for', async () => {
+    useFlagVariant('x');
+    const { queryFn } = env.options!;
+    env.table = {
+      data: [
+        { key: 'calm_screens', enabled: true, rollout_percent: 0, variants: ['control', 'calm'] },
+      ],
+      error: null,
+    };
+    env.allow = { data: [{ flag_key: 'calm_screens', profile_id: 'profile-1' }], error: null };
+    const [flag] = (await queryFn()) as { allowProfileIds?: string[] }[];
+    expect(flag.allowProfileIds).toEqual(['profile-1']);
+    expect(variantFor(flag as never, 'profile-1')).toBe('control');
+    expect(variantFor(flag as never, 'someone-else')).toBeNull();
+  });
+
+  it('treats a server refusal of the allowlist as nobody listed, but a dead network as an error', async () => {
+    useFlagVariant('x');
+    const { queryFn } = env.options!;
+    env.table = { data: [], error: null };
+    env.allow = { data: null, error: { code: '42501', message: 'denied' } };
+    await expect(queryFn()).resolves.toEqual([]);
+    env.allow = { data: null, error: { message: 'Network request failed' } };
+    await expect(queryFn()).rejects.toThrow('Network request failed');
   });
 });
 

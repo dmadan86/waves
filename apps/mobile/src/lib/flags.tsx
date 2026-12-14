@@ -39,11 +39,23 @@ async function fetchFlags(): Promise<FeatureFlag[]> {
   // next screen that asks refetches.
   if (error) throw new Error(error.message);
 
+  // Tester allowlist: RLS returns only this person's own rows, so the phone
+  // learns "on for me" and never anyone else's id. A server answer (table not
+  // migrated yet, signed out) means "nobody listed"; no answer at all (offline)
+  // throws so it is retried rather than cached as "not a tester".
+  const allow = await backend.from('feature_flag_allowlist').select('flag_key, profile_id');
+  if (allow.error && !allow.error.code) throw new Error(allow.error.message);
+  const listed = new Map<string, string[]>();
+  for (const row of allow.data ?? []) {
+    listed.set(row.flag_key, [...(listed.get(row.flag_key) ?? []), row.profile_id]);
+  }
+
   return (data ?? []).map((row: FlagRow) => ({
     key: row.key,
     enabled: row.enabled,
     rolloutPercent: row.rollout_percent,
     variants: row.variants,
+    allowProfileIds: listed.get(row.key),
   }));
 }
 

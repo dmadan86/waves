@@ -247,6 +247,7 @@ model Profile {
   adsAllowlist              AdsAllowlist?
   aiUsage                   AiUsage[]
   screenshotImportAllowlist ScreenshotImportAllowlist?
+  featureFlagAllowlist      FeatureFlagAllowlist[]
   voiceAttempts             VoiceAttempt[]
   apiApps                   ApiApp[]
   apiTokens                 ApiToken[]
@@ -1791,7 +1792,25 @@ model FeatureFlag {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  allowlist FeatureFlagAllowlist[]
+
   @@map("feature_flags")
+  @@schema("public")
+}
+
+/// People a flag is on for regardless of its rollout (first arm). Service role
+/// only: the flag table is client-readable, so the id list must not live on it.
+/// The phone learns its own keys through `waves_my_allowed_flags()`.
+model FeatureFlagAllowlist {
+  flagKey   String   @map("flag_key")
+  profileId String   @map("profile_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  flag    FeatureFlag @relation(fields: [flagKey], references: [key], onDelete: Cascade, onUpdate: Cascade)
+  profile Profile     @relation(fields: [profileId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([flagKey, profileId])
+  @@map("feature_flag_allowlist")
   @@schema("public")
 }
 

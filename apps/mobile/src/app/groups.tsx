@@ -46,6 +46,8 @@ import { useHomeHero } from '@/lib/useHomeHero';
 import { usePullRefresh } from '@/lib/pullRefresh';
 import { useGroupUnread } from '@/lib/useGroupUnread';
 import { router, switchTab } from '@/lib/navigation';
+import { useCalmScreens } from '@/lib/calmScreens';
+import { GroupsCalm } from '@/components/calmScreens/GroupsCalm';
 
 /**
  * The full, browsable list of every group — the "All groups" door off the
@@ -78,6 +80,7 @@ function AllGroupsScreen() {
   const amountsHidden = balanceHidden || !balanceReady;
   const hero = useHomeHero();
   const pull = usePullRefresh();
+  const calm = useCalmScreens();
   const defaultCurrency = useDefaultCurrency();
   const { pool } = useHomeSpaceFigures();
   const { draftsByGroup, voiceNewCount, env } = useGroupRowEnv();
@@ -203,6 +206,63 @@ function AllGroupsScreen() {
     !suggestion &&
     rowList.length > 0 &&
     data[0]?.kind === 'group';
+  if (calm) {
+    const groupRow = (item: (typeof rowList)[number] & { kind: 'group' }, first: boolean) => (
+      <GroupSpaceRow
+        group={item.item.group}
+        summary={summary}
+        viewerId={profile?.id ?? null}
+        figure={pool.get(item.item.group.id)}
+        drafts={draftsByGroup.get(item.item.group.id) ?? 0}
+        locale={locale}
+        hidden={amountsHidden}
+        divider={!first}
+        unread={unreadGroups.has(item.item.group.id) || voiceNewCount(item.item.group.id) > 0}
+        env={env}
+        hideTypeTag={item.inFamily}
+      />
+    );
+    return (
+      <GroupsCalm
+        rows={rowList.map((row) =>
+          row.kind === 'header'
+            ? row
+            : { kind: 'group' as const, item: { ...row, id: row.item.id } },
+        )}
+        renderGroup={(item, first) => groupRow(item as never, first)}
+        searchOpen={searchOpen}
+        query={query}
+        onQuery={setQuery}
+        onSearch={() => setSearchOpen(true)}
+        onCancelSearch={() => {
+          setQuery('');
+          setSearchOpen(false);
+        }}
+        empty={
+          !loading && query ? (
+            <Text tone="muted" style={{ textAlign: 'center' }}>
+              {t.noGroupsMatch}
+            </Text>
+          ) : (
+            empty
+          )
+        }
+        footer={
+          archived.data.length > 0 && !query ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/settings/archived')}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <Text tone="muted">
+                {fill(t.homeToday.archivedRow, { n: String(archived.data.length) })}
+              </Text>
+            </Pressable>
+          ) : null
+        }
+      />
+    );
+  }
   return (
     <Screen edges={[]}>
       <ScenicScreen

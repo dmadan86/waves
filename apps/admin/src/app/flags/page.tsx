@@ -15,7 +15,16 @@ import {
   TableScroll,
 } from '@/components/ui';
 import { guardMutation } from '@/lib/csrf';
-import { flagResults, flags, saveFlag, type FlagResultRow } from '@/lib/data';
+import {
+  addFlagAllowlist,
+  flagAllowlist,
+  flagResults,
+  flags,
+  removeFlagAllowlist,
+  saveFlag,
+  type FlagAllowRow,
+  type FlagResultRow,
+} from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +37,10 @@ export default async function Flags({
 }) {
   const { error, saved } = await searchParams;
   const all = await flags();
+  const allowed = await flagAllowlist();
+  const allowedBy = new Map<string, FlagAllowRow[]>();
+  for (const row of allowed)
+    allowedBy.set(row.flag_key, [...(allowedBy.get(row.flag_key) ?? []), row]);
 
   // Results only for the flags actually running. Bucketing every profile is a
   // full scan of `profiles` per flag, and doing it for switches nobody has
@@ -63,6 +76,42 @@ export default async function Flags({
       failure = caught instanceof Error ? caught.message : String(caught);
     }
 
+    if (failure) redirect(`/flags?error=${encodeURIComponent(failure)}`);
+    revalidatePath('/flags');
+    redirect('/flags?saved=1');
+  }
+
+  async function allow(formData: FormData) {
+    'use server';
+
+    let failure: string | null = null;
+    try {
+      await guardMutation(formData);
+      await addFlagAllowlist(
+        String(formData.get('key') ?? '').trim(),
+        String(formData.get('email') ?? ''),
+      );
+    } catch (caught) {
+      failure = caught instanceof Error ? caught.message : String(caught);
+    }
+    if (failure) redirect(`/flags?error=${encodeURIComponent(failure)}`);
+    revalidatePath('/flags');
+    redirect('/flags?saved=1');
+  }
+
+  async function disallow(formData: FormData) {
+    'use server';
+
+    let failure: string | null = null;
+    try {
+      await guardMutation(formData);
+      await removeFlagAllowlist(
+        String(formData.get('key') ?? '').trim(),
+        String(formData.get('profile') ?? '').trim(),
+      );
+    } catch (caught) {
+      failure = caught instanceof Error ? caught.message : String(caught);
+    }
     if (failure) redirect(`/flags?error=${encodeURIComponent(failure)}`);
     revalidatePath('/flags');
     redirect('/flags?saved=1');
@@ -154,6 +203,54 @@ export default async function Flags({
                   <span>Save</span>
                 </button>
               </form>
+
+              <p className="card-subhead">Testers</p>
+              <div className="card-body stack">
+                {(allowedBy.get(flag.key) ?? []).length === 0 ? (
+                  <p className="small muted">
+                    Nobody is on the allowlist. Listed people get the first arm whatever the rollout
+                    says.
+                  </p>
+                ) : (
+                  <ul className="stack">
+                    {(allowedBy.get(flag.key) ?? []).map((row) => (
+                      <li key={row.profile_id}>
+                        <form action={disallow} className="form">
+                          <CsrfField />
+                          <input type="hidden" name="key" value={flag.key} />
+                          <input type="hidden" name="profile" value={row.profile_id} />
+                          <span>
+                            {row.email ?? row.profile_id}
+                            {row.display_name ? (
+                              <span className="small muted"> · {row.display_name}</span>
+                            ) : null}
+                          </span>
+                          <button type="submit" className="btn">
+                            <span>Remove</span>
+                          </button>
+                        </form>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <form action={allow} className="form">
+                  <CsrfField />
+                  <input type="hidden" name="key" value={flag.key} />
+                  <Field label="Add tester by email">
+                    <input
+                      type="email"
+                      name="email"
+                      placeholder="tester@example.com"
+                      aria-label={`Add a tester to ${flag.key}`}
+                      required
+                    />
+                  </Field>
+                  <button type="submit" className="btn">
+                    {Icon.plus}
+                    <span>Add</span>
+                  </button>
+                </form>
+              </div>
 
               {!flag.enabled ? (
                 <p className="card-note">

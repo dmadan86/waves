@@ -19,6 +19,7 @@ import {
 } from '@waves/core';
 import { amountKeyboard, Row, Text, useTheme } from '@waves/ui';
 
+import { PersonChip } from '@/components/calmScreens/AddExpenseCalm';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { displayName, isGhost, type MemberRow } from '@/data/types';
 import { useStrings } from '@/i18n';
@@ -44,6 +45,7 @@ export function PayersEditor({
   currency,
   message,
   leading,
+  calm = false,
   onToggle,
   onEntry,
   onEvenly,
@@ -59,6 +61,8 @@ export function PayersEditor({
   message: string | null;
   /** Extra tiles before the people (the form's family heads). */
   leading?: React.ReactNode;
+  /** The calm screens' look: avatar chips with a check badge on whoever paid. */
+  calm?: boolean;
   onToggle: (memberId: MemberId) => void;
   onEntry: (memberId: MemberId, text: string) => void;
   onEvenly: () => void;
@@ -128,6 +132,19 @@ export function PayersEditor({
         {leading}
         {payerChoices.map((member) => {
           const isPayer = payers.has(member.id);
+          if (calm)
+            return (
+              <PersonChip
+                key={member.id}
+                member={member}
+                name={displayName(member, viewerId)}
+                ghost={isGhost(member)}
+                selected={isPayer}
+                role={manyPayers ? 'checkbox' : 'radio'}
+                label={`${t.paidBy}: ${displayName(member, viewerId)}`}
+                onPress={() => togglePayer(member.id)}
+              />
+            );
           return (
             <Pressable
               key={member.id}

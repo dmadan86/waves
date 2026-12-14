@@ -15,7 +15,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Client } from 'pg';
 
-import { BUCKET_FIXTURES, variantFor, type FeatureFlag } from '@waves/core';
+import { ALLOWLIST_FIXTURES, BUCKET_FIXTURES, variantFor, type FeatureFlag } from '@waves/core';
 
 import { connect, expectDenied } from './helpers';
 
@@ -89,6 +89,132 @@ describe('the two implementations of one hash', () => {
     // And the rollout actually excluded somebody, or this proved nothing.
     expect(rows.some((row) => row.v === null)).toBe(true);
     expect(rows.some((row) => row.v !== null)).toBe(true);
+  });
+});
+
+describe('the allowlist', () => {
+  async function variantAs(role: string, key: string, profileId: string, uid: string | null) {
+    await client.query('BEGIN');
+    try {
+      if (uid) {
+        await client.query(`SELECT set_config('request.jwt.claims', $1, true)`, [
+          JSON.stringify({ sub: uid, role }),
+        ]);
+      }
+      await client.query(`SET LOCAL ROLE ${role}`);
+      const { rows } = await client.query('SELECT public.waves_variant($1, $2) AS v', [
+        key,
+        profileId,
+      ]);
+      return rows[0].v as string | null;
+    } finally {
+      await client.query('ROLLBACK');
+    }
+  }
+
+  async function asUser(uid: string, sql: string) {
+    await client.query('BEGIN');
+    try {
+      await client.query(`SELECT set_config('request.jwt.claims', $1, true)`, [
+        JSON.stringify({ sub: uid, role: 'authenticated' }),
+      ]);
+      await client.query('SET LOCAL ROLE authenticated');
+      return (await client.query(sql)).rows;
+    } finally {
+      await client.query('ROLLBACK');
+    }
+  }
+
+  it('agrees with variantFor on every allowlist fixture', async () => {
+    for (const fixture of ALLOWLIST_FIXTURES) {
+      const id = randomUUID();
+      // variants >= 2 is a table constraint, so the one-arm case is enforced by
+      // the database before it can disagree with the TypeScript.
+      if (fixture.variants.length < 2) continue;
+      const key = `allow_${randomUUID().slice(0, 8)}`;
+      await upsertFlag({
+        key,
+        enabled: fixture.enabled,
+        rolloutPercent: fixture.rolloutPercent,
+        variants: [...fixture.variants],
+      });
+      await client.query(`INSERT INTO public.profiles (id, display_name) VALUES ($1, 'Tester')`, [
+        id,
+      ]);
+      if (fixture.listed) {
+        await client.query(
+          `INSERT INTO public.feature_flag_allowlist (flag_key, profile_id) VALUES ($1, $2)`,
+          [key, id],
+        );
+      }
+      const { rows } = await client.query('SELECT public.waves_variant($1, $2) AS v', [key, id]);
+      expect(rows[0].v, fixture.name).toBe(fixture.variant);
+    }
+  });
+
+  it('lets a person see only their own row, and nobody else', async () => {
+    const tester = randomUUID();
+    const other = randomUUID();
+    await client.query(
+      `INSERT INTO public.profiles (id, display_name) SELECT p, 'T' FROM unnest($1::uuid[]) p`,
+      [[tester, other]],
+    );
+    await upsertFlag({
+      key: 'allow_private',
+      enabled: true,
+      rolloutPercent: 0,
+      variants: ['control', 'calm'],
+    });
+    await client.query(
+      `INSERT INTO public.feature_flag_allowlist (flag_key, profile_id) VALUES ('allow_private', $1)`,
+      [tester],
+    );
+
+    // anon cannot read the list at all.
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE anon');
+      await expectDenied(client.query('SELECT * FROM public.feature_flag_allowlist'));
+    } finally {
+      await client.query('ROLLBACK');
+    }
+
+    // The tester sees their own row and their arm; somebody else sees neither.
+    expect(await asUser(tester, `SELECT flag_key FROM public.feature_flag_allowlist`)).toEqual([
+      { flag_key: 'allow_private' },
+    ]);
+    expect(await asUser(other, `SELECT flag_key FROM public.feature_flag_allowlist`)).toEqual([]);
+    expect(await variantAs('authenticated', 'allow_private', tester, tester)).toBe('control');
+    expect(await variantAs('authenticated', 'allow_private', tester, other)).toBeNull();
+    expect(await variantAs('anon', 'allow_private', tester, null)).toBeNull();
+  });
+
+  it('refuses every client write to the list', async () => {
+    await client.query('BEGIN');
+    try {
+      await client.query('SET LOCAL ROLE authenticated');
+      await expectDenied(
+        client.query(
+          `INSERT INTO public.feature_flag_allowlist (flag_key, profile_id) VALUES ('calm_screens', gen_random_uuid())`,
+        ),
+      );
+    } finally {
+      await client.query('ROLLBACK');
+    }
+  });
+
+  it('seeds calm_screens on, at 0%, with nobody on the list', async () => {
+    const { rows } = await client.query(
+      `SELECT enabled, rollout_percent, variants,
+              (SELECT count(*) FROM public.feature_flag_allowlist WHERE flag_key = 'calm_screens')::int AS listed
+         FROM public.feature_flags WHERE key = 'calm_screens'`,
+    );
+    expect(rows[0]).toMatchObject({
+      enabled: true,
+      rollout_percent: 0,
+      variants: ['control', 'calm'],
+      listed: 0,
+    });
   });
 });
 
