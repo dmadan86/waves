@@ -519,3 +519,75 @@ describe('a departed member re-split notice', () => {
     expect(built?.html).not.toContain('<Admin>');
   });
 });
+
+describe('the weekly digest mail', () => {
+  const DIGEST = {
+    ...ROW,
+    kind: 'digest_weekly',
+    title: 'Your week on Waves',
+    body: '28 expenses',
+    deepLink: 'waves://activity',
+    facts: { count: '28', amount: '-500', spent: '21881870', currency: 'INR' },
+    groupName: null,
+  };
+
+  it('is laid out as the design: badge, highlighted headline, tiles, button', () => {
+    const built = buildEmail(DIGEST, OPTIONS);
+    expect(built?.html).toContain('Weekly Digest');
+    expect(built?.html).toContain('Your week on ');
+    expect(built?.html).toContain('background:#fde7a6;">Waves</span>');
+    expect(built?.html).toContain('Open Waves');
+    expect(built?.html).toContain('https://openwaves.ai/email/digest-calendar.png');
+    expect(built?.html).toContain('waves-art');
+  });
+
+  it('shows the real count and amount from the row', () => {
+    const built = buildEmail(DIGEST, OPTIONS);
+    expect(built?.html).toContain('>28<');
+    expect(built?.html).toContain('2,18,818.70');
+    expect(built?.html).toContain('expenses');
+    expect(built?.text).toContain('28');
+  });
+
+  it('hides a tile whose fact is missing or malformed', () => {
+    const noAmount = buildEmail({ ...DIGEST, facts: { count: '3' } }, OPTIONS);
+    expect(noAmount?.html).toContain('>3<');
+    expect(noAmount?.html).not.toContain('total spent');
+    const noCount = buildEmail({ ...DIGEST, facts: { spent: '100', currency: 'INR' } }, OPTIONS);
+    expect(noCount?.html).not.toContain('>expenses<');
+    expect(noCount?.html).toContain('total spent');
+    const junk = buildEmail(
+      { ...DIGEST, facts: { count: 'x', spent: '1.5', currency: 'INR' } },
+      OPTIONS,
+    );
+    expect(junk?.html).not.toContain('class="waves-tile"');
+  });
+
+  it('never shows the net balance in place of a missing spent', () => {
+    const built = buildEmail(
+      { ...DIGEST, facts: { count: '2', amount: '21881870', currency: 'INR' } },
+      OPTIONS,
+    );
+    expect(built?.html).not.toContain('2,18,818.70');
+    expect(built?.html).not.toContain('total spent');
+  });
+
+  it('keeps the unsubscribe link, header and reason', () => {
+    const built = buildEmail(DIGEST, OPTIONS);
+    expect(built?.html).toContain(escapeHtml(OPTIONS.unsubscribeUrl));
+    expect(built?.html).toContain('Stop emails like this');
+    expect(built?.html).toContain('turned on the weekly digest');
+    expect(built?.headers['List-Unsubscribe']).toContain(OPTIONS.unsubscribeUrl);
+  });
+
+  it('writes Arabic right to left and translates every locale', () => {
+    expect(buildEmail({ ...DIGEST, locale: 'ar' }, OPTIONS)?.html).toContain('dir="rtl"');
+    for (const [locale, badge] of [
+      ['ta', 'வாராந்திர சுருக்கம்'],
+      ['hi', 'साप्ताहिक सारांश'],
+      ['ar', 'الملخص الأسبوعي'],
+    ]) {
+      expect(buildEmail({ ...DIGEST, locale }, OPTIONS)?.html, locale).toContain(badge);
+    }
+  });
+});

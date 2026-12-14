@@ -33,6 +33,8 @@ export interface NotificationFacts {
   /** A part payment: what was owed before it, minor units. Shows as "{amount} of {owed}". */
   readonly owed?: string;
   readonly count?: string;
+  /** Weekly digest: the person's own shares this week, minor units, in `currency`. */
+  readonly spent?: string;
   /** The ghost member being claimed — used by the ghost-claim kinds. */
   readonly name?: string;
   /** A short free-text note a person wrote (a review note, a reply). Dropped from the sentence when absent. */
