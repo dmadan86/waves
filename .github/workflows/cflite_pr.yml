@@ -32,6 +32,10 @@ jobs:
         with:
           language: javascript
           sanitizer: coverage
+      # The coverage build copies the toolchain sources (honggfuzz helpers included) into build-out/src;
+      # run_fuzzers would treat those helper binaries as fuzz targets and report them as crashes.
+      - name: Drop non-target binaries
+        run: sudo rm -rf build-out/src
       - name: Run fuzzers
         uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
         with:

@@ -27,6 +27,3 @@ for name in "${names[@]}"; do
   compile_javascript_fuzzer waves-fuzz "$name.js" --sync
 done
 
-# The base image leaves honggfuzz helper binaries under $OUT/src; ClusterFuzzLite would run them as targets.
-rm -rf "$OUT/src"
-find "$OUT" -name 'hfuzz-*' -exec rm -rf {} +
