@@ -90,13 +90,42 @@ const byFood = restaurantSplitByFood([2000, 3000, 5000], r1.tax + r1.tip);
 const fSofa = furniturePrice(80000, 3, 'sofa', 'good');
 const fBed = furniturePrice(60000, 4, 'bed', 'fair');
 const fOld = furniturePrice(40000, 20, 'table', 'worn');
-const gOwn = guestContribution({ rent: 180000, utilities: 15000, groceriesPerDay: 0, people: 2, nights: 5, room: 'own' });
-const gSofa = guestContribution({ rent: 180000, utilities: 15000, groceriesPerDay: 1200, people: 2, nights: 5, room: 'sofa' });
+const gOwn = guestContribution({
+  rent: 180000,
+  utilities: 15000,
+  groceriesPerDay: 0,
+  people: 2,
+  nights: 5,
+  room: 'own',
+});
+const gSofa = guestContribution({
+  rent: 180000,
+  utilities: 15000,
+  groceriesPerDay: 1200,
+  people: 2,
+  nights: 5,
+  room: 'sofa',
+});
 const nzA = noiseCost({ nightsPerWeek: 3, hoursPerNight: 2, hourly: 1500, months: 1 });
 const nzB = noiseCost({ nightsPerWeek: 5, hoursPerNight: 1, hourly: 2500, months: 3 });
-const insA = contentsInsurance({ belongings: 800000, premium: 15000, excess: 25000, chance: 'medium' });
-const insB = contentsInsurance({ belongings: 800000, premium: 15000, excess: 25000, chance: 'low' });
-const insC = contentsInsurance({ belongings: 3000000, premium: 15000, excess: 25000, chance: 'high' });
+const insA = contentsInsurance({
+  belongings: 800000,
+  premium: 15000,
+  excess: 25000,
+  chance: 'medium',
+});
+const insB = contentsInsurance({
+  belongings: 800000,
+  premium: 15000,
+  excess: 25000,
+  chance: 'low',
+});
+const insC = contentsInsurance({
+  belongings: 3000000,
+  premium: 15000,
+  excess: 25000,
+  chance: 'high',
+});
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
 const homeFaq = [common.currency, common.data, common.free, common.waves];
@@ -324,12 +353,18 @@ export const calculators: Calculator[] = [
       {
         title: 'A three year old sofa in good shape',
         body: 'A sofa has a typical life of 10 years, so after 3 years 70% of its life is left. Good condition takes 15% off that.',
-        lines: ['Paid $800.00 new', `Fair price ${usd(fSofa.low)} to ${usd(fSofa.high)} (middle ${usd(fSofa.fair)})`],
+        lines: [
+          'Paid $800.00 new',
+          `Fair price ${usd(fSofa.low)} to ${usd(fSofa.high)} (middle ${usd(fSofa.fair)})`,
+        ],
       },
       {
         title: 'A fair condition mattress',
         body: 'A bed or mattress lasts about 8 years, so half its life is gone after 4. Fair condition lowers it further.',
-        lines: ['Paid $600.00 new, 4 years old', `Fair price ${usd(fBed.low)} to ${usd(fBed.high)} (middle ${usd(fBed.fair)})`],
+        lines: [
+          'Paid $600.00 new, 4 years old',
+          `Fair price ${usd(fBed.low)} to ${usd(fBed.high)} (middle ${usd(fBed.fair)})`,
+        ],
       },
       {
         title: 'A very old table that still works',

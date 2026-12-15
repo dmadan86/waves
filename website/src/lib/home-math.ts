@@ -16,7 +16,12 @@ export type Condition = keyof typeof CONDITION_FACTOR;
 const FLOOR = 0.1;
 
 /** Straight-line depreciation over the typical lifespan, times a condition factor, never below 10%. */
-export function furniturePrice(newPrice: number, ageYears: number, type: FurnitureType, cond: Condition) {
+export function furniturePrice(
+  newPrice: number,
+  ageYears: number,
+  type: FurnitureType,
+  cond: Condition,
+) {
   const life = FURNITURE_LIFE[type].years;
   const remaining = Math.max(0, 1 - ageYears / life);
   const factor = CONDITION_FACTOR[cond];
@@ -48,11 +53,22 @@ export function guestContribution(o: {
   const utilities = Math.round(perNight(o.utilities) * o.nights);
   const groceries = Math.round((o.groceriesPerDay / heads) * o.nights);
   const rent = Math.round(perNight(o.rent) * STAY_ROOM[o.room] * o.nights);
-  return { utilities, groceries, rent, utilitiesOnly: utilities + groceries, total: utilities + groceries + rent };
+  return {
+    utilities,
+    groceries,
+    rent,
+    utilitiesOnly: utilities + groceries,
+    total: utilities + groceries + rent,
+  };
 }
 
 /** Hours of sleep lost and what they are worth. A month is 52/12 weeks. */
-export function noiseCost(o: { nightsPerWeek: number; hoursPerNight: number; hourly: number; months: number }) {
+export function noiseCost(o: {
+  nightsPerWeek: number;
+  hoursPerNight: number;
+  hourly: number;
+  months: number;
+}) {
   const nights = o.nightsPerWeek * ((o.months * 52) / 12);
   const hours = nights * o.hoursPerNight;
   return { nights, hours, value: Math.round(hours * o.hourly) };
@@ -63,7 +79,12 @@ export type ClaimChance = keyof typeof CLAIM_CHANCE;
 /** A typical claim loses a quarter of what you own, not all of it. */
 export const TYPICAL_CLAIM_SHARE = 0.25;
 
-export function contentsInsurance(o: { belongings: number; premium: number; excess: number; chance: ClaimChance }) {
+export function contentsInsurance(o: {
+  belongings: number;
+  premium: number;
+  excess: number;
+  chance: ClaimChance;
+}) {
   const p = CLAIM_CHANCE[o.chance];
   const claim = Math.round(o.belongings * TYPICAL_CLAIM_SHARE);
   const paidOut = Math.max(0, claim - o.excess);

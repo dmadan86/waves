@@ -776,7 +776,15 @@ const num = (t: string) => {
   return v === null ? null : v / 100;
 };
 
-function Count({ text, onText, name }: { text: string; onText: (v: string) => void; name: string }) {
+function Count({
+  text,
+  onText,
+  name,
+}: {
+  text: string;
+  onText: (v: string) => void;
+  name: string;
+}) {
   return <Money text={text} onText={onText} name={name} digits={0} />;
 }
 
@@ -788,7 +796,8 @@ export function UsedFurnitureCalculator() {
   const [cond, setCond] = useState<Condition>('good');
   const paid = parseMinor(price, cur.digits);
   const years = num(age);
-  const r = paid !== null && paid > 0 && years !== null ? furniturePrice(paid, years, type, cond) : null;
+  const r =
+    paid !== null && paid > 0 && years !== null ? furniturePrice(paid, years, type, cond) : null;
   return (
     <div>
       <div className={panel}>
@@ -831,7 +840,10 @@ export function UsedFurnitureCalculator() {
                 ['Typical lifespan', `${r.life} years`],
                 ['Life left (straight line)', `${Math.round(r.remaining * 100)}%`],
                 ['Condition factor', `x ${CONDITION_FACTOR[cond]}`],
-                ['Math', `${cur.fmt(paid)} x ${Math.round(r.remaining * 100)}% x ${CONDITION_FACTOR[cond]}, at least 10%`],
+                [
+                  'Math',
+                  `${cur.fmt(paid)} x ${Math.round(r.remaining * 100)}% x ${CONDITION_FACTOR[cond]}, at least 10%`,
+                ],
               ]
             : []
         }
@@ -855,16 +867,38 @@ export function GuestStayCalculator() {
   const p = num(people);
   const r =
     rentM !== null && utilM !== null && foodM !== null && n !== null && p !== null && p >= 1
-      ? guestContribution({ rent: rentM, utilities: utilM, groceriesPerDay: foodM, people: p, nights: n, room })
+      ? guestContribution({
+          rent: rentM,
+          utilities: utilM,
+          groceriesPerDay: foodM,
+          people: p,
+          nights: n,
+          room,
+        })
       : null;
   return (
     <div>
       <div className={panel}>
         <div className="grid gap-3 sm:grid-cols-2">
           {cur.field}
-          <Money text={rent} onText={setRent} name="Monthly rent (whole home)" digits={cur.digits} />
-          <Money text={utilities} onText={setUtilities} name="Monthly utilities" digits={cur.digits} />
-          <Money text={food} onText={setFood} name="Groceries per day, whole home (optional)" digits={cur.digits} />
+          <Money
+            text={rent}
+            onText={setRent}
+            name="Monthly rent (whole home)"
+            digits={cur.digits}
+          />
+          <Money
+            text={utilities}
+            onText={setUtilities}
+            name="Monthly utilities"
+            digits={cur.digits}
+          />
+          <Money
+            text={food}
+            onText={setFood}
+            name="Groceries per day, whole home (optional)"
+            digits={cur.digits}
+          />
           <Count text={people} onText={setPeople} name="People living there" />
           <Count text={nights} onText={setNights} name="Nights the guest stays" />
         </div>
@@ -880,8 +914,8 @@ export function GuestStayCalculator() {
           ]}
         />
         <p className="mt-2 text-[0.8rem] text-ink-3">
-          The guest counts as one more person. Rent counts in full for an own room, {STAY_ROOM.shared * 100}% for a
-          shared room and {STAY_ROOM.sofa * 100}% for a sofa.
+          The guest counts as one more person. Rent counts in full for an own room,{' '}
+          {STAY_ROOM.shared * 100}% for a shared room and {STAY_ROOM.sofa * 100}% for a sofa.
         </p>
       </div>
       <Results
@@ -926,7 +960,12 @@ export function NoisyNeighbourCalculator() {
       <div className={panel}>
         <div className="grid gap-3 sm:grid-cols-2">
           {cur.field}
-          <Money text={rate} onText={setRate} name="Your hourly value of time" digits={cur.digits} />
+          <Money
+            text={rate}
+            onText={setRate}
+            name="Your hourly value of time"
+            digits={cur.digits}
+          />
           <Count text={nights} onText={setNights} name="Nights disturbed per week" />
           <Count text={hours} onText={setHours} name="Hours of sleep lost per night" />
           <Count text={months} onText={setMonths} name="Months" />
@@ -962,13 +1001,21 @@ export function ContentsInsuranceCalculator() {
   const t = parseMinor(things, cur.digits);
   const pr = parseMinor(premium, cur.digits);
   const ex = parseMinor(excess, cur.digits);
-  const r = t !== null && pr !== null && ex !== null ? contentsInsurance({ belongings: t, premium: pr, excess: ex, chance }) : null;
+  const r =
+    t !== null && pr !== null && ex !== null
+      ? contentsInsurance({ belongings: t, premium: pr, excess: ex, chance })
+      : null;
   return (
     <div>
       <div className={panel}>
         <div className="grid gap-3 sm:grid-cols-2">
           {cur.field}
-          <Money text={things} onText={setThings} name="Value of your belongings" digits={cur.digits} />
+          <Money
+            text={things}
+            onText={setThings}
+            name="Value of your belongings"
+            digits={cur.digits}
+          />
           <Money text={premium} onText={setPremium} name="Premium per year" digits={cur.digits} />
           <Money text={excess} onText={setExcess} name="Excess (deductible)" digits={cur.digits} />
         </div>
