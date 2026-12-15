@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import {
   IBM_Plex_Mono,
@@ -152,6 +153,8 @@ export default async function LocaleLayout({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  // Set by proxy.ts; reading it opts every page into per-request rendering (CSP nonce).
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
 
   return (
     <html
@@ -162,7 +165,7 @@ export default async function LocaleLayout({
     >
       <head>
         {/* Our own literal, not user input. */}
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-screen antialiased">
         {children}

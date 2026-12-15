@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { defaultLocale, locales } from './i18n/config';
+import { buildCsp, CSP_HEADER, newNonce } from './lib/csp';
 import { legacyRedirectUrl } from './lib/legacy-redirect';
 import { isEnglishOnlyPath } from './lib/route-locales';
 
@@ -126,7 +127,15 @@ export function proxy(request: NextRequest) {
       return rewritten;
     }
 
-    const response = NextResponse.next();
+    // Per-request nonce: Next stamps its scripts from the request's CSP header,
+    // the layout stamps the theme script from x-nonce. Reading it makes pages dynamic.
+    const nonce = newNonce();
+    const csp = buildCsp(nonce);
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set('x-nonce', nonce);
+    requestHeaders.set(CSP_HEADER, csp);
+    const response = NextResponse.next({ request: { headers: requestHeaders } });
+    response.headers.set(CSP_HEADER, csp);
     // A headless reader looks at this header; a DOM crawler looks at the
     // <link> the home page puts in its head. Both are published and point at
     // the same URL — and only from the one route that has a Markdown twin.
