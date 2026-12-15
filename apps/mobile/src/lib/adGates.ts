@@ -1,6 +1,6 @@
 import * as Network from 'expo-network';
 import { getLocales } from 'expo-localization';
-import { pickInterstitialUnit } from './adPacingPure';
+import { DEFAULT_GROUP_GATE, pickInterstitialUnit } from './adPacingPure';
 import { emptyLedger, parseLedger, type AdLedger } from '@/lib/adGateEngine';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
@@ -28,7 +28,14 @@ export interface GateStatus {
   perAd?: number;
   costs?: Record<'voice' | 'scan' | 'export' | 'group', number>;
   createdAt: string;
+  /** What older apps compare with 2; current apps use groupsCreated. */
   createdGroups: number;
+  /** Server flag group_create_gate (absent before the group-gate migration: on). */
+  groupGate?: boolean;
+  /** Free groups before the gate (absent before the migration: 2). */
+  freeGroups?: number;
+  /** The real number of groups this person created. */
+  groupsCreated?: number;
   interstitialToday: number;
   /** Passive (native/banner) impressions today; absent before the ad-intelligence migration. */
   passiveToday?: number;
@@ -58,7 +65,27 @@ export async function readGateStatus(
   const pendingGroups = syncEngine
     .getState()
     .queue.filter((item) => item.kind === 'group.create' && !item.rejection).length;
-  return { ...status, createdGroups: status.createdGroups + pendingGroups };
+  const cfg = {
+    groupGate: status.groupGate ?? DEFAULT_GROUP_GATE.groupGate,
+    freeGroups: status.freeGroups ?? DEFAULT_GROUP_GATE.freeGroups,
+  };
+  void AsyncStorage.setItem(GROUP_GATE_KEY, JSON.stringify(cfg)).catch(() => undefined);
+  return {
+    ...status,
+    ...cfg,
+    groupsCreated: (status.groupsCreated ?? status.createdGroups) + pendingGroups,
+    createdGroups: status.createdGroups + pendingGroups,
+  };
+}
+const GROUP_GATE_KEY = 'waves.groupGate';
+/** The last group-gate config the server gave this phone; the defaults until there is one. */
+export async function readGroupGate() {
+  try {
+    const raw = JSON.parse((await AsyncStorage.getItem(GROUP_GATE_KEY)) ?? 'null');
+    if (typeof raw?.groupGate === 'boolean' && Number.isInteger(raw?.freeGroups))
+      return raw as { groupGate: boolean; freeGroups: number };
+  } catch {}
+  return DEFAULT_GROUP_GATE;
 }
 const preparedAds = new Map<string, PreparedInterstitial>();
 // The AdMob interstitial unit should be created as Display-only (no video) so ads stay short and closable quickly.

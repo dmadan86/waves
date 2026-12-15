@@ -58,6 +58,14 @@ export const checkedMonthOf = (c: Competitor) => checkedOnOf(c).replace(/^\d+ /,
 
 const NL = 'Not listed';
 
+/**
+ * NOT LIVE. Swap this in for W.limits below (and the other "first 2 groups" copy: answers.ts,
+ * ai-facts.ts, llms.txt, terms, privacy, the pricing dictionaries) only when the owner turns the
+ * server flag group_create_gate OFF and approves the public wording.
+ */
+export const W_LIMITS_NO_GROUP_LIMIT =
+  'No limit on people, expenses, currencies, splits or groups. Every group is free';
+
 /** Waves cells reused across pages so a change is made once. */
 const W = {
   price:

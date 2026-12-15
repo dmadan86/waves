@@ -18,6 +18,7 @@ import {
   readLedger,
   updateLedger,
   localGroupCount,
+  readGroupGate,
 } from '@/lib/adGates';
 import { gateRequired } from '@/lib/adPacingPure';
 import { clearAdFailure, lastFailureText, logAdEvent } from '@/lib/adEvents';
@@ -120,15 +121,23 @@ export function useAdGate(options?: { offerCredit?: boolean }) {
           enabled: status.enabled,
           paid: paid.current,
           placement: next,
-          createdGroups: status.createdGroups,
+          groupsCreated: status.groupsCreated ?? status.createdGroups,
+          groupGate: status.groupGate,
+          freeGroups: status.freeGroups,
         })
       : null;
+    const groupConfig =
+      status?.groupGate !== undefined && status.freeGroups !== undefined
+        ? { groupGate: status.groupGate, freeGroups: status.freeGroups }
+        : await readGroupGate();
     const decision = decideGate({
       paid: paid.current,
       online,
       required,
       placement: next,
       localGroups: localGroupCount(),
+      groupGate: groupConfig.groupGate,
+      freeGroups: groupConfig.freeGroups,
       credits:
         typeof status?.credits === 'number' && Number.isFinite(status.credits) ? status.credits : 0,
       cost: status?.costs?.[next === 'export_rewarded' ? 'export' : 'group'] ?? 6,
