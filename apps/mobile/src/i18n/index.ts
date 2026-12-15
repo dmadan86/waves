@@ -13237,7 +13237,7 @@ const en: UiStrings = {
     sites: 'Sites',
     addSite: 'Add a site',
     suspendedBanner:
-      'This business is suspended by Waves. It is read-only for now. Contact hello@wavs.co.in.',
+      'This business is suspended by Waves. It is read-only for now. Contact hello@openwaves.ai.',
     reportCompany: 'Report this business',
     reportTitle: 'Report this business',
     reportBody:
@@ -22689,7 +22689,7 @@ const ta: UiStrings = {
     sites: 'தளங்கள்',
     addSite: 'தளம் சேர்',
     suspendedBanner:
-      'இந்த வணிகத்தை Waves இடைநிறுத்தியுள்ளது. இப்போது பார்க்க மட்டுமே முடியும். hello@wavs.co.in ஐத் தொடர்பு கொள்ளவும்.',
+      'இந்த வணிகத்தை Waves இடைநிறுத்தியுள்ளது. இப்போது பார்க்க மட்டுமே முடியும். hello@openwaves.ai ஐத் தொடர்பு கொள்ளவும்.',
     reportCompany: 'இந்த வணிகத்தைப் புகாரளி',
     reportTitle: 'இந்த வணிகத்தைப் புகாரளி',
     reportBody:
@@ -32186,7 +32186,7 @@ const hi: UiStrings = {
     sites: 'साइटें',
     addSite: 'साइट जोड़ें',
     suspendedBanner:
-      'इस बिज़नेस को Waves ने निलंबित किया है। अभी यह केवल देखने के लिए है। hello@wavs.co.in पर संपर्क करें।',
+      'इस बिज़नेस को Waves ने निलंबित किया है। अभी यह केवल देखने के लिए है। hello@openwaves.ai पर संपर्क करें।',
     reportCompany: 'इस बिज़नेस की शिकायत करें',
     reportTitle: 'इस बिज़नेस की शिकायत करें',
     reportBody:
@@ -41720,7 +41720,7 @@ const ar: UiStrings = {
     wagesPaidFromPool: 'من نقدك',
     sites: 'المواقع',
     addSite: 'أضف موقعاً',
-    suspendedBanner: 'علّقت Waves هذه المنشأة. هي للعرض فقط حاليًا. تواصل عبر hello@wavs.co.in.',
+    suspendedBanner: 'علّقت Waves هذه المنشأة. هي للعرض فقط حاليًا. تواصل عبر hello@openwaves.ai.',
     reportCompany: 'الإبلاغ عن هذه المنشأة',
     reportTitle: 'الإبلاغ عن هذه المنشأة',
     reportBody: 'أخبرنا بما هو خاطئ. تراجع Waves كل بلاغ. لا تُخبَر المنشأة بهوية المُبلِّغ.',
