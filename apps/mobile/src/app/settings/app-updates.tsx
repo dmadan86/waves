@@ -2,17 +2,28 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, usePathname } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
-import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
-import { directionalIcon, iconSize, Row, Text, useTabBarClearance, useTheme } from '@waves/ui';
+import { directionalIcon, iconSize, Text, useTabBarClearance, useTheme } from '@waves/ui';
 
-import { ListRow, PlainHeader, RowTile, SectionHeader, StandardCard } from '@/components/standard';
+import { ListRow, PlainHeader, RowTile, StandardCard } from '@/components/standard';
 import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
-import { describeUpdate } from '@/lib/otaStatus';
+import { useAppStatus } from '@/lib/appStatus';
+import { formatUpdateDate, shortUpdateId, storeUpdateRow } from '@/lib/otaStatus';
 import { markOtaPending, restartIntoUpdate } from '@/lib/otaUpdate';
 import { loadUpdates } from '@/lib/restart';
+
+/** The native build number, or null when expo-application is absent from this binary. */
+function buildNumber(): string | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const app = require('expo-application') as { nativeBuildVersion?: string | null };
+    return app.nativeBuildVersion ?? null;
+  } catch {
+    return null;
+  }
+}
 
 type Phase = 'idle' | 'checking' | 'downloading' | 'upToDate' | 'ready' | 'failed';
 
@@ -30,6 +41,8 @@ export default function AppUpdatesScreen() {
   const clearance = useTabBarClearance();
   const [collapseRef, collapse] = useCollapsingTitle();
   const { t } = useStrings();
+  const { installed, latestVersion, openStore } = useAppStatus();
+  const [showTech, setShowTech] = useState(false);
   const updates = loadUpdates();
   const enabled = updates?.isEnabled === true;
   const canCheck = enabled && !!updates?.checkForUpdateAsync && !!updates.fetchUpdateAsync;
@@ -87,24 +100,20 @@ export default function AppUpdatesScreen() {
         failed: t.otaUpdates.failed,
       }[phase];
 
-  const details: [keyof typeof Ionicons.glyphMap, string, string][] = enabled
-    ? [
-        [
-          'cube-outline',
-          t.otaUpdates.running,
-          describeUpdate(
-            {
-              embedded: updates?.isEmbeddedLaunch !== false,
-              updateId: updates?.updateId ?? null,
-              createdAt: updates?.createdAt ?? null,
-            },
-            { builtIn: t.otaUpdates.builtIn, overTheAir: t.otaUpdates.overTheAir },
-          ),
-        ],
-        ['layers-outline', t.otaUpdates.channel, updates?.channel || '—'],
-        ['information-circle-outline', t.otaUpdates.runtime, updates?.runtimeVersion || '—'],
-      ]
-    : [];
+  const build = buildNumber();
+  const store = storeUpdateRow(installed, latestVersion);
+  const overTheAir = enabled && updates?.isEmbeddedLaunch === false;
+  const updatedOn = overTheAir ? formatUpdateDate(updates?.createdAt ?? null) : '';
+  const tech: [string, string][] = [
+    [t.otaUpdates.channel, updates?.channel || '—'],
+    [t.otaUpdates.runtime, updates?.runtimeVersion || '—'],
+    [t.otaUpdates.updateId, shortUpdateId(updates?.updateId) || '—'],
+  ];
+  const tile = (icon: keyof typeof Ionicons.glyphMap) => (
+    <RowTile tint={theme.color.brandSoft}>
+      <Ionicons name={icon} size={iconSize.lg} color={theme.color.brand} />
+    </RowTile>
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
@@ -123,76 +132,97 @@ export default function AppUpdatesScreen() {
       >
         <LargeTitle collapse={collapse} title={t.otaUpdates.row} />
         <StandardCard style={{ backgroundColor: theme.color.brandSoft, borderWidth: 0 }}>
-          <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-            <View style={{ flex: 1, gap: theme.spacing.sm }}>
-              <Text
-                variant="heading"
-                accessibilityLiveRegion="polite"
-                style={{
-                  fontWeight: '800',
-                  color: phase === 'failed' ? theme.color.negative : theme.color.text,
-                }}
-              >
-                {title}
-              </Text>
-              <Text variant="body" tone="muted">
-                {enabled ? t.otaUpdates.intro : t.otaUpdates.unavailable}
-              </Text>
-              {phase === 'upToDate' ? (
-                <Row
-                  style={{
-                    alignSelf: 'flex-start',
-                    alignItems: 'center',
-                    gap: 6,
-                    paddingHorizontal: theme.spacing.md,
-                    paddingVertical: 6,
-                    borderRadius: 999,
-                    backgroundColor: theme.color.positiveSoft,
-                  }}
-                >
-                  <Ionicons
-                    name="checkmark-circle"
-                    size={iconSize.md}
-                    color={theme.color.positive}
-                  />
-                  <Text
-                    variant="caption"
-                    style={{ color: theme.color.positive, fontWeight: '600' }}
-                  >
-                    {t.otaUpdates.latest}
-                  </Text>
-                </Row>
-              ) : null}
-            </View>
-            <UpdateArt failed={phase === 'failed'} />
-          </Row>
+          <Text variant="heading" style={{ fontWeight: '800' }} selectable>
+            {`Waves ${installed}`}
+          </Text>
+          <Text variant="body" tone="muted">
+            {[
+              build ? `${t.otaUpdates.build} ${build}` : '',
+              updatedOn ? `${t.otaUpdates.updatedOn} ${updatedOn}` : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
         </StandardCard>
 
-        {enabled ? (
-          <View style={{ gap: theme.spacing.sm }}>
-            <SectionHeader title={t.otaUpdates.current} />
-            <StandardCard style={{ paddingVertical: theme.spacing.sm }}>
-              {details.map(([icon, label, value], index) => (
-                <ListRow
-                  key={label}
-                  leading={
-                    <RowTile tint={theme.color.brandSoft}>
-                      <Ionicons name={icon} size={iconSize.lg} color={theme.color.brand} />
-                    </RowTile>
-                  }
-                  title={label}
-                  divider={index < details.length - 1}
-                  trailing={
-                    <Text variant="caption" tone="muted" selectable>
-                      {value}
+        <StandardCard style={{ paddingVertical: theme.spacing.sm }}>
+          {store !== 'none' ? (
+            <ListRow
+              leading={tile('storefront-outline')}
+              title={t.otaUpdates.storeTitle}
+              subtitle={
+                store === 'available'
+                  ? t.otaUpdates.storeAvailable.replace('{version}', latestVersion ?? '')
+                  : t.otaUpdates.storeCurrent
+              }
+              divider
+              accessibilityRole="text"
+              trailing={
+                store === 'available' ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t.otaUpdates.storeUpdate}
+                    onPress={openStore}
+                    style={{
+                      paddingHorizontal: theme.spacing.md,
+                      paddingVertical: 6,
+                      borderRadius: 999,
+                      backgroundColor: theme.color.brand,
+                    }}
+                  >
+                    <Text
+                      variant="caption"
+                      style={{ color: theme.color.onBrand, fontWeight: '600' }}
+                    >
+                      {t.otaUpdates.storeUpdate}
                     </Text>
-                  }
-                  accessibilityRole="text"
+                  </Pressable>
+                ) : (
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={iconSize.lg}
+                    color={theme.color.positive}
+                  />
+                )
+              }
+            />
+          ) : null}
+          <ListRow
+            leading={tile('sparkles-outline')}
+            title={t.otaUpdates.improvementsTitle}
+            subtitle={enabled ? title : t.otaUpdates.unavailable}
+            subtitleLines={2}
+            subtitleNegative={phase === 'failed'}
+            divider={enabled}
+            accessibilityRole="text"
+          />
+          {enabled ? (
+            <ListRow
+              leading={tile('construct-outline')}
+              title={t.otaUpdates.technical}
+              onPress={() => setShowTech((v) => !v)}
+              accessibilityState={{ expanded: showTech }}
+              trailing={
+                <Ionicons
+                  name={showTech ? 'chevron-up' : 'chevron-down'}
+                  size={iconSize.md}
+                  color={theme.color.textMuted}
                 />
-              ))}
-            </StandardCard>
-          </View>
-        ) : null}
+              }
+              footer={
+                showTech ? (
+                  <View style={{ gap: 2 }}>
+                    {tech.map(([label, value]) => (
+                      <Text key={label} variant="caption" tone="muted" selectable>
+                        {`${label}: ${value}`}
+                      </Text>
+                    ))}
+                  </View>
+                ) : undefined
+              }
+            />
+          ) : null}
+        </StandardCard>
 
         <StandardCard style={{ gap: theme.spacing.sm }}>
           {canCheck ? (
@@ -265,51 +295,5 @@ function ActionRow({
       </Text>
       <Ionicons name={directionalIcon('chevron-forward')} size={iconSize.md} color={color} />
     </Pressable>
-  );
-}
-
-/** The hero art: a tilted phone with a check (or alert) on a soft cloud. */
-function UpdateArt({ failed }: { failed: boolean }) {
-  const theme = useTheme();
-  const brand = theme.color.brand;
-  const mark = failed ? theme.color.negative : brand;
-  return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Svg width={112} height={96} viewBox="0 0 112 96">
-        <Path
-          d="M8 92 C8 80 18 74 28 76 C32 66 44 62 52 68 C60 58 80 58 86 70 C98 68 108 78 106 92 Z"
-          fill={brand}
-          opacity={0.14}
-        />
-        <G rotation={8} origin="62, 48">
-          <Rect
-            x={42}
-            y={6}
-            width={40}
-            height={78}
-            rx={8}
-            fill={theme.color.surface}
-            stroke={brand}
-            strokeWidth={3}
-          />
-          <Rect x={56} y={12} width={12} height={2.5} rx={1.25} fill={brand} />
-          <Circle cx={62} cy={45} r={11} fill={mark} opacity={0.85} />
-          <Path
-            d={failed ? 'M62 39 L62 46 M62 50 L62 50.5' : 'M57 45 L61 49 L67.5 41.5'}
-            stroke={theme.color.onBrand}
-            strokeWidth={3}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            fill="none"
-          />
-        </G>
-        <Path
-          d="M30 22 L35 28 M26 34 L33 35.5"
-          stroke={brand}
-          strokeWidth={2.5}
-          strokeLinecap="round"
-        />
-      </Svg>
-    </View>
   );
 }

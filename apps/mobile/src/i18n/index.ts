@@ -1363,6 +1363,17 @@ export interface UiStrings {
     bannerRestart: string;
     bannerRestartA11y: string;
     bannerDismiss: string;
+    /** The App updates screen: installed version, store update, improvements. */
+    build: string;
+    updatedOn: string;
+    storeTitle: string;
+    storeAvailable: string;
+    storeUpdate: string;
+    storeCurrent: string;
+    improvementsTitle: string;
+    improvementsHint: string;
+    technical: string;
+    updateId: string;
   };
   /** Settings > Pending changes: every queued change, with why it is waiting. */
   pendingChanges: {
@@ -11574,6 +11585,16 @@ const en: UiStrings = {
     bannerRestart: 'Restart',
     bannerRestartA11y: 'Restart Waves to use the latest update',
     bannerDismiss: 'Not now',
+    build: 'Build',
+    updatedOn: 'Updated',
+    storeTitle: 'App version',
+    storeAvailable: 'Version {version} is available',
+    storeUpdate: 'Update',
+    storeCurrent: 'Up to date',
+    improvementsTitle: 'Latest improvements',
+    improvementsHint: 'Small improvements that apply when you restart the app.',
+    technical: 'Technical details',
+    updateId: 'Update ID',
   },
   pendingChanges: {
     row: 'Pending changes',
@@ -21035,6 +21056,16 @@ const ta: UiStrings = {
     bannerRestart: 'மீண்டும் தொடங்கு',
     bannerRestartA11y: 'புதிய புதுப்பிப்பைப் பயன்படுத்த Waves-ஐ மீண்டும் தொடங்கு',
     bannerDismiss: 'இப்போது வேண்டாம்',
+    build: 'பில்ட்',
+    updatedOn: 'புதுப்பிக்கப்பட்டது',
+    storeTitle: 'செயலி பதிப்பு',
+    storeAvailable: 'பதிப்பு {version} கிடைக்கிறது',
+    storeUpdate: 'புதுப்பி',
+    storeCurrent: 'புதுப்பிக்கப்பட்டது',
+    improvementsTitle: 'சமீபத்திய மேம்பாடுகள்',
+    improvementsHint: 'செயலியை மறுதொடக்கம் செய்தவுடன் செயல்படும் சிறிய மேம்பாடுகள்.',
+    technical: 'தொழில்நுட்ப விவரங்கள்',
+    updateId: 'புதுப்பிப்பு ஐடி',
   },
   pendingChanges: {
     row: 'நிலுவை மாற்றங்கள்',
@@ -30548,6 +30579,16 @@ const hi: UiStrings = {
     bannerRestart: 'रीस्टार्ट',
     bannerRestartA11y: 'नया अपडेट इस्तेमाल करने के लिए Waves रीस्टार्ट करें',
     bannerDismiss: 'अभी नहीं',
+    build: 'बिल्ड',
+    updatedOn: 'अपडेट किया गया',
+    storeTitle: 'ऐप संस्करण',
+    storeAvailable: 'संस्करण {version} उपलब्ध है',
+    storeUpdate: 'अपडेट करें',
+    storeCurrent: 'अप टू डेट',
+    improvementsTitle: 'नवीनतम सुधार',
+    improvementsHint: 'छोटे सुधार जो ऐप को रीस्टार्ट करने पर लागू होते हैं।',
+    technical: 'तकनीकी जानकारी',
+    updateId: 'अपडेट आईडी',
   },
   pendingChanges: {
     row: 'लंबित बदलाव',
@@ -39923,6 +39964,16 @@ const ar: UiStrings = {
     bannerRestart: 'إعادة التشغيل',
     bannerRestartA11y: 'أعد تشغيل Waves لاستخدام أحدث تحديث',
     bannerDismiss: 'ليس الآن',
+    build: 'الإصدار الداخلي',
+    updatedOn: 'آخر تحديث',
+    storeTitle: 'إصدار التطبيق',
+    storeAvailable: 'الإصدار {version} متاح',
+    storeUpdate: 'تحديث',
+    storeCurrent: 'محدّث',
+    improvementsTitle: 'أحدث التحسينات',
+    improvementsHint: 'تحسينات صغيرة تُطبَّق عند إعادة تشغيل التطبيق.',
+    technical: 'تفاصيل تقنية',
+    updateId: 'معرّف التحديث',
   },
   pendingChanges: {
     row: 'التغييرات المعلّقة',

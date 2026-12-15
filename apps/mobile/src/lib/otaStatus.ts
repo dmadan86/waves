@@ -6,6 +6,8 @@
  * can cover it; `lib/restart` is where the native module is read.
  */
 
+import { compareVersions } from '@waves/core';
+
 export interface UpdateIdentity {
   /** `Updates.isEmbeddedLaunch` — true when the bundle came with the binary. */
   readonly embedded: boolean;
@@ -47,4 +49,18 @@ export function versionWithUpdate(
 ): string | null {
   const id = identity && !identity.embedded ? shortUpdateId(identity.updateId) : '';
   return version && id ? `${version}+${id}` : version;
+}
+
+/**
+ * The store-update row on Settings > App updates. `none` when the release
+ * policy named no version (no row); `available` only when the store's newest
+ * is strictly above this build; otherwise `current`. Unreadable versions never
+ * claim an update.
+ */
+export function storeUpdateRow(
+  installed: string,
+  latest: string | null,
+): 'none' | 'available' | 'current' {
+  if (!latest) return 'none';
+  return compareVersions(latest, installed) === 1 ? 'available' : 'current';
 }
