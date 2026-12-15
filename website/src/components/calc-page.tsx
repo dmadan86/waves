@@ -1,11 +1,15 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 
 import { AttributedLink } from '@/components/attributed-link';
 import { ArrowRight } from '@/components/icons';
 import { CompareShell, comparePageUrl } from '@/components/compare-page';
 import { StoreBadges } from '@/components/store-badges';
 import { calculators, type Calculator } from '@/content/calculators';
+import { isLocale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
+import { socialMetadata } from '@/lib/compare-seo';
 import { site } from '@/lib/site';
 import { orgId, organizationNode } from '@/lib/structured-data';
 
@@ -162,4 +166,22 @@ export async function CalcPage({
       </article>
     </CompareShell>
   );
+}
+
+export const calcStaticParams = () => [{ locale: 'en' }];
+
+export const calcMetadata = (calc: Calculator): Metadata =>
+  socialMetadata({ title: calc.title, description: calc.description, path: `/${calc.slug}` });
+
+/** The route component for a calculator page: English only, 404 for any other locale. */
+export function calcRoute(calc: Calculator, Tool: () => React.ReactNode) {
+  return async function Page({ params }: { params: Promise<{ locale: string }> }) {
+    const { locale } = await params;
+    if (!isLocale(locale) || locale !== 'en') notFound();
+    return (
+      <CalcPage calc={calc}>
+        <Tool />
+      </CalcPage>
+    );
+  };
 }

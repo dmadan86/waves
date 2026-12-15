@@ -116,10 +116,18 @@ function Choice<T extends string>({
   );
 }
 
-function Results({ rows, note }: { rows: [string, string][]; note?: string }) {
+function Results({
+  rows,
+  note,
+  title = 'Result',
+}: {
+  rows: [string, string][];
+  note?: string;
+  title?: string;
+}) {
   return (
     <section aria-live="polite" className={`${panel} mt-4`}>
-      <h3 className="text-[0.95rem] font-semibold text-ink">Result</h3>
+      <h3 className="text-[0.95rem] font-semibold text-ink">{title}</h3>
       {note ? <p className="mt-2 text-[0.9rem] text-ink-2">{note}</p> : null}
       {rows.length ? (
         <ul className="mt-2 divide-y divide-line">
@@ -192,20 +200,145 @@ function NameInput({ people, i }: { people: People; i: number }) {
 
 const nameOf = (people: People, i: number) => people.names[i].trim() || `Person ${i + 1}`;
 
+/** Per-person rows: the name, plus an optional value box in the same row. */
+function PersonRows({
+  people,
+  value,
+  onValue,
+  what,
+  placeholder,
+}: {
+  people: People;
+  value?: (i: number) => string;
+  onValue?: (next: string[]) => void;
+  what?: string;
+  placeholder?: string;
+}) {
+  return (
+    <ul className="mt-4 space-y-2">
+      {people.names.map((_, i) => (
+        <li key={i} className="grid grid-cols-[1fr_8rem] gap-2">
+          <NameInput people={people} i={i} />
+          {value && onValue ? (
+            <input
+              aria-label={`${nameOf(people, i)}: ${what}`}
+              className={input}
+              inputMode="decimal"
+              value={value(i)}
+              placeholder={placeholder}
+              onChange={(e) => {
+                const next = people.names.map((_, j) => value(j));
+                next[i] = e.target.value;
+                onValue(next);
+              }}
+            />
+          ) : (
+            <span />
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Tick-boxes, one per person. */
+function PeopleChecks({
+  people,
+  checked,
+  onChange,
+}: {
+  people: People;
+  checked: (i: number) => boolean;
+  onChange: (next: boolean[]) => void;
+}) {
+  return (
+    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+      {people.names.map((_, i) => (
+        <label key={i} className="flex items-center gap-1.5 text-[0.85rem] text-ink-2">
+          <input
+            type="checkbox"
+            checked={checked(i)}
+            onChange={(e) =>
+              onChange(people.names.map((_, j) => (j === i ? e.target.checked : checked(j))))
+            }
+          />
+          {nameOf(people, i)}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/** "Add" and "Remove last" for a list the calculator owns. */
+function ListButtons({
+  noun,
+  count,
+  onAdd,
+  onRemove,
+}: {
+  noun: string;
+  count: number;
+  onAdd: () => void;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="mt-3 flex gap-2">
+      <button type="button" className={btn} onClick={onAdd}>
+        Add {noun}
+      </button>
+      <button type="button" className={btn} disabled={count <= 1} onClick={onRemove}>
+        Remove last
+      </button>
+    </div>
+  );
+}
+
+/** One line per person, then the total. */
+function shareRows(
+  people: People,
+  shares: number[],
+  fmt: (n: number) => string,
+): [string, string][] {
+  return [
+    ...shares.map((s, i): [string, string] => [nameOf(people, i), fmt(s)]),
+    ['Total', fmt(shares.reduce((a, b) => a + b, 0))],
+  ];
+}
+
+/** The "How to split" label and its choice buttons. */
+function HowToSplit<T extends string>(props: {
+  value: T;
+  onChange: (v: T) => void;
+  options: [T, string][];
+  label?: string;
+}) {
+  return (
+    <div className="mt-4">
+      <p className={label}>{props.label ?? 'How to split'}</p>
+      <div className="mt-1">
+        <Choice name="How to split" {...props} />
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ split a bill */
 
 type BillMode = 'equal' | 'amounts' | 'shares' | 'percent' | 'items';
 type Item = { amount: string; people: boolean[] };
+
+const VALUE_HINT = { amounts: 'Amount', shares: '1', percent: '%' } as const;
 
 export function SplitBillCalculator() {
   const cur = useCurrency();
   const people = usePeople(3);
   const [total, setTotal] = useState('100');
   const [mode, setMode] = useState<BillMode>('equal');
-  const [vals, setVals] = useState<string[]>(['', '', '']);
+  const [vals, setVals] = useState<string[]>([]);
   const [items, setItems] = useState<Item[]>([{ amount: '', people: [true, true, true] }]);
   const n = people.names.length;
   const val = (i: number) => vals[i] ?? (mode === 'shares' ? '1' : '');
+  const perPerson = mode === 'amounts' || mode === 'shares' || mode === 'percent';
 
   const totalMinor = parseMinor(total, cur.digits);
   let shares: number[] | null = null;
@@ -261,46 +394,24 @@ export function SplitBillCalculator() {
             <Money text={total} onText={setTotal} name="Bill total" digits={cur.digits} />
           ) : null}
         </div>
-        <div className="mt-4">
-          <p className={label}>How to split</p>
-          <div className="mt-1">
-            <Choice
-              name="How to split"
-              value={mode}
-              onChange={setMode}
-              options={[
-                ['equal', 'Equally'],
-                ['amounts', 'By amounts'],
-                ['shares', 'By shares'],
-                ['percent', 'By percent'],
-                ['items', 'Item by item'],
-              ]}
-            />
-          </div>
-        </div>
-        <ul className="mt-4 space-y-2">
-          {people.names.map((_, i) => (
-            <li key={i} className="grid grid-cols-[1fr_8rem] gap-2">
-              <NameInput people={people} i={i} />
-              {mode === 'amounts' || mode === 'shares' || mode === 'percent' ? (
-                <input
-                  aria-label={`${nameOf(people, i)}: ${mode === 'amounts' ? 'amount' : mode === 'shares' ? 'shares' : 'percent'}`}
-                  className={input}
-                  inputMode="decimal"
-                  value={val(i)}
-                  placeholder={mode === 'amounts' ? 'Amount' : mode === 'shares' ? '1' : '%'}
-                  onChange={(e) => {
-                    const next = people.names.map((_, j) => val(j));
-                    next[i] = e.target.value;
-                    setVals(next);
-                  }}
-                />
-              ) : (
-                <span />
-              )}
-            </li>
-          ))}
-        </ul>
+        <HowToSplit
+          value={mode}
+          onChange={setMode}
+          options={[
+            ['equal', 'Equally'],
+            ['amounts', 'By amounts'],
+            ['shares', 'By shares'],
+            ['percent', 'By percent'],
+            ['items', 'Item by item'],
+          ]}
+        />
+        <PersonRows
+          people={people}
+          value={perPerson ? val : undefined}
+          onValue={setVals}
+          what={perPerson ? mode : undefined}
+          placeholder={perPerson ? VALUE_HINT[mode] : undefined}
+        />
         <PeopleButtons
           people={people}
           onAdd={() => setItems(items.map((it) => ({ ...it, people: [...it.people, true] })))}
@@ -320,63 +431,26 @@ export function SplitBillCalculator() {
                     name={`Item ${k + 1} price`}
                     digits={cur.digits}
                   />
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                    {people.names.map((_, i) => (
-                      <label
-                        key={i}
-                        className="flex items-center gap-1.5 text-[0.85rem] text-ink-2"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={it.people[i] ?? false}
-                          onChange={(e) =>
-                            setItem(k, {
-                              people: people.names.map((_, j) =>
-                                j === i ? e.target.checked : (it.people[j] ?? false),
-                              ),
-                            })
-                          }
-                        />
-                        {nameOf(people, i)}
-                      </label>
-                    ))}
-                  </div>
+                  <PeopleChecks
+                    people={people}
+                    checked={(i) => it.people[i] ?? false}
+                    onChange={(next) => setItem(k, { people: next })}
+                  />
                 </li>
               ))}
             </ul>
-            <div className="mt-3 flex gap-2">
-              <button
-                type="button"
-                className={btn}
-                onClick={() =>
-                  setItems([...items, { amount: '', people: people.names.map(() => true) }])
-                }
-              >
-                Add item
-              </button>
-              <button
-                type="button"
-                className={btn}
-                disabled={items.length <= 1}
-                onClick={() => setItems(items.slice(0, -1))}
-              >
-                Remove last
-              </button>
-            </div>
+            <ListButtons
+              noun="item"
+              count={items.length}
+              onAdd={() =>
+                setItems([...items, { amount: '', people: people.names.map(() => true) }])
+              }
+              onRemove={() => setItems(items.slice(0, -1))}
+            />
           </div>
         ) : null}
       </div>
-      <Results
-        note={note}
-        rows={
-          shares
-            ? [
-                ...shares.map((s, i): [string, string] => [nameOf(people, i), cur.fmt(s)]),
-                ['Total', cur.fmt(shares.reduce((a, b) => a + b, 0))],
-              ]
-            : []
-        }
-      />
+      <Results note={note} rows={shares ? shareRows(people, shares, cur.fmt) : []} />
     </div>
   );
 }
@@ -409,43 +483,21 @@ export function RentSplitCalculator() {
           {cur.field}
           <Money text={rent} onText={setRent} name="Total rent per month" digits={cur.digits} />
         </div>
-        <div className="mt-4">
-          <p className={label}>How to split</p>
-          <div className="mt-1">
-            <Choice
-              name="How to split"
-              value={mode}
-              onChange={setMode}
-              options={[
-                ['equal', 'Equally'],
-                ['size', 'By room size'],
-              ]}
-            />
-          </div>
-        </div>
-        <ul className="mt-4 space-y-2">
-          {people.names.map((_, i) => (
-            <li key={i} className="grid grid-cols-[1fr_8rem] gap-2">
-              <NameInput people={people} i={i} />
-              {mode === 'size' ? (
-                <input
-                  aria-label={`${nameOf(people, i)}: room size`}
-                  className={input}
-                  inputMode="decimal"
-                  placeholder="Size"
-                  value={size(i)}
-                  onChange={(e) => {
-                    const next = people.names.map((_, j) => size(j));
-                    next[i] = e.target.value;
-                    setSizes(next);
-                  }}
-                />
-              ) : (
-                <span />
-              )}
-            </li>
-          ))}
-        </ul>
+        <HowToSplit
+          value={mode}
+          onChange={setMode}
+          options={[
+            ['equal', 'Equally'],
+            ['size', 'By room size'],
+          ]}
+        />
+        <PersonRows
+          people={people}
+          value={mode === 'size' ? size : undefined}
+          onValue={setSizes}
+          what="room size"
+          placeholder="Size"
+        />
         {mode === 'size' ? (
           <p className="mt-2 text-[0.8rem] text-ink-3">
             Use any unit (square feet or square metres), as long as it is the same for every room.
@@ -453,17 +505,7 @@ export function RentSplitCalculator() {
         ) : null}
         <PeopleButtons people={people} />
       </div>
-      <Results
-        note={note}
-        rows={
-          shares
-            ? [
-                ...shares.map((s, i): [string, string] => [nameOf(people, i), cur.fmt(s)]),
-                ['Total', cur.fmt(shares.reduce((a, b) => a + b, 0))],
-              ]
-            : []
-        }
-      />
+      <Results note={note} rows={shares ? shareRows(people, shares, cur.fmt) : []} />
     </div>
   );
 }
@@ -497,13 +539,7 @@ export function TripExpenseCalculator() {
       <div className={panel}>
         {cur.field}
         <p className={`${label} mt-4`}>Who is on the trip</p>
-        <ul className="mt-1 space-y-2">
-          {people.names.map((_, i) => (
-            <li key={i}>
-              <NameInput people={people} i={i} />
-            </li>
-          ))}
-        </ul>
+        <PersonRows people={people} />
         <PeopleButtons
           people={people}
           onAdd={() => setSpends(spends.map((s) => ({ ...s, among: [...s.among, true] })))}
@@ -551,50 +587,25 @@ export function TripExpenseCalculator() {
                   </select>
                 </label>
               </div>
-              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                <span className="text-[0.8rem] text-ink-3">Shared by</span>
-                {people.names.map((_, i) => (
-                  <label key={i} className="flex items-center gap-1.5 text-[0.85rem] text-ink-2">
-                    <input
-                      type="checkbox"
-                      checked={s.among[i] ?? false}
-                      onChange={(e) =>
-                        set(k, {
-                          among: people.names.map((_, j) =>
-                            j === i ? e.target.checked : (s.among[j] ?? false),
-                          ),
-                        })
-                      }
-                    />
-                    {nameOf(people, i)}
-                  </label>
-                ))}
-              </div>
+              <PeopleChecks
+                people={people}
+                checked={(i) => s.among[i] ?? false}
+                onChange={(next) => set(k, { among: next })}
+              />
             </li>
           ))}
         </ul>
-        <div className="mt-3 flex gap-2">
-          <button
-            type="button"
-            className={btn}
-            onClick={() =>
-              setSpends([
-                ...spends,
-                { what: '', amount: '', paidBy: 0, among: people.names.map(() => true) },
-              ])
-            }
-          >
-            Add expense
-          </button>
-          <button
-            type="button"
-            className={btn}
-            disabled={spends.length <= 1}
-            onClick={() => setSpends(spends.slice(0, -1))}
-          >
-            Remove last
-          </button>
-        </div>
+        <ListButtons
+          noun="expense"
+          count={spends.length}
+          onAdd={() =>
+            setSpends([
+              ...spends,
+              { what: '', amount: '', paidBy: 0, among: people.names.map(() => true) },
+            ])
+          }
+          onRemove={() => setSpends(spends.slice(0, -1))}
+        />
       </div>
       <Results
         note={
@@ -610,19 +621,13 @@ export function TripExpenseCalculator() {
         ])}
       />
       {spent > 0 ? (
-        <section className={`${panel} mt-4`}>
-          <h3 className="text-[0.95rem] font-semibold text-ink">Balance per person</h3>
-          <ul className="mt-2 divide-y divide-line">
-            {net.map((v, i) => (
-              <li key={i} className="flex justify-between gap-3 py-2 text-[0.95rem]">
-                <span className="text-ink">{nameOf(people, i)}</span>
-                <span className="tabular-nums text-ink-2">
-                  {v === 0 ? 'even' : v > 0 ? `is owed ${cur.fmt(v)}` : `owes ${cur.fmt(-v)}`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <Results
+          title="Balance per person"
+          rows={net.map((v, i): [string, string] => [
+            nameOf(people, i),
+            v === 0 ? 'even' : v > 0 ? `is owed ${cur.fmt(v)}` : `owes ${cur.fmt(-v)}`,
+          ])}
+        />
       ) : null}
     </div>
   );
@@ -714,71 +719,36 @@ export function RestaurantBillCalculator() {
             />
           </div>
         </div>
-        <div className="mt-4">
-          <p className={label}>Split between {people.names.length}</p>
-          <div className="mt-1">
-            <Choice
-              name="How to split"
-              value={mode}
-              onChange={setMode}
-              options={[
-                ['equal', 'Equally'],
-                ['food', 'By what each ordered'],
-              ]}
-            />
-          </div>
-        </div>
-        <ul className="mt-4 space-y-2">
-          {people.names.map((_, i) => (
-            <li key={i} className="grid grid-cols-[1fr_8rem] gap-2">
-              <NameInput people={people} i={i} />
-              {mode === 'food' ? (
-                <input
-                  aria-label={`${nameOf(people, i)}: own food and drink`}
-                  className={input}
-                  inputMode="decimal"
-                  placeholder="Ordered"
-                  value={own(i)}
-                  onChange={(e) => {
-                    const next = people.names.map((_, j) => own(j));
-                    next[i] = e.target.value;
-                    setFoods(next);
-                  }}
-                />
-              ) : (
-                <span />
-              )}
-            </li>
-          ))}
-        </ul>
+        <HowToSplit
+          label={`Split between ${people.names.length}`}
+          value={mode}
+          onChange={setMode}
+          options={[
+            ['equal', 'Equally'],
+            ['food', 'By what each ordered'],
+          ]}
+        />
+        <PersonRows
+          people={people}
+          value={mode === 'food' ? own : undefined}
+          onValue={setFoods}
+          what="own food and drink"
+          placeholder="Ordered"
+        />
         <PeopleButtons people={people} />
       </div>
       {t ? (
-        <section className={`${panel} mt-4`}>
-          <h3 className="text-[0.95rem] font-semibold text-ink">Bill</h3>
-          <dl className="mt-2 grid grid-cols-[1fr_auto] gap-y-1 text-[0.95rem]">
-            <dt className="text-ink-2">Food and drink</dt>
-            <dd className="text-right tabular-nums">{cur.fmt(subtotal ?? 0)}</dd>
-            <dt className="text-ink-2">Tax</dt>
-            <dd className="text-right tabular-nums">{cur.fmt(t.tax)}</dd>
-            <dt className="text-ink-2">Tip</dt>
-            <dd className="text-right tabular-nums">{cur.fmt(t.tip)}</dd>
-            <dt className="font-semibold text-ink">Total</dt>
-            <dd className="text-right font-semibold tabular-nums">{cur.fmt(t.total)}</dd>
-          </dl>
-        </section>
+        <Results
+          title="Bill"
+          rows={[
+            ['Food and drink', cur.fmt(subtotal ?? 0)],
+            ['Tax', cur.fmt(t.tax)],
+            ['Tip', cur.fmt(t.tip)],
+            ['Total', cur.fmt(t.total)],
+          ]}
+        />
       ) : null}
-      <Results
-        note={note}
-        rows={
-          shares
-            ? [
-                ...shares.map((s, i): [string, string] => [nameOf(people, i), cur.fmt(s)]),
-                ['Total', cur.fmt(shares.reduce((a, b) => a + b, 0))],
-              ]
-            : []
-        }
-      />
+      <Results note={note} rows={shares ? shareRows(people, shares, cur.fmt) : []} />
     </div>
   );
 }
