@@ -98,7 +98,7 @@ describe('credit grants and wallet status', () => {
       perAd: 6,
       canWatch: false,
       reason: 'gap',
-      costs: { voice: 1, scan: 2, export: 6, group: 0 },
+      costs: { voice: 1, scan: 2, export: 6, group: 6 },
       rewardedToday: 1,
       voluntaryToday: 0,
     });
@@ -106,7 +106,7 @@ describe('credit grants and wallet status', () => {
       credits: 6,
       walletCap: 30,
       perAd: 6,
-      costs: { voice: 1, scan: 2, export: 6, group: 0 },
+      costs: { voice: 1, scan: 2, export: 6, group: 6 },
     });
     expect(
       (await client.query(`SELECT reason,ref FROM credit_ledger WHERE profile_id=$1`, [me])).rows,
