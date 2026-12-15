@@ -1,0 +1,122 @@
+# OWASP MASVS v2 pre-check, ahead of a Google Play MASA lab review.
+# READ-ONLY: scans source and the already-built production AAB; publishes nothing.
+#   (a) mobsfscan on apps/mobile (SARIF to code scanning)
+#   (b) MobSF static scan of the latest successful android-release AAB
+# Reports are workflow artifacts only, never committed.
+# The AAB is not rebuilt here: building needs the Play upload key, so we reuse
+# the android-release artifact (kept 7 days; run android-release first if expired).
+name: MASVS scan
+
+on:
+  workflow_dispatch:
+  # TEMP: lets this workflow run once from its own PR branch. Removed before merge.
+  pull_request:
+    paths: ['.github/workflows/masvs-scan.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  mobsfscan:
+    name: mobsfscan (source)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Run mobsfscan
+        run: |
+          python -m pip install --quiet mobsfscan==1.2.0
+          mobsfscan --no-fail --sarif -o mobsfscan.sarif apps/mobile
+          mobsfscan --no-fail --json -o mobsfscan.json apps/mobile
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobsfscan-report
+          path: |
+            mobsfscan.sarif
+            mobsfscan.json
+          retention-days: 14
+
+      - name: Upload to code scanning
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: mobsfscan.sarif
+          category: mobsfscan
+
+  mobsf-aab:
+    name: MobSF static scan (production AAB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Find the latest production AAB
+        id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          id=$(gh api "repos/$REPO/actions/workflows/android-release.yml/runs?status=success&per_page=1" -q '.workflow_runs[0].id')
+          test -n "$id" && [ "$id" != "null" ] || { echo "::error::no successful android-release run"; exit 1; }
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Download the AAB
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ github.token }}
+          pattern: android-release-*
+          path: aab
+
+      - name: Start MobSF
+        run: |
+          key=$(openssl rand -hex 24)
+          echo "::add-mask::$key"
+          echo "MOBSF_KEY=$key" >> "$GITHUB_ENV"
+          docker run -d --name mobsf -p 8000:8000 -e MOBSF_API_KEY="$key" \
+            opensecurity/mobile-security-framework-mobsf:v4.7.1
+          for i in $(seq 1 60); do
+            curl -fsS -o /dev/null http://localhost:8000/ && exit 0
+            sleep 5
+          done
+          docker logs mobsf | tail -30
+          echo "::error::MobSF did not start"; exit 1
+
+      - name: Scan
+        run: |
+          f=$(find aab -name app-release.aab | head -n1)
+          test -n "$f" || { echo "::error::no app-release.aab in artifact"; exit 1; }
+          api() { curl -fsS -H "Authorization: $MOBSF_KEY" "$@"; }
+          up=$(api -F "file=@$f" http://localhost:8000/api/v1/upload)
+          hash=$(echo "$up" | jq -r .hash); type=$(echo "$up" | jq -r .scan_type)
+          echo "uploaded, scan_type=$type"
+          api -X POST --data "hash=$hash&scan_type=$type&file_name=app-release.aab" \
+            http://localhost:8000/api/v1/scan -o /dev/null
+          api -X POST --data "hash=$hash" http://localhost:8000/api/v1/report_json -o mobsf-report.json
+          api -X POST --data "hash=$hash" http://localhost:8000/api/v1/download_pdf -o mobsf-report.pdf
+          jq -r '"security score: \(.appsec.security_score // "n/a")", "high: \(.appsec.high|length // 0)", "warning: \(.appsec.warning|length // 0)"' mobsf-report.json || true
+
+      - name: Upload artifact
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mobsf-report
+          path: |
+            mobsf-report.json
+            mobsf-report.pdf
+          if-no-files-found: ignore
+          retention-days: 14
