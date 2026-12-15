@@ -1,5 +1,5 @@
 
- RUN  v4.1.10 /Users/in45889244/madan/baaki-wt-voice/apps/mobile
+ RUN  v4.1.10 apps/mobile
 
 FIELD | CORRECT | TOTAL | ACCURACY
 amount | 101 | 102 | 99.0%

@@ -9,7 +9,7 @@ Written from a read of the code on 2026-12-04 (branch `web/hero-no-oval`): the 6
 migrations in `packages/db/prisma/migrations`, `packages/core/src/company`, the phone screens under
 `apps/mobile/src/app/group/[id]/company-*.tsx` and `apps/mobile/src/components/company`, the web
 pages under `apps/web/src/app/c/[groupId]`, `apps/agent-mcp/src/companyTools.ts`, and the earlier QA
-in `docs/qa/company-flows-2026-11-29.md`. Rows with Test via DB or Core were then run against the real migrations (packages/db/test/company-uc-_.test.ts, packages/core/test/company-uc-_.test.ts) and re-marked `Pass`, `Fail` (claimed built but wrong: a bug) or `Missing`. `Built`/`Partial`/`Unknown` rows were not run (UI, emulator, web, manual).
+in `docs/qa/company-flows-2026-11-29.md` (deleted; last at `e5633ae3e`). Rows with Test via DB or Core were then run against the real migrations (packages/db/test/company-uc-_.test.ts, packages/core/test/company-uc-_.test.ts) and re-marked `Pass`, `Fail` (claimed built but wrong: a bug) or `Missing`. `Built`/`Partial`/`Unknown` rows were not run (UI, emulator, web, manual).
 
 ## How to read a row
 

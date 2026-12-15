@@ -1,5 +1,5 @@
 /**
- * Two edges of the local store that hold somebody's unsent work.
+ * Legacy name, kept on purpose. Two edges of the local store that hold somebody's unsent work.
  *
  * 1. The `baaki.db` → `waves.db` rename. expo-sqlite names a database after the
  *    string it is opened with, so the rename would have opened an empty file

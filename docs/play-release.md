@@ -61,11 +61,11 @@ native side changed; leave it alone for a JS-only release.
 ## The EAS project
 
 `extra.eas.projectId` and `updates.url` both name `@dmadan86/waves`
-(`d6e19674-…`). They used to name `@dmadan86/baaki`, left behind by the rebrand,
+(`d6e19674-…`). They used to name the app's previous project slug, left behind by the rebrand,
 and the disagreement between that project's slug and `expo.slug` made every
 `eas` command fail outright:
 
-> Slug for project identified by "extra.eas.projectId" (baaki) does not match the "slug" field (waves)
+> Slug for project identified by "extra.eas.projectId" (the old slug) does not match the "slug" field (waves)
 
 Which is why OTA updates had not shipped since the rebrand. A project's slug
 cannot be renamed — the API exposes only `displayName` — so the fix is to point

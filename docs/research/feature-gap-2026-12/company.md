@@ -17,7 +17,7 @@ is the better map; this report says which of its gaps are now closed.
 
 ## 1. What Waves has today
 
-Paths are under `/Users/in45889244/madan/baaki`. `[id]` screens live in
+Paths are relative to the repo root. `[id]` screens live in
 `apps/mobile/src/app/group/[id]/`; components in `apps/mobile/src/components/company/`.
 
 ### Setup, roles, security

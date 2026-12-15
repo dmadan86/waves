@@ -23,6 +23,7 @@ import {
   type FirebaseTokenRejection,
 } from '../src/auth/firebaseToken';
 
+// Legacy name, kept on purpose: the Firebase/GCP project id was issued under the old name.
 const PROJECT = 'baaki-43455';
 const NOW = 1_800_000_000;
 const PHONE = '+447700900123';

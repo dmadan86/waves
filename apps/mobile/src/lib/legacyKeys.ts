@@ -1,4 +1,7 @@
 /**
+ * Legacy name, kept on purpose: the `baaki.` spellings below are the keys already
+ * on users' phones, so they must stay until nothing reads them.
+ *
  * Carrying a phone's own storage across the rename.
  *
  * Everything the app keeps on the device is filed under a key that used to
