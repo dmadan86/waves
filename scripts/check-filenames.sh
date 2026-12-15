@@ -44,6 +44,9 @@ while IFS= read -r path; do
   # licence scanner look for; it has no extension by convention.
   case $path in LICENSE) continue ;; esac
 
+  # ClusterFuzzLite requires exactly this extensionless name.
+  case $path in .clusterfuzzlite/Dockerfile) continue ;; esac
+
   # Apple requires a bundle's property list to be called exactly `Info.plist`
   # (the voice-names bench's Swift ASR helper, iOS targets). The name is the
   # platform's, so that one filename is allowed rather than `.plist` generally.
