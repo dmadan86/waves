@@ -115,17 +115,31 @@ it('gates every export and group after the first, never paid or disabled users',
     enabled: true,
     paid: false,
     placement: 'group_create_rewarded' as const,
-    createdGroups: 0,
+    groupsCreated: 0,
   };
   expect(gateRequired(group)).toBe(false);
-  expect(gateRequired({ ...group, createdGroups: 1 })).toBe(false);
-  expect(gateRequired({ ...group, createdGroups: 2 })).toBe(true);
+  expect(gateRequired({ ...group, groupsCreated: 1 })).toBe(false);
+  expect(gateRequired({ ...group, groupsCreated: 2 })).toBe(true);
   // `enabled` is the server's verdict (rollout or allowlist); a server-disabled status never gates.
-  expect(gateRequired({ ...group, createdGroups: 1, enabled: false })).toBe(false);
-  expect(gateRequired({ ...group, createdGroups: 10000 })).toBe(true);
+  expect(gateRequired({ ...group, groupsCreated: 1, enabled: false })).toBe(false);
+  expect(gateRequired({ ...group, groupsCreated: 10000 })).toBe(true);
   expect(gateRequired({ ...group, placement: 'export_rewarded' })).toBe(true);
   expect(gateRequired({ ...group, placement: 'export_rewarded', paid: true })).toBe(false);
-  expect(gateRequired({ ...group, createdGroups: 2, enabled: false })).toBe(false);
+  expect(gateRequired({ ...group, groupsCreated: 2, enabled: false })).toBe(false);
+});
+
+it('follows the server: flag off frees every group, free_groups moves the line, exports stay gated', () => {
+  const group = {
+    enabled: true,
+    paid: false,
+    placement: 'group_create_rewarded' as const,
+    groupsCreated: 50,
+  };
+  expect(gateRequired({ ...group, groupGate: false })).toBe(false);
+  expect(gateRequired({ ...group, groupGate: false, placement: 'export_rewarded' })).toBe(true);
+  expect(gateRequired({ ...group, groupGate: true, groupsCreated: 4, freeGroups: 5 })).toBe(false);
+  expect(gateRequired({ ...group, groupGate: true, groupsCreated: 5, freeGroups: 5 })).toBe(true);
+  expect(gateRequired({ ...group, groupGate: true, groupsCreated: 0, freeGroups: 0 })).toBe(true);
 });
 
 describe('looksAdBlocked', () => {

@@ -166,3 +166,17 @@ describe('passiveStats', () => {
     expect(out.find((r) => r.placement === 'voice_banner')?.ctr).toBe(0);
   });
 });
+
+describe('group gate numbers', () => {
+  const base = defaults;
+  it('defaults to 2 free groups at 6 credits and accepts 0 free groups', () => {
+    const s = base();
+    expect([s.free_groups, s.group_cost]).toEqual([2, 6]);
+    s.free_groups = 0;
+    expect(() => validateCreditSettings(s)).not.toThrow();
+  });
+  it('rejects a price of 0 and more than 100 free groups', () => {
+    expect(() => validateCreditSettings({ ...base(), group_cost: 0 })).toThrow();
+    expect(() => validateCreditSettings({ ...base(), free_groups: 101 })).toThrow();
+  });
+});

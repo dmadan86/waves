@@ -1,7 +1,7 @@
 # Ads for Free users
 
 Optional rewarded video ads on the Free plan, so a Free user can earn a little more instead of stopping. Off by default (flag
-`ads_rewarded`, 0% rollout). Free ads are on in production; exports and extra groups (after the first two) require a rewarded ad. See docs/disclosures-audit.md.
+`ads_rewarded`, 0% rollout). Free ads are on in production; exports require a rewarded ad, and so do groups beyond the free ones while the server flag `group_create_gate` is ON (default). With the flag OFF every group is free. The free-group count (`free_groups`, default 2) and the price (`group_cost`, default 6) are server settings in the admin console (/ads, Rewards); flag changes are in /flags. Every change is written to `admin_audit`. See docs/disclosures-audit.md.
 
 ## Rules
 
