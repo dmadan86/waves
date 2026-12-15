@@ -7,6 +7,7 @@ export const post: Post = {
   description:
     'A simple system for sharing rent and utilities: treat rent and bills differently, set up recurring bills once, remind kindly, and handle someone moving out.',
   date: '2026-12-04',
+  updated: '2026-12-12',
   author: 'The Waves team',
   tags: ['roommates', 'rent', 'bills', 'how-to'],
   body: [

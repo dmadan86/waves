@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { PostBody, PostCard, PostMeta } from '@/components/blog';
+import { PostBody, PostCard, PostMeta, postDate } from '@/components/blog';
 import { CompareShell, comparePageUrl } from '@/components/compare-page';
 import { StoreBadges } from '@/components/store-badges';
 import { findPost, posts, relatedPosts, wordCount } from '@/content/blog';
@@ -107,7 +107,13 @@ export default async function BlogPostPage({
         <h1 className="display mt-5 text-[clamp(1.9rem,4.2vw,2.75rem)] text-ink">{p.title}</h1>
         <div className="mt-3">
           <PostMeta post={p} />
-          <p className="mt-0.5 text-[0.85rem] text-ink-3">By {p.author}</p>
+          <p className="mt-0.5 text-[0.85rem] text-ink-3">
+            By{' '}
+            <Link href="/en/about" className="text-blue underline">
+              Waves team
+            </Link>{' '}
+            · Last updated <time dateTime={p.updated}>{postDate(p.updated)}</time>
+          </p>
         </div>
         <PostBody body={p.body} />
 

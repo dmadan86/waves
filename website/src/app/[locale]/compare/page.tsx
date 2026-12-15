@@ -7,6 +7,7 @@ import { CompareShell, comparePageUrl, TickList } from '@/components/compare-pag
 import { AttributedLink } from '@/components/attributed-link';
 import { ArrowRight } from '@/components/icons';
 import { WaveMark } from '@/components/logo';
+import { ResourceList } from '@/components/resource-list';
 import { CHECKED_MONTH, competitors, compareSlug, disclaimer } from '@/content/competitors';
 import { isLocale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
@@ -67,6 +68,25 @@ const highlights = [
     pill: 'Waves: JSON, CSV and PDF export, Splitwise CSV import',
     tint: 'bg-rose-50',
     icon: 'bg-rose-100 text-rose-700',
+  },
+];
+
+const choosing = [
+  {
+    title: 'If the group already lives in one payments app',
+    body: 'Payment apps such as Venmo, Google Pay and PhonePe can split a single payment well. A dedicated splitter earns its place when the same people share costs for weeks or months, in more than one currency, or when not everyone uses the same payment app.',
+  },
+  {
+    title: 'If you add a lot of expenses',
+    body: 'Check the free plan for a daily cap on new expenses, a limit on people in a group, or ads on the screens you use most. On Waves Free, people, expenses, currencies, splits and settling up are unlimited; a few extras such as receipt scans past the monthly allowance use credits.',
+  },
+  {
+    title: 'If you travel or lose signal',
+    body: 'Offline entry matters on flights, in the mountains and abroad. Waves saves every expense on the phone first and syncs when you are back online. Several other apps work offline too, and each comparison says which.',
+  },
+  {
+    title: 'If open source or privacy matters',
+    body: 'Waves is open source under AGPL-3.0, never sells data, and says plainly that the shared ledger on its server is not end-to-end encrypted. Spliit is open source too; the comparison covers where each is better.',
   },
 ];
 
@@ -233,6 +253,43 @@ export default async function CompareIndex({ params }: { params: Promise<{ local
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="choose-heading" className="mx-auto mt-14 max-w-3xl">
+        <h2
+          id="choose-heading"
+          className="text-[1.25rem] font-semibold tracking-[-0.02em] text-ink"
+        >
+          How to choose an expense splitting app
+        </h2>
+        <p className="mt-3 text-[0.95rem] leading-[1.6] text-ink-2">
+          Every app here does the basic job: record who paid, split it, and show who owes whom. The
+          differences are in the limits on the free plan, how you settle up, whether it works
+          without signal, and who can see your data. Each comparison page sets the two apps side by
+          side in a table, lists where Waves is ahead and where the other app is better, and shows
+          how to move a group across. Competitor facts come from their public site or store listing,
+          and the date they were last checked is on each page.
+        </p>
+        <ul className="mt-4 space-y-3">
+          {choosing.map((item) => (
+            <li
+              key={item.title}
+              className="rounded-xl bg-surface px-5 py-4 shadow-[var(--w-shadow-sm)]"
+            >
+              <h3 className="text-[0.95rem] font-semibold text-ink">{item.title}</h3>
+              <p className="mt-1 text-[0.9rem] leading-[1.6] text-ink-2">{item.body}</p>
+            </li>
+          ))}
+        </ul>
+        <ResourceList
+          id="brief-heading"
+          heading="Each comparison in brief"
+          items={competitors.map((c) => ({
+            href: `/en/compare/${compareSlug(c)}`,
+            title: `Waves vs ${c.name}`,
+            body: c.summary.join(' '),
+          }))}
+        />
       </section>
 
       <section className="mt-10 rounded-lg bg-[#102442] px-6 py-9 text-white sm:px-9">

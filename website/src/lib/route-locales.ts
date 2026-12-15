@@ -17,6 +17,7 @@ const englishOnlyPrefixes = [
   '/open-source',
   '/invite',
   '/pricing',
+  '/about',
   '/calculators',
   '/split-bill-calculator',
   '/rent-split-calculator',
