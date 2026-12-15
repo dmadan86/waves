@@ -162,6 +162,7 @@ export default async function LocaleLayout({
       dir={dirFor(locale)}
       className={`${grotesk.variable} ${departure.variable} ${plex.variable} ${onest.variable} ${scriptFont[locale]}`}
       suppressHydrationWarning
+      data-dbg={String((await headers()).get('content-security-policy')).slice(0, 80)}
     >
       <head>
         {/* Our own literal, not user input. */}
