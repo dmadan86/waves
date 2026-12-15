@@ -40,8 +40,6 @@ Waves has an MCP server, so Claude, ChatGPT, Cursor or any MCP client can read y
 
 Waves is a pnpm monorepo: Expo app (iOS, Android, watch), Next.js web app and website, Supabase backend. The architecture rules are in [`waves-adr.md`](./waves-adr.md) and the build plan is in [`waves-tdr.md`](./waves-tdr.md). Start with [Getting started](#getting-started) below.
 
-This project is tested with [BrowserStack](https://www.browserstack.com).
-
 The two binding specs live in this repo: [`waves-adr.md`](./waves-adr.md) (14
 accepted architecture decisions) and [`waves-tdr.md`](./waves-tdr.md) (how to
 build them, milestone by milestone). **The ADRs are constraints, not
