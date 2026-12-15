@@ -89,7 +89,7 @@ export async function CalcPage({
 
         <section className="mt-12" aria-labelledby="ways-h">
           <h2 id="ways-h" className={h2}>
-            3 ways to split
+            {calc.examplesTitle ?? '3 ways to split'}
           </h2>
           <ol className="mt-3 space-y-3">
             {calc.examples.map((e, i) => (

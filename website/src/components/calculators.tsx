@@ -17,6 +17,21 @@ import {
   splitWeighted,
   tripNet,
 } from '@/lib/split-math';
+import {
+  CLAIM_CHANCE,
+  CONDITION_FACTOR,
+  FURNITURE_LIFE,
+  STAY_ROOM,
+  TYPICAL_CLAIM_SHARE,
+  contentsInsurance,
+  furniturePrice,
+  guestContribution,
+  noiseCost,
+  type ClaimChance,
+  type Condition,
+  type FurnitureType,
+  type StayRoom,
+} from '@/lib/home-math';
 
 /* Everything here runs in the browser. Nothing is sent, saved or tracked. */
 
@@ -749,6 +764,300 @@ export function RestaurantBillCalculator() {
         />
       ) : null}
       <Results note={note} rows={shares ? shareRows(people, shares, cur.fmt) : []} />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------- household checks */
+
+/** A plain number (years, nights, hours) from text; null when empty or invalid. */
+const num = (t: string) => {
+  const v = parseMinor(t, 2);
+  return v === null ? null : v / 100;
+};
+
+function Count({
+  text,
+  onText,
+  name,
+}: {
+  text: string;
+  onText: (v: string) => void;
+  name: string;
+}) {
+  return <Money text={text} onText={onText} name={name} digits={0} />;
+}
+
+export function UsedFurnitureCalculator() {
+  const cur = useCurrency();
+  const [price, setPrice] = useState('800');
+  const [age, setAge] = useState('3');
+  const [type, setType] = useState<FurnitureType>('sofa');
+  const [cond, setCond] = useState<Condition>('good');
+  const paid = parseMinor(price, cur.digits);
+  const years = num(age);
+  const r =
+    paid !== null && paid > 0 && years !== null ? furniturePrice(paid, years, type, cond) : null;
+  return (
+    <div>
+      <div className={panel}>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {cur.field}
+          <Money text={price} onText={setPrice} name="Price paid new" digits={cur.digits} />
+          <Count text={age} onText={setAge} name="Age in years" />
+        </div>
+        <p className={`${label} mt-4`}>Item type</p>
+        <Choice
+          name="Item type"
+          value={type}
+          onChange={setType}
+          options={(Object.keys(FURNITURE_LIFE) as FurnitureType[]).map((k) => [
+            k,
+            `${FURNITURE_LIFE[k].label} (${FURNITURE_LIFE[k].years} yr)`,
+          ])}
+        />
+        <p className={`${label} mt-4`}>Condition</p>
+        <Choice
+          name="Condition"
+          value={cond}
+          onChange={setCond}
+          options={[
+            ['new', 'Like new'],
+            ['good', 'Good'],
+            ['fair', 'Fair'],
+            ['worn', 'Worn'],
+          ]}
+        />
+      </div>
+      <Results
+        title="Fair price"
+        note={r ? undefined : 'Enter the price paid new and the age.'}
+        rows={
+          r && paid !== null
+            ? [
+                ['Fair price range', `${cur.fmt(r.low)} to ${cur.fmt(r.high)}`],
+                ['Middle of the range', cur.fmt(r.fair)],
+                ['Typical lifespan', `${r.life} years`],
+                ['Life left (straight line)', `${Math.round(r.remaining * 100)}%`],
+                ['Condition factor', `x ${CONDITION_FACTOR[cond]}`],
+                [
+                  'Math',
+                  `${cur.fmt(paid)} x ${Math.round(r.remaining * 100)}% x ${CONDITION_FACTOR[cond]}, at least 10%`,
+                ],
+              ]
+            : []
+        }
+      />
+    </div>
+  );
+}
+
+export function GuestStayCalculator() {
+  const cur = useCurrency();
+  const [rent, setRent] = useState('1800');
+  const [utilities, setUtilities] = useState('150');
+  const [food, setFood] = useState('');
+  const [people, setPeople] = useState('2');
+  const [nights, setNights] = useState('5');
+  const [room, setRoom] = useState<StayRoom>('own');
+  const rentM = parseMinor(rent, cur.digits);
+  const utilM = parseMinor(utilities, cur.digits);
+  const foodM = food.trim() ? parseMinor(food, cur.digits) : 0;
+  const n = num(nights);
+  const p = num(people);
+  const r =
+    rentM !== null && utilM !== null && foodM !== null && n !== null && p !== null && p >= 1
+      ? guestContribution({
+          rent: rentM,
+          utilities: utilM,
+          groceriesPerDay: foodM,
+          people: p,
+          nights: n,
+          room,
+        })
+      : null;
+  return (
+    <div>
+      <div className={panel}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {cur.field}
+          <Money
+            text={rent}
+            onText={setRent}
+            name="Monthly rent (whole home)"
+            digits={cur.digits}
+          />
+          <Money
+            text={utilities}
+            onText={setUtilities}
+            name="Monthly utilities"
+            digits={cur.digits}
+          />
+          <Money
+            text={food}
+            onText={setFood}
+            name="Groceries per day, whole home (optional)"
+            digits={cur.digits}
+          />
+          <Count text={people} onText={setPeople} name="People living there" />
+          <Count text={nights} onText={setNights} name="Nights the guest stays" />
+        </div>
+        <p className={`${label} mt-4`}>Where does the guest sleep?</p>
+        <Choice
+          name="Where the guest sleeps"
+          value={room}
+          onChange={setRoom}
+          options={[
+            ['own', 'Own room'],
+            ['shared', 'Shared room'],
+            ['sofa', 'Sofa'],
+          ]}
+        />
+        <p className="mt-2 text-[0.8rem] text-ink-3">
+          The guest counts as one more person. Rent counts in full for an own room,{' '}
+          {STAY_ROOM.shared * 100}% for a shared room and {STAY_ROOM.sofa * 100}% for a sofa.
+        </p>
+      </div>
+      <Results
+        title="A fair contribution"
+        note={
+          r
+            ? 'Many hosts waive rent for a short stay, so utilities only is a friendly option.'
+            : 'Enter the rent, utilities, people and nights.'
+        }
+        rows={
+          r
+            ? [
+                ['Utilities share', cur.fmt(r.utilities)],
+                ['Groceries share', cur.fmt(r.groceries)],
+                ['Rent share', cur.fmt(r.rent)],
+                ['Full contribution', cur.fmt(r.total)],
+                ['Utilities (and groceries) only', cur.fmt(r.utilitiesOnly)],
+              ]
+            : []
+        }
+      />
+    </div>
+  );
+}
+
+export function NoisyNeighbourCalculator() {
+  const cur = useCurrency();
+  const [nights, setNights] = useState('3');
+  const [hours, setHours] = useState('2');
+  const [rate, setRate] = useState('15');
+  const [months, setMonths] = useState('3');
+  const rateM = parseMinor(rate, cur.digits);
+  const nw = num(nights);
+  const h = num(hours);
+  const m = num(months);
+  const r =
+    rateM !== null && nw !== null && h !== null && m !== null
+      ? noiseCost({ nightsPerWeek: nw, hoursPerNight: h, hourly: rateM, months: m })
+      : null;
+  return (
+    <div>
+      <div className={panel}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {cur.field}
+          <Money
+            text={rate}
+            onText={setRate}
+            name="Your hourly value of time"
+            digits={cur.digits}
+          />
+          <Count text={nights} onText={setNights} name="Nights disturbed per week" />
+          <Count text={hours} onText={setHours} name="Hours of sleep lost per night" />
+          <Count text={months} onText={setMonths} name="Months" />
+        </div>
+      </div>
+      <Results
+        title="What the noise is costing you"
+        note={
+          r
+            ? 'A playful estimate, not legal advice. If it is a lot, a friendly chat with the neighbour is the best first step. If that does not help, ask your landlord or building manager.'
+            : 'Fill in all the boxes.'
+        }
+        rows={
+          r
+            ? [
+                ['Disturbed nights', `${Math.round(r.nights)}`],
+                ['Sleep lost', `${Math.round(r.hours)} hours`],
+                ['Worth', cur.fmt(r.value)],
+              ]
+            : []
+        }
+      />
+    </div>
+  );
+}
+
+export function ContentsInsuranceCalculator() {
+  const cur = useCurrency();
+  const [things, setThings] = useState('8000');
+  const [premium, setPremium] = useState('150');
+  const [excess, setExcess] = useState('250');
+  const [chance, setChance] = useState<ClaimChance>('medium');
+  const t = parseMinor(things, cur.digits);
+  const pr = parseMinor(premium, cur.digits);
+  const ex = parseMinor(excess, cur.digits);
+  const r =
+    t !== null && pr !== null && ex !== null
+      ? contentsInsurance({ belongings: t, premium: pr, excess: ex, chance })
+      : null;
+  return (
+    <div>
+      <div className={panel}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {cur.field}
+          <Money
+            text={things}
+            onText={setThings}
+            name="Value of your belongings"
+            digits={cur.digits}
+          />
+          <Money text={premium} onText={setPremium} name="Premium per year" digits={cur.digits} />
+          <Money text={excess} onText={setExcess} name="Excess (deductible)" digits={cur.digits} />
+        </div>
+        <p className={`${label} mt-4`}>Chance of a claim in a year</p>
+        <Choice
+          name="Chance of a claim"
+          value={chance}
+          onChange={setChance}
+          options={(Object.keys(CLAIM_CHANCE) as ClaimChance[]).map((k) => [
+            k,
+            `${k[0].toUpperCase()}${k.slice(1)} (${CLAIM_CHANCE[k] * 100}%)`,
+          ])}
+        />
+        <p className="mt-2 text-[0.8rem] text-ink-3">
+          A typical claim is assumed to be {TYPICAL_CLAIM_SHARE * 100}% of what you own.
+        </p>
+      </div>
+      <Results
+        title="Is it worth it?"
+        note={
+          r
+            ? `${
+                r.worth
+                  ? 'On these numbers the policy is expected to pay back more than it costs.'
+                  : 'On these numbers the policy costs more than it is expected to pay back. It can still be worth it for peace of mind, or if a loss would be hard to cover.'
+              } This is an estimate, not financial advice.`
+            : 'Enter the value, premium and excess.'
+        }
+        rows={
+          r && pr !== null
+            ? [
+                ['Expected loss per year, uninsured', cur.fmt(r.expectedLoss)],
+                ['Expected payout per year, insured', cur.fmt(r.expectedPayout)],
+                ['Premium per year', cur.fmt(pr)],
+                [
+                  'Break-even chance of a claim',
+                  r.breakEven === null ? 'Never pays out' : `${(r.breakEven * 100).toFixed(1)}%`,
+                ],
+              ]
+            : []
+        }
+      />
     </div>
   );
 }

@@ -15,9 +15,9 @@ export function generateStaticParams() {
   return [{ locale: 'en' }];
 }
 
-const title = 'Free bill, rent, trip and restaurant calculators | Waves';
+const title = 'Free calculators for splitting money and sharing a home | Waves';
 const description =
-  'Four free calculators for splitting money: a bill splitter, a rent splitter, a trip expense calculator and a restaurant bill calculator with tax and tip. No sign-in, any currency.';
+  'Free calculators for splitting money and sharing a home: bill, rent, trip and restaurant splitters, plus used furniture, guest stay, noisy neighbour and contents insurance checks. No sign-in, any currency.';
 
 export const metadata: Metadata = socialMetadata({ title, description, path: '/calculators' });
 
@@ -62,10 +62,10 @@ export default async function CalculatorsIndex({
           Free calculators
         </p>
         <h1 className="display mt-3 text-[clamp(2rem,4.5vw,3.25rem)] text-ink">
-          Calculators for splitting money
+          Calculators for splitting money and sharing a home
         </h1>
         <p className="mt-4 text-base leading-relaxed text-ink-2">
-          Four free tools that run in your browser, with no sign-in and any currency. Totals add up
+          Free tools that run in your browser, with no sign-in and any currency. Totals add up
           exactly, down to the last cent.
         </p>
         <ul className="mt-8 grid gap-4 sm:grid-cols-2">
