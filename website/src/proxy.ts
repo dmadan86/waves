@@ -154,7 +154,9 @@ export function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
   url.pathname = `/${locale}${pathname === '/' ? '' : pathname}`;
 
-  const response = NextResponse.redirect(url);
+  // Permanent (308): the locale prefix is where every page lives for good, so
+  // search engines should index /en rather than keep re-checking a bare `/`.
+  const response = NextResponse.redirect(url, 308);
   // The destination depends on the request's own Accept-Language, so a shared
   // cache must not hand one visitor's redirect to the next visitor.
   response.headers.set('Vary', 'Accept-Language');

@@ -77,6 +77,7 @@ export function SiteFooter({
           en('Waves vs Splitkaro', '/compare/waves-vs-splitkaro'),
           en('Waves vs goDutch', '/compare/waves-vs-godutch'),
           en('Waves vs Google Pay split', '/compare/waves-vs-google-pay'),
+          en('Best bill splitting apps', '/best-bill-splitting-apps'),
           en('All comparisons', '/compare'),
         ],
       },

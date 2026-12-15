@@ -1,6 +1,6 @@
 # Waves — marketing site
 
-The public site at **wavs.co.in**. A separate deployment from the product: this
+The public site at **openwaves.ai** (the old `wavs.co.in` 308-redirects to it). A separate deployment from the product: this
 one is static, has no database, no auth and no `@waves/*` imports, so it can be
 rebuilt and redeployed without touching the app.
 
@@ -105,14 +105,14 @@ assistant.
 
 Vercel, as its own project, with **Root Directory** set to `website`.
 
-| Setting           | Value                          |
-| ----------------- | ------------------------------ |
-| Project name      | `waves`                        |
-| Framework         | Next.js (detected)             |
-| Root directory    | `website`                      |
-| Install command   | `pnpm install`                 |
-| Build command     | `pnpm build`                   |
-| Production domain | `wavs.co.in`, `www.wavs.co.in` |
+| Setting           | Value                                                           |
+| ----------------- | --------------------------------------------------------------- |
+| Project name      | `waves`                                                         |
+| Framework         | Next.js (detected)                                              |
+| Root directory    | `website`                                                       |
+| Install command   | `pnpm install`                                                  |
+| Build command     | `pnpm build`                                                    |
+| Production domain | `openwaves.ai` (legacy `wavs.co.in`, `www.wavs.co.in` redirect) |
 
 Nothing deploys on a push: `git.deploymentEnabled` is false, and the only way a
 deployment happens is the **Vercel deploy (manual)** workflow in the Actions tab
@@ -126,14 +126,15 @@ commits.
 
 ### Environment variables
 
-| Name                   | Default                  | What it is                  |
-| ---------------------- | ------------------------ | --------------------------- |
-| `NEXT_PUBLIC_SITE_URL` | `https://wavs.co.in`     | Canonical URLs, sitemap, OG |
-| `NEXT_PUBLIC_APP_URL`  | `https://app.wavs.co.in` | Where every CTA points      |
+| Name                        | Default                    | What it is                          |
+| --------------------------- | -------------------------- | ----------------------------------- |
+| `NEXT_PUBLIC_SITE_URL`      | `https://openwaves.ai`     | Canonical URLs, sitemap, OG         |
+| `NEXT_PUBLIC_APP_URL`       | `https://app.openwaves.ai` | Where every CTA points              |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | `hello@openwaves.ai`       | Contact address in copy and JSON-LD |
 
-Both have working defaults; set them only if a domain moves.
+All have working defaults; set them only if a domain moves.
 
-The apex question is settled: this site owns `wavs.co.in`, the product answers
-on `app.wavs.co.in` and the console on `admin.wavs.co.in`. The mobile app's
-invite links and the button in every email resolve against `app.wavs.co.in`,
+The apex question is settled: this site owns `openwaves.ai`, the product answers
+on `app.openwaves.ai` and the console still on `admin.wavs.co.in`. The mobile app's
+invite links and the button in every email resolve against the app host,
 so nothing here should be pointed back at the apex.

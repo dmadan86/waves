@@ -26,6 +26,8 @@ export async function generateMetadata({
     path: '/support',
     title: t.legal.supportTitle,
     description: t.legal.supportDesc,
+    // English-first: the other languages keep their translated short title for now.
+    fullTitle: locale === 'en' ? 'Waves support: groups, accounts and troubleshooting' : undefined,
   });
 }
 

@@ -4,7 +4,7 @@ export const post: Post = {
   slug: 'introducing-waves',
   title: 'Introducing Waves: shared money without the typing',
   description:
-    'Why we built Waves: on family trips one person typed every expense, and split apps treated two families as separate individuals. Now you can speak it, and a family can count as one share.',
+    'Why we built Waves: on family trips one person typed every expense. Now you can speak it, and a family can count as one share.',
   date: '2026-12-04',
   updated: '2026-12-12',
   author: 'The Waves team',

@@ -25,6 +25,9 @@ export async function generateMetadata({
     path: '/terms',
     title: t.legal.termsTitle,
     description: t.legal.termsDesc,
+    // English-first: the other languages keep their translated short title for now.
+    fullTitle:
+      locale === 'en' ? 'Waves terms of use: accounts, groups and subscriptions' : undefined,
   });
 }
 

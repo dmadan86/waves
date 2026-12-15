@@ -27,7 +27,7 @@ export async function generateMetadata({
   const p = findPost(slug);
   if (!p) return {};
   const base = socialMetadata({
-    title: p.title,
+    title: p.seoTitle ?? p.title,
     description: p.description,
     path: `/blog/${p.slug}`,
   });
