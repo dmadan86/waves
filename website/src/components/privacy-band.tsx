@@ -14,12 +14,13 @@ export function PrivacyBand({ t, locale }: { t: Dictionary['privacy']; locale: L
       <div className="mx-auto w-full max-w-[73rem] px-5 sm:px-8">
         <div className="privacy-card relative grid items-center gap-5 overflow-hidden rounded-[1.75rem] p-5 shadow-[var(--w-shadow-card)] sm:grid-cols-[auto_1fr] sm:gap-7 sm:p-6">
           <div className="art-plate relative h-[6.25rem] w-40 justify-self-start sm:h-[7.5rem] sm:w-48">
+            {/* Fixed size (1x/2x srcset only) rather than `fill`, which offered up to 3840w. */}
             <Image
               src="/home/feature-shield.webp"
               alt={t.alt}
-              fill
-              sizes="10rem"
-              className="art-blend object-contain"
+              width={192}
+              height={120}
+              className="art-blend h-full w-full object-contain"
             />
           </div>
           <div>

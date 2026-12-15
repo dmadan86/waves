@@ -1,5 +1,7 @@
 import type { NextConfig } from 'next';
 
+import { ASSETS_URL } from './src/lib/assets.ts';
+
 /**
  * The marketing site is static-first: every page is a server component with no
  * data fetching, so the whole thing prerenders at build time and Vercel serves
@@ -8,6 +10,11 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Film posters on the asset host are resized by next/image (they are 1920px
+  // JPEGs shown at phone width). Only that host's videos/ folder is allowed.
+  images: {
+    remotePatterns: [new URL(`${ASSETS_URL}/videos/**`)],
+  },
   // Guessed short compare URLs (/en/compare/splitwise) go to the real page.
   // Site search for AI agents (Cloudflare AI Search over this site). /mcp is
   // already the Waves MCP page, so the search MCP lives at /search/mcp.

@@ -58,28 +58,40 @@ const onest = Onest({
   weight: ['200', '300'],
   variable: '--font-onest',
   display: 'swap',
-  preload: false,
+  // The home headline face, above the fold: fetched with the HTML so it is in
+  // before the first paint and the swap does not push the hero down (CLS).
+  preload: true,
+  adjustFontFallback: true,
 });
 
 const notoArabic = Noto_Sans_Arabic({
   subsets: ['arabic'],
   variable: '--font-arabic',
   display: 'swap',
+  preload: false, // see below: preloading put this file on every locale's pages
 });
 
 const notoDevanagari = Noto_Sans_Devanagari({
   subsets: ['devanagari'],
   variable: '--font-devanagari',
   display: 'swap',
+  preload: false, // see below: preloading put this file on every locale's pages
 });
 
 const notoTamil = Noto_Sans_Tamil({
   subsets: ['tamil'],
   variable: '--font-tamil',
   display: 'swap',
+  preload: false, // see below: preloading put this file on every locale's pages
 });
 
-/** Only the script this page is written in is loaded. */
+/*
+ * Only the script this page is written in is used, so only it downloads. These
+ * faces are not preloaded: a next/font preload is emitted on every page that
+ * shares this layout, which made every English page fetch 336 kB of Arabic,
+ * Devanagari and Tamil fonts it never draws. The size-adjusted fallback holds
+ * their space until they arrive.
+ */
 const scriptFont: Record<Locale, string> = {
   en: '',
   ar: notoArabic.variable,
