@@ -1,0 +1,20 @@
+#!/bin/bash -eu
+# Bundle each TypeScript fuzz target to one CommonJS file, then register it with
+# Jazzer.js. No pnpm install: the fuzz dir is a tiny standalone npm project, so
+# the repo's lockfile and workspace stay untouched.
+FUZZ="$SRC/waves-fuzz"
+mkdir -p "$FUZZ"
+cd "$FUZZ"
+npm init -y >/dev/null
+# Pinned to the versions packages/core uses (@noble) plus the fuzz tooling.
+npm install --no-audit --no-fund --save-exact \
+  @jazzer.js/core@2.1.0 esbuild@0.28.2 \
+  @noble/ciphers@2.4.0 @noble/curves@2.5.0 @noble/hashes@2.5.0
+
+for src in "$SRC"/waves/packages/core/fuzz/*.fuzz.ts; do
+  name=$(basename "$src" .ts | tr '.' '_')
+  # NODE_PATH lets esbuild find @noble for imports from packages/core/src.
+  NODE_PATH="$FUZZ/node_modules" ./node_modules/.bin/esbuild "$src" \
+    --bundle --platform=node --format=cjs --target=node20 --outfile="$FUZZ/$name.js"
+  compile_javascript_fuzzer waves-fuzz "$name.js" --sync
+done
