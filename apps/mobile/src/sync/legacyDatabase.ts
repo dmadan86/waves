@@ -1,4 +1,6 @@
 /**
+ * Legacy name, kept on purpose: `baaki.db` is the file already on users' phones.
+ *
  * The mirror's file, carried across the rename.
  *
  * expo-sqlite names the database after the string handed to

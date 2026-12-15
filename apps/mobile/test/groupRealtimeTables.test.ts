@@ -14,4 +14,16 @@ describe('group realtime', () => {
     );
     expect(sql).toContain('ADD TABLE public.expense_comments');
   });
+
+  it('listens to company tasks and complaints, and they are published', () => {
+    const dir = join(__dirname, '../../../packages/db/prisma/migrations');
+    const sql = readFileSync(
+      join(dir, '20270418090000_realtime_company_work/migration.sql'),
+      'utf8',
+    );
+    for (const table of ['company_work_tasks', 'company_tickets', 'company_attendance']) {
+      expect(GROUP_REALTIME_TABLES).toContain(table);
+      expect(sql).toContain(`'${table}'`);
+    }
+  });
 });

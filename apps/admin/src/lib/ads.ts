@@ -40,7 +40,20 @@ export const creditKnobs = [
   { key: 'voice_cost', label: 'AI voice cost', min: 1, max: 100, defaultValue: 1 },
   { key: 'scan_cost', label: 'Receipt scan cost', min: 1, max: 100, defaultValue: 2 },
   { key: 'export_cost', label: 'Export cost', min: 1, max: 100, defaultValue: 6 },
-  { key: 'group_cost', label: 'Additional group cost', min: 1, max: 100, defaultValue: 6 },
+  {
+    key: 'group_cost',
+    label: 'Additional group cost (used only while the group_create_gate flag is on)',
+    min: 1,
+    max: 100,
+    defaultValue: 6,
+  },
+  {
+    key: 'free_groups',
+    label: 'Free groups before the gate (used only while the group_create_gate flag is on)',
+    min: 0,
+    max: 100,
+    defaultValue: 2,
+  },
   { key: 'wallet_cap', label: 'Wallet cap', min: 1, max: 1000, defaultValue: 30 },
   {
     key: 'rewarded_daily_cap',

@@ -1,5 +1,5 @@
 // QA 2026-11-29: real-life Company flows (people lifecycle, vendors, approvals) end to end
-// as each role. See docs/qa/company-flows-2026-11-29.md for the scenario matrix.
+// as each role. The scenario matrix was in docs/qa/company-flows-2026-11-29.md (deleted; last at e5633ae3e).
 import { randomUUID } from 'node:crypto';
 import type { Client } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

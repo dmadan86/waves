@@ -14,6 +14,13 @@ const englishOnlyPrefixes = [
   '/blog',
   '/answers',
   '/best-bill-splitting-apps',
+  '/invite',
+  '/pricing',
+  '/calculators',
+  '/split-bill-calculator',
+  '/rent-split-calculator',
+  '/trip-expense-calculator',
+  '/restaurant-bill-calculator',
 ] as const;
 
 /** Exact path-boundary match: `/press` and `/press/x`, never `/pressroom`. */

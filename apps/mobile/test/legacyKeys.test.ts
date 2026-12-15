@@ -1,5 +1,5 @@
 /**
- * The one-time move of pre-rename (`baaki.*`) keys to their `waves.*` names.
+ * Legacy name, kept on purpose. The one-time move of pre-rename (`baaki.*`) keys to their `waves.*` names.
  *
  * What must hold: a value moves exactly once and the old key goes; a value
  * already under the new name wins over the old one; a move that cannot write

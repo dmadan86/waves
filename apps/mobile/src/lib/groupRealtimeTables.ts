@@ -8,6 +8,10 @@ export const GROUP_REALTIME_FILTERS = {
   group_members: 'group_id',
   activity_log: 'group_id',
   expense_comments: 'group_id',
+  // Company: an assigned task or complaint reaches the assignee's open screen without waiting for the poll.
+  company_work_tasks: 'group_id',
+  company_tickets: 'group_id',
+  company_attendance: 'group_id',
 } as const;
 
 export const GROUP_REALTIME_TABLES = Object.keys(

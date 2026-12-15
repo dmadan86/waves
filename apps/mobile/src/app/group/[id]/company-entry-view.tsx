@@ -6,6 +6,7 @@
  * them read, so a guessed id finds nothing.
  */
 
+import { usePendingLabel } from '@/lib/pendingLabel';
 import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -59,6 +60,7 @@ export default function CompanyEntryViewScreen() {
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
+  const pendingLabel = usePendingLabel();
   const { confirm } = useDialog();
   const toast = useToast();
   const view = useCompanyEntries(groupId);
@@ -101,7 +103,7 @@ export default function CompanyEntryViewScreen() {
     ? flagsForEntry(entry, view.entries, view.policies, view.receiptEntryIds, spend)
     : [];
   const status = entry?.pending
-    ? t.company.willSend
+    ? pendingLabel
     : entry?.status === 'submitted'
       ? t.company.awaiting
       : entry?.status === 'rejected'

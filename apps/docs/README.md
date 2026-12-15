@@ -45,19 +45,15 @@ at their own domain without editing a file.
 | `WAVES_APP_URL`       | `https://app.wavs.co.in`            | The product. Where "Open Waves" goes.                                      |
 | `WAVES_API_URL`       | `https://api.wavs.co.in`            | The API base URL, in prose, in curl examples, and in the spec's `servers`. |
 | `WAVES_SUPPORT_EMAIL` | `hello@wavs.co.in`                  | "Email us", and the address on the delete-account page.                    |
-| `DOCS_REPO_URL`       | `https://github.com/dmadan86/baaki` | "Edit this page", and the repository links.                                |
+| `DOCS_REPO_URL`       | `https://github.com/dmadan86/waves` | "Edit this page", and the repository links.                                |
 | `WAVES_OPENAPI_SPEC`  | `openapi/waves.provisional.yaml`    | The document the reference is generated from, relative to this directory.  |
 
 There is deliberately no `.env.example` here: `website/` documents its variables
 the same way, in its README, because a static site's variables are build
 settings rather than secrets and there is nothing to keep out of git.
 
-Two of those defaults are worth knowing before trusting them. **`DOCS_REPO_URL`
-still names `dmadan86/baaki`**, which is the repository's old name — GitHub
-redirects it, so every "Edit this page" link works and none of them says
-`waves`; the constant is in `src/config/site.ts` and wants correcting there
-rather than only here. And **`WAVES_OPENAPI_SPEC` points at the provisional
-document**, not at `apps/api/openapi.yaml` — see below.
+One of those defaults is worth knowing before trusting it: **`WAVES_OPENAPI_SPEC`
+points at the provisional document**, not at `apps/api/openapi.yaml` — see below.
 
 ### Pointing it at a different domain
 
