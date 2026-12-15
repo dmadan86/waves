@@ -409,7 +409,8 @@ function DeviceLimitGate({
               {t.devices.gateTitle}
             </Text>
             <Text style={{ fontSize: 14, lineHeight: 20, color: muted, textAlign: 'center' }}>
-              {t.devices.gateBody}
+              {/* free plan default (2) when no status is in hand */}
+              {fill(t.devices.gateBody, { limit: status?.limit ?? 2 })}
             </Text>
           </View>
 

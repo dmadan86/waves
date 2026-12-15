@@ -3,7 +3,7 @@
 Scope: the "testing 1" case. Voice made a group with the placeholders "Joseph" and "Vivian Anthony".
 "Vivin Antony" joined and was matched to his placeholder (by the address the admin had typed for him,
 `waves_join_via_invite` contact match, not by name). "Salath Joseph" joined as a new fourth person, so
-Joseph showed twice. Follows the format of `group-invite-merge-2026-11-29.md`.
+Joseph showed twice. Follows the format of `group-invite-merge-2026-11-29.md` (deleted; last at `e5633ae3e`).
 
 Rules that did not change: a claim only asks (`invite-accept` `claimMemberId` -> `waves_request_member_claim`
 -> an admin decides); the Telegram claim token is the only way to take a placeholder without an admin;

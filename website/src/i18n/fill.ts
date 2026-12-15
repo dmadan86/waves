@@ -2,19 +2,19 @@
  * Public-address placeholders in dictionary copy ({appHost}, {appUrl},
  * {siteHost}, {supportEmail}), filled from the same env vars as `lib/site.ts`
  * so the FAQ, MCP setup steps and JSON-LD follow the configured domain.
- * Unset env keeps the current wavs.co.in text. No imports: tests load it directly.
+ * Unset env falls back to the production openwaves.ai addresses. No imports: tests load it directly.
  */
 type Env = Record<string, string | undefined>;
 
 export function publicTokens(env: Env): Record<string, string> {
-  const siteUrl = env.NEXT_PUBLIC_SITE_URL ?? 'https://wavs.co.in';
-  const appUrl = env.NEXT_PUBLIC_APP_URL ?? 'https://app.wavs.co.in';
+  const siteUrl = env.NEXT_PUBLIC_SITE_URL ?? 'https://openwaves.ai';
+  const appUrl = env.NEXT_PUBLIC_APP_URL ?? 'https://app.openwaves.ai';
   return {
     siteUrl,
     siteHost: new URL(siteUrl).host,
     appUrl,
     appHost: new URL(appUrl).host,
-    supportEmail: env.NEXT_PUBLIC_SUPPORT_EMAIL ?? 'hello@wavs.co.in',
+    supportEmail: env.NEXT_PUBLIC_SUPPORT_EMAIL ?? 'hello@openwaves.ai',
   };
 }
 

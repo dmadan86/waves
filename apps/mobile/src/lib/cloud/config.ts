@@ -23,7 +23,7 @@
  *
  * With none set the app builds and runs; the backup screen says the destination
  * is unavailable in this build instead of opening a consent page that would be
- * rejected. See README, "Backing the personal ledger up to Drive".
+ * rejected. See docs/dev/features.md, "Backing the personal ledger up to Drive".
  */
 
 import { Platform } from 'react-native';

@@ -13,6 +13,8 @@ export type LegalSection = {
   body: string[];
   /** Optional links shown under the paragraphs. */
   links?: { label: string; href: string }[];
+  /** Anchor id; defaults to a slug of the heading. */
+  id?: string;
 };
 
 const slug = (s: string) =>
@@ -97,7 +99,7 @@ export function LegalPage({
                   {sections.map((section) => (
                     <li key={section.heading}>
                       <a
-                        href={`#${slug(section.heading)}`}
+                        href={`#${section.id ?? slug(section.heading)}`}
                         className="rounded-xs text-ink-2 transition-colors hover:text-ink"
                       >
                         {section.heading}
@@ -109,7 +111,11 @@ export function LegalPage({
             ) : null}
 
             {sections.map((section) => (
-              <section key={section.heading} id={slug(section.heading)} className="scroll-mt-24">
+              <section
+                key={section.heading}
+                id={section.id ?? slug(section.heading)}
+                className="scroll-mt-24"
+              >
                 <h2 className="text-[1.0625rem] font-semibold tracking-[-0.015em] text-ink">
                   {section.heading}
                 </h2>

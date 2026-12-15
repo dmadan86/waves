@@ -141,7 +141,7 @@ export function SiteHeader({
     };
   }, [langOpen]);
 
-  // The web app leaves a token-free marker on wavs.co.in when someone is signed in there.
+  // The web app leaves a token-free marker on the parent domain (openwaves.ai) when someone is signed in there.
   const signedIn = useSyncExternalStore(
     noSubscribe,
     () => /(?:^|;\s*)waves_signed_in=1(?:;|$)/.test(document.cookie),
@@ -163,7 +163,8 @@ export function SiteHeader({
     { href: `/${locale}/personal`, label: nav.personal, mobileOnly: true },
     { href: `/${locale}/family`, label: nav.home, mobileOnly: true },
     { href: `/${locale}/business`, label: nav.companies },
-    { href: `${anchorBase}#pricing`, label: nav.pricing },
+    // English has a full pricing page; the other languages keep the home-page section.
+    { href: locale === 'en' ? '/en/pricing' : `${anchorBase}#pricing`, label: nav.pricing },
     { href: `${anchorBase}#security`, label: nav.security, mobileOnly: true },
     { href: `${anchorBase}#faq`, label: nav.faq },
   ];

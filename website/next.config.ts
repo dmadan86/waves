@@ -1,5 +1,7 @@
 import type { NextConfig } from 'next';
 
+import { ASSETS_URL } from './src/lib/assets.ts';
+
 /**
  * The marketing site is static-first: every page is a server component with no
  * data fetching, so the whole thing prerenders at build time and Vercel serves
@@ -8,6 +10,11 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Film posters on the asset host are resized by next/image (they are 1920px
+  // JPEGs shown at phone width). Only that host's videos/ folder is allowed.
+  images: {
+    remotePatterns: [new URL(`${ASSETS_URL}/videos/**`)],
+  },
   // Guessed short compare URLs (/en/compare/splitwise) go to the real page.
   // Site search for AI agents (Cloudflare AI Search over this site). /mcp is
   // already the Waves MCP page, so the search MCP lives at /search/mcp.
@@ -39,7 +46,10 @@ const nextConfig: NextConfig = {
       {
         source: '/:path*',
         headers: [
-          { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+          // Same value as apps/web. HSTS is only honoured over HTTPS, so the plain-HTTP 308 to HTTPS carries none by design.
+          { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+          // No popup on this site needs window.opener (outbound links are all noopener/noreferrer).
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Frame-Options', value: 'DENY' },
@@ -54,6 +64,11 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Share cards are for link previews, not search results.
+      ...['/:locale/opengraph-image', '/:locale/:section/opengraph-image'].map((source) => ({
+        source,
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      })),
     ];
   },
 };

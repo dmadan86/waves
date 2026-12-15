@@ -7,6 +7,7 @@ import {
   overdueBills,
   computeDocTotals,
   docNumberLabel,
+  docTitle,
   formatQty,
   materialiseCompanyDocs,
   parseQtyMilli,
@@ -100,6 +101,8 @@ describe('bills', () => {
   it('numbers read EST-0001 / BILL-0001', () => {
     expect(docNumberLabel('estimate', 1)).toBe('EST-0001');
     expect(docNumberLabel('bill', 12)).toBe('BILL-0012');
+    expect(docTitle('Bill', 'bill', null)).toBe('Bill');
+    expect(docTitle('Estimate', 'estimate', 3)).toBe('Estimate EST-0003');
     expect(docNumberLabel('bill', null)).toBe('BILL');
   });
   it('queued save, convert and payments overlay the pulled rows', () => {

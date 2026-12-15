@@ -61,11 +61,11 @@ native side changed; leave it alone for a JS-only release.
 ## The EAS project
 
 `extra.eas.projectId` and `updates.url` both name `@dmadan86/waves`
-(`d6e19674-…`). They used to name `@dmadan86/baaki`, left behind by the rebrand,
+(`d6e19674-…`). They used to name the app's previous project slug, left behind by the rebrand,
 and the disagreement between that project's slug and `expo.slug` made every
 `eas` command fail outright:
 
-> Slug for project identified by "extra.eas.projectId" (baaki) does not match the "slug" field (waves)
+> Slug for project identified by "extra.eas.projectId" (the old slug) does not match the "slug" field (waves)
 
 Which is why OTA updates had not shipped since the rebrand. A project's slug
 cannot be renamed — the API exposes only `displayName` — so the fix is to point
@@ -180,7 +180,7 @@ Play requires **two** paths for any app with accounts: one inside the app, and a
 public URL that works for somebody who has already uninstalled it.
 
 - In-app: Settings → Delete my data (`app/settings/delete-account.tsx`).
-- Web: `https://wavs.co.in/en/delete-account`
+- Web: `https://openwaves.ai/en/delete-account`
   ([`website/src/app/[locale]/delete-account`](../website/src/app/%5Blocale%5D/delete-account/page.tsx)).
 
 That page, the in-app screen, and the retention section of the privacy policy
@@ -189,7 +189,7 @@ three.
 
 ### Privacy policy
 
-`https://wavs.co.in/en/privacy`. Must match the Data safety form below; a
+`https://openwaves.ai/en/privacy`. Must match the Data safety form below; a
 mismatch is a takedown, not a warning.
 
 ### Data safety

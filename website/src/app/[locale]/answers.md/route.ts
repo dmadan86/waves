@@ -17,6 +17,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ loc
     headers: {
       'Content-Type': 'text/markdown; charset=utf-8',
       'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
+      // The HTML page is the canonical URL; this file is its Markdown twin.
+      Link: `<${absoluteUrl('/en/answers')}>; rel="canonical"`,
     },
   });
 }

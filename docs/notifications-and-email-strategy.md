@@ -17,7 +17,7 @@ ADR-010 / TDR §7. Where it goes further than either, it says so.
    by email, and five reach nobody at all.** Push has never delivered a message
    on this project — `push_tokens` has been empty since the fanout was first
    scheduled, no `apps/mobile/google-services.json` exists in this checkout, and
-   the iOS APNs key is recorded as not done (`README.md`, "Turning on push").
+   the iOS APNs key is recorded as not done (`docs/dev/ops-crash-push-email.md`, "Turning on push").
    The in-app Inbox screen that used to be the fallback was removed in #565. So
    a `settlement_confirmed`, an `expense_disputed`, a `ghost_claim_approved` or a
    trip nudge is written to `notifications`, marked `push_status = 'failed'`

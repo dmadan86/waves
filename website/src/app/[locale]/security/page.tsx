@@ -16,7 +16,7 @@ import { site } from '@/lib/site';
 const UPDATED = '4 December 2026';
 const title = 'Is Waves safe? Security at Waves';
 const description =
-  'How Waves keeps your shared money data safe: open source, encrypted in transit and at rest, never holding your money, and plain about what is not end-to-end encrypted.';
+  'How Waves keeps shared money safe: open source, encrypted in transit and at rest, never holding your money, and plain about what is not end-to-end encrypted.';
 
 export const dynamicParams = false;
 
@@ -104,9 +104,17 @@ const sections: LegalSection[] = [
     links: [{ label: 'Connect an AI agent', href: '/en/mcp' }],
   },
   {
-    heading: 'Found a security issue?',
+    heading: 'Report a security problem',
+    id: 'report',
     body: [
-      `Security reports are welcome. Write to ${site.supportEmail} with the subject "Security report", tell us what you found and how to reproduce it, and please give us a reasonable chance to fix it before you share it publicly.`,
+      `Please report security problems privately, not in a public issue. Use the "Report a vulnerability" button on our GitHub repository's Security tab, or email ${site.supportEmail} with the subject "Security report". Tell us what you found and how to reproduce it.`,
+      'We reply within 7 days. There is no bug bounty. If you want credit for the find, tell us and we will name you in the fix.',
+    ],
+    links: [
+      {
+        label: 'Report a vulnerability on GitHub',
+        href: `${site.githubUrl}/security/advisories/new`,
+      },
     ],
   },
   {

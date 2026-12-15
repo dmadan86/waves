@@ -2847,6 +2847,8 @@ export interface UiStrings {
     giveAdvance: string;
     wageRateTitle: string;
     willSend: string;
+    /** Shown instead of willSend while the phone is online and the save is on its way. */
+    sendingNow: string;
     balanceOwesCompany: string;
     balanceCompanyOwes: string;
     wagesAdvanceCut: string;
@@ -12094,7 +12096,7 @@ const en: UiStrings = {
     gateAllowed: '{limit} allowed',
     gateDetail: "You're signed in on {active} devices, but your free plan allows {limit}.",
     gateBody:
-      'The free plan covers two devices at a time, and this account is over that. Log out the others to keep using Waves on this one.',
+      'The free plan covers {limit} devices at a time, and this account is over that. Log out the others to keep using Waves on this one.',
     gateAction: 'Log out other devices',
     gateDismiss: 'Not now',
   },
@@ -13153,6 +13155,7 @@ const en: UiStrings = {
     giveAdvance: 'Give advance',
     wageRateTitle: 'Daily wage rate',
     willSend: 'Will send when online',
+    sendingNow: 'Sending…',
     balanceOwesCompany: '{name} owes the business {amount}',
     balanceCompanyOwes: 'Business owes {name} {amount}',
     wagesAdvanceCut: 'Advance cut {amount}',
@@ -13234,7 +13237,7 @@ const en: UiStrings = {
     sites: 'Sites',
     addSite: 'Add a site',
     suspendedBanner:
-      'This business is suspended by Waves. It is read-only for now. Contact hello@wavs.co.in.',
+      'This business is suspended by Waves. It is read-only for now. Contact hello@openwaves.ai.',
     reportCompany: 'Report this business',
     reportTitle: 'Report this business',
     reportBody:
@@ -14746,7 +14749,7 @@ const en: UiStrings = {
     splitCustom: 'Custom',
     saveToGroup: 'Save to group',
     includeExpense: 'Include {name}',
-    adToCreateGroup: 'Watch the ad to create the group. The first 2 groups are free.',
+    adToCreateGroup: 'Watch the ad to create the group.',
     whichPerson: 'Which {name}?',
     details: 'Details',
     addAll: 'Add all',
@@ -21546,7 +21549,7 @@ const ta: UiStrings = {
     gateDetail:
       'நீங்கள் {active} சாதனங்களில் உள்நுழைந்துள்ளீர்கள், ஆனால் இலவசத் திட்டம் {limit} சாதனங்களை மட்டுமே அனுமதிக்கிறது.',
     gateBody:
-      'இலவசத் திட்டத்தில் ஒரே நேரத்தில் இரண்டு சாதனங்கள் மட்டுமே; இந்தக் கணக்கு அதைத் தாண்டியுள்ளது. இந்தச் சாதனத்தில் Waves-ஐத் தொடர மற்றவற்றில் வெளியேறவும்.',
+      'இலவசத் திட்டத்தில் ஒரே நேரத்தில் {limit} சாதனங்கள் மட்டுமே; இந்தக் கணக்கு அதைத் தாண்டியுள்ளது. இந்தச் சாதனத்தில் Waves-ஐத் தொடர மற்றவற்றில் வெளியேறவும்.',
     gateAction: 'மற்ற சாதனங்களில் வெளியேறு',
     gateDismiss: 'இப்போது வேண்டாம்',
   },
@@ -22606,6 +22609,7 @@ const ta: UiStrings = {
     giveAdvance: 'முன்பணம் கொடு',
     wageRateTitle: 'தினசரி ஊதிய விகிதம்',
     willSend: 'இணையத்தில் வந்ததும் அனுப்பப்படும்',
+    sendingNow: 'அனுப்பப்படுகிறது…',
     balanceOwesCompany: '{name} வணிகத்துக்கு {amount} தர வேண்டும்',
     balanceCompanyOwes: 'வணிகம் {name}-க்கு {amount} தர வேண்டும்',
     wagesAdvanceCut: 'முன்பணம் கழிவு {amount}',
@@ -22685,7 +22689,7 @@ const ta: UiStrings = {
     sites: 'தளங்கள்',
     addSite: 'தளம் சேர்',
     suspendedBanner:
-      'இந்த வணிகத்தை Waves இடைநிறுத்தியுள்ளது. இப்போது பார்க்க மட்டுமே முடியும். hello@wavs.co.in ஐத் தொடர்பு கொள்ளவும்.',
+      'இந்த வணிகத்தை Waves இடைநிறுத்தியுள்ளது. இப்போது பார்க்க மட்டுமே முடியும். hello@openwaves.ai ஐத் தொடர்பு கொள்ளவும்.',
     reportCompany: 'இந்த வணிகத்தைப் புகாரளி',
     reportTitle: 'இந்த வணிகத்தைப் புகாரளி',
     reportBody:
@@ -24196,7 +24200,7 @@ const ta: UiStrings = {
     splitCustom: 'தனிப்பயன்',
     saveToGroup: 'குழுவில் சேமி',
     includeExpense: '{name} சேர்க்க',
-    adToCreateGroup: 'குழுவை உருவாக்க விளம்பரத்தைப் பாருங்கள். முதல் 2 குழுக்கள் இலவசம்.',
+    adToCreateGroup: 'குழுவை உருவாக்க விளம்பரத்தைப் பாருங்கள்.',
     whichPerson: 'எந்த {name}?',
     details: 'விவரங்கள்',
     addAll: 'அனைத்தையும் சேர்',
@@ -31050,7 +31054,7 @@ const hi: UiStrings = {
     gateAllowed: '{limit} की अनुमति',
     gateDetail: 'आप {active} डिवाइस पर साइन इन हैं, लेकिन मुफ़्त प्लान में {limit} डिवाइस की ही अनुमति है।',
     gateBody:
-      'मुफ़्त प्लान में एक साथ दो डिवाइस चलते हैं, और यह अकाउंट उससे ऊपर है। इस डिवाइस पर Waves इस्तेमाल करते रहने के लिए बाकियों से साइन आउट करें।',
+      'मुफ़्त प्लान में एक साथ {limit} डिवाइस चलते हैं, और यह अकाउंट उससे ऊपर है। इस डिवाइस पर Waves इस्तेमाल करते रहने के लिए बाकियों से साइन आउट करें।',
     gateAction: 'दूसरे डिवाइस से साइन आउट करें',
     gateDismiss: 'अभी नहीं',
   },
@@ -32100,6 +32104,7 @@ const hi: UiStrings = {
     giveAdvance: 'अग्रिम दें',
     wageRateTitle: 'दैनिक मजदूरी दर',
     willSend: 'ऑनलाइन होते ही भेजा जाएगा',
+    sendingNow: 'भेजा जा रहा है…',
     balanceOwesCompany: '{name} पर बिज़नेस का {amount} बकाया है',
     balanceCompanyOwes: 'बिज़नेस पर {name} का {amount} बकाया है',
     wagesAdvanceCut: 'एडवांस कटा {amount}',
@@ -32181,7 +32186,7 @@ const hi: UiStrings = {
     sites: 'साइटें',
     addSite: 'साइट जोड़ें',
     suspendedBanner:
-      'इस बिज़नेस को Waves ने निलंबित किया है। अभी यह केवल देखने के लिए है। hello@wavs.co.in पर संपर्क करें।',
+      'इस बिज़नेस को Waves ने निलंबित किया है। अभी यह केवल देखने के लिए है। hello@openwaves.ai पर संपर्क करें।',
     reportCompany: 'इस बिज़नेस की शिकायत करें',
     reportTitle: 'इस बिज़नेस की शिकायत करें',
     reportBody:
@@ -33682,7 +33687,7 @@ const hi: UiStrings = {
     splitCustom: 'अपनी मर्ज़ी',
     saveToGroup: 'समूह में सहेजें',
     includeExpense: '{name} शामिल करें',
-    adToCreateGroup: 'समूह बनाने के लिए विज्ञापन देखें। पहले 2 समूह मुफ़्त हैं।',
+    adToCreateGroup: 'समूह बनाने के लिए विज्ञापन देखें।',
     whichPerson: 'कौन सा {name}?',
     details: 'विवरण',
     addAll: 'सभी जोड़ें',
@@ -40515,7 +40520,7 @@ const ar: UiStrings = {
     gateAllowed: 'المسموح {limit}',
     gateDetail: 'أنت مسجّل الدخول على {active} أجهزة، لكن الخطة المجانية تسمح بـ{limit} فقط.',
     gateBody:
-      'الخطة المجانية تشمل جهازين في وقت واحد، وهذا الحساب تجاوز ذلك. سجّل الخروج من الأجهزة الأخرى لمواصلة استخدام Waves على هذا الجهاز.',
+      'الخطة المجانية تشمل {limit} أجهزة في وقت واحد، وهذا الحساب تجاوز ذلك. سجّل الخروج من الأجهزة الأخرى لمواصلة استخدام Waves على هذا الجهاز.',
     gateAction: 'تسجيل الخروج من الأجهزة الأخرى',
     gateDismiss: 'ليس الآن',
   },
@@ -41628,6 +41633,7 @@ const ar: UiStrings = {
     giveAdvance: 'إعطاء سلفة',
     wageRateTitle: 'معدل الأجر اليومي',
     willSend: 'سيُرسل عند الاتصال بالإنترنت',
+    sendingNow: 'جارٍ الإرسال…',
     balanceOwesCompany: 'على {name} للمنشأة {amount}',
     balanceCompanyOwes: 'على المنشأة لـ{name} {amount}',
     wagesAdvanceCut: 'خصم السلفة {amount}',
@@ -41714,7 +41720,7 @@ const ar: UiStrings = {
     wagesPaidFromPool: 'من نقدك',
     sites: 'المواقع',
     addSite: 'أضف موقعاً',
-    suspendedBanner: 'علّقت Waves هذه المنشأة. هي للعرض فقط حاليًا. تواصل عبر hello@wavs.co.in.',
+    suspendedBanner: 'علّقت Waves هذه المنشأة. هي للعرض فقط حاليًا. تواصل عبر hello@openwaves.ai.',
     reportCompany: 'الإبلاغ عن هذه المنشأة',
     reportTitle: 'الإبلاغ عن هذه المنشأة',
     reportBody: 'أخبرنا بما هو خاطئ. تراجع Waves كل بلاغ. لا تُخبَر المنشأة بهوية المُبلِّغ.',
@@ -43244,7 +43250,7 @@ const ar: UiStrings = {
     splitCustom: 'مخصص',
     saveToGroup: 'احفظ في المجموعة',
     includeExpense: 'تضمين {name}',
-    adToCreateGroup: 'شاهد الإعلان لإنشاء المجموعة. أول مجموعتين مجانيتان.',
+    adToCreateGroup: 'شاهد الإعلان لإنشاء المجموعة.',
     whichPerson: 'أي {name}؟',
     details: 'التفاصيل',
     addAll: 'إضافة الكل',

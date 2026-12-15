@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * wavs.co.in/get: the permanent "scan to download" link printed on posters.
+ * openwaves.ai/get (old posters: wavs.co.in/get, 308-redirected): the permanent "scan to download" link printed on posters.
  * Android goes to Play, iPhone/iPod/iPad to the App Store, everything else
  * (desktops, iPads posing as Macs, crawlers) to a small page with both badges.
  * See src/lib/get-link.ts and docs/marketing/qr/README.md.

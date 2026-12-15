@@ -708,7 +708,7 @@ describe('a symbol is not a currency', () => {
       ['₹ 500 debited at CAFE', 'INR'],
       ['INR 500 debited at CAFE', 'INR'],
       ['€ 20,00 belastet bei IKEA', 'EUR'],
-      ['£ 20.00 debited at TESCO', 'GBP'],
+      ['£ 20.00 debited at WAITROSE', 'GBP'],
       ['AED 89.00 debited at CARREFOUR', 'AED'],
       ['MYR 125.50 debited at MYDIN', 'MYR'],
       ['RM 125.50 didebit di MYDIN', 'MYR'],

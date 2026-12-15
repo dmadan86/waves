@@ -1,5 +1,5 @@
 /**
- * The permanent "scan to download" link: wavs.co.in/get (and /api/download).
+ * The permanent "scan to download" link: openwaves.ai/get (and /api/download).
  * One printed QR code sends a phone to its own store listing, carrying the
  * poster's source so the stores and our own counter can tell posters apart.
  *
@@ -137,7 +137,7 @@ a.badge svg{width:26px;height:26px;flex:none}
 <li><a class="badge" href="${esc(ios)}" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M16.2 12.4c0-2.3 1.9-3.4 2-3.4-1.1-1.6-2.8-1.8-3.4-1.9-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-2.9.9-3.7 2.3-1.6 2.7-.4 6.8 1.1 9 .7 1.1 1.6 2.3 2.8 2.3 1.1 0 1.5-.7 2.9-.7s1.7.7 2.9.7 2-1.1 2.7-2.1c.9-1.2 1.2-2.4 1.2-2.4s-2-.8-2-3.9Z"/><path d="M14 5.2c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.6.6-1.1 1.7-1 2.6 1 .1 2-.5 2.7-1.2Z"/></svg><span class="l"><small>Download on the</small><b>App Store</b></span></a></li>
 <li><a class="badge" href="${esc(play)}" rel="noreferrer"><svg viewBox="0 0 24 26" aria-hidden="true"><path d="M1.5 1.3c-.3.3-.5.8-.5 1.4v20.6c0 .6.2 1.1.5 1.4L13 13.5 1.5 1.3Z" fill="#00d7fe"/><path d="m16.8 17.3-3.8-3.8 3.8-3.8 4.4 2.5c1.3.7 1.3 1.9 0 2.6l-4.4 2.5Z" fill="#ffce00"/><path d="M13 13.5 1.5 25.7c.4.4 1.1.5 1.9.1l13.4-8.5L13 13.5Z" fill="#ff3a44"/><path d="M13 13.5 16.8 9.7 3.4 1.2c-.8-.4-1.5-.3-1.9.1L13 13.5Z" fill="#00f076"/></svg><span class="l"><small>Get it on</small><b>Google Play</b></span></a></li>
 </ul>
-<p class="scan">On a computer? Scan with your phone, or open <a href="/en">wavs.co.in</a> to learn more.</p>
+<p class="scan">On a computer? Scan with your phone, or open <a href="/en">openwaves.ai</a> to learn more.</p>
 </main>
 ${redirect}
 </body>
