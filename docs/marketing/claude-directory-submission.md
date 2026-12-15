@@ -62,7 +62,7 @@ All five were exercised against the seeded review account (see below).
 
 ## Reviewer test instructions
 
-Send these by email when the portal asks for test access (never in the portal fields). The password is in the owner's scratchpad file `claude-review-pass.txt` (path: `/private/tmp/claude-502/-Users-in45889244-madan-baaki/5bf426c2-a8ec-4991-b85b-e579ca99c8bf/scratchpad/claude-review-pass.txt`, mode 600); copy it into the email by hand.
+Send these by email when the portal asks for test access (never in the portal fields). The password is in the owner's scratchpad file `claude-review-pass.txt` (path: `<scratchpad>/claude-review-pass.txt`, mode 600); copy it into the email by hand.
 
 1. In Claude, Settings, Connectors, Add custom connector. Name: Waves. URL: `https://app.wavs.co.in/api/mcp`. Save, then Connect.
 2. A Waves page opens. Choose "Sign in with email and password" (not the email code), use `wavesapp.hq+claude-review@gmail.com` and the password from the email. No code, no second factor.

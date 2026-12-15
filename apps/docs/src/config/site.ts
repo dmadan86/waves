@@ -50,7 +50,7 @@ export const site = {
   supportEmail: (process.env.WAVES_SUPPORT_EMAIL || '').trim() || 'hello@wavs.co.in',
 
   /** Source of truth for the "Edit this page" links. */
-  repoUrl: origin(process.env.DOCS_REPO_URL ?? '', 'https://github.com/dmadan86/baaki'),
+  repoUrl: origin(process.env.DOCS_REPO_URL ?? '', 'https://github.com/dmadan86/waves'),
 
   /**
    * The OpenAPI document the reference section is generated from. Points at the
