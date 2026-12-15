@@ -24,7 +24,7 @@ import { WearablesBand } from '@/components/wearables-band';
 import { isLocale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
 import { absoluteUrl, localeAlternates, site } from '@/lib/site';
-import { appNode, orgId, organizationNode } from '@/lib/structured-data';
+import { appNode, orgId, organizationNode, websiteId } from '@/lib/structured-data';
 
 /**
  * `/{locale}/index.md` is a twin of *this* page and no other, so this is the
@@ -77,9 +77,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       organizationNode(),
       {
         '@type': 'WebSite',
-        '@id': `${site.url}#site`,
+        '@id': websiteId,
         name: site.name,
-        url: site.url,
+        url: `${site.url}/`,
         inLanguage: locale,
         publisher: { '@id': orgId },
       },

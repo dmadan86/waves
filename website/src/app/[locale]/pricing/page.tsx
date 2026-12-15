@@ -10,7 +10,6 @@ import { isLocale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
 import { socialMetadata } from '@/lib/compare-seo';
 import { proTrialDays, usdPlans, voiceCommands } from '@/lib/plans';
-import { appNode } from '@/lib/structured-data';
 
 export const dynamicParams = false;
 
@@ -85,9 +84,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
   if (!isLocale(locale) || locale !== 'en') notFound();
   const t = await getDictionary('en');
 
-  const jsonLd = infoPageJsonLd({ name: 'Pricing', path: '/pricing' }, faq, [
-    appNode({ description, url: comparePageUrl('/pricing'), priceCurrency: 'USD' }),
-  ]);
+  const jsonLd = infoPageJsonLd({ name: 'Pricing', path: '/pricing' }, faq);
   const h2 = infoH2;
   const card = infoCard;
 

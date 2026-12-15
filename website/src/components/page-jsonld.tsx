@@ -1,5 +1,5 @@
 import { absoluteUrl, site } from '@/lib/site';
-import { orgId } from '@/lib/structured-data';
+import { orgId, websiteId } from '@/lib/structured-data';
 
 /**
  * BreadcrumbList + WebPage for a top-level page, plus FAQPage when the page
@@ -40,7 +40,7 @@ export function PageJsonLd({
         name,
         inLanguage: english && locale !== 'en' ? [locale, 'en'] : locale,
         ...(description ? { description } : {}),
-        isPartOf: { '@id': `${site.url}#site` },
+        isPartOf: { '@id': websiteId },
         publisher: { '@id': orgId },
       },
       ...(faq?.length

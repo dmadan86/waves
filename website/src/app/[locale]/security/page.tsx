@@ -16,7 +16,7 @@ import { site } from '@/lib/site';
 const UPDATED = '4 December 2026';
 const title = 'Is Waves safe? Security at Waves';
 const description =
-  'How Waves keeps your shared money data safe: open source, encrypted in transit and at rest, never holding your money, and plain about what is not end-to-end encrypted.';
+  'How Waves keeps shared money safe: open source, encrypted in transit and at rest, never holding your money, and plain about what is not end-to-end encrypted.';
 
 export const dynamicParams = false;
 

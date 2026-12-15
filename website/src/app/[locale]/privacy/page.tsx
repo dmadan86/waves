@@ -25,6 +25,9 @@ export async function generateMetadata({
     path: '/privacy',
     title: t.legal.privacyTitle,
     description: t.legal.privacyDesc,
+    // English-first: the other languages keep their translated short title for now.
+    fullTitle:
+      locale === 'en' ? 'Waves privacy policy: your data, providers and deletion' : undefined,
   });
 }
 

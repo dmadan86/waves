@@ -141,7 +141,7 @@ export function SiteHeader({
     };
   }, [langOpen]);
 
-  // The web app leaves a token-free marker on wavs.co.in when someone is signed in there.
+  // The web app leaves a token-free marker on the parent domain (openwaves.ai) when someone is signed in there.
   const signedIn = useSyncExternalStore(
     noSubscribe,
     () => /(?:^|;\s*)waves_signed_in=1(?:;|$)/.test(document.cookie),
