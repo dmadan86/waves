@@ -46,14 +46,20 @@ const nextConfig: NextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Frame-Options', value: 'DENY' },
-          // Audit L16: the directives that cannot break hydration. script-src needs nonces (L15).
-          {
-            key: 'Content-Security-Policy',
-            value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
-          },
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+          },
+        ],
+      },
+      {
+        // Locale pages get the full per-request policy from proxy.ts (src/lib/csp.ts).
+        // Matching them here too would overwrite the nonce Next reads from the request.
+        source: '/((?!(?:en|ta|hi|ar)(?:/|$)).*)',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
           },
         ],
       },
