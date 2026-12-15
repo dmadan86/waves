@@ -38,6 +38,7 @@ export function LegalPage({
   note,
   path,
   toc,
+  faq,
 }: {
   locale: Locale;
   title: string;
@@ -55,10 +56,12 @@ export function LegalPage({
   path?: string;
   /** Show an in-page table of contents above the sections (long pages). */
   toc?: boolean;
+  /** Questions the page renders, emitted as FAQPage JSON-LD. */
+  faq?: readonly (readonly [string, string])[];
 }) {
   return (
     <>
-      {path ? <PageJsonLd locale={locale} path={path} name={title} english /> : null}
+      {path ? <PageJsonLd locale={locale} path={path} name={title} english faq={faq} /> : null}
       <header className="border-b border-line">
         <Container className="flex h-16 items-center justify-between">
           <Link href={`/${locale}`} aria-label={site.name}>

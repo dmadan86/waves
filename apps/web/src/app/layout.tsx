@@ -6,7 +6,7 @@ import { StringsProvider } from '@/i18n-context';
 import { AuthProvider } from '@/lib/auth';
 import { SyncProvider } from '@/lib/sync';
 import { ThemeProvider, THEME_BOOT_SCRIPT } from '@/lib/theme';
-import { isRtlLanguage, localeFor, stringsFor } from '@/i18n';
+import { isRtlLanguage, localeFor } from '@/i18n';
 import { chooseLanguage, rememberedLanguage } from '@/lib/language';
 import { AfterSignIn } from '@/components/AfterSignIn';
 import { NamePrompt } from '@/components/NamePrompt';
@@ -66,7 +66,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // which is the whole reason the choice is a cookie and not localStorage.
   const language = chooseLanguage(rememberedLanguage(incoming.get('cookie') ?? ''), accept);
   const locale = localeFor(language, accept);
-  const t = stringsFor(language);
 
   return (
     <html
@@ -76,7 +75,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       suppressHydrationWarning
     >
       <head>
-        <title>{t.home.title}</title>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body>

@@ -17,7 +17,7 @@ export function ProofBand({
     { name: stores.googlePlay, href: site.androidUrl, kind: 'store', external: true },
     { name: t.getOn.web, href: site.appUrl, kind: 'web', external: true },
     { name: t.getOn.watch, href: site.iosUrl, kind: 'store', external: true },
-    { name: t.getOn.wear, href: '', kind: 'store', external: false },
+    { name: t.getOn.wear, href: site.androidUrl, kind: 'store', external: true },
     { name: t.getOn.ai, href: `/${locale}/mcp`, kind: 'web', external: false },
   ] as const;
   const chip =
