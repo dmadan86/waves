@@ -1,0 +1,49 @@
+# ClusterFuzzLite: short fuzz run on pull requests that touch the core logic.
+# Targets live in packages/core/fuzz; a failure means a crash, hang or broken
+# invariant in a parser of untrusted input.
+name: ClusterFuzzLite PR fuzzing
+
+on:
+  pull_request:
+    paths:
+      - 'packages/core/**'
+      - '.clusterfuzzlite/**'
+      - '.github/workflows/cflite_pr.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fuzz:
+    name: Fuzz (code change)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Build fuzzers
+        id: build
+        uses: google/clusterfuzzlite/actions/build_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          language: javascript
+          sanitizer: coverage
+      # The coverage build copies the toolchain sources (honggfuzz helpers included) into build-out/src;
+      # run_fuzzers would treat those helper binaries as fuzz targets and report them as crashes.
+      - name: Drop non-target binaries
+        run: sudo rm -rf build-out/src
+      - name: Run fuzzers
+        uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
+        with:
+          language: javascript
+          # No token on purpose: with it, ClusterFuzzLite pages through every repo artifact looking
+          # for a prior corpus (thousands of pages, hits the API rate limit). Without it the lookup
+          # fails fast and the PR run fuzzes from an empty corpus; the batch run keeps the corpus.
+          fuzz-seconds: 300
+          mode: code-change
+          sanitizer: address
+          report-unreproducible-crashes: false
