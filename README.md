@@ -15,18 +15,18 @@ Waves is the money app for people who share money: friends on a trip, flatmates,
 
 ## Why use Waves?
 
-- **Free and unlimited.** People, expenses, currencies, splits and settling up have no limit. A few extras (AI voice and receipt scans past a monthly allowance, exports) use credits or Pro.
+- **Free and unlimited.** People, expenses, currencies, splits and settling up have no limit. Exports are free too. AI voice and receipt scans past a monthly allowance use credits or Pro.
 - **Just say it.** "Dinner 1,200 with Priya and Ravi" becomes an expense. Or snap the receipt, or paste a bank SMS.
 - **Every kind of shared money in one app.** Groups and trips, a Family space, your own Personal budget, and a Business space for staff expenses.
 - **Works offline.** Everything is saved on the phone first and syncs later.
-- **Any currency.** Every ISO 4217 currency, with the rate fixed per bill, person or trip.
+- **Any currency.** Expenses in any ISO 4217 currency, with the rate fixed per bill, person or trip.
 - **Settle in your own payment app.** Waves opens UPI, PayPal or Cash App with the amount filled in. It never holds your money.
 - **Open source.** Every line is here, under AGPL-3.0.
 
 ## What you can do
 
 - Split bills and trips: equally, by amount, by shares or by percent
-- Settle up in the fewest payments
+- Settle up in fewer payments: Waves suggests a short list of who pays whom
 - Run a family's money together: shared bills and loans
 - Track your own spending with budgets by category
 - Run a small team's expenses: claims, advances and wages, approved in a tap
@@ -34,7 +34,7 @@ Waves is the money app for people who share money: friends on a trip, flatmates,
 
 ## Waves for AI agents (MCP)
 
-Waves has an MCP server, so Claude, ChatGPT, Cursor or any MCP client can read your ledger and add expenses with your sign-in. You approve each connection, and an agent can never move money. Setup: [Connect an AI agent to Waves](https://wavs.co.in/en/mcp).
+Waves has an MCP server, so Claude, ChatGPT, Cursor or any MCP client can read your ledger and add, edit or delete expenses as you. With the hosted server you approve each connection; the local server uses the session you sign in with once on your machine (set `WAVES_MCP_READONLY=1` for read-only). An agent can never move money. Setup: [Connect an AI agent to Waves](https://wavs.co.in/en/mcp).
 
 ## For developers
 
