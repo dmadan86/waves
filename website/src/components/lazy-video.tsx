@@ -1,19 +1,24 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { preconnect, preload } from 'react-dom';
+import Image from 'next/image';
+import { preconnect } from 'react-dom';
 
+import { ASSETS_URL } from '@/lib/assets';
+import { afterLoad } from '@/lib/after-load';
 import { dataSaver } from '@/lib/data-saver';
 
 /**
- * A silent looping film. Nothing is downloaded beyond the poster until the
- * video is near the viewport; it plays only while on screen and never by
- * itself when the visitor asked for reduced motion (the poster stays). A
- * play/pause button is always present so motion can be stopped or started.
+ * A silent looping film. The poster is a real, correctly sized image (so it,
+ * not the film, is what paints first and counts as the page's LCP); the film
+ * is attached only after the page has loaded and gone idle, and only when it
+ * is near the viewport. It plays only while on screen and never by itself
+ * when the visitor asked for reduced motion (the poster stays). A play/pause
+ * button is always present so motion can be stopped or started.
  * Files live in the public R2 bucket under videos/ as `<name>.mp4` and
  * `<name>.jpg` (the poster); upload with infra/art/publish.sh.
  */
-const BASE = 'https://assets.wavs.co.in/videos';
+const BASE = `${ASSETS_URL}/videos`;
 // Generic, Waves-blue re-renders, served from the site itself (public/films) under new
 // names so the live R2 files stay untouched until the new films are published there.
 const V2 = new Set([
@@ -43,17 +48,21 @@ export function LazyVideo({
 }: {
   name: string;
   label: string;
+  /** Must carry the shape (`aspect-video` or `aspect-square`). */
   className?: string;
-  /** The film is the page's first image: fetch its poster early (LCP). */
+  /** The film is the page's first image: preload its poster at high priority (LCP). */
   priority?: boolean;
 }) {
-  if (priority) preload(url(name, 'jpg'), { as: 'image', fetchPriority: 'high' });
-  else preconnect('https://assets.wavs.co.in');
+  // The film itself comes from the asset host; open the connection early.
+  if (!V2.has(name)) preconnect(ASSETS_URL);
+  const square = /\baspect-square\b/.test(className);
   const ref = useRef<HTMLVideoElement>(null);
   // null = automatic (visible and motion allowed); true/false = the visitor chose.
   const choice = useRef<boolean | null>(null);
   const sync = useRef<() => void>(() => {});
   const [playing, setPlaying] = useState(false);
+  // The film covers the poster only once it has a frame to show.
+  const [shown, setShown] = useState(false);
   const [lang, setLang] = useState('en');
 
   useEffect(() => {
@@ -64,23 +73,23 @@ export function LazyVideo({
     // Poster only (the button still plays) on reduced motion, Save-Data or a slow link.
     const auto = () => !reduce.matches && !dataSaver();
     let visible = false;
-    let loaded = false;
-    sync.current = () => {
-      const want = visible && (choice.current ?? auto());
-      if (want) {
-        if (!loaded) {
-          loaded = true;
-          video.src = url(name, 'mp4'); // MP4 only: WebM copies failed to decode in Chrome
-        }
-        video.play().catch(() => {}); // refused (e.g. Low Power Mode): the button can retry
-      } else video.pause();
+    let near = false;
+    let ready = false; // the page has loaded and gone idle
+    const attach = () => {
+      if (!video.getAttribute('src')) video.src = url(name, 'mp4'); // MP4 only: WebM failed in Chrome
     };
-    const near = new IntersectionObserver(
+    sync.current = () => {
+      // Automatic play waits for the page to load; a visitor's choice does not.
+      const want = choice.current ?? (ready && auto());
+      if (want && (near || visible)) attach(); // fetch a little ahead of the viewport
+      if (want && visible)
+        video.play().catch(() => {}); // refused: the button can retry
+      else video.pause();
+    };
+    const nearIo = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && !loaded && (choice.current ?? auto())) {
-          loaded = true;
-          video.src = url(name, 'mp4');
-        }
+        near = entry.isIntersecting;
+        sync.current();
       },
       { rootMargin: '300px' },
     );
@@ -91,32 +100,49 @@ export function LazyVideo({
       },
       { threshold: 0.25 },
     );
-    near.observe(video);
+    nearIo.observe(video);
     io.observe(video);
+    const cancel = afterLoad(() => {
+      ready = true;
+      sync.current();
+    });
     const onChange = () => sync.current();
     reduce.addEventListener('change', onChange);
     return () => {
-      near.disconnect();
+      cancel();
+      nearIo.disconnect();
       io.disconnect();
       reduce.removeEventListener('change', onChange);
     };
   }, [name]);
 
   const text = buttonLabels[lang] ?? buttonLabels.en;
+  const frame = `block w-full rounded-2xl bg-chip object-cover ${className}`;
 
   return (
     <div className="relative">
+      <Image
+        src={url(name, 'jpg')}
+        alt=""
+        width={square ? 1080 : 1920}
+        height={1080}
+        sizes={square ? '(min-width: 640px) 34rem, 100vw' : '(min-width: 1168px) 68rem, 100vw'}
+        preload={priority}
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'auto'}
+        className={`${frame} shadow-[var(--w-shadow-card)]`}
+      />
       <video
         ref={ref}
         muted
         loop
         playsInline
         preload="none"
-        poster={url(name, 'jpg')}
         aria-label={label}
+        onPlaying={() => setShown(true)}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-        className={`block w-full rounded-2xl bg-chip object-cover shadow-[var(--w-shadow-card)] ${className}`}
+        className={`${frame} absolute inset-0 h-full transition-opacity duration-300 motion-reduce:transition-none ${shown ? 'opacity-100' : 'opacity-0'}`}
       >
         <track kind="captions" src={`/films/${name}.en.vtt`} srcLang="en" label="English" default />
       </video>
@@ -126,9 +152,11 @@ export function LazyVideo({
         onClick={() => {
           choice.current = !playing;
           const video = ref.current;
-          if (choice.current && video && !video.currentSrc) video.src = url(name, 'mp4');
-          if (choice.current) video?.play().catch(() => {});
-          else video?.pause();
+          if (!video) return;
+          if (choice.current) {
+            if (!video.getAttribute('src')) video.src = url(name, 'mp4');
+            video.play().catch(() => {});
+          } else video.pause();
         }}
         className="absolute end-3 bottom-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
