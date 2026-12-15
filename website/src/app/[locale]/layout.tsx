@@ -129,6 +129,8 @@ export async function generateMetadata({
       description: t.meta.description,
     },
     robots: { index: true, follow: true },
+    // Bing site verification: must stay permanently, or Bing Webmaster Tools drops the site.
+    verification: { other: { 'msvalidate.01': 'B7CC11553E8933FFC7A50AA4190A5FE8' } },
     other: { 'apple-itunes-app': `app-id=${site.appStoreId}` },
   };
 }
