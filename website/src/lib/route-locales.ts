@@ -13,6 +13,7 @@ const englishOnlyPrefixes = [
   '/use-cases',
   '/blog',
   '/answers',
+  '/pricing',
 ] as const;
 
 /** Exact path-boundary match: `/press` and `/press/x`, never `/pressroom`. */
