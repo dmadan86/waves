@@ -133,7 +133,8 @@ export function proxy(request: NextRequest) {
     const csp = buildCsp(nonce);
     const requestHeaders = new Headers(request.headers);
     requestHeaders.set('x-nonce', nonce);
-    requestHeaders.set(CSP_HEADER, csp);
+    // Next only reads the nonce from the enforced header name; request headers never reach the browser.
+    requestHeaders.set('Content-Security-Policy', csp);
     const response = NextResponse.next({ request: { headers: requestHeaders } });
     response.headers.set(CSP_HEADER, csp);
     // A headless reader looks at this header; a DOM crawler looks at the
