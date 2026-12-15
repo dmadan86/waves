@@ -4,6 +4,7 @@ import {
   describeUpdate,
   formatUpdateDate,
   shortUpdateId,
+  storeUpdateRow,
   versionWithUpdate,
 } from '@/lib/otaStatus';
 
@@ -45,5 +46,21 @@ describe('the version a device reports', () => {
     expect(versionWithUpdate('1.3.2', { ...ota, embedded: true })).toBe('1.3.2');
     expect(versionWithUpdate('1.3.2', null)).toBe('1.3.2');
     expect(versionWithUpdate(null, ota)).toBeNull();
+  });
+});
+
+describe('the store-update row', () => {
+  it('offers the update only when the store version is newer', () => {
+    expect(storeUpdateRow('1.4.1', '1.4.2')).toBe('available');
+    expect(storeUpdateRow('1.4.1', '1.10.0')).toBe('available');
+  });
+
+  it('says up to date for an equal or older store version', () => {
+    expect(storeUpdateRow('1.4.1', '1.4.1')).toBe('current');
+    expect(storeUpdateRow('1.4.1', '1.4.0')).toBe('current');
+  });
+
+  it('shows no store row without a release policy', () => {
+    expect(storeUpdateRow('1.4.1', null)).toBe('none');
   });
 });
