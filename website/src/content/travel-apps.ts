@@ -44,7 +44,7 @@ export const featureRows: { feature: string; cells: string[]; waves: string }[] 
   },
   {
     feature: 'Simplifies debts',
-    cells: [DASH, 'Yes', 'Yes', 'Yes', DASH],
+    cells: ['Suggests repayments', 'Yes', 'Yes', 'Yes', DASH],
     waves: 'Yes: fewest repayments, on by default for trip groups',
   },
   {
@@ -121,7 +121,7 @@ const apps = {
       'Available on iOS and Android',
     ],
     short:
-      'In-app CSV and PDF export was removed with Premium; debt simplification and a web app are not listed on its pages.',
+      'In-app CSV and PDF export was removed with Premium; it suggests repayments, but fewest-payments simplification and a web app are not described on its pages.',
     link: { label: 'tricount.com', url: 'https://tricount.com/en' },
   },
   splid: {
