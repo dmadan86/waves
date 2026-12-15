@@ -53,7 +53,7 @@ verification code" and its siblings per template. Gmail and the phones'
 autofill read that as a one-time code (Gmail's "Copy code" chip, digits in the
 notification). Gmail's chip is its own classifier, so nothing here forces it.
 Sender reputation matters too: SPF, DKIM and DMARC for `wavs.co.in` live in DNS
-and Resend, not in this repo (see `README.md`, "Turning on email").
+and Resend, not in this repo (see `docs/dev/ops-crash-push-email.md`, "Turning on email").
 
 `apps/mobile/test/otpLength.test.ts` holds every subject's shape and the
 template wording.
