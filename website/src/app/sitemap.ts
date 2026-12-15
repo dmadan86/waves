@@ -17,6 +17,7 @@ import { absoluteUrl, hreflangLanguages } from '@/lib/site';
 const landingUpdated = new Date('2026-12-11');
 const isSeoLanding = (p: string) =>
   p.startsWith('/compare') ||
+  p === '/best-bill-splitting-apps' ||
   p.startsWith('/alternatives') ||
   p.startsWith('/use-cases') ||
   p === '/answers';
@@ -37,6 +38,7 @@ const paths = [
   '/compare',
   ...competitors.map((c) => `/compare/${compareSlug(c)}`),
   '/alternatives/splitwise-alternative',
+  '/best-bill-splitting-apps',
   '/open-source',
   '/invite',
   '/pricing',
