@@ -17,5 +17,6 @@ export function fuzz(data: Buffer): void {
   }
 
   const typed = parseMinorInput(sanitiseMinorInput(text, currency), currency);
-  if (typeof typed !== 'bigint' || typed < 0n) throw new Error('typed amount is not a non-negative bigint');
+  if (typeof typed !== 'bigint' || typed < 0n)
+    throw new Error('typed amount is not a non-negative bigint');
 }

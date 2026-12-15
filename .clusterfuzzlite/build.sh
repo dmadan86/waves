@@ -10,6 +10,8 @@ npm init -y >/dev/null
 npm install --ignore-scripts --no-audit --no-fund --save-exact \
   @jazzer.js/core@2.1.0 esbuild@0.28.2 \
   @noble/ciphers@2.4.0 @noble/curves@2.5.0 @noble/hashes@2.5.0
+# Scripts stay off for everything else; Jazzer's native fuzzing addon is the one package that must build its binary.
+npm rebuild @jazzer.js/fuzzer
 
 for src in "$SRC"/waves/packages/core/fuzz/*.fuzz.ts; do
   name=$(basename "$src" .ts | tr '.' '_')

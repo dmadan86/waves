@@ -9,6 +9,7 @@ export function fuzz(data: Buffer): void {
     throw new Error('closing balance is not integer minor units');
   }
   for (const row of r.rows) {
-    if (!/^\d+$/.test(row.amount)) throw new Error('row amount is not unsigned integer minor units');
+    if (!/^\d+$/.test(row.amount))
+      throw new Error('row amount is not unsigned integer minor units');
   }
 }

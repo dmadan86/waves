@@ -36,7 +36,9 @@ jobs:
         uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
         with:
           language: javascript
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          # No token on purpose: with it, ClusterFuzzLite pages through every repo artifact looking
+          # for a prior corpus (thousands of pages, hits the API rate limit). Without it the lookup
+          # fails fast and the PR run fuzzes from an empty corpus; the batch run keeps the corpus.
           fuzz-seconds: 300
           mode: code-change
           sanitizer: address

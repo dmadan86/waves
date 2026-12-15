@@ -13,6 +13,10 @@ export function fuzz(data: Buffer): void {
   try {
     open(KEY, new Uint8Array(data), AAD);
   } catch (e) {
-    if (!(e instanceof E2eeError) && !(e instanceof Error && e.message === 'e2ee: message too short')) throw e;
+    if (
+      !(e instanceof E2eeError) &&
+      !(e instanceof Error && e.message === 'e2ee: message too short')
+    )
+      throw e;
   }
 }
