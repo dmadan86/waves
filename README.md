@@ -34,7 +34,7 @@ Waves is the money app for people who share money: friends on a trip, flatmates,
 
 ## Waves for AI agents (MCP)
 
-Waves has an MCP server, so Claude, ChatGPT or any MCP client can read your ledger and add expenses with your sign-in. You approve each connection, and an agent can never move money. Setup: [Connect an AI agent to Waves](https://wavs.co.in/en/mcp).
+Waves has an MCP server, so Claude, ChatGPT, Cursor or any MCP client can read your ledger and add expenses with your sign-in. You approve each connection, and an agent can never move money. Setup: [Connect an AI agent to Waves](https://wavs.co.in/en/mcp).
 
 ## For developers
 
