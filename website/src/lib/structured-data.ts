@@ -13,13 +13,13 @@ export const websiteId = `${site.url}/#site`;
 export const appRef = { '@id': appId } as const;
 
 /**
- * Brand profiles confirmed in the repo (launch log, press kit). The store
+ * Brand profiles confirmed in the repo (launch log, press kit; Medium renamed to @openwaves). The store
  * listings belong to the app node, so they are not repeated here.
  */
 const brandProfiles = [
   site.githubUrl,
   'https://x.com/waves_app_hq',
-  'https://medium.com/@wavesapp.hq',
+  'https://medium.com/@openwaves',
   'https://www.producthunt.com/products/waves-3',
 ];
 
