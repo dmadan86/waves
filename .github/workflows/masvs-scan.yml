@@ -9,9 +9,6 @@ name: MASVS scan
 
 on:
   workflow_dispatch:
-  # TEMP: lets this workflow run once from its own PR branch. Removed before merge.
-  pull_request:
-    paths: ['.github/workflows/masvs-scan.yml']
 
 permissions:
   contents: read
