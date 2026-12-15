@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { preload } from 'react-dom';
 
 import type { Dictionary } from '@/i18n/dictionaries';
+import { afterLoad } from '@/lib/after-load';
 import { dataSaver } from '@/lib/data-saver';
 import { Mic } from './icons';
 import './hero-demo.css';
@@ -134,7 +135,9 @@ function Watch({ w, beat, on }: { w: Demo['watch']; beat: number; on: boolean })
  * Reduced motion shows the poster and each scene's finished state.
  */
 export function HeroStage({ t, children }: { t: Demo; children: ReactNode }) {
-  preload(POSTER, { as: 'image', fetchPriority: 'high' });
+  // The poster is backdrop, not the LCP (the copy over it is): keep it off the
+  // high-priority queue so it does not hold back the first paint.
+  preload(POSTER, { as: 'image' });
   const film = useRef<HTMLVideoElement>(null);
   const [clock, setClock] = useState<number | null>(null);
   const [playing, setPlaying] = useState(true);
@@ -159,14 +162,25 @@ export function HeroStage({ t, children }: { t: Demo; children: ReactNode }) {
     if (!video) return;
     if (hold || !playing || (dataSaver() && !manual)) return video.pause();
     let visible = true;
-    // The file is attached here, not in the markup, so reduced motion never downloads it.
+    // Automatic play waits until the page has loaded and gone idle, so the film
+    // never competes with the first paint; a press of play does not wait.
+    let ready = manual;
+    const start = () => {
+      if (!visible || !ready) return;
+      // The file is attached here, not in the markup, so reduced motion never downloads it.
+      if (!video.getAttribute('src')) video.src = FILM;
+      video.play().catch(() => {}); // refused (e.g. Low Power Mode): the poster stays
+    };
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (!visible) return video.pause();
-      if (!video.getAttribute('src')) video.src = FILM;
-      video.play().catch(() => {}); // refused (e.g. Low Power Mode): the poster stays
+      start();
     });
     io.observe(video);
+    const cancel = afterLoad(() => {
+      ready = true;
+      start();
+    });
     let last = performance.now();
     const tick = setInterval(() => {
       const now = performance.now();
@@ -177,6 +191,7 @@ export function HeroStage({ t, children }: { t: Demo; children: ReactNode }) {
       setClock((prev) => (synced ? video.currentTime : ((prev ?? 0) + dt) % TOTAL));
     }, 200);
     return () => {
+      cancel();
       io.disconnect();
       clearInterval(tick);
     };
@@ -227,6 +242,8 @@ export function HeroStage({ t, children }: { t: Demo; children: ReactNode }) {
                   width={540}
                   height={1200}
                   alt=""
+                  // On screen at load (the phone sits just under the copy): do not lazy-load.
+                  loading="eager"
                   className="h-full w-full object-cover object-top"
                 />
               </div>

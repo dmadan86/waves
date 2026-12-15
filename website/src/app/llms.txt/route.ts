@@ -50,6 +50,8 @@ export async function GET() {
     `- [Compare Waves](${absoluteUrl('/en/compare')}): sourced side-by-side comparisons with Splitwise, Venmo Groups, Tricount, Settle Up, Splid, Spliit, Kittysplit, Splitkaro, goDutch, Google Pay, PhonePe and spreadsheets, including where each is better.`,
     `- [Waves vs Splitwise](${absoluteUrl('/en/compare/waves-vs-splitwise')}): side-by-side with sources; moving over is Settings, Your data, Import from Splitwise (CSV).`,
     `- [Splitwise alternative](${absoluteUrl('/en/alternatives/splitwise-alternative')}): what Waves keeps free and how to bring your Splitwise export.`,
+    `- [Open source](${absoluteUrl('/en/open-source')}): the AGPL-3.0-only licence, what is in the repository, how to run it yourself, how to contribute, and why most people use the hosted app.`,
+    `- [Invite friends](${absoluteUrl('/en/invite')}): invite a friend and you both get 50 credits once they join and add their first shared expense; you are paid for up to 10 friends.`,
     `- [Pricing](${absoluteUrl('/en/pricing')}): what Free and Pro include, what uses credits on Free, how credits are earned (a short ad, or inviting a friend), and the ${proTrialDays}-day Pro trial with no card.`,
     `- [Free calculators](${absoluteUrl('/en/calculators')}): browser-based, no sign-in, any currency.`,
     ...calculators.map((c) => `- [${c.name}](${absoluteUrl(`/en/${c.slug}`)}): ${c.description}`),
