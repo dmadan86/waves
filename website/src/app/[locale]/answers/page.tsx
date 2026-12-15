@@ -136,7 +136,17 @@ export default async function AnswersPage({ params }: { params: Promise<{ locale
                       {item.q}
                     </a>
                   </h3>
-                  <p className="mt-1 text-[0.9rem] leading-[1.6] text-ink-2">{item.a}</p>
+                  <p className="mt-1 text-[0.9rem] leading-[1.6] text-ink-2">
+                    {item.a}
+                    {item.href && (
+                      <>
+                        {' '}
+                        <Link href={item.href} className="text-blue underline">
+                          Read the comparison
+                        </Link>
+                      </>
+                    )}
+                  </p>
                 </div>
               ))}
             </div>

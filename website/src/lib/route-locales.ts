@@ -14,6 +14,7 @@ const englishOnlyPrefixes = [
   '/blog',
   '/answers',
   '/best-bill-splitting-apps',
+  '/best-travel-expense-apps',
   '/open-source',
   '/invite',
   '/pricing',

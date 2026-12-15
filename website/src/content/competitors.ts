@@ -61,19 +61,23 @@ export const checkedMonthOf = (c: Competitor) => checkedOnOf(c).replace(/^\d+ /,
 const NL = 'Not listed';
 
 /**
- * NOT LIVE. Swap this in for W.limits below (and the other "first 2 groups" copy: answers.ts,
- * ai-facts.ts, llms.txt, terms, privacy, the pricing dictionaries) only when the owner turns the
- * server flag group_create_gate OFF and approves the public wording.
+ * The group-limit wording. false: "first 2 groups free, then 6 credits" (what is live). true: the
+ * "No limit ... groups" wording, only once the owner turns the server flag group_create_gate OFF and
+ * approves it. The other "first 2 groups" copy (answers.ts, ai-facts.ts, llms.txt, terms, privacy,
+ * the pricing dictionaries) is separate and must change with it.
  */
-export const W_LIMITS_NO_GROUP_LIMIT =
+export const GROUPS_FREE = false;
+
+const W_LIMITS_NO_GROUP_LIMIT =
   'No limit on people, expenses, currencies, splits or groups. Every group is free';
+const W_LIMITS_TWO_GROUPS =
+  'No limit on people, expenses, currencies or splits. The first 2 groups are free; each extra group costs 6 credits on Free';
 
 /** Waves cells reused across pages so a change is made once. */
-const W = {
+export const W = {
   price:
     'Free forever. Pro is $1.49/month or $13.99/year in the US; other countries priced in the app store',
-  limits:
-    'No limit on people, expenses, currencies or splits. The first 2 groups are free; each extra group costs 6 credits on Free',
+  limits: GROUPS_FREE ? W_LIMITS_NO_GROUP_LIMIT : W_LIMITS_TWO_GROUPS,
   ads: 'Free is ad-supported: banner ads on some screens, and short ads you can watch for credits. Pro: no ads',
   offline: 'Yes, every expense is saved on the phone first and syncs later',
   currency: 'Every ISO 4217 currency, free. Fix the rate per bill, person or trip',
@@ -1329,6 +1333,107 @@ export const competitors: Competitor[] = [
       },
       { label: 'Realbyte', url: 'https://www.realbyteapps.com' },
       { label: 'Waves pricing and features', url: 'https://openwaves.ai/en' },
+    ],
+  },
+  {
+    slug: 'travelspend',
+    checkedOn: '15 December 2026',
+    name: 'TravelSpend',
+    h1Tail: 'A travel budget tracker, or a splitter.',
+    blurb:
+      'A travel budget tracker that also shares costs with your group. Free, with Premium for extras.',
+    seoTitle: 'Waves vs TravelSpend: budget tracker or splitter?',
+    seoDescription:
+      'Waves and TravelSpend compared: a trip budget tracker with sharing against a group splitter with balances and settle-up. Offline, currencies, price and where TravelSpend wins.',
+    summary: [
+      'TravelSpend is a travel budget tracker: you log what you spend, see what is left of the budget, and share costs with the people you travel with. It is free to use, with Premium for extras.',
+      'Waves is a splitter first: balances for everyone, the fewest repayments, and a hand-off to your payment app. It also works offline and handles every currency, but you set the rate yourself.',
+    ],
+    rows: [
+      {
+        feature: 'Price',
+        waves: W.price,
+        them: 'Free to use; extra features are in TravelSpend Premium (prices not on its site)',
+      },
+      { feature: 'Works offline', waves: W.offline, them: 'Yes' },
+      {
+        feature: 'Multi-currency',
+        waves: W.currency,
+        them: 'Any currency, converted automatically to your home currency',
+      },
+      {
+        feature: 'Budget and charts',
+        waves: 'Monthly budgets in Personal and Family spaces; Waves is not a trip budget tracker',
+        them: 'Total spent against the budget, a daily average, and charts by day, category and country',
+      },
+      {
+        feature: 'Group balances and settle-up',
+        waves: 'Balances for everyone, the fewest repayments, and a hand-off to your payment app',
+        them: 'Members add what they paid; shows balances and settlements',
+      },
+      { feature: 'Receipt scanning', waves: W.receipts, them: NL },
+      { feature: 'Voice entry', waves: W.voice, them: NL },
+      { feature: 'Ads', waves: W.ads, them: NL },
+      { feature: 'Platforms', waves: W.platforms, them: 'iOS and Android' },
+    ],
+    switchReasons: [
+      {
+        title: 'Built around who owes whom',
+        body: 'Waves keeps a balance for each person, suggests the fewest repayments and hands each one to a payment app.',
+      },
+      {
+        title: 'Split by exact amount, shares, percentage or item',
+        body: 'Pick who was in each expense and how it divides. We did not find unequal splitting listed on the TravelSpend site.',
+      },
+      {
+        title: 'Voice and receipt scanning',
+        body: 'Say an expense in English, Hindi, Tamil, Arabic or Hinglish, or scan the bill. We did not find either listed for TravelSpend.',
+      },
+    ],
+    theyAreBetter: [
+      {
+        title: 'Budget charts',
+        body: 'TravelSpend shows spending against your trip budget, with charts by day, category and country.',
+      },
+      {
+        title: 'A daily average',
+        body: 'The trip overview shows your daily average, which helps you pace a long trip.',
+      },
+      {
+        title: 'Automatic currency conversion',
+        body: 'TravelSpend converts expenses to your home currency for you. Waves lets you set the rate per bill, person or trip and does not fetch live rates.',
+      },
+      {
+        title: 'Free to use',
+        body: 'TravelSpend says it is free to use, with Premium for extras. Waves Free is ad-supported, and Pro removes the ads.',
+      },
+    ],
+    move: moveGeneric('TravelSpend'),
+    faq: [
+      {
+        q: 'Is TravelSpend a bill splitter?',
+        a: 'Partly. Its main job is tracking a travel budget, and group members can add what they paid and see balances and settlements. It does not say whether it simplifies debts or splits unequally.',
+      },
+      {
+        q: 'Should I use TravelSpend or Waves for a trip?',
+        a: 'Use TravelSpend if keeping to a budget is the point. Use Waves if the group needs a clear running balance and a way to settle up. Some people use one of each.',
+      },
+      {
+        q: 'Does Waves convert currencies automatically?',
+        a: 'No. Waves supports every currency, free, and you set the rate you actually got per bill, person or trip. It does not fetch live rates.',
+      },
+      {
+        q: 'Can I import from TravelSpend?',
+        a: "There is no one-tap import. If it can export a CSV or spreadsheet, use Import inside a Waves group; otherwise start from today's balances.",
+      },
+    ],
+    sources: [
+      { label: 'TravelSpend website', url: 'https://travel-spend.com' },
+      { label: 'TravelSpend on the App Store', url: 'https://apps.apple.com/app/id1434284824' },
+      {
+        label: 'TravelSpend on Google Play',
+        url: 'https://play.google.com/store/apps/details?id=tech.jonas.travelbudget',
+      },
     ],
   },
   {

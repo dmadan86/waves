@@ -19,7 +19,7 @@ import { site } from '@/lib/site';
 /** When the answers were last checked against the code. ISO date. */
 export const answersUpdated = '2026-12-08';
 
-export type Answer = { id: string; q: string; a: string };
+export type Answer = { id: string; q: string; a: string; href?: string };
 export type AnswerTopic = { id: string; title: string; items: Answer[] };
 
 const pro = `$${usdPlans.pro.monthly} a month or $${usdPlans.pro.yearly} a year`;
@@ -33,6 +33,22 @@ export const answerTopics: AnswerTopic[] = [
         id: 'what-is-waves',
         q: 'What is Waves?',
         a: `Waves (${site.domain}) is a free app for iPhone, Android and the web that splits shared expenses and keeps a running balance of who owes whom. You make a group for a trip, a home, a couple or an event, add what each person paid, and Waves works out the fewest payments to settle up. It also has a private Personal space for your own money and a Business ledger for small teams. Waves is not a bank and never holds or moves money, and its code is open source under AGPL-3.0.`,
+      },
+      {
+        id: 'best-app-travel-expenses',
+        q: 'What is the best app to split travel expenses?',
+        a: 'For the simplest free trip, Tricount: no ads, no daily cap, and nothing to set up. Choose Waves if you want it to work offline, take every currency, treat families as one unit and let you add expenses by voice. TravelSpend suits budgeting. The comparison has the full table.',
+        href: '/en/best-travel-expense-apps',
+      },
+      {
+        id: 'trip-several-currencies',
+        q: 'Can Waves handle several currencies on one trip?',
+        a: 'Yes. Waves supports every currency, free. Each expense keeps the currency it was spent in, and you set the rate you actually got, per bill, per person or for the whole trip. It does not fetch live rates, so what you set is what the balances use.',
+      },
+      {
+        id: 'trip-split-by-family',
+        q: 'Can two families split a trip by family instead of per person?',
+        a: 'Yes. Inside a group, put the people who pay together into a family, then split a bill by family instead of by person. Balances can then be read per family, which suits a trip where two households share costs.',
       },
       {
         id: 'start-splitting-with-friends',

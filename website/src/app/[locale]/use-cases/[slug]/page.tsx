@@ -157,7 +157,17 @@ export default async function UseCasePage({
                 </Link>
               </span>
             ))}
-          , or{' '}
+          ,{' '}
+          {u.slug === 'trip-expense-splitter' && (
+            <>
+              see the{' '}
+              <Link href="/en/best-travel-expense-apps" className="text-blue underline">
+                best apps for travel expenses
+              </Link>
+              ,{' '}
+            </>
+          )}
+          or{' '}
           <Link href="/en/compare" className="text-blue underline">
             compare Waves with other apps
           </Link>
