@@ -28,8 +28,8 @@ const waves = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'Sign in to Waves',
-  description: 'Sign in to Waves to see your groups, family and personal money.',
+  title: 'Waves',
+  description: 'Split expenses without the argument at the end.',
 };
 
 export const viewport: Viewport = {
