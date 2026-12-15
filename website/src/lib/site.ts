@@ -1,20 +1,20 @@
 import type { Metadata } from 'next';
 
-import { htmlLang, locales, type Locale, ogLocale } from '@/i18n/config';
+import { locales, type Locale, ogLocale } from '@/i18n/config';
 
 /**
  * Everything about "where this site lives" in one place. The marketing site is
  * the apex domain; the product itself is a separate deployment, so the CTAs
  * point outward rather than into a route that does not exist here.
  */
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://wavs.co.in';
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://openwaves.ai';
 
 export const site = {
   name: 'Waves',
   domain: new URL(siteUrl).hostname,
   url: siteUrl,
-  appUrl: process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.wavs.co.in',
-  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? 'hello@wavs.co.in',
+  appUrl: process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.openwaves.ai',
+  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? 'hello@openwaves.ai',
   /** The app is open source (AGPL-3.0); the repo is public. */
   githubUrl: 'https://github.com/dmadan86/waves',
   /** Sales WhatsApp number, digits with country code. Empty hides the WhatsApp button. */
@@ -54,18 +54,16 @@ export function absoluteUrl(path = ''): string {
 }
 
 /**
- * Target English-speaking markets. One /en page serves them all, so each tag points at it.
- * en-US comes from `htmlLang.en`, which is the lead market; the bare `en` covers everyone else.
+ * hreflang map for a path: one tag per locale plus x-default.
+ *
+ * English is one page for every English-speaking market, so it is tagged with
+ * the bare `en`. Repeating it as en-US, en-GB, en-AU and so on, every tag
+ * pointing at the same /en URL, told search engines nothing the bare tag did
+ * not, and only added weight to every page head and sitemap entry.
  */
-const englishMarkets = ['en', 'en-GB', 'en-AU', 'en-AE', 'en-IN'];
-
-/** hreflang map for a path: one tag per locale, the English page repeated per target market. */
 export function hreflangLanguages(supported: readonly Locale[], path = ''): Record<string, string> {
   const map: Record<string, string> = {};
-  for (const l of supported) {
-    map[htmlLang[l]] = absoluteUrl(`/${l}${path}`);
-    if (l === 'en') for (const m of englishMarkets) map[m] = absoluteUrl(`/en${path}`);
-  }
+  for (const l of supported) map[l] = absoluteUrl(`/${l}${path}`);
   map['x-default'] = absoluteUrl(`/en${path}`);
   return map;
 }
@@ -96,18 +94,22 @@ export function pageMetadata({
   path,
   title,
   description,
+  fullTitle,
   supportedLocales = locales,
 }: {
   locale: Locale;
   path: string;
   title: string;
   description: string;
+  /** A complete search title that already names Waves; skips the `· Waves` template. */
+  fullTitle?: string;
   supportedLocales?: readonly Locale[];
 }): Metadata {
   const url = absoluteUrl(`/${locale}${path}`);
   const image = absoluteUrl(`/${locale}/opengraph-image`);
+  const shown = fullTitle ?? title;
   return {
-    title,
+    title: fullTitle ? { absolute: fullTitle } : title,
     description,
     alternates: {
       canonical: url,
@@ -116,17 +118,17 @@ export function pageMetadata({
     openGraph: {
       type: 'website',
       siteName: site.name,
-      title,
+      title: shown,
       description,
       url,
       locale: ogLocale[locale],
-      images: [{ url: image, width: 1200, height: 630, alt: title }],
+      images: [{ url: image, width: 1200, height: 630, alt: shown }],
     },
     twitter: {
       card: 'summary_large_image',
-      title,
+      title: shown,
       description,
-      images: [{ url: image, alt: title }],
+      images: [{ url: image, alt: shown }],
     },
   };
 }

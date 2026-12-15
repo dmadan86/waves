@@ -13237,7 +13237,7 @@ const en: UiStrings = {
     sites: 'Sites',
     addSite: 'Add a site',
     suspendedBanner:
-      'This business is suspended by Waves. It is read-only for now. Contact hello@wavs.co.in.',
+      'This business is suspended by Waves. It is read-only for now. Contact hello@openwaves.ai.',
     reportCompany: 'Report this business',
     reportTitle: 'Report this business',
     reportBody:
@@ -14749,7 +14749,7 @@ const en: UiStrings = {
     splitCustom: 'Custom',
     saveToGroup: 'Save to group',
     includeExpense: 'Include {name}',
-    adToCreateGroup: 'Watch the ad to create the group. The first 2 groups are free.',
+    adToCreateGroup: 'Watch the ad to create the group.',
     whichPerson: 'Which {name}?',
     details: 'Details',
     addAll: 'Add all',
@@ -22689,7 +22689,7 @@ const ta: UiStrings = {
     sites: 'தளங்கள்',
     addSite: 'தளம் சேர்',
     suspendedBanner:
-      'இந்த வணிகத்தை Waves இடைநிறுத்தியுள்ளது. இப்போது பார்க்க மட்டுமே முடியும். hello@wavs.co.in ஐத் தொடர்பு கொள்ளவும்.',
+      'இந்த வணிகத்தை Waves இடைநிறுத்தியுள்ளது. இப்போது பார்க்க மட்டுமே முடியும். hello@openwaves.ai ஐத் தொடர்பு கொள்ளவும்.',
     reportCompany: 'இந்த வணிகத்தைப் புகாரளி',
     reportTitle: 'இந்த வணிகத்தைப் புகாரளி',
     reportBody:
@@ -24200,7 +24200,7 @@ const ta: UiStrings = {
     splitCustom: 'தனிப்பயன்',
     saveToGroup: 'குழுவில் சேமி',
     includeExpense: '{name} சேர்க்க',
-    adToCreateGroup: 'குழுவை உருவாக்க விளம்பரத்தைப் பாருங்கள். முதல் 2 குழுக்கள் இலவசம்.',
+    adToCreateGroup: 'குழுவை உருவாக்க விளம்பரத்தைப் பாருங்கள்.',
     whichPerson: 'எந்த {name}?',
     details: 'விவரங்கள்',
     addAll: 'அனைத்தையும் சேர்',
@@ -32186,7 +32186,7 @@ const hi: UiStrings = {
     sites: 'साइटें',
     addSite: 'साइट जोड़ें',
     suspendedBanner:
-      'इस बिज़नेस को Waves ने निलंबित किया है। अभी यह केवल देखने के लिए है। hello@wavs.co.in पर संपर्क करें।',
+      'इस बिज़नेस को Waves ने निलंबित किया है। अभी यह केवल देखने के लिए है। hello@openwaves.ai पर संपर्क करें।',
     reportCompany: 'इस बिज़नेस की शिकायत करें',
     reportTitle: 'इस बिज़नेस की शिकायत करें',
     reportBody:
@@ -33687,7 +33687,7 @@ const hi: UiStrings = {
     splitCustom: 'अपनी मर्ज़ी',
     saveToGroup: 'समूह में सहेजें',
     includeExpense: '{name} शामिल करें',
-    adToCreateGroup: 'समूह बनाने के लिए विज्ञापन देखें। पहले 2 समूह मुफ़्त हैं।',
+    adToCreateGroup: 'समूह बनाने के लिए विज्ञापन देखें।',
     whichPerson: 'कौन सा {name}?',
     details: 'विवरण',
     addAll: 'सभी जोड़ें',
@@ -41720,7 +41720,7 @@ const ar: UiStrings = {
     wagesPaidFromPool: 'من نقدك',
     sites: 'المواقع',
     addSite: 'أضف موقعاً',
-    suspendedBanner: 'علّقت Waves هذه المنشأة. هي للعرض فقط حاليًا. تواصل عبر hello@wavs.co.in.',
+    suspendedBanner: 'علّقت Waves هذه المنشأة. هي للعرض فقط حاليًا. تواصل عبر hello@openwaves.ai.',
     reportCompany: 'الإبلاغ عن هذه المنشأة',
     reportTitle: 'الإبلاغ عن هذه المنشأة',
     reportBody: 'أخبرنا بما هو خاطئ. تراجع Waves كل بلاغ. لا تُخبَر المنشأة بهوية المُبلِّغ.',
@@ -43250,7 +43250,7 @@ const ar: UiStrings = {
     splitCustom: 'مخصص',
     saveToGroup: 'احفظ في المجموعة',
     includeExpense: 'تضمين {name}',
-    adToCreateGroup: 'شاهد الإعلان لإنشاء المجموعة. أول مجموعتين مجانيتان.',
+    adToCreateGroup: 'شاهد الإعلان لإنشاء المجموعة.',
     whichPerson: 'أي {name}؟',
     details: 'التفاصيل',
     addAll: 'إضافة الكل',

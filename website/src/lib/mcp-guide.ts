@@ -1,5 +1,5 @@
 import { mcpEndpoint } from '@/lib/mcp-tools';
-import { absoluteUrl, site } from '@/lib/site';
+import { site } from '@/lib/site';
 
 /**
  * Copy for the setup guide on /mcp. English only for now: the other locales show
@@ -133,27 +133,3 @@ export const toc: [string, string][] = [
   ['safety', 'Safety and control'],
   ['faq', 'Questions'],
 ];
-
-/** HowTo structured data: the shared sign-in path plus the Claude steps, the most common one. */
-export function howToJsonLd(locale: string) {
-  const claude = guides[0];
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'HowTo',
-    name: 'Connect an AI assistant to Waves',
-    description:
-      'Add the Waves MCP server to Claude, ChatGPT, Codex, Grok or any MCP client in about two minutes.',
-    inLanguage: 'en',
-    totalTime: 'PT2M',
-    url: absoluteUrl(`/${locale}/mcp`),
-    supply: [{ '@type': 'HowToSupply', name: 'A Waves account' }],
-    tool: [{ '@type': 'HowToTool', name: `Server address ${ENDPOINT}` }],
-    step: claude.steps.map((text, i) => ({
-      '@type': 'HowToStep',
-      position: i + 1,
-      name: text.split('.')[0],
-      text,
-      url: `${absoluteUrl(`/${locale}/mcp`)}#setup`,
-    })),
-  };
-}

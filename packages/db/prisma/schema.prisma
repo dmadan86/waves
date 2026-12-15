@@ -1814,6 +1814,18 @@ model FeatureFlagAllowlist {
   @@schema("public")
 }
 
+/// Who changed a flag or a setting in the admin console. Service role only.
+model AdminAudit {
+  id     BigInt   @id @default(autoincrement())
+  at     DateTime @default(now()) @db.Timestamptz(6)
+  actor  String
+  action String
+  detail Json     @default("{}")
+
+  @@map("admin_audit")
+  @@schema("public")
+}
+
 /// A promotion somebody can type in. Not readable by any client at all — every
 /// other table here is visible to the person it concerns, but a list of valid
 /// codes is not about a person, it is the giveaway itself.
@@ -1958,6 +1970,7 @@ model AdRewardSettings {
   scanCost                 Int     @default(2) @map("scan_cost")
   exportCost               Int     @default(6) @map("export_cost")
   groupCost                Int     @default(6) @map("group_cost")
+  freeGroups               Int     @default(2) @map("free_groups")
   askCost                  Int     @default(1) @map("ask_cost")
   /// Switcher bonus (20270330090000): Ask questions granted once for importing another app's
   /// history (0 = off), and how much synced imported history earns it.

@@ -1,4 +1,6 @@
-# Ad gate engine (Free users: create 2nd+ group / export)
+# Ad gate engine (Free users: create a group past the free ones / export)
+
+Group creation is behind the server flag `group_create_gate` (ON = the rule below; OFF = every group is free). The app reads `groupGate`, `freeGroups` and `groupsCreated` from `waves_my_ad_gate_status` and caches them for offline use; older apps read `createdGroups`, which the server adjusts (0 when OFF, groups + 2 - free_groups when ON).
 
 Rule: Free needs **6 server credits or a rewarded ad** per gated action. Pro never. Personal expenses never.
 The 3rd-5th group-expense interstitial retains its existing pacing; an optional video unit uses the network, session, country and server-flag guards in `adPacingPure.ts`. Logic is pure and unit-tested in

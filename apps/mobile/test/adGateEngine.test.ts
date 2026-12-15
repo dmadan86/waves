@@ -56,6 +56,10 @@ it.each([
   [{ online: true, required: true, credits: 6 }, 'use_credit'],
   [{ online: true, required: true }, 'ask'],
   [{ paid: true }, 'allow'],
+  // Server flag off (as last cached): every group is free even offline with many groups.
+  [{ groupGate: false, localGroups: 9 }, 'allow'],
+  [{ groupGate: true, freeGroups: 5, localGroups: 4 }, 'allow'],
+  [{ groupGate: true, freeGroups: 5, localGroups: 5 }, 'offline_capped'],
 ] as const)('decides %j', (patch, expected) =>
   expect(decideGate({ ...input, ...patch })).toBe(expected),
 );

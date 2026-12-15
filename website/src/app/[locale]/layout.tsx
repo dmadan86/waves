@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next';
-import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import {
   IBM_Plex_Mono,
@@ -59,28 +58,40 @@ const onest = Onest({
   weight: ['200', '300'],
   variable: '--font-onest',
   display: 'swap',
-  preload: false,
+  // The home headline face, above the fold: fetched with the HTML so it is in
+  // before the first paint and the swap does not push the hero down (CLS).
+  preload: true,
+  adjustFontFallback: true,
 });
 
 const notoArabic = Noto_Sans_Arabic({
   subsets: ['arabic'],
   variable: '--font-arabic',
   display: 'swap',
+  preload: false, // see below: preloading put this file on every locale's pages
 });
 
 const notoDevanagari = Noto_Sans_Devanagari({
   subsets: ['devanagari'],
   variable: '--font-devanagari',
   display: 'swap',
+  preload: false, // see below: preloading put this file on every locale's pages
 });
 
 const notoTamil = Noto_Sans_Tamil({
   subsets: ['tamil'],
   variable: '--font-tamil',
   display: 'swap',
+  preload: false, // see below: preloading put this file on every locale's pages
 });
 
-/** Only the script this page is written in is loaded. */
+/*
+ * Only the script this page is written in is used, so only it downloads. These
+ * faces are not preloaded: a next/font preload is emitted on every page that
+ * shares this layout, which made every English page fetch 336 kB of Arabic,
+ * Devanagari and Tamil fonts it never draws. The size-adjusted fallback holds
+ * their space until they arrive.
+ */
 const scriptFont: Record<Locale, string> = {
   en: '',
   ar: notoArabic.variable,
@@ -153,8 +164,6 @@ export default async function LocaleLayout({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  // Set by proxy.ts; reading it opts every page into per-request rendering (CSP nonce).
-  const nonce = (await headers()).get('x-nonce') ?? undefined;
 
   return (
     <html
@@ -165,7 +174,7 @@ export default async function LocaleLayout({
     >
       <head>
         {/* Our own literal, not user input. */}
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-screen antialiased">
         {children}

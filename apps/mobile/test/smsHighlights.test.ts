@@ -77,17 +77,17 @@ describe('findHighlightSpans — UAE', () => {
 
 describe('findHighlightSpans — UK', () => {
   it('finds a £ amount and a "day Mon year" date', () => {
-    const body = 'You spent £45.00 at TESCO on 2 Oct 2026 using card ending 1234.';
+    const body = 'You spent £45.00 at WAITROSE on 2 Oct 2026 using card ending 1234.';
     const facts: ParsedSmsFacts = {
       amount: '4500',
       currency: 'GBP',
-      merchant: 'TESCO',
+      merchant: 'WAITROSE',
       occurredOn: '2026-10-02',
     };
     const spans = byKind(findHighlightSpans(body, facts));
     expect(spanText(body, spans.amount!)).toBe('45.00');
     expect(spanText(body, spans.date!)).toBe('2 Oct 2026');
-    expect(spanText(body, spans.merchant!)).toBe('TESCO');
+    expect(spanText(body, spans.merchant!)).toBe('WAITROSE');
   });
 });
 

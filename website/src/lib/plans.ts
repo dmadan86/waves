@@ -16,6 +16,9 @@ export const voiceCommands = { free: 10, pro: 100 } as const;
 /** Days of Pro a new account gets free, with no card (PRO_TRIAL_DAYS in packages/core). */
 export const proTrialDays = 15;
 
+/** Receipt scans a month on each plan; past the Free allowance a scan costs 2 credits. */
+export const receiptScans = { free: 20, pro: 300 } as const;
+
 /**
  * The same plans in US dollars: USD 1.49 a month, 13.99 a year. Hard-coded on
  * purpose; these mirror the live store prices, not packages/core's plans.ts.

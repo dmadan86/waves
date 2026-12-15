@@ -75,6 +75,13 @@ describe('friendlyError', () => {
     expect(reportHandled).toHaveBeenCalledTimes(2);
   });
 
+  it('does not report a wrong password or an expired code', () => {
+    vi.mocked(reportHandled).mockClear();
+    friendly({ status: 400, code: 'invalid_credentials', message: 'Invalid login credentials' });
+    friendly({ status: 403, code: 'otp_expired', message: 'Token has expired or is invalid' });
+    expect(reportHandled).not.toHaveBeenCalled();
+  });
+
   it('copes with nothing thrown at all', () => {
     expect(friendly(null)).toBe(FALLBACK);
     expect(friendly(undefined)).toBe(FALLBACK);

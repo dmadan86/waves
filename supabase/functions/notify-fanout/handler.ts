@@ -213,7 +213,7 @@ export async function handlePushFanout(
     // like a country with its phones off. `MismatchSenderId` means the FCM key
     // Expo holds is not the one this binary was built with; `InvalidCredentials`
     // means Expo has no usable key at all. Both are fixed in a console, by us,
-    // and neither announces itself anywhere else. See README, "Turning on push".
+    // and neither announces itself anywhere else. See docs/dev/ops-crash-push-email.md, "Turning on push".
     if (isPushMisconfigured(summary)) {
       console.error(
         'push credentials look wrong — nobody is receiving notifications:',

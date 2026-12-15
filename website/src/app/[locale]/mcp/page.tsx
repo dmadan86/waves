@@ -26,7 +26,7 @@ import {
 import { Container, Kicker } from '@/components/ui';
 import { htmlLang, isLocale, locales } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
-import { demoChats, guides, howToJsonLd, toc } from '@/lib/mcp-guide';
+import { demoChats, guides, toc } from '@/lib/mcp-guide';
 import { mcpEndpoint, mcpMetadataUrl, mcpTools } from '@/lib/mcp-tools';
 import { absoluteUrl, site } from '@/lib/site';
 
@@ -86,7 +86,8 @@ export async function generateMetadata({
   if (!isLocale(locale)) return {};
   const t = await getDictionary(locale);
   return {
-    title: t.mcpPage.metaTitle,
+    // Every language's title already names Waves, so skip the `· Waves` template.
+    title: { absolute: t.mcpPage.metaTitle },
     description: t.mcpPage.metaDescription,
     alternates: { canonical: absoluteUrl(`/${locale}/mcp`) },
   };
@@ -166,12 +167,6 @@ export default async function McpPage({ params }: { params: Promise<{ locale: st
         name={t.mcpPage.metaTitle}
         description={t.mcpPage.metaDescription}
         faq={t.mcpPage.faq.map(([q, a]) => [q, a] as const)}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(howToJsonLd(locale)).replace(/</g, '\\u003c'),
-        }}
       />
       <header className="border-b border-line/70">
         <Container className="flex h-14 items-center justify-between gap-4">

@@ -14,7 +14,7 @@ import {
 import type { Dictionary } from '@/i18n/dictionaries';
 import { absoluteUrl, site } from '@/lib/site';
 import { AttributedLink } from './attributed-link';
-import { appNode, organizationNode } from '@/lib/structured-data';
+import { appRef, organizationNode } from '@/lib/structured-data';
 import { DownloadBanner } from './download-banner';
 import { ArrowRight } from './icons';
 import { WaveMark, Wordmark } from './logo';
@@ -87,11 +87,6 @@ export function compareJsonLd(opts: {
     '@context': 'https://schema.org',
     '@graph': [
       organizationNode(),
-      appNode({
-        description: opts.description,
-        url: absoluteUrl(`/${LOCALE}`),
-        priceCurrency: 'USD',
-      }),
       {
         '@type': 'BreadcrumbList',
         itemListElement: opts.crumbs.map((crumb, i) => ({
@@ -103,6 +98,7 @@ export function compareJsonLd(opts: {
       },
       {
         '@type': 'FAQPage',
+        about: appRef,
         mainEntity: opts.faq.map((item) => ({
           '@type': 'Question',
           name: item.q,
@@ -165,7 +161,7 @@ export function CompareShell({
             >
               Compare
             </Link>
-            <Link href="/en#pricing" className="py-2 text-ink-2 hover:text-blue">
+            <Link href="/en/pricing" className="py-2 text-ink-2 hover:text-blue">
               Pricing
             </Link>
           </nav>
@@ -221,11 +217,14 @@ export function CompareShell({
 export function CompareBody({
   c,
   h1,
+  tail = c.h1Tail,
   intro,
   crumbs,
 }: {
   c: Competitor;
   h1: string;
+  /** Second line of the H1; defaults to the competitor's own. */
+  tail?: string;
   intro?: string;
   crumbs: { name: string; href?: string }[];
 }) {
@@ -272,8 +271,9 @@ export function CompareBody({
             Waves vs {c.name}
           </p>
           <h1 className="display mt-4 text-[clamp(2.5rem,5vw,4rem)] text-ink">
-            <span className="sr-only">{h1}. </span>Split expenses. <br />
-            <span className="text-blue">Not your freedom.</span>
+            {h1}
+            <br />
+            <span className="text-blue">{tail}</span>
           </h1>
           <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-2">
             Unlimited people and expenses for free. Settle up in Venmo, Zelle or any payment app,

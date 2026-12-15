@@ -346,7 +346,18 @@ const DEVELOPER_ERROR = '10';
  * way; the nonce is the one check `external_google_skip_nonce_check` is
  * standing in for until this has shipped.
  */
-export async function googleNativeSignIn(): Promise<NativeSignIn<GoogleCredential>> {
+// One sheet at a time: a second tap while the first sign-in is open would make
+// the SDK reject the first call (ASYNC_OP_IN_PROGRESS) and drop to the browser.
+let googleInFlight: Promise<NativeSignIn<GoogleCredential>> | null = null;
+
+export function googleNativeSignIn(): Promise<NativeSignIn<GoogleCredential>> {
+  googleInFlight ??= openGoogleSignIn().finally(() => {
+    googleInFlight = null;
+  });
+  return googleInFlight;
+}
+
+async function openGoogleSignIn(): Promise<NativeSignIn<GoogleCredential>> {
   const module = loadGoogle();
   const webClientId = googleWebClientId();
   const iosClientId = googleIosClientId();

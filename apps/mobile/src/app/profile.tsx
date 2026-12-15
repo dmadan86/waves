@@ -85,7 +85,7 @@ function updateSource(s: { builtIn: string; overTheAir: string }): string | unde
   return updates.isEmbeddedLaunch === false ? s.overTheAir : s.builtIn;
 }
 
-const SUPPORT_EMAIL = 'hello@wavs.co.in';
+const SUPPORT_EMAIL = 'hello@openwaves.ai';
 
 export default function ProfileScreen() {
   const { profile, profileSettled, reloadProfile } = useAuth();

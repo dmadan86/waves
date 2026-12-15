@@ -1,5 +1,7 @@
 import type { NextConfig } from 'next';
 
+import { ASSETS_URL } from './src/lib/assets.ts';
+
 /**
  * The marketing site is static-first: every page is a server component with no
  * data fetching, so the whole thing prerenders at build time and Vercel serves
@@ -8,6 +10,11 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Film posters on the asset host are resized by next/image (they are 1920px
+  // JPEGs shown at phone width). Only that host's videos/ folder is allowed.
+  images: {
+    remotePatterns: [new URL(`${ASSETS_URL}/videos/**`)],
+  },
   // Guessed short compare URLs (/en/compare/splitwise) go to the real page.
   // Site search for AI agents (Cloudflare AI Search over this site). /mcp is
   // already the Waves MCP page, so the search MCP lives at /search/mcp.
@@ -46,23 +53,22 @@ const nextConfig: NextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Frame-Options', value: 'DENY' },
+          // Audit L16: the directives that cannot break hydration. script-src needs nonces (L15).
+          {
+            key: 'Content-Security-Policy',
+            value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+          },
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
           },
         ],
       },
-      {
-        // Locale pages get the full per-request policy from proxy.ts (src/lib/csp.ts).
-        // Matching them here too would overwrite the nonce Next reads from the request.
-        source: '/((?!(?:en|ta|hi|ar)(?:/|$)).*)',
-        headers: [
-          {
-            key: 'Content-Security-Policy',
-            value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
-          },
-        ],
-      },
+      // Share cards are for link previews, not search results.
+      ...['/:locale/opengraph-image', '/:locale/:section/opengraph-image'].map((source) => ({
+        source,
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      })),
     ];
   },
 };
