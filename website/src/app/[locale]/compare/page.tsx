@@ -137,7 +137,13 @@ export default async function CompareIndex({ params }: { params: Promise<{ local
         </div>
       </section>
 
-      <nav aria-label="Choose an app to compare" className="mt-6">
+      <p className="mt-6 text-sm text-ink-2">
+        <Link href="/en/best-bill-splitting-apps" className="font-semibold text-blue underline">
+          See all apps in one roundup
+        </Link>
+      </p>
+
+      <nav aria-label="Choose an app to compare" className="mt-4">
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <li className="relative">
             <span className="absolute -top-2.5 right-3 rounded-full bg-blue px-3 py-1 text-xs font-medium text-white shadow-sm">

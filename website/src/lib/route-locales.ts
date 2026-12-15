@@ -13,6 +13,7 @@ const englishOnlyPrefixes = [
   '/use-cases',
   '/blog',
   '/answers',
+  '/best-bill-splitting-apps',
   '/open-source',
   '/invite',
   '/pricing',
