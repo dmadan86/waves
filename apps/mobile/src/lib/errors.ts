@@ -63,7 +63,9 @@ export function friendlyError(
     /network request failed|fetch failed|timeout|offline|tls|secure connection/i.test(message);
   // Reported, then replaced. A build that reaches a project without the
   // migration is a deployment mistake somebody has to hear about.
-  if (!transport) reportHandled(caught, where);
+  // A wrong password or an expired code is the person's typo, not a fault.
+  const typo = error.code === 'invalid_credentials' || error.code === 'otp_expired';
+  if (!transport && !typo) reportHandled(caught, where);
 
   // No such function or table: the server is older than this build.
   if (error.code === 'PGRST202' || error.code === 'PGRST205' || /schema cache/i.test(message)) {
