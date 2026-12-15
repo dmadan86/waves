@@ -98,7 +98,7 @@ describe('credit grants and wallet status', () => {
       perAd: 6,
       canWatch: false,
       reason: 'gap',
-      costs: { voice: 1, scan: 2, export: 6, group: 6 },
+      costs: { voice: 1, scan: 2, export: 6, group: 0 },
       rewardedToday: 1,
       voluntaryToday: 0,
     });
@@ -106,7 +106,7 @@ describe('credit grants and wallet status', () => {
       credits: 6,
       walletCap: 30,
       perAd: 6,
-      costs: { voice: 1, scan: 2, export: 6, group: 6 },
+      costs: { voice: 1, scan: 2, export: 6, group: 0 },
     });
     expect(
       (await client.query(`SELECT reason,ref FROM credit_ledger WHERE profile_id=$1`, [me])).rows,
@@ -226,15 +226,30 @@ describe('spending and quotas', () => {
     ['voice', 1],
     ['scan', 2],
     ['export', 6],
-    ['group', 6],
   ] as const)('charges %s at its configured price', async (kind, cost) => {
     await fund(12);
     expect(await spend(kind)).toEqual({ ok: true, spent: cost, credits: 12 - cost });
   });
+  it('never charges for a group: free for everyone, no ledger row', async () => {
+    await fund(12);
+    expect(await spend('group')).toEqual({ ok: true, spent: 0, free: true });
+    expect(await balance()).toBe(12);
+    expect(
+      (await client.query(`SELECT 1 FROM credit_ledger WHERE reason='spend_group'`)).rowCount,
+    ).toBe(0);
+  });
+  it('tells installed apps no ad is needed for a group (createdGroups stays 0)', async () => {
+    for (let i = 0; i < 3; i++)
+      await client.query(`INSERT INTO groups(id,name,created_by) VALUES($1,'G',$2)`, [
+        randomUUID(),
+        me,
+      ]);
+    expect(await mine('waves_my_ad_gate_status')).toMatchObject({ createdGroups: 0 });
+  });
   it('bypasses Pro without spending', async () => {
     await fund(6);
     await paid();
-    expect(await spend('group')).toEqual({ ok: true, spent: 0, bypass: true });
+    expect(await spend('export')).toEqual({ ok: true, spent: 0, bypass: true });
     expect(await balance()).toBe(6);
   });
   it('uses legacy voice bonuses before the wallet', async () => {
