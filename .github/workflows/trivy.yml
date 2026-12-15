@@ -35,7 +35,8 @@ jobs:
           scan-ref: .
           scanners: vuln,secret,misconfig
           severity: HIGH,CRITICAL
-          skip-dirs: node_modules,dist,build,.expo,web-build,.next,apps/mobile/android,apps/mobile/ios
+          # .clusterfuzzlite: the CI-only fuzz build image runs as root by design (OSS-Fuzz builder).
+          skip-dirs: node_modules,dist,build,.expo,web-build,.next,apps/mobile/android,apps/mobile/ios,.clusterfuzzlite
           format: sarif
           output: trivy-results.sarif
           exit-code: '0'
