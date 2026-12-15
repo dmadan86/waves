@@ -37,6 +37,7 @@ const paths = [
   '/compare',
   ...competitors.map((c) => `/compare/${compareSlug(c)}`),
   '/alternatives/splitwise-alternative',
+  '/invite',
   '/press',
   '/answers',
   ...useCases.map((u) => `/use-cases/${u.slug}`),
