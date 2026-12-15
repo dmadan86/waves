@@ -15,23 +15,23 @@ Everything else on the device is already named `waves.*`, `waves:*` or `waves-*.
 
 ### 1.1 Entries that still carry the old name (15)
 
-| # | Store | Name | Value | Already migrated by | Safe to move? |
-|---|-------|------|-------|---------------------|---------------|
-| 1 | AsyncStorage | `baaki.language` | locale code | legacyKeys | yes |
-| 2 | AsyncStorage | `baaki.theme_scheme` | scheme | legacyKeys | yes |
-| 3 | AsyncStorage | `baaki.sync_network` | wifi/any | legacyKeys | yes |
-| 4 | AsyncStorage | `baaki.session_replay_consent` | consent flag | legacyKeys | yes, but a lost value re-asks for consent (fail closed) |
-| 5 | AsyncStorage | `baaki.release_policy` | cached `app_releases` row | legacyKeys | yes, it is a cache |
-| 6 | AsyncStorage | `baaki.update_dismissed` | dismissed version | legacyKeys | yes |
-| 7 | AsyncStorage (web: localStorage) | `baaki:mirror` | web driver ledger copy | legacyKeys | **careful**: holds unsynced writes |
-| 8 | same | `baaki:cursors` | sync cursors | legacyKeys | careful: must move with 7 |
-| 9 | same | `baaki:queue` | unsent mutation queue | legacyKeys | **careful**: losing it loses user data |
-| 10 | same | `baaki:drafts` | autosaved drafts | legacyKeys | careful |
-| 11 | SecureStore (Keychain / Keystore) | `baaki.device.id` | device id | legacyKeys (`secure`) | **value must not change**: the two-device cap counts it |
-| 12 | SecureStore | `baaki.app_lock_enabled` | lock flag | legacyKeys (`secure`) | a lost value turns the lock off silently |
-| 13 | SecureStore | `baaki.app_lock_grace_seconds` | grace seconds | legacyKeys (`secure`) | yes |
-| 14 | AsyncStorage | `baaki.onboarding_seen` | retired intro flag | swept, never moved | n/a, delete only |
-| 15 | SQLite | `baaki.db` + `-wal` + `-shm` (+ `-journal`) | the whole local ledger mirror | legacyDatabase | **careful**: see 3.3 |
+| #   | Store                             | Name                                        | Value                         | Already migrated by   | Safe to move?                                           |
+| --- | --------------------------------- | ------------------------------------------- | ----------------------------- | --------------------- | ------------------------------------------------------- |
+| 1   | AsyncStorage                      | `baaki.language`                            | locale code                   | legacyKeys            | yes                                                     |
+| 2   | AsyncStorage                      | `baaki.theme_scheme`                        | scheme                        | legacyKeys            | yes                                                     |
+| 3   | AsyncStorage                      | `baaki.sync_network`                        | wifi/any                      | legacyKeys            | yes                                                     |
+| 4   | AsyncStorage                      | `baaki.session_replay_consent`              | consent flag                  | legacyKeys            | yes, but a lost value re-asks for consent (fail closed) |
+| 5   | AsyncStorage                      | `baaki.release_policy`                      | cached `app_releases` row     | legacyKeys            | yes, it is a cache                                      |
+| 6   | AsyncStorage                      | `baaki.update_dismissed`                    | dismissed version             | legacyKeys            | yes                                                     |
+| 7   | AsyncStorage (web: localStorage)  | `baaki:mirror`                              | web driver ledger copy        | legacyKeys            | **careful**: holds unsynced writes                      |
+| 8   | same                              | `baaki:cursors`                             | sync cursors                  | legacyKeys            | careful: must move with 7                               |
+| 9   | same                              | `baaki:queue`                               | unsent mutation queue         | legacyKeys            | **careful**: losing it loses user data                  |
+| 10  | same                              | `baaki:drafts`                              | autosaved drafts              | legacyKeys            | careful                                                 |
+| 11  | SecureStore (Keychain / Keystore) | `baaki.device.id`                           | device id                     | legacyKeys (`secure`) | **value must not change**: the two-device cap counts it |
+| 12  | SecureStore                       | `baaki.app_lock_enabled`                    | lock flag                     | legacyKeys (`secure`) | a lost value turns the lock off silently                |
+| 13  | SecureStore                       | `baaki.app_lock_grace_seconds`              | grace seconds                 | legacyKeys (`secure`) | yes                                                     |
+| 14  | AsyncStorage                      | `baaki.onboarding_seen`                     | retired intro flag            | swept, never moved    | n/a, delete only                                        |
+| 15  | SQLite                            | `baaki.db` + `-wal` + `-shm` (+ `-journal`) | the whole local ledger mirror | legacyDatabase        | **careful**: see 3.3                                    |
 
 Rows 7 to 10 are the web driver's store (`driver.web.ts`, `localStorage` on the web app). On a phone, `baaki:*` was never written (the phone uses SQLite), so on phones those four are no-ops.
 
