@@ -45,4 +45,3 @@ Three things stop a mistake here from bricking every phone:
 The comparison itself is `compareVersions` in `packages/core/src/version`,
 mirrored in SQL by `waves_version_key()` so the database and the app cannot
 disagree about which of two versions is newer.
-

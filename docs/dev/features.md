@@ -233,4 +233,3 @@ for as long as the person leaves the access granted in their Google account.
 
 A `drive.appdata` app stays in testing until the consent screen is verified;
 until then only accounts added as test users can link one.
-

@@ -25,4 +25,3 @@ the design; `apps/api/openapi.yaml` is the contract.
 `packages/core` has **zero runtime dependencies** on React or Supabase. That is
 deliberate: the app, the web client and the Deno edge functions all import
 the same module, so three runtimes can never disagree about what someone owes.
-

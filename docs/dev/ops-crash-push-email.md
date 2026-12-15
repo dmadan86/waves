@@ -32,7 +32,6 @@ builds and runs unchanged:
 A DSN is public by design: it can only write events, which is why it ships in
 the binary. `SENTRY_AUTH_TOKEN` is the one that reads, and it stays in CI.
 
-
 ## Turning on push
 
 Everything between the inbox row and the phone is built and tested — the claim,
@@ -199,4 +198,3 @@ tells you what happened to each one — `suppressed` means we chose not to mail 
 (no confirmed address, email turned off, or the address is on the suppression
 list), `failed` means Resend refused it, and NULL after a run means it will be
 retried. `email_events` is the trail, one row per send plus one per report.
-

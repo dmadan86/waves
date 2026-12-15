@@ -42,4 +42,3 @@ are **unlimited and free, forever**. Export is a paid extra on Free: it costs 6
 credits (`export_cost` in migration `20261029120000_credits`) or needs Pro. No daily caps, no ads in a money
 flow. Convenience is what gets monetized: exports, AI scan volume beyond the free quota,
 deeper analytics, trip passes, themes. Treat this as a review checklist item.
-

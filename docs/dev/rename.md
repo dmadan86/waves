@@ -48,4 +48,3 @@ update (`lib/legacyKeys.ts`, `sync/legacyDatabase.ts`), which keeps the
 language, theme, app lock and device identity rather than resetting them. The
 mirror itself is of a database that no longer holds those rows, so the first
 sync after this is a fresh one either way.
-

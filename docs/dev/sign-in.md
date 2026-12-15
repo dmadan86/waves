@@ -97,4 +97,3 @@ Apple's full sign-in page, a rejected one a bare shell. The same probe against
 `provider=google` returns a plain `Error 400: redirect_uri_mismatch` page when
 the console is wrong. Both providers were broken in exactly these two ways on
 2026-09-05, and this is how it was found.
-

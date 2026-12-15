@@ -136,4 +136,3 @@ These talk to a real Supabase project and are the reason M1 is called done:
 ANON_KEY=... SERVICE_KEY=... node e2e/m1-acceptance.mjs   # 26 checks
 ANON_KEY=... SERVICE_KEY=... node e2e/m3-invites.mjs      # 20 checks
 ```
-

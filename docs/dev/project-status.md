@@ -59,4 +59,3 @@ reached anybody, one now has:
 `account-delete` is no longer outstanding: the erasure RPC runs as the caller and
 the edge function beside it removes the `auth.users` row with the service key
 (TDR A22).
-
