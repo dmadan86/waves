@@ -32,6 +32,7 @@ import {
   type ReactNode,
 } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { SlideToCancel } from '@/components/voice/SlideToCancel';
 import { randomUUID } from 'expo-crypto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Link, useLocalSearchParams, useNavigation } from 'expo-router';
@@ -74,7 +75,18 @@ import {
   type CurrencyCode,
   type FxRecord,
 } from '@waves/core';
-import { Button, Callout, Card, Divider, iconSize, Row, Sheet, Text, useTheme } from '@waves/ui';
+import {
+  Button,
+  Callout,
+  Card,
+  Divider,
+  hapticWarning as hapticUiWarning,
+  iconSize,
+  Row,
+  Sheet,
+  Text,
+  useTheme,
+} from '@waves/ui';
 
 import {
   useAddGhostMember,
@@ -111,7 +123,7 @@ import {
   type GroupRow,
   type MemberRow,
 } from '@/data/types';
-import { fill, isRtl, plural, useStrings } from '@/i18n';
+import { fill, plural, useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { useViewerIdentity } from '@/lib/viewerIdentity';
 import { isWidgetSrc, WIDGET_SRC } from '@/lib/captureSource';
@@ -4326,16 +4338,13 @@ export default function VoiceScreen() {
                 the way the finger should go, which is the way the language runs
                 backwards — leftwards in English, rightwards in Arabic. */}
                 {hold.holding ? (
-                  <Row gap={theme.spacing.xs} style={{ justifyContent: 'center' }}>
-                    <Ionicons
-                      name={isRtl() ? 'chevron-forward' : 'chevron-back'}
-                      size={iconSize.sm}
-                      color={theme.color.textMuted}
-                    />
-                    <Text variant="caption" tone="muted">
-                      {t.voice.slideToCancel}
-                    </Text>
-                  </Row>
+                  <SlideToCancel
+                    label={t.voice.slideToCancel}
+                    onCancel={() => {
+                      hapticUiWarning();
+                      pushToTalk.cancel();
+                    }}
+                  />
                 ) : null}
               </View>
             )}

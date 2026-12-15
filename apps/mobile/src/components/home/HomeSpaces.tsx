@@ -245,7 +245,11 @@ export function SpacesGrid({
 
   return (
     <View style={{ gap: theme.spacing.lg }}>
-      {/* What needs you comes first, then your groups, then your own month (owner-approved redesign). */}
+      {/* Ask sits right under the hero (owner, 2026-12-09); then what needs you, your groups,
+          and your own month. */}
+      {newUser ? null : (
+        <AskCard today={ledger.today} chips={askChips} categoryLabel={askCategoryLabel} />
+      )}
       {newUser ? null : middle}
       {newUser ? (
         <View style={{ gap: theme.spacing.sm }}>
@@ -294,7 +298,6 @@ export function SpacesGrid({
             locale={locale}
             loading={ledgerPending}
           />
-          <AskCard today={ledger.today} chips={askChips} categoryLabel={askCategoryLabel} />
           {/* Savings and investments as quiet links: a full tile with "+ Add" was a block of nothing.
               Not until the ledger is read, or "+ Savings" flashes before the figure lands. */}
           {ledgerPending ? null : (

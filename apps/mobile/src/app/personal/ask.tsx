@@ -1,20 +1,23 @@
 /**
- * Ask about my spending (Me tab): one question, one answer, from your own ledger.
+ * Ask Waves: a chat about your own money, answered on the phone first.
  *
- * The server builds a digest of the person's personal entries and the model only
- * phrases the answer; the figures under it (the facts, the subscriptions) are
- * computed there, not by the model, and are shown whatever the model said. A
- * single shot, not a chat: the question stays above its answer, a new question
- * clears the old answer so one can never look like the reply to the other, and a
- * failed ask keeps what was typed.
+ * Every question, free or Pro, is first read on the phone with no network
+ * call: a chip carries its question, typed (or spoken) text goes through the
+ * same on-device readers the voice assistant uses, and the answer is a card
+ * drawn from the local ledger and mirror. Only a question the phone cannot read
+ * goes further: Pro asks the model (behind the AI consent sheet), free gets the
+ * nearest free questions and the Pro offer. The routing and every figure are
+ * pure functions in `lib/ask`, tested in node.
  *
- * Free people see the paywall card up front rather than after typing: the plan
- * gate is the server's, the screen only decides what to show.
+ * The chat is kept on this phone only (AsyncStorage), never synced; New chat
+ * clears it. A household (`?space=`) asks about the group's shared spend,
+ * which only the server reads, so there every question goes to the model.
  */
 
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { router } from '@/lib/navigation';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -22,71 +25,58 @@ import {
   ScrollView,
   TextInput,
   View,
+  type ViewStyle,
 } from 'react-native';
 
-import { Button, Callout, Card, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Badge, Chip, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
-import { AiConsentSheet, AiRobot } from '@/components/AiConsentSheet';
-import { ListCard, ListItem, PlainHeader, RowTile, SegmentedPills } from '@/components/standard';
-import { useSpaceName } from '@/data/personalWealth';
+import { AskAnswerCard } from '@/components/ask/AskAnswerCard';
+import { AiConsentSheet } from '@/components/AiConsentSheet';
+import { DictateButton } from '@/components/DictateButton';
 import { PersonalGuard } from '@/components/PersonalGuard';
-import { todayIso } from '@/data/personal';
+import { PlainHeader } from '@/components/standard';
+import { useSpaceName } from '@/data/personalWealth';
 import { fill, useStrings } from '@/i18n';
-import { dateTimeFormat } from '@/lib/dateTimeFormat';
-import { answerParts, changePercent, factTiles, type Tile } from '@/lib/askDisplay';
-import { wholeAmount } from '@/lib/homeToday';
+import type { AskMessage } from '@/lib/ask/types';
+import { useAskChat } from '@/lib/ask/useAskChat';
 import { useBottomClearance } from '@/lib/clearance';
-import { askTileLabel, defaultAskRange, useSpendingAsk } from '@/lib/spendingAsk/useSpendingAsk';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 const MAX = 500;
 /** Shown once the question is this close to the limit. */
 const COUNTER_FROM = 400;
 
-const TILE_ICON = {
-  spent: 'wallet-outline',
-  previous: 'calendar-outline',
-  change: 'trending-down-outline',
-  category: 'pricetag-outline',
-  merchant: 'storefront-outline',
-} as const;
-
-function NumberTile({ tile, label, value }: { tile: Tile; label: string; value: string }) {
+function Thinking({ label }: { label: string }) {
   const theme = useTheme();
-  const tint =
-    tile.kind === 'spent'
-      ? theme.tint.sky
-      : tile.kind === 'previous'
-        ? theme.tint.lilac
-        : tile.kind === 'change'
-          ? theme.tint.mint
-          : tile.kind === 'category'
-            ? theme.tint.peach
-            : theme.tint.sky;
+  return (
+    <Row
+      style={{ alignItems: 'center', gap: theme.spacing.sm, paddingVertical: theme.spacing.sm }}
+      accessibilityLiveRegion="polite"
+    >
+      <ActivityIndicator color={theme.color.brand} />
+      <Text tone="muted">{label}</Text>
+    </Row>
+  );
+}
+
+function EmptyChat({ title, body }: { title: string; body: string }) {
+  const theme = useTheme();
   return (
     <View
-      accessible
-      accessibilityLabel={`${label}: ${value}`}
       style={{
-        flexGrow: 1,
-        flexBasis: tile.kind === 'merchant' ? '100%' : '46%',
-        flexDirection: 'row',
-        gap: theme.spacing.sm,
         alignItems: 'center',
-        backgroundColor: tint.bg,
-        borderRadius: theme.radius.lg,
-        padding: theme.spacing.md,
+        gap: theme.spacing.sm,
+        paddingVertical: theme.spacing.xl * 2,
+        paddingHorizontal: theme.spacing.lg,
       }}
     >
-      <Ionicons name={TILE_ICON[tile.kind]} size={iconSize.md} color={tint.ink} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="caption" style={{ color: tint.inkMuted }}>
-          {label}
-        </Text>
-        <Text style={{ fontWeight: '700', color: tint.ink, fontVariant: ['tabular-nums'] }}>
-          {value}
-        </Text>
-      </View>
+      <Ionicons name="chatbubbles-outline" size={iconSize.lg * 2} color={theme.color.brand} />
+      <Text variant="heading" style={{ textAlign: 'center' }}>
+        {title}
+      </Text>
+      <Text tone="muted" style={{ textAlign: 'center' }}>
+        {body}
+      </Text>
     </View>
   );
 }
@@ -95,353 +85,210 @@ function AskScreenBody() {
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
-  const s = t.spendingAsk;
+  const s = t.askChat;
   // Opened from a household (`?space=`): the same question over the group's shared spend.
   const { space, q } = useLocalSearchParams<{ space?: string; q?: string }>();
   const spaceName = useSpaceName(space);
-  const { state, ask: runAsk, reset, isPaid, consent } = useSpendingAsk(space);
+  const chat = useAskChat({ space, householdName: spaceName ?? undefined });
   // `q`: the Home card's question, carried over to continue here.
   const [text, setText] = useState((q ?? '').slice(0, MAX));
+  const list = useRef<FlashListRef<AskMessage>>(null);
 
-  const todayNow = todayIso();
-  // The first week of a month has little spend yet, so start on the month that just ended.
-  const [period, setPeriod] = useState<'this' | 'last'>(
-    Number(todayNow.slice(8, 10)) <= 7 ? 'last' : 'this',
-  );
-  const { from, to: today } = defaultAskRange(todayNow, period);
-  const dayLabel = (iso: string): string =>
-    dateTimeFormat(locale, {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      timeZone: 'UTC',
-    }).format(new Date(`${iso}T00:00:00Z`));
-  const fmt = (minor: string, currency: string): string => {
-    const neg = minor.startsWith('-');
-    const out = wholeAmount(BigInt(neg ? minor.slice(1) : minor), currency, locale);
-    return neg ? `−${out}` : out;
+  const timeLabel = useMemo(() => {
+    const f = dateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
+    return (at: number): string => f.format(new Date(at));
+  }, [locale]);
+
+  // A new message scrolls the chat to it.
+  const count = chat.messages.length;
+  useEffect(() => {
+    if (count === 0) return;
+    const id = setTimeout(() => list.current?.scrollToEnd({ animated: true }), 80);
+    return () => clearTimeout(id);
+  }, [count, chat.thinking]);
+
+  const send = (): void => {
+    const question = text.trim();
+    if (!question || chat.thinking) return;
+    setText('');
+    void chat.ask(question);
   };
 
-  const ask = (): Promise<void> => runAsk(text, { from, to: today });
+  const canSend = text.trim() !== '' && !chat.thinking;
+  const bubble: ViewStyle = {
+    alignSelf: 'flex-end',
+    maxWidth: '85%',
+    backgroundColor: theme.color.brand,
+    borderRadius: theme.radius.lg,
+    borderBottomEndRadius: theme.radius.sm,
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+  };
 
-  const busy = state.name === 'asking';
-  const answered = state.name === 'answered' ? state.answer : null;
-  const pct = answered ? changePercent(answered.facts) : null;
-  const tiles = answered ? factTiles(answered.facts) : [];
-  const tileLabel = (tile: Tile): string => askTileLabel(s, tile);
-  const cadenceLabel = { monthly: s.monthly, weekly: s.weekly, yearly: s.yearly } as const;
+  const renderItem = ({ item }: { item: AskMessage }) =>
+    item.role === 'question' ? (
+      <View style={{ gap: 2, paddingTop: theme.spacing.md, alignItems: 'flex-end' }}>
+        <View style={bubble}>
+          <Text style={{ color: theme.color.onBrand }}>{item.text}</Text>
+        </View>
+        <Text variant="micro" tone="muted">
+          {timeLabel(item.at)}
+        </Text>
+      </View>
+    ) : (
+      <View style={{ gap: 2, paddingTop: theme.spacing.sm }}>
+        <AskAnswerCard
+          message={item}
+          busy={chat.thinking}
+          onChip={chat.askChip}
+          onFeedback={(value) => chat.feedback(item.id, value)}
+        />
+        <Text variant="micro" tone="muted">
+          {timeLabel(item.at)}
+        </Text>
+      </View>
+    );
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={s.title} subtitle={spaceName} />
-      {/* The keyboard lifts the page, as on Add vehicle, so the question box stays in view while
-          typing. */}
+      <PlainHeader
+        title={s.title}
+        subtitle={spaceName}
+        trailing={
+          <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+            {chat.isPaid ? <Badge label={s.pro} tone="brand" /> : null}
+            {count > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={s.newChat}
+                hitSlop={12}
+                onPress={chat.newChat}
+                style={{ padding: theme.spacing.xs }}
+              >
+                <Ionicons name="create-outline" size={iconSize.md} color={theme.color.text} />
+              </Pressable>
+            ) : null}
+          </Row>
+        }
+      />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView
-          style={{ flex: 1 }}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          contentContainerStyle={{
-            paddingHorizontal: theme.spacing.lg,
-            paddingBottom: clearance,
-            gap: theme.spacing.md,
-          }}
-          showsVerticalScrollIndicator={false}
-        >
-          <View
-            style={[
-              {
-                marginTop: theme.spacing.sm,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: theme.spacing.sm,
-                backgroundColor: theme.color.brandSoft,
-                borderRadius: theme.radius.lg,
-                padding: theme.spacing.md,
-              },
-            ]}
+        {chat.chips.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            accessibilityLabel={s.chipsLabel}
+            style={{ flexGrow: 0 }}
+            contentContainerStyle={{
+              gap: theme.spacing.sm,
+              paddingHorizontal: theme.spacing.lg,
+              paddingVertical: theme.spacing.sm,
+            }}
           >
-            <View style={{ flex: 1, gap: theme.spacing.xs }}>
-              <Text>{s.sub}</Text>
-              <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-                <Ionicons
-                  name="calendar-outline"
-                  size={iconSize.sm}
-                  color={theme.color.textMuted}
-                />
-                <Text variant="caption" tone="muted" style={{ flex: 1 }}>
-                  {fill(period === 'last' ? s.periodLast : s.period, {
-                    from: dayLabel(from),
-                    to: dayLabel(today),
-                  })}
-                </Text>
-              </Row>
-            </View>
-            <AiRobot />
-          </View>
-
-          <SegmentedPills
-            options={[
-              { value: 'this', label: s.thisMonth },
-              { value: 'last', label: s.lastMonth },
-            ]}
-            value={period}
-            onChange={setPeriod}
-          />
-
-          {!isPaid ? (
-            <Card style={{ gap: theme.spacing.sm }}>
-              <Text style={{ fontWeight: '700' }}>{s.paywallTitle}</Text>
-              <Text tone="muted">{s.paywallBody}</Text>
-              <Button label={s.unlock} onPress={() => router.push('/settings/upgrade')} />
-            </Card>
-          ) : null}
-
-          {/* Stacked, not a row of chips: the questions are long and wrap at phone width.
-            A tap fills the box; the person still presses Ask. */}
-          <ListCard>
-            {(
-              [
-                [s.q1, 'bar-chart', theme.tint.sky],
-                [s.q2, 'card', theme.tint.lilac],
-                [s.q3, 'restaurant', theme.tint.mint],
-              ] as const
-            ).map(([q, icon, tint], i) => (
-              <ListItem
-                key={q}
-                divider={i > 0}
-                title={q}
-                titleLines={2}
-                leading={
-                  <RowTile tint={tint.bg}>
-                    <Ionicons name={icon} size={iconSize.md} color={tint.ink} />
-                  </RowTile>
-                }
-                chevron
-                onPress={() => {
-                  if (busy) return;
-                  if (isPaid) setText(q);
-                  else router.push('/settings/upgrade');
-                }}
+            {chat.chips.map((chip) => (
+              <Chip
+                key={chip.id}
+                label={chip.label}
+                onPress={chat.thinking ? undefined : () => chat.askChip(chip)}
               />
             ))}
-          </ListCard>
-
-          <View
-            style={[
-              {
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: theme.spacing.sm,
-                borderWidth: 1.5,
-                borderColor: theme.color.brand,
-                borderRadius: theme.radius.lg,
-                backgroundColor: theme.color.surface,
-                padding: theme.spacing.sm,
-                paddingStart: theme.spacing.md,
-              },
-            ]}
+          </ScrollView>
+        ) : null}
+        <FlashList
+          ref={list}
+          data={chat.messages}
+          extraData={`${locale}|${theme.scheme}|${chat.thinking}`}
+          keyExtractor={(item) => item.id}
+          getItemType={(item) => item.role}
+          drawDistance={1500}
+          maintainVisibleContentPosition={{ disabled: true }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          renderItem={renderItem}
+          ListEmptyComponent={
+            chat.ready ? <EmptyChat title={s.emptyTitle} body={s.emptyBody} /> : null
+          }
+          ListFooterComponent={chat.thinking ? <Thinking label={s.thinking} /> : null}
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: theme.spacing.md,
+          }}
+          showsVerticalScrollIndicator={false}
+        />
+        <View
+          style={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingTop: theme.spacing.sm,
+            paddingBottom: clearance,
+            gap: theme.spacing.xs,
+            borderTopWidth: 1,
+            borderTopColor: theme.color.border,
+            backgroundColor: theme.color.bg,
+          }}
+        >
+          <Row
+            style={{
+              alignItems: 'center',
+              gap: theme.spacing.sm,
+              borderWidth: 1.5,
+              borderColor: theme.color.brand,
+              borderRadius: theme.radius.pill,
+              backgroundColor: theme.color.surface,
+              paddingVertical: theme.spacing.xs,
+              paddingStart: theme.spacing.md,
+              paddingEnd: theme.spacing.xs,
+            }}
           >
             <TextInput
               value={text}
               onChangeText={(v) => setText(v.slice(0, MAX))}
               maxLength={MAX}
               multiline
-              editable={!busy}
+              editable={!chat.thinking}
               accessibilityLabel={s.placeholder}
               placeholder={s.placeholder}
               placeholderTextColor={theme.color.textFaint}
               style={{
                 flex: 1,
-                minHeight: 44,
+                minHeight: 40,
+                maxHeight: 120,
                 fontSize: 16,
                 color: theme.color.text,
                 textAlignVertical: 'center',
               }}
             />
+            <DictateButton compact value={text} onChange={(v) => setText(v.slice(0, MAX))} />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={s.send}
-              accessibilityState={{ disabled: busy || text.trim() === '' }}
-              disabled={busy || text.trim() === ''}
-              onPress={() => void ask()}
+              accessibilityState={{ disabled: !canSend }}
+              disabled={!canSend}
+              hitSlop={4}
+              onPress={send}
               style={{
-                width: 48,
-                height: 48,
-                borderRadius: theme.radius.md,
+                width: 40,
+                height: 40,
+                borderRadius: theme.radius.pill,
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: theme.color.brand,
-                opacity: busy || text.trim() === '' ? 0.45 : 1,
+                opacity: canSend ? 1 : 0.45,
               }}
             >
-              <Ionicons name={'send'} size={iconSize.md} color={theme.color.onBrand} />
+              <Ionicons name="arrow-up" size={iconSize.md} color={theme.color.onBrand} />
             </Pressable>
-          </View>
+          </Row>
           {text.length >= COUNTER_FROM ? (
             <Text variant="micro" tone="muted">
-              {fill(s.counter, { n: text.length, max: MAX })}
+              {fill(t.spendingAsk.counter, { n: text.length, max: MAX })}
             </Text>
           ) : null}
-
-          {busy ? (
-            <Row
-              style={{ alignItems: 'center', gap: theme.spacing.sm }}
-              accessibilityLiveRegion="polite"
-            >
-              <ActivityIndicator color={theme.color.brand} />
-              <Text tone="muted">{s.asking}</Text>
-            </Row>
-          ) : null}
-
-          {state.name === 'error' ? (
-            <Callout tone={state.declined ? 'info' : 'negative'}>{state.message}</Callout>
-          ) : null}
-
-          {state.name === 'answered' ? (
-            <View style={{ gap: theme.spacing.md }} accessibilityLiveRegion="polite">
-              <Card style={{ gap: theme.spacing.md }}>
-                <Row
-                  style={{
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: theme.spacing.sm,
-                  }}
-                >
-                  <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-                    <Ionicons name="sparkles" size={iconSize.md} color={theme.color.brand} />
-                    <Text style={{ fontWeight: '700', color: theme.color.brand }}>
-                      {s.aiAnswer}
-                    </Text>
-                  </Row>
-                  <Row
-                    style={{
-                      alignItems: 'center',
-                      gap: theme.spacing.xs,
-                      backgroundColor: theme.color.brandSoft,
-                      borderRadius: theme.radius.pill,
-                      paddingVertical: theme.spacing.xs,
-                      paddingHorizontal: theme.spacing.sm,
-                      flexShrink: 1,
-                    }}
-                  >
-                    <Ionicons
-                      name="shield-checkmark-outline"
-                      size={iconSize.sm}
-                      color={theme.color.textMuted}
-                    />
-                    <Text variant="micro" tone="muted" style={{ flexShrink: 1 }}>
-                      {s.basedOnData}
-                    </Text>
-                  </Row>
-                </Row>
-                <Text variant="title" accessibilityRole="header">
-                  {state.question}
-                </Text>
-                <Text style={{ lineHeight: 24 }}>
-                  {answerParts(state.answer.answer, locale).map((part, i) => (
-                    <Text key={i} style={part.bold ? { fontWeight: '700' } : undefined}>
-                      {part.text}
-                    </Text>
-                  ))}
-                </Text>
-                {pct !== null && pct !== 0 ? (
-                  <Row
-                    style={{
-                      alignItems: 'center',
-                      gap: theme.spacing.sm,
-                      backgroundColor:
-                        pct < 0 ? theme.color.positiveSoft : theme.color.negativeSoft,
-                      borderRadius: theme.radius.md,
-                      padding: theme.spacing.sm,
-                    }}
-                  >
-                    <Ionicons
-                      name={pct < 0 ? 'arrow-down' : 'arrow-up'}
-                      size={iconSize.md}
-                      color={pct < 0 ? theme.color.incomeText : theme.color.expenseText}
-                    />
-                    <Text style={{ flex: 1 }}>
-                      <Text
-                        style={{
-                          fontWeight: '700',
-                          color: pct < 0 ? theme.color.incomeText : theme.color.expenseText,
-                        }}
-                      >
-                        {fill(pct < 0 ? s.lower : s.higher, { n: Math.abs(pct) })}
-                      </Text>{' '}
-                      <Text variant="caption" tone="muted">
-                        {s.vsPrevious}
-                      </Text>
-                    </Text>
-                  </Row>
-                ) : null}
-                {tiles.length > 0 ? (
-                  <View style={{ gap: theme.spacing.sm }}>
-                    <View style={{ height: 1, backgroundColor: theme.color.border }} />
-                    <Text variant="title" accessibilityRole="header">
-                      {s.facts}
-                    </Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-                      {tiles.map((tile, i) => (
-                        <NumberTile
-                          key={i}
-                          tile={tile}
-                          label={tileLabel(tile)}
-                          value={fmt(tile.amountMinor, tile.currency)}
-                        />
-                      ))}
-                    </View>
-                  </View>
-                ) : null}
-                <Text variant="micro" tone="muted">
-                  {s.ledgerNote}
-                </Text>
-              </Card>
-
-              {state.answer.subscriptions.length > 0 ? (
-                <Card style={{ gap: theme.spacing.sm }}>
-                  <Text style={{ fontWeight: '700' }}>{s.subscriptions}</Text>
-                  <Text variant="caption" tone="muted">
-                    {s.subscriptionsHint}
-                  </Text>
-                  <ListCard style={{ borderWidth: 0 }}>
-                    {state.answer.subscriptions.map((sub, i) => {
-                      const detail = `${cadenceLabel[sub.cadence]} · ${fill(s.lastCharge, { date: dayLabel(sub.lastDate) })}`;
-                      const amount = fmt(sub.amountMinor, sub.currency);
-                      return (
-                        <ListItem
-                          key={i}
-                          divider={i > 0}
-                          title={sub.merchant}
-                          subtitle={detail}
-                          amount={amount}
-                          accessibilityLabel={`${sub.merchant}, ${amount}, ${detail}`}
-                        />
-                      );
-                    })}
-                  </ListCard>
-                </Card>
-              ) : null}
-
-              <Button
-                label={s.askAnother}
-                variant="secondary"
-                fullWidth
-                icon={<Ionicons name="refresh" size={iconSize.md} color={theme.color.brand} />}
-                onPress={() => {
-                  setText('');
-                  reset();
-                }}
-              />
-            </View>
-          ) : null}
-        </ScrollView>
+        </View>
       </KeyboardAvoidingView>
       <AiConsentSheet
-        visible={consent.visible}
-        onAllow={consent.onAllow}
-        onNotNow={consent.onNotNow}
+        visible={chat.consent.visible}
+        onAllow={chat.consent.onAllow}
+        onNotNow={chat.consent.onNotNow}
       />
     </Screen>
   );

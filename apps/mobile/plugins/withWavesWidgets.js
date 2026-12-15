@@ -504,33 +504,24 @@ const VOICE_DROP_DIR = 'widget-voice';
 /**
  * The transparent trampoline every voice tap launches: it fires the platform
  * speech recogniser (offline-preferred, so the on-device model is used where the
- * network one is unreliable) over the home screen, then drops the transcript into
- * the app's private `${VOICE_DROP_DIR}/` folder, says so in a notification that
- * stays until dismissed (a long toast when notifications are off) and finishes —
- * the reader never leaves the home screen: no splash, no app UI, no app-lock
- * prompt. The app files each drop as a Review draft the next time it is open and
- * unlocked (`WidgetVoiceInboxHandler`). A cancel just closes; only a phone with no
- * speech service at all falls back to opening the in-app mic.
+ * network one is unreliable) over the home screen, then opens the app's voice
+ * screen on what it heard (`voice?heard=`), where the expense is shown ready to
+ * save with one tap and is filed as a Review draft the moment it lands.
+ *
+ * It used to drop the transcript in `${VOICE_DROP_DIR}/` and stay on the home
+ * screen with only a notification or a toast to say so. Phones that hide both
+ * (vivo, 2026-12-09) gave no sign anything happened, so it now always opens the
+ * app. The app still drains that folder (`WidgetVoiceInboxHandler`) for drops a
+ * previous build left behind. A cancel just closes; a phone with no speech
+ * service opens the in-app mic.
  */
 const trampolineActivity = (pkg) => `package ${pkg}.widget
 
-import android.Manifest
 import android.app.Activity
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.speech.RecognizerIntent
-import android.widget.Toast
-import java.io.File
-import java.util.UUID
-import org.json.JSONObject
-import ${pkg}.R
 
 /**
  * Instant voice capture for the ${SCHEME} widgets' mic buttons.
@@ -568,115 +559,16 @@ class VoiceCaptureActivity : Activity() {
       } else {
         null
       }
-    // A cancel, or nothing heard: the reader backed out, so just close.
+    // Something heard: open Waves on it, so the reader sees what was understood and
+    // saves it with one tap. Saving quietly to Review left no trace on phones that
+    // hide the notification and the toast (vivo, 2026-12-09). The voice screen files
+    // the sentence as a Review draft the moment it lands, so leaving it loses nothing.
     if (!heard.isNullOrEmpty()) {
-      if (drop(heard.take(MAX_HEARD))) {
-        if (!notifyAdded(heard.take(MAX_HEARD))) {
-          // Notifications are off (or not allowed yet): a long toast instead.
-          Toast.makeText(
-            applicationContext,
-            getString(R.string.waves_widget_voice_saved, heard.take(TOAST_HEARD)),
-            Toast.LENGTH_LONG,
-          ).show()
-        }
-      } else {
-        // The private folder could not be written: hand over the old way.
-        openApp(heard)
-        return
-      }
+      openApp(heard.take(MAX_HEARD))
+      return
     }
+    // A cancel, or nothing heard: the reader backed out, so just close.
     finish()
-  }
-
-  /** Write one drop atomically (temp file, then rename), so the app never reads half of it. */
-  private fun drop(heard: String): Boolean =
-    try {
-      val dir = File(filesDir, "${VOICE_DROP_DIR}").apply { mkdirs() }
-      val id = UUID.randomUUID().toString()
-      val body =
-        JSONObject()
-          .put("v", 1)
-          .put("id", id)
-          .put("heard", heard)
-          .put("at", System.currentTimeMillis())
-          .toString()
-      val tmp = File(dir, "\$id.tmp")
-      tmp.writeText(body, Charsets.UTF_8)
-      tmp.renameTo(File(dir, "\$id.json"))
-    } catch (e: Exception) {
-      false
-    }
-
-  /**
-   * "Saved for Waves Review" with what was heard (its amounts included; hidden on
-   * the lock screen), staying until dismissed; a tap opens Review. False when it cannot be shown, so the
-   * caller falls back to a toast.
-   */
-  private fun notifyAdded(heard: String): Boolean =
-    try {
-      val manager = getSystemService(NotificationManager::class.java)
-      val allowed =
-        Build.VERSION.SDK_INT < 33 ||
-          checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
-      if (manager == null || !allowed || !manager.areNotificationsEnabled()) {
-        false
-      } else {
-        if (Build.VERSION.SDK_INT >= 26) {
-          // Idempotent: creating a channel that exists only refreshes its name.
-          manager.createNotificationChannel(
-            NotificationChannel(
-              CAPTURES_CHANNEL,
-              getString(R.string.waves_widget_captures_channel),
-              NotificationManager.IMPORTANCE_DEFAULT,
-            ),
-          )
-        }
-        val open =
-          Intent(Intent.ACTION_VIEW, Uri.parse("${SCHEME}:///captures")).apply {
-            setPackage(packageName)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-          }
-        val tap =
-          PendingIntent.getActivity(
-            this,
-            REQUEST_REVIEW,
-            open,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-          )
-        val builder =
-          if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CAPTURES_CHANNEL)
-          else Notification.Builder(this)
-        val publicBuilder =
-          if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CAPTURES_CHANNEL)
-          else Notification.Builder(this)
-        val notification =
-          builder
-            .setSmallIcon(smallIcon())
-            .setContentTitle(getString(R.string.waves_widget_voice_added))
-            .setContentText(heard)
-            .setStyle(Notification.BigTextStyle().bigText(heard))
-            .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setPublicVersion(
-              publicBuilder
-                .setSmallIcon(smallIcon())
-                .setContentTitle(getString(R.string.waves_widget_voice_added))
-                .build(),
-            )
-            .setContentIntent(tap)
-            .setAutoCancel(true)
-            .build()
-        manager.notify(System.currentTimeMillis().toInt(), notification)
-        true
-      }
-    } catch (e: Exception) {
-      false
-    }
-
-  /** The app's notification icon (expo-notifications), else the widget's mic glyph. */
-  private fun smallIcon(): Int {
-    val icon = resources.getIdentifier("notification_icon", "drawable", packageName)
-    return if (icon != 0) icon else R.drawable.ic_widget_mic
   }
 
   private fun openApp(heard: String? = null) {
@@ -696,13 +588,10 @@ class VoiceCaptureActivity : Activity() {
 
   companion object {
     private const val REQUEST_SPEECH = 4201
-    private const val REQUEST_REVIEW = 4202
-    private const val CAPTURES_CHANNEL = "waves_widget_captures"
     private const val COMPLETE_SILENCE_MS = 3000L
     private const val POSSIBLY_COMPLETE_SILENCE_MS = 2500L
     private const val MINIMUM_LENGTH_MS = 4000L
     private const val MAX_HEARD = 500
-    private const val TOAST_HEARD = 60
   }
 }
 `;

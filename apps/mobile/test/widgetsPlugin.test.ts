@@ -261,24 +261,22 @@ describe('withWavesWidgets — emitted native sources', () => {
     }
   });
 
-  it('the voice trampoline recognises speech, saves it for Review and stays on the home screen', () => {
+  it('the voice trampoline recognises speech and opens the app on what it heard', () => {
     const kotlin = readFileSync(join(kotlinDir, 'VoiceCaptureActivity.kt'), 'utf8');
     expect(kotlin).toContain('RecognizerIntent.ACTION_RECOGNIZE_SPEECH');
     expect(kotlin).toContain('EXTRA_PREFER_OFFLINE');
-    // The sentence goes into the app's private files dir, never on a link…
-    expect(kotlin).toContain('File(filesDir, "widget-voice")');
-    expect(kotlin).toContain('tmp.renameTo(File(dir, "$id.json"))');
-    expect(kotlin).toContain('R.string.waves_widget_voice_saved');
-    // …and the success path finishes without starting the app.
     const result = kotlin.slice(
       kotlin.indexOf('override fun onActivityResult'),
-      kotlin.indexOf('/** Write one drop'),
+      kotlin.indexOf('private fun openApp'),
     );
-    expect(result).toContain('if (drop(heard.take(MAX_HEARD)))');
-    expect(result.indexOf('Toast.makeText')).toBeLessThan(result.indexOf('openApp(heard)'));
-    expect(result.trimEnd()).toMatch(/finish\(\)\s*\}$/);
-    // Only a phone with no speech service (or an unwritable folder) still opens the app.
+    // Something heard always opens the voice screen on it: no silent save that a
+    // phone hiding notifications and toasts would leave without a trace.
+    expect(result).toContain('openApp(heard.take(MAX_HEARD))');
+    expect(kotlin).not.toContain('Toast');
+    expect(kotlin).not.toContain('notifyAdded');
+    expect(kotlin).not.toContain('File(filesDir');
     expect(kotlin).toContain('waves:///voice?src=widget');
+    expect(kotlin).toContain('appendQueryParameter("heard", heard)');
     expect(kotlin).toContain('setPackage(packageName)');
   });
 
@@ -300,30 +298,6 @@ describe('withWavesWidgets — emitted native sources', () => {
     expect(kotlin).toContain('MINIMUM_LENGTH_MS = 4000L');
     // Nothing of ours closes the listening early: only the final result is read.
     expect(kotlin).not.toContain('EXTRA_PARTIAL_RESULTS');
-  });
-
-  it('a saved sentence is announced by a lasting notification that opens Review, a long toast without permission', () => {
-    const kotlin = readFileSync(join(kotlinDir, 'VoiceCaptureActivity.kt'), 'utf8');
-    const result = kotlin.slice(
-      kotlin.indexOf('override fun onActivityResult'),
-      kotlin.indexOf('/** Write one drop'),
-    );
-    expect(result).toContain('if (!notifyAdded(heard.take(MAX_HEARD)))');
-    expect(result).toContain('Toast.LENGTH_LONG');
-    expect(result).not.toContain('Toast.LENGTH_SHORT');
-    const notify = kotlin.slice(kotlin.indexOf('private fun notifyAdded'));
-    expect(notify).toContain('Manifest.permission.POST_NOTIFICATIONS');
-    expect(notify).toContain('areNotificationsEnabled()');
-    expect(notify).toContain('NotificationManager.IMPORTANCE_DEFAULT');
-    expect(notify).toContain('R.string.waves_widget_voice_added');
-    expect(notify).toContain('R.string.waves_widget_captures_channel');
-    expect(notify).toContain('Notification.BigTextStyle().bigText(heard)');
-    expect(notify).toContain('Uri.parse("waves:///captures")');
-    expect(notify).toContain('PendingIntent.FLAG_IMMUTABLE');
-    expect(notify).not.toContain('setOngoing');
-    expect(kotlin).toContain('getIdentifier("notification_icon", "drawable", packageName)');
-    expect(STRINGS).toHaveProperty('waves_widget_voice_added', 'Saved for Waves Review');
-    expect(STRINGS).toHaveProperty('waves_widget_captures_channel', 'Widget captures');
   });
 
   it('the drop folder matches the one the app reads', () => {

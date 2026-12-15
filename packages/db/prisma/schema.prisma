@@ -4406,3 +4406,30 @@ model VoiceOutcome {
   @@map("voice_outcomes")
   @@schema("public")
 }
+
+/// The Ask chat's conversation log, masked on the phone (amounts, names, groups and
+/// merchants replaced) and sent only while "Help improve Ask" is on. No profile or
+/// device id: a random chat id per conversation and a turn number. Written by
+/// `waves_ask_log_write` / `waves_ask_log_feedback` (authenticated), read through
+/// `waves_admin_ask_log*` (service_role). RLS on, no policies. Kept 12 months.
+model AskLog {
+  id         BigInt   @id @default(autoincrement())
+  chatId     String   @map("chat_id") @db.Uuid
+  turn       Int
+  question   String?
+  chip       String?
+  intent     String?
+  source     String
+  answerKind String?  @map("answer_kind")
+  aiReply    String?  @map("ai_reply")
+  plan       String?
+  locale     String?
+  appVersion String?  @map("app_version")
+  feedback   String?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([chatId, turn], map: "ask_log_chat_turn_key")
+  @@index([createdAt(sort: Desc)], map: "ask_log_created_idx")
+  @@map("ask_log")
+  @@schema("public")
+}

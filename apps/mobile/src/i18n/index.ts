@@ -1410,10 +1410,7 @@ export interface UiStrings {
     requireBiometrics: string;
     appLock: string;
     askTitle: string;
-    askBody: string;
     askYes: string;
-    rowTitle: string;
-    rowAction: string;
     askFingerprint: string;
     askFace: string;
     unlockPrompt: string;
@@ -1454,6 +1451,14 @@ export interface UiStrings {
     hideAmountsHint: string;
     deleteRow: string;
     deleteHint: string;
+  };
+  /** Home's reminder for a permission that is off and matters (`lib/permissionReminders`). */
+  permissionReminder: {
+    notifications: { title: string; body: string; missing: string };
+    location: { title: string; body: string; missing: string };
+    mic: { title: string; body: string; missing: string };
+    turnOn: string;
+    openSettings: string;
   };
   /** The page shown for a link the app has no screen for. */
   lostPage: {
@@ -1658,7 +1663,6 @@ export interface UiStrings {
     nothingToAdd: string;
     sectionAccount: string;
     sectionHelp: string;
-    introRow: string;
     sectionPreferences: string;
     sectionSecurity: string;
     sectionData: string;
@@ -7606,6 +7610,74 @@ export interface UiStrings {
     unlock: string;
     back: string;
   };
+  askChat: {
+    title: string;
+    pro: string;
+    ai: string;
+    newChat: string;
+    emptyTitle: string;
+    emptyBody: string;
+    placeholder: string;
+    send: string;
+    thinking: string;
+    chipsLabel: string;
+    chipMonth: string;
+    chipWhere: string;
+    chipOwed: string;
+    chipDues: string;
+    chipBudget: string;
+    chipBiggest: string;
+    chipToday: string;
+    chipUp: string;
+    followLastMonth: string;
+    followThisMonth: string;
+    followLastWeek: string;
+    followThisWeek: string;
+    followYesterday: string;
+    followToday: string;
+    followLastYear: string;
+    followThisYear: string;
+    followShowAll: string;
+    followAddExpense: string;
+    followWhoOwesMe: string;
+    followWhoIOwe: string;
+    higher: string;
+    lower: string;
+    same: string;
+    whereText: string;
+    restSlice: string;
+    uncategorised: string;
+    donutCaption: string;
+    budgetSpent: string;
+    budgetLeft: string;
+    budgetOver: string;
+    peopleOwed: string;
+    peopleOwe: string;
+    peopleAll: string;
+    allSettled: string;
+    owesYou: string;
+    youOwe: string;
+    settleUp: string;
+    remind: string;
+    listText: string;
+    more: string;
+    duesText: string;
+    noDues: string;
+    dueToday: string;
+    dueTomorrow: string;
+    dueIn: string;
+    overdue: string;
+    proTitle: string;
+    proCompareBody: string;
+    noMatchTitle: string;
+    noMatchBody: string;
+    seePro: string;
+    householdNote: string;
+    helpful: string;
+    notHelpful: string;
+    improveRow: string;
+    improveHint: string;
+  };
   allActions: {
     title: string;
     subtitle: string;
@@ -10183,6 +10255,128 @@ export interface UiStrings {
   };
 }
 
+/** Ask Waves chat. English-first: ta/hi/ar translate the sentences (the translation test needs them) and reuse the short labels until the catch-up pass. */
+const askChatEn: UiStrings['askChat'] = {
+  title: 'Ask Waves',
+  pro: 'Pro',
+  ai: 'AI',
+  newChat: 'New chat',
+  emptyTitle: 'Ask about your money',
+  emptyBody: 'Answers come from what is on this phone. Tap a question or type your own.',
+  placeholder: 'Ask about your money',
+  send: 'Send',
+  thinking: 'Thinking…',
+  chipsLabel: 'Suggested questions',
+  chipMonth: "This month's spending",
+  chipWhere: 'Where my money went',
+  chipOwed: 'Who owes me',
+  chipDues: 'Upcoming dues',
+  chipBudget: 'Budget left',
+  chipBiggest: 'Biggest expense',
+  chipToday: "Today's spending",
+  chipUp: '{category} up {n}%',
+  followLastMonth: 'And last month?',
+  followThisMonth: 'And this month?',
+  followLastWeek: 'And last week?',
+  followThisWeek: 'And this week?',
+  followYesterday: 'And yesterday?',
+  followToday: 'And today?',
+  followLastYear: 'And last year?',
+  followThisYear: 'And this year?',
+  followShowAll: 'Show all',
+  followAddExpense: 'Add an expense',
+  followWhoOwesMe: 'Who owes me?',
+  followWhoIOwe: 'Who do I owe?',
+  higher: '{n}% more than {period}',
+  lower: '{n}% less than {period}',
+  same: 'Same as {period}',
+  whereText: 'You spent {amount} {when}',
+  restSlice: 'Everything else',
+  uncategorised: 'Uncategorised',
+  donutCaption: 'spent',
+  budgetSpent: '{spent} of {limit} spent',
+  budgetLeft: '{amount} left',
+  budgetOver: '{amount} over',
+  peopleOwed: 'Who owes you',
+  peopleOwe: 'Who you owe',
+  peopleAll: 'Your open balances',
+  allSettled: "You're settled up with everyone",
+  owesYou: 'Owes you',
+  youOwe: 'You owe',
+  settleUp: 'Settle up',
+  remind: 'Remind',
+  listText: '{n} expenses {when}',
+  more: '+{n} more',
+  duesText: '{n} due in the next 30 days',
+  noDues: 'Nothing due in the next 30 days',
+  dueToday: 'Due today',
+  dueTomorrow: 'Due tomorrow',
+  dueIn: 'Due in {n} days',
+  overdue: 'Overdue',
+  proTitle: 'Pro can answer this',
+  proCompareBody:
+    'Comparing two periods is part of Pro. On the free plan, ask about one period at a time.',
+  noMatchTitle: "That one isn't answered on the phone yet",
+  noMatchBody: 'Try one of these, or ask with Pro.',
+  seePro: 'See Pro',
+  householdNote: 'Questions about {name} are answered by Pro.',
+  helpful: 'Helpful',
+  notHelpful: 'Not helpful',
+  improveRow: 'Help improve Ask',
+  improveHint:
+    'Keeps your Ask questions, with amounts and names hidden, so more can be answered on the phone.',
+};
+
+const askChatTa: UiStrings['askChat'] = {
+  ...askChatEn,
+  emptyTitle: 'உங்கள் பணத்தைப் பற்றி கேளுங்கள்',
+  emptyBody:
+    'பதில்கள் இந்த ஃபோனில் உள்ளவற்றிலிருந்து வருகின்றன. ஒரு கேள்வியைத் தட்டவும் அல்லது உங்கள் கேள்வியைத் தட்டச்சு செய்யவும்.',
+  placeholder: 'உங்கள் பணத்தைப் பற்றி கேளுங்கள்',
+  chipWhere: 'என் பணம் எங்கே போனது',
+  followWhoIOwe: 'நான் யாருக்குத் தர வேண்டும்?',
+  allSettled: 'எல்லோருடனும் கணக்கு தீர்ந்தது',
+  noDues: 'அடுத்த 30 நாட்களில் எதுவும் செலுத்த வேண்டியதில்லை',
+  proTitle: 'Pro இதற்குப் பதில் சொல்லும்',
+  proCompareBody:
+    'இரண்டு காலங்களை ஒப்பிடுவது Pro-வில் உள்ளது. இலவசத் திட்டத்தில், ஒரு நேரத்தில் ஒரு காலத்தைப் பற்றி கேளுங்கள்.',
+  noMatchTitle: 'இதற்கு இன்னும் ஃபோனில் பதில் இல்லை',
+  noMatchBody: 'இவற்றில் ஒன்றை முயற்சிக்கவும், அல்லது Pro-வில் கேளுங்கள்.',
+  improveHint:
+    'தொகைகளும் பெயர்களும் மறைக்கப்பட்ட நிலையில் உங்கள் கேள்விகளை வைத்திருக்கும், இதனால் அதிகமானவற்றுக்கு ஃபோனிலேயே பதில் கிடைக்கும்.',
+};
+
+const askChatHi: UiStrings['askChat'] = {
+  ...askChatEn,
+  emptyTitle: 'अपने पैसों के बारे में पूछें',
+  emptyBody: 'जवाब इसी फ़ोन पर मौजूद जानकारी से आते हैं। कोई सवाल चुनें या अपना सवाल लिखें।',
+  placeholder: 'अपने पैसों के बारे में पूछें',
+  chipWhere: 'मेरा पैसा कहाँ गया',
+  followWhoIOwe: 'मुझे किसे पैसे देने हैं?',
+  allSettled: 'सबके साथ हिसाब बराबर है',
+  noDues: 'अगले 30 दिनों में कुछ देय नहीं',
+  proTitle: 'Pro इसका जवाब दे सकता है',
+  proCompareBody: 'दो अवधियों की तुलना Pro में है। फ़्री प्लान में एक बार में एक अवधि के बारे में पूछें।',
+  noMatchTitle: 'इसका जवाब अभी फ़ोन पर नहीं मिलता',
+  noMatchBody: 'इनमें से कोई आज़माएँ, या Pro से पूछें।',
+  improveHint: 'आपके सवाल रखे जाते हैं, रकम और नाम छिपाकर, ताकि ज़्यादा सवालों के जवाब फ़ोन पर ही मिलें।',
+};
+
+const askChatAr: UiStrings['askChat'] = {
+  ...askChatEn,
+  emptyTitle: 'اسأل عن أموالك',
+  emptyBody: 'تأتي الإجابات مما هو موجود على هذا الهاتف. اضغط على سؤال أو اكتب سؤالك.',
+  placeholder: 'اسأل عن أموالك',
+  chipWhere: 'أين ذهبت أموالي',
+  followWhoIOwe: 'لمن أنا مدين؟',
+  allSettled: 'حساباتك مسوّاة مع الجميع',
+  noDues: 'لا شيء مستحق خلال الـ 30 يومًا القادمة',
+  proTitle: 'يمكن لـ Pro الإجابة عن هذا',
+  proCompareBody: 'مقارنة فترتين جزء من Pro. في الخطة المجانية، اسأل عن فترة واحدة في كل مرة.',
+  noMatchTitle: 'لا توجد إجابة لهذا على الهاتف بعد',
+  noMatchBody: 'جرّب أحد هذه، أو اسأل مع Pro.',
+  improveHint: 'يحتفظ بأسئلتك مع إخفاء المبالغ والأسماء، لتتم الإجابة عن المزيد على الهاتف.',
+};
 const en: UiStrings = {
   wealth: wealthEn,
   vehicles: vehiclesEn,
@@ -11327,11 +11521,7 @@ const en: UiStrings = {
     requireBiometrics: 'Require biometrics or a passcode',
     appLock: 'App lock',
     askTitle: 'Lock Waves for privacy?',
-    askBody:
-      'Use your fingerprint, face or phone passcode to keep your money and data private. You can change this anytime in Settings.',
     askYes: 'Turn on App Lock',
-    rowTitle: 'Lock Waves',
-    rowAction: 'Turn on',
     askFingerprint: 'Fingerprint',
     askFace: 'Face ID',
     unlockPrompt: 'Unlock Waves',
@@ -11375,6 +11565,25 @@ const en: UiStrings = {
     hideAmountsHint: 'Hides the figures on your Personal dashboard',
     deleteRow: 'Delete account',
     deleteHint: 'Permanently delete your account and data',
+  },
+  permissionReminder: {
+    notifications: {
+      title: 'Notifications are off',
+      body: 'Turn on notifications so you know when someone adds an expense or settles up',
+      missing: "You'll miss settle-up requests and new expenses in your groups",
+    },
+    location: {
+      title: 'Location is off',
+      body: 'Turn location back on to keep tagging where you spend',
+      missing: "New expenses won't show where you spent, so your places stay empty",
+    },
+    mic: {
+      title: 'Microphone is off',
+      body: 'Turn on the microphone to add expenses by speaking',
+      missing: "You can't add expenses by voice until the microphone is on",
+    },
+    turnOn: 'Turn on',
+    openSettings: 'Open settings',
   },
   lostPage: {
     title: "This page isn't available",
@@ -11555,7 +11764,6 @@ const en: UiStrings = {
     nothingToAdd: 'Nothing to add — people will record what they paid you by hand.',
     sectionAccount: 'Account',
     sectionHelp: 'Help',
-    introRow: 'What Waves does',
     sectionPreferences: 'Preferences',
     sectionSecurity: 'Security',
     sectionData: 'Privacy & security',
@@ -14990,7 +15198,10 @@ const en: UiStrings = {
     moveEmpty: 'There is no other space to move to.',
     movedTo: 'Moved to {name}',
     moveRetry: 'Could not move it yet. Nothing changed. Try again.',
-    addedByVoice: { one: '{n} added by voice — review', other: '{n} added by voice — review' },
+    addedByVoice: {
+      one: '{n} added by voice — tap to check or change it',
+      other: '{n} added by voice — tap any one to check or change it',
+    },
   },
   dashHero: {
     scanTitle: 'Snap a receipt',
@@ -17022,6 +17233,7 @@ const en: UiStrings = {
     unlock: 'Unlock with Pro',
     back: 'Back',
   },
+  askChat: askChatEn,
   allActions: {
     title: 'Hi, {name}',
     subtitle: 'What do you want to do today?',
@@ -20662,11 +20874,7 @@ const ta: UiStrings = {
     requireBiometrics: 'கைரேகை அல்லது கடவுக்குறியீடு கேட்கவும்',
     appLock: 'செயலி பூட்டு',
     askTitle: 'கைரேகையால் Waves-ஐப் பூட்டவா?',
-    askBody:
-      'Waves திறக்கும் ஒவ்வொரு முறையும் கைரேகை, முகம் அல்லது ஃபோன் கடவுக்குறியீடு கேட்கும், அதனால் உங்கள் ஃபோனை வைத்திருப்பவர் உங்கள் பணத்தைப் பார்க்க முடியாது. இதை அமைப்புகளில் மாற்றலாம்.',
     askYes: 'செயலி பூட்டை இயக்கு',
-    rowTitle: 'Waves-ஐ பூட்டு',
-    rowAction: 'இயக்கு',
     askFingerprint: 'கைரேகை',
     askFace: 'Face ID',
     unlockPrompt: 'Waves-ஐத் திற',
@@ -20711,6 +20919,25 @@ const ta: UiStrings = {
     hideAmountsHint: 'உங்கள் தனிப்பட்ட டாஷ்போர்டில் உள்ள தொகைகளை மறைக்கும்',
     deleteRow: 'கணக்கை நீக்கு',
     deleteHint: 'உங்கள் கணக்கையும் தரவையும் நிரந்தரமாக நீக்கவும்',
+  },
+  permissionReminder: {
+    notifications: {
+      title: 'அறிவிப்புகள் முடக்கப்பட்டுள்ளன',
+      body: 'யாராவது செலவைச் சேர்க்கும்போது அல்லது கணக்கைத் தீர்க்கும்போது தெரிந்துகொள்ள அறிவிப்புகளை இயக்கவும்',
+      missing: 'உங்கள் குழுக்களில் கணக்குத் தீர்ப்பு கோரிக்கைகளும் புதிய செலவுகளும் உங்களுக்குத் தெரியாமல் போகும்',
+    },
+    location: {
+      title: 'இருப்பிடம் முடக்கப்பட்டுள்ளது',
+      body: 'எங்கே செலவு செய்தீர்கள் என்பதைத் தொடர்ந்து குறிக்க இருப்பிடத்தை மீண்டும் இயக்கவும்',
+      missing: 'புதிய செலவுகளில் நீங்கள் செலவு செய்த இடம் காட்டப்படாது',
+    },
+    mic: {
+      title: 'மைக்ரோஃபோன் முடக்கப்பட்டுள்ளது',
+      body: 'பேசியே செலவுகளைச் சேர்க்க மைக்ரோஃபோனை இயக்கவும்',
+      missing: 'மைக்ரோஃபோன் இயங்கும் வரை குரல் மூலம் செலவுகளைச் சேர்க்க முடியாது',
+    },
+    turnOn: 'இயக்கு',
+    openSettings: 'அமைப்புகளைத் திற',
   },
   lostPage: {
     title: 'இந்தப் பக்கம் கிடைக்கவில்லை',
@@ -20890,7 +21117,6 @@ const ta: UiStrings = {
     nothingToAdd: 'சேர்க்க ஒன்றுமில்லை — கொடுத்ததை மற்றவர்கள் கையால் பதிவு செய்வார்கள்.',
     sectionAccount: 'கணக்கு',
     sectionHelp: 'உதவி',
-    introRow: 'Waves என்ன செய்கிறது',
     sectionPreferences: 'விருப்பங்கள்',
     sectionSecurity: 'பாதுகாப்பு',
     sectionData: 'தனியுரிமை & பாதுகாப்பு',
@@ -26410,6 +26636,8 @@ const ta: UiStrings = {
     unlock: 'Pro மூலம் திறக்கவும்',
     back: 'பின்செல்',
   },
+  // Sentences translated; short labels stay English until the catch-up pass.
+  askChat: askChatTa,
   allActions: {
     title: 'வணக்கம், {name}',
     subtitle: 'இன்று என்ன செய்ய வேண்டும்?',
@@ -30051,11 +30279,7 @@ const hi: UiStrings = {
     requireBiometrics: 'बायोमेट्रिक या पासकोड माँगें',
     appLock: 'ऐप लॉक',
     askTitle: 'Waves को फ़िंगरप्रिंट से लॉक करें?',
-    askBody:
-      'Waves खुलने पर हर बार फ़िंगरप्रिंट, चेहरा या फ़ोन पासकोड माँगा जाएगा, ताकि आपका फ़ोन पकड़ने वाला आपका पैसा न देख सके। इसे सेटिंग्स में बदल सकते हैं।',
     askYes: 'ऐप लॉक चालू करें',
-    rowTitle: 'Waves को लॉक करें',
-    rowAction: 'चालू करें',
     askFingerprint: 'फ़िंगरप्रिंट',
     askFace: 'Face ID',
     unlockPrompt: 'Waves अनलॉक करें',
@@ -30098,6 +30322,25 @@ const hi: UiStrings = {
     hideAmountsHint: 'आपके पर्सनल डैशबोर्ड की राशियाँ छिपाता है',
     deleteRow: 'खाता मिटाएँ',
     deleteHint: 'अपना खाता और डेटा हमेशा के लिए मिटाएँ',
+  },
+  permissionReminder: {
+    notifications: {
+      title: 'सूचनाएँ बंद हैं',
+      body: 'सूचनाएँ चालू करें ताकि कोई खर्च जोड़े या हिसाब चुकाए तो आपको पता चले',
+      missing: 'आप अपने ग्रुप में हिसाब चुकाने के अनुरोध और नए खर्च नहीं देख पाएँगे',
+    },
+    location: {
+      title: 'लोकेशन बंद है',
+      body: 'आपने कहाँ खर्च किया, यह जोड़ते रहने के लिए लोकेशन फिर से चालू करें',
+      missing: 'नए खर्चों में यह नहीं दिखेगा कि आपने कहाँ खर्च किया',
+    },
+    mic: {
+      title: 'माइक्रोफ़ोन बंद है',
+      body: 'बोलकर खर्च जोड़ने के लिए माइक्रोफ़ोन चालू करें',
+      missing: 'माइक्रोफ़ोन चालू होने तक आप बोलकर खर्च नहीं जोड़ पाएँगे',
+    },
+    turnOn: 'चालू करें',
+    openSettings: 'सेटिंग्स खोलें',
   },
   lostPage: {
     title: 'यह पेज उपलब्ध नहीं है',
@@ -30277,7 +30520,6 @@ const hi: UiStrings = {
     nothingToAdd: 'जोड़ने को कुछ नहीं — लोग जो चुकाया है उसे खुद दर्ज करेंगे।',
     sectionAccount: 'खाता',
     sectionHelp: 'सहायता',
-    introRow: 'Waves क्या करता है',
     sectionPreferences: 'प्राथमिकताएँ',
     sectionSecurity: 'सुरक्षा',
     sectionData: 'गोपनीयता और सुरक्षा',
@@ -35689,6 +35931,8 @@ const hi: UiStrings = {
     unlock: 'Pro से खोलें',
     back: 'वापस',
   },
+  // Sentences translated; short labels stay English until the catch-up pass.
+  askChat: askChatHi,
   allActions: {
     title: 'नमस्ते, {name}',
     subtitle: 'आज आप क्या करना चाहते हैं?',
@@ -39354,11 +39598,7 @@ const ar: UiStrings = {
     requireBiometrics: 'اطلب البصمة أو رمز المرور',
     appLock: 'قفل التطبيق',
     askTitle: 'هل تريد قفل Waves ببصمتك؟',
-    askBody:
-      'سيطلب Waves بصمتك أو وجهك أو رمز مرور الهاتف في كل مرة يُفتح فيها، حتى لا يرى من يحمل هاتفك أموالك. يمكنك تغيير ذلك من الإعدادات.',
     askYes: 'تفعيل قفل التطبيق',
-    rowTitle: 'قفل Waves',
-    rowAction: 'تفعيل',
     askFingerprint: 'البصمة',
     askFace: 'Face ID',
     unlockPrompt: 'فتح Waves',
@@ -39415,6 +39655,25 @@ const ar: UiStrings = {
     hideAmountsHint: 'يخفي الأرقام في لوحة حسابك الشخصي',
     deleteRow: 'حذف الحساب',
     deleteHint: 'احذف حسابك وبياناتك نهائيًا',
+  },
+  permissionReminder: {
+    notifications: {
+      title: 'الإشعارات متوقفة',
+      body: 'فعّل الإشعارات لتعرف عندما يضيف أحد مصروفًا أو يسوّي حسابًا',
+      missing: 'ستفوتك طلبات التسوية والمصروفات الجديدة في مجموعاتك',
+    },
+    location: {
+      title: 'الموقع متوقف',
+      body: 'أعد تفعيل الموقع لتواصل تسجيل أماكن إنفاقك',
+      missing: 'لن تُظهر المصروفات الجديدة أين أنفقت',
+    },
+    mic: {
+      title: 'الميكروفون متوقف',
+      body: 'فعّل الميكروفون لإضافة المصروفات بالكلام',
+      missing: 'لا يمكنك إضافة مصروفات بالصوت حتى يتم تشغيل الميكروفون',
+    },
+    turnOn: 'تفعيل',
+    openSettings: 'فتح الإعدادات',
   },
   lostPage: {
     title: 'هذه الصفحة غير متاحة',
@@ -39622,7 +39881,6 @@ const ar: UiStrings = {
     nothingToAdd: 'لا شيء تضيفه — سيسجّل الناس ما دفعوه لك يدويًا.',
     sectionAccount: 'الحساب',
     sectionHelp: 'المساعدة',
-    introRow: 'ما الذي يفعله Waves',
     sectionPreferences: 'التفضيلات',
     sectionSecurity: 'الأمان',
     sectionData: 'الخصوصية والأمان',
@@ -45501,6 +45759,8 @@ const ar: UiStrings = {
     unlock: 'افتح مع Pro',
     back: 'رجوع',
   },
+  // Sentences translated; short labels stay English until the catch-up pass.
+  askChat: askChatAr,
   allActions: {
     title: 'مرحبًا، {name}',
     subtitle: 'ماذا تريد أن تفعل اليوم؟',

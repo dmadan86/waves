@@ -1,0 +1,56 @@
+/**
+ * The Ask Waves chat as it is kept on the phone: one JSON entry per account,
+ * never synced. Pure: reading, capping and the next turn number. The caller
+ * owns AsyncStorage and the random chat id.
+ */
+
+import type { AskChat, AskMessage } from './types';
+
+/** The newest messages kept; older ones fall off the top. */
+export const MAX_MESSAGES = 60;
+
+export const historyKey = (viewerId: string): string => `waves.askChat:${viewerId}`;
+
+const isMessage = (m: unknown): m is AskMessage => {
+  const r = m as Partial<AskMessage> | null;
+  if (!r || typeof r.id !== 'string' || typeof r.at !== 'number') return false;
+  if (r.role === 'question') return typeof (r as { text?: unknown }).text === 'string';
+  if (r.role === 'answer') {
+    const a = r as Partial<Extract<AskMessage, { role: 'answer' }>>;
+    return (
+      typeof a.turn === 'number' &&
+      typeof a.source === 'string' &&
+      typeof a.card === 'object' &&
+      a.card !== null &&
+      typeof (a.card as { kind?: unknown }).kind === 'string' &&
+      Array.isArray(a.followUps)
+    );
+  }
+  return false;
+};
+
+/** A stored chat, or null when there is none or it does not read; bad messages are dropped. */
+export function parseChat(raw: string | null): AskChat | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<AskChat> | null;
+    if (!parsed || typeof parsed.chatId !== 'string' || !Array.isArray(parsed.messages))
+      return null;
+    return { chatId: parsed.chatId, messages: capMessages(parsed.messages.filter(isMessage)) };
+  } catch {
+    return null;
+  }
+}
+
+export function capMessages(messages: readonly AskMessage[]): AskMessage[] {
+  return messages.slice(Math.max(0, messages.length - MAX_MESSAGES));
+}
+
+/** The turn the next question opens: one past the last answer's. */
+export function nextTurn(messages: readonly AskMessage[]): number {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i]!;
+    if (m.role === 'answer') return m.turn + 1;
+  }
+  return 1;
+}

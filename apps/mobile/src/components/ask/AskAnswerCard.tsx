@@ -1,0 +1,556 @@
+/**
+ * One Ask Waves answer: the card for its intent (total, donut, progress, people,
+ * rows, dated list, upsell, AI), the follow-up chips under it, and thumbs up or
+ * down. The "AI" label appears only on an answer the model wrote; everything
+ * else was worked out on the phone.
+ *
+ * Presentational: it draws the stored card and hands taps back. Theme tokens
+ * only, `start`/`end` layout only, so dark mode and RTL need no special case.
+ */
+
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Pressable, View, type ViewStyle } from 'react-native';
+
+import { Button, Chip, iconSize, ProgressBar, Row, Text, useTheme } from '@waves/ui';
+
+import { CategoryBadge } from '@/components/Category';
+import { Donut, RANK_COLORS, REST_COLOR } from '@/components/SpendingCharts';
+import { ListCard, ListItem } from '@/components/standard';
+import { fill, useStrings } from '@/i18n';
+import type { AskAnswerMessage, AskCard, AskCardLink, AskChipSpec } from '@/lib/ask/types';
+import { answerParts, changePercent, factTiles } from '@/lib/askDisplay';
+import { compactMoney, shortDate } from '@/lib/assistantAnswers';
+import { router } from '@/lib/navigation';
+import { askTileLabel } from '@/lib/spendingAsk/useSpendingAsk';
+import { donutSlices } from '@/lib/spendingChart';
+
+export interface AskAnswerCardProps {
+  message: AskAnswerMessage;
+  /** A follow-up or a no-match chip was tapped. */
+  onChip: (chip: AskChipSpec) => void;
+  onFeedback: (value: 'up' | 'down') => void;
+  /** Taps are ignored while an answer is being worked out. */
+  busy: boolean;
+}
+
+function useMoney() {
+  const { locale } = useStrings();
+  return (minor: string, currency: string): string => {
+    const value = BigInt(minor);
+    const out = compactMoney(value < 0n ? -value : value, currency, locale);
+    return value < 0n ? `−${out}` : out;
+  };
+}
+
+function LinkButton({ link }: { link: AskCardLink }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      hitSlop={12}
+      onPress={() => router.push({ pathname: link.pathname, params: link.params } as never)}
+      style={{ alignSelf: 'flex-start' }}
+    >
+      <Text variant="caption" style={{ fontWeight: '700', color: theme.color.brand }}>
+        {`${link.label} ›`}
+      </Text>
+    </Pressable>
+  );
+}
+
+function TotalBody({ card }: { card: Extract<AskCard, { kind: 'total' }> }) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  const s = t.askChat;
+  const money = useMoney();
+  const change = card.change;
+  const down = change !== null && change.pct < 0;
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      {card.amounts.map((a) => (
+        <Text key={a.currency} variant="display" tabular numberOfLines={1} adjustsFontSizeToFit>
+          {money(a.minor, a.currency)}
+        </Text>
+      ))}
+      <Text>{card.text}</Text>
+      {change ? (
+        <Row
+          style={{
+            alignSelf: 'flex-start',
+            alignItems: 'center',
+            gap: theme.spacing.xs,
+            backgroundColor:
+              change.pct === 0
+                ? theme.color.surfaceMuted
+                : down
+                  ? theme.color.positiveSoft
+                  : theme.color.negativeSoft,
+            borderRadius: theme.radius.pill,
+            paddingVertical: theme.spacing.xs,
+            paddingHorizontal: theme.spacing.sm,
+          }}
+        >
+          {change.pct !== 0 ? (
+            <Ionicons
+              name={down ? 'arrow-down' : 'arrow-up'}
+              size={iconSize.sm}
+              color={down ? theme.color.incomeText : theme.color.expenseText}
+            />
+          ) : null}
+          <Text variant="caption" style={{ fontWeight: '600' }}>
+            {change.pct === 0
+              ? fill(s.same, { period: change.period })
+              : fill(down ? s.lower : s.higher, { n: Math.abs(change.pct), period: change.period })}
+          </Text>
+        </Row>
+      ) : null}
+    </View>
+  );
+}
+
+function DonutBody({ card }: { card: Extract<AskCard, { kind: 'donut' }> }) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  const money = useMoney();
+  const slices = donutSlices(
+    card.slices.map((sl, i) => ({
+      item: {
+        key: sl.key || `none${i}`,
+        color: sl.key === '__rest' ? null : (RANK_COLORS[i] ?? null),
+      },
+      value: Number(sl.minor),
+    })),
+    Number(card.total.minor),
+  );
+  return (
+    <View style={{ gap: theme.spacing.md }}>
+      <Text>{card.text}</Text>
+      <View style={{ alignItems: 'center' }}>
+        <Donut
+          size={140}
+          slices={slices}
+          centre={money(card.total.minor, card.total.currency)}
+          caption={t.askChat.donutCaption}
+        />
+      </View>
+      <View style={{ gap: theme.spacing.sm }}>
+        {card.slices.map((sl, i) => (
+          <Row
+            key={sl.key || `none${i}`}
+            accessible
+            accessibilityLabel={`${sl.label}, ${money(sl.minor, card.total.currency)}, ${sl.percent}%`}
+            style={{ alignItems: 'center', gap: theme.spacing.sm }}
+          >
+            <CategoryBadge
+              category={sl.category}
+              size={28}
+              accent={sl.key === '__rest' ? REST_COLOR : (RANK_COLORS[i] ?? REST_COLOR)}
+            />
+            <Text variant="caption" numberOfLines={1} style={{ flex: 1 }}>
+              {sl.label}
+            </Text>
+            <Text variant="caption" tabular style={{ fontWeight: '600' }}>
+              {money(sl.minor, card.total.currency)}
+            </Text>
+            <Text variant="micro" tone="muted" style={{ minWidth: 36, textAlign: 'right' }}>
+              {`${sl.percent}%`}
+            </Text>
+          </Row>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function ProgressBody({ card }: { card: Extract<AskCard, { kind: 'progress' }> }) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  const s = t.askChat;
+  const money = useMoney();
+  return (
+    <View style={{ gap: theme.spacing.md }}>
+      <Text>{card.text}</Text>
+      {card.lines.map((line) => {
+        const limit = BigInt(line.limit);
+        const spent = BigInt(line.spent);
+        const remaining = BigInt(line.remaining);
+        const ratio = limit > 0n ? Number((spent * 1000n) / limit) / 1000 : 0;
+        return (
+          <View key={line.currency} style={{ gap: theme.spacing.xs }}>
+            <Row style={{ justifyContent: 'space-between', gap: theme.spacing.sm }}>
+              <Text variant="heading" tabular>
+                {remaining >= 0n
+                  ? fill(s.budgetLeft, { amount: money(line.remaining, line.currency) })
+                  : fill(s.budgetOver, { amount: money((-remaining).toString(), line.currency) })}
+              </Text>
+            </Row>
+            <ProgressBar progress={Math.min(1, ratio)} animated={false} />
+            <Text variant="caption" tone="muted">
+              {fill(s.budgetSpent, {
+                spent: money(line.spent, line.currency),
+                limit: money(line.limit, line.currency),
+              })}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function PeopleBody({ card }: { card: Extract<AskCard, { kind: 'people' }> }) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  const s = t.askChat;
+  const money = useMoney();
+  const personPath = (key: string, name: string): string =>
+    `/friends/person/${encodeURIComponent(key)}?name=${encodeURIComponent(name)}`;
+  const action: ViewStyle = { paddingVertical: theme.spacing.xs };
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      <Text style={{ fontWeight: '700' }}>{card.text}</Text>
+      <ListCard>
+        {card.people.map((p, i) => {
+          const net = BigInt(p.net);
+          const theyOwe = net > 0n;
+          return (
+            <View key={`${p.key}:${p.currency}`}>
+              <ListItem
+                divider={i > 0}
+                title={p.name}
+                subtitle={theyOwe ? s.owesYou : s.youOwe}
+                amount={money(net < 0n ? (-net).toString() : p.net, p.currency)}
+                amountColor={theyOwe ? theme.color.incomeText : theme.color.expenseText}
+                onPress={() => router.push(personPath(p.key, p.name) as never)}
+              />
+              <Row
+                style={{
+                  gap: theme.spacing.lg,
+                  paddingHorizontal: theme.spacing.md,
+                  paddingBottom: theme.spacing.sm,
+                }}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${s.settleUp}, ${p.name}`}
+                  hitSlop={12}
+                  style={action}
+                  onPress={() =>
+                    router.push(
+                      `/friends/person/${encodeURIComponent(p.key)}/settle?name=${encodeURIComponent(p.name)}` as never,
+                    )
+                  }
+                >
+                  <Text variant="caption" style={{ fontWeight: '700', color: theme.color.brand }}>
+                    {s.settleUp}
+                  </Text>
+                </Pressable>
+                {theyOwe ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${s.remind}, ${p.name}`}
+                    hitSlop={12}
+                    style={action}
+                    onPress={() => router.push(personPath(p.key, p.name) as never)}
+                  >
+                    <Text variant="caption" style={{ fontWeight: '700', color: theme.color.brand }}>
+                      {s.remind}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </Row>
+            </View>
+          );
+        })}
+      </ListCard>
+    </View>
+  );
+}
+
+function RowsBody({ card }: { card: Extract<AskCard, { kind: 'rows' }> }) {
+  const theme = useTheme();
+  const { t, locale } = useStrings();
+  const money = useMoney();
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      <Text>{card.text}</Text>
+      <ListCard>
+        {card.rows.map((row, i) => (
+          <ListItem
+            key={`${row.groupId ?? 'me'}:${row.id}`}
+            divider={i > 0}
+            title={row.title}
+            subtitle={[row.sub, shortDate(row.date, locale)].filter(Boolean).join(' · ')}
+            amount={money(row.minor, row.currency)}
+            chevron
+            onPress={() =>
+              row.groupId
+                ? router.push(`/group/${row.groupId}/expense/${row.id}`)
+                : router.push({ pathname: '/personal/entry', params: { id: row.id } })
+            }
+          />
+        ))}
+      </ListCard>
+      {card.more > 0 ? (
+        <Text variant="caption" tone="muted">
+          {fill(t.askChat.more, { n: card.more })}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+function DatedBody({ card }: { card: Extract<AskCard, { kind: 'dated' }> }) {
+  const theme = useTheme();
+  const { t, locale } = useStrings();
+  const s = t.askChat;
+  const money = useMoney();
+  const when = (inDays: number): string =>
+    inDays < 0
+      ? s.overdue
+      : inDays === 0
+        ? s.dueToday
+        : inDays === 1
+          ? s.dueTomorrow
+          : fill(s.dueIn, { n: inDays });
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      <Text>{card.text}</Text>
+      <ListCard>
+        {card.rows.map((row, i) => (
+          <ListItem
+            key={row.key}
+            divider={i > 0}
+            title={row.title || shortDate(row.date, locale)}
+            subtitle={`${when(row.inDays)} · ${shortDate(row.date, locale)}`}
+            amount={money(row.minor, row.currency)}
+            captionTone={row.inDays < 0 ? 'negative' : undefined}
+            chevron
+            onPress={() => router.push('/personal/upcoming')}
+          />
+        ))}
+      </ListCard>
+    </View>
+  );
+}
+
+function AiBody({ card }: { card: Extract<AskCard, { kind: 'ai' }> }) {
+  const theme = useTheme();
+  const { t, locale } = useStrings();
+  const money = useMoney();
+  const tiles = factTiles(card.answer.facts);
+  const pct = changePercent(card.answer.facts);
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      <Text style={{ lineHeight: 22 }}>
+        {answerParts(card.answer.answer, locale).map((part, i) => (
+          <Text key={i} style={part.bold ? { fontWeight: '700' } : undefined}>
+            {part.text}
+          </Text>
+        ))}
+      </Text>
+      {pct !== null && pct !== 0 ? (
+        <Text
+          variant="caption"
+          style={{ color: pct < 0 ? theme.color.incomeText : theme.color.expenseText }}
+        >
+          {`${fill(pct < 0 ? t.spendingAsk.lower : t.spendingAsk.higher, { n: Math.abs(pct) })} ${t.spendingAsk.vsPrevious}`}
+        </Text>
+      ) : null}
+      {tiles.length > 0 ? (
+        <ListCard>
+          {tiles.map((tile, i) => (
+            <ListItem
+              key={`${tile.kind}:${i}`}
+              divider={i > 0}
+              title={askTileLabel(t.spendingAsk, tile)}
+              amount={money(tile.amountMinor, tile.currency)}
+            />
+          ))}
+        </ListCard>
+      ) : null}
+      {card.answer.subscriptions.length > 0 ? (
+        <ListCard>
+          {card.answer.subscriptions.map((sub, i) => (
+            <ListItem
+              key={`${sub.merchant}:${i}`}
+              divider={i > 0}
+              title={sub.merchant}
+              subtitle={fill(t.spendingAsk.lastCharge, { date: shortDate(sub.lastDate, locale) })}
+              amount={money(sub.amountMinor, sub.currency)}
+            />
+          ))}
+        </ListCard>
+      ) : null}
+    </View>
+  );
+}
+
+function UpsellBody({
+  card,
+  onChip,
+  busy,
+}: {
+  card: Extract<AskCard, { kind: 'upsell' }>;
+  onChip: (chip: AskChipSpec) => void;
+  busy: boolean;
+}) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+        <Ionicons name="sparkles" size={iconSize.md} color={theme.color.brand} />
+        <Text style={{ fontWeight: '700', flex: 1 }}>{card.text}</Text>
+      </Row>
+      <Text tone="muted">{card.body}</Text>
+      {card.chips.length > 0 ? (
+        <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
+          {card.chips.map((chip) => (
+            <Chip
+              key={chip.id}
+              label={chip.label}
+              onCard
+              onPress={busy ? undefined : () => onChip(chip)}
+            />
+          ))}
+        </Row>
+      ) : null}
+      <Button
+        label={t.askChat.seePro}
+        variant="secondary"
+        size="sm"
+        onPress={() => router.push('/settings/upgrade')}
+      />
+    </View>
+  );
+}
+
+function CardBody({
+  card,
+  onChip,
+  busy,
+}: {
+  card: AskCard;
+  onChip: (chip: AskChipSpec) => void;
+  busy: boolean;
+}) {
+  switch (card.kind) {
+    case 'total':
+      return <TotalBody card={card} />;
+    case 'donut':
+      return <DonutBody card={card} />;
+    case 'progress':
+      return <ProgressBody card={card} />;
+    case 'people':
+      return <PeopleBody card={card} />;
+    case 'rows':
+      return <RowsBody card={card} />;
+    case 'dated':
+      return <DatedBody card={card} />;
+    case 'ai':
+      return <AiBody card={card} />;
+    case 'upsell':
+      return <UpsellBody card={card} onChip={onChip} busy={busy} />;
+    case 'error':
+      return <Text tone={card.declined ? 'muted' : 'negative'}>{card.text}</Text>;
+    case 'text':
+      return <Text>{card.text}</Text>;
+  }
+}
+
+function FeedbackButton({
+  value,
+  selected,
+  onPress,
+}: {
+  value: 'up' | 'down';
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  const icon =
+    value === 'up'
+      ? selected
+        ? 'thumbs-up'
+        : 'thumbs-up-outline'
+      : selected
+        ? 'thumbs-down'
+        : 'thumbs-down-outline';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={value === 'up' ? t.askChat.helpful : t.askChat.notHelpful}
+      accessibilityState={{ selected }}
+      hitSlop={12}
+      onPress={onPress}
+      style={{ padding: theme.spacing.xs }}
+    >
+      <Ionicons
+        name={icon}
+        size={iconSize.sm}
+        color={selected ? theme.color.brand : theme.color.textMuted}
+      />
+    </Pressable>
+  );
+}
+
+export function AskAnswerCard({ message, onChip, onFeedback, busy }: AskAnswerCardProps) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  const card = message.card;
+  const link = 'link' in card ? card.link : undefined;
+  const fromModel = card.kind === 'ai';
+  const cardStyle: ViewStyle = {
+    alignSelf: 'stretch',
+    gap: theme.spacing.md,
+    padding: theme.spacing.md,
+    backgroundColor: theme.color.surface,
+    borderColor: theme.color.border,
+    borderWidth: theme.scheme === 'dark' ? 0 : 1,
+    borderRadius: theme.radius.lg,
+    borderTopStartRadius: theme.radius.sm,
+  };
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      <View style={cardStyle} accessibilityLiveRegion="polite">
+        {fromModel ? (
+          <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+            <Ionicons name="sparkles" size={iconSize.sm} color={theme.color.brand} />
+            <Text variant="micro" style={{ color: theme.color.brand }}>
+              {t.askChat.ai}
+            </Text>
+          </Row>
+        ) : null}
+        <CardBody card={card} onChip={onChip} busy={busy} />
+        {link ? <LinkButton link={link} /> : null}
+        {card.kind !== 'upsell' && card.kind !== 'error' ? (
+          <Row style={{ justifyContent: 'flex-end', gap: theme.spacing.xs }}>
+            <FeedbackButton
+              value="up"
+              selected={message.feedback === 'up'}
+              onPress={() => onFeedback('up')}
+            />
+            <FeedbackButton
+              value="down"
+              selected={message.feedback === 'down'}
+              onPress={() => onFeedback('down')}
+            />
+          </Row>
+        ) : null}
+      </View>
+      {message.followUps.length > 0 ? (
+        <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
+          {message.followUps.map((chip) => (
+            <Chip
+              key={chip.id}
+              label={chip.label}
+              onPress={busy ? undefined : () => onChip(chip)}
+            />
+          ))}
+        </Row>
+      ) : null}
+    </View>
+  );
+}

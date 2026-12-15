@@ -70,6 +70,7 @@ export const NAV: NavSection[] = [
     items: [
       { href: '/feedback', label: 'Feedback', icon: Icon.message },
       { href: '/voice-attempts', label: 'Voice attempts', icon: Icon.mic },
+      { href: '/ask-log', label: 'Ask log', icon: Icon.lightbulb },
       { href: '/agent-writes', label: 'Agent writes', icon: Icon.robot },
     ],
   },

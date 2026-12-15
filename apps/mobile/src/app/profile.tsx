@@ -583,11 +583,6 @@ function ProfileForm() {
               route: '/settings/feedback',
             },
             {
-              icon: 'sparkles-outline',
-              label: t.account.introRow,
-              route: '/intro',
-            },
-            {
               icon: 'mail-outline',
               label: t.account.contactUs,
               hint: SUPPORT_EMAIL,

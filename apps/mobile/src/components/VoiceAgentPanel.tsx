@@ -461,7 +461,6 @@ export function VoiceAgentPanel({
     return (
       <ConfirmExpense
         action={solo}
-        auto={!first.problem}
         transcript={plan.transcript || transcript}
         local={local}
         today={today}
@@ -649,10 +648,10 @@ function confirmable(action: VoiceAgentAction): action is ConfirmableAction {
   return action.type === 'add_expense' || action.type === 'add_personal';
 }
 
-/** Writes the confirmed expense, the same way the list's Add does. */
+/** Writes the confirmed expense, the same way the list's Add does — only on the
+ *  reader's Add tap: a spoken expense is never written unseen. */
 function ConfirmExpense({
   action,
-  auto,
   transcript,
   local,
   today,
@@ -660,8 +659,6 @@ function ConfirmExpense({
   onFooter,
 }: {
   action: ConfirmableAction;
-  /** Nothing flagged: add it now, with Undo after, instead of waiting for a tap. */
-  auto: boolean;
   transcript: string;
   local: AgentLocalData;
   today: string;
@@ -731,16 +728,6 @@ function ConfirmExpense({
       setBusy(false);
     }
   };
-
-  // Once: a failed add falls back to the card and its Add button, never loops.
-  const autoTried = useRef(false);
-  useEffect(() => {
-    if (!auto || autoTried.current) return;
-    autoTried.current = true;
-    void add(action);
-    // `add` is a fresh closure each render; this runs once for the proposal.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   return (
     <VoiceConfirmCard

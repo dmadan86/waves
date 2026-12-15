@@ -66,7 +66,10 @@ describe('cold-start import graph', () => {
     // 453: lib/moneyCalendar.ts (pure, @waves/core only): Home's needs-you bill rows use its billGlyph.
     // 454: lib/voiceLinkTrustPure.ts (pure, no imports): HoldVoiceHost issues the voice-link nonce.
     // 455: lib/safeBig.ts (pure, no imports): the shared guard for a malformed stored amount.
-    expect(modules.size).toBeLessThanOrEqual(455);
+    // 457: voice/HeardWords.tsx (the hold strip's wrapped, animated words) and
+    //      voice/SlideToCancel.tsx (a slide track that owns its touches; the bar's
+    //      held touch can be lost when the voice screen opens over it).
+    expect(modules.size).toBeLessThanOrEqual(457);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {

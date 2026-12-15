@@ -3,9 +3,11 @@
  * cards, the headline stat card and the list row. See docs/design-standard.md.
  */
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
+  Animated,
+  I18nManager,
   PixelRatio,
   Pressable,
   View,
@@ -23,6 +25,7 @@ import {
   Text,
   usePressScale,
   usePressWash,
+  useReducedMotion,
   useSingleAction,
   useTheme,
 } from '@waves/ui';
@@ -102,9 +105,15 @@ export function SegmentedPills<T extends string>({
   value,
   onChange,
   filled = false,
+  from,
 }: {
   /** The chosen segment is a solid accent pill (Personal Home's period switch). */
   filled?: boolean;
+  /**
+   * Where the pill starts on mount, when the switch is rebuilt by a screen change
+   * (Planning's three tabs are sibling routes): it slides from there to `value`.
+   */
+  from?: T;
   options: readonly { value: T; label: string; icon?: keyof typeof Ionicons.glyphMap }[];
   value: T;
   onChange: (value: T) => void;
@@ -112,6 +121,30 @@ export function SegmentedPills<T extends string>({
   const theme = useTheme();
   const track = theme.scheme === 'dark' ? theme.color.surfaceMuted : '#E8E8ED';
   const [width, setWidth] = useState(0);
+  const reduceMotion = useReducedMotion();
+  const count = Math.max(1, options.length);
+  const indexOf = (key: T | undefined): number =>
+    Math.max(
+      0,
+      options.findIndex((o) => o.value === key),
+    );
+  const index = indexOf(value);
+  // The pill's position in segments; it slides on a spring (native driver) when
+  // the choice changes, and jumps when motion is reduced.
+  const [slot] = useState(() => new Animated.Value(from === undefined ? index : indexOf(from)));
+  useEffect(() => {
+    if (reduceMotion) {
+      slot.setValue(index);
+      return;
+    }
+    Animated.spring(slot, {
+      toValue: index,
+      useNativeDriver: true,
+      speed: 18,
+      bounciness: 5,
+    }).start();
+  }, [index, reduceMotion, slot]);
+  const segment = width > 0 ? (width - 4) / count : 0;
   const fit = segmentFit({
     trackWidth: width,
     labels: options.map((o) => o.label),
@@ -131,6 +164,23 @@ export function SegmentedPills<T extends string>({
         backgroundColor: track,
       }}
     >
+      {segment > 0 ? (
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 2,
+            bottom: 2,
+            start: 2,
+            width: segment,
+            borderRadius: theme.radius.sm,
+            backgroundColor: filled ? theme.color.brand : theme.color.surface,
+            transform: [
+              { translateX: Animated.multiply(slot, I18nManager.isRTL ? -segment : segment) },
+            ],
+          }}
+        />
+      ) : null}
       {options.map((option) => {
         const selected = option.value === value;
         const ink = selected
@@ -158,11 +208,14 @@ export function SegmentedPills<T extends string>({
               alignItems: 'center',
               gap: theme.spacing.xs,
               justifyContent: 'center',
-              backgroundColor: selected
-                ? filled
-                  ? theme.color.brand
-                  : theme.color.surface
-                : 'transparent',
+              // The pill is drawn under the row and slides; until the track is
+              // measured the chosen segment paints its own.
+              backgroundColor:
+                selected && segment === 0
+                  ? filled
+                    ? theme.color.brand
+                    : theme.color.surface
+                  : 'transparent',
             }}
           >
             {option.icon && fit.showIcons ? (

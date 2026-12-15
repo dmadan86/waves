@@ -115,11 +115,11 @@ describe('Personal redesign 3: names, one empty state, insets', () => {
     expect(read('app/personal/budgets.tsx')).toContain('budgets.length > 0');
     expect(read('app/personal/recurring.tsx')).toContain('recurrings.length > 0');
   });
-  it('Reports and Ask apply the top inset once, and Ask formats its dates', () => {
+  it('Reports and Ask apply the top inset once, and Ask formats its times', () => {
     expect(read('app/personal/spending.tsx')).toContain('<Screen edges={[]}>');
     const ask = read('app/personal/ask.tsx');
     expect(ask).toContain('<Screen edges={[]}>');
-    expect(ask).toContain('dayLabel(from)');
+    expect(ask).toContain('timeLabel(item.at)');
   });
 });
 

@@ -1,9 +1,11 @@
 /**
  * The asks that used to interrupt Home as modals, as ONE row on "Needs your
- * attention": restore a backup, back up, lock the app, the guest sign-up nudge,
- * the daily tip. At most one shows at a time (`pickPromptRow` orders them), each
- * can be closed, and the row is the standard `ListItem` like every other need.
- * The show-rules are pure, in `lib/homePrompts` and `lib/backup/*`.
+ * attention": restore a backup, back up, a permission that is off and matters,
+ * the guest sign-up nudge, the daily tip. At most one shows at a time
+ * (`pickPromptRow` orders them), each can be closed, and the row is the
+ * standard `ListItem` like every other need.
+ * The show-rules are pure, in `lib/homePrompts`, `lib/permissionReminders` and
+ * `lib/backup/*`. App lock is offered in Settings › Security, not here.
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -15,6 +17,7 @@ import type { PersonalTxn } from '@waves/core';
 
 import { useBackupReminder } from '@/components/BackupReminder';
 import { useTipRow } from '@/components/home/TipSheet';
+import { usePermissionReminder } from '@/components/home/usePermissionReminder';
 import { useRestoreOffer } from '@/components/RestorePrompt';
 import { ListPill } from '@/components/standard';
 import { useMyTimeline } from '@/data/hooks';
@@ -25,13 +28,12 @@ import {
   pickPromptRow,
   savePromptStamp,
   wantsGuestRow,
-  wantsLockRow,
   wantsTipRow,
   daysUsed,
   type PromptRowKey,
 } from '@/lib/homePrompts';
-import { useLock } from '@/lib/lock';
 import { router } from '@/lib/navigation';
+import type { ReminderKind } from '@/lib/permissionReminders';
 import { localDay } from '@/lib/phonePrompt';
 
 export interface PromptRow {
@@ -44,10 +46,9 @@ export interface PromptRow {
   readonly onDismiss: () => void;
 }
 
-/** What the row stamps on close, per account: lock for good, the others for the day. */
+/** What the row stamps on close, per account, for the day. */
 interface Stamps {
   readonly owner: string;
-  readonly lock: string | null;
   readonly guest: string | null;
   readonly tip: string | null;
   /** When they were read: the "now" the days-used rule is judged at. */
@@ -58,7 +59,7 @@ export function usePromptRow(txns: readonly PersonalTxn[]): PromptRow | null {
   const { t } = useStrings();
   const { session, isGuest } = useAuth();
   const ownerId = session?.user?.id ?? '';
-  const lock = useLock();
+  const permission = usePermissionReminder(ownerId);
   const restore = useRestoreOffer();
   const backup = useBackupReminder();
   const tip = useTipRow();
@@ -67,21 +68,19 @@ export function usePromptRow(txns: readonly PersonalTxn[]): PromptRow | null {
 
   useEffect(() => {
     let alive = true;
-    void Promise.all([
-      loadPromptStamp('lock', ownerId),
-      loadPromptStamp('guest', ownerId),
-      loadPromptStamp('tip', ownerId),
-    ]).then(([l, g, tp]) => {
-      if (alive) setStamps({ owner: ownerId, lock: l, guest: g, tip: tp, at: Date.now() });
-    });
+    void Promise.all([loadPromptStamp('guest', ownerId), loadPromptStamp('tip', ownerId)]).then(
+      ([g, tp]) => {
+        if (alive) setStamps({ owner: ownerId, guest: g, tip: tp, at: Date.now() });
+      },
+    );
     return () => {
       alive = false;
     };
   }, [ownerId]);
 
   const stamp = useCallback(
-    (name: 'lock' | 'guest' | 'tip') => {
-      const value = name === 'lock' ? 'yes' : localDay();
+    (name: 'guest' | 'tip') => {
+      const value = localDay();
       setStamps((s) => (s ? { ...s, [name]: value } : s));
       void savePromptStamp(name, ownerId, value);
     },
@@ -97,14 +96,7 @@ export function usePromptRow(txns: readonly PersonalTxn[]): PromptRow | null {
   const wants = {
     restore: ready && restore.wants,
     backup: ready && backup.wants,
-    lock:
-      ready &&
-      wantsLockRow({
-        supported: lock.supported,
-        enabled: lock.enabled,
-        expenses,
-        dismissed: stamps?.lock != null,
-      }),
+    permission: ready && permission.pick !== null,
     guest: ready && wantsGuestRow({ isGuest, expenses, hiddenOn: stamps?.guest ?? null, today }),
     tip:
       ready &&
@@ -116,6 +108,12 @@ export function usePromptRow(txns: readonly PersonalTxn[]): PromptRow | null {
       }),
   };
   const key = pickPromptRow(wants);
+
+  // The reminder's 3–4 day gap starts only once it is the row actually on screen.
+  const { onShown } = permission;
+  useEffect(() => {
+    if (key === 'permission') onShown();
+  }, [key, onShown]);
 
   return useMemo((): PromptRow | null => {
     switch (key) {
@@ -145,17 +143,22 @@ export function usePromptRow(txns: readonly PersonalTxn[]): PromptRow | null {
           },
           onDismiss: backup.answer,
         };
-      case 'lock':
+      case 'permission': {
+        const pick = permission.pick;
+        if (!pick) return null;
+        const copy = t.permissionReminder[pick.kind];
         return {
           key,
-          icon: 'lock-closed-outline',
-          title: t.lock.rowTitle,
-          subtitle: t.lock.askBody,
-          action: t.lock.rowAction,
-          // The existing enable flow: it proves the device can unlock before turning on.
-          onAction: () => void lock.setEnabled(true),
-          onDismiss: () => stamp('lock'),
+          icon: PERMISSION_ICONS[pick.kind],
+          title: copy.title,
+          subtitle: pick.escalated ? copy.missing : copy.body,
+          action: permission.askable
+            ? t.permissionReminder.turnOn
+            : t.permissionReminder.openSettings,
+          onAction: permission.onAction,
+          onDismiss: permission.onDismiss,
         };
+      }
       case 'guest':
         return {
           key,
@@ -185,8 +188,14 @@ export function usePromptRow(txns: readonly PersonalTxn[]): PromptRow | null {
       default:
         return null;
     }
-  }, [key, t, restore, backup, lock, tip, stamp]);
+  }, [key, t, restore, backup, permission, tip, stamp]);
 }
+
+const PERMISSION_ICONS: Readonly<Record<ReminderKind, keyof typeof Ionicons.glyphMap>> = {
+  notifications: 'notifications-off-outline',
+  location: 'location-outline',
+  mic: 'mic-off-outline',
+};
 
 /** The row's trailing end: the action pill and a small close. */
 export function PromptTrailing({ row }: { row: PromptRow }) {
