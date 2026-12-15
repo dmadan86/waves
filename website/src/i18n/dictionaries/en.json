@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Waves app: split bills, family budget and team expenses",
-    "description": "Waves is a free app to split bills with friends, run your family budget and track team expenses. Just say what you spent. iPhone, Android and web. A free Splitwise alternative.",
+    "description": "Waves is a free app to split bills with friends, run your family budget and track team expenses. Just say what you spent. iPhone, Android and web.",
     "ogAlt": "Waves — split, track and settle together",
     "priceCurrency": "USD"
   },
@@ -561,7 +561,7 @@
     "englishOnly": "Our legal documents are published in English.",
     "deleteTitle": "Delete your account",
     "mcpTitle": "Connect an AI agent",
-    "privacyDesc": "Learn what Waves collects, how ledger and business data is stored, which providers and connected AI assistants can reach it, and how to export or delete your account.",
+    "privacyDesc": "Learn what Waves collects, how ledger and business data is stored, which providers and AI assistants can reach it, and how to export or delete your account.",
     "termsDesc": "The terms for using Waves: accounts, shared groups, subscriptions, acceptable use and how disputes are handled.",
     "refundDesc": "How refunds work for Waves Pro subscriptions bought through Google Play, the App Store or the web, and how to ask for one.",
     "supportDesc": "Get help with Waves, shared expenses, account access and troubleshooting, or contact the support team.",
@@ -615,7 +615,7 @@
     "note": "It can never move money on its own."
   },
   "mcpPage": {
-    "metaTitle": "Waves MCP server: use Waves in Claude, ChatGPT and Cursor",
+    "metaTitle": "Waves MCP server: use Waves in Claude, ChatGPT, Cursor",
     "metaDescription": "Connect Claude, ChatGPT, Cursor or any MCP client to your Waves ledger: the address, setup steps, every tool, what it can never do, and how to disconnect.",
     "eyebrow": "AI Assistant · MCP",
     "titleStart": "Connect your AI assistant",
@@ -1081,7 +1081,7 @@
   },
   "companiesPage": {
     "metaTitle": "Employee expense tracker for small teams",
-    "metaDescription": "Employees add expenses with a photo and you approve in a tap. Advances, daily allowance, wages, attendance, tasks and bills in one simple app for iPhone, Android and web.",
+    "metaDescription": "Employees add expenses with a photo and you approve in a tap. Advances, daily allowance, wages, attendance, tasks and bills in one app. iPhone, Android, web.",
     "eyebrow": "For business",
     "titleStart": "Your team's money,",
     "titleAccent": "as simple as a chat.",
@@ -1613,7 +1613,7 @@
   },
   "personalPage": {
     "metaTitle": "Personal expense tracker and household budget app",
-    "metaDescription": "Track spending by category, set monthly budgets, keep loans and see repeating bills. Add by typing, voice, a pasted bank message or a statement import. Private to you.",
+    "metaDescription": "Track spending by category, set monthly budgets, keep loans and see repeating bills. Add by typing, voice, a pasted bank message or statement import.",
     "eyebrow": "Your own money",
     "titleStart": "Everything you spend,",
     "titleAccent": "kept just for you.",
@@ -1958,7 +1958,7 @@
   },
   "homePage": {
     "metaTitle": "Waves for families | Shared home money",
-    "metaDescription": "Run your home's money together. A shared pot, household budget, upcoming bills and income in one place, with Only me entries kept private. Free on Android.",
+    "metaDescription": "Run your home's money together. A shared pot, household budget, upcoming bills and income in one place, with Only me entries kept private. iPhone and Android.",
     "eyebrow": "Families",
     "titleStart": "Your home's money,",
     "titleAccent": "shared like a chat.",

@@ -9,7 +9,7 @@ import { isLocale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
 import { socialMetadata } from '@/lib/compare-seo';
 import { proTrialDays, usdPlans, voiceCommands } from '@/lib/plans';
-import { appNode, organizationNode } from '@/lib/structured-data';
+import { appRef, organizationNode } from '@/lib/structured-data';
 
 export const dynamicParams = false;
 
@@ -88,7 +88,6 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
     '@context': 'https://schema.org',
     '@graph': [
       organizationNode(),
-      appNode({ description, url: comparePageUrl('/pricing'), priceCurrency: 'USD' }),
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
@@ -103,6 +102,7 @@ export default async function PricingPage({ params }: { params: Promise<{ locale
       },
       {
         '@type': 'FAQPage',
+        about: appRef,
         mainEntity: faq.map((f) => ({
           '@type': 'Question',
           name: f.q,

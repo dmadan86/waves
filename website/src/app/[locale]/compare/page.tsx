@@ -19,9 +19,9 @@ export function generateStaticParams() {
   return [{ locale: 'en' }];
 }
 
-const title = 'Splitwise alternatives compared: Waves vs top apps';
+const title = 'Compare Waves with other split-expense apps';
 const description =
-  'Side-by-side comparisons of Waves with Splitwise, Venmo Groups, Tricount, Settle Up, Splid, Spliit, Kittysplit, Splitkaro, goDutch, UPI apps and spreadsheets, with sources.';
+  'Side-by-side comparisons of Waves with split apps, UPI apps and spreadsheets, with sources and an honest note on where each is better.';
 
 export const metadata: Metadata = socialMetadata({ title, description, path: '/compare' });
 

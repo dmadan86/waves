@@ -1314,7 +1314,7 @@ export const competitors: Competitor[] = [
         url: 'https://play.google.com/store/apps/details?id=com.realbyteapps.moneymanagerfree',
       },
       { label: 'Realbyte', url: 'https://www.realbyteapps.com' },
-      { label: 'Waves pricing and features', url: 'https://wavs.co.in/en' },
+      { label: 'Waves pricing and features', url: 'https://openwaves.ai/en' },
     ],
   },
   {
@@ -1398,7 +1398,7 @@ export const competitors: Competitor[] = [
         a: 'Yes. Waves exports JSON, CSV and PDF; on Free an export costs 6 credits.',
       },
     ],
-    sources: [{ label: 'Waves pricing and features', url: 'https://wavs.co.in/en' }],
+    sources: [{ label: 'Waves pricing and features', url: 'https://openwaves.ai/en' }],
   },
 ];
 

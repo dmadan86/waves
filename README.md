@@ -11,7 +11,7 @@ Waves is the money app for people who share money: friends on a trip, flatmates,
 
 ## Get Waves
 
-[App Store](https://apps.apple.com/app/id6813446645) (iPhone, Apple Watch) · [Google Play](https://play.google.com/store/apps/details?id=app.waves.mobile) (Android, Wear OS) · [Web app](https://app.wavs.co.in)
+[App Store](https://apps.apple.com/app/id6813446645) (iPhone, Apple Watch) · [Google Play](https://play.google.com/store/apps/details?id=app.waves.mobile) (Android, Wear OS) · [Web app](https://app.openwaves.ai)
 
 ## Why use Waves?
 
@@ -34,7 +34,7 @@ Waves is the money app for people who share money: friends on a trip, flatmates,
 
 ## Waves for AI agents (MCP)
 
-Waves has an MCP server, so Claude, ChatGPT, Cursor or any MCP client can read your ledger and add, edit or delete expenses as you. With the hosted server you approve each connection; the local server uses the session you sign in with once on your machine (set `WAVES_MCP_READONLY=1` for read-only). An agent can never move money. Setup: [Connect an AI agent to Waves](https://wavs.co.in/en/mcp).
+Waves has an MCP server, so Claude, ChatGPT, Cursor or any MCP client can read your ledger and add, edit or delete expenses as you. With the hosted server you approve each connection; the local server uses the session you sign in with once on your machine (set `WAVES_MCP_READONLY=1` for read-only). An agent can never move money. Setup: [Connect an AI agent to Waves](https://openwaves.ai/en/mcp).
 
 ## For developers
 

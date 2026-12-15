@@ -176,7 +176,7 @@ export const useCases: UseCase[] = [
     slug: 'road-trip-expense-splitter',
     title: 'Road trip expense splitter: gas, hotels, food | Waves',
     description:
-      'Split gas, tolls, hotels and food on a road trip. Add costs offline on the road, share by exact amount or shares, and settle up with Venmo, Zelle, Cash App or any app.',
+      'Split gas, tolls, hotels and food on a road trip. Add costs offline on the road, share by exact amount or shares, and settle up in any payment app.',
     eyebrow: 'Road trips',
     h1: 'A road trip expense splitter for gas, tolls and everything in between',
     intro:
@@ -228,7 +228,7 @@ export const useCases: UseCase[] = [
     slug: 'trip-expense-splitter',
     title: 'Group trip expense app: split costs on any trip | Waves',
     description:
-      'Split trip costs with friends in any currency. Fix the exchange rate you actually got, add expenses offline, and settle up at the end. Free and unlimited.',
+      'Split trip costs in any currency. Fix the exchange rate you actually got, add expenses offline, and settle up at the end. Unlimited people and expenses.',
     eyebrow: 'Trips and holidays',
     h1: 'A trip expense splitter that works abroad',
     intro:
@@ -332,7 +332,7 @@ export const useCases: UseCase[] = [
     slug: 'college-student-expense-splitter',
     title: 'College student expense splitter for roommates | Waves',
     description:
-      'Split rent, utilities, groceries and streaming with college roommates and friends. Free with no daily limit, works offline, and settle up with Venmo, Zelle or Cash App.',
+      'Split rent, utilities, groceries and streaming with college roommates. Free with no daily limit, works offline, settle up with Venmo, Zelle or Cash App.',
     eyebrow: 'College students',
     h1: 'An expense splitter for college roommates and friends on a budget',
     intro:

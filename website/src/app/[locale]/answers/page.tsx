@@ -8,7 +8,7 @@ import { isLocale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
 import { socialMetadata } from '@/lib/compare-seo';
 import { site } from '@/lib/site';
-import { appNode, orgId, organizationNode } from '@/lib/structured-data';
+import { appRef, orgId, organizationNode } from '@/lib/structured-data';
 
 export const dynamicParams = false;
 
@@ -18,8 +18,8 @@ export function generateStaticParams() {
 }
 
 const path = '/answers';
-const title = 'Split bills app FAQ: settling up, privacy and pricing | Waves';
-const description = `${allAnswers.length} plain answers about Waves: splitting bills and rent, settling up with Venmo, Zelle, Cash App or UPI, trips offline, couples, Business, voice, privacy, ads and Pro.`;
+const title = 'Split bills app FAQ: settling up, privacy, pricing | Waves';
+const description = `${allAnswers.length} plain answers about Waves: splitting bills and rent, settling up in your payment app, trips offline, couples, Business, voice, privacy, ads and Pro.`;
 
 export const metadata: Metadata = {
   ...socialMetadata({ title, description, path }),
@@ -46,7 +46,6 @@ export default async function AnswersPage({ params }: { params: Promise<{ locale
     '@context': 'https://schema.org',
     '@graph': [
       organizationNode(),
-      appNode({ description: t.meta.description, url: comparePageUrl(''), priceCurrency: 'USD' }),
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
@@ -68,7 +67,7 @@ export default async function AnswersPage({ params }: { params: Promise<{ locale
         inLanguage: 'en',
         dateModified: answersUpdated,
         publisher: { '@id': orgId },
-        about: { '@id': `${site.url}#app` },
+        about: appRef,
         mainEntity: allAnswers.map((item) => ({
           '@type': 'Question',
           '@id': `${url}#${item.id}`,

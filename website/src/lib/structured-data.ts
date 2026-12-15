@@ -1,9 +1,27 @@
 import { usdPlans } from './plans';
 import { absoluteUrl, launchDate, site, socialLinks } from './site';
 
-/** Stable ids so every page's JSON-LD points at the same two entities. */
-export const orgId = `${site.url}#org`;
-export const appId = `${site.url}#app`;
+/** Stable ids so every page's JSON-LD points at the same entities (https://openwaves.ai/#org). */
+export const orgId = `${site.url}/#org`;
+export const appId = `${site.url}/#app`;
+export const websiteId = `${site.url}/#site`;
+
+/**
+ * The full app node lives on the locale home pages only; every other page
+ * points at it with this reference instead of redefining it.
+ */
+export const appRef = { '@id': appId } as const;
+
+/**
+ * Brand profiles confirmed in the repo (launch log, press kit). The store
+ * listings belong to the app node, so they are not repeated here.
+ */
+const brandProfiles = [
+  site.githubUrl,
+  'https://x.com/waves_app_hq',
+  'https://medium.com/@wavesapp.hq',
+  'https://www.producthunt.com/products/waves-3',
+];
 
 /** Markets served, lead market first. */
 export const areaServed = ['US', 'GB', 'AE', 'AU', 'IN'].map((name) => ({
@@ -15,12 +33,11 @@ export const organizationNode = () => ({
   '@type': 'Organization',
   '@id': orgId,
   name: site.name,
-  url: site.url,
-  foundingDate: launchDate,
+  url: `${site.url}/`,
   email: site.supportEmail,
   logo: absoluteUrl('/brand/waves-mark.png'),
   areaServed,
-  sameAs: [site.githubUrl, ...socialLinks.map((l) => l.href)],
+  sameAs: [...new Set([...brandProfiles, ...socialLinks.map((l) => l.href)])],
 });
 
 /** The Waves app, with whichever install URLs are configured. */

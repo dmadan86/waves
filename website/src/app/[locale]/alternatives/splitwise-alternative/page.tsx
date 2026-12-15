@@ -16,7 +16,7 @@ export function generateStaticParams() {
 const path = '/alternatives/splitwise-alternative';
 const title = 'Free Splitwise alternative, no daily expense limit | Waves';
 const description =
-  'Looking for a free Splitwise alternative? Waves keeps expenses, people and currencies unlimited on Free, works offline and imports your Splitwise export.';
+  'Waves keeps expenses, people and currencies unlimited on Free, works offline and imports your existing expense export. Add by voice or receipt scan.';
 
 export const metadata: Metadata = socialMetadata({ title, description, path });
 

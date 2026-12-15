@@ -54,6 +54,11 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Share cards are for link previews, not search results.
+      ...['/:locale/opengraph-image', '/:locale/:section/opengraph-image'].map((source) => ({
+        source,
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      })),
     ];
   },
 };

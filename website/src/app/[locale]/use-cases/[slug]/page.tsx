@@ -10,7 +10,7 @@ import { isLocale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
 import { socialMetadata } from '@/lib/compare-seo';
 import { site } from '@/lib/site';
-import { appNode, organizationNode } from '@/lib/structured-data';
+import { appRef, organizationNode } from '@/lib/structured-data';
 
 export const dynamicParams = false;
 
@@ -48,7 +48,6 @@ export default async function UseCasePage({
     '@context': 'https://schema.org',
     '@graph': [
       organizationNode(),
-      appNode({ description: u.description, url: comparePageUrl(path), priceCurrency: 'USD' }),
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
@@ -63,6 +62,7 @@ export default async function UseCasePage({
       },
       {
         '@type': 'FAQPage',
+        about: appRef,
         mainEntity: u.faq.map((f) => ({
           '@type': 'Question',
           name: f.q,
