@@ -107,6 +107,11 @@ export function docNumberLabel(type: CompanyDocType, number: number | null): str
   return number == null ? prefix : `${prefix}-${String(number).padStart(4, '0')}`;
 }
 
+/** "Bill BILL-0001"; before the server numbers it, just "Bill" (not "Bill BILL"). */
+export function docTitle(typeName: string, type: CompanyDocType, number: number | null): string {
+  return number == null ? typeName : `${typeName} ${docNumberLabel(type, number)}`;
+}
+
 /** Minimal row shape for the list helpers (the mobile mirror row satisfies it). */
 export interface DocSummaryRow {
   readonly docType: CompanyDocType;
