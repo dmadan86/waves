@@ -3,14 +3,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { AttributedLink } from '@/components/attributed-link';
-import { CompareShell, comparePageUrl, TickList } from '@/components/compare-page';
+import { CompareShell, TickList } from '@/components/compare-page';
 import { ArrowRight } from '@/components/icons';
+import { FaqSection, infoCard, infoH2, infoPageJsonLd } from '@/components/info-page';
 import { StoreBadges } from '@/components/store-badges';
 import { isLocale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
 import { socialMetadata } from '@/lib/compare-seo';
 import { site } from '@/lib/site';
-import { organizationNode } from '@/lib/structured-data';
 
 export const dynamicParams = false;
 
@@ -78,41 +78,17 @@ export default async function OpenSourcePage({ params }: { params: Promise<{ loc
   if (!isLocale(locale) || locale !== 'en') notFound();
   const t = await getDictionary('en');
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      organizationNode(),
-      {
-        '@type': 'SoftwareSourceCode',
-        name: 'Waves',
-        codeRepository: repo,
-        license: 'https://www.gnu.org/licenses/agpl-3.0.html',
-        programmingLanguage: 'TypeScript',
-      },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { name: 'Waves', path: '' },
-          { name: 'Open source', path: '/open-source' },
-        ].map((c, i) => ({
-          '@type': 'ListItem',
-          position: i + 1,
-          name: c.name,
-          item: comparePageUrl(c.path),
-        })),
-      },
-      {
-        '@type': 'FAQPage',
-        mainEntity: faq.map((f) => ({
-          '@type': 'Question',
-          name: f.q,
-          acceptedAnswer: { '@type': 'Answer', text: f.a },
-        })),
-      },
-    ],
-  };
-  const h2 = 'text-[1.25rem] font-semibold tracking-[-0.02em] text-ink';
-  const card = 'rounded-xl bg-surface px-4 py-3 shadow-[var(--w-shadow-sm)]';
+  const jsonLd = infoPageJsonLd({ name: 'Open source', path: '/open-source' }, faq, [
+    {
+      '@type': 'SoftwareSourceCode',
+      name: 'Waves',
+      codeRepository: repo,
+      license: 'https://www.gnu.org/licenses/agpl-3.0.html',
+      programmingLanguage: 'TypeScript',
+    },
+  ]);
+  const h2 = infoH2;
+  const card = infoCard;
   const link = 'text-blue underline';
 
   return (
@@ -240,19 +216,7 @@ export default async function OpenSourcePage({ params }: { params: Promise<{ loc
           </p>
         </section>
 
-        <section className="mt-10" aria-labelledby="faq-h">
-          <h2 id="faq-h" className={h2}>
-            Questions
-          </h2>
-          <dl className="mt-3 space-y-3">
-            {faq.map((f) => (
-              <div key={f.q} className={card}>
-                <dt className="text-[0.95rem] font-semibold text-ink">{f.q}</dt>
-                <dd className="mt-1 text-[0.9rem] leading-[1.6] text-ink-2">{f.a}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <FaqSection faq={faq} />
 
         <p className="mt-8 text-[0.9rem] text-ink-2">
           Read our{' '}
