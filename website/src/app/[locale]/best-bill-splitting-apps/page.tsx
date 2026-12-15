@@ -13,6 +13,7 @@ import { getDictionary } from '@/i18n/dictionaries';
 import { socialMetadata } from '@/lib/compare-seo';
 import { site } from '@/lib/site';
 import { organizationNode } from '@/lib/structured-data';
+import { FaqSection, infoCard, infoH2 } from '@/components/info-page';
 
 export const dynamicParams = false;
 
@@ -190,8 +191,8 @@ export default async function BestAppsPage({ params }: { params: Promise<{ local
       },
     ],
   };
-  const h2 = 'text-[1.25rem] font-semibold tracking-[-0.02em] text-ink';
-  const card = 'rounded-xl bg-surface px-4 py-3 shadow-[var(--w-shadow-sm)]';
+  const h2 = infoH2;
+  const card = infoCard;
   const li = 'text-[0.9rem] leading-[1.6] text-ink-2';
   const lists = (pros: string[], cons: string[]) => (
     <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -394,19 +395,7 @@ export default async function BestAppsPage({ params }: { params: Promise<{ local
           </ul>
         </section>
 
-        <section className="mt-10" aria-labelledby="faq-h">
-          <h2 id="faq-h" className={h2}>
-            Questions
-          </h2>
-          <dl className="mt-3 space-y-3">
-            {faq.map((f) => (
-              <div key={f.q} className={card}>
-                <dt className="text-[0.95rem] font-semibold text-ink">{f.q}</dt>
-                <dd className={`mt-1 ${li}`}>{f.a}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <FaqSection faq={faq} />
 
         <section className="mt-10 rounded-lg bg-[#102442] px-6 py-8 text-white sm:px-9">
           <h2 className="text-2xl font-bold tracking-tight">Try Waves with your group</h2>
