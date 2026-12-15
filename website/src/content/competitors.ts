@@ -23,6 +23,8 @@ export type Competitor = {
   heroTicks?: string[];
   heroChip?: string;
   slug: string;
+  /** When this competitor's facts were last checked; defaults to CHECKED_ON. */
+  checkedOn?: string;
   name: string;
   /** One line for the /compare index. */
   blurb: string;
@@ -44,7 +46,15 @@ export type Competitor = {
 export const CHECKED_ON = '25 October 2026';
 export const CHECKED_MONTH = 'October 2026';
 
-export const disclaimer = `Competitor details from their public sites and app-store listings as of ${CHECKED_ON}; trademarks belong to their owners. "Not listed" means we did not find it in the sources we checked, not that it is missing. Plans and prices change, so check their site before you decide.`;
+export const disclaimerFor = (date: string) =>
+  `Competitor details from their public sites and app-store listings as of ${date}; trademarks belong to their owners. "Not listed" means we did not find it in the sources we checked, not that it is missing. Plans and prices change, so check their site before you decide.`;
+
+export const disclaimer = disclaimerFor(CHECKED_ON);
+
+/** The date this competitor's facts were checked, e.g. "25 October 2026". */
+export const checkedOnOf = (c: Competitor) => c.checkedOn ?? CHECKED_ON;
+/** Month and year only, e.g. "October 2026". */
+export const checkedMonthOf = (c: Competitor) => checkedOnOf(c).replace(/^\d+ /, '');
 
 const NL = 'Not listed';
 
@@ -1153,6 +1163,150 @@ export const competitors: Competitor[] = [
         label: 'PhonePe on the App Store (India)',
         url: 'https://apps.apple.com/in/app/phonepe-upi-payment-recharge/id1170055821',
       },
+    ],
+  },
+  {
+    slug: 'money-manager',
+    checkedOn: '15 December 2026',
+    name: 'Money Manager',
+    blurb:
+      'A personal expense and budget tracker by Realbyte, with double-entry accounts. Not listed as sharing with others.',
+    seoTitle: 'Waves vs Money Manager: a free expense tracker you can share',
+    seoDescription:
+      'Waves and Money Manager compared: sharing and splitting, budgets, voice and receipt entry, price, ads and platforms, plus where Money Manager is the better fit.',
+    summary: [
+      'Money Manager by Realbyte is a personal expense and budget tracker with accounts, double-entry bookkeeping and a PC manager. The sources we checked do not list sharing or splitting with other people.',
+      'Waves tracks your own money too, and adds a shared Family space, splitting with friends, voice entry, receipt scanning and a web app in one free, open-source app. It is newer and has fewer app languages.',
+    ],
+    rows: [
+      {
+        feature: 'Price',
+        waves: W.price,
+        them: 'Free to download with in-app purchases. A Data Sync Service subscription is $2.49/month or $19.99/year. A separate paid app removes ads',
+      },
+      {
+        feature: 'Ads',
+        waves: W.ads,
+        them: 'The free app contains ads; the paid Remove Ads app has none',
+      },
+      {
+        feature: 'Shared or group expenses',
+        waves: 'Yes: groups with friends, and a shared Family space',
+        them: NL,
+      },
+      {
+        feature: 'Splitting a bill with others',
+        waves: 'Yes: equal, exact, shares, percentage, itemised and by family',
+        them: NL,
+      },
+      { feature: 'Voice entry', waves: W.voice, them: NL },
+      {
+        feature: 'Receipt scanning',
+        waves: W.receipts,
+        them: 'Photo attach is listed; scanning is not',
+      },
+      {
+        feature: 'Budgets',
+        waves: 'A monthly budget in the Family space',
+        them: 'Weekly, monthly and annual budgets, with a budget per category',
+      },
+      {
+        feature: 'Accounts and bookkeeping',
+        waves: 'Not a bookkeeping tool',
+        them: 'Accounts and assets, credit-card payment tracking, automatic transfers and double-entry bookkeeping',
+      },
+      { feature: 'Multi-currency', waves: W.currency, them: 'Multiple currencies' },
+      {
+        feature: 'Platforms',
+        waves: W.platforms,
+        them: 'iPhone, iPad, Vision Pro and Android; a PC manager is available',
+      },
+      { feature: 'Web app', waves: 'Yes', them: NL },
+      { feature: 'Backup and export', waves: W.export, them: 'Backup by email, iTunes and iCloud' },
+      { feature: 'Languages', waves: W.languages, them: '19 on iOS' },
+      { feature: 'Open source', waves: 'Yes, under the AGPL-3.0 license', them: NL },
+    ],
+    switchReasons: [
+      {
+        title: 'Share the money with your family',
+        body: 'Make a Family space and share it: one pot, a monthly budget, upcoming bills and income. Entries marked Only me stay private to the person who added them.',
+      },
+      {
+        title: 'Split with friends in the same app',
+        body: 'Groups handle the split and the settling, in any currency. Waves hands the exact amount to your payment app and never holds money.',
+      },
+      {
+        title: 'Say it or scan it',
+        body: 'Add an expense by voice in English, Hindi, Tamil, Arabic or Hinglish, or scan a receipt. Free has monthly allowances; credits cover the rest.',
+      },
+      {
+        title: 'On the web, and open source',
+        body: 'Open Waves in a browser with the same account. The whole app is open source under the AGPL-3.0 license, so anyone can read how money and sync are handled.',
+      },
+    ],
+    theyAreBetter: [
+      {
+        title: 'Double-entry bookkeeping and assets',
+        body: 'Money Manager tracks accounts and assets, credit-card payments and automatic transfers with double-entry bookkeeping. Waves does not do bookkeeping.',
+      },
+      {
+        title: 'A PC manager',
+        body: 'Its listing says you can manage your data from a PC. Waves has a web app, but no desktop manager of that kind.',
+      },
+      {
+        title: 'A very mature app',
+        body: 'Realbyte lists 20M+ downloads and a 4.7 rating, and the iOS app is rated 4.8 from about 20K ratings. Waves is newer and smaller.',
+      },
+      {
+        title: 'More app languages',
+        body: 'The iOS app lists 19 languages. Waves has four: English, Hindi, Tamil and Arabic.',
+      },
+    ],
+    move: {
+      title: 'Move from Money Manager to Waves',
+      steps: [
+        'We could not confirm from its public pages that Money Manager exports your data to a file, so there is no one-tap import from it.',
+        'Start fresh: in Waves, add your accounts or a Family space and enter this month. Past months can stay in Money Manager.',
+        'If you do have a CSV or Excel file from it, you can try the import: Waves reads the columns, you match names and review every row before saving. Results depend on the file, so check the totals.',
+      ],
+    },
+    faq: [
+      {
+        q: 'Is Waves a good Money Manager alternative?',
+        a: 'If you want to share money with family or split with friends, or add expenses by voice or receipt, Waves is worth trying. If you want double-entry bookkeeping, asset tracking or a PC manager, Money Manager fits better.',
+      },
+      {
+        q: 'Can Money Manager split expenses with other people?',
+        a: 'We did not find sharing or splitting listed in its App Store page or on the Realbyte site. That does not claim it is missing; check the app before you decide.',
+      },
+      {
+        q: 'Can I import my Money Manager data into Waves?',
+        a: 'We could not confirm that Money Manager exports to a file. If you have a CSV or Excel file, you can try Import in a group; otherwise start fresh and add this month.',
+      },
+      {
+        q: 'Is Waves free?',
+        a: 'Yes, the core is free forever. Free is ad-supported, and Pro removes the ads. In the US Pro is $1.49 a month or $13.99 a year.',
+      },
+      {
+        q: 'Is Waves open source?',
+        a: 'Yes. The whole app is open source under the AGPL-3.0 license, and the code is on GitHub.',
+      },
+    ],
+    sources: [
+      {
+        label: 'Money Manager on the App Store',
+        url: 'https://apps.apple.com/us/app/money-manager-expense-budget/id560481810',
+      },
+      {
+        label: 'Money Manager (Remove Ads) on the App Store',
+        url: 'https://apps.apple.com/us/app/id564730202',
+      },
+      {
+        label: 'Money Manager on Google Play',
+        url: 'https://play.google.com/store/apps/details?id=com.realbyteapps.moneymanagerfree',
+      },
+      { label: 'Realbyte', url: 'https://www.realbyteapps.com' },
+      { label: 'Waves pricing and features', url: 'https://wavs.co.in/en' },
     ],
   },
   {
