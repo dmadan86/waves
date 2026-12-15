@@ -452,7 +452,7 @@ const SPENDS = [
   'dinner at nandos',
   'fish and chips',
   'pints at the pub',
-  'tesco shopping',
+  'waitrose shopping',
   'sainsburys',
   'woolies',
   'aldi',
