@@ -12,6 +12,7 @@ import {
   billUpiLink,
   computeDocTotals,
   docNumberLabel,
+  docTitle,
   format,
   formatQty,
   isOverdueBill,
@@ -224,7 +225,8 @@ export default function CompanyBillScreen() {
     return (
       <Screen edges={[]}>
         <PlainHeader title={c.title} />
-        {view.ready ? <Text>{c.notFound}</Text> : null}
+        {/* The delete removes the doc from the mirror at once; go back rather than flash "not found". */}
+        {view.ready && !remove.isPending && !remove.isSuccess ? <Text>{c.notFound}</Text> : null}
       </Screen>
     );
   const due = billDueMinor(doc.totalMinor, doc.paidMinor);
@@ -340,7 +342,7 @@ export default function CompanyBillScreen() {
   return (
     <Screen edges={[]}>
       <PlainHeader
-        title={`${c[doc.docType]} ${docNumberLabel(doc.docType, doc.number)}`}
+        title={docTitle(c[doc.docType], doc.docType, doc.number)}
         trailing={
           menuItems.length ? (
             <Pressable
@@ -366,10 +368,7 @@ export default function CompanyBillScreen() {
           gap: theme.spacing.md,
         }}
       >
-        <LargeTitle
-          collapse={collapse}
-          title={`${c[doc.docType]} ${docNumberLabel(doc.docType, doc.number)}`}
-        />
+        <LargeTitle collapse={collapse} title={docTitle(c[doc.docType], doc.docType, doc.number)} />
         <StandardCard>
           <View style={{ flexDirection: 'row', gap: theme.spacing.md, alignItems: 'flex-start' }}>
             <Tile icon="storefront-outline" />

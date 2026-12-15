@@ -5,6 +5,7 @@
  * so it can never show more than the server allowed.
  */
 
+import { usePendingLabel } from '@/lib/pendingLabel';
 import { useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import DateTimePicker, { DateTimePickerAndroid } from '@/components/standard/DatePicker';
@@ -671,6 +672,7 @@ function Bubble({
 }) {
   const theme = useTheme();
   const { t } = useStrings();
+  const pendingLabel = usePendingLabel();
   const gave =
     GIVEN_KINDS.has(entry.kind) ||
     (entry.kind === 'reimbursement' && entry.direction !== 'employee_to_company');
@@ -722,7 +724,7 @@ function Bubble({
           showDate(entry.occurredOn, locale),
           waiting ? (entry.status === 'rejected' ? t.company.rejected : t.company.awaiting) : null,
           needsBill ? t.company.billDue : null,
-          entry.pending ? t.company.willSend : null,
+          entry.pending ? pendingLabel : null,
           running === null
             ? null
             : running < 0n

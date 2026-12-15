@@ -5,6 +5,7 @@
  * The server recomputes bata and checks who may write what.
  */
 
+import { usePendingLabel } from '@/lib/pendingLabel';
 import { SuspendedGate } from '@/components/company/SuspendedBanner';
 import { useEffect, useRef, useState } from 'react';
 import DateTimePicker, { DateTimePickerAndroid } from '@/components/standard/DatePicker';
@@ -108,6 +109,7 @@ function CompanyEntryScreenInner() {
   const theme = useTheme();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
+  const pendingLabel = usePendingLabel();
   const { choose, notify } = useDialog();
   const { flush } = useSync();
   const view = useCompanyEntries(groupId);
@@ -235,6 +237,7 @@ function CompanyEntryScreenInner() {
     employee && (kind === 'expense' || kind === 'allowance') && total > 0n
       ? evaluateCompanyPolicies(
           {
+            id: editing?.id,
             memberId: employee.id,
             kind,
             category: kind === 'expense' ? category : null,
@@ -251,6 +254,7 @@ function CompanyEntryScreenInner() {
     employee && kind === 'expense' && total > 0n
       ? findDuplicateEntry(
           {
+            id: editing?.id,
             memberId: employee.id,
             kind,
             category,
@@ -1116,7 +1120,7 @@ function CompanyEntryScreenInner() {
               <Text variant="caption" tone="muted">
                 {[
                   `${t.company.savedAnother} ✓ ${saved.summary}`,
-                  view.entries.find((e) => e.id === saved.id)?.pending ? t.company.willSend : null,
+                  view.entries.find((e) => e.id === saved.id)?.pending ? pendingLabel : null,
                   // Say where it went: an employee's claim now waits for a manager.
                   view.entries.find((e) => e.id === saved.id)?.status === 'submitted'
                     ? t.company.awaiting
