@@ -48,7 +48,7 @@ export const answerTopics: AnswerTopic[] = [
       {
         id: 'trip-split-by-family',
         q: 'Can two families split a trip by family instead of per person?',
-        a: 'Yes. Inside a group, put the people who pay together into a family, then split a bill by family instead of by person. Balances can then be read per family, which suits a trip where two households share costs.',
+        a: 'Yes. Inside a group, put the people who pay together into a family, then split a bill by family instead of by person. Balances can then be read per family, which suits a trip where two households share costs and each family settles as one.',
       },
       {
         id: 'start-splitting-with-friends',
