@@ -8,7 +8,7 @@ import {
 
 import { PACK_STATUSES, parsePack, validatePlacements } from '@waves/core';
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { cache } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
@@ -260,6 +260,17 @@ export async function flags(): Promise<FlagRow[]> {
   return (data ?? []) as FlagRow[];
 }
 
+/**
+ * Who changed what, and when (`admin_audit`, service role only). The console has one shared login,
+ * so "who" is the Cloudflare Access email when that sits in front of it, else "admin console".
+ */
+export async function recordAudit(action: string, detail: Record<string, unknown>): Promise<void> {
+  await requireSession();
+  const actor = (await headers()).get('cf-access-authenticated-user-email') || 'admin console';
+  const { error } = await client().from('admin_audit').insert({ actor, action, detail });
+  if (error) throw new Error(`saved, but writing the audit entry failed: ${error.message}`);
+}
+
 export async function saveFlag(input: {
   key: string;
   description: string;
@@ -293,6 +304,11 @@ export async function saveFlag(input: {
     { onConflict: 'key' },
   );
   if (error) throw new Error(`saving ${input.key} failed: ${error.message}`);
+  await recordAudit('flag.save', {
+    key: input.key,
+    enabled: input.enabled,
+    rollout_percent: input.rolloutPercent,
+  });
 }
 
 export interface FlagAllowRow {
@@ -2111,8 +2127,15 @@ export async function saveAdGateSettings(settings: AdGateSettings): Promise<void
   }
   if (settings.gap_min > settings.gap_max) throw new Error('Minimum gap must not exceed maximum.');
   await requireSession();
+  const before = await adGateSettings();
   const { error } = await client().rpc('waves_admin_save_ad_settings', { p_settings: settings });
   if (error) throw new Error(error.message);
+  const pick = (s: { group_cost?: number; free_groups?: number } | null) => ({
+    group_cost: s?.group_cost ?? null,
+    free_groups: s?.free_groups ?? null,
+  });
+  if (JSON.stringify(pick(before)) !== JSON.stringify(pick(settings)))
+    await recordAudit('ad_settings.group_gate', { before: pick(before), after: pick(settings) });
 }
 
 // Company monitoring is metadata only. Content has a separate, logged access gate.

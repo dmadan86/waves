@@ -216,6 +216,15 @@ describe('policies', () => {
     expect(findDuplicateEntry(subject(1000n), [prior])?.id).toBe(prior.id);
     expect(findDuplicateEntry(subject(1001n), [prior])).toBeNull();
   });
+  it('does not flag the entry being edited as its own duplicate', () => {
+    const prior = entry({
+      entry_kind: 'expense',
+      amount: '1000',
+      category: 'fuel',
+      occurred_on: '2026-10-10',
+    });
+    expect(findDuplicateEntry({ ...subject(1000n), id: prior.id }, [prior])).toBeNull();
+  });
 });
 
 describe('bulk reimbursement', () => {

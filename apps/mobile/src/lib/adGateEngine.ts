@@ -1,4 +1,4 @@
-import { FREE_GROUPS } from './adPacingPure';
+import { DEFAULT_GROUP_GATE } from './adPacingPure';
 export type Placement = 'group_create_rewarded' | 'export_rewarded';
 export type AdLedger = {
   credits: 0 | 1;
@@ -64,6 +64,9 @@ export function decideGate(i: {
   required: boolean | null;
   placement: Placement;
   localGroups: number;
+  /** From the server (cached when offline); defaults keep the original rule. */
+  groupGate?: boolean;
+  freeGroups?: number;
   credits: number;
   cost?: number;
 }): 'allow' | 'use_credit' | 'ask' | 'offline_capped' {
@@ -71,8 +74,11 @@ export function decideGate(i: {
   if (i.online && i.required !== null)
     return i.required !== true ? 'allow' : i.credits >= (i.cost ?? 6) ? 'use_credit' : 'ask';
   // Fail closed: past the free groups, an unreadable status or no network never
-  // lets the action through; the only way on is a watched ad.
-  if (i.placement === 'group_create_rewarded' && i.localGroups < FREE_GROUPS) return 'allow';
+  // lets the action through; the only way on is a watched ad. With the server's
+  // group_create_gate flag OFF (as last seen) every group is free.
+  const { groupGate, freeGroups } = { ...DEFAULT_GROUP_GATE, ...i };
+  if (i.placement === 'group_create_rewarded' && (!groupGate || i.localGroups < freeGroups))
+    return 'allow';
   return i.online ? 'ask' : 'offline_capped';
 }
 export function declineOffer(l: AdLedger, now: number): AdLedger {

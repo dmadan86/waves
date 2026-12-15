@@ -35,7 +35,7 @@ const Voice: DictateComponent | null = (() => {
     return loaded.DictateVoice;
   } catch {
     // The binary predates the native module. Nothing to say about it here —
-    // the field still works, and README says which build fixes it.
+    // the field still works, and docs/dev/features.md says which build fixes it.
     return null;
   }
 })();

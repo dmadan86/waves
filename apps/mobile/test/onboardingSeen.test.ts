@@ -11,6 +11,7 @@ import {
 
 /** The device-wide keys that used to answer on everybody's behalf. */
 const OLD_INTRO_KEY = 'waves.onboarding_seen';
+// Legacy name, kept on purpose: the key phones already hold.
 const OLDER_INTRO_KEY = 'baaki.onboarding_seen';
 const OLD_TOUR_KEY = 'waves.tour_seen_v1';
 

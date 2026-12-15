@@ -107,19 +107,25 @@ export function gateAllows(result: GateResult): boolean {
   return result === 'completed';
 }
 
-/** A person's first groups are created with no ad; the ask starts after these. */
-export const FREE_GROUPS = 2;
+/**
+ * Group-create gate defaults, used until the server says otherwise (older server, or never online).
+ * The server owns both: flag `group_create_gate` (OFF = every group is free) and `free_groups`.
+ */
+export const DEFAULT_GROUP_GATE = { groupGate: true, freeGroups: 2 };
 
 export function gateRequired(input: {
   enabled: boolean;
   paid: boolean;
   placement: 'group_create_rewarded' | 'export_rewarded';
-  createdGroups: number;
+  groupsCreated: number;
+  groupGate?: boolean;
+  freeGroups?: number;
 }) {
+  const { groupGate, freeGroups } = { ...DEFAULT_GROUP_GATE, ...input };
   return (
     input.enabled &&
     !input.paid &&
-    (input.placement === 'export_rewarded' || input.createdGroups >= FREE_GROUPS)
+    (input.placement === 'export_rewarded' || (groupGate && input.groupsCreated >= freeGroups))
   );
 }
 

@@ -7,7 +7,7 @@ Read this first when continuing the Waves marketing/sales session on another com
 ## What this session is for
 
 - Marketing and sales only: plans, content, posting, directory and partner submissions, outreach drafts.
-- No app code, builds, emulators or dev PRs here. Development requests go to the development session (on 7 Dec that was `baaki-a9`, which also accepted backend and website work with the owner's OK). If no dev session is open, ask the owner to open one.
+- No app code, builds, emulators or dev PRs here. Development requests go to the development session (on 7 Dec the development session also accepted backend and website work with the owner's OK). If no dev session is open, ask the owner to open one.
 - "Bots" means automated posting of our own content through official APIs or connected accounts. Never engagement bots, mass follow/like/DM, vote rings, or the same text in many places.
 
 ## House rules (copied from memory)

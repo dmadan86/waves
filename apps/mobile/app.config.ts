@@ -32,7 +32,7 @@
  * registering for push, and `lib/push.ts` says so in words rather than
  * throwing.
  *
- * Setting the credentials up is a console job — see README, "Turning on push".
+ * Setting the credentials up is a console job — see docs/dev/ops-crash-push-email.md, "Turning on push".
  */
 
 import { existsSync } from 'node:fs';
