@@ -14,6 +14,7 @@ import { Row, Text, useTheme } from '@waves/ui';
 
 import { AttendanceMonth } from '@/components/company/AttendanceMonth';
 import { MyWorkTodayCard } from '@/components/company/WorkdayEntries';
+import { ComplaintsRow } from '@/components/company/tickets/ComplaintsRow';
 import { CompanyUpcomingCard } from '@/components/company/CompanyUpcomingCard';
 import { CompanyOwnersCard } from '@/components/company/CompanyOwnersCard';
 import { LeaveFormSheet, MyDatesSheet } from '@/components/company/CompanyCalendarSheets';
@@ -224,6 +225,7 @@ export function EmployeeHome({ groupId }: { groupId: string }) {
         </Text>
       ) : null}
       <MyWorkTodayCard groupId={groupId} />
+      <ComplaintsRow groupId={groupId} />
       {me ? <AttendanceMonth groupId={groupId} memberId={me.id} /> : null}
       <LeaveBalanceCard groupId={groupId} memberId={me?.id ?? null} />
       <UpcomingTimeOff groupId={groupId} memberId={me?.id ?? null} />
