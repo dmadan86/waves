@@ -17,6 +17,7 @@ import { loadUpdates } from '@/lib/restart';
 /** The native build number, or null when expo-application is absent from this binary. */
 function buildNumber(): string | null {
   try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const app = require('expo-application') as { nativeBuildVersion?: string | null };
     return app.nativeBuildVersion ?? null;
   } catch {
