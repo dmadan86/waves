@@ -3,11 +3,11 @@ import Link from 'next/link';
 import { languageNames, locales } from '@/i18n/config';
 
 import {
-  CHECKED_MONTH,
-  CHECKED_ON,
+  checkedMonthOf,
+  checkedOnOf,
   competitors,
   compareSlug,
-  disclaimer,
+  disclaimerFor,
   type Cell,
   type Competitor,
 } from '@/content/competitors';
@@ -402,10 +402,10 @@ export function CompareBody({
         </div>
 
         <p className="mt-4 rounded-xl bg-chip px-4 py-3 text-xs leading-relaxed text-ink-2">
-          {disclaimer}
+          {disclaimerFor(checkedOnOf(c))}
         </p>
         <p className="mt-3 text-xs text-ink-3">
-          Last checked {CHECKED_MONTH}. Scroll horizontally on smaller screens to compare all
+          Last checked {checkedMonthOf(c)}. Scroll horizontally on smaller screens to compare all
           columns.
         </p>
       </section>
@@ -576,11 +576,13 @@ export function CompareBody({
                 >
                   {s.label}
                 </a>{' '}
-                <span className="text-ink-3">(checked {CHECKED_ON})</span>
+                <span className="text-ink-3">(checked {checkedOnOf(c)})</span>
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-[0.78rem] leading-[1.6] text-ink-3">{disclaimer}</p>
+          <p className="mt-4 text-[0.78rem] leading-[1.6] text-ink-3">
+            {disclaimerFor(checkedOnOf(c))}
+          </p>
           <p className="mt-1 text-[0.78rem] leading-[1.6] text-ink-3">
             Waves details: free plan and Pro features as described in the app and on this site;
             Pro-only items are marked. See something out of date? Write to{' '}

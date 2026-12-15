@@ -23,6 +23,8 @@ export type Competitor = {
   heroTicks?: string[];
   heroChip?: string;
   slug: string;
+  /** When this competitor's facts were last checked; defaults to CHECKED_ON. */
+  checkedOn?: string;
   name: string;
   /** One line for the /compare index. */
   blurb: string;
@@ -44,7 +46,15 @@ export type Competitor = {
 export const CHECKED_ON = '25 October 2026';
 export const CHECKED_MONTH = 'October 2026';
 
-export const disclaimer = `Competitor details from their public sites and app-store listings as of ${CHECKED_ON}; trademarks belong to their owners. "Not listed" means we did not find it in the sources we checked, not that it is missing. Plans and prices change, so check their site before you decide.`;
+export const disclaimerFor = (date: string) =>
+  `Competitor details from their public sites and app-store listings as of ${date}; trademarks belong to their owners. "Not listed" means we did not find it in the sources we checked, not that it is missing. Plans and prices change, so check their site before you decide.`;
+
+export const disclaimer = disclaimerFor(CHECKED_ON);
+
+/** The date this competitor's facts were checked, e.g. "25 October 2026". */
+export const checkedOnOf = (c: Competitor) => c.checkedOn ?? CHECKED_ON;
+/** Month and year only, e.g. "October 2026". */
+export const checkedMonthOf = (c: Competitor) => checkedOnOf(c).replace(/^\d+ /, '');
 
 const NL = 'Not listed';
 
@@ -1157,6 +1167,7 @@ export const competitors: Competitor[] = [
   },
   {
     slug: 'money-manager',
+    checkedOn: '15 December 2026',
     name: 'Money Manager',
     blurb:
       'A personal expense and budget tracker by Realbyte, with double-entry accounts. Not listed as sharing with others.',
