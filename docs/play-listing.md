@@ -98,7 +98,7 @@ About 3,339 characters (from 1.3.3), inside the limit.
 | Privacy policy   | `https://wavs.co.in/en/privacy`        |
 | Account deletion | `https://wavs.co.in/en/delete-account` |
 | Website          | `https://wavs.co.in`                   |
-| Support email    | `hello@wavs.co.in`                     |
+| Support email    | `hello@openwaves.ai`                   |
 
 ### Category
 
