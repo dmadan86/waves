@@ -15,7 +15,7 @@ Waves is the money app for people who share money: friends on a trip, flatmates,
 
 ## Why use Waves?
 
-- **Free and unlimited.** People, expenses, currencies, splits and settling up have no limit. Exports are free too. AI voice and receipt scans past a monthly allowance use credits or Pro.
+- **Free and unlimited.** People, expenses, currencies, splits and settling up have no limit. Exports, AI voice and receipt scans past a monthly allowance cost credits (6 per export on Free) or need Pro.
 - **Just say it.** "Dinner 1,200 with Priya and Ravi" becomes an expense. Or snap the receipt, or paste a bank SMS.
 - **Every kind of shared money in one app.** Groups and trips, a Family space, your own Personal budget, and a Business space for staff expenses.
 - **Works offline.** Everything is saved on the phone first and syncs later.

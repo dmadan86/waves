@@ -37,8 +37,9 @@ screen says so rather than showing a number that might be wrong.
 
 ## Monetization guardrail (ADR-011)
 
-Manual expense entry, groups, all split types, balances, settlement recording
-and export are **unlimited and free, forever**. No daily caps, no ads in a money
-flow. Convenience is what gets monetized: AI scan volume beyond the free quota,
+Manual expense entry, groups, all split types, balances, and settlement recording
+are **unlimited and free, forever**. Export is a paid extra on Free: it costs 6
+credits (`export_cost` in migration `20261029120000_credits`) or needs Pro. No daily caps, no ads in a money
+flow. Convenience is what gets monetized: exports, AI scan volume beyond the free quota,
 deeper analytics, trip passes, themes. Treat this as a review checklist item.
 
