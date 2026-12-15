@@ -1,24 +1,44 @@
 # Waves
 
+> Open source alternative to Splitwise
+
 [![mcptry](https://mcptry.com/badge/in.co.wavs/waves)](https://mcptry.com/servers/in.co.wavs/waves)
 [![codecov](https://codecov.io/gh/dmadan86/waves/graph/badge.svg)](https://codecov.io/gh/dmadan86/waves)
 
-**Split the bill, settle up, move on.** An expense-splitting app for people
-everywhere: unlimited free ledger, link-based guest joining, multi-currency from
-the first expense, deep-link settlement with partial and per-expense payments
-(UPI in India, PayPal / PayID and more worldwide), and AI receipt itemization
-that is free within a monthly scan quota (metered beyond it, since each scan has
-a real API cost — see ADR-008).
+Waves is the money app for people who share money: friends on a trip, flatmates, a family running one home, a small team with staff expenses. Say what you spent, everyone sees it, and Waves works out who owes what. Free, with no limit on expenses or people.
 
-**Built for a global audience.** India is the first launch market — so the
-settlement rails, receipt scripts and pricing lead there — but nothing in the
-ledger, currency handling or growth loop is India-only. Every amount is stored
-in ISO-4217 minor units from M0, and opening a new market is a settlement rail
-and a price tier, not a rewrite.
+<img width="100%" alt="Waves app screens: split it, just say it, fair shares, bank SMS, spending, share a link" src="infra/art/store-screenshots/2026-12/readme-strip.png" />
 
-**Get the app:** [App Store](https://apps.apple.com/app/id6813446645) (iPhone) and [Google Play](https://play.google.com/store/apps/details?id=app.waves.mobile) (Android), or use the web app.
+## Get Waves
 
-This project is tested with [BrowserStack](https://www.browserstack.com).
+[App Store](https://apps.apple.com/app/id6813446645) (iPhone, Apple Watch) · [Google Play](https://play.google.com/store/apps/details?id=app.waves.mobile) (Android, Wear OS) · [Web app](https://app.wavs.co.in)
+
+## Why use Waves?
+
+- **Free and unlimited.** People, expenses, currencies, splits and settling up have no limit. Exports are free too. AI voice and receipt scans past a monthly allowance use credits or Pro.
+- **Just say it.** "Dinner 1,200 with Priya and Ravi" becomes an expense. Or snap the receipt, or paste a bank SMS.
+- **Every kind of shared money in one app.** Groups and trips, a Family space, your own Personal budget, and a Business space for staff expenses.
+- **Works offline.** Everything is saved on the phone first and syncs later.
+- **Any currency.** Expenses in any ISO 4217 currency, with the rate fixed per bill, person or trip.
+- **Settle in your own payment app.** Waves opens UPI, PayPal or Cash App with the amount filled in. It never holds your money.
+- **Open source.** Every line is here, under AGPL-3.0.
+
+## What you can do
+
+- Split bills and trips: equally, by amount, by shares or by percent
+- Settle up in fewer payments: Waves suggests a short list of who pays whom
+- Run a family's money together: shared bills and loans
+- Track your own spending with budgets by category
+- Run a small team's expenses: claims, advances and wages, approved in a tap
+- Import from Splitwise (CSV) and export as JSON, CSV or PDF
+
+## Waves for AI agents (MCP)
+
+Waves has an MCP server, so Claude, ChatGPT, Cursor or any MCP client can read your ledger and add, edit or delete expenses as you. With the hosted server you approve each connection; the local server uses the session you sign in with once on your machine (set `WAVES_MCP_READONLY=1` for read-only). An agent can never move money. Setup: [Connect an AI agent to Waves](https://wavs.co.in/en/mcp).
+
+## For developers
+
+Waves is a pnpm monorepo: Expo app (iOS, Android, watch), Next.js web app and website, Supabase backend. The architecture rules are in [`waves-adr.md`](./waves-adr.md) and the build plan is in [`waves-tdr.md`](./waves-tdr.md). Start with [Getting started](#getting-started) below.
 
 The two binding specs live in this repo: [`waves-adr.md`](./waves-adr.md) (14
 accepted architecture decisions) and [`waves-tdr.md`](./waves-tdr.md) (how to
