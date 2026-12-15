@@ -211,6 +211,14 @@ describe('Google, through the phone rather than a browser', () => {
     expect(outcome).toEqual({ kind: 'credential', credential: { idToken: 'google-id-token' } });
   });
 
+  it('shares one sheet between taps instead of opening a second', async () => {
+    const [a, b] = await Promise.all([googleNativeSignIn(), googleNativeSignIn()]);
+    expect(a).toEqual(b);
+    expect(calls.signIn).toHaveBeenCalledTimes(1);
+    await googleNativeSignIn();
+    expect(calls.signIn).toHaveBeenCalledTimes(2);
+  });
+
   it('asks only who they are — not for their Drive', async () => {
     await googleNativeSignIn();
     const [params] = calls.configured.mock.calls[0] as [Record<string, unknown>];
