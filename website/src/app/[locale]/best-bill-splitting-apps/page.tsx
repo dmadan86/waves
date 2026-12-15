@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { AttributedLink } from '@/components/attributed-link';
 import { CompareShell, comparePageUrl } from '@/components/compare-page';
 import { ArrowRight } from '@/components/icons';
+import { FaqSection, infoCard, infoH2 } from '@/components/info-page';
 import { StoreBadges } from '@/components/store-badges';
 import { apps, byRowSlug, cell, slugs, text, wavesCells } from '@/content/best-apps';
 import { CHECKED_MONTH, CHECKED_ON, compareSlug, disclaimer } from '@/content/competitors';
@@ -13,7 +14,6 @@ import { getDictionary } from '@/i18n/dictionaries';
 import { socialMetadata } from '@/lib/compare-seo';
 import { site } from '@/lib/site';
 import { organizationNode } from '@/lib/structured-data';
-import { FaqSection, infoCard, infoH2 } from '@/components/info-page';
 
 export const dynamicParams = false;
 
