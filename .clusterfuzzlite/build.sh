@@ -7,7 +7,7 @@ mkdir -p "$FUZZ"
 cd "$FUZZ"
 npm init -y >/dev/null
 # Pinned to the versions packages/core uses (@noble) plus the fuzz tooling.
-npm install --no-audit --no-fund --save-exact \
+npm install --ignore-scripts --no-audit --no-fund --save-exact \
   @jazzer.js/core@2.1.0 esbuild@0.28.2 \
   @noble/ciphers@2.4.0 @noble/curves@2.5.0 @noble/hashes@2.5.0
 

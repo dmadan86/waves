@@ -6,7 +6,8 @@ on:
     - cron: '41 3 * * 0'
   workflow_dispatch:
 
-permissions: read-all
+permissions:
+  contents: read
 
 jobs:
   fuzz:
@@ -15,6 +16,7 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read
+      actions: read
     steps:
       - name: Build fuzzers
         id: build
