@@ -50,7 +50,10 @@ export function SiteFooter({
           { label: t.links.voice, href: `${anchorBase}#voice`, kind: 'anchor' },
           { label: t.links.wearables, href: `${anchorBase}#wearables`, kind: 'anchor' },
           { label: t.links.security, href: `${anchorBase}#security`, kind: 'anchor' },
-          { label: t.links.pricing, href: `${anchorBase}#pricing`, kind: 'anchor' },
+          // English has a full pricing page; the other languages keep the home-page section (local prices).
+          locale === 'en'
+            ? en(t.links.pricing, '/pricing')
+            : { label: t.links.pricing, href: `${anchorBase}#pricing`, kind: 'anchor' },
           { label: t.links.faq, href: `${anchorBase}#faq`, kind: 'anchor' },
         ],
       },
@@ -97,6 +100,7 @@ export function SiteFooter({
         heading: 'Resources',
         links: [
           { label: t.links.webApp, href: appUrl, kind: 'external' },
+          en('About Waves', '/about'),
           en('Blog', '/blog'),
           en('Answers', '/answers'),
           en('Press kit', '/press'),

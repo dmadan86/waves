@@ -39,6 +39,7 @@ const paths = [
   '/alternatives/splitwise-alternative',
   '/invite',
   '/pricing',
+  '/about',
   '/calculators',
   '/split-bill-calculator',
   '/rent-split-calculator',

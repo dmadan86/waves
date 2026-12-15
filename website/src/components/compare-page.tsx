@@ -165,7 +165,7 @@ export function CompareShell({
             >
               Compare
             </Link>
-            <Link href="/en#pricing" className="py-2 text-ink-2 hover:text-blue">
+            <Link href="/en/pricing" className="py-2 text-ink-2 hover:text-blue">
               Pricing
             </Link>
           </nav>
@@ -221,11 +221,14 @@ export function CompareShell({
 export function CompareBody({
   c,
   h1,
+  tail = c.h1Tail,
   intro,
   crumbs,
 }: {
   c: Competitor;
   h1: string;
+  /** Second line of the H1; defaults to the competitor's own. */
+  tail?: string;
   intro?: string;
   crumbs: { name: string; href?: string }[];
 }) {
@@ -272,8 +275,9 @@ export function CompareBody({
             Waves vs {c.name}
           </p>
           <h1 className="display mt-4 text-[clamp(2.5rem,5vw,4rem)] text-ink">
-            <span className="sr-only">{h1}. </span>Split expenses. <br />
-            <span className="text-blue">Not your freedom.</span>
+            {h1}
+            <br />
+            <span className="text-blue">{tail}</span>
           </h1>
           <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-2">
             Unlimited people and expenses for free. Settle up in Venmo, Zelle or any payment app,

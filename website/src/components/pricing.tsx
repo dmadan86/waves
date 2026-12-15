@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 
 import type { Dictionary } from '@/i18n/dictionaries';
@@ -136,6 +137,15 @@ export function Pricing({ t, locale }: { t: Dictionary['pricing']; locale: strin
 
         <p className="mt-4 max-w-3xl text-[0.82rem] leading-relaxed text-ink-3">
           {t.freeNote} {t.priceNote}
+          {locale === 'en' ? (
+            <>
+              {' '}
+              <Link href="/en/pricing" className="text-blue underline">
+                Full pricing and how credits work
+              </Link>
+              .
+            </>
+          ) : null}
         </p>
       </div>
     </section>

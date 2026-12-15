@@ -9,7 +9,7 @@ import { competitors } from '@/content/competitors';
 import { isLocale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
 import { socialMetadata } from '@/lib/compare-seo';
-import { proTrialDays, usdPlans, voiceCommands } from '@/lib/plans';
+import { proTrialDays, receiptScans as SCAN, usdPlans, voiceCommands } from '@/lib/plans';
 import { appNode } from '@/lib/structured-data';
 
 export const dynamicParams = false;
@@ -27,8 +27,6 @@ export const metadata: Metadata = socialMetadata({ title, description, path: '/p
 /** The group-limit wording lives in one place (the Waves cell on the compare pages); show it, do not retype it. */
 const freeLimits = competitors[0].rows.find((r) => r.feature === 'Free plan limits')
   ?.waves as string;
-
-const SCAN = { free: 20, pro: 300 } as const;
 
 const rows: [string, string, string][] = [
   [

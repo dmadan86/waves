@@ -6,6 +6,7 @@ export const post: Post = {
   description:
     'How contractors and small businesses can track daily wages, advances and bata with Waves: days times rate, advances recovered from wages, and each worker seeing only their own entries.',
   date: '2026-12-04',
+  updated: '2026-12-12',
   author: 'The Waves team',
   tags: ['business', 'wages', 'company'],
   body: [

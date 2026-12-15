@@ -26,6 +26,8 @@ export type Competitor = {
   /** When this competitor's facts were last checked; defaults to CHECKED_ON. */
   checkedOn?: string;
   name: string;
+  /** Second line of the H1, after "Waves vs {name}": what sets the two apart, unique per page. */
+  h1Tail: string;
   /** One line for the /compare index. */
   blurb: string;
   /** <title>, 60 characters or fewer. */
@@ -117,6 +119,7 @@ export const competitors: Competitor[] = [
     ],
     heroChip: 'No daily limits',
     name: 'Splitwise',
+    h1Tail: 'No daily cap on new expenses.',
     blurb:
       'A widely used splitter. Daily limit on the free plan, Pro for scanning and currency conversion.',
     seoTitle: 'Waves vs Splitwise: free limits, features, price',
@@ -227,6 +230,7 @@ export const competitors: Competitor[] = [
   {
     slug: 'venmo',
     name: 'Venmo Groups',
+    h1Tail: 'Any currency, any payment app.',
     blurb: 'Groups inside the US payments app. Up to 30 members, Venmo account required.',
     seoTitle: 'Waves vs Venmo Groups: shared expenses compared',
     seoDescription:
@@ -312,6 +316,7 @@ export const competitors: Competitor[] = [
   {
     slug: 'tricount',
     name: 'Tricount',
+    h1Tail: 'Add receipt scans, voice and export.',
     blurb:
       'Free with no ads or daily cap, no sign-up to try. Premium and in-app export were retired.',
     seoTitle: 'Waves vs Tricount: features, export, languages',
@@ -406,6 +411,7 @@ export const competitors: Competitor[] = [
   {
     slug: 'settle-up',
     name: 'Settle Up',
+    h1Tail: 'No ads on the settle-up screen.',
     blurb:
       'Offline-friendly with link and QR sharing. Ads on Free, Premium or per-group plans to remove them.',
     seoTitle: 'Waves vs Settle Up: price, ads, offline, languages',
@@ -505,6 +511,7 @@ export const competitors: Competitor[] = [
   {
     slug: 'splid',
     name: 'Splid',
+    h1Tail: 'Scan the receipt, or just say it.',
     blurb:
       'Free, no sign-up, offline groups and 150+ currencies. Excel export is an in-app purchase.',
     seoTitle: 'Waves vs Splid: offline, currencies, export, price',
@@ -598,6 +605,7 @@ export const competitors: Competitor[] = [
   {
     slug: 'spliit',
     name: 'Spliit',
+    h1Tail: 'Both open source. One works offline.',
     blurb: 'Free, open source, no ads and no account. Anyone with the group link can edit.',
     seoTitle: 'Waves vs Spliit: open source vs full app, compared',
     seoDescription:
@@ -682,6 +690,7 @@ export const competitors: Competitor[] = [
   {
     slug: 'kittysplit',
     name: 'Kittysplit',
+    h1Tail: 'No cap on people in a group.',
     blurb:
       'Free for up to 9 people; Super Kitty is a one-time per-group payment for more people and currencies.',
     seoTitle: 'Waves vs Kittysplit: group size, currencies, price',
@@ -765,6 +774,7 @@ export const competitors: Competitor[] = [
   {
     slug: 'splitkaro',
     name: 'Splitkaro',
+    h1Tail: 'Voice entry in four languages.',
     blurb: 'India-focused splitter with Splitwise import and UPI share import. English only.',
     seoTitle: 'Waves vs Splitkaro: Indian expense splitters compared',
     seoDescription:
@@ -859,6 +869,7 @@ export const competitors: Competitor[] = [
   {
     slug: 'godutch',
     name: 'goDutch',
+    h1Tail: 'Offline entry, exact amounts to pay.',
     blurb:
       'Two different apps share the name: a 2019 Indian UPI group-payments startup (listed inactive) and a current multi-currency splitter on iOS and Android.',
     seoTitle: 'Waves vs goDutch: expense splitters compared',
@@ -969,6 +980,7 @@ export const competitors: Competitor[] = [
   {
     slug: 'google-pay',
     name: 'Google Pay split',
+    h1Tail: 'A full ledger before you pay.',
     blurb:
       "Group expenses inside India's Google Pay app, settled to the bill creator's bank account.",
     seoTitle: 'Waves vs Google Pay split bills: what each does',
@@ -1082,6 +1094,7 @@ export const competitors: Competitor[] = [
   {
     slug: 'phonepe',
     name: 'PhonePe split',
+    h1Tail: 'A ledger that outlasts one payment.',
     blurb: 'Split Expense inside PhonePe, with groups or contacts you already have on the app.',
     seoTitle: 'Waves vs PhonePe Split Expense: compared',
     seoDescription:
@@ -1177,6 +1190,7 @@ export const competitors: Competitor[] = [
     slug: 'money-manager',
     checkedOn: '15 December 2026',
     name: 'Money Manager',
+    h1Tail: 'Your own money, and shared money too.',
     blurb:
       'A personal expense and budget tracker by Realbyte, with double-entry accounts. Not listed as sharing with others.',
     seoTitle: 'Waves vs Money Manager: a free expense tracker you can share',
@@ -1320,6 +1334,7 @@ export const competitors: Competitor[] = [
   {
     slug: 'spreadsheets',
     name: 'Spreadsheets and WhatsApp notes',
+    h1Tail: 'Let the app do the maths.',
     blurb: 'The manual way: Excel, Google Sheets or a note in a chat.',
     seoTitle: 'Waves vs spreadsheets and WhatsApp notes for splitting',
     seoDescription:

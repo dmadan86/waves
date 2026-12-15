@@ -45,6 +45,7 @@ export default async function SplitwiseAlternative({
       <CompareBody
         c={c}
         h1="A Splitwise alternative: Waves"
+        tail="Free, unlimited, and it works offline."
         intro="People look for a Splitwise alternative when the free plan's daily expense limit gets in the way, when ads or paywalled scanning bother them, or when the group wants to settle up through Venmo, Zelle, Cash App or UPI. Here is how Waves compares, and where Splitwise is still the better pick."
         crumbs={[
           { name: 'Waves', href: '/en' },

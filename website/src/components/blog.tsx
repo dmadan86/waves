@@ -13,7 +13,13 @@ export function PostMeta({ post }: { post: Post }) {
   );
 }
 
-export function PostCard({ post }: { post: Post }) {
+/** The post's section headings, for a one-line "In this post" summary. */
+export const outlineOf = (post: Post) =>
+  post.body.flatMap((b) =>
+    typeof b !== 'string' && 'h' in b ? [b.h.replace(/^\d+\.\s*/, '')] : [],
+  );
+
+export function PostCard({ post, outline = false }: { post: Post; outline?: boolean }) {
   return (
     <li>
       <Link
@@ -25,6 +31,11 @@ export function PostCard({ post }: { post: Post }) {
           {post.title}
         </h2>
         <p className="mt-1.5 text-[0.95rem] leading-[1.6] text-ink-2">{post.description}</p>
+        {outline ? (
+          <p className="mt-2 text-[0.85rem] leading-[1.6] text-ink-3">
+            In this post: {outlineOf(post).join('; ')}.
+          </p>
+        ) : null}
       </Link>
     </li>
   );
