@@ -21,8 +21,9 @@ beforeEach(async () => {
   await client.query(
     `UPDATE feature_flags SET enabled=false WHERE key IN ('voice_agent','ads_rewarded')`,
   );
+  await client.query(`UPDATE feature_flags SET enabled=true WHERE key='group_create_gate'`);
   await client.query(`UPDATE ad_reward_settings SET credits_per_ad=6,wallet_cap=30,voice_cost=1,
-    scan_cost=2,export_cost=6,group_cost=6,rewarded_daily_cap=5,rewarded_hourly_cap=2,
+    scan_cost=2,export_cost=6,group_cost=6,free_groups=2,rewarded_daily_cap=5,rewarded_hourly_cap=2,
     rewarded_gap_seconds=60,voluntary_daily_cap=3,voluntary_weekly_cap=10,banner_min_account_age_days=15`);
   me = randomUUID();
   await client.query(
@@ -226,30 +227,82 @@ describe('spending and quotas', () => {
     ['voice', 1],
     ['scan', 2],
     ['export', 6],
+    ['group', 6],
   ] as const)('charges %s at its configured price', async (kind, cost) => {
     await fund(12);
     expect(await spend(kind)).toEqual({ ok: true, spent: cost, credits: 12 - cost });
   });
-  it('never charges for a group: free for everyone, no ledger row', async () => {
-    await fund(12);
-    expect(await spend('group')).toEqual({ ok: true, spent: 0, free: true });
-    expect(await balance()).toBe(12);
-    expect(
-      (await client.query(`SELECT 1 FROM credit_ledger WHERE reason='spend_group'`)).rowCount,
-    ).toBe(0);
-  });
-  it('tells installed apps no ad is needed for a group (createdGroups stays 0)', async () => {
-    for (let i = 0; i < 3; i++)
-      await client.query(`INSERT INTO groups(id,name,created_by) VALUES($1,'G',$2)`, [
-        randomUUID(),
-        me,
+  describe('group_create_gate flag', () => {
+    const flag = (on: boolean) =>
+      client.query(`UPDATE feature_flags SET enabled=$1 WHERE key='group_create_gate'`, [on]);
+    const makeGroups = async (n: number) => {
+      for (let i = 0; i < n; i++)
+        await client.query(`INSERT INTO groups(id,name,created_by) VALUES($1,'G',$2)`, [
+          randomUUID(),
+          me,
+        ]);
+    };
+    it('is seeded ON, so a group costs credits as before', async () => {
+      expect(
+        (await client.query(`SELECT enabled FROM feature_flags WHERE key='group_create_gate'`))
+          .rows[0],
+      ).toEqual({ enabled: true });
+      await fund(12);
+      expect(await spend('group')).toEqual({ ok: true, spent: 6, credits: 6 });
+    });
+    it('OFF: a group is free, no ledger row, no ad (createdGroups 0)', async () => {
+      await flag(false);
+      await makeGroups(5);
+      await fund(12);
+      expect(await spend('group')).toEqual({ ok: true, spent: 0, free: true });
+      expect(await balance()).toBe(12);
+      expect(
+        (await client.query(`SELECT 1 FROM credit_ledger WHERE reason='spend_group'`)).rowCount,
+      ).toBe(0);
+      expect(await mine('waves_my_ad_gate_status')).toMatchObject({
+        createdGroups: 0,
+        groupGate: false,
+        groupsCreated: 5,
+        costs: { group: 6 },
+      });
+    });
+    it('ON: createdGroups is the real count with the default 2 free groups', async () => {
+      await makeGroups(3);
+      expect(await mine('waves_my_ad_gate_status')).toMatchObject({
+        createdGroups: 3,
+        groupGate: true,
+        freeGroups: 2,
+        groupsCreated: 3,
+      });
+    });
+    it.each([
+      [0, 1, 3],
+      [5, 4, 1],
+      [5, 5, 2],
+      [5, 6, 3],
+    ])(
+      'free_groups=%i: %i groups reports createdGroups %i (old apps still compare with 2)',
+      async (n, groups, reported) => {
+        await client.query(`UPDATE ad_reward_settings SET free_groups=$1`, [n]);
+        await makeGroups(groups);
+        const got = (await mine('waves_my_ad_gate_status')) as { createdGroups: number };
+        expect(got.createdGroups).toBe(reported);
+        expect(got.createdGroups >= 2).toBe(groups >= n);
+      },
+    );
+    it('the admin save function sets free_groups and group_cost', async () => {
+      await rpc('waves_admin_save_ad_settings', [
+        JSON.stringify({ free_groups: 4, group_cost: 9 }),
       ]);
-    expect(await mine('waves_my_ad_gate_status')).toMatchObject({ createdGroups: 0 });
+      expect(
+        (await client.query(`SELECT free_groups, group_cost FROM ad_reward_settings`)).rows[0],
+      ).toEqual({ free_groups: 4, group_cost: 9 });
+    });
   });
   it('bypasses Pro without spending', async () => {
     await fund(6);
     await paid();
-    expect(await spend('export')).toEqual({ ok: true, spent: 0, bypass: true });
+    expect(await spend('group')).toEqual({ ok: true, spent: 0, bypass: true });
     expect(await balance()).toBe(6);
   });
   it('uses legacy voice bonuses before the wallet', async () => {
