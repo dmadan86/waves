@@ -108,10 +108,10 @@ export function proxy(request: NextRequest) {
   if (hasLocale) {
     const locale = pathname.split('/')[1];
 
-    // People guess /ta/pricing, /en/features and /en/faq; those are sections of
-    // the home page, so send them to the anchor instead of a 404. /en/pricing is
-    // a real page, so English is left alone there.
+    // People guess /en/pricing, /en/features and /en/faq; those are sections of
+    // the home page, so send them to the anchor instead of a 404.
     const anchor = pathname.slice(locale.length + 2).replace(/\/$/, '');
+    // /en/pricing is a real page (English only), so only other locales go to the anchor.
     if (HOME_ANCHORS.has(anchor) && !(locale === defaultLocale && anchor === 'pricing')) {
       const url = request.nextUrl.clone();
       url.pathname = `/${locale}`;
