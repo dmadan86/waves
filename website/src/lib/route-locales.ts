@@ -13,6 +13,7 @@ const englishOnlyPrefixes = [
   '/use-cases',
   '/blog',
   '/answers',
+  '/open-source',
   '/invite',
   '/pricing',
   '/calculators',
