@@ -37,7 +37,7 @@ export const answerTopics: AnswerTopic[] = [
       {
         id: 'best-app-travel-expenses',
         q: 'What is the best app to split travel expenses?',
-        a: 'For the simplest free trip, Tricount: no ads, no daily cap, and nothing to set up. Choose Waves if you want it to work offline, take every currency, treat families as one unit and let you add expenses by voice. TravelSpend suits budgeting. The comparison has the full table.',
+        a: 'It depends on the trip. For a quick weekend, any free app with no daily cap will do. Choose Waves if you want it to work offline, take every currency, treat a family as one unit and let you add expenses by voice. Our comparison of six travel apps shows where each one fits, including when another app is the better pick.',
         href: '/en/best-travel-expense-apps',
       },
       {

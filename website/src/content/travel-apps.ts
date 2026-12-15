@@ -39,13 +39,13 @@ export const featureRows: { feature: string; cells: string[]; waves: string }[] 
   },
   {
     feature: 'Unequal splitting',
-    cells: [DASH, DASH, DASH, 'Yes', DASH],
+    cells: ['Yes: set each share', 'Yes', 'Yes (weights)', 'Yes', DASH],
     waves: 'Yes: exact amounts, shares, percentages or item by item',
   },
   {
     feature: 'Simplifies debts',
-    cells: [DASH, DASH, 'Yes', 'Yes', DASH],
-    waves: 'Yes: Fewer repayments, on by default for Trip groups',
+    cells: [DASH, 'Yes', 'Yes', 'Yes', DASH],
+    waves: 'Yes: fewest repayments, on by default for trip groups',
   },
   {
     feature: 'Android & iOS',
@@ -121,7 +121,7 @@ const apps = {
       'Available on iOS and Android',
     ],
     short:
-      'In-app CSV and PDF export was removed with Premium; unequal splitting, debt simplification and a web app are not listed on its home page.',
+      'In-app CSV and PDF export was removed with Premium; debt simplification and a web app are not listed on its pages.',
     link: { label: 'tricount.com', url: 'https://tricount.com/en' },
   },
   splid: {
@@ -132,8 +132,7 @@ const apps = {
       'More than 150 currencies, converted automatically',
       'On the App Store and Google Play',
     ],
-    short:
-      'Excel export is an in-app purchase; unequal splitting, debt simplification and a web app are not listed on its site.',
+    short: 'Excel export is an in-app purchase; a web app is not listed on its site.',
     link: { label: 'splid.app', url: 'https://splid.app/english' },
   },
   'settle-up': {
