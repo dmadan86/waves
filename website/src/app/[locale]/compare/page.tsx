@@ -161,6 +161,10 @@ export default async function CompareIndex({ params }: { params: Promise<{ local
         <Link href="/en/best-bill-splitting-apps" className="font-semibold text-blue underline">
           See all apps in one roundup
         </Link>
+        {' · '}
+        <Link href="/en/best-travel-expense-apps" className="font-semibold text-blue underline">
+          Best apps for travel expenses
+        </Link>
       </p>
 
       <nav aria-label="Choose an app to compare" className="mt-4">

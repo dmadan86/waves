@@ -416,6 +416,10 @@ export default async function BestAppsPage({ params }: { params: Promise<{ local
         <p className="mt-6 text-xs text-ink-3">Last checked {CHECKED_MONTH}</p>
         <p className="mt-2 text-[0.78rem] leading-[1.6] text-ink-3">{disclaimer}</p>
         <p className="mt-4 text-[0.9rem] text-ink-2">
+          <Link href="/en/best-travel-expense-apps" className="text-blue underline">
+            Best apps to split travel expenses
+          </Link>
+          {' · '}
           <Link href="/en/compare" className="text-blue underline">
             See every comparison
           </Link>
