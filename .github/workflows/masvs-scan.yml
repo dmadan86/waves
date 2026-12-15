@@ -34,7 +34,7 @@ jobs:
 
       - name: Run mobsfscan
         run: |
-          python -m pip install --quiet mobsfscan==1.2.0
+          python -m pip install --quiet --only-binary :all: mobsfscan==1.2.0
           mobsfscan --no-fail --sarif -o mobsfscan.sarif apps/mobile
           mobsfscan --no-fail --json -o mobsfscan.json apps/mobile
 
