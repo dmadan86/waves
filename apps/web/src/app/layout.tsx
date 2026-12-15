@@ -28,8 +28,8 @@ const waves = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'Waves',
-  description: 'Split expenses without the argument at the end.',
+  title: 'Sign in to Waves',
+  description: 'Sign in to Waves to see your groups, family and personal money.',
 };
 
 export const viewport: Viewport = {
@@ -76,7 +76,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       suppressHydrationWarning
     >
       <head>
-        <title>{t.home.title}</title>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
       <body>

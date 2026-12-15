@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Waves: split bills app and free Splitwise alternative",
-    "description": "Split rent, trips and group dinners with roommates and friends. Free with no expense limit, works offline, and settles up through Venmo, Zelle, Cash App or any payment app.",
+    "title": "Waves app: split bills, family budget and team expenses",
+    "description": "Waves is a free app to split bills with friends, run your family budget and track team expenses. Just say what you spent. iPhone, Android and web. A free Splitwise alternative.",
     "ogAlt": "Waves — split, track and settle together",
     "priceCurrency": "USD"
   },
@@ -515,7 +515,7 @@
     ]
   },
   "cta": {
-    "title": "Ready to make money simpler?",
+    "title": "Get Waves and make money simpler",
     "subtitle": "Start free today. No credit card required.",
     "alt": "A beach at sunset with a travel bag, sunglasses and a sun hat"
   },
@@ -615,7 +615,7 @@
     "note": "It can never move money on its own."
   },
   "mcpPage": {
-    "metaTitle": "Connect an AI agent to Waves (MCP)",
+    "metaTitle": "Waves MCP server: use Waves in Claude, ChatGPT and Cursor",
     "metaDescription": "Connect Claude, ChatGPT, Cursor or any MCP client to your Waves ledger: the address, setup steps, every tool, what it can never do, and how to disconnect.",
     "eyebrow": "AI Assistant · MCP",
     "titleStart": "Connect your AI assistant",

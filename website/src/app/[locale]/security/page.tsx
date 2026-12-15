@@ -14,7 +14,7 @@ import { site } from '@/lib/site';
  * not be verified it is left out rather than softened into a promise.
  */
 const UPDATED = '4 December 2026';
-const title = 'Security at Waves';
+const title = 'Is Waves safe? Security at Waves';
 const description =
   'How Waves keeps your shared money data safe: open source, encrypted in transit and at rest, never holding your money, and plain about what is not end-to-end encrypted.';
 
@@ -26,7 +26,14 @@ export function generateStaticParams() {
 
 export const metadata: Metadata = socialMetadata({ title, description, path: '/security' });
 
+const safeAnswer =
+  'Yes. Waves never holds or moves your money: when you settle up, the payment happens in your own payment app. The code is open source, so anyone can check how it works. Your data is encrypted in transit and at rest, and you can delete your account at any time.';
+
 const sections: LegalSection[] = [
+  {
+    heading: 'Is the Waves app safe?',
+    body: [safeAnswer],
+  },
   {
     heading: 'Open source, so you do not have to take our word for it',
     body: [
@@ -128,6 +135,7 @@ export default async function SecurityPage({ params }: { params: Promise<{ local
       toc
       intro="Your shared money data is yours. Our job is to keep it safe, and to be plain about where the limits are."
       sections={sections}
+      faq={[['Is the Waves app safe?', safeAnswer]]}
     />
   );
 }
