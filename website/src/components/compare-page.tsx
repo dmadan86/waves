@@ -14,7 +14,7 @@ import {
 import type { Dictionary } from '@/i18n/dictionaries';
 import { absoluteUrl, site } from '@/lib/site';
 import { AttributedLink } from './attributed-link';
-import { appNode, organizationNode } from '@/lib/structured-data';
+import { appRef, organizationNode } from '@/lib/structured-data';
 import { DownloadBanner } from './download-banner';
 import { ArrowRight } from './icons';
 import { WaveMark, Wordmark } from './logo';
@@ -87,11 +87,6 @@ export function compareJsonLd(opts: {
     '@context': 'https://schema.org',
     '@graph': [
       organizationNode(),
-      appNode({
-        description: opts.description,
-        url: absoluteUrl(`/${LOCALE}`),
-        priceCurrency: 'USD',
-      }),
       {
         '@type': 'BreadcrumbList',
         itemListElement: opts.crumbs.map((crumb, i) => ({
@@ -103,6 +98,7 @@ export function compareJsonLd(opts: {
       },
       {
         '@type': 'FAQPage',
+        about: appRef,
         mainEntity: opts.faq.map((item) => ({
           '@type': 'Question',
           name: item.q,

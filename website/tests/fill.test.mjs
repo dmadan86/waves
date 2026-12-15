@@ -8,12 +8,12 @@ const dir = new URL('../src/i18n/dictionaries/', import.meta.url);
 const en = JSON.parse(readFileSync(new URL('en.json', dir), 'utf8'));
 const text = (d) => JSON.stringify(d);
 
-// no env: the rendered copy is the legacy wavs.co.in text
-const legacy = text(fillTokens(en, publicTokens({})));
-assert.ok(legacy.includes('Open app.wavs.co.in in any browser'));
-assert.match(legacy, /add waves --url https:\/\/app\.wavs\.co\.in\/api\/mcp"/);
-assert.ok(legacy.includes('hello@wavs.co.in'));
-assert.ok(!/\{(appHost|appUrl|siteHost|supportEmail)\}/.test(legacy));
+// no env: the rendered copy uses the production openwaves.ai addresses
+const defaults = text(fillTokens(en, publicTokens({})));
+assert.ok(defaults.includes('Open app.openwaves.ai in any browser'));
+assert.match(defaults, /add waves --url https:\/\/app\.openwaves\.ai\/api\/mcp"/);
+assert.ok(defaults.includes('hello@openwaves.ai'));
+assert.ok(!/\{(appHost|appUrl|siteHost|supportEmail)\}/.test(defaults));
 
 // configured: the same copy follows the env
 const configured = text(

@@ -1,5 +1,5 @@
 import { comparePageUrl } from '@/components/compare-page';
-import { organizationNode } from '@/lib/structured-data';
+import { appRef, organizationNode } from '@/lib/structured-data';
 
 /** Shared bits of the English info pages (pricing, invite, open source, roundup). */
 
@@ -30,6 +30,7 @@ export function infoPageJsonLd(
       },
       {
         '@type': 'FAQPage',
+        about: appRef,
         mainEntity: faq.map((f) => ({
           '@type': 'Question',
           name: f.q,

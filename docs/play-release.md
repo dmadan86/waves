@@ -180,7 +180,7 @@ Play requires **two** paths for any app with accounts: one inside the app, and a
 public URL that works for somebody who has already uninstalled it.
 
 - In-app: Settings → Delete my data (`app/settings/delete-account.tsx`).
-- Web: `https://wavs.co.in/en/delete-account`
+- Web: `https://openwaves.ai/en/delete-account`
   ([`website/src/app/[locale]/delete-account`](../website/src/app/%5Blocale%5D/delete-account/page.tsx)).
 
 That page, the in-app screen, and the retention section of the privacy policy
@@ -189,7 +189,7 @@ three.
 
 ### Privacy policy
 
-`https://wavs.co.in/en/privacy`. Must match the Data safety form below; a
+`https://openwaves.ai/en/privacy`. Must match the Data safety form below; a
 mismatch is a takedown, not a warning.
 
 ### Data safety

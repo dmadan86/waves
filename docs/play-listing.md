@@ -85,20 +85,20 @@ People, expenses, currencies, splits and settling up are free. Free is supported
 PRIVATE BY DEFAULT
 Waves never takes custody of your money: payments happen between you and your provider. We never sell your data and never share your expenses, groups or balances with advertisers. Back up your private ledger, encrypted, to your own Google Drive. Export everything, or delete your account, from inside the app.
 
-Privacy policy: https://wavs.co.in/en/privacy
-Delete your account: https://wavs.co.in/en/delete-account
+Privacy policy: https://openwaves.ai/en/privacy
+Delete your account: https://openwaves.ai/en/delete-account
 ```
 
 About 3,339 characters (from 1.3.3), inside the limit.
 
 ### URLs
 
-| Field            | Value                                  |
-| ---------------- | -------------------------------------- |
-| Privacy policy   | `https://wavs.co.in/en/privacy`        |
-| Account deletion | `https://wavs.co.in/en/delete-account` |
-| Website          | `https://wavs.co.in`                   |
-| Support email    | `hello@openwaves.ai`                   |
+| Field            | Value                                    |
+| ---------------- | ---------------------------------------- |
+| Privacy policy   | `https://openwaves.ai/en/privacy`        |
+| Account deletion | `https://openwaves.ai/en/delete-account` |
+| Website          | `https://openwaves.ai`                   |
+| Support email    | `hello@openwaves.ai`                     |
 
 ### Category
 
@@ -131,7 +131,7 @@ Truth source: `docs/disclosures-audit.md` section 4.3 (production ad flags are o
 | Does your app collect or share any of the required user data types? | Yes                                                                                     |
 | Is all of the user data collected by your app encrypted in transit? | Yes                                                                                     |
 | Account creation methods                                            | Username and other authentication (email or phone one-time code); OAuth (Google, Apple) |
-| Delete account URL                                                  | `https://wavs.co.in/en/delete-account`                                                  |
+| Delete account URL                                                  | `https://openwaves.ai/en/delete-account`                                                |
 
 "Shared" follows Play's definition: not a processor acting on our instructions, not
 user-initiated, not legal. Google AdMob is not such a processor, so its rows are Shared.
