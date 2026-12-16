@@ -193,7 +193,23 @@ export function readQuestion(
     const { category: _category, ...where } = framed(said, today);
     return { kind: 'where', query: where };
   }
-  return query ? { kind: 'spend', query } : null;
+  if (query) return { kind: 'spend', query };
+  return bareCategory(said, today);
+}
+
+/**
+ * A bare category typed alone ("Rent", "food", "cab rides"): the spend on it
+ * this month, as "how much did I spend on rent" answers. Only a short phrase
+ * with no figure that names a category; a group, a person or an unknown word
+ * stays with the other readers and the model.
+ */
+function bareCategory(said: string, today: string): AskRequest | null {
+  const words = said.split(/\s+/).filter(Boolean);
+  if (words.length > 3 || /\p{N}/u.test(said) || isQuestionPhrase(said)) return null;
+  const query = parseSpendQuery(`spent on ${said}`, today);
+  if (!query?.category || query.merchant || query.group || query.person || query.compare)
+    return null;
+  return { kind: 'spend', query };
 }
 
 /**

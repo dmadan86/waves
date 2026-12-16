@@ -17,13 +17,12 @@
  * found the right Priya before adding her to a trip.
  */
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   ActivityIndicator,
   Image,
   Keyboard,
-  Platform,
   ScrollView,
   TextInput,
   useWindowDimensions,
@@ -52,30 +51,11 @@ import { useStrings, withDialCode } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 import { channelFor } from '@/lib/linkMember';
 import { router } from '@/lib/navigation';
+import { useKeyboardOpen } from '@/lib/useKeyboardOpen';
 
 const ART = require('../../../assets/images/find-someone-art.webp') as number;
 /** The art's width over its height (849 × 392). */
 const ART_RATIO = 849 / 392;
-
-/** True while the on-screen keyboard is up (the scenic footer steps aside). */
-function useKeyboardOpen(): boolean {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const show = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
-      () => setOpen(true),
-    );
-    const hide = Keyboard.addListener(
-      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
-      () => setOpen(false),
-    );
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-  return open;
-}
 
 type Outcome =
   | { state: 'idle' }
