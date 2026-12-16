@@ -3,13 +3,11 @@
 # Jazzer.js. No pnpm install: the fuzz dir is a tiny standalone npm project, so
 # the repo's lockfile and workspace stay untouched.
 FUZZ="$SRC/waves-fuzz"
-mkdir -p "$FUZZ"
 cd "$FUZZ"
-npm init -y >/dev/null
-# Pinned to the versions packages/core uses (@noble) plus the fuzz tooling.
-npm install --ignore-scripts --no-audit --no-fund --save-exact \
-  @jazzer.js/core@2.1.0 esbuild@0.28.2 \
-  @noble/ciphers@2.4.0 @noble/curves@2.5.0 @noble/hashes@2.5.0
+# The Dockerfile copies .clusterfuzzlite/package.json and package-lock.json here.
+# `npm ci` installs exactly the lockfile, checking every package's integrity hash;
+# the @noble versions match packages/core.
+npm ci --ignore-scripts --no-audit --no-fund
 # Scripts stay off for everything else; Jazzer's native fuzzing addon is the one package that must build its binary.
 npm rebuild @jazzer.js/fuzzer
 

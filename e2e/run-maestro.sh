@@ -14,8 +14,23 @@
 # E2E_PASSWORD (the seeder + Maestro read these).
 set -uo pipefail
 
-curl -Ls --proto '=https' --proto-redir '=https' "https://get.maestro.mobile.dev" | bash
+# A pinned Maestro release, checked against its SHA-256 before anything in it runs
+# (rather than piping the get.maestro.mobile.dev installer, which fetches whatever
+# is latest, into bash). To upgrade: take the new tag and the maestro.zip digest
+# from `gh api repos/mobile-dev-inc/maestro/releases/tags/cli-X.Y.Z`.
+MAESTRO_VERSION=2.14.0
+MAESTRO_SHA256=8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+maestro_zip="$(mktemp --suffix=.zip)"
+curl -fLsS --proto '=https' --proto-redir '=https' -o "$maestro_zip" \
+  "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip" \
+  || { echo "Maestro ${MAESTRO_VERSION} download failed"; exit 1; }
+echo "${MAESTRO_SHA256}  ${maestro_zip}" | sha256sum -c - || { echo "Maestro zip checksum mismatch"; exit 1; }
+rm -rf "$HOME/.maestro"
+unzip -q "$maestro_zip" -d "$HOME/.maestro-unpack" || { echo "Maestro unzip failed"; exit 1; }
+mv "$HOME/.maestro-unpack/maestro" "$HOME/.maestro"
+rm -rf "$HOME/.maestro-unpack" "$maestro_zip"
 export PATH="$PATH:$HOME/.maestro/bin"
+[ -x "$HOME/.maestro/bin/maestro" ] || { echo "Maestro did not install"; exit 1; }
 
 # Whole-session logcat for the artifact: the per-flow logs Maestro keeps start after launch.
 adb logcat -c; adb logcat -v time > logcat-full.txt 2>&1 &

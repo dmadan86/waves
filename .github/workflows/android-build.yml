@@ -20,6 +20,10 @@ on:
           - preview
           - production
 
+# Read-only by default; a job that needs more asks for it itself.
+permissions:
+  contents: read
+
 concurrency:
   group: android-build-${{ github.ref }}-${{ inputs.profile }}
   cancel-in-progress: true

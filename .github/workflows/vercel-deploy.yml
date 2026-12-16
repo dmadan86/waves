@@ -101,8 +101,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      # `npm ci` installs exactly .github/tools/vercel/package-lock.json, checking
+      # every package's integrity hash. Bump the version there. It installs under
+      # RUNNER_TEMP so node_modules never lands in a directory `vercel deploy` uploads.
       - name: Install the Vercel CLI
-        run: npm i -g --ignore-scripts vercel@68.9.0
+        run: |
+          mkdir -p "$RUNNER_TEMP/vercel-cli"
+          cp .github/tools/vercel/package.json .github/tools/vercel/package-lock.json "$RUNNER_TEMP/vercel-cli/"
+          npm ci --prefix "$RUNNER_TEMP/vercel-cli" --ignore-scripts --no-audit --no-fund
+          echo "$RUNNER_TEMP/vercel-cli/node_modules/.bin" >> "$GITHUB_PATH"
 
       # vercel pull reads VERCEL_ORG_ID / VERCEL_PROJECT_ID from the env above to
       # fetch that project's settings. --prod when deploying to production so the

@@ -1,0 +1,8 @@
+{
+  "name": "waves-ci-claude-code",
+  "private": true,
+  "description": "Claude Code for coderabbit-apply.yml, installed with `npm ci` so every package is pinned by the lockfile's integrity hashes.",
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.348"
+  }
+}

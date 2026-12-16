@@ -65,3 +65,29 @@ updates:
     directory: /
     schedule:
       interval: weekly
+
+  # The CI tools installed from a committed lockfile (`npm ci`) or a hashed
+  # requirements file (`pip install --require-hashes`), so Scorecard counts them
+  # as pinned. These entries keep the pins moving instead of going stale.
+  - package-ecosystem: npm
+    directories:
+      - /.github/tools/vercel
+      - /.github/tools/claude-code
+      - /.clusterfuzzlite
+    schedule:
+      interval: weekly
+    groups:
+      ci-tools:
+        patterns: ['*']
+
+  - package-ecosystem: pip
+    directory: /.github/tools/mobsfscan
+    schedule:
+      interval: weekly
+    # semgrep imports a LoggingHandler that opentelemetry 1.46 removed; those pins
+    # move through .github/tools/mobsfscan/overrides.txt, by hand, after a run of the scan.
+    ignore:
+      - dependency-name: 'opentelemetry-*'
+    groups:
+      mobsfscan:
+        patterns: ['*']

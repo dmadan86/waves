@@ -4,4 +4,6 @@ FROM gcr.io/oss-fuzz-base/base-builder-javascript@sha256:e44f1160d94382e27fc6c4b
 COPY packages/core/src $SRC/waves/packages/core/src
 COPY packages/core/fuzz $SRC/waves/packages/core/fuzz
 COPY .clusterfuzzlite/build.sh $SRC/
+# The fuzz tooling's manifest and lockfile; build.sh installs them with `npm ci`.
+COPY .clusterfuzzlite/package.json .clusterfuzzlite/package-lock.json $SRC/waves-fuzz/
 WORKDIR $SRC/waves

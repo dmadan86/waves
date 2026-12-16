@@ -34,7 +34,9 @@ jobs:
 
       - name: Run mobsfscan
         run: |
-          python -m pip install --quiet --only-binary :all: mobsfscan==1.2.0
+          # Every package, mobsfscan's dependencies included, is pinned by hash. --no-deps because
+          # the file lifts some of semgrep's pins to patched versions (see overrides.txt there).
+          python -m pip install --quiet --no-deps --require-hashes --only-binary :all: -r .github/tools/mobsfscan/requirements.txt
           mobsfscan --no-fail --sarif -o mobsfscan.sarif apps/mobile
           mobsfscan --no-fail --json -o mobsfscan.json apps/mobile
 
