@@ -329,6 +329,162 @@ export const useCases: UseCase[] = [
     ],
   },
   {
+    slug: 'split-restaurant-bill',
+    title: 'Split the restaurant bill, drinks and the cab home | Waves',
+    description:
+      'Split a dinner bill by what each person ordered, with tax and tip shared fairly. Add the drinks and the ride home, keep one tab for your crew, settle when you like.',
+    eyebrow: 'Going out',
+    h1: 'Split the restaurant bill, the drinks and the ride home',
+    intro:
+      'Someone puts a card down for dinner, someone else gets the next round, and a third person books the cab. Add each one to a group for your crew and Waves keeps the tab, night after night.',
+    steps: [
+      {
+        title: 'Make one group for the people you go out with',
+        body: 'Share a link or QR code. Friends join in a browser or the app with a free account, and the same group carries every dinner after that.',
+      },
+      {
+        title: 'Add the bill at the table',
+        body: 'Scan the receipt and tick who had each dish, or type the total and split it evenly. Adding works with no signal and syncs later.',
+      },
+      {
+        title: 'Settle up when it suits you',
+        body: 'Waves keeps a running balance across every outing and suggests the fewest payments, then hands the amount to your payment app. It never holds the money.',
+      },
+    ],
+    points: [
+      {
+        title: 'Pay for what you ordered',
+        body: 'Itemise the bill line by line. Tax, service and tip are spread by what each person ordered, so the friend who had a salad does not cover the steak.',
+      },
+      {
+        title: 'Not everyone drinks',
+        body: 'Choose who shared each expense. Leave the non-drinkers out of the bar tab and out of the cab they did not take.',
+      },
+      {
+        title: 'Two cards on one bill',
+        body: 'When two people pay part of the same bill, record both payers and their amounts. Waves works out the rest.',
+      },
+    ],
+    faq: [
+      {
+        q: 'How do I split a restaurant bill when people ordered different things?',
+        a: 'Itemise it. Scan the receipt or type the lines, tick who had each one, and add tax and tip. Waves spreads tax and tip by what each person ordered, and a shared dish is split between the people who had it.',
+      },
+      {
+        q: 'Do I need a new group for every night out?',
+        a: 'No. Keep one group for the people you go out with. The balance carries over from one outing to the next, and you settle whenever you like.',
+      },
+      {
+        q: 'Is it free?',
+        a: 'Yes. People, expenses, splits and settling up are unlimited on Free. Free is ad-supported, with banner ads on some screens, never on the settle-up screen.',
+      },
+    ],
+  },
+  {
+    slug: 'wedding-event-expense-tracker',
+    title: 'Wedding and event expense tracker with budgets | Waves',
+    description:
+      'Track wedding, birthday and party costs by function. Tag each expense to the Mehendi, Sangeet or Reception, set a budget for each, and keep vendor balances in view.',
+    eyebrow: 'Events and celebrations',
+    h1: 'An expense tracker for weddings, birthdays and big celebrations',
+    intro:
+      'A wedding is several events, each with its own vendors and its own budget. Waves keeps every bill in one group, tagged to the function it was for, with what is still owed to each vendor in plain view.',
+    steps: [
+      {
+        title: 'Start an Event group from a template',
+        body: 'Pick Event and choose Wedding (Indian), Wedding (Western), Birthday party or Other. A wedding template lists its functions for you, from Engagement and Mehendi to the Reception.',
+      },
+      {
+        title: 'Tag each expense to a function',
+        body: 'The caterer goes under Sangeet, the florist under Reception. Mark a payment as a vendor deposit and note the balance due and its date.',
+      },
+      {
+        title: 'Watch the plan and the balances',
+        body: 'Set a planned amount for each function and see what is spent and what is left. The Vendors tab shows advances paid, balances still due and anything overdue.',
+      },
+    ],
+    points: [
+      {
+        title: 'A budget for each function',
+        body: 'The group admin sets a planned amount per function. Everyone in the group sees planned, spent and left, so the Sangeet does not quietly eat the Reception.',
+      },
+      {
+        title: 'Deposits now, the rest by a date',
+        body: 'Record a vendor deposit with the balance still due and when. Waves lists what is due soonest and flags what is overdue.',
+      },
+      {
+        title: 'Both families in one ledger',
+        body: 'Invite both sides to the group. An expense can have more than one payer, so it is clear which side paid the hall and which paid the caterer.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Can I track spending for each wedding function separately?',
+        a: 'Yes. In an Event group made from a wedding template, tag each expense to a function such as Mehendi, Haldi, Sangeet or Reception, and set a budget for each one.',
+      },
+      {
+        q: 'Does it work for birthdays, anniversaries and reunions?',
+        a: 'Yes. The Birthday party template splits costs into venue and decor, catering and cake, entertainment, and favours and gifts. For an anniversary or reunion, pick Other and split costs as in any group.',
+      },
+      {
+        q: 'Does Waves pay the vendors?',
+        a: 'No. Waves never holds or moves money. It records what was paid and what is still due, and you pay the vendor the way you normally would.',
+      },
+    ],
+  },
+  {
+    slug: 'club-team-expense-tracker',
+    title: 'Club and sports team expense tracker for dues | Waves',
+    description:
+      'Track court bookings, kit, match fees and dues for a sports team, book club or hobby group. Split by who played, repeat the monthly booking, settle in any app.',
+    eyebrow: 'Clubs and teams',
+    h1: 'An expense tracker for clubs, sports teams and regular games',
+    intro:
+      'One person books the court, another buys the balls, and the dues come round every month. A Waves group keeps track of who paid and who played, so the organiser is not left out of pocket.',
+    steps: [
+      {
+        title: 'Make one group for the club',
+        body: 'Any group works. Share the join link or QR code in the club chat, and members join in a browser or the app with a free account.',
+      },
+      {
+        title: 'Add costs and who they were for',
+        body: 'Add the court, the referee or the snacks, and choose who shared it. Only the people who turned up that week pay for that game.',
+      },
+      {
+        title: 'Settle when it suits the group',
+        body: 'Waves keeps a running balance for every member and suggests the fewest payments, then hands the amount to a payment app. It never holds club money.',
+      },
+    ],
+    points: [
+      {
+        title: 'Repeating bookings',
+        body: 'In the Waves web app, set the court booking or the monthly dues to repeat weekly, monthly or on another schedule. Waves adds it on its date for everyone, and you can pause or stop it.',
+      },
+      {
+        title: 'Fair to people who miss a week',
+        body: 'Split by who was there, by shares or by exact amounts, so a member who missed the game or skipped the away trip pays only their part.',
+      },
+      {
+        title: 'Answers instead of arguments',
+        body: 'Each expense keeps its edit history and comments, so a question about the tournament fee has a record behind it.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Can a club or team use Waves as a normal group?',
+        a: 'Yes. Make a group, invite members by link or QR code, and add expenses as they happen. People and expenses are unlimited on Free.',
+      },
+      {
+        q: 'Can the treasurer keep a record?',
+        a: 'Yes. Every expense shows who paid, who shared it and its history. You can export the group as CSV, JSON or PDF; on Free an export uses credits.',
+      },
+      {
+        q: 'Does Waves collect dues from members?',
+        a: 'No. Waves never holds money. It works out who owes whom and hands the amount to each member’s payment app.',
+      },
+    ],
+  },
+  {
     slug: 'college-student-expense-splitter',
     title: 'College student expense splitter for roommates | Waves',
     description:
