@@ -13,14 +13,14 @@
  * one would be somebody else's ledger.
  */
 
-import { handle } from 'hono/vercel';
-
 import { createApp } from '../../app';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const handler = handle(createApp());
+const app = createApp();
+// Hono 5 dropped hono/vercel; its handle() was only this.
+const handler = (req: Request) => app.fetch(req);
 
 export const GET = handler;
 export const POST = handler;
