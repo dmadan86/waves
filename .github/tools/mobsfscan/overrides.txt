@@ -4,6 +4,9 @@
 # mobsfscan gives identical findings on apps/mobile with these versions. opentelemetry stays
 # on 1.45.x / 0.66bN: 1.46 drops the LoggingHandler semgrep imports at startup.
 pyjwt>=2.15.1
+# semgrep moves past mobsfscan 1.2.0's own pin (1.172.0) so uv resolves its real dependency
+# set (1.189 added structlog); bump this line by hand, then regenerate and run the scan.
+semgrep==1.189.0
 mcp>=2.3.0,<3
 wcmatch>=13.0,<14
 opentelemetry-api>=1.45.3,<1.46
