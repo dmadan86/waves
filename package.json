@@ -54,10 +54,10 @@
     "coverage:watches": "pnpm --filter @waves/mobile run coverage:watches"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "4.1.10",
+    "@vitest/coverage-v8": "4.1.12",
     "@xmldom/xmldom": "^0.9.12",
     "prettier": "^3.10.2",
     "typescript": "~5.9.2",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.12"
   }
 }
