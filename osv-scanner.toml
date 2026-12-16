@@ -1,0 +1,34 @@
+# OSV-Scanner suppressions (also read by the OpenSSF Scorecard
+# "Vulnerabilities" check). Keep this list short: every entry is a finding we
+# have looked at and decided is either a false positive or out of reach, and
+# each one expires so it gets looked at again.
+
+# xlsx 0.20.3 is installed from cdn.sheetjs.com (apps/mobile, apps/web), not
+# from npm. SheetJS stopped publishing to npm at 0.18.5, so OSV's npm record
+# has no "fixed" version and flags every release, including the CDN builds that
+# carry the fixes. Both advisories name their fixed CDN release: 0.19.3 for
+# this one and 0.20.2 for the next. 0.20.3 is past both: a false positive.
+[[IgnoredVulns]]
+id = "GHSA-4r6h-8v6p-xvw6"
+ignoreUntil = 2027-03-16
+reason = "False positive: xlsx 0.20.3 comes from cdn.sheetjs.com; the fix shipped in 0.19.3 there. npm's xlsx stopped at 0.18.5, so OSV lists no fixed version."
+
+[[IgnoredVulns]]
+id = "GHSA-5pgg-2g8v-p4x9"
+ignoreUntil = 2027-03-16
+reason = "False positive: xlsx 0.20.3 comes from cdn.sheetjs.com; the fix shipped in 0.20.2 there. npm's xlsx stopped at 0.18.5, so OSV lists no fixed version."
+
+# @faker-js/faker 5.5.3 is pinned exactly by postman-collection 5.3.1 (its
+# latest), which reaches us only through the docs site's OpenAPI plugin
+# (apps/docs: docusaurus-plugin-openapi-docs, openapi-to-postmanv2,
+# postman-code-generators). The advisory is code execution through
+# `faker.helpers.fake()` with an attacker-shaped template. postman-collection
+# never calls helpers.fake; it calls fixed generators (faker.random.*,
+# faker.datatype.*) for Postman's {{$random...}} variables, and the docs build
+# feeds it only our own OpenAPI spec. The only fix is faker 10.5, which is
+# ESM-only and removed the faker.random/datatype API postman-collection uses,
+# so overriding it would break the docs build.
+[[IgnoredVulns]]
+id = "GHSA-qxc2-j82w-r537"
+ignoreUntil = 2027-03-16
+reason = "Not reachable: faker 5.5.3 is pinned by postman-collection (docs site build only), which never calls helpers.fake. Only fix is faker 10.5 (ESM-only, removes the API postman-collection uses)."

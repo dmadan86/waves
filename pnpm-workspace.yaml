@@ -92,9 +92,10 @@ minimumReleaseAgeExclude:
 # the app's own pin was silently ignored — which `expo doctor` then reported as
 # a version mismatch the app's package.json appeared to have already fixed.
 overrides:
-  # websocket-driver <0.8.0: crafted client message corrupts frames / DoS (critical).
-  # Only reaches us through the docs dev server (webpack-dev-server > sockjs).
-  websocket-driver@<0.8.0: '>=0.8.0'
+  # websocket-driver <0.8.3: crafted client message corrupts frames / DoS
+  # (GHSA-mxfr-rg9v-vp3c, GHSA-pgmr-8h6h-x8vv). Only reaches us through the docs
+  # dev server (webpack-dev-server > sockjs).
+  websocket-driver: ^0.8.3
   # GHSA-ghv9-86vm-4v8m: cross-spawn 7.0.x command injection on Windows (critical).
   cross-spawn@>=7.0.0 <7.1.0: '>=7.1.2 <8'
   expo-constants: 58.0.16
@@ -114,6 +115,40 @@ overrides:
   # terminator after a comment token inject a command. Docs site only
   # (webpack-dev-server -> launch-editor).
   shell-quote: ^1.11.0
+  # OSV / OpenSSF Scorecard sweep (Dec 2026). Each line lifts a transitive
+  # package to its first patched release, inside its own major where one exists.
+  #
+  # Mobile build tooling (prebuild / config plugins / Sentry upload), not the app bundle:
+  '@xmldom/xmldom@<0.8.15': ^0.8.15 # 15 GHSAs; @bacons/xcode > @expo/plist@0.0.18 asked for 0.7
+  glob@>=9 <14.0.6: ^14.0.8 # GHSA-c6wh-w8c3-cv3g, -3g3m-2fjr-6pw4, -qxr8-q827-836c; SDK 58 already uses glob 14
+  minimatch@>=7 <11.0.10: ^11.0.11 # GHSA-c859-jr93-m5j4, -g3hv-75wg-m249, -3924-r96c-gp9w
+  brace-expansion@<2: ^1.1.22 # GHSA-6j4f-fj2g-mc7p, -q2hr-2g5m-vwhr, -qhr7-859c-m2p7
+  brace-expansion@>=2 <3: ^2.1.8 # same three
+  uuid@<11.1.1: ^11.1.1 # GHSA-w5hq-g745-h8pq (xcode, @bacons/xcode, sockjs, postman-collection)
+  # Node-only gRPC transport of the firebase JS SDK that @react-native-firebase
+  # pins; the RN app talks to the native Firebase SDKs and never loads it.
+  '@firebase/firestore>@grpc/grpc-js': ~1.14.7 # GHSA-f596-whhp-79r4, -m9gg-hp2v-232j
+  # Dev / test / server tooling:
+  vite@>=7 <7.3.7: ^7.3.8 # 5 GHSAs incl. GHSA-9jrq-w75r-8gcw (dev server)
+  '@hono/node-server@>=2 <2.1.6': 2.1.11 # GHSA-jpvv-r467-5p4w, -qv5m-9pm6-hqp3 (MCP SDK)
+  '@prisma/config>effect': ^3.22.1 # GHSA-7589-6fvf-x4pw
+  # Docs site (apps/docs build and dev server) only:
+  body-parser@<1.20.9: ^1.20.9 # GHSA-27r3-jxmh-p828
+  qs@<6.16.1: ^6.16.1 # GHSA-4mjr-xmp4-gh2g, -6pq8-jhm2-2vcw, -x5fp-wj9c-mxmx
+  follow-redirects@<1.16.2: ^1.16.2 # 3 GHSAs
+  http-proxy-middleware@<2.0.12: ^2.0.12 # GHSA-hvp5-3mrg-q5hg, -vp89-2qrg-8fwc
+  launch-editor@<2.14.2: ^2.14.2 # GHSA-587h-7wmj-h5pm, -698v-4r3x-3vcv, -r825-w8mm-5pxw
+  image-size@>=2 <2.0.3: ^2.0.3 # GHSA-5p2g-fcmc-qvqq, -w3rx-r6r6-pgpr
+  joi@<17.13.9: ^17.13.9 # GHSA-4528-x5fx-h6hg, -wr44-6hxh-3jwq
+  js-yaml@>=4 <4.3.2: ^4.3.2 # GHSA-2883-xcg3-v3hh, -5p4m-2wfm-xmqj
+  yaml@<1.10.3: ^1.10.3 # GHSA-48c2-rrv3-qjmp
+  semver@>=7 <7.8.6: ^7.8.6 # GHSA-rfgr-cjwv-66j6
+  postcss-selector-parser@<6.1.5: ^6.1.5 # GHSA-rj75-hqrm-r3gf
+  terser@>=5 <5.51.3: ^5.51.3 # GHSA-6jpm-p5cq-9q44
+  serialize-javascript@<7.1.3: ^7.1.3 # 3 GHSAs; 7.x keeps the CommonJS API, needs node >=20
+  css-what@<8.1.0: ^8.1.0 # 3 GHSAs; 8.x is 6.2's API shipped ESM-only (node 24 require(esm))
+  # shelljs 0.8 drags in glob 7, which has no patched 7.x. 0.10 uses fast-glob.
+  'postman-code-generators>shelljs': ^0.10.0
 
 # Expo loads a package's config plugin from inside that package, and several of
 # them require `@expo/config-plugins` without declaring it — it is always
