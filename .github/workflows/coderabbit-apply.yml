@@ -38,8 +38,7 @@ on:
         required: true
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: coderabbit-apply-${{ github.event.pull_request.number || github.event.issue.number || github.event.inputs.pr }}
@@ -64,6 +63,10 @@ jobs:
         contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
         contains(github.event.comment.body, '/coderabbit-apply'))
     runs-on: ubuntu-latest
+    # Pushes the applied fixes to the PR branch and reads/comments on the PR.
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       # The dispatch input is free text, so it reaches the shell through the
       # environment (never expanded into the script) and must be a plain PR
@@ -99,6 +102,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      # Take Claude Code's pinned manifest and lockfile from this checkout (the
+      # default branch, or the PR's merge commit) before the PR branch replaces
+      # it: an older PR branch may not carry them. Installing under RUNNER_TEMP
+      # also keeps node_modules out of the tree the commit step adds.
+      - name: Stage the Claude Code lockfile
+        run: |
+          mkdir -p "$RUNNER_TEMP/claude-code"
+          cp .github/tools/claude-code/package.json .github/tools/claude-code/package-lock.json "$RUNNER_TEMP/claude-code/"
 
       - name: Check out the PR branch
         env:
@@ -145,9 +157,13 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      # `npm ci` installs exactly .github/tools/claude-code/package-lock.json,
+      # checking every package's integrity hash. Bump the version there.
       - name: Install Claude Code
         if: steps.check.outputs.has_comments == 'true'
-        run: npm install -g @anthropic-ai/claude-code
+        run: |
+          npm ci --prefix "$RUNNER_TEMP/claude-code" --no-audit --no-fund
+          echo "$RUNNER_TEMP/claude-code/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Verify and apply the valid comments
         if: steps.check.outputs.has_comments == 'true'

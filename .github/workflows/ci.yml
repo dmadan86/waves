@@ -10,6 +10,10 @@ on:
     branches: [main]
   pull_request:
 
+# Read-only by default; a job that needs more asks for it itself.
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -213,6 +217,10 @@ jobs:
   security:
     name: secret + dependency scan
     runs-on: ubuntu-latest
+    # gitleaks reads the pull request's commit list through the API.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         # Full history so the secret scan sees every commit, not just the tip —

@@ -24,6 +24,10 @@ on:
       - 'packages/core/**'
       - '.github/workflows/db.yml'
 
+# Read-only by default; a job that needs more asks for it itself.
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true

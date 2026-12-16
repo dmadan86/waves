@@ -1,0 +1,8 @@
+{
+  "name": "waves-ci-vercel",
+  "private": true,
+  "description": "The Vercel CLI for vercel-deploy.yml, installed with `npm ci` so every package is pinned by the lockfile's integrity hashes.",
+  "dependencies": {
+    "vercel": "68.9.0"
+  }
+}

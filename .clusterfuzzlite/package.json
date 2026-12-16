@@ -1,0 +1,12 @@
+{
+  "name": "waves-fuzz",
+  "private": true,
+  "description": "Fuzz tooling for .clusterfuzzlite/build.sh, installed with `npm ci` so every package is pinned by the lockfile's integrity hashes. @noble versions match packages/core.",
+  "dependencies": {
+    "@jazzer.js/core": "2.1.0",
+    "@noble/ciphers": "2.4.0",
+    "@noble/curves": "2.5.0",
+    "@noble/hashes": "2.5.0",
+    "esbuild": "0.28.2"
+  }
+}

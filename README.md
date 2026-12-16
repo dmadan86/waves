@@ -4,6 +4,7 @@
 
 [![mcptry](https://mcptry.com/badge/in.co.wavs/waves)](https://mcptry.com/servers/in.co.wavs/waves)
 [![codecov](https://codecov.io/gh/dmadan86/waves/graph/badge.svg)](https://codecov.io/gh/dmadan86/waves)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/dmadan86/waves/badge)](https://scorecard.dev/viewer/?uri=github.com/dmadan86/waves)
 
 Waves is the money app for people who share money: friends on a trip, flatmates, a family running one home, a small team with staff expenses. Say what you spent, everyone sees it, and Waves works out who owes what. Free, with no limit on expenses or people.
 

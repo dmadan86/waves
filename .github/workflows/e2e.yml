@@ -49,6 +49,10 @@ on:
   pull_request:
     types: [labeled]
 
+# Read-only by default; a job that needs more asks for it itself.
+permissions:
+  contents: read
+
 concurrency:
   # One at a time, and never two against the same staging project: the seeder
   # resets the fixture between flows, so a second run would pull the ledger out
@@ -83,6 +87,10 @@ jobs:
     # first. Two hours leaves room for that and for a slow runner, and costs
     # nothing on a nightly that nobody is waiting on.
     timeout-minutes: 120
+    # actions: read lets a dispatch reuse the APK artifact from an earlier run.
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
