@@ -61,6 +61,7 @@ export async function GET() {
     `- [Blog](${absoluteUrl('/en/blog')}): practical guides on splitting trips, rent and bills, paying a small crew, and adding expenses by voice.`,
     ...posts.map((p) => `- [${p.title}](${absoluteUrl(`/en/blog/${p.slug}`)}): ${p.description}`),
     `- [Blog RSS feed](${absoluteUrl('/blog/rss.xml')}): every post as RSS.`,
+    `- [Use cases](${absoluteUrl('/en/use-cases')}): every use case in one list, from roommates and couples to trips, nights out, weddings and clubs.`,
     ...useCases.map(
       (u) => `- [${u.eyebrow}](${absoluteUrl(`/en/use-cases/${u.slug}`)}): ${u.description}`,
     ),

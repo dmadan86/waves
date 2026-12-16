@@ -47,6 +47,7 @@ const paths = [
   '/contents-insurance-calculator',
   '/press',
   '/answers',
+  '/use-cases',
   ...useCases.map((u) => `/use-cases/${u.slug}`),
   '/blog',
   ...posts.map((p) => `/blog/${p.slug}`),

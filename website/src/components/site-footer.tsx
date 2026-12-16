@@ -88,13 +88,17 @@ export function SiteFooter({
         links: [
           en('Split bills with roommates', '/use-cases/split-bills-with-roommates'),
           en('Split expenses with friends', '/use-cases/split-expenses-with-friends'),
+          en('Split the restaurant bill', '/use-cases/split-restaurant-bill'),
           en('Couple expense tracker', '/use-cases/couple-expense-tracker'),
           en('Road trip expense splitter', '/use-cases/road-trip-expense-splitter'),
           en('Trip expense splitter', '/use-cases/trip-expense-splitter'),
           en('Bachelor and bachelorette party', '/use-cases/bachelor-bachelorette-party-expenses'),
+          en('Weddings and events', '/use-cases/wedding-event-expense-tracker'),
+          en('Clubs and sports teams', '/use-cases/club-team-expense-tracker'),
           en('College students', '/use-cases/college-student-expense-splitter'),
           en('Small teams and contractors', '/use-cases/small-team-contractor-expenses'),
           en('Split rent in India', '/use-cases/split-rent-india'),
+          en('All use cases', '/use-cases'),
         ],
       },
       {

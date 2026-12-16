@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-export type Resource = { href: string; title: string; body: string };
+export type Resource = { href: string; title: string; body: string; eyebrow?: string };
 
 /** A headed list of linked cards with one-line summaries, for the hub and About pages. */
 export function ResourceList({
@@ -27,7 +27,16 @@ export function ResourceList({
               href={item.href}
               className="block rounded-xl border border-line bg-paper px-5 py-4 transition-colors hover:border-brand-300"
             >
-              <span className="block text-[0.95rem] font-semibold text-ink">{item.title}</span>
+              {item.eyebrow ? (
+                <span className="block text-xs font-semibold tracking-[0.18em] text-blue uppercase">
+                  {item.eyebrow}
+                </span>
+              ) : null}
+              <span
+                className={`block text-[0.95rem] font-semibold text-ink${item.eyebrow ? ' mt-1' : ''}`}
+              >
+                {item.title}
+              </span>
               <span className="mt-1 block text-[0.9rem] leading-[1.6] text-ink-2">{item.body}</span>
             </Link>
           </li>

@@ -52,6 +52,7 @@ export default async function UseCasePage({
         '@type': 'BreadcrumbList',
         itemListElement: [
           { name: 'Waves', path: '' },
+          { name: 'Use cases', path: '/use-cases' },
           { name: u.eyebrow, path },
         ].map((c, i) => ({
           '@type': 'ListItem',
@@ -80,6 +81,10 @@ export default async function UseCasePage({
         <nav aria-label="Breadcrumb" className="text-[0.8rem] text-ink-3">
           <Link href="/en" className="hover:text-ink">
             Waves
+          </Link>{' '}
+          <span aria-hidden="true">/</span>{' '}
+          <Link href="/en/use-cases" className="hover:text-ink">
+            Use cases
           </Link>{' '}
           <span aria-hidden="true">/</span> <span aria-current="page">{u.eyebrow}</span>
         </nav>
@@ -158,6 +163,15 @@ export default async function UseCasePage({
               </span>
             ))}
           ,{' '}
+          {u.slug === 'split-restaurant-bill' && (
+            <>
+              try the{' '}
+              <Link href="/en/restaurant-bill-calculator" className="text-blue underline">
+                restaurant bill calculator
+              </Link>
+              ,{' '}
+            </>
+          )}
           {u.slug === 'trip-expense-splitter' && (
             <>
               see the{' '}
