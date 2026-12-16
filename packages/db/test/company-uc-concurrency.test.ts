@@ -384,6 +384,22 @@ describe('concurrent writes', () => {
   });
   it('C1026 two approvers approve leave for the same days: one decision stands', async () => {
     const id = randomUUID();
+    // The worker was added today, and anyone who joins after the 15th earns leave from the next month, so on
+    // the 16th-31st they have no casual balance yet and both approvals were refused. Give them a joining date
+    // on the 1st of last month: at least two days earned before day(3), whatever today is.
+    const now = new Date();
+    const joinedOn = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
+      .toISOString()
+      .slice(0, 10);
+    await commit(() =>
+      as(0, () =>
+        q('SELECT waves_company_dates_set($1,$2,NULL,NULL,$3,false)', [
+          env.g.groupId,
+          M(2),
+          joinedOn,
+        ]),
+      ),
+    );
     await commit(() =>
       as(2, () =>
         q('SELECT waves_company_leave_set($1,$2,$3,$4,$4,false,$5,NULL)', [
