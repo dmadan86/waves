@@ -8,5 +8,8 @@
     "@noble/curves": "2.5.0",
     "@noble/hashes": "2.5.0",
     "esbuild": "0.28.2"
+  },
+  "overrides": {
+    "tar": "^8.1.9"
   }
 }

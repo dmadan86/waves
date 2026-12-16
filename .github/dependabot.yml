@@ -84,6 +84,10 @@ updates:
     directory: /.github/tools/mobsfscan
     schedule:
       interval: weekly
+    # semgrep imports a LoggingHandler that opentelemetry 1.46 removed; those pins
+    # move through .github/tools/mobsfscan/overrides.txt, by hand, after a run of the scan.
+    ignore:
+      - dependency-name: 'opentelemetry-*'
     groups:
       mobsfscan:
         patterns: ['*']

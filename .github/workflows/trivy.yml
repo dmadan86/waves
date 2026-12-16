@@ -36,10 +36,7 @@ jobs:
           scanners: vuln,secret,misconfig
           severity: HIGH,CRITICAL
           # .clusterfuzzlite: the CI-only fuzz build image runs as root by design (OSS-Fuzz builder).
-          # .github/tools: lockfiles that pin CI-only CLIs (Vercel CLI, Claude Code, mobsfscan) by hash.
-          # Their findings sit in those tools' own exact pins (vercel bundles undici 5.28.4, semgrep pins
-          # pyjwt 2.13.0 and mcp 1.23.3), nothing we ship, and Dependabot moves them when upstream does.
-          skip-dirs: node_modules,dist,build,.expo,web-build,.next,apps/mobile/android,apps/mobile/ios,.clusterfuzzlite,.github/tools
+          skip-dirs: node_modules,dist,build,.expo,web-build,.next,apps/mobile/android,apps/mobile/ios,.clusterfuzzlite
           format: sarif
           output: trivy-results.sarif
           exit-code: '0'
