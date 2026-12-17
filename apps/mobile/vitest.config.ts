@@ -53,6 +53,18 @@ export default defineConfig({
         test: { name: 'pure', globals: true, include: ['test/**/*.test.ts'] },
       },
       {
+        plugins: [
+          {
+            // Metro's `require('./x.png')` returns an asset id; Node would try to
+            // execute the binary. A string stands in for it.
+            name: 'asset-require',
+            enforce: 'pre',
+            transform(code: string) {
+              const re = /require\((['"])([^'"]+\.(?:png|jpe?g|webp|gif|ttf|otf|mp3|wav|m4a|mp4))\1\)/g;
+              return re.test(code) ? code.replace(re, '"asset:$2"') : null;
+            },
+          },
+        ],
         resolve: {
           // packages/ui has its own node_modules; one React for everyone.
           dedupe: ['react', 'react-dom', 'react-native-web'],

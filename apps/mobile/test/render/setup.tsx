@@ -6,6 +6,8 @@
 import { createElement, Fragment, type ReactNode } from 'react';
 import { vi } from 'vitest';
 
+(globalThis as { __DEV__?: boolean }).__DEV__ = false;
+
 // A component that renders its children in a div, keeping testID/label visible.
 const Box = (p: Record<string, unknown>) =>
   createElement(
@@ -14,19 +16,25 @@ const Box = (p: Record<string, unknown>) =>
     p.children as ReactNode,
   );
 
-/** Module whose every named export is `Box` (svg, gradients, blur ...). */
+/**
+ * A module stub that answers any named import: PascalCase is a component,
+ * SHOUTY_CASE a string constant, anything else an async no-op. `extra` wins.
+ */
 const allBoxes = (extra: Record<string, unknown> = {}) =>
-  new Proxy(
-    { __esModule: true, default: Box, ...extra } as Record<string | symbol, unknown>,
-    {
-      has: () => true,
-      get: (t, k) => (k in t ? t[k] : typeof k === 'string' && /^[A-Z]/.test(k) ? Box : undefined),
+  new Proxy({ __esModule: true, default: Box, ...extra } as Record<string | symbol, unknown>, {
+    has: () => true,
+    get: (t, k) => {
+      if (k in t) return t[k];
+      if (typeof k !== 'string' || k === 'then') return undefined;
+      if (/^[A-Z][A-Z0-9_]+$/.test(k)) return k;
+      if (/^[A-Z]/.test(k)) return Box;
+      return async () => undefined;
     },
-  );
+  });
 
 /** A function that is also an object: any property/call returns itself. */
 const chain: any = new Proxy(function () {}, {
-  get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : chain),
+  get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : chain),
   apply: () => chain,
 });
 
@@ -70,6 +78,8 @@ vi.mock('react-native-view-shot', () => allBoxes());
 vi.mock('@react-native-community/datetimepicker', () => allBoxes());
 vi.mock('react-native-draggable-flatlist', () => allBoxes());
 vi.mock('expo-camera', () => allBoxes({ useCameraPermissions: () => [null, noop] }));
+vi.mock('expo', () => allBoxes());
+vi.mock('expo/fetch', () => allBoxes({ fetch: (...a: Parameters<typeof fetch>) => fetch(...a) }));
 vi.mock('expo-status-bar', () => allBoxes());
 
 vi.mock('expo-image', () => ({
@@ -101,6 +111,16 @@ vi.mock('react-native-gesture-handler', () => ({
   Directions: {},
 }));
 
+const shared = (v: unknown) => ({
+  value: v,
+  get() {
+    return this.value;
+  },
+  set(n: unknown) {
+    this.value = n;
+  },
+});
+
 vi.mock('react-native-reanimated', async () => {
   const rn = await import('react-native');
   const animated = {
@@ -115,8 +135,8 @@ vi.mock('react-native-reanimated', async () => {
     __esModule: true,
     default: animated,
     ...animated,
-    useSharedValue: (v: unknown) => ({ value: v }),
-    useDerivedValue: (f: () => unknown) => ({ value: f() }),
+    useSharedValue: shared,
+    useDerivedValue: (f: () => unknown) => shared(f()),
     useAnimatedStyle: (f: () => unknown) => f(),
     useAnimatedProps: (f: () => unknown) => f(),
     useAnimatedScrollHandler: () => noop,
@@ -141,11 +161,12 @@ vi.mock('react-native-reanimated', async () => {
   return new Proxy(mod, {
     has: () => true,
     // FadeIn, SlideInDown, LinearTransition ... are chainable layout animations.
-    get: (t, k) => (k in t ? t[k as string] : typeof k === 'string' ? chain : undefined),
+    get: (t, k) =>
+      k in t ? t[k as string] : typeof k === 'string' && k !== 'then' ? chain : undefined,
   });
 });
 
-vi.mock('expo-haptics', () => ({
+vi.mock('expo-haptics', () => allBoxes({
   impactAsync: noop,
   notificationAsync: noop,
   selectionAsync: noop,
@@ -162,25 +183,25 @@ vi.mock('expo-crypto', () => ({
 vi.mock('expo-constants', () => ({
   default: { expoConfig: { version: '1.0.0', extra: {} }, executionEnvironment: 'bare' },
 }));
-vi.mock('expo-device', () => ({ isDevice: false, modelName: 'test' }));
-vi.mock('expo-network', () => ({
+vi.mock('expo-device', () => allBoxes({ isDevice: false, modelName: 'test' }));
+vi.mock('expo-network', () => allBoxes({
   getNetworkStateAsync: async () => ({ isConnected: true }),
   useNetworkState: () => ({ isConnected: true }),
   addNetworkStateListener: () => ({ remove: noop }),
 }));
-vi.mock('expo-secure-store', () => ({
+vi.mock('expo-secure-store', () => allBoxes({
   getItemAsync: async () => null,
   setItemAsync: async () => undefined,
   deleteItemAsync: async () => undefined,
 }));
-vi.mock('expo-clipboard', () => ({ setStringAsync: async () => true, getStringAsync: async () => '' }));
-vi.mock('expo-sharing', () => ({ shareAsync: async () => undefined, isAvailableAsync: async () => false }));
-vi.mock('expo-linking', () => ({
+vi.mock('expo-clipboard', () => allBoxes({ setStringAsync: async () => true, getStringAsync: async () => '' }));
+vi.mock('expo-sharing', () => allBoxes({ shareAsync: async () => undefined, isAvailableAsync: async () => false }));
+vi.mock('expo-linking', () => allBoxes({
   openURL: async () => undefined,
   createURL: (p: string) => `waves://${p}`,
   useURL: () => null,
 }));
-vi.mock('expo-web-browser', () => ({ openBrowserAsync: async () => undefined }));
+vi.mock('expo-web-browser', () => allBoxes({ openBrowserAsync: async () => undefined }));
 vi.mock('expo-notifications', () => allBoxes({
   getPermissionsAsync: async () => ({ status: 'undetermined', granted: false }),
   requestPermissionsAsync: async () => ({ status: 'denied', granted: false }),
