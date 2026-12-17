@@ -10,7 +10,7 @@
 
 import { placeSlots } from '@/lib/adPlanPure';
 import { useAdPlan } from '@/lib/useAdPlan';
-import type { ListRow } from './TimelineList';
+import type { CollapseProps, ListRow } from './TimelineList';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { FlashListRef } from '@shopify/flash-list';
@@ -68,7 +68,7 @@ export function TimelineBody({
   /** Show only this group, with no group filter — a group's own tab. */
   lockedGroupId?: string | null;
   /** The host's folding hero: the list drives it and leaves it room (a group's Timeline tab). */
-  collapse?: { onScroll: unknown; headerHeight: number };
+  collapse?: CollapseProps;
 }) {
   const theme = useTheme();
   const { t } = useStrings();

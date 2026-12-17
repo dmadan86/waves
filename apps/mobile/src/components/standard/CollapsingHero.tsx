@@ -34,6 +34,15 @@ const SLIM_BODY = 56;
  * drag or fling ends part-way through the fold, `scrollTo` settles the list to
  * full or slim (once per gesture, never per frame). Pass `range` to CollapsingHeader.
  */
+/** How far a list can scroll: its content past its own height. */
+function maxScroll(event: {
+  contentSize: { height: number };
+  layoutMeasurement: { height: number };
+}): number {
+  'worklet';
+  return Math.max(0, event.contentSize.height - event.layoutMeasurement.height);
+}
+
 export function useCollapsingScroll(scrollTo?: (offset: number, animated: boolean) => void): {
   scrollY: SharedValue<number>;
   range: SharedValue<number>;
@@ -48,13 +57,13 @@ export function useCollapsingScroll(scrollTo?: (offset: number, animated: boolea
     },
     // A fling carries on after the finger lifts; its momentum end settles it instead.
     onEndDrag: (event) => {
-      const to = snapOffset(event.contentOffset.y, range.value);
+      const to = snapOffset(event.contentOffset.y, range.value, maxScroll(event));
       if (to !== null && Math.abs(event.velocity?.y ?? 0) < 0.1 && scrollTo) {
         runOnJS(scrollTo)(to, !reduce);
       }
     },
     onMomentumEnd: (event) => {
-      const to = snapOffset(event.contentOffset.y, range.value);
+      const to = snapOffset(event.contentOffset.y, range.value, maxScroll(event));
       if (to !== null && scrollTo) runOnJS(scrollTo)(to, !reduce);
     },
   });

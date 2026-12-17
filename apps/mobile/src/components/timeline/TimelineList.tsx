@@ -8,7 +8,7 @@
  * long it was.
  */
 
-import { forwardRef, useEffect } from 'react';
+import { forwardRef, useCallback, useEffect, useRef, type Ref } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { Pressable, View } from 'react-native';
@@ -59,11 +59,23 @@ export interface TimelineListProps {
    * list scrolls (a group's Timeline tab), with the room that hero takes
    * above the first row.
    */
-  collapse?: { onScroll: unknown; headerHeight: number };
+  collapse?: CollapseProps;
 }
+
+/**
+ * The host's folding hero: its scroll handler, the room it takes above the first
+ * row, and where this list opens (`startOffset`), so a tab switch keeps the hero
+ * as folded as it was instead of springing it open.
+ */
+export type CollapseProps = { onScroll: unknown; headerHeight: number; startOffset?: number };
 
 /** FlashList that takes a Reanimated scroll handler, for a folding hero. */
 const ReanimatedFlashList = Reanimated.createAnimatedComponent(FlashList) as typeof FlashList;
+
+function assignRef<T>(ref: Ref<T> | undefined, node: T | null): void {
+  if (typeof ref === 'function') ref(node);
+  else if (ref) (ref as { current: T | null }).current = node;
+}
 
 export const TimelineList = forwardRef<FlashListRef<ListRow>, TimelineListProps>(
   function TimelineList(
@@ -83,10 +95,23 @@ export const TimelineList = forwardRef<FlashListRef<ListRow>, TimelineListProps>
   ) {
     const theme = useTheme();
     const List = collapse ? ReanimatedFlashList : FlashList;
+    const inner = useRef<FlashListRef<ListRow> | null>(null);
+    const setRef = useCallback(
+      (node: FlashListRef<ListRow> | null) => {
+        inner.current = node;
+        assignRef(ref, node);
+      },
+      [ref],
+    );
+    const startOffset = collapse?.startOffset ?? 0;
     return (
       <List
-        ref={ref}
+        ref={setRef}
         onScroll={collapse?.onScroll as never}
+        onLoad={() => {
+          if (startOffset > 0)
+            inner.current?.scrollToOffset({ offset: startOffset, animated: false });
+        }}
         data={rows as ListRow[]}
         keyExtractor={(row) => row.key}
         getItemType={(row) => row.kind}

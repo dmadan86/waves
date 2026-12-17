@@ -1306,6 +1306,8 @@ function LedgerGroupScreen() {
   } = useCollapsingScroll((offset, animated) =>
     listRef.current?.scrollToOffset({ offset, animated }),
   );
+  // Where a freshly shown tab's list opens: the fold the hero had on the tab before.
+  const [startOffset, setStartOffset] = useState(0);
   const windowed = expandedTab !== tab;
   // The list mounts only once the push has finished sliding. Mounting it in the
   // first frame kept the JS thread busy for ~400 ms, so the row's press stayed
@@ -2018,9 +2020,12 @@ function LedgerGroupScreen() {
       <SegmentedPills<Tab>
         value={activeTab}
         onChange={(next) => {
-          listRef.current?.scrollToOffset({ offset: 0, animated: false });
-          // Timeline and Map are not this list, so the hero must be whole there.
-          scrollY.set(0);
+          // The next tab opens as folded as the hero is now, so switching tabs never
+          // springs it open. Map does not scroll, so it shows the whole hero.
+          const keep = next === Tab.Map ? 0 : Math.min(Math.max(scrollY.get(), 0), range.get());
+          setStartOffset(keep);
+          listRef.current?.scrollToOffset({ offset: keep, animated: false });
+          scrollY.set(keep);
           setTab(next);
         }}
         options={[
@@ -2182,7 +2187,9 @@ function LedgerGroupScreen() {
             groupType={groupData.type}
             nameOf={nameOf}
             top={top}
-            collapse={collapse ? { onScroll: collapse, headerHeight } : undefined}
+            collapse={
+              collapse ? { onScroll: collapse, headerHeight, startOffset: startOffset } : undefined
+            }
           />
         ) : tab === Tab.Timeline || tab === Tab.Map ? (
           // This group's own timeline and map: the Timeline screen's list and
@@ -2200,7 +2207,9 @@ function LedgerGroupScreen() {
               lockedGroupId={groupId}
               fixedView={tab === Tab.Map ? 'map' : 'timeline'}
               collapse={
-                collapse && tab === Tab.Timeline ? { onScroll: collapse, headerHeight } : undefined
+                collapse && tab === Tab.Timeline
+                  ? { onScroll: collapse, headerHeight, startOffset: startOffset }
+                  : undefined
               }
             />
           </>
@@ -2213,6 +2222,14 @@ function LedgerGroupScreen() {
               // default anchoring then chases a row and scrolls the screen away.
               maintainVisibleContentPosition={{ disabled: true }}
               ref={listRef}
+              // Mounting fresh from Timeline, Map or Photos: open as folded as the hero was.
+              onLoad={() => {
+                if (collapse && startOffset > 0)
+                  listRef.current?.scrollToOffset({
+                    offset: startOffset,
+                    animated: false,
+                  });
+              }}
               // Constrain list children to the same 18dp page gutters as the
               // header. FlashList's content padding alone doesn't constrain its
               // full-width header and cell children on Android.

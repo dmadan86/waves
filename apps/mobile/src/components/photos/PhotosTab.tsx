@@ -12,9 +12,9 @@
  * row is recorded through the sync queue once its bytes are up.
  */
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { FlashList } from '@shopify/flash-list';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import Animated from 'react-native-reanimated';
 import { randomUUID } from 'expo-crypto';
 import { File } from 'expo-file-system';
@@ -58,6 +58,7 @@ import { router } from '@/lib/navigation';
 import { usePullRefresh } from '@/lib/pullRefresh';
 import { handOffReceipt } from '@/lib/receiptHandoff';
 import { useToast } from '@/lib/toast';
+import type { CollapseProps } from '@/components/timeline/TimelineList';
 import { useSync } from '@/sync';
 
 import { AddPhotosSheet, type AddSource } from './AddPhotosSheet';
@@ -109,9 +110,10 @@ export function PhotosTab({
   /** A member's name ("You" for the viewer). */
   nameOf: (memberId: string | null) => string;
   /** The host's folding hero: the grid drives it and leaves it room above the first row. */
-  collapse?: { onScroll: unknown; headerHeight: number };
+  collapse?: CollapseProps;
 }): React.JSX.Element {
   const theme = useTheme();
+  const listRef = useRef<FlashListRef<GridRow<GridPhoto>>>(null);
   const { t, locale } = useStrings();
   const s = t.photos;
   const toast = useToast();
@@ -455,11 +457,18 @@ export function PhotosTab({
   );
 
   const List = collapse ? ReanimatedFlashList : FlashList;
+  const startOffset = collapse?.startOffset ?? 0;
   return (
     <View style={{ flex: 1 }}>
       {top}
       <List
+        ref={listRef}
         onScroll={collapse?.onScroll as never}
+        // Opens as folded as the hero was on the tab before.
+        onLoad={() => {
+          if (startOffset > 0)
+            listRef.current?.scrollToOffset({ offset: startOffset, animated: false });
+        }}
         data={rows}
         renderItem={renderItem}
         keyExtractor={(row) => row.key}
