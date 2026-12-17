@@ -5,6 +5,8 @@
 ignore:
   - 'apps/**/src/**/*company*'
   - 'apps/**/src/**/*Company*'
+  - 'apps/**/src/**/*companies*'
+  - 'apps/**/src/**/*Companies*'
   - 'apps/**/src/**/company/**'
   - 'apps/web/src/app/c/**'
   - 'apps/web/src/app/companies/**'

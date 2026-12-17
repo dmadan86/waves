@@ -43,8 +43,11 @@ describe('admin pages: migration not deployed', () => {
   for (const [path, load] of entries) {
     if (path.includes('import-reports/[id]')) continue;
     it(path, async () => {
+      // A first-run database is a state the page explains. kpis and releases read tables
+      // directly and say which read failed instead; any other crash is a failure.
       const out = await render(load).catch((e: Error) => e.message);
-      expect(out.length).toBeGreaterThan(5);
+      if (/kpis|releases/.test(path)) expect(out).toMatch(/^<|failed: missing$/);
+      else expect(out).toMatch(/^</);
     });
   }
 });

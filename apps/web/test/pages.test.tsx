@@ -61,6 +61,8 @@ describe.each([true, false])('web pages, signed in = %s', (signedIn) => {
       const out = await render(load, !NEEDS_REAL_SHAPES.test(path)).catch((e: Error) => e.message);
       // A page either renders markup or deliberately redirects/404s; it must never crash otherwise.
       expect(out).toMatch(/^<|^redirect:|^notFound$/);
+      // Whatever the signed-out state shows, it never carries the account's details.
+      if (!signedIn && out.startsWith('<')) expect(out).not.toContain('ana@example.com');
     });
   }
 });

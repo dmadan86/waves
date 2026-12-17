@@ -17,6 +17,7 @@ describe('data layer', () => {
     for (const [name, fn] of Object.entries(mod)) {
       if (
         typeof fn !== 'function' ||
+        /ompan/.test(name) || // company code: e2e only
         /^(save|update|delete|set|create|add|remove|grant|revoke|resolve|mark|send|import|retry|cancel|toggle|upsert|publish|approve|reject|bump)/.test(
           name,
         )
@@ -24,8 +25,9 @@ describe('data layer', () => {
         continue;
       try {
         await (fn as (...a: unknown[]) => unknown)();
-      } catch {
-        // functions needing arguments or a populated row may refuse; they still ran their rpc
+      } catch (e) {
+        // Readers that need an argument object may fail on it; a database or logic error may not.
+        if (!(e instanceof TypeError)) throw e;
       }
     }
     expect(rpcCalls.length).toBeGreaterThan(20);

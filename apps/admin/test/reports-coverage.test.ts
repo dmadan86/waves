@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/cache', () => ({ unstable_cache: (fn: () => unknown) => fn }));
 vi.mock('../src/lib/googleAuth', () => ({ googleAccessToken: vi.fn(async () => 'test-token') }));
@@ -8,6 +8,25 @@ import { gscReport, mapTop, mapTotals, windows } from '../src/lib/gsc';
 import { playReport, reportMonths } from '../src/lib/playReports';
 import { mapPsi, missingToday, runPsi } from '../src/lib/psi';
 import { clickThrough, fillDays, formatPct, normalise, share } from '../src/lib/webStats';
+
+const STORE_ENV = [
+  'ASC_KEY_ID',
+  'ASC_ISSUER_ID',
+  'ASC_PRIVATE_KEY',
+  'ASC_APP_ID',
+  'PLAY_REPORTS_SA_JSON',
+  'GSC_SA_JSON',
+  'GSC_SITE_URL',
+  'PSI_API_KEY',
+];
+
+// Start every test disconnected, with a network that fails loudly instead of reaching a store.
+beforeEach(() => {
+  for (const k of STORE_ENV) delete process.env[k];
+  vi.stubGlobal('fetch', async (url: unknown) => {
+    throw new Error(`unexpected network call in a test: ${String(url)}`);
+  });
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();

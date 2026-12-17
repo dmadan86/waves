@@ -29,27 +29,33 @@ describe('toBlob', () => {
 
 describe('saving', () => {
   function browser() {
+    const timers: (() => void)[] = [];
     const anchor = { click: vi.fn(), href: '', download: '' };
     const revoke = vi.fn();
     vi.stubGlobal('document', { createElement: () => anchor });
-    vi.stubGlobal('window', { setTimeout: (f: () => void) => f() });
+    vi.stubGlobal('window', { setTimeout: (f: () => void) => timers.push(f) });
     vi.stubGlobal('URL', { createObjectURL: () => 'blob:1', revokeObjectURL: revoke });
-    return { anchor, revoke };
+    return { anchor, revoke, timers };
   }
 
   it('clicks an anchor named by the server, then revokes the url', () => {
-    const { anchor, revoke } = browser();
+    const { anchor, revoke, timers } = browser();
     saveFile({ content: 'x', contentType: 'text/plain', filename: 'out.txt' } as never);
     expect(anchor.download).toBe('out.txt');
     expect(anchor.href).toBe('blob:1');
     expect(anchor.click).toHaveBeenCalledOnce();
+    // Revoking before the click can hand over an empty file, so it waits for the next tick.
+    expect(revoke).not.toHaveBeenCalled();
+    timers.forEach((f) => f());
     expect(revoke).toHaveBeenCalledWith('blob:1');
   });
 
   it('saves raw bytes the same way', () => {
-    const { anchor, revoke } = browser();
+    const { anchor, revoke, timers } = browser();
     saveBytes(new Uint8Array([1, 2]), 'application/zip', 'a.zip');
     expect(anchor.download).toBe('a.zip');
+    expect(revoke).not.toHaveBeenCalled();
+    timers.forEach((f) => f());
     expect(revoke).toHaveBeenCalledOnce();
   });
 });

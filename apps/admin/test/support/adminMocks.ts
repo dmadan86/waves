@@ -10,7 +10,10 @@ export const fixtures: {
 };
 
 function chain(table: string): unknown {
-  const result = () => ({ data: fixtures.rows[table] ?? [], error: fixtures.error ?? null });
+  const result = () => ({
+    data: fixtures.rows[table] ?? [],
+    error: fixtures.error ? { ...fixtures.error, code: 'PGRST205' } : null,
+  });
   const proxy: unknown = new Proxy(function () {}, {
     get: (_t, k) => {
       if (k === 'then') return (res: (v: unknown) => void) => res(result());
@@ -21,6 +24,20 @@ function chain(table: string): unknown {
 }
 
 export function installMocks(): void {
+  // No test may reach a real store or Google API, nor inherit the developer's credentials.
+  for (const k of [
+    'ASC_KEY_ID',
+    'ASC_ISSUER_ID',
+    'ASC_PRIVATE_KEY',
+    'ASC_APP_ID',
+    'PLAY_REPORTS_SA_JSON',
+    'GSC_SITE_URL',
+    'PSI_API_KEY',
+  ])
+    delete process.env[k];
+  vi.stubGlobal('fetch', async (url: unknown) => {
+    throw new Error(`unexpected network call in a test: ${String(url)}`);
+  });
   process.env.SUPABASE_URL = 'http://localhost';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key';
   process.env.ADMIN_SESSION_SECRET = 'a-test-secret-that-is-long-enough-for-hmac-0123456789';
