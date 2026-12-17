@@ -17,6 +17,9 @@ export default defineConfig({
   esbuild: { jsx: 'automatic' },
   test: {
     environment: 'node',
+    // Component and page tests import large modules on a cold start.
+    testTimeout: 30000,
+    hookTimeout: 60000,
     include: ['test/**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
