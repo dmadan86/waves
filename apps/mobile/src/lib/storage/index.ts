@@ -27,6 +27,8 @@ import { wantsThumbnail } from './thumbKey';
 export type LogicalBucket =
   | 'receipts'
   | 'group-photos'
+  // Group Photos tab (docs/group-photos.md): `<groupId>/<photoId>.<ext>`.
+  | 'trip-photos'
   | 'avatars'
   | 'captures'
   | 'settlement-proofs'

@@ -21,16 +21,36 @@ import { Client } from 'pg';
 
 import { CONNECTION_STRING, connect, big } from './helpers.js';
 
-const CAP = 10 * 1024 * 1024; // free_storage_cap_bytes default
+// The arithmetic below is written against a 10 MB ceiling. The shipped value
+// (25 MB since 20270419090000_group_photos, pinned in trip-album.test.ts) is an
+// app_config row, so the suite pins 10 MB for itself and puts the row back.
+const CAP = 10 * 1024 * 1024;
 const MB = 1024 * 1024;
 
 let client: Client;
+let shippedCap: number | null = null;
 
 beforeAll(async () => {
   client = await connect();
+  const { rows } = await client.query(
+    `SELECT value FROM app_config WHERE key = 'free_storage_cap_bytes'`,
+  );
+  shippedCap = rows[0] ? Number(rows[0].value) : null;
+  await client.query(
+    `INSERT INTO app_config (key, value) VALUES ('free_storage_cap_bytes', $1)
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+    [CAP],
+  );
 });
 
 afterAll(async () => {
+  if (shippedCap === null) {
+    await client?.query(`DELETE FROM app_config WHERE key = 'free_storage_cap_bytes'`);
+  } else {
+    await client?.query(`UPDATE app_config SET value = $1 WHERE key = 'free_storage_cap_bytes'`, [
+      shippedCap,
+    ]);
+  }
   await client?.end();
 });
 
@@ -214,15 +234,18 @@ describe('payment proofs and the ceiling', () => {
 });
 
 describe('who is exempt from the ceiling', () => {
-  it('never counts a paid uploader', async () => {
+  it('never counts a paid uploader toward the free ceiling', async () => {
     const p = await makeProfile();
     await makePaid(p);
     await record(p, null, 'receipts', 'personal/x/big.webp', 9 * MB);
     await record(p, null, 'avatars', `${p}/a.webp`, 9 * MB);
 
-    expect(await countedSum(p)).toBe(0n); // paid bytes are never counted
+    expect(await countedSum(p)).toBe(0n); // paid bytes never count toward the free cap
+    // Since 20270419090000 the meter shows a paid account its bytes against the
+    // paid ceiling (2 GB) instead of a free tally it is not held to.
     const seen = await usage(p);
-    expect(seen.used).toBe(0n);
+    expect(seen.used).toBe(BigInt(18 * MB));
+    expect(seen.cap).toBe(BigInt(2048 * MB));
   });
 
   it('never counts an image in a paid-owned group, even for a free member', async () => {
@@ -523,5 +546,83 @@ describe('two uploads racing the ceiling', () => {
     expect(ok).toBe(1); // exactly one upload landed
     expect(failed).toBe(1); // the other was refused by the cap
     expect(await countedSum(p)).toBe(BigInt(6 * MB)); // never 12
+  });
+});
+
+describe('the paid ceiling (20270419090000_group_photos)', () => {
+  const GiB = 1024 * MB;
+  const PAID_CAP = 2 * GiB; // paid_storage_cap_mb = 2048
+
+  it('holds a paid account at 2 GB, where it used to be unlimited', async () => {
+    const p = await makeProfile();
+    await makePaid(p);
+    await expect(reserve(p, null, 'avatars', `${p}/big.webp`, PAID_CAP)).resolves.toBeUndefined();
+    await expect(reserve(p, null, 'avatars', `${p}/one-more.webp`, 1)).rejects.toThrow(
+      /STORAGE_CAP_PAID/,
+    );
+    // Still not counted toward the free tally: the free rule is unchanged.
+    expect(await countedSum(p)).toBe(0n);
+  });
+
+  it('holds a free uploader in a paid group at 2 GB, not 10 MB and not unlimited', async () => {
+    const owner = await makeProfile();
+    await makePaid(owner);
+    const g = await makeGroup(owner);
+    const p = await makeProfile();
+    await expect(reserve(p, g, 'receipts', `${g}/a.webp`, 50 * MB)).resolves.toBeUndefined();
+    await expect(reserve(p, g, 'receipts', `${g}/b.webp`, PAID_CAP)).rejects.toThrow(
+      /STORAGE_CAP_PAID/,
+    );
+  });
+
+  it('refuses a brand-new object over it at commit too, but records a replacement', async () => {
+    const p = await makeProfile();
+    await makePaid(p);
+    await record(p, null, 'avatars', `${p}/a.webp`, PAID_CAP - MB);
+    await expect(record(p, null, 'avatars', `${p}/new.webp`, 2 * MB)).rejects.toThrow(
+      /STORAGE_CAP_PAID/,
+    );
+    await expect(record(p, null, 'avatars', `${p}/a.webp`, PAID_CAP + MB)).resolves.toBeUndefined();
+  });
+
+  it('reads from app_config, so the owner can move it', async () => {
+    const p = await makeProfile();
+    await makePaid(p);
+    await client.query(
+      `INSERT INTO app_config (key, value) VALUES ('paid_storage_cap_mb', 20)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+    );
+    try {
+      await expect(reserve(p, null, 'avatars', `${p}/a.webp`, 21 * MB)).rejects.toThrow(
+        /STORAGE_CAP_PAID/,
+      );
+    } finally {
+      await client.query(`UPDATE app_config SET value = 2048 WHERE key = 'paid_storage_cap_mb'`);
+    }
+  });
+
+  it('bounds in-flight reservations for a paid uploader too', async () => {
+    const p = await makeProfile();
+    await makePaid(p);
+    for (let n = 0; n < 8; n += 1) await reserve(p, null, 'avatars', `${p}/${n}.webp`, MB);
+    await expect(reserve(p, null, 'avatars', `${p}/8.webp`, MB)).rejects.toThrow(
+      /STORAGE_TOO_MANY_PENDING/,
+    );
+  });
+
+  it('shows a paid account every byte against the paid ceiling', async () => {
+    const p = await makeProfile();
+    await makePaid(p);
+    await record(p, null, 'avatars', `${p}/a.webp`, 3 * MB);
+    await client.query(`SELECT set_config('request.jwt.claims', $1, false)`, [
+      JSON.stringify({ sub: p, role: 'authenticated' }),
+    ]);
+    try {
+      const { rows } = await client.query(`SELECT * FROM waves_my_storage_usage()`);
+      expect(big(rows[0].used_bytes)).toBe(BigInt(3 * MB));
+      expect(big(rows[0].cap_bytes)).toBe(BigInt(PAID_CAP));
+    } finally {
+      await client.query(`SELECT set_config('request.jwt.claims', '', false)`);
+    }
   });
 });

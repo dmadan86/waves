@@ -60,8 +60,8 @@ const MAX_OBJECT_BYTES = 12 * 1024 * 1024;
  * image (the shrink pipeline emits webp/jpeg; the picker may hand up png/heic),
  * so this rejects a direct caller trying to park `text/html` or `image/svg+xml`
  * in an image bucket — bytes that, served back under their own content type,
- * would be a stored-XSS vector rather than a receipt. No PDF: nothing in the app
- * uploads one, so allowing it would only widen the surface.
+ * would be a stored-XSS vector rather than a receipt. PDF only in the group
+ * Photos bucket (below), the one place the app uploads a document.
  */
 const ALLOWED_CONTENT_TYPES = new Set([
   'image/jpeg',
@@ -70,6 +70,34 @@ const ALLOWED_CONTENT_TYPES = new Set([
   'image/heic',
   'image/heif',
 ]);
+
+/**
+ * Group Photos (`trip-photos`, docs/group-photos.md) also hold PDF bills. A PDF
+ * is not script-capable when served as `application/pdf`, and nothing else
+ * (video, html, svg) is added. A thumbnail is still JPEG only.
+ */
+const TRIP_PHOTO_CONTENT_TYPES = new Set([...ALLOWED_CONTENT_TYPES, 'application/pdf']);
+
+/**
+ * A ceiling refusal from the ledger, as a 402. The code stays `STORAGE_CAP` for
+ * both ceilings so installed apps show their storage-full state; the message
+ * tells a paid account (held at the paid ceiling, 20270419090000) that
+ * upgrading is not the way out.
+ */
+export function storageCapError(message: string): HttpError {
+  return new HttpError(
+    402,
+    'STORAGE_CAP',
+    message.includes('STORAGE_CAP_PAID')
+      ? 'You have reached your storage limit; free up space to add more.'
+      : 'You have reached your free storage limit; upgrade to add more.',
+  );
+}
+
+/** The content types a client may store in `bucket`. */
+export function allowedContentTypes(bucket: LogicalBucket): ReadonlySet<string> {
+  return bucket === 'trip-photos' ? TRIP_PHOTO_CONTENT_TYPES : ALLOWED_CONTENT_TYPES;
+}
 
 /**
  * The R2 client seam the handler needs: sign a request into a presigned URL and
@@ -711,8 +739,11 @@ export async function handleR2Sign(request: Request, deps: R2SignDeps): Promise<
       }
 
       const contentType = typeof body.contentType === 'string' ? body.contentType : 'image/webp';
-      if (!ALLOWED_CONTENT_TYPES.has(contentType) || (isThumb && contentType !== 'image/jpeg')) {
-        throw new HttpError(415, 'BAD_CONTENT_TYPE', 'Only image uploads are allowed');
+      if (
+        !allowedContentTypes(bucket).has(contentType) ||
+        (isThumb && contentType !== 'image/jpeg')
+      ) {
+        throw new HttpError(415, 'BAD_CONTENT_TYPE', 'That kind of file cannot be stored here');
       }
 
       // Reserve the space *now*, before the URL exists — a presign the client
@@ -729,13 +760,7 @@ export async function handleR2Sign(request: Request, deps: R2SignDeps): Promise<
       });
       if (error) {
         const message = error.message ?? '';
-        if (message.includes('STORAGE_CAP')) {
-          throw new HttpError(
-            402,
-            'STORAGE_CAP',
-            'You have reached your free storage limit; upgrade to add more.',
-          );
-        }
+        if (message.includes('STORAGE_CAP')) throw storageCapError(message);
         if (message.includes('STORAGE_TOO_MANY_PENDING')) {
           throw new HttpError(
             429,
@@ -777,8 +802,11 @@ export async function handleR2Sign(request: Request, deps: R2SignDeps): Promise<
         'commit',
       );
       const contentType = typeof body.contentType === 'string' ? body.contentType : 'image/webp';
-      if (!ALLOWED_CONTENT_TYPES.has(contentType) || (isThumb && contentType !== 'image/jpeg')) {
-        throw new HttpError(415, 'BAD_CONTENT_TYPE', 'Only image uploads are allowed');
+      if (
+        !allowedContentTypes(bucket).has(contentType) ||
+        (isThumb && contentType !== 'image/jpeg')
+      ) {
+        throw new HttpError(415, 'BAD_CONTENT_TYPE', 'That kind of file cannot be stored here');
       }
 
       // A thumbnail is only worth keeping while its original exists. The client
@@ -813,9 +841,11 @@ export async function handleR2Sign(request: Request, deps: R2SignDeps): Promise<
       if (!head.ok) throw new HttpError(404, 'NOT_UPLOADED', 'Object was not uploaded');
       const size = Number(head.headers.get('content-length') ?? '0');
       const headType = head.headers.get('content-type')?.split(';')[0]?.trim() ?? '';
+      // What actually landed, not what was declared: checked where it matters
+      // most (company evidence, and Photos, the one bucket that takes a PDF).
       const badCompanyType =
-        bucket === 'company-entry-images' &&
-        (!ALLOWED_CONTENT_TYPES.has(headType) || (isThumb && headType !== 'image/jpeg'));
+        (bucket === 'company-entry-images' || bucket === 'trip-photos') &&
+        (!allowedContentTypes(bucket).has(headType) || (isThumb && headType !== 'image/jpeg'));
       if (!Number.isSafeInteger(size) || size <= 0 || size > maxBytes || badCompanyType) {
         let removeBytes = true;
         if (bucket === 'company-entry-images') {
@@ -865,13 +895,7 @@ export async function handleR2Sign(request: Request, deps: R2SignDeps): Promise<
         if (removedReservation) {
           await deps.r2().client.fetch(objectUrl(bucket, path), { method: 'DELETE' });
         }
-        if (error.message.includes('STORAGE_CAP')) {
-          throw new HttpError(
-            402,
-            'STORAGE_CAP',
-            'You have reached your free storage limit; upgrade to add more.',
-          );
-        }
+        if (error.message.includes('STORAGE_CAP')) throw storageCapError(error.message);
         throw new HttpError(500, 'INTERNAL', error.message);
       }
       return json({ ok: true, bytes: size });

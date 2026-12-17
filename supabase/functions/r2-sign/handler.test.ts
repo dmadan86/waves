@@ -19,6 +19,7 @@ import {
   handleR2Sign,
   cancelRefused,
   locate,
+  storageCapError,
   readBucket,
   readObjectKey,
   readPath,
@@ -331,6 +332,109 @@ describe('put — reserve a presigned upload', () => {
     const { deps, sign } = makeDeps({ caller: memberCaller(), service });
     await handleR2Sign(post(body()), deps);
     expect(sign).not.toHaveBeenCalled();
+  });
+});
+
+describe('storageCapError', () => {
+  it('keeps the STORAGE_CAP code for both ceilings, and stops offering an upgrade at the paid one', () => {
+    const free = storageCapError('STORAGE_CAP');
+    const paid = storageCapError('STORAGE_CAP_PAID: storage limit reached');
+    expect([free.status, free.code, paid.status, paid.code]).toEqual([
+      402,
+      'STORAGE_CAP',
+      402,
+      'STORAGE_CAP',
+    ]);
+    expect(free.message).toMatch(/upgrade/);
+    expect(paid.message).not.toMatch(/upgrade/);
+  });
+});
+
+describe('group Photos take a PDF, nothing else new', () => {
+  const put = (bucket: string, contentType: string, path = 'group-1/doc.pdf') =>
+    post({ action: 'put', bucket, path, contentType, contentLength: 1024 });
+
+  it('signs a PDF into the Photos bucket', async () => {
+    const service = client({ rpc: { waves_storage_reserve: { data: null, error: null } } });
+    const { deps } = makeDeps({ caller: memberCaller(), service });
+    const response = await handleR2Sign(put('trip-photos', 'application/pdf'), deps);
+    expect(response.status).toBe(200);
+    expect((await response.json()).headers).toMatchObject({ 'content-type': 'application/pdf' });
+    expect(service.rpc).toHaveBeenCalledWith(
+      'waves_storage_reserve',
+      expect.objectContaining({ p_content_type: 'application/pdf' }),
+    );
+  });
+
+  it.each([
+    ['trip-photos', 'video/mp4'],
+    ['trip-photos', 'text/html'],
+    ['receipts', 'application/pdf'],
+  ])('refuses %s %s with 415', async (bucket, contentType) => {
+    const { deps, sign } = makeDeps({ caller: memberCaller() });
+    const response = await handleR2Sign(put(bucket, contentType), deps);
+    expect(response.status).toBe(415);
+    expect((await response.json()).code).toBe('BAD_CONTENT_TYPE');
+    expect(sign).not.toHaveBeenCalled();
+  });
+
+  it('refuses a PDF thumbnail', async () => {
+    const { deps } = makeDeps({ caller: memberCaller() });
+    const response = await handleR2Sign(
+      put('trip-photos', 'application/pdf', 'group-1/doc.pdf.thumb.jpg'),
+      deps,
+    );
+    expect(response.status).toBe(415);
+  });
+
+  it('checks what actually landed at commit, deleting a disguised upload', async () => {
+    const service = client({ rpc: { waves_storage_record: { data: null, error: null } } });
+    const r2fetch = vi.fn().mockResolvedValue(
+      new Response(null, {
+        status: 200,
+        headers: { 'content-length': '2048', 'content-type': 'text/html' },
+      }),
+    );
+    const { deps } = makeDeps({ caller: memberCaller(), service, r2fetch });
+    const response = await handleR2Sign(
+      post({
+        action: 'commit',
+        bucket: 'trip-photos',
+        path: 'group-1/doc.pdf',
+        contentType: 'application/pdf',
+      }),
+      deps,
+    );
+    expect(response.status).toBe(415);
+    expect(r2fetch).toHaveBeenCalledWith(expect.stringContaining('group-1/doc.pdf'), {
+      method: 'DELETE',
+    });
+    expect(service.rpc).not.toHaveBeenCalledWith('waves_storage_record', expect.anything());
+  });
+
+  it('records a PDF that landed as a PDF', async () => {
+    const service = client({ rpc: { waves_storage_record: { data: null, error: null } } });
+    const r2fetch = vi.fn().mockResolvedValue(
+      new Response(null, {
+        status: 200,
+        headers: { 'content-length': '2048', 'content-type': 'application/pdf' },
+      }),
+    );
+    const { deps } = makeDeps({ caller: memberCaller(), service, r2fetch });
+    const response = await handleR2Sign(
+      post({
+        action: 'commit',
+        bucket: 'trip-photos',
+        path: 'group-1/doc.pdf',
+        contentType: 'application/pdf',
+      }),
+      deps,
+    );
+    expect(response.status).toBe(200);
+    expect(service.rpc).toHaveBeenCalledWith(
+      'waves_storage_record',
+      expect.objectContaining({ p_content_type: 'application/pdf', p_bytes: 2048 }),
+    );
   });
 });
 

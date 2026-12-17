@@ -175,7 +175,16 @@ type MutationKind =
   // One person's mute on one group (see the `group_mutes` migration): a pin's
   // twin, under its own suffixed scope.
   | 'group_mute.set'
-  | 'group_mute.clear';
+  | 'group_mute.clear'
+  // Group Photos (A88): the revived trip album. Group-scoped, authorised by the
+  // definer RPCs (any member adds/links/unlinks; uploader or admin captions,
+  // replaces, deletes; company groups refused).
+  | 'trip_photo.add'
+  | 'trip_photo.caption'
+  | 'trip_photo.link'
+  | 'trip_photo.unlink'
+  | 'trip_photo.replace'
+  | 'trip_photo.delete';
 
 /** True for the kinds whose scope is a user, not a group. */
 function isPersonalKind(kind: MutationKind): boolean {
@@ -491,8 +500,6 @@ const GROUP_TABLES = [
   ['company_leave_types', '*'],
   ['company_events', '*'],
   ['company_member_dates', '*'],
-  // Trip album (shared photos). Flat rows, no embeds; a removal arrives as a
-  // deleted_at tombstone the client mirror filters out.
   // Private attachments (party-only). Read AS THE CALLER, so the party RLS
   // filters non-parties at the sync boundary — a non-party's response simply
   // omits these rows, and the bytes are never in any row (only a path, itself
@@ -514,6 +521,11 @@ const GROUP_TABLES = [
   // cleared tag as dependent_id null.
   ['group_dependents', '*'],
   ['expense_dependents', '*'],
+  // Group Photos (A88): the group's photos and PDFs, and the bills each is on.
+  // Group-visible, read as the caller (is_group_member RLS); a delete or an
+  // unlink rides the pull as a deleted_at tombstone the mirror filters out.
+  ['trip_photos', '*'],
+  ['trip_photo_links', '*'],
 ] as const;
 
 // Only these child tables can be skipped when the group high-water mark is
@@ -567,6 +579,8 @@ const GROUP_SEQ_STAMPED_TABLES = new Set([
   'expense_image_events',
   'group_dependents',
   'expense_dependents',
+  'trip_photos',
+  'trip_photo_links',
 ]);
 
 serveWithCors(async (request) => {
@@ -1207,6 +1221,44 @@ export class SyncSession {
           p_group_id: mutation.groupId,
           p_expense_id: companyUuid(mutation.payload.expenseId, 'expenseId'),
           p_dependent_id: companyUuid(mutation.payload.dependentId ?? null, 'dependentId', true),
+        });
+      // Group Photos (A88). The bytes were already PUT to the `trip-photos`
+      // bucket through r2-sign; these record and change the row. Who may do
+      // what is decided in the RPCs; client-chosen ids make a replay a no-op.
+      case 'trip_photo.add':
+        return await this.rpcAsCaller('waves_add_trip_photo', {
+          p_group_id: mutation.groupId,
+          p_storage_path: requireString(mutation.payload.storagePath, 'storagePath'),
+          p_photo_id: companyUuid(mutation.payload.photoId, 'photoId'),
+          p_expense_id: companyUuid(mutation.payload.expenseId ?? null, 'expenseId', true),
+          p_day: tripPhotoDay(mutation.payload.day),
+          p_caption: optionalString(mutation.payload.caption, 'caption'),
+          p_content_type: tripPhotoContentType(mutation.payload.contentType),
+        });
+      case 'trip_photo.caption':
+        return await this.rpcAsCaller('waves_set_trip_photo_caption', {
+          p_photo_id: companyUuid(mutation.payload.photoId, 'photoId'),
+          p_caption: optionalString(mutation.payload.caption, 'caption'),
+        });
+      case 'trip_photo.link':
+        return await this.rpcAsCaller('waves_link_trip_photo', {
+          p_photo_id: companyUuid(mutation.payload.photoId, 'photoId'),
+          p_expense_id: companyUuid(mutation.payload.expenseId, 'expenseId'),
+        });
+      case 'trip_photo.unlink':
+        return await this.rpcAsCaller('waves_unlink_trip_photo', {
+          p_photo_id: companyUuid(mutation.payload.photoId, 'photoId'),
+          p_expense_id: companyUuid(mutation.payload.expenseId, 'expenseId'),
+        });
+      case 'trip_photo.replace':
+        return await this.rpcAsCaller('waves_replace_trip_photo_image', {
+          p_photo_id: companyUuid(mutation.payload.photoId, 'photoId'),
+          p_new_path: requireString(mutation.payload.storagePath, 'storagePath'),
+          p_content_type: tripPhotoContentType(mutation.payload.contentType),
+        });
+      case 'trip_photo.delete':
+        return await this.rpcAsCaller('waves_remove_trip_photo', {
+          p_photo_id: companyUuid(mutation.payload.photoId, 'photoId'),
         });
       case 'personal.upsert':
         return await this.upsertPersonal(mutation);
@@ -3235,6 +3287,31 @@ function optionalText(value: unknown, field: string): string | null {
  * destructive answer to a client bug. Only null and undefined mean "not given";
  * anything else is refused and says so.
  */
+/** A group photo's content type: an image or a PDF, never video. The RPC checks again. */
+const TRIP_PHOTO_CONTENT_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif',
+  'application/pdf',
+]);
+function tripPhotoContentType(value: unknown): string {
+  if (typeof value !== 'string' || !TRIP_PHOTO_CONTENT_TYPES.has(value)) {
+    throw new HttpError(400, 'VALIDATION_FAILED', 'contentType must be an image or a PDF');
+  }
+  return value;
+}
+
+/** A group photo's day, 'YYYY-MM-DD', or null/absent for none. */
+function tripPhotoDay(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new HttpError(400, 'VALIDATION_FAILED', 'day must be YYYY-MM-DD');
+  }
+  return value;
+}
+
 /** A dependent's birth year: a whole number, or null/absent for none. The range is the RPC's. */
 function dependentBirthYear(value: unknown): number | null {
   if (value === null || value === undefined) return null;
