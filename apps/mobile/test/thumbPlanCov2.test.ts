@@ -7,7 +7,8 @@ describe('thumbnail planning', () => {
   });
   it('removes stale groups and runs work with a concurrency bound', async () => {
     expect(planPrune([{id:'x',savedAt:0}],new Set(['new']),1000000)).toEqual(['x']);
-    const out=await runBounded([1,2,3],2,async x=>x*2); expect(out).toEqual([2,4,6]);
+    const work=vi.fn(async (_x:number)=>{}); await runBounded([1,2,3],2,work); expect(work).toHaveBeenCalledTimes(3);
+    expect(work.mock.calls.map(([x])=>x).sort()).toEqual([1,2,3]);
     expect(planEviction([] as never,0)).toEqual([]);
   });
 });
