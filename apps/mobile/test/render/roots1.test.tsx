@@ -46,8 +46,8 @@ describe('NewMark / PendingMark', () => {
 describe('cards and notices', () => {
   it('InfoRowsCard prints a title and body per row', () => {
     const rows = [
-      { icon: 'lock-closed', tint: 'blue', title: 'Private', body: 'Only you see it' },
-      { icon: 'cloud', tint: 'green', title: 'Synced', body: 'Across phones' },
+      { icon: 'lock-closed', tint: 'sky', title: 'Private', body: 'Only you see it' },
+      { icon: 'cloud', tint: 'mint', title: 'Synced', body: 'Across phones' },
     ] as const;
     const out = text(<InfoRowsCard rows={rows} connected />);
     for (const s of ['Private', 'Only you see it', 'Synced', 'Across phones']) expect(out).toContain(s);
