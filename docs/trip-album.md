@@ -1,7 +1,9 @@
 # Trip album — the third photo concept
 
 > **Amendment (2026-12-17): the album returns as the group Photos tab.** The
-> owner reversed the 2026-08-24 removal below. `trip_photos` is the store behind
+> owner reversed the 2026-08-24 removal below. The server side (migration,
+> `sync`, `r2-sign`) went live in production on 2026-12-17; the tab itself
+> reaches phones with the next app release. `trip_photos` is the store behind
 > a group's Photos tab again, now with a link table so one photo can sit on
 > several bills, PDF documents, and delete/replace limited to the uploader or an
 > admin. The plan, data model and build order are in

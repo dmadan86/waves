@@ -12,18 +12,24 @@ owner before these decisions.
   holds: free group photos and bill photos (expense attachments and legacy
   receipts). Tap opens a full-screen zoom viewer with caption, the bills it is
   on, and Replace / Share / Delete.
-- **A photo can be on several bills** of the same group; the person chooses.
-  Linking from the Photos tab and from the bill ("Choose from group photos") is
-  the same link. Unlinking from a bill keeps the photo in the tab; deleting
-  removes it everywhere.
-- **Bill photos appear in the tab too**, as a second view of the same rows.
-- **Who:** anyone in the group adds, links and unlinks. Only the uploader or a
-  group admin edits the caption, replaces or deletes.
+- **A group photo can be on several bills** of the same group; the person
+  chooses. Linking from the Photos tab and from the bill ("Choose from group
+  photos") is the same link. Unlinking from a bill keeps the photo in the tab;
+  deleting removes it everywhere. The link rule covers group photos
+  (`trip_photos`) only: a bill photo stays on its own bill and cannot be linked
+  to another one.
+- **Bill photos appear in the tab too**, as a read-only second view of the same
+  rows. The tab offers no caption, link, replace or delete on them.
+- **Who:** for group photos, anyone in the group adds, links and unlinks; only
+  the uploader or a group admin edits the caption, replaces or deletes. Bill
+  photos keep their existing rules, unchanged by A88: they are replaced and
+  removed from the bill, by the bill's parties, through the existing attachment
+  RPCs.
 - **Where:** trip, event, friends, other and Family (`home`) groups. **Not
   company groups** for now (they have Files).
 - **What:** images and documents (PDF bills). No video in v1.
-- **Tabs:** Map folds into Timeline as a List / Map switch; Photos takes the
-  freed pill (UI PR, below).
+- **Tabs:** Photos gets its own pill; Map stays its own tab, separate from
+  Timeline (changed after phone testing, 2026-12-17).
 - **Storage stays per person.** Bytes count against the uploader
   (`waves_storage_reserve` / `waves_storage_record`). The **free cap goes from
   10 MB to 25 MB** (`app_config.free_storage_cap_bytes` = 26214400). Photos are
@@ -104,6 +110,12 @@ the type that actually landed at commit.
 - Group photos are visible to every member, as the bills are. A `parties`
   attachment stays party-only: it is RLS-filtered, so a non-party's phone never
   receives the row and the tab simply does not show it.
+- RLS alone does not cover a row already cached: a payer who synced a
+  party-only attachment and is later taken off the bill keeps the mirror row,
+  because nothing tombstones it. The grid therefore applies the server's party
+  rule itself (payer or author of the bill's current version, as in
+  `waves_is_expense_party`) and hides a party-only attachment from anyone else.
+  A fresh signed read of its bytes is still refused by the byte door.
 - EXIF (location, camera) is stripped on the phone before upload.
 - A delete frees the uploader's bytes (`r2-sign` delete); the orphan sweep is
   the backstop.
@@ -114,8 +126,9 @@ the type that actually landed at commit.
    pull + `trip_photo.*` mutations, mirror materialiser, `r2-sign` PDF,
    25 MB free cap, 500 MB paid cap, data hooks, tests. Deploy before any client ships.
 2. **Grid tab:** one hook unioning group photos, bill attachments and legacy
-   receipts; Photos pill (Map into Timeline), chips, FlashList grid with day
-   headers, storage meter, empty state. Add `trip-photos` to the thumbnail
+   receipts; its own Photos pill (Map stays a tab), FlashList grid with day
+   headers, empty state. No filter chips; the storage meter lives in group
+   settings (both changed after phone testing). Add `trip-photos` to the thumbnail
    buckets (images only, not PDFs).
 3. **Viewer:** `ZoomableGallery` plus info sheet, caption edit, linked bill
    cards, download, share; a PDF opens in the system viewer.
