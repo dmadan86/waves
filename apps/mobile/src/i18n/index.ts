@@ -6590,6 +6590,7 @@ export interface UiStrings {
     filterGroupBy: string;
     billCount: PluralForms;
     searchExpenses: string;
+    expenseButton: string;
     noExpenseMatches: string;
     clearExpenseSearch: string;
     membersLabel: string;
@@ -16593,6 +16594,7 @@ const en: UiStrings = {
     more: 'More',
     confirmReceived: 'Confirm received',
     heroExpense: 'Expense',
+    expenseButton: 'Expense',
     rowOwed: 'You are owed',
     rowYouOwe: 'You owe',
     rowSettled: 'Settled',
@@ -26083,6 +26085,7 @@ const ta: UiStrings = {
     more: 'மேலும்',
     confirmReceived: 'கிடைத்தது என்று உறுதிப்படுத்து',
     heroExpense: 'செலவு', // English placeholder — English-first phase, translation owed
+    expenseButton: 'செலவு',
     rowOwed: 'உங்களுக்கு வர வேண்டியது',
     rowYouOwe: 'நீங்கள் தர வேண்டியது',
     rowSettled: 'சரி',
@@ -35537,6 +35540,7 @@ const hi: UiStrings = {
     more: 'और',
     confirmReceived: 'मिलने की पुष्टि करें',
     heroExpense: 'खर्च', // English placeholder — English-first phase, translation owed
+    expenseButton: 'खर्च',
     rowOwed: 'आपको मिलने हैं',
     rowYouOwe: 'आपको देने हैं',
     rowSettled: 'चुकता',
@@ -45332,6 +45336,7 @@ const ar: UiStrings = {
     more: 'المزيد',
     confirmReceived: 'أكّد الاستلام',
     heroExpense: 'مصروف', // English placeholder — English-first phase, translation owed
+    expenseButton: 'مصروف',
     rowOwed: 'لك',
     rowYouOwe: 'عليك',
     rowSettled: 'مسدّد',

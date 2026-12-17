@@ -50,7 +50,7 @@ describe('GroupHero', () => {
     );
     expect(out).toContain('Weekend trip');
     expect(out).toContain('aria-label="Group settings"');
-    expect(out).toContain('Add expense');
+    expect(out).toContain('Expense');
   });
 
   it('keeps a settled balance private when balance masking is enabled', () => {

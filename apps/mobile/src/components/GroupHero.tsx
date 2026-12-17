@@ -110,6 +110,7 @@ export function GroupHero({
   spendForFamily = false,
   leftOwing = 0,
   onOpenMenu,
+  onSearch,
   menuButtonRef,
   hidden: hiddenOverride,
   onBack,
@@ -136,6 +137,7 @@ export function GroupHero({
   /** Members who left but still have a balance: "2 members · 1 left". */
   leftOwing?: number;
   onOpenMenu: () => void;
+  onSearch?: () => void;
   /** On the ⋮, so the menu it opens can be measured from it and drop from it. */
   menuButtonRef?: Ref<View>;
   /** Overrides the dashboard balance mask (the household follows the Personal one). */
@@ -540,13 +542,33 @@ export function GroupHero({
               >
                 <Ionicons name="add" size={iconSize.lg} color={ink} />
               </Pressable>
+              {onSearch ? (
+                <Pressable
+                  onPress={onSearch}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.group.searchExpenses}
+                  hitSlop={6}
+                  style={({ pressed }) => ({
+                    marginStart: 'auto',
+                    width: 40,
+                    height: 40,
+                    borderRadius: theme.radius.pill,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: theme.color.onBrand,
+                    opacity: pressed ? 0.85 : 1,
+                  })}
+                >
+                  <Ionicons name="search" size={iconSize.md} color={pillInk} />
+                </Pressable>
+              ) : null}
               <Pressable
                 hitSlop={{ top: 2, bottom: 2 }}
                 accessibilityRole="button"
                 accessibilityLabel={t.addExpense}
                 onPress={() => router.push(`/group/${groupId}/add-expense`)}
                 style={({ pressed }) => ({
-                  marginStart: 'auto',
+                  marginStart: onSearch ? undefined : 'auto',
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: theme.spacing.xs,
@@ -559,7 +581,7 @@ export function GroupHero({
               >
                 <Ionicons name="add" size={iconSize.xl} color={pillInk} />
                 <Text variant="subheading" style={{ color: pillInk }} numberOfLines={1}>
-                  {t.addExpense}
+                  {t.group.expenseButton}
                 </Text>
               </Pressable>
             </Row>

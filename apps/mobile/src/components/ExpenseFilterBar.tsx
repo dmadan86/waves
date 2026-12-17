@@ -21,6 +21,7 @@ export function ExpenseFilterBar({
   clearSearchLabel,
   query,
   onQuery,
+  autoFocus = false,
 }: {
   /** How many filters are on; 0 draws no badge. */
   filterCount: number;
@@ -30,6 +31,7 @@ export function ExpenseFilterBar({
   clearSearchLabel: string;
   query: string;
   onQuery: (next: string) => void;
+  autoFocus?: boolean;
 }): React.JSX.Element {
   const theme = useTheme();
   return (
@@ -58,6 +60,7 @@ export function ExpenseFilterBar({
       >
         <Ionicons name="search" size={iconSize.md} color={theme.color.textMuted} />
         <TextInput
+          autoFocus={autoFocus}
           value={query}
           onChangeText={onQuery}
           autoCapitalize="none"
