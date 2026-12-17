@@ -2620,7 +2620,19 @@ function AddExpenseScreen() {
             common shape (one payer) and open on its own when it is not. The
             day opens the native dialogs on Android and an inline picker on iOS.
             Everything else about the bill sits in the card under the split. */}
-          <Card padded={false} style={{ paddingHorizontal: theme.spacing.md }}>
+          <Card
+            padded={false}
+            style={{ paddingHorizontal: theme.spacing.md }}
+            // Opened from a bill's "Paid by" Edit: land on this card. Measured here, not on the
+            // payer row inside it, because onLayout's y is relative to the parent, and only the
+            // card is a direct child of the scroll content (the split card does the same).
+            onLayout={(event) => {
+              if (focus !== 'payers' || scrolledToPayers.current) return;
+              scrolledToPayers.current = true;
+              const top = Math.max(0, event.nativeEvent.layout.y - insets.top - theme.spacing.lg);
+              requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: top, animated: true }));
+            }}
+          >
             <DetailRows>
               <CategoryRow
                 value={category}
@@ -2643,16 +2655,7 @@ function AddExpenseScreen() {
               to make had no control anywhere on the screen; and it was
               single-select, so "she got the taxi, I got the tickets" had to
               be entered as two expenses. Both fixes are unchanged here. */}
-              <View
-                onLayout={(event) => {
-                  if (focus !== 'payers' || scrolledToPayers.current) return;
-                  scrolledToPayers.current = true;
-                  const top = Math.max(0, event.nativeEvent.layout.y - theme.spacing.lg);
-                  requestAnimationFrame(() =>
-                    scrollRef.current?.scrollTo({ y: top, animated: true }),
-                  );
-                }}
-              >
+              <View>
                 <DetailRow
                   icon="people-outline"
                   tint={theme.tint.sky}
