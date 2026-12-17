@@ -1918,7 +1918,8 @@ function LedgerGroupScreen() {
           autoFocus={searchOpen && query.length === 0}
           onQuery={(next) => {
             setQuery(next);
-            if (!next && filterCount === 0) setSearchOpen(false);
+            // Clearing the query closes search; an active filter keeps the bar up on its own.
+            if (!next) setSearchOpen(false);
           }}
         />
       ) : null}
@@ -2429,7 +2430,10 @@ function LedgerGroupScreen() {
             key: 'search',
             icon: 'search-outline',
             label: t.group.searchExpenses,
-            onPress: () => setTab(Tab.Expenses),
+            onPress: () => {
+              setTab(Tab.Expenses);
+              setSearchOpen(true);
+            },
           },
           {
             key: 'add',
@@ -2470,10 +2474,14 @@ function LedgerGroupScreen() {
               currency={ledger.myCurrency}
               myBalance={ledger.myBalance}
               verdict={verdict}
-              onSearch={() => {
-                setTab(Tab.Expenses);
-                setSearchOpen(true);
-              }}
+              onSearch={
+                visibleExpenses.length > 0
+                  ? () => {
+                      setTab(Tab.Expenses);
+                      setSearchOpen(true);
+                    }
+                  : undefined
+              }
             />
           }
           hero={
@@ -2494,10 +2502,14 @@ function LedgerGroupScreen() {
               leftOwing={leftWithBalance(everyone.data ?? [], ledger.balances)}
               menuButtonRef={menuAnchor.ref}
               onOpenMenu={() => menuAnchor.open(() => setMenuOpen(true))}
-              onSearch={() => {
-                setTab(Tab.Expenses);
-                setSearchOpen(true);
-              }}
+              onSearch={
+                visibleExpenses.length > 0
+                  ? () => {
+                      setTab(Tab.Expenses);
+                      setSearchOpen(true);
+                    }
+                  : undefined
+              }
             />
           }
           sticky={
