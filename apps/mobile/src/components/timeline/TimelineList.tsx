@@ -54,24 +54,55 @@ export interface TimelineListProps {
   bottomInset: number;
   /** Name the people on each bill rather than its group — a group's own tab. */
   showPeople?: boolean;
+  /**
+   * A Reanimated scroll handler from a host whose photo hero folds as this
+   * list scrolls (a group's Timeline tab), with the room that hero takes
+   * above the first row.
+   */
+  collapse?: { onScroll: unknown; headerHeight: number };
 }
+
+/** FlashList that takes a Reanimated scroll handler, for a folding hero. */
+const ReanimatedFlashList = Reanimated.createAnimatedComponent(FlashList) as typeof FlashList;
 
 export const TimelineList = forwardRef<FlashListRef<ListRow>, TimelineListProps>(
   function TimelineList(
-    { rows, ads, focusId, onOpen, onFocusVisible, header, empty, bottomInset, showPeople = false },
+    {
+      rows,
+      ads,
+      focusId,
+      onOpen,
+      onFocusVisible,
+      header,
+      empty,
+      bottomInset,
+      showPeople = false,
+      collapse,
+    },
     ref,
   ) {
     const theme = useTheme();
+    const List = collapse ? ReanimatedFlashList : FlashList;
     return (
-      <FlashList
+      <List
         ref={ref}
+        onScroll={collapse?.onScroll as never}
         data={rows as ListRow[]}
         keyExtractor={(row) => row.key}
         getItemType={(row) => row.kind}
         drawDistance={2500}
         extraData={`${focusId ?? ''}|${theme.scheme}|${showPeople}`}
         showsVerticalScrollIndicator={false}
-        ListHeaderComponent={header ?? null}
+        ListHeaderComponent={
+          collapse ? (
+            <>
+              <View style={{ height: collapse.headerHeight }} />
+              {header ?? null}
+            </>
+          ) : (
+            (header ?? null)
+          )
+        }
         ListEmptyComponent={empty ?? null}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,

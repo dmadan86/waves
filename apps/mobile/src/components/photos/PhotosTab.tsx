@@ -15,6 +15,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlashList } from '@shopify/flash-list';
+import Animated from 'react-native-reanimated';
 import { randomUUID } from 'expo-crypto';
 import { File } from 'expo-file-system';
 import { Pressable, RefreshControl, View, useWindowDimensions } from 'react-native';
@@ -91,11 +92,15 @@ function uploadAsPhoto(upload: PhotoUpload, meId: string | null): GridPhoto {
   };
 }
 
+/** FlashList that takes a Reanimated scroll handler, for the group's folding hero. */
+const ReanimatedFlashList = Animated.createAnimatedComponent(FlashList) as typeof FlashList;
+
 export function PhotosTab({
   groupId,
   groupType,
   top,
   nameOf,
+  collapse,
 }: {
   groupId: string;
   groupType: string | null | undefined;
@@ -103,6 +108,8 @@ export function PhotosTab({
   top?: ReactNode;
   /** A member's name ("You" for the viewer). */
   nameOf: (memberId: string | null) => string;
+  /** The host's folding hero: the grid drives it and leaves it room above the first row. */
+  collapse?: { onScroll: unknown; headerHeight: number };
 }): React.JSX.Element {
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -388,6 +395,7 @@ export function PhotosTab({
     return (
       <View style={{ flex: 1 }}>
         {top}
+        {collapse ? <View style={{ height: collapse.headerHeight }} /> : null}
         <View style={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.xxl }}>
           <EmptyStateCta
             title={s.emptyTitle}
@@ -446,17 +454,24 @@ export function PhotosTab({
     </View>
   );
 
+  const List = collapse ? ReanimatedFlashList : FlashList;
   return (
     <View style={{ flex: 1 }}>
       {top}
-      <FlashList
+      <List
+        onScroll={collapse?.onScroll as never}
         data={rows}
         renderItem={renderItem}
         keyExtractor={(row) => row.key}
         getItemType={(row) => row.kind}
         extraData={`${filter}|${locale}|${theme.scheme}|${tile}|${uploads.map((u) => `${u.id}:${u.status}`).join(',')}|${bills.size}`}
         drawDistance={1500}
-        ListHeaderComponent={header}
+        ListHeaderComponent={
+          <>
+            {collapse ? <View style={{ height: collapse.headerHeight }} /> : null}
+            {header}
+          </>
+        }
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           paddingBottom: clearance + 52 + theme.spacing.xl,
@@ -465,6 +480,7 @@ export function PhotosTab({
         refreshControl={
           <RefreshControl
             refreshing={pull.refreshing}
+            progressViewOffset={collapse?.headerHeight ?? 0}
             onRefresh={pull.onRefresh}
             tintColor={theme.color.brand}
           />

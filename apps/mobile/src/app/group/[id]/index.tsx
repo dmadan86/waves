@@ -2181,12 +2181,8 @@ function LedgerGroupScreen() {
             groupId={groupId}
             groupType={groupData.type}
             nameOf={nameOf}
-            top={
-              <>
-                {top}
-                {collapse ? <View style={{ height: headerHeight }} /> : null}
-              </>
-            }
+            top={top}
+            collapse={collapse ? { onScroll: collapse, headerHeight } : undefined}
           />
         ) : tab === Tab.Timeline || tab === Tab.Map ? (
           // This group's own timeline and map: the Timeline screen's list and
@@ -2197,10 +2193,15 @@ function LedgerGroupScreen() {
           // other.
           <>
             {top}
-            {collapse ? <View style={{ height: headerHeight }} /> : null}
+            {/* The map does not scroll, so it leaves the hero's room itself; the
+                timeline list folds the hero like Expenses does. */}
+            {collapse && tab === Tab.Map ? <View style={{ height: headerHeight }} /> : null}
             <TimelineBody
               lockedGroupId={groupId}
               fixedView={tab === Tab.Map ? 'map' : 'timeline'}
+              collapse={
+                collapse && tab === Tab.Timeline ? { onScroll: collapse, headerHeight } : undefined
+              }
             />
           </>
         ) : !settled ? (
