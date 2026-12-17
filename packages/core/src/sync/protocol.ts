@@ -190,6 +190,70 @@ export enum MutationKind {
   DependentRemove = 'dependent.remove',
   /** Mark an expense as "for" one dependent, or clear it (null). Never changes shares. */
   ExpenseDependentSet = 'expense.dependent_set',
+  // Group Photos (TDR A88, docs/group-photos.md): the revived trip album as a
+  // group's Photos tab. Group-scoped and never money. The bytes are PUT to the
+  // `trip-photos` R2 bucket through r2-sign first; these only record the row.
+  // Any member adds, links and unlinks; the uploader or an admin captions,
+  // replaces and deletes. Each is a definer RPC called as the caller, so that
+  // rule lives in SQL; the client only hides what it knows will be refused.
+  /** Add a photo or PDF already uploaded to R2, by the id the phone chose. */
+  TripPhotoAdd = 'trip_photo.add',
+  /** Set or clear a photo's caption (uploader or admin). */
+  TripPhotoCaption = 'trip_photo.caption',
+  /** Show a photo on one more bill of the same group (any member). */
+  TripPhotoLink = 'trip_photo.link',
+  /** Take a photo off one bill; the photo stays in Photos (any member). */
+  TripPhotoUnlink = 'trip_photo.unlink',
+  /** Point a photo at new bytes, keeping id, caption and links (uploader or admin). */
+  TripPhotoReplace = 'trip_photo.replace',
+  /** Delete a photo everywhere, links included (uploader or admin). A tombstone. */
+  TripPhotoDelete = 'trip_photo.delete',
+}
+
+/** The content types a group photo may be: images, or a PDF document. No video. */
+export const TRIP_PHOTO_CONTENT_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif',
+  'application/pdf',
+] as const;
+export type TripPhotoContentType = (typeof TRIP_PHOTO_CONTENT_TYPES)[number];
+
+/**
+ * `trip_photo.add`. `photoId` is client-chosen and the idempotency key.
+ * `storagePath` is the R2 key (`<groupId>/…`) in the `trip-photos` bucket the
+ * phone already uploaded to; the bytes are not on the wire. `expenseId` lands
+ * it already linked to that bill (the "add to this bill" path).
+ */
+export interface TripPhotoAddPayload {
+  readonly photoId: string;
+  readonly storagePath: string;
+  readonly contentType: TripPhotoContentType;
+  readonly expenseId?: string | null;
+  /** The day it belongs to, 'YYYY-MM-DD'. */
+  readonly day?: string | null;
+  readonly caption?: string | null;
+}
+/** `trip_photo.caption`. Null or blank clears it. */
+export interface TripPhotoCaptionPayload {
+  readonly photoId: string;
+  readonly caption: string | null;
+}
+/** `trip_photo.link` and `trip_photo.unlink`. */
+export interface TripPhotoLinkPayload {
+  readonly photoId: string;
+  readonly expenseId: string;
+}
+/** `trip_photo.replace`. The new bytes are already uploaded under the group. */
+export interface TripPhotoReplacePayload {
+  readonly photoId: string;
+  readonly storagePath: string;
+  readonly contentType: TripPhotoContentType;
+}
+export interface TripPhotoDeletePayload {
+  readonly photoId: string;
 }
 
 /** `member.relationship_set`. `relationship` is a `FamilyRelationship`, or null to clear. */
@@ -1277,6 +1341,14 @@ export enum SyncTable {
    * tagged expense; `dependent_id` null means cleared. Read + write
    * (`expense.dependent_set`). Never read by shares or balances. */
   ExpenseDependents = 'expense_dependents',
+  /** Group-scoped, group-visible (A88): the group's Photos — free photos and
+   * PDF documents, not bill attachments (those stay in `expense_attachments`).
+   * Read + write (`trip_photo.*`); a delete arrives as a `deleted_at` tombstone. */
+  TripPhotos = 'trip_photos',
+  /** Group-scoped (A88): which bills a group photo is shown on, many per photo.
+   * Read + write (`trip_photo.link` / `.unlink`); an unlink arrives as a
+   * `deleted_at` tombstone. Never read by shares or balances. */
+  TripPhotoLinks = 'trip_photo_links',
   /** Personal scope (A48): the caller's own personal-finance ledger — solo
    * expenses/income, recurring rules, loans and budgets. Read + write, one
    * generic row per record, keyed by the owner's user id under `personalScope`. */

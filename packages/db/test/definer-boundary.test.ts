@@ -210,7 +210,9 @@ const cases: Case[] = [
   {
     name: 'waves_remove_trip_photo (album photo removal)',
     call: (o) => q(`SELECT waves_remove_trip_photo($1)`, [o.photoId]),
-    memberActor: (g) => g.profileIds[1]!, // any member may
+    // The uploader (the payer, who is also the admin) or an admin; since
+    // 20270419090000_group_photos, no longer any member.
+    memberActor: (g) => g.profileIds[0]!,
     refuse: /NOT_A_MEMBER/,
   },
   {

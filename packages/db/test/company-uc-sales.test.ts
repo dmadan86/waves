@@ -349,7 +349,8 @@ describe('bills and payments', () => {
           "SELECT proname FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname LIKE 'waves_company_doc%'",
         )
       ).rows.map((r) => r.proname);
-      expect(fns.filter((f) => /payment/.test(f))).toEqual([
+      // pg_proc has no order of its own; sort so new catalog rows cannot reorder it.
+      expect(fns.filter((f) => /payment/.test(f)).sort()).toEqual([
         'waves_company_doc_payment',
         'waves_company_doc_payment_void',
       ]);

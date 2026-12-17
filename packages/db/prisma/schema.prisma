@@ -442,6 +442,7 @@ model Group {
   companyWageRuns      CompanyWageRun[]
   companyDocuments     CompanyDocument[]
   tripPhotos           TripPhoto[]
+  tripPhotoLinks       TripPhotoLink[]
   expenseComments      ExpenseComment[]
   settlementProofs     SettlementProof[]
   expenseAttachments   ExpenseAttachment[]
@@ -569,6 +570,7 @@ model GroupMember {
   reviewedCompanyEntries  CompanyEntry[]                 @relation("CompanyReviewer")
   companyEntryAttachments CompanyEntryAttachment[]
   tripPhotos              TripPhoto[]
+  tripPhotoLinks          TripPhotoLink[]
   settlementProofs        SettlementProof[]
   expenseAttachments      ExpenseAttachment[]
   commentsAuthored        ExpenseComment[]               @relation("ExpenseCommentAuthor")
@@ -857,7 +859,7 @@ model Expense {
   allocations    SettlementAllocation[]
   disputes       ExpenseDispute[]
   planItems      TripPlanItem[]
-  tripPhotos     TripPhoto[]
+  tripPhotoLinks TripPhotoLink[]
   attachments    ExpenseAttachment[]
   comments       ExpenseComment[]
   imageEvents    ExpenseImageEvent[]
@@ -1977,7 +1979,7 @@ model AdRewardSettings {
   switcherBonusQuestions   Int     @default(20) @map("switcher_bonus_questions")
   switcherBonusMinEntries  Int     @default(20) @map("switcher_bonus_min_entries")
   switcherBonusMinDays     Int     @default(5) @map("switcher_bonus_min_days")
-  walletCap               Int     @default(30) @map("wallet_cap")
+  walletCap                Int     @default(30) @map("wallet_cap")
   rewardedDailyCap         Int     @default(5) @map("rewarded_daily_cap")
   rewardedHourlyCap        Int     @default(2) @map("rewarded_hourly_cap")
   rewardedGapSeconds       Int     @default(60) @map("rewarded_gap_seconds")
@@ -2072,15 +2074,15 @@ model SwitcherBonusGrant {
 /// 'plan' (the Pro monthly allowance, `month` names the bucket) or 'credits' (`cost` taken
 /// from the wallet). `attempt` grows when a refunded event is charged again.
 model AskCharge {
-  eventId    String    @id @map("event_id")
-  profileId  String    @map("profile_id") @db.Uuid
-  source     String
-  month      String?
-  cost       Int       @default(0)
-  attempt    Int       @default(1)
-  uses       Int       @default(1)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  refundedAt DateTime? @map("refunded_at") @db.Timestamptz(6)
+  eventId     String    @id @map("event_id")
+  profileId   String    @map("profile_id") @db.Uuid
+  source      String
+  month       String?
+  cost        Int       @default(0)
+  attempt     Int       @default(1)
+  uses        Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  refundedAt  DateTime? @map("refunded_at") @db.Timestamptz(6)
   /// Set when an answer went back to the app: never refunded after that.
   deliveredAt DateTime? @map("delivered_at") @db.Timestamptz(6)
   /// The answer as sent (32 KB at most), replayed for a retry of the same event id.
@@ -2457,28 +2459,54 @@ model TripPlanItem {
 model TripPhoto {
   id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   groupId     String    @map("group_id") @db.Uuid
-  /// The expense this belongs to, or NULL for a photo of the trip itself.
-  expenseId   String?   @map("expense_id") @db.Uuid
   /// The day it belongs to, in the trip's own timezone; NULL for "no day".
   day         DateTime? @db.Date
-  /// The R2 object key within the `trip-photos` bucket. Never a URL.
+  /// The R2 object key within the `trip-photos` bucket (`<groupId>/…`). Never a URL.
   storagePath String    @map("storage_path")
   caption     String?
+  /// An image type, or `application/pdf` for a document (docs/group-photos.md).
+  contentType String    @default("image/webp") @map("content_type")
   createdBy   String?   @map("created_by") @db.Uuid
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   updatedSeq  BigInt    @default(0) @map("updated_seq")
   deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  group   Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  expense Expense?     @relation(fields: [expenseId], references: [id], onDelete: SetNull)
-  author  GroupMember? @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  group  Group           @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  author GroupMember?    @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  links  TripPhotoLink[]
 
   @@index([groupId, day], map: "trip_photos_group_day_idx")
   @@index([groupId, updatedSeq])
-  @@index([expenseId], map: "trip_photos_expense_idx")
   @@index([createdBy])
   @@map("trip_photos")
+  @@schema("public")
+}
+
+/// A group photo shown on a bill of the same group (docs/group-photos.md).
+/// Many bills per photo; `deletedAt` set = unlinked, the photo stays. Written
+/// only by the `waves_*_trip_photo*` definer RPCs; never read by money code.
+model TripPhotoLink {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  photoId    String    @map("photo_id") @db.Uuid
+  expenseId  String    @map("expense_id") @db.Uuid
+  groupId    String    @map("group_id") @db.Uuid
+  createdBy  String?   @map("created_by") @db.Uuid
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedSeq BigInt    @default(0) @map("updated_seq")
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  photo   TripPhoto    @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  expense Expense      @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  group   Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  author  GroupMember? @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@unique([photoId, expenseId])
+  @@index([groupId, updatedSeq])
+  @@index([expenseId])
+  @@index([createdBy])
+  @@map("trip_photo_links")
   @@schema("public")
 }
 

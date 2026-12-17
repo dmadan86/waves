@@ -62,6 +62,11 @@ import type {
   CompanyProjectSetPayload,
   CompanyMemberDepartmentSetPayload,
   DependentRemovePayload,
+  TripPhotoAddPayload,
+  TripPhotoCaptionPayload,
+  TripPhotoDeletePayload,
+  TripPhotoLinkPayload,
+  TripPhotoReplacePayload,
   DependentSetPayload,
   ExpenseDependentSetPayload,
   MemberRelationshipSetPayload,
@@ -180,6 +185,8 @@ const TABLES: readonly SyncTable[] = [
   SyncTable.ExpenseImageEvents,
   SyncTable.GroupDependents,
   SyncTable.ExpenseDependents,
+  SyncTable.TripPhotos,
+  SyncTable.TripPhotoLinks,
   SyncTable.PersonalRecords,
   SyncTable.GroupPins,
   SyncTable.GroupMutes,
@@ -1754,6 +1761,172 @@ export function materialiseExpenseDependents(
     else tags.delete(p.expenseId);
   }
   return tags;
+}
+
+// ───────────────────────────────────────────── group photos (A88) ──
+//
+// The group's Photos tab (docs/group-photos.md): free photos and PDF documents
+// in `trip_photos`, and the bills each is shown on in `trip_photo_links`. Bill
+// attachments are a different table and are unioned in by the app. The queue is
+// replayed over the pulled rows, so a photo added, captioned, linked or deleted
+// offline reads as done at once; a refused mutation is skipped (it stays in the
+// queue for the person to see, but it did not happen). Never money.
+
+/** One group photo as the screens read it: live only, with its live bills. */
+export interface MirrorGroupPhoto {
+  readonly id: string;
+  readonly groupId: string;
+  /** The R2 key in the `trip-photos` bucket. */
+  readonly storagePath: string;
+  readonly contentType: string;
+  /** 'document' for a PDF (shown as a page, never decoded as an image). */
+  readonly kind: 'image' | 'document';
+  readonly day: string | null;
+  readonly caption: string | null;
+  /** The member who added it (they and the admins may caption, replace, delete). */
+  readonly createdBy: string | null;
+  readonly createdAt: string | null;
+  /** The bills it is shown on, in the order they were linked. */
+  readonly expenseIds: readonly string[];
+  /** True while any change to it exists only in this phone's queue. */
+  readonly pending: boolean;
+}
+
+/** 'document' for a PDF, 'image' for anything else the server accepts. */
+export function tripPhotoKind(contentType: string | null | undefined): 'image' | 'document' {
+  return contentType === 'application/pdf' ? 'document' : 'image';
+}
+
+/**
+ * The live photos of one group, newest first, each with the bills it is on.
+ * Deleted photos and unlinked bills are dropped here: no screen shows them.
+ */
+export function materialiseGroupPhotos(
+  state: MirrorState,
+  queue: readonly QueuedMutation[],
+  options: { readonly groupId: string; readonly meId?: string | null },
+): MirrorGroupPhoto[] {
+  type Draft = { -readonly [K in keyof MirrorGroupPhoto]: MirrorGroupPhoto[K] } & {
+    expenseIds: string[];
+  };
+  const byId = new Map<string, Draft>();
+  for (const row of rowsFor(state, SyncTable.TripPhotos, options.groupId)) {
+    if (row.deleted_at !== null && row.deleted_at !== undefined) continue;
+    const contentType = String(row.content_type ?? 'image/webp');
+    byId.set(row.id as string, {
+      id: row.id as string,
+      groupId: row.group_id as string,
+      storagePath: String(row.storage_path ?? ''),
+      contentType,
+      kind: tripPhotoKind(contentType),
+      day: (row.day as string | null) ?? null,
+      caption: (row.caption as string | null) ?? null,
+      createdBy: (row.created_by as string | null) ?? null,
+      createdAt: (row.created_at as string | null) ?? null,
+      expenseIds: [],
+      pending: false,
+    });
+  }
+
+  const links = rowsFor(state, SyncTable.TripPhotoLinks, options.groupId)
+    .filter((row) => row.deleted_at === null || row.deleted_at === undefined)
+    .sort(byOldest((row) => (row.created_at as string | null) ?? null));
+  for (const row of links) {
+    const photo = byId.get(row.photo_id as string);
+    const expenseId = row.expense_id as string;
+    if (photo && !photo.expenseIds.includes(expenseId)) photo.expenseIds.push(expenseId);
+  }
+
+  for (const m of [...queue].sort((a, b) => a.seq - b.seq)) {
+    if (m.groupId !== options.groupId || m.rejection) continue;
+    switch (m.kind) {
+      case 'trip_photo.add': {
+        const p = m.payload as unknown as TripPhotoAddPayload;
+        if (byId.has(p.photoId)) break;
+        byId.set(p.photoId, {
+          id: p.photoId,
+          groupId: options.groupId,
+          storagePath: p.storagePath,
+          contentType: p.contentType,
+          kind: tripPhotoKind(p.contentType),
+          day: p.day ?? null,
+          caption: p.caption?.trim() || null,
+          createdBy: options.meId ?? null,
+          createdAt: m.clientCreatedAt ?? null,
+          expenseIds: p.expenseId ? [p.expenseId] : [],
+          pending: true,
+        });
+        break;
+      }
+      case 'trip_photo.caption': {
+        const p = m.payload as unknown as TripPhotoCaptionPayload;
+        const photo = byId.get(p.photoId);
+        if (photo) {
+          photo.caption = p.caption?.trim() || null;
+          photo.pending = true;
+        }
+        break;
+      }
+      case 'trip_photo.link': {
+        const p = m.payload as unknown as TripPhotoLinkPayload;
+        const photo = byId.get(p.photoId);
+        if (photo && !photo.expenseIds.includes(p.expenseId)) {
+          photo.expenseIds = [...photo.expenseIds, p.expenseId];
+          photo.pending = true;
+        }
+        break;
+      }
+      case 'trip_photo.unlink': {
+        const p = m.payload as unknown as TripPhotoLinkPayload;
+        const photo = byId.get(p.photoId);
+        if (photo && photo.expenseIds.includes(p.expenseId)) {
+          photo.expenseIds = photo.expenseIds.filter((id) => id !== p.expenseId);
+          photo.pending = true;
+        }
+        break;
+      }
+      case 'trip_photo.replace': {
+        const p = m.payload as unknown as TripPhotoReplacePayload;
+        const photo = byId.get(p.photoId);
+        if (photo) {
+          photo.storagePath = p.storagePath;
+          photo.contentType = p.contentType;
+          photo.kind = tripPhotoKind(p.contentType);
+          photo.pending = true;
+        }
+        break;
+      }
+      case 'trip_photo.delete':
+        byId.delete((m.payload as unknown as TripPhotoDeletePayload).photoId);
+        break;
+      default:
+        break;
+    }
+  }
+
+  const newest = byNewest<MirrorGroupPhoto>((photo) => photo.createdAt);
+  return [...byId.values()].sort((a, b) => newest(a, b) || b.id.localeCompare(a.id));
+}
+
+/** The photos shown on one bill, in the order the grid has them. */
+export function photosOnExpense(
+  photos: readonly MirrorGroupPhoto[],
+  expenseId: string,
+): MirrorGroupPhoto[] {
+  return photos.filter((photo) => photo.expenseIds.includes(expenseId));
+}
+
+/**
+ * Whether the viewer may caption, replace or delete a photo: whoever added it,
+ * or a group admin. The server decides (definer RPCs); this only decides what
+ * to offer. Anyone in the group may add, link and unlink.
+ */
+export function canManageGroupPhoto(
+  photo: Pick<MirrorGroupPhoto, 'createdBy'>,
+  viewer: { readonly meId: string | null; readonly isAdmin: boolean },
+): boolean {
+  if (viewer.isAdmin) return true;
+  return viewer.meId !== null && photo.createdBy === viewer.meId;
 }
 
 /** The plan to render: what has not been removed. */
