@@ -107,7 +107,11 @@ export interface ImageEventInput {
 export interface ExpenseInput {
   readonly id: string;
   readonly deleted_at: string | null;
-  readonly currentVersion: { readonly expense_date: string } | null;
+  readonly currentVersion: {
+    readonly expense_date: string;
+    readonly author_member_id?: string | null;
+    readonly payers?: readonly { readonly member_id: string }[];
+  } | null;
 }
 
 /** Where a kept bill lives: the same key `expenseReceiptPath` builds. */
@@ -139,12 +143,27 @@ export function unionGroupPhotos(input: {
   readonly imageEvents: readonly ImageEventInput[];
   readonly expenses: readonly ExpenseInput[];
   readonly dayOf: (iso: string) => string;
+  /**
+   * The viewer's member id. A party-only attachment shows only while the
+   * viewer is still a party (payer or author) of its bill: the mirror keeps a
+   * row it once synced after the server stops sending it, so RLS alone cannot
+   * hide it. Null (viewer unknown) hides every party-only attachment.
+   */
+  readonly viewerId?: string | null;
 }): GridPhoto[] {
   const { groupId, dayOf } = input;
+  const viewerId = input.viewerId ?? null;
   const liveDay = new Map<string, string>();
+  const parties = new Set<string>();
   for (const expense of input.expenses) {
-    if (expense.deleted_at !== null || !expense.currentVersion) continue;
-    liveDay.set(expense.id, dayPart(expense.currentVersion.expense_date) ?? '');
+    const version = expense.currentVersion;
+    if (expense.deleted_at !== null || !version) continue;
+    liveDay.set(expense.id, dayPart(version.expense_date) ?? '');
+    const onBill =
+      viewerId !== null &&
+      (version.author_member_id === viewerId ||
+        (version.payers ?? []).some((payer) => payer.member_id === viewerId));
+    if (onBill) parties.add(expense.id);
   }
   // An instant to the phone's day; a bare day stays as it is; nothing is ''.
   const when = (iso: string | null | undefined): string =>
@@ -180,6 +199,7 @@ export function unionGroupPhotos(input: {
     if (row.deleted_at !== null && row.deleted_at !== undefined) continue;
     const billDay = liveDay.get(row.expense_id);
     if (billDay === undefined || !row.storage_path) continue;
+    if (row.visibility === 'parties' && !parties.has(row.expense_id)) continue;
     out.push({
       key: `attachment:${row.id}`,
       source: 'attachment',

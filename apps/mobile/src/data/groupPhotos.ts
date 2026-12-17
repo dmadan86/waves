@@ -217,6 +217,7 @@ export function useGroupPhotoGrid(groupId: string): {
         groupId,
       ) as unknown as ImageEventInput[],
       expenses,
+      viewerId: meId,
       dayOf: (iso) => {
         const at = Date.parse(iso);
         return Number.isFinite(at) ? localDayKey(at) : '';

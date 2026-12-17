@@ -25,10 +25,19 @@ import {
 const G = 'g1';
 const dayOf = (iso: string) => iso.slice(0, 10);
 
-const expense = (id: string, date: string, deleted = false): ExpenseInput => ({
+const expense = (
+  id: string,
+  date: string,
+  deleted = false,
+  party: { author?: string; payers?: string[] } = { author: 'me' },
+): ExpenseInput => ({
   id,
   deleted_at: deleted ? '2026-11-20T00:00:00Z' : null,
-  currentVersion: { expense_date: date },
+  currentVersion: {
+    expense_date: date,
+    author_member_id: party.author ?? null,
+    payers: (party.payers ?? []).map((member_id) => ({ member_id })),
+  },
 });
 
 const album = (over: Partial<AlbumPhotoInput> & { id: string }): AlbumPhotoInput => ({
@@ -71,6 +80,7 @@ const union = (input: {
   attachments?: AttachmentInput[];
   imageEvents?: ImageEventInput[];
   expenses?: ExpenseInput[];
+  viewerId?: string | null;
 }) =>
   unionGroupPhotos({
     groupId: G,
@@ -79,6 +89,7 @@ const union = (input: {
     imageEvents: input.imageEvents ?? [],
     expenses: input.expenses ?? [],
     dayOf,
+    viewerId: input.viewerId === undefined ? 'me' : input.viewerId,
   });
 
 describe('groupHasPhotos', () => {
@@ -96,6 +107,30 @@ describe('groupHasPhotos', () => {
 });
 
 describe('unionGroupPhotos', () => {
+  it('shows a party-only bill photo only while the viewer is a party of the bill', () => {
+    const attachments = [attachment({ id: 'a1', visibility: 'parties' })];
+    const keys = (expenses: ExpenseInput[], viewerId?: string | null) =>
+      union({ attachments, expenses, viewerId }).map((p) => p.key);
+    // Author, then payer: a party.
+    expect(keys([expense('e1', '2026-11-14')])).toEqual(['attachment:a1']);
+    expect(keys([expense('e1', '2026-11-14', false, { author: 'm9', payers: ['me'] })])).toEqual([
+      'attachment:a1',
+    ]);
+    // Taken off the bill but still in the group: the cached row stays hidden.
+    expect(keys([expense('e1', '2026-11-14', false, { author: 'm9', payers: ['m8'] })])).toEqual(
+      [],
+    );
+    // An unknown viewer sees no party-only photo.
+    expect(keys([expense('e1', '2026-11-14')], null)).toEqual([]);
+    // A group-wide bill photo is never filtered.
+    expect(
+      union({
+        attachments: [attachment({ id: 'a2' })],
+        expenses: [expense('e1', '2026-11-14', false, { author: 'm9' })],
+      }).map((p) => p.key),
+    ).toEqual(['attachment:a2']);
+  });
+
   it('puts group photos, bill attachments and kept bills in one list, newest day first', () => {
     const photos = union({
       album: [album({ id: 'p1', createdAt: '2026-11-12T10:00:00Z' })],
