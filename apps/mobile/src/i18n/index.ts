@@ -78,13 +78,6 @@ import {
 } from './personalTools';
 import { switcherAr, switcherEn, switcherHi, switcherTa, type SwitcherStrings } from './switcher';
 import {
-  calmScreensAr,
-  calmScreensEn,
-  calmScreensHi,
-  calmScreensTa,
-  type CalmScreensStrings,
-} from './calmScreens';
-import {
   askSessionsAr,
   askSessionsEn,
   askSessionsHi,
@@ -379,8 +372,6 @@ export interface UiStrings {
   switcher: SwitcherStrings;
   /** Ask Waves day sessions: the history sheet and a past day's read-only view. */
   askSessions: AskSessionsStrings;
-  /** The calm assistant-style screens behind the `calm_screens` tester flag. */
-  calmScreens: CalmScreensStrings;
   ledgerImport: LedgerImportStrings;
   calendar: {
     title: string;
@@ -10741,7 +10732,6 @@ const en: UiStrings = {
   claim: claimEn,
   switcher: switcherEn,
   askSessions: askSessionsEn,
-  calmScreens: calmScreensEn,
   ledgerImport: ledgerImportEn,
   calendar: {
     title: 'Calendar',
@@ -20207,7 +20197,6 @@ const ta: UiStrings = {
   claim: claimTa,
   switcher: switcherTa,
   askSessions: askSessionsTa,
-  calmScreens: calmScreensTa,
   ledgerImport: ledgerImportTa,
   calendar: {
     title: 'நாட்காட்டி',
@@ -29742,7 +29731,6 @@ const hi: UiStrings = {
   claim: claimHi,
   switcher: switcherHi,
   askSessions: askSessionsHi,
-  calmScreens: calmScreensHi,
   ledgerImport: ledgerImportHi,
   calendar: {
     title: 'कैलेंडर',
@@ -39073,7 +39061,6 @@ const ar: UiStrings = {
   claim: claimAr,
   switcher: switcherAr,
   askSessions: askSessionsAr,
-  calmScreens: calmScreensAr,
   ledgerImport: ledgerImportAr,
   calendar: {
     title: 'التقويم',

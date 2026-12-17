@@ -101,8 +101,7 @@ describe('cold-start import graph', () => {
     // 486: planNudge/settings.ts (the Home card records "data still missing" for the weekly reminder), i18n/forecast.ts (Forecast strings; i18n/index registers every locale's table) and lib/forecast/storeDb.ts + store.ts (sync/localWipe wipes the on-phone forecast at sign-out).
     // 493: i18n/reminders.ts (Family reminders strings; i18n/index registers every locale table), lib/familyReminders/ (the flag hook and the headless alarm scheduler mounted in _layout) and the reminders core module.
     // 494: i18n/loanTerms.ts (bank-loan strings; i18n/index registers every language's copy).
-    // 505: the calm screens (tester flag): components/calmScreens/*, lib/calmScreens.ts, i18n/calmScreens.ts.
-    expect(modules.size).toBeLessThanOrEqual(505);
+    expect(modules.size).toBeLessThanOrEqual(494);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {

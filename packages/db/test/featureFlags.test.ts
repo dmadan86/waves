@@ -163,7 +163,7 @@ describe('the allowlist', () => {
       key: 'allow_private',
       enabled: true,
       rolloutPercent: 0,
-      variants: ['control', 'calm'],
+      variants: ['control', 'beta'],
     });
     await client.query(
       `INSERT INTO public.feature_flag_allowlist (flag_key, profile_id) VALUES ('allow_private', $1)`,
@@ -195,7 +195,7 @@ describe('the allowlist', () => {
       await client.query('SET LOCAL ROLE authenticated');
       await expectDenied(
         client.query(
-          `INSERT INTO public.feature_flag_allowlist (flag_key, profile_id) VALUES ('calm_screens', gen_random_uuid())`,
+          `INSERT INTO public.feature_flag_allowlist (flag_key, profile_id) VALUES ('allow_private', gen_random_uuid())`,
         ),
       );
     } finally {
@@ -203,18 +203,9 @@ describe('the allowlist', () => {
     }
   });
 
-  it('seeds calm_screens on, at 0%, with nobody on the list', async () => {
-    const { rows } = await client.query(
-      `SELECT enabled, rollout_percent, variants,
-              (SELECT count(*) FROM public.feature_flag_allowlist WHERE flag_key = 'calm_screens')::int AS listed
-         FROM public.feature_flags WHERE key = 'calm_screens'`,
-    );
-    expect(rows[0]).toMatchObject({
-      enabled: true,
-      rollout_percent: 0,
-      variants: ['control', 'calm'],
-      listed: 0,
-    });
+  it('has dropped the retired calm_screens flag', async () => {
+    const { rows } = await client.query(`SELECT 1 FROM public.feature_flags WHERE key = 'calm_screens'`);
+    expect(rows).toEqual([]);
   });
 });
 
