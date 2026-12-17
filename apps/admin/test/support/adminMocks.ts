@@ -2,7 +2,10 @@ import { vi } from 'vitest';
 
 /** Everything the data layer touches that needs a server: session, headers, Supabase. */
 export const rpcCalls: { fn: string; args: unknown }[] = [];
-export const fixtures: { rows: Record<string, unknown>; error?: { code: string; message: string } } = {
+export const fixtures: {
+  rows: Record<string, unknown>;
+  error?: { code: string; message: string };
+} = {
   rows: {},
 };
 

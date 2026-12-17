@@ -15,7 +15,12 @@ describe('data layer', () => {
   it('every read goes through a waves_admin_* function and tolerates an empty database', async () => {
     const mod = (await load()) as Record<string, unknown>;
     for (const [name, fn] of Object.entries(mod)) {
-      if (typeof fn !== 'function' || /^(save|update|delete|set|create|add|remove|grant|revoke|resolve|mark|send|import|retry|cancel|toggle|upsert|publish|approve|reject|bump)/.test(name))
+      if (
+        typeof fn !== 'function' ||
+        /^(save|update|delete|set|create|add|remove|grant|revoke|resolve|mark|send|import|retry|cancel|toggle|upsert|publish|approve|reject|bump)/.test(
+          name,
+        )
+      )
         continue;
       try {
         await (fn as (...a: unknown[]) => unknown)();
@@ -36,6 +41,8 @@ describe('data layer', () => {
   it('any other database error names the function', async () => {
     fixtures.error = { code: '42501', message: 'permission denied' };
     const mod = await load();
-    await expect(mod.usageSync()).rejects.toThrow('waves_admin_usage_sync failed: permission denied');
+    await expect(mod.usageSync()).rejects.toThrow(
+      'waves_admin_usage_sync failed: permission denied',
+    );
   });
 });

@@ -16,7 +16,12 @@ describe('toBlob', () => {
 
   it('decodes base64 byte for byte, high bytes included', async () => {
     const b64 = btoa(String.fromCharCode(0x25, 0x50, 0xff, 0x80));
-    const blob = toBlob({ content: b64, encoding: 'base64', contentType: 'application/pdf', filename: 'x.pdf' } as never);
+    const blob = toBlob({
+      content: b64,
+      encoding: 'base64',
+      contentType: 'application/pdf',
+      filename: 'x.pdf',
+    } as never);
     expect(blob.size).toBe(4);
     expect([...new Uint8Array(await blob.arrayBuffer())]).toEqual([0x25, 0x50, 0xff, 0x80]);
   });
@@ -52,7 +57,8 @@ describe('saving', () => {
 describe('attachment sizing', async () => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://localhost');
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon');
-  const { fitWithin, isAttachable, MAX_EDGE, MAX_SOURCE_BYTES } = await import('../src/lib/expenseAttachments');
+  const { fitWithin, isAttachable, MAX_EDGE, MAX_SOURCE_BYTES } =
+    await import('../src/lib/expenseAttachments');
 
   it('never enlarges, and keeps the aspect ratio when shrinking', () => {
     expect(fitWithin(800, 600)).toEqual({ width: 800, height: 600 });

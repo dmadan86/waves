@@ -38,7 +38,14 @@ describe('describeActivity', () => {
   });
 
   it('says "You" for the reader', () => {
-    expect(describeActivity(row('joined', null, { actor: { id: 'm1', profile_id: 'p1', ghost_name: null, profile: { display_name: 'Me' } } }), 'p1')).toMatch(/^You/);
+    expect(
+      describeActivity(
+        row('joined', null, {
+          actor: { id: 'm1', profile_id: 'p1', ghost_name: null, profile: { display_name: 'Me' } },
+        }),
+        'p1',
+      ),
+    ).toMatch(/^You/);
   });
 
   it('words people, settlements and imports', () => {
@@ -46,7 +53,9 @@ describe('describeActivity', () => {
       'A, B had left the group, so Cab was split without them',
     );
     expect(say('left_out')).toBe('Someone had left the group, so a bill was split without them');
-    expect(say('settle_disputed', { reason: ' no ' })).toBe(`Bo says a payment didn't reach them — "no"`);
+    expect(say('settle_disputed', { reason: ' no ' })).toBe(
+      `Bo says a payment didn't reach them — "no"`,
+    );
     expect(say('settle_disputed')).toBe(`Bo says a payment didn't reach them`);
     expect(say('settled')).toBe('Bo recorded a settlement');
     expect(say('cancelled')).toBe('Bo cancelled a recorded payment');
@@ -54,7 +63,9 @@ describe('describeActivity', () => {
     expect(say('auto_confirmed')).toMatch(/automatically/);
     expect(say('group_deleted', { name: 'Goa' })).toBe('Bo deleted Goa');
     expect(say('group_deleted')).toBe('Bo deleted the group');
-    expect(say('imported', { expenses: 12 }, { object_type: 'import_batch' })).toBe('Bo imported 12 expenses');
+    expect(say('imported', { expenses: 12 }, { object_type: 'import_batch' })).toBe(
+      'Bo imported 12 expenses',
+    );
     expect(say('imported')).toBe('Bo imported expense');
     expect(say('import_undone')).toBe('Bo undid an import');
     expect(say('created', { name: ' Goa ' })).toBe('Bo created Goa');
@@ -100,9 +111,9 @@ describe('describeActivity', () => {
   });
 
   it('words a dated group change with both ends', () => {
-    expect(say('group_updated', { field: 'dates', to: { start: '2026-01-02', end: '2026-01-05' } })).toMatch(
-      /^Bo set the dates to .+ – .+/,
-    );
+    expect(
+      say('group_updated', { field: 'dates', to: { start: '2026-01-02', end: '2026-01-05' } }),
+    ).toMatch(/^Bo set the dates to .+ – .+/);
   });
 });
 
@@ -124,7 +135,10 @@ describe('activityAmount', () => {
 });
 
 describe('VerbIcon', () => {
-  it.each(['added', 'deleted', 'disputed', 'settled', 'joined', 'mystery'])('draws an svg for %s', (verb) => {
-    expect(renderToString(<VerbIcon verb={verb} />)).toContain('<svg');
-  });
+  it.each(['added', 'deleted', 'disputed', 'settled', 'joined', 'mystery'])(
+    'draws an svg for %s',
+    (verb) => {
+      expect(renderToString(<VerbIcon verb={verb} />)).toContain('<svg');
+    },
+  );
 });

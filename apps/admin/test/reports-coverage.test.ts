@@ -30,18 +30,29 @@ describe('store reports and Google data helpers', () => {
   });
 
   it('handles an empty Play bucket response without contacting the network', async () => {
-    process.env.PLAY_REPORTS_SA_JSON = '{"client_email":"admin@example.test","private_key":"unused"}';
+    process.env.PLAY_REPORTS_SA_JSON =
+      '{"client_email":"admin@example.test","private_key":"unused"}';
     const fetchMock = vi.fn(async () => new Response('', { status: 404 }));
     vi.stubGlobal('fetch', fetchMock);
     expect(await playReport()).toEqual({ status: 'ok', days: [] });
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(fetchMock.mock.calls.every(([url]) => String(url).includes('storage.googleapis.com'))).toBe(true);
+    expect(
+      fetchMock.mock.calls.every(([url]) => String(url).includes('storage.googleapis.com')),
+    ).toBe(true);
   });
 
   it('reads GSC through mocked fetch and maps totals, queries and pages', async () => {
     process.env.GSC_SA_JSON = '{"client_email":"admin@example.test","private_key":"unused"}';
     process.env.GSC_SITE_URL = 'sc-domain:wavs.co.in';
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ rows: [{ keys: ['waves'], clicks: 7, impressions: 70, ctr: 0.1, position: 2 }] }), { status: 200 }));
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            rows: [{ keys: ['waves'], clicks: 7, impressions: 70, ctr: 0.1, position: 2 }],
+          }),
+          { status: 200 },
+        ),
+    );
     vi.stubGlobal('fetch', fetchMock);
     const result = await gscReport();
     expect(result.status).toBe('ok');
@@ -56,20 +67,62 @@ describe('store reports and Google data helpers', () => {
   });
 
   it('maps PSI values and calls its endpoint with deterministic mocked data', async () => {
-    const body = { lighthouseResult: { categories: { performance: { score: 0.91 }, accessibility: { score: 0.8 } }, audits: { 'largest-contentful-paint': { numericValue: 1234.6 }, 'cumulative-layout-shift': { numericValue: 0.12345 } } } };
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status: 200 })));
+    const body = {
+      lighthouseResult: {
+        categories: { performance: { score: 0.91 }, accessibility: { score: 0.8 } },
+        audits: {
+          'largest-contentful-paint': { numericValue: 1234.6 },
+          'cumulative-layout-shift': { numericValue: 0.12345 },
+        },
+      },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify(body), { status: 200 })),
+    );
     expect(mapPsi(body)).toEqual({ performance: 91, accessibility: 80, lcpMs: 1235, cls: 0.123 });
-    expect(await runPsi('mobile')).toEqual({ performance: 91, accessibility: 80, lcpMs: 1235, cls: 0.123 });
-    expect(missingToday([{ day: '2026-12-17', strategy: 'mobile', performance: 1, accessibility: 1, lcpMs: 1, cls: 0 }], '2026-12-17')).toEqual(['desktop']);
+    expect(await runPsi('mobile')).toEqual({
+      performance: 91,
+      accessibility: 80,
+      lcpMs: 1235,
+      cls: 0.123,
+    });
+    expect(
+      missingToday(
+        [
+          {
+            day: '2026-12-17',
+            strategy: 'mobile',
+            performance: 1,
+            accessibility: 1,
+            lcpMs: 1,
+            cls: 0,
+          },
+        ],
+        '2026-12-17',
+      ),
+    ).toEqual(['desktop']);
   });
 
   it('normalises website aggregates and handles empty denominators', () => {
-    expect(normalise({ views: '12' as unknown as number, sources: [{ label: 'Search', views: '8' as unknown as number, clicks: '2' as unknown as number }] }).sources[0]).toEqual({ label: 'Search', views: 8, clicks: 2 });
+    expect(
+      normalise({
+        views: '12' as unknown as number,
+        sources: [
+          { label: 'Search', views: '8' as unknown as number, clicks: '2' as unknown as number },
+        ],
+      }).sources[0],
+    ).toEqual({ label: 'Search', views: 8, clicks: 2 });
     expect(clickThrough(2, 4)).toBe(0.5);
     expect(clickThrough(0, 0)).toBeNull();
     expect(formatPct(null)).toBe('-');
     expect(formatPct(0.125, 0)).toBe('13%');
     expect(share(2, 0)).toBe(0);
-    expect(fillDays([{ day: '2026-12-17', views: 4 }], 2, new Date('2026-12-17T00:00:00Z'))).toEqual([{ day: '2026-12-16', value: 0 }, { day: '2026-12-17', value: 4 }]);
+    expect(
+      fillDays([{ day: '2026-12-17', views: 4 }], 2, new Date('2026-12-17T00:00:00Z')),
+    ).toEqual([
+      { day: '2026-12-16', value: 0 },
+      { day: '2026-12-17', value: 4 },
+    ]);
   });
 });

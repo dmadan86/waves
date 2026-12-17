@@ -56,7 +56,12 @@ function inlineEffects() {
         // an effect that needs a browser API simply does not run here
       }
     };
-    return { ...actual, default: { ...actual, useEffect: once, useLayoutEffect: once }, useEffect: once, useLayoutEffect: once };
+    return {
+      ...actual,
+      default: { ...actual, useEffect: once, useLayoutEffect: once },
+      useEffect: once,
+      useLayoutEffect: once,
+    };
   });
 }
 
@@ -72,7 +77,14 @@ export function installWebMocks(): void {
       throw new Error('notFound');
     },
     usePathname: () => '/',
-    useParams: () => ({ groupId: 'g1', memberId: 'm1', expenseId: 'e1', token: 't1', code: 'c1', personKey: 'k1' }),
+    useParams: () => ({
+      groupId: 'g1',
+      memberId: 'm1',
+      expenseId: 'e1',
+      token: 't1',
+      code: 'c1',
+      personKey: 'k1',
+    }),
     useRouter: () => ({ push() {}, replace() {}, refresh() {}, back() {}, prefetch() {} }),
     useSearchParams: () => new URLSearchParams(),
   }));
@@ -80,8 +92,11 @@ export function installWebMocks(): void {
     headers: async () => new Headers({ 'accept-language': 'en' }),
     cookies: async () => ({ get: () => undefined, getAll: () => [] }),
   }));
-  vi.doMock('@/lib/waves', () => ({ // the api client resolves to rows; the raw Supabase client to { data, error }
-    waves: deepStub([]), supabase: deepStub() }));
+  vi.doMock('@/lib/waves', () => ({
+    // the api client resolves to rows; the raw Supabase client to { data, error }
+    waves: deepStub([]),
+    supabase: deepStub(),
+  }));
   vi.doMock('@/lib/auth', () => ({
     useAuth: () => auth.value(),
     useAccount: () => ({ userName: 'Ana', avatarUrl: null }),

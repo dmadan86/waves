@@ -8,19 +8,22 @@ import { auth, fx, installWebMocks } from './support/webMocks';
 let Providers: (p: { children: ReactNode }) => ReactNode;
 beforeAll(async () => {
   installWebMocks();
-  const [{ Language }, { StringsProvider }, { SyncProvider }, { ThemeProvider }] = await Promise.all([
-    import('../src/i18n'),
-    import('../src/i18n-context'),
-    import('../src/lib/sync'),
-    import('../src/lib/theme'),
-  ]);
-  Providers = ({ children }) => (
-    <StringsProvider language={Language.En} locale="en-GB">
-      <ThemeProvider>
-        <SyncProvider>{children}</SyncProvider>
-      </ThemeProvider>
-    </StringsProvider>
-  );
+  const [{ Language }, { StringsProvider }, { SyncProvider }, { ThemeProvider }] =
+    await Promise.all([
+      import('../src/i18n'),
+      import('../src/i18n-context'),
+      import('../src/lib/sync'),
+      import('../src/lib/theme'),
+    ]);
+  Providers = function Providers({ children }) {
+    return (
+      <StringsProvider language={Language.En} locale="en-GB">
+        <ThemeProvider>
+          <SyncProvider>{children}</SyncProvider>
+        </ThemeProvider>
+      </StringsProvider>
+    );
+  };
 });
 
 // Company code is covered by e2e, not unit tests, by owner decision.
@@ -33,8 +36,18 @@ const NEEDS_REAL_SHAPES = /^\.\.\/src\/app\/(join|settings\/page)/;
 async function render(load: () => Promise<unknown>, effects = true): Promise<string> {
   fx.on = effects;
   const mod = (await load()) as { default: ComponentType<Record<string, unknown>> };
-  const params = { groupId: 'g1', memberId: 'm1', expenseId: 'e1', token: 't1', code: 'c1', personKey: 'k1' };
-  const el = createElement(mod.default, { params: Promise.resolve(params), searchParams: Promise.resolve({}) });
+  const params = {
+    groupId: 'g1',
+    memberId: 'm1',
+    expenseId: 'e1',
+    token: 't1',
+    code: 'c1',
+    personKey: 'k1',
+  };
+  const el = createElement(mod.default, {
+    params: Promise.resolve(params),
+    searchParams: Promise.resolve({}),
+  });
   const { prelude } = await prerender(<Providers>{el}</Providers>);
   return new Response(prelude).text();
 }

@@ -25,8 +25,15 @@ const failure = (fn: () => unknown) => {
 
 describe('tableFromRows', () => {
   it('drops blank lines but keeps the file numbering', () => {
-    const t = tableFromRows([[' a ', 'b'], ['', ' '], ['c', 'd']]);
-    expect(t.rows).toEqual([['a', 'b'], ['c', 'd']]);
+    const t = tableFromRows([
+      [' a ', 'b'],
+      ['', ' '],
+      ['c', 'd'],
+    ]);
+    expect(t.rows).toEqual([
+      ['a', 'b'],
+      ['c', 'd'],
+    ]);
     expect(t.lines).toEqual([1, 3]);
   });
 });
@@ -44,13 +51,17 @@ describe('tableFromBytes', () => {
   });
 
   it('refuses a file that is too large', () => {
-    expect(failure(() => tableFromBytes(new Uint8Array(50 * 1024 * 1024), 'x.csv'))).toBe('too_large');
+    expect(failure(() => tableFromBytes(new Uint8Array(50 * 1024 * 1024), 'x.csv'))).toBe(
+      'too_large',
+    );
   });
 
   it('refuses a guessed encoding', () => {
-    expect(failure(() => tableFromBytes(new Uint8Array([0x44, 0x80, 0x81, 0xff, 0xfe, 0x0a, 0x31]), 'x.csv'))).toBe(
-      'encoding',
-    );
+    expect(
+      failure(() =>
+        tableFromBytes(new Uint8Array([0x44, 0x80, 0x81, 0xff, 0xfe, 0x0a, 0x31]), 'x.csv'),
+      ),
+    ).toBe('encoding');
   });
 
   it('reads the first non-empty sheet of a workbook, dates as days', () => {
@@ -67,7 +78,6 @@ describe('tableFromBytes', () => {
     expect(table.rows[1]![1]).toBe('12.5');
     expect(table.rows[1]![0]).toMatch(/2026-01-0[45]/);
   });
-
 });
 
 const layout = {
@@ -94,7 +104,9 @@ describe('columns', () => {
 
   it('is readable only with a header and an amount or people', () => {
     expect(layoutIsReadable(layout)).toBe(true);
-    expect(layoutIsReadable({ headerRow: -1, columns: {}, personColumns: [] } as never)).toBe(false);
+    expect(layoutIsReadable({ headerRow: -1, columns: {}, personColumns: [] } as never)).toBe(
+      false,
+    );
     expect(layoutIsReadable({ headerRow: 0, columns: {}, personColumns: [] } as never)).toBe(false);
   });
 });
@@ -116,7 +128,12 @@ describe('people', () => {
 
 describe('existingFromExpenses', () => {
   it('keeps live rows with a readable amount', () => {
-    const v = (amount: string) => ({ expense_date: '2026-01-01', currency: 'INR', amount, description: 'd' });
+    const v = (amount: string) => ({
+      expense_date: '2026-01-01',
+      currency: 'INR',
+      amount,
+      description: 'd',
+    });
     const rows = [
       { id: 'a', deleted_at: null, currentVersion: v('100') },
       { id: 'b', deleted_at: 'x', currentVersion: v('100') },

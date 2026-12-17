@@ -16,26 +16,38 @@ async function geoWith(geolocation: unknown) {
 describe('geo', () => {
   it('reports unsupported without the API', async () => {
     const geo = await geoWith(null);
-    expect(await geo.captureLocation()).toEqual({ ok: false, why: geo.LocationFailure.Unsupported });
+    expect(await geo.captureLocation()).toEqual({
+      ok: false,
+      why: geo.LocationFailure.Unsupported,
+    });
   });
 
   it('returns coordinates with no name', async () => {
     const geo = await geoWith({
-      getCurrentPosition: (ok: (p: unknown) => void) => ok({ coords: { latitude: 12.97, longitude: 77.59 } }),
+      getCurrentPosition: (ok: (p: unknown) => void) =>
+        ok({ coords: { latitude: 12.97, longitude: 77.59 } }),
     });
-    expect(await geo.captureLocation()).toEqual({ ok: true, location: { lat: 12.97, lng: 77.59, name: null } });
+    expect(await geo.captureLocation()).toEqual({
+      ok: true,
+      location: { lat: 12.97, lng: 77.59, name: null },
+    });
   });
 
   it('treats a non-finite fix as unavailable', async () => {
     const geo = await geoWith({
-      getCurrentPosition: (ok: (p: unknown) => void) => ok({ coords: { latitude: NaN, longitude: 1 } }),
+      getCurrentPosition: (ok: (p: unknown) => void) =>
+        ok({ coords: { latitude: NaN, longitude: 1 } }),
     });
-    expect(await geo.captureLocation()).toEqual({ ok: false, why: geo.LocationFailure.Unavailable });
+    expect(await geo.captureLocation()).toEqual({
+      ok: false,
+      why: geo.LocationFailure.Unavailable,
+    });
   });
 
   it('tells a refusal from other trouble', async () => {
     const fail = (code: number) => ({
-      getCurrentPosition: (_ok: unknown, bad: (e: unknown) => void) => bad({ code, PERMISSION_DENIED: 1 }),
+      getCurrentPosition: (_ok: unknown, bad: (e: unknown) => void) =>
+        bad({ code, PERMISSION_DENIED: 1 }),
     });
     expect(await (await geoWith(fail(1))).captureLocation()).toMatchObject({ why: 'denied' });
     expect(await (await geoWith(fail(2))).captureLocation()).toMatchObject({ why: 'unavailable' });
@@ -44,7 +56,9 @@ describe('geo', () => {
   it('builds a maps link and a trimmed label', async () => {
     const geo = await geoWith(null);
     const loc = { lat: 1.23456789, lng: -2.5, name: null };
-    expect(geo.mapsUrl(loc)).toBe('https://www.google.com/maps/search/?api=1&query=1.23456789,-2.5');
+    expect(geo.mapsUrl(loc)).toBe(
+      'https://www.google.com/maps/search/?api=1&query=1.23456789,-2.5',
+    );
     expect(geo.coordLabel(loc)).toBe('1.2346, -2.5000');
   });
 });
