@@ -132,6 +132,8 @@ export interface HeldDraft {
   readonly captureId: string;
   readonly groupId: string;
   readonly expenseId: string;
+  /** `parsed.source` of the draft, so the legacy bank-message ones can be found. */
+  readonly source?: string | null;
 }
 
 export type HeldOutcome = 'file' | 'missing' | 'wait';

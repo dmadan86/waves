@@ -26,7 +26,9 @@ export function useSmsDraftUpkeep(): void {
   // Once per account per launch: clear what the removed bank-message reader left.
   useEffect(() => {
     if (!ownerId) return;
-    void purgeLegacySms(ownerId).then(() => dropLegacySmsDrafts(ownerId));
+    void purgeLegacySms(ownerId)
+      .catch(() => {})
+      .then(() => dropLegacySmsDrafts(ownerId));
   }, [ownerId]);
 
   // Held drafts: removed once their expense is on the server, reopened if it

@@ -22,11 +22,23 @@ const row = (id: string, parsed: unknown) =>
 
 describe('dropLegacySmsDrafts', () => {
   it('dismisses open bank-message drafts and keeps statement drafts', async () => {
+    await smsDrafts.forgetOwner(OWNER);
     await smsDrafts.put(OWNER, row('a', { source: 'sms' }));
     await smsDrafts.put(OWNER, row('b', { source: 'statement' }));
 
     await dropLegacySmsDrafts(OWNER);
 
     expect(smsDrafts.openDrafts(OWNER).map((r) => r.id)).toEqual(['b']);
+    // No tombstone: a statement row with the same reference can still be written.
+    expect(await smsDrafts.put(OWNER, row('a', { source: 'statement' }))).toBe(true);
+  });
+
+  it('deletes a held bank-message draft too', async () => {
+    await smsDrafts.put(OWNER, row('h', { source: 'sms' }));
+    await smsDrafts.hold(OWNER, 'h', 'g1', 'e1');
+
+    await dropLegacySmsDrafts(OWNER);
+
+    expect(await smsDrafts.heldDrafts(OWNER)).toEqual([]);
   });
 });

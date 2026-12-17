@@ -361,6 +361,9 @@ function StatementImportBody({ pdf }: { pdf: PdfReader }): React.JSX.Element {
       if (cancelled.current) return;
       const draftKeys = new Set<string>();
       for (const draft of smsDrafts.openDrafts(ownerId)) {
+        // Only drafts made from a bank message (legacy, cleared on launch); a
+        // statement draft already in Review is not a "bank message match".
+        if ((draft.parsed as { source?: unknown } | null)?.source !== 'sms') continue;
         const key = dedupeKeyOf(draft.parsed);
         if (key) draftKeys.add(key);
       }

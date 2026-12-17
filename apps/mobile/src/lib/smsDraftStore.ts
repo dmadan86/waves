@@ -165,6 +165,15 @@ const sqliteBackend: DraftBackend = {
     );
   },
 
+  async erase(ownerId, captureId) {
+    const connection = await db();
+    await connection.runAsync(
+      `DELETE FROM sms_drafts WHERE owner_id = ? AND capture_id = ?`,
+      ownerId,
+      captureId,
+    );
+  },
+
   async forgetOwner(ownerId) {
     const connection = await db();
     await connection.runAsync(`DELETE FROM sms_drafts WHERE owner_id = ?`, ownerId);

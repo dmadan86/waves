@@ -47,6 +47,8 @@ export interface DraftBackend {
   write(ownerId: string, captureId: string, entry: DraftEntry | null): Promise<void>;
   forgetOwner(ownerId: string): Promise<void>;
   forgetEverything(): Promise<void>;
+  /** Delete one row outright, no tombstone. Without it `purge` falls back to a tombstone. */
+  erase?(ownerId: string, captureId: string): Promise<void>;
 }
 
 export type DraftState = 'open' | 'held' | 'filed' | 'dismissed' | null;
@@ -87,6 +89,8 @@ export interface DraftCache {
   file(ownerId: string, captureId: string): Promise<void>;
   /** Used or dismissed: forget the draft, keep a tombstone. */
   remove(ownerId: string, captureId: string): Promise<void>;
+  /** Delete a draft outright, leaving no tombstone, so the same id can be written again. */
+  purge(ownerId: string, captureId: string): Promise<void>;
   /** A tombstone for an id this device has never seen; a known id is left alone. */
   markHandled(ownerId: string, captureId: string): Promise<boolean>;
   /** Sign-out: this account's drafts and tombstones, gone. */
@@ -241,7 +245,12 @@ export function createDraftCache(backend: DraftBackend): DraftCache {
       const held: HeldDraft[] = [];
       for (const [captureId, entry] of await entries(ownerId)) {
         if (stateOfEntry(entry) === 'held' && entry?.held) {
-          held.push({ captureId, ...entry.held });
+          const source = (entry.row.parsed as { source?: unknown } | null)?.source;
+          held.push({
+            captureId,
+            ...entry.held,
+            ...(typeof source === 'string' ? { source } : {}),
+          });
         }
       }
       return held;
@@ -298,6 +307,23 @@ export function createDraftCache(backend: DraftBackend): DraftCache {
 
     async remove(ownerId, captureId) {
       await writeIf(ownerId, captureId, (current) => (current === null ? undefined : null));
+    },
+
+    async purge(ownerId, captureId) {
+      if (!ownerId) return;
+      await ensureLoaded(ownerId);
+      await serial.run(async () => {
+        const map = byOwner.get(ownerId);
+        if (!map?.has(captureId)) return;
+        if (backend.erase) {
+          await backend.erase(ownerId, captureId);
+          map.delete(captureId);
+        } else {
+          await backend.write(ownerId, captureId, null);
+          map.set(captureId, null);
+        }
+        changed(ownerId);
+      });
     },
 
     markHandled(ownerId, captureId) {

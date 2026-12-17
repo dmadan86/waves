@@ -18,12 +18,14 @@ const SMS_TASK = 'waves.sms-auto-read';
 
 async function dropMessageDatabase(): Promise<void> {
   if (Platform.OS === 'web') return;
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const SQLite = require('expo-sqlite') as typeof import('expo-sqlite');
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const SQLite = require('expo-sqlite') as typeof import('expo-sqlite');
     await SQLite.deleteDatabaseAsync(MESSAGES_DB);
-  } catch {
-    // Not there, or not deletable right now; it was sealed and unreadable anyway.
+  } catch (error) {
+    // Never created is fine; anything else must reach the caller, because
+    // sign-out should not claim a wipe while the old inbox rows are still there.
+    if (!/exist|not found|no such/i.test(String((error as Error)?.message))) throw error;
   }
 }
 
@@ -37,9 +39,8 @@ async function stopBackgroundTask(): Promise<void> {
   }
 }
 
-/** Remove the bank-message database, keys, background task and message drafts. */
+/** Remove the bank-message database, keys and background task. Throws if the database cannot be deleted. */
 export async function purgeLegacySms(ownerId: string): Promise<void> {
-  await dropMessageDatabase();
   await stopBackgroundTask();
   const keys = [
     'waves.sms_auto_read.armed',
@@ -48,16 +49,20 @@ export async function purgeLegacySms(ownerId: string): Promise<void> {
     `waves.sms_drafts.moved.${ownerId}`,
   ];
   await Promise.all(keys.map((key) => AsyncStorage.removeItem(key).catch(() => {})));
+  await dropMessageDatabase();
 }
 
-/** Dismiss open drafts that were made from a bank message. */
+/** Delete drafts made from a bank message, open or held, leaving no tombstone. */
 export async function dropLegacySmsDrafts(ownerId: string): Promise<void> {
   try {
     await smsDrafts.ensureLoaded(ownerId);
     for (const row of smsDrafts.openDrafts(ownerId)) {
       if ((row.parsed as { source?: unknown } | null)?.source === 'sms') {
-        await smsDrafts.remove(ownerId, row.id);
+        await smsDrafts.purge(ownerId, row.id);
       }
+    }
+    for (const held of await smsDrafts.heldDrafts(ownerId)) {
+      if (held.source === 'sms') await smsDrafts.purge(ownerId, held.captureId);
     }
   } catch {
     // Left for the next launch.
