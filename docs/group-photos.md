@@ -32,18 +32,18 @@ owner before these decisions.
   `ALBUM_MAX_EDGE`), so 25 MB holds roughly 120 photos per free person across
   all their groups.
 - **Paid is no longer unlimited.** Paid accounts, and anything uploaded into a
-  paid group, get a **2 GB** ceiling to stop misuse
-  (`app_config.paid_storage_cap_mb` = 2048; kept in MB because `app_config.value`
-  is a 32-bit integer, one byte short of 2 GiB). Two tallies per uploader:
+  paid group, get a **500 MB** ceiling to stop misuse
+  (`app_config.paid_storage_cap_mb` = 500; kept in MB because `app_config.value`
+  is a 32-bit integer). Two tallies per uploader:
   bytes that count toward the free cap (the old rule: not a paid uploader, not
   a paid group) stay under 25 MB, and **every** byte the person stores stays
-  under 2 GB. This applies to all buckets on the shared path, so it is a
+  under 500 MB. This applies to all buckets on the shared path, so it is a
   **behaviour change for existing paid users' receipts, attachments, proofs,
   covers and avatars** too. Nothing stored is removed; an account already over
-  2 GB is refused only new uploads, and replacing a committed image is still
+  500 MB is refused only new uploads, and replacing a committed image is still
   recorded. The in-flight bound (8 pending uploads) now applies to paid
   uploaders as well. The storage meter (`waves_my_storage_usage`) shows a paid
-  account every byte against 2 GB. Company evidence (`company-entry-images`)
+  account every byte against 500 MB. Company evidence (`company-entry-images`)
   keeps its own per-company quota (`company_plans.storage_quota_bytes`); its
   branch returns before any of this.
 
@@ -112,7 +112,7 @@ the type that actually landed at commit.
 
 1. **Data (this plan's PR B):** migration `20270419090000_group_photos`, sync
    pull + `trip_photo.*` mutations, mirror materialiser, `r2-sign` PDF,
-   25 MB free cap, 2 GB paid cap, data hooks, tests. Deploy before any client ships.
+   25 MB free cap, 500 MB paid cap, data hooks, tests. Deploy before any client ships.
 2. **Grid tab:** one hook unioning group photos, bill attachments and legacy
    receipts; Photos pill (Map into Timeline), chips, FlashList grid with day
    headers, storage meter, empty state. Add `trip-photos` to the thumbnail
