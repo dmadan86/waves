@@ -36,6 +36,8 @@ import { AgentAccessSection } from '@/components/company/AgentAccessSection';
 import { CompanyRules } from '@/components/company/CompanyRules';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { removeImage } from '@/lib/storage';
+import { useStorageUsage } from '@/data/groupPhotos';
+import { formatBytes } from '@/lib/bytes';
 import { directionForViewer } from '@/lib/groupBalanceList';
 import { LinkMemberSheet } from '@/components/LinkMemberSheet';
 import { linkReasonText, membersAsPeople, type LinkPerson } from '@/lib/linkMember';
@@ -166,6 +168,8 @@ function GroupSettingsScreen() {
   const clearance = useTabBarClearance();
   const [collapseRef, collapse] = useCollapsingTitle();
   const { t, locale } = useStrings();
+  // The uploader's own storage (photos, bills, PDFs): shown here, not on the Photos tab.
+  const storageUsage = useStorageUsage();
   const { confirm, choose, notify } = useDialog();
   // Why the group is still here. It sits under the delete row rather than
   // fading, because a refused delete leaves the screen looking exactly as it
@@ -1541,8 +1545,28 @@ function GroupSettingsScreen() {
                     </RowTile>
                   }
                   title={t.groupExport.menu}
+                  divider={!!storageUsage.data}
                   onPress={() => router.push(`/group/${groupId}/export`)}
                 />
+                {storageUsage.data ? (
+                  <ListRow
+                    leading={
+                      <RowTile tint={theme.color.brandSoft}>
+                        <Ionicons
+                          name="cloud-outline"
+                          size={iconSize.lg}
+                          color={theme.color.brand}
+                        />
+                      </RowTile>
+                    }
+                    title={t.photos.storageRow}
+                    subtitle={fill(t.photos.storageOf, {
+                      used: formatBytes(storageUsage.data.usedBytes, locale),
+                      cap: formatBytes(storageUsage.data.capBytes, locale),
+                    })}
+                    onPress={() => router.push('/settings/storage')}
+                  />
+                ) : null}
               </StandardCard>
             </View>
           ) : null}

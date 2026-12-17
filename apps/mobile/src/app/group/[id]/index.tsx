@@ -189,8 +189,8 @@ import { dateTimeFormat } from '@/lib/dateTimeFormat';
 enum Tab {
   Expenses = 'expenses',
   Balances = 'balances',
-  /** The balance timeline, with its own Timeline/Map switch inside (A88 folded Map in). */
   Timeline = 'timeline',
+  Map = 'map',
   /** Group photos, bill photos and PDFs (A88, docs/group-photos.md). */
   Photos = 'photos',
   /** Event groups only: vendor advances and balances (docs/event-organizer.md). */
@@ -2035,8 +2035,7 @@ function LedgerGroupScreen() {
               ]
             : []),
           { value: Tab.Balances, label: t.balances, icon: 'swap-horizontal-outline' as const },
-          // A couple's or family's home has no balance timeline (its map is a
-          // switch inside the Timeline tab).
+          // A couple's or family's home has no balance timeline or map.
           ...(hasHouseholdHome(groupData)
             ? []
             : [
@@ -2045,8 +2044,9 @@ function LedgerGroupScreen() {
                   label: t.timeline.viewTimeline,
                   icon: 'time-outline' as const,
                 },
+                { value: Tab.Map, label: t.timeline.viewMap, icon: 'map-outline' as const },
               ]),
-          // Photos takes the place Map had; a Family home has it too.
+          // A Family home has Photos too.
           ...(hasPhotos
             ? [{ value: Tab.Photos, label: t.photos.tab, icon: 'images-outline' as const }]
             : []),
@@ -2188,15 +2188,20 @@ function LedgerGroupScreen() {
               </>
             }
           />
-        ) : tab === Tab.Timeline ? (
-          // This group's own timeline: the Timeline screen's list and map, held
-          // to this group, with its own Timeline/Map switch (Map gave its pill
-          // to Photos). They own their scrolling, so they take the list's place
-          // rather than riding inside it.
+        ) : tab === Tab.Timeline || tab === Tab.Map ? (
+          // This group's own timeline and map: the Timeline screen's list and
+          // map, held to this group, each on its own tab rather than behind a
+          // second switch inside one. They own their scrolling, so they take
+          // the list's place rather than riding inside it. One instance for
+          // both, so a date range or "only mine" set on one carries to the
+          // other.
           <>
             {top}
             {collapse ? <View style={{ height: headerHeight }} /> : null}
-            <TimelineBody lockedGroupId={groupId} />
+            <TimelineBody
+              lockedGroupId={groupId}
+              fixedView={tab === Tab.Map ? 'map' : 'timeline'}
+            />
           </>
         ) : !settled ? (
           <View style={{ flex: 1 }}>{top}</View>

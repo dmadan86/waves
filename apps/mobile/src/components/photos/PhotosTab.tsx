@@ -2,11 +2,10 @@
  * A group's Photos tab (A88, docs/group-photos.md; mock frames 1, 4, 5a, 5b).
  *
  * One grid of every picture the group holds: group photos and PDFs, the bill
- * photos (attachments the viewer can see, and kept bills). Filter chips split
- * it into Bills · Trip photos · Mine; days head their pictures, three to a row.
- * The storage meter is the uploader's own (bytes count against whoever adds
- * them), amber from 80%, and at the limit the tab says so and stops adding —
- * viewing, sharing, captions and links all keep working.
+ * photos (attachments the viewer can see, and kept bills), all in one grid
+ * with no filter chips; days head their pictures, three to a row. The storage
+ * meter lives in group settings; only at the limit does the tab say so and
+ * stop adding — viewing, sharing, captions and links all keep working.
  *
  * Adding goes through `groupPhotoUploads`: a picked picture is a tile at once,
  * showing whether it is uploading, waiting for a connection or not sent; the
@@ -21,13 +20,12 @@ import { File } from 'expo-file-system';
 import { Pressable, RefreshControl, View, useWindowDimensions } from 'react-native';
 
 import { format, money, type CurrencyCode } from '@waves/core';
-import { Button, ChipRow, iconSize, Row, Text, useTheme } from '@waves/ui';
+import { Button, iconSize, Row, Text, useTheme } from '@waves/ui';
 
 import { EmptyStateCta } from '@/components/EmptyStateCta';
 import { useFamilyViewer } from '@/data/familyDependents';
 import { useGroupPhotoGrid, useStorageUsage, type PhotoBill } from '@/data/groupPhotos';
 import { fill, plural, useStrings } from '@/i18n';
-import { formatBytes } from '@/lib/bytes';
 import { useBottomClearance } from '@/lib/clearance';
 import { localDayKey } from '@/lib/dates/day';
 import { formatMonth, formatWith } from '@/lib/dates/format';
@@ -35,7 +33,6 @@ import { useDialog } from '@/lib/dialog';
 import { friendlyError } from '@/lib/errors';
 import {
   base64Bytes,
-  filterCounts,
   filterPhotos,
   fitBatch,
   gridRows,
@@ -120,7 +117,9 @@ export function PhotosTab({
   const { photos, bills } = useGroupPhotoGrid(groupId);
   const uploads = useGroupPhotoUploads(groupId);
   const usage = useStorageUsage();
-  const [filter, setFilter] = useState<PhotoFilter>('all');
+  // The grid always shows everything: no filter chips, and the storage meter
+  // lives in group settings.
+  const filter: PhotoFilter = 'all';
   const [adding, setAdding] = useState(false);
   const [linkIds, setLinkIds] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -149,7 +148,6 @@ export function PhotosTab({
     return { all: [...fresh, ...photos].sort(newestFirst), uploadFor: byPhoto };
   }, [photos, uploads, meId]);
 
-  const counts = useMemo(() => filterCounts(all, meId), [all, meId]);
   const rows = useMemo(() => gridRows(filterPhotos(all, filter, meId)), [all, filter, meId]);
 
   const used = usage.data?.usedBytes ?? 0;
@@ -404,28 +402,8 @@ export function PhotosTab({
     );
   }
 
-  const filters: { value: PhotoFilter; label: string }[] = [
-    { value: 'all', label: `${s.filters.all} ${counts.all}` },
-    { value: 'bills', label: `${s.filters.bills} ${counts.bills}` },
-    {
-      value: 'photos',
-      label: `${groupType === 'trip' ? s.filters.tripPhotos : s.filters.groupPhotos} ${counts.photos}`,
-    },
-    { value: 'mine', label: `${s.filters.mine} ${counts.mine}` },
-  ];
-
-  const meterColor =
-    level === 'full'
-      ? theme.color.negative
-      : level === 'near'
-        ? theme.color.warning
-        : theme.color.brand;
-
   const header = (
     <View style={{ gap: theme.spacing.sm, paddingTop: theme.spacing.sm }}>
-      <View style={{ marginHorizontal: -theme.spacing.lg, paddingStart: theme.spacing.lg }}>
-        <ChipRow options={filters} value={filter} onChange={setFilter} />
-      </View>
       {full ? (
         <View
           style={{
@@ -464,65 +442,6 @@ export function PhotosTab({
             />
           </Row>
         </View>
-      ) : null}
-      {usage.data ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${plural(locale, counts.all, s.groupCount)}. ${fill(s.storageOf, {
-            used: formatBytes(used, locale),
-            cap: formatBytes(cap, locale),
-          })}. ${s.storageA11y}`}
-          onPress={() => router.push('/settings/storage')}
-          style={{
-            gap: theme.spacing.sm,
-            padding: theme.spacing.md,
-            borderRadius: theme.radius.lg,
-            borderWidth: 1,
-            borderColor: theme.color.border,
-            backgroundColor: theme.color.surface,
-          }}
-        >
-          <Row style={{ justifyContent: 'space-between', gap: theme.spacing.sm }}>
-            <Text variant="caption" tone="muted" style={{ flexShrink: 1 }} numberOfLines={1}>
-              {plural(locale, counts.all, s.groupCount)}
-            </Text>
-            <Text
-              variant="caption"
-              numberOfLines={1}
-              style={{
-                fontWeight: '600',
-                color: level === 'ok' ? theme.color.text : meterColor,
-              }}
-            >
-              {level === 'near'
-                ? `${s.storageNear} · `
-                : level === 'full'
-                  ? `${s.storageFullShort} · `
-                  : ''}
-              {fill(s.storageOf, {
-                used: formatBytes(used, locale),
-                cap: formatBytes(cap, locale),
-              })}
-            </Text>
-          </Row>
-          <View
-            style={{
-              height: 6,
-              borderRadius: theme.radius.pill,
-              overflow: 'hidden',
-              backgroundColor: theme.color.surfaceMuted,
-            }}
-          >
-            <View
-              style={{
-                height: '100%',
-                width: `${Math.min(100, cap > 0 ? (used / cap) * 100 : 0)}%`,
-                borderRadius: theme.radius.pill,
-                backgroundColor: meterColor,
-              }}
-            />
-          </View>
-        </Pressable>
       ) : null}
     </View>
   );

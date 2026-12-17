@@ -26,6 +26,8 @@ export interface PhotosStrings {
   storageNear: string;
   storageFullShort: string;
   storageA11y: string;
+  /** Group settings row that opens storage. */
+  storageRow: string;
   /** "{day}", heading a day; the count is said beside it. */
   dayCount: PluralForms;
   undated: string;
@@ -148,6 +150,7 @@ export const photosEn: PhotosStrings = {
   chipA11y: '{label}, {n}',
   groupCount: { one: '{n} picture in this group', other: '{n} pictures in this group' },
   storageOf: '{used} of {cap}',
+  storageRow: 'Storage',
   storageNear: 'Your storage is almost full',
   storageFullShort: 'Full',
   storageA11y: 'Your storage. Opens storage settings',
