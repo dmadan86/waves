@@ -68,6 +68,7 @@ import {
   remindersTa,
   type ReminderStrings,
 } from './reminders';
+import { photosEn, type PhotosStrings } from './photos';
 import { forecastAr, forecastEn, forecastHi, forecastTa, type ForecastStrings } from './forecast';
 import {
   personalToolsAr,
@@ -367,6 +368,8 @@ export interface UiStrings {
   forecast: ForecastStrings;
   loanTerms: LoanTermsStrings;
   reminders: ReminderStrings;
+  /** A group's Photos tab (A88). English in every language until the translation pass. */
+  photos: PhotosStrings;
   claim: ClaimStrings;
   /** Bringing history from another app: benefits and the switcher bonus. */
   switcher: SwitcherStrings;
@@ -10729,6 +10732,7 @@ const en: UiStrings = {
   forecast: forecastEn,
   loanTerms: loanTermsEn,
   reminders: remindersEn,
+  photos: photosEn,
   claim: claimEn,
   switcher: switcherEn,
   askSessions: askSessionsEn,
@@ -20194,6 +20198,7 @@ const ta: UiStrings = {
   forecast: forecastTa,
   loanTerms: loanTermsTa,
   reminders: remindersTa,
+  photos: photosEn,
   claim: claimTa,
   switcher: switcherTa,
   askSessions: askSessionsTa,
@@ -29728,6 +29733,7 @@ const hi: UiStrings = {
   forecast: forecastHi,
   loanTerms: loanTermsHi,
   reminders: remindersHi,
+  photos: photosEn,
   claim: claimHi,
   switcher: switcherHi,
   askSessions: askSessionsHi,
@@ -39058,6 +39064,7 @@ const ar: UiStrings = {
   forecast: forecastAr,
   loanTerms: loanTermsAr,
   reminders: remindersAr,
+  photos: photosEn,
   claim: claimAr,
   switcher: switcherAr,
   askSessions: askSessionsAr,

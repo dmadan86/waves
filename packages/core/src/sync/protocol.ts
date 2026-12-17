@@ -1180,8 +1180,15 @@ export interface GroupMuteClearPayload {
   readonly muteId: string;
 }
 
-/** What this build can parse, sent with every sync. A server never sends a client a row kind it did not declare. */
-export const SYNC_CAPS: readonly string[] = ['advance_writeoff'];
+/**
+ * What this build can parse, sent with every sync. A server never sends a client a row kind it did not declare.
+ *
+ * A change to this list also makes the phone pull everything once more from the start (the engine
+ * compares it with the caps it last pulled under). `group_photos` (A88) is there for that: an older
+ * build skipped `trip_photos` / `trip_photo_links` rows while its cursors moved past them, so the
+ * first build that reads them must pull them again or it would never see photos added meanwhile.
+ */
+export const SYNC_CAPS: readonly string[] = ['advance_writeoff', 'group_photos'];
 
 export interface SyncRequest {
   readonly deviceId: string;

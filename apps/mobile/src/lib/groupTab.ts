@@ -5,10 +5,11 @@
  * the old `settle` value (links, notifications, a stored route) lands there.
  */
 
-export type GroupTabParam = 'expenses' | 'balances' | 'vendors';
+export type GroupTabParam = 'expenses' | 'balances' | 'vendors' | 'photos';
 
 export function groupTabFromParam(param: string | undefined): GroupTabParam {
   if (param === 'vendors') return 'vendors';
+  if (param === 'photos') return 'photos';
   if (param === 'balances' || param === 'settle') return 'balances';
   return 'expenses';
 }

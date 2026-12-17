@@ -166,6 +166,7 @@ import {
   useSettleItems,
   type SettleItem,
 } from '@/components/settle/SettleBody';
+import { groupHasPhotos } from '@/lib/groupPhotoGrid';
 import { groupTabFromParam } from '@/lib/groupTab';
 import { showEmptyAddCta } from '@/lib/emptyAddCta';
 import { EmptyStateCta } from '@/components/EmptyStateCta';
@@ -176,6 +177,7 @@ import { useImportProgress } from '@/lib/importProgress';
 import { useGuestGuard } from '@/lib/guestGuard';
 import { VendorsBody } from '@/components/VendorsBody';
 import { todayInZone } from '@/lib/eventDetailFacts';
+import { PhotosTab } from '@/components/photos/PhotosTab';
 import { TimelineBody } from '@/components/timeline/TimelineBody';
 import { draftsForGroup } from '@/lib/groupDrafts';
 import { amountMatches } from '@/lib/expenseSearch';
@@ -187,8 +189,10 @@ import { dateTimeFormat } from '@/lib/dateTimeFormat';
 enum Tab {
   Expenses = 'expenses',
   Balances = 'balances',
+  /** The balance timeline, with its own Timeline/Map switch inside (A88 folded Map in). */
   Timeline = 'timeline',
-  Map = 'map',
+  /** Group photos, bill photos and PDFs (A88, docs/group-photos.md). */
+  Photos = 'photos',
   /** Event groups only: vendor advances and balances (docs/event-organizer.md). */
   Vendors = 'vendors',
 }
@@ -196,6 +200,7 @@ enum Tab {
 /** The tab a `?tab=` link opens; `settle` is the Balances tab's payments. */
 function tabFromParam(param: string | undefined): Tab {
   const wanted = groupTabFromParam(param);
+  if (wanted === 'photos') return Tab.Photos;
   return wanted === 'vendors' ? Tab.Vendors : wanted === 'balances' ? Tab.Balances : Tab.Expenses;
 }
 
@@ -1352,7 +1357,9 @@ function LedgerGroupScreen() {
   const classic = !hasHouseholdHome(groupData);
   // The Vendors tab is Event-only; a stale selection on a group that is not one
   // falls back to Expenses rather than an empty body.
-  const activeTab = tab === Tab.Vendors && !isEvent ? Tab.Expenses : tab;
+  const hasPhotos = groupHasPhotos(groupData.type);
+  const activeTab =
+    (tab === Tab.Vendors && !isEvent) || (tab === Tab.Photos && !hasPhotos) ? Tab.Expenses : tab;
   const currency = groupData.default_currency;
   // The two sync states that still earn an inline card, because both need a
   // decision the header glyph cannot offer: a change the server refused, and a
@@ -2028,7 +2035,8 @@ function LedgerGroupScreen() {
               ]
             : []),
           { value: Tab.Balances, label: t.balances, icon: 'swap-horizontal-outline' as const },
-          // A couple's or family's home has no balance timeline or map.
+          // A couple's or family's home has no balance timeline (its map is a
+          // switch inside the Timeline tab).
           ...(hasHouseholdHome(groupData)
             ? []
             : [
@@ -2037,8 +2045,11 @@ function LedgerGroupScreen() {
                   label: t.timeline.viewTimeline,
                   icon: 'time-outline' as const,
                 },
-                { value: Tab.Map, label: t.timeline.viewMap, icon: 'map-outline' as const },
               ]),
+          // Photos takes the place Map had; a Family home has it too.
+          ...(hasPhotos
+            ? [{ value: Tab.Photos, label: t.photos.tab, icon: 'images-outline' as const }]
+            : []),
         ]}
       />
     </View>
@@ -2163,20 +2174,29 @@ function LedgerGroupScreen() {
               today={todayInZone(groupData.time_zone ?? deviceTimeZone())}
             />
           </>
-        ) : tab === Tab.Timeline || tab === Tab.Map ? (
-          // This group's own timeline and map: the Timeline screen's list and
-          // map, held to this group, each on its own tab rather than behind a
-          // second switch inside one. They own their scrolling, so they take
-          // the list's place rather than riding inside it. One instance for
-          // both, so a date range or "only mine" set on one carries to the
-          // other.
+        ) : activeTab === Tab.Photos ? (
+          // The group's pictures own their scrolling (a grid), so they take
+          // the list's place like Timeline does.
+          <PhotosTab
+            groupId={groupId}
+            groupType={groupData.type}
+            nameOf={nameOf}
+            top={
+              <>
+                {top}
+                {collapse ? <View style={{ height: headerHeight }} /> : null}
+              </>
+            }
+          />
+        ) : tab === Tab.Timeline ? (
+          // This group's own timeline: the Timeline screen's list and map, held
+          // to this group, with its own Timeline/Map switch (Map gave its pill
+          // to Photos). They own their scrolling, so they take the list's place
+          // rather than riding inside it.
           <>
             {top}
             {collapse ? <View style={{ height: headerHeight }} /> : null}
-            <TimelineBody
-              lockedGroupId={groupId}
-              fixedView={tab === Tab.Map ? 'map' : 'timeline'}
-            />
+            <TimelineBody lockedGroupId={groupId} />
           </>
         ) : !settled ? (
           <View style={{ flex: 1 }}>{top}</View>

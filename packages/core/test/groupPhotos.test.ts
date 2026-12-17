@@ -195,3 +195,10 @@ describe('canManageGroupPhoto', () => {
     expect(canManageGroupPhoto({ createdBy: null }, { meId: null, isAdmin: false })).toBe(false);
   });
 });
+
+describe('SYNC_CAPS', () => {
+  it('declares group_photos, so a phone that skipped the two tables pulls them again once', async () => {
+    const { SYNC_CAPS } = await import('../src/sync/protocol');
+    expect(SYNC_CAPS).toContain('group_photos');
+  });
+});

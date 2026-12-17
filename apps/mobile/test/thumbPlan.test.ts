@@ -37,6 +37,49 @@ describe('thumbnail key', () => {
     expect(wantsThumbnail('captures', 'u-1/c.webp')).toBe(false);
     expect(wantsThumbnail('receipts', 'g-1/r.webp')).toBe(false);
   });
+
+  it('is made for a group photo, never for a PDF in Photos', () => {
+    expect(wantsThumbnail('trip-photos', 'g-1/p.webp')).toBe(true);
+    expect(wantsThumbnail('trip-photos', 'g-1/p.pdf')).toBe(false);
+    expect(wantsThumbnail('trip-photos', 'g-1/p.PDF')).toBe(false);
+  });
+});
+
+describe('collectThumbRefs for group photos', () => {
+  it('keeps the live images of active groups, and skips PDFs', () => {
+    const refs = collectThumbRefs(
+      mirror({
+        [SyncTable.Groups]: {
+          g1: { id: 'g1', photo_path: null, archived_at: null, deleted_at: null },
+        },
+        [SyncTable.TripPhotos]: {
+          p1: {
+            id: 'p1',
+            group_id: 'g1',
+            storage_path: 'g1/p1.webp',
+            content_type: 'image/webp',
+            created_at: '2026-11-14',
+            deleted_at: null,
+          },
+          p2: {
+            id: 'p2',
+            group_id: 'g1',
+            storage_path: 'g1/p2.pdf',
+            content_type: 'application/pdf',
+            deleted_at: null,
+          },
+          p3: {
+            id: 'p3',
+            group_id: 'g1',
+            storage_path: 'g1/p3.webp',
+            deleted_at: '2026-11-15',
+          },
+          p4: { id: 'p4', group_id: 'gone', storage_path: 'gone/p4.webp', deleted_at: null },
+        },
+      }),
+    );
+    expect(refs.map((ref) => [ref.bucket, ref.path])).toEqual([['trip-photos', 'g1/p1.webp']]);
+  });
 });
 
 function mirror(tables: Partial<Record<SyncTable, Record<string, Record<string, unknown>>>>) {
