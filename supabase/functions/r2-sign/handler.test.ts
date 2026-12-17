@@ -387,12 +387,13 @@ describe('group Photos take a PDF, nothing else new', () => {
     expect(response.status).toBe(415);
   });
 
-  it('checks what actually landed at commit, deleting a disguised upload', async () => {
+  /** Commits `group-1/doc.pdf` as a PDF after an upload that landed as `landed`. */
+  async function commitPdf(landed: string) {
     const service = client({ rpc: { waves_storage_record: { data: null, error: null } } });
     const r2fetch = vi.fn().mockResolvedValue(
       new Response(null, {
         status: 200,
-        headers: { 'content-length': '2048', 'content-type': 'text/html' },
+        headers: { 'content-length': '2048', 'content-type': landed },
       }),
     );
     const { deps } = makeDeps({ caller: memberCaller(), service, r2fetch });
@@ -405,6 +406,11 @@ describe('group Photos take a PDF, nothing else new', () => {
       }),
       deps,
     );
+    return { response, service, r2fetch };
+  }
+
+  it('checks what actually landed at commit, deleting a disguised upload', async () => {
+    const { response, service, r2fetch } = await commitPdf('text/html');
     expect(response.status).toBe(415);
     expect(r2fetch).toHaveBeenCalledWith(expect.stringContaining('group-1/doc.pdf'), {
       method: 'DELETE',
@@ -413,23 +419,7 @@ describe('group Photos take a PDF, nothing else new', () => {
   });
 
   it('records a PDF that landed as a PDF', async () => {
-    const service = client({ rpc: { waves_storage_record: { data: null, error: null } } });
-    const r2fetch = vi.fn().mockResolvedValue(
-      new Response(null, {
-        status: 200,
-        headers: { 'content-length': '2048', 'content-type': 'application/pdf' },
-      }),
-    );
-    const { deps } = makeDeps({ caller: memberCaller(), service, r2fetch });
-    const response = await handleR2Sign(
-      post({
-        action: 'commit',
-        bucket: 'trip-photos',
-        path: 'group-1/doc.pdf',
-        contentType: 'application/pdf',
-      }),
-      deps,
-    );
+    const { response, service } = await commitPdf('application/pdf');
     expect(response.status).toBe(200);
     expect(service.rpc).toHaveBeenCalledWith(
       'waves_storage_record',

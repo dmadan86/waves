@@ -10,9 +10,9 @@
  * Driven with a stubbed Supabase client: no Deno, no network, no database.
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { SyncSession } from './index.ts';
+import { mutationRunner } from '../_shared/test/syncSession.ts';
 
 const OWNER = 'owner-profile-id';
 const GROUP_ID = '99999999-8888-7777-6666-555555555555';
@@ -20,39 +20,7 @@ const PHOTO = '11111111-2222-3333-4444-555555555555';
 const EXPENSE = '33333333-2222-3333-4444-555555555555';
 const PATH = `${GROUP_ID}/${PHOTO}.webp`;
 
-function caller(error: { message: string } | null = null) {
-  const rpc = vi.fn(() => Promise.resolve({ data: null, error }));
-  return { client: { rpc } as never, rpc };
-}
-
-function service() {
-  const from = vi.fn(() => {
-    const builder: Record<string, unknown> = { insert: () => Promise.resolve({ error: null }) };
-    builder.select = () => builder;
-    builder.eq = () => builder;
-    builder.maybeSingle = () => Promise.resolve({ data: null, error: null });
-    return builder;
-  });
-  return { from } as never;
-}
-
-function mutation(kind: string, payload: Record<string, unknown>) {
-  return {
-    clientMutationId: `${kind}-1`,
-    kind,
-    groupId: GROUP_ID,
-    seq: 1,
-    clientCreatedAt: '2026-12-17T10:00:00.000Z',
-    payload,
-  } as never;
-}
-
-async function run(kind: string, payload: Record<string, unknown>, error?: { message: string }) {
-  const scoped = caller(error ?? null);
-  const session = new SyncSession(scoped.client, service(), OWNER);
-  const outcome = await session.apply(mutation(kind, payload));
-  return { outcome: outcome as { status: string; code?: string }, rpc: scoped.rpc };
-}
+const run = mutationRunner({ owner: OWNER, groupId: GROUP_ID, at: '2026-12-17T10:00:00.000Z' });
 
 describe('group photo mutations', () => {
   it('adds a photo, already on a bill, with its type and day', async () => {

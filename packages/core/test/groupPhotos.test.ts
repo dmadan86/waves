@@ -9,34 +9,20 @@ import { describe, expect, it } from 'vitest';
 import {
   canManageGroupPhoto,
   emptyMirror,
-  enqueue,
   materialiseGroupPhotos,
   MutationKind,
   photosOnExpense,
   reconcile,
   tripPhotoKind,
-  type MutationEnvelope,
-  type QueuedMutation,
   type SyncChange,
 } from '../src/sync/index.js';
+
+import { envelopeAt, queued } from './fixtures/queue.js';
 
 const GROUP = 'g-1';
 const AT = '2026-12-17T09:00:00Z';
 
-function envelope(
-  id: string,
-  kind: MutationEnvelope['kind'],
-  payload: Record<string, unknown>,
-  groupId = GROUP,
-): MutationEnvelope {
-  return { clientMutationId: id, kind, groupId, clientCreatedAt: AT, payload };
-}
-
-function queued(...envelopes: MutationEnvelope[]): QueuedMutation[] {
-  let queue: QueuedMutation[] = [];
-  for (const item of envelopes) queue = enqueue(queue, item);
-  return queue;
-}
+const envelope = envelopeAt(AT, GROUP);
 
 function serverPhoto(
   id: string,
