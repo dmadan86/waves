@@ -426,7 +426,19 @@ export async function pickAlbumPhoto(): Promise<PickedImage | null> {
 
   const asset = result.assets[0];
   if (!asset) return null;
+  return albumFromAsset(asset);
+}
 
+/**
+ * Re-encode one picked album asset: ~1600px on the long edge, EXIF stripped.
+ * Null when the manipulator cannot run — no un-stripped fallback, see
+ * {@link pickAlbumPhoto}. A missing manipulator means "cannot add safely".
+ */
+async function albumFromAsset(asset: {
+  uri: string;
+  width: number;
+  height: number;
+}): Promise<PickedImage | null> {
   const shrunk = await shrinkWithBytes({
     uri: asset.uri,
     width: asset.width,
@@ -434,10 +446,58 @@ export async function pickAlbumPhoto(): Promise<PickedImage | null> {
     maxEdge: ALBUM_MAX_EDGE,
     compress: 0.8,
   });
-  // No un-stripped fallback — see the doc comment. A missing manipulator means
-  // "cannot add safely", which reads as a cancel to the caller.
   if (!shrunk) return null;
   return { base64: shrunk.base64, mimeType: shrunk.mimeType ?? 'image/jpeg', uri: shrunk.uri };
+}
+
+/** The most a group's Photos tab takes from the gallery in one go. */
+export const ALBUM_BATCH_LIMIT = 20;
+
+/**
+ * Several album photos from the library at once (the group Photos tab), each
+ * re-encoded and stripped like {@link pickAlbumPhoto}. A picture that cannot be
+ * stripped is dropped rather than sent with its location. Empty on a cancel or
+ * a declined permission.
+ */
+export async function pickAlbumPhotos(limit = ALBUM_BATCH_LIMIT): Promise<PickedImage[]> {
+  const permission = await ensurePhotos();
+  if (!permission.granted) return [];
+
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    allowsMultipleSelection: true,
+    selectionLimit: limit,
+    orderedSelection: true,
+    quality: 1,
+    base64: false,
+  });
+  if (result.canceled) return [];
+
+  const picked: PickedImage[] = [];
+  // One at a time: decoding twenty 12-megapixel photos at once is how a
+  // mid-range phone runs out of memory.
+  for (const asset of result.assets.slice(0, limit)) {
+    const image = await albumFromAsset(asset).catch(() => null);
+    if (image) picked.push(image);
+  }
+  return picked;
+}
+
+/** An album photo from the camera, re-encoded and stripped the same way. */
+export async function takeAlbumPhoto(): Promise<PickedImage | null> {
+  const permission = await ensureCamera();
+  if (!permission.granted) return null;
+
+  const result = await ImagePicker.launchCameraAsync({
+    mediaTypes: ['images'],
+    quality: 1,
+    base64: false,
+  });
+  if (result.canceled) return null;
+
+  const asset = result.assets[0];
+  if (!asset) return null;
+  return albumFromAsset(asset);
 }
 
 const ensureCamera = () =>

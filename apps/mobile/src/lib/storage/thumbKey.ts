@@ -32,6 +32,8 @@ export const THUMB_BUCKETS: ReadonlySet<LogicalBucket> = new Set<LogicalBucket>(
   'expense-attachments',
   'settlement-proofs',
   'group-photos',
+  // A group's Photos tab (A88). Its PDFs get none: see `wantsThumbnail`.
+  'trip-photos',
 ]);
 
 /** The thumbnail key for an object path. */
@@ -44,7 +46,12 @@ export function isThumbPath(path: string): boolean {
   return path.endsWith(THUMB_SUFFIX) && path.length > THUMB_SUFFIX.length;
 }
 
+/** A document, never decoded as an image (a group's Photos tab holds PDFs too). */
+export function isDocumentPath(path: string): boolean {
+  return /\.pdf$/i.test(path);
+}
+
 /** Whether an upload to `bucket` at `path` should have a thumbnail made beside it. */
 export function wantsThumbnail(bucket: LogicalBucket, path: string): boolean {
-  return THUMB_BUCKETS.has(bucket) && !isThumbPath(path);
+  return THUMB_BUCKETS.has(bucket) && !isThumbPath(path) && !isDocumentPath(path);
 }

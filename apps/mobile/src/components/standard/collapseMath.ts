@@ -50,9 +50,16 @@ export function titleProgress(y: number, range: number, reduce = false): number 
   return collapseProgress(y, range, { reduce });
 }
 
-/** Where a scroll that ended at `y` settles: under half way folded returns to full, else slim. */
-export function snapOffset(y: number, range: number): number | null {
+/**
+ * Where a scroll that ended at `y` settles: under half way folded returns to full, else slim.
+ * `maxOffset` is how far the list can scroll at all. A list too short to fold the hero
+ * all the way is left where it stopped: snapping it toward a slim bar it cannot reach
+ * ended short, asked again, and kept the list scrolling, so every tap only stopped it.
+ */
+export function snapOffset(y: number, range: number, maxOffset = Infinity): number | null {
   'worklet';
   if (range <= 0 || y <= 0 || y >= range) return null;
-  return y < range / 2 ? 0 : range;
+  const to = y < range / 2 ? 0 : range;
+  if (to > maxOffset + 1) return null;
+  return to;
 }

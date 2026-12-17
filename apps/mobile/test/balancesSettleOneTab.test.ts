@@ -42,6 +42,7 @@ describe('settle deep links map to Balances', () => {
     expect(groupTabFromParam('settle')).toBe('balances');
     expect(groupTabFromParam('balances')).toBe('balances');
     expect(groupTabFromParam('vendors')).toBe('vendors');
+    expect(groupTabFromParam('photos')).toBe('photos');
     expect(groupTabFromParam(undefined)).toBe('expenses');
   });
 

@@ -341,6 +341,16 @@ describe('plural forms interpolate the count', () => {
   });
 });
 
+/**
+ * Sections shipped English-first on purpose, whose ta/hi/ar tables carry the
+ * English as a placeholder until the translation pass. Only ever shrinks: a
+ * section leaves this list when it is translated.
+ */
+const OWED_TRANSLATIONS: readonly string[] = [
+  // Group Photos tab (A88): English only while the screens settle.
+  'photos.',
+];
+
 describe('translation hygiene', () => {
   type Leaves = Record<string, string>;
   const flatten = (node: unknown, path = '', out: Leaves = {}): Leaves => {
@@ -376,7 +386,9 @@ describe('translation hygiene', () => {
       const left = Object.entries(table)
         .filter(
           ([key, text]) =>
-            en[key] === text && /^[A-Za-z][A-Za-z,.'’ -]*( [A-Za-z,.'’-]+){3,}/.test(text),
+            !OWED_TRANSLATIONS.some((prefix) => key.startsWith(prefix)) &&
+            en[key] === text &&
+            /^[A-Za-z][A-Za-z,.'’ -]*( [A-Za-z,.'’-]+){3,}/.test(text),
         )
         .map(([key]) => key);
       expect(left).toEqual([]);

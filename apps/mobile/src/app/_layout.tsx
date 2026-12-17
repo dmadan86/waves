@@ -1101,6 +1101,7 @@ function AuthGate() {
             }}
           />
           <Stack.Screen name="group/[id]/expense/[expenseId]" options={slide} />
+          <Stack.Screen name="group/[id]/photo-viewer" options={slide} />
           <Stack.Screen name="group/[id]/invite" options={slide} />
           <Stack.Screen name="group/[id]/itemize" options={slide} />
           <Stack.Screen name="group/[id]/export" options={slide} />

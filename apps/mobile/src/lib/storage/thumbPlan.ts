@@ -8,6 +8,7 @@
 import { SyncTable } from '@waves/core';
 
 import type { LogicalBucket } from './index';
+import { isDocumentPath } from './thumbKey';
 
 /** One image some group on this device refers to. */
 export interface ThumbRef {
@@ -68,7 +69,7 @@ function isGone(tables: Tables, table: SyncTable, id: string | null): boolean {
 
 /**
  * Every image in the viewer's active groups, read straight off the sync mirror:
- * group covers, expense receipts/attachments and payment proofs. A group that is
+ * group covers, expense receipts/attachments, payment proofs and group photos. A group that is
  * archived or deleted is not active; a tombstoned row, or one whose expense or
  * settlement is deleted, is not an image anybody will open.
  *
@@ -128,6 +129,23 @@ export function collectThumbRefs(mirror: { readonly tables: Tables }): ThumbRef[
       path,
       groupId,
       subjectId: settlementId,
+      version: null,
+      createdAt: str(row.created_at),
+      priority: 1,
+    });
+  }
+
+  // A group's Photos tab (A88): its images, never its PDFs.
+  for (const row of rows(tables, SyncTable.TripPhotos)) {
+    const path = str(row.storage_path);
+    const groupId = str(row.group_id);
+    if (!path || !groupId || row.deleted_at != null || !active.has(groupId)) continue;
+    if (row.content_type === 'application/pdf' || isDocumentPath(path)) continue;
+    refs.push({
+      bucket: 'trip-photos',
+      path,
+      groupId,
+      subjectId: null,
       version: null,
       createdAt: str(row.created_at),
       priority: 1,

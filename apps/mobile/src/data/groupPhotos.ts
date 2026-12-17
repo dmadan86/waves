@@ -4,23 +4,39 @@
  * written through the offline queue; who may do what is the server's call
  * (definer RPCs). `canManageGroupPhoto` only decides what to offer.
  *
- * Data only. Uploading the bytes (r2-sign, `trip-photos` bucket) and the
- * screens arrive in later PRs; bill attachments are unioned in there too.
+ * `useGroupPhotoGrid` is what the Photos tab reads: these photos unioned with
+ * the bill attachments and kept bills the viewer can see (`lib/groupPhotoGrid`).
  */
 
 import { useMemo } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import {
   canManageGroupPhoto,
+  materialiseExpenses,
   materialiseGroupPhotos,
+  minorUnitExponent,
   MutationKind,
   photosOnExpense,
+  rowsFor,
+  SyncTable,
+  type CurrencyCode,
+  type MirrorExpense,
   type MirrorGroupPhoto,
   type TripPhotoContentType,
 } from '@waves/core';
 
+import { myStorageUsage } from '@/data/api';
 import { useFamilyViewer } from '@/data/familyDependents';
+import { localDayKey } from '@/lib/dates/day';
+import {
+  unionGroupPhotos,
+  type AttachmentInput,
+  type BillChoice,
+  type GridPhoto,
+  type ImageEventInput,
+} from '@/lib/groupPhotoGrid';
+import { r2Enabled } from '@/lib/storage';
 import { useSync } from '@/sync';
 
 export type { MirrorGroupPhoto } from '@waves/core';
@@ -123,5 +139,103 @@ export function useDeleteGroupPhoto(groupId: string) {
   const { mutate } = useSync();
   return useMutation({
     mutationFn: (photoId: string) => mutate(MutationKind.TripPhotoDelete, groupId, { photoId }),
+  });
+}
+
+/** One bill as the Photos tab draws it: a badge on a tile, a card in the viewer, a row in the picker. */
+export interface PhotoBill extends BillChoice {
+  readonly currency: string;
+  readonly category: string | null;
+  readonly description: string;
+  /** Who paid, as member ids; one in the common case. */
+  readonly payerIds: readonly string[];
+  /** The viewer's share, minor units; 0n when they are not on it. */
+  readonly myShareMinor: bigint;
+}
+
+function billOf(expense: MirrorExpense, meId: string | null): PhotoBill | null {
+  const version = expense.currentVersion;
+  if (!version || expense.deleted_at !== null) return null;
+  let amountMinor = 0n;
+  try {
+    amountMinor = BigInt(version.amount);
+  } catch {
+    // A malformed amount draws as zero rather than taking the grid down.
+  }
+  const mine = version.shares.find((share) => share.member_id === meId)?.amount;
+  let myShareMinor = 0n;
+  try {
+    myShareMinor = mine ? BigInt(mine) : 0n;
+  } catch {
+    myShareMinor = 0n;
+  }
+  return {
+    id: expense.id,
+    // The title is the screen's to word (`expenseTitle`); the raw words ride here.
+    title: version.description ?? '',
+    description: version.description ?? '',
+    category: version.category,
+    date: version.expense_date.slice(0, 10),
+    amountMinor,
+    minorDigits: minorUnitExponent(version.currency as CurrencyCode),
+    currency: version.currency,
+    payerIds: version.payers.map((payer) => payer.member_id),
+    myShareMinor,
+  };
+}
+
+/**
+ * Everything the Photos tab needs from the mirror in one read: the grid's
+ * pictures (group photos, bill attachments, kept bills — newest day first) and
+ * the group's live bills by id, for badges, cards and the link picker.
+ */
+export function useGroupPhotoGrid(groupId: string): {
+  photos: GridPhoto[];
+  bills: ReadonlyMap<string, PhotoBill>;
+} {
+  const { mirror, queue } = useSync();
+  const { meId } = useFamilyViewer(groupId);
+  return useMemo(() => {
+    const album = materialiseGroupPhotos(mirror, queue, { groupId, meId });
+    const expenses = materialiseExpenses(mirror, queue, { groupId });
+    const bills = new Map<string, PhotoBill>();
+    for (const expense of expenses) {
+      const bill = billOf(expense, meId);
+      if (bill) bills.set(bill.id, bill);
+    }
+    const photos = unionGroupPhotos({
+      groupId,
+      album,
+      attachments: rowsFor(
+        mirror,
+        SyncTable.ExpenseAttachments,
+        groupId,
+      ) as unknown as AttachmentInput[],
+      imageEvents: rowsFor(
+        mirror,
+        SyncTable.ExpenseImageEvents,
+        groupId,
+      ) as unknown as ImageEventInput[],
+      expenses,
+      viewerId: meId,
+      dayOf: (iso) => {
+        const at = Date.parse(iso);
+        return Number.isFinite(at) ? localDayKey(at) : '';
+      },
+    });
+    return { photos, bills };
+  }, [mirror, queue, groupId, meId]);
+}
+
+/**
+ * The caller's own storage against their cap (25 MB free, 500 MB paid), shared
+ * with the settings meter. Only asked where bytes are counted (R2 on).
+ */
+export function useStorageUsage() {
+  return useQuery({
+    queryKey: ['storage-usage'],
+    queryFn: myStorageUsage,
+    enabled: r2Enabled(),
+    staleTime: 30_000,
   });
 }

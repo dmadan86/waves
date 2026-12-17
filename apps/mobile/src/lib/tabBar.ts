@@ -38,6 +38,8 @@ export const TAB_BAR_HIDDEN_ROUTES: ReadonlySet<string> = new Set([
   'voice',
   'paywall',
   'entry',
+  // The group photo viewer: full-screen black, with its own action bar.
+  'photo-viewer',
 ]);
 
 export interface TabBarState {

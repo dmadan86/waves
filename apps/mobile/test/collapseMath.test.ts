@@ -26,6 +26,13 @@ describe('collapseMath', () => {
     expect(snapOffset(200, 200)).toBeNull();
     expect(snapOffset(500, 200)).toBeNull();
   });
+  it('never snaps a short list toward a slim bar it cannot scroll to', () => {
+    // Scrolled to its end (150) short of the fold (200): no snap, or it retries forever.
+    expect(snapOffset(150, 200, 150)).toBeNull();
+    // It can still settle back to full.
+    expect(snapOffset(60, 200, 150)).toBe(0);
+    expect(snapOffset(120, 200, 400)).toBe(200);
+  });
   it('fades the two layers one after the other, never both at once', () => {
     expect(foldOpacity(0)).toEqual({ full: 1, slim: 0 });
     expect(foldOpacity(1)).toEqual({ full: 0, slim: 1 });
