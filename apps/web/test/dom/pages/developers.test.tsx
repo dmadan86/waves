@@ -10,12 +10,14 @@ import { api, installDom, mount } from '../harness';
 vi.mock('@/lib/developerApi', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../src/lib/developerApi')>();
   const { api: a } = await import('../harness');
-  const via = (name: string) => async (...args: unknown[]) => {
-    const h = a.handlers[`dev.${name}`];
-    a.calls.push({ path: `dev.${name}`, args });
-    if (!h) return [];
-    return h(...args);
-  };
+  const via =
+    (name: string) =>
+    async (...args: unknown[]) => {
+      const h = a.handlers[`dev.${name}`];
+      a.calls.push({ path: `dev.${name}`, args });
+      if (!h) return [];
+      return h(...args);
+    };
   return {
     ...actual,
     listTokens: via('listTokens'),
@@ -49,13 +51,19 @@ const TOKEN = {
 };
 
 function serve(routes: Record<string, unknown>) {
-  api.handlers['auth.getSession'] = () => ({ data: { session: { access_token: 'tok' } }, error: null });
+  api.handlers['auth.getSession'] = () => ({
+    data: { session: { access_token: 'tok' } },
+    error: null,
+  });
   api.handlers.fetch = (url, init) => {
     const path = String(url).replace('https://api.example.test', '');
     const method = (init as RequestInit | undefined)?.method ?? 'GET';
     const hit = routes[`${method} ${path}`];
     if (hit instanceof Response) return hit;
-    if (hit === undefined) return new Response(JSON.stringify({ error: { code: 'not_found', message: 'no route' } }), { status: 404 });
+    if (hit === undefined)
+      return new Response(JSON.stringify({ error: { code: 'not_found', message: 'no route' } }), {
+        status: 404,
+      });
     return hit;
   };
 }
@@ -80,11 +88,15 @@ describe('developers page', () => {
     api.handlers['dev.listScopes'] = () => SCOPES;
     api.handlers['dev.createToken'] = () => ({ ...TOKEN, token: 'wv_secret_value' });
     await open();
-    fireEvent.change(await screen.findByPlaceholderText('My backup script'), { target: { value: 'Backup script' } });
+    fireEvent.change(await screen.findByPlaceholderText('My backup script'), {
+      target: { value: 'Backup script' },
+    });
     fireEvent.click((await screen.findAllByRole('checkbox'))[0]!);
     fireEvent.click(screen.getByText('Create token'));
     expect((await screen.findAllByText(/wv_secret_value/)).length).toBeGreaterThan(0);
-    expect(JSON.stringify(api.calls.find((c) => c.path === 'dev.createToken')!.args)).toContain('Backup script');
+    expect(JSON.stringify(api.calls.find((c) => c.path === 'dev.createToken')!.args)).toContain(
+      'Backup script',
+    );
   });
 
   it('says what went wrong when the api refuses', async () => {
@@ -106,19 +118,33 @@ describe('developers page', () => {
 
 describe('developer api wire', () => {
   it('sends the session token and reads rows', async () => {
-    serve({ 'GET /developer/tokens': { data: [TOKEN] }, 'DELETE /developer/tokens/t1': new Response(null, { status: 204 }) });
-    const real = await vi.importActual<typeof import('../../../src/lib/developerApi')>('../../../src/lib/developerApi');
+    serve({
+      'GET /developer/tokens': { data: [TOKEN] },
+      'DELETE /developer/tokens/t1': new Response(null, { status: 204 }),
+    });
+    const real = await vi.importActual<typeof import('../../../src/lib/developerApi')>(
+      '../../../src/lib/developerApi',
+    );
     expect((await real.listTokens()).map((t) => t.name)).toEqual(['Backup script']);
     const call = api.calls.find((c) => c.path === 'fetch')!;
-    expect((call.args[1] as { headers: Record<string, string> }).headers.Authorization).toBe('Bearer tok');
+    expect((call.args[1] as { headers: Record<string, string> }).headers.Authorization).toBe(
+      'Bearer tok',
+    );
     await real.revokeToken('t1');
   });
 
   it('refuses without a session and surfaces the server sentence', async () => {
-    const real = await vi.importActual<typeof import('../../../src/lib/developerApi')>('../../../src/lib/developerApi');
+    const real = await vi.importActual<typeof import('../../../src/lib/developerApi')>(
+      '../../../src/lib/developerApi',
+    );
     api.handlers['auth.getSession'] = () => ({ data: { session: null }, error: null });
     await expect(real.listTokens()).rejects.toMatchObject({ code: 'unauthorized' });
-    serve({ 'GET /developer/apps': new Response(JSON.stringify({ error: { code: 'forbidden', message: 'No' } }), { status: 403 }) });
+    serve({
+      'GET /developer/apps': new Response(
+        JSON.stringify({ error: { code: 'forbidden', message: 'No' } }),
+        { status: 403 },
+      ),
+    });
     await expect(real.listApps()).rejects.toMatchObject({ code: 'forbidden', status: 403 });
   });
 });
@@ -126,7 +152,9 @@ describe('developer api wire', () => {
 describe('hidden web features', () => {
   for (const route of ['/me', '/me/import', '/settings/devices', '/settings/two-step']) {
     it(`${route} sends a bookmarked url home`, async () => {
-      const load = import.meta.glob('../../../src/app/**/page.tsx')[`../../../src/app${route}/page.tsx`]!;
+      const load = import.meta.glob('../../../src/app/**/page.tsx')[
+        `../../../src/app${route}/page.tsx`
+      ]!;
       const Page = ((await load()) as { default: () => JSX.Element }).default;
       expect(() => mount(<Page />)).toThrow('redirect:/');
     });

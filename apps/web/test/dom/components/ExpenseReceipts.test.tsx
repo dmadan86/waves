@@ -9,7 +9,13 @@ describe('ExpenseReceipts', () => {
     const { ExpenseReceipts } = await import('../../../src/components/ExpenseReceipts');
     api.handlers.expenseAttachments = () => [];
     api.handlers.canAddAttachment = () => false;
-    mount(<ExpenseReceipts expenseId="e1" groupId="g1" version={(EXPENSES[0]!.currentVersion as never)} />);
+    mount(
+      <ExpenseReceipts
+        expenseId="e1"
+        groupId="g1"
+        version={EXPENSES[0]!.currentVersion as never}
+      />,
+    );
     expect(await screen.findByText(/receipt|image|attachment/i)).toBeTruthy();
   });
 });

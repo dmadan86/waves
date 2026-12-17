@@ -29,6 +29,10 @@ describe('ExpenseForm', () => {
     }
     fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
     await waitFor(() => expect(api.calls.some((c) => c.path === 'writeExpense')).toBe(true));
-    expect(JSON.stringify(api.calls.find((c) => c.path === 'writeExpense')?.args, (_key, value) => typeof value === 'bigint' ? value.toString() : value)).toContain('Lunch');
+    expect(
+      JSON.stringify(api.calls.find((c) => c.path === 'writeExpense')?.args, (_key, value) =>
+        typeof value === 'bigint' ? value.toString() : value,
+      ),
+    ).toContain('Lunch');
   });
 });

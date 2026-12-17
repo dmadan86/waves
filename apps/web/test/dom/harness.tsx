@@ -16,7 +16,14 @@ export const api = {
   calls: [] as { path: string; args: unknown[] }[],
   signedIn: true,
   router: { push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), back: vi.fn(), prefetch: vi.fn() },
-  params: { groupId: 'g1', memberId: 'm1', expenseId: 'e1', token: 't1', code: 'c1', personKey: 'k1' } as Record<string, string>,
+  params: {
+    groupId: 'g1',
+    memberId: 'm1',
+    expenseId: 'e1',
+    token: 't1',
+    code: 'c1',
+    personKey: 'k1',
+  } as Record<string, string>,
   search: new URLSearchParams(),
   reset() {
     this.handlers = {};
@@ -57,7 +64,10 @@ function chain(path: string, args0: unknown[]): unknown {
         if (k === 'then') {
           return (res: (v: unknown) => void, rej: (e: unknown) => void) => {
             try {
-              Promise.resolve(call(path, args0, { data: [], error: null, count: 0 })).then(res, rej);
+              Promise.resolve(call(path, args0, { data: [], error: null, count: 0 })).then(
+                res,
+                rej,
+              );
             } catch (e) {
               rej(e);
             }
@@ -73,9 +83,35 @@ function chain(path: string, args0: unknown[]): unknown {
 const supabaseStub = {
   from: (table: string) => chain(`from:${table}`, [table]),
   rpc: (name: string, args?: unknown) => chain(`rpc:${name}`, [args]),
-  auth: new Proxy({}, { get: (_t, k) => (typeof k === 'string' ? async (...a: unknown[]) => call(`auth.${k}`, a, { data: { session: null, user: null, subscription: null }, error: null }) : undefined) }),
-  storage: { from: () => ({ upload: async () => ({ data: {}, error: null }), remove: async () => ({ data: [], error: null }), createSignedUrl: async () => ({ data: { signedUrl: 'http://x/y' }, error: null }) }) },
-  channel: () => ({ on() { return this; }, subscribe() { return this; }, unsubscribe() {} }),
+  auth: new Proxy(
+    {},
+    {
+      get: (_t, k) =>
+        typeof k === 'string'
+          ? async (...a: unknown[]) =>
+              call(`auth.${k}`, a, {
+                data: { session: null, user: null, subscription: null },
+                error: null,
+              })
+          : undefined,
+    },
+  ),
+  storage: {
+    from: () => ({
+      upload: async () => ({ data: {}, error: null }),
+      remove: async () => ({ data: [], error: null }),
+      createSignedUrl: async () => ({ data: { signedUrl: 'http://x/y' }, error: null }),
+    }),
+  },
+  channel: () => ({
+    on() {
+      return this;
+    },
+    subscribe() {
+      return this;
+    },
+    unsubscribe() {},
+  }),
   removeChannel() {},
 };
 
@@ -102,7 +138,10 @@ export async function installDom(): Promise<void> {
   }));
   vi.doMock('next/link', () => ({
     default: ({ href, children, ...rest }: { href: unknown; children: ReactNode }) => (
-      <a href={String(typeof href === 'object' ? (href as { pathname?: string }).pathname : href)} {...rest}>
+      <a
+        href={String(typeof href === 'object' ? (href as { pathname?: string }).pathname : href)}
+        {...rest}
+      >
         {children}
       </a>
     ),
@@ -111,7 +150,10 @@ export async function installDom(): Promise<void> {
   vi.doMock('@/lib/auth', () => ({
     useAuth: () => ({
       session: api.signedIn
-        ? { user: { id: 'u1', email: 'ana@example.com', user_metadata: { full_name: 'Ana' } }, access_token: 'tok' }
+        ? {
+            user: { id: 'u1', email: 'ana@example.com', user_metadata: { full_name: 'Ana' } },
+            access_token: 'tok',
+          }
         : null,
       profileId: api.signedIn ? 'p1' : null,
       isGuest: false,
@@ -132,14 +174,18 @@ export async function installDom(): Promise<void> {
   vi.stubGlobal('fetch', async (url: unknown, init: unknown) => {
     const out = call('fetch', [url, init], { ok: true });
     if (out instanceof Response) return out;
-    return new Response(JSON.stringify(out), { status: 200, headers: { 'content-type': 'application/json' } });
+    return new Response(JSON.stringify(out), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
   });
-  const [{ Language }, { StringsProvider }, { SyncProvider }, { ThemeProvider }] = await Promise.all([
-    import('../../src/i18n'),
-    import('../../src/i18n-context'),
-    import('../../src/lib/sync'),
-    import('../../src/lib/theme'),
-  ]);
+  const [{ Language }, { StringsProvider }, { SyncProvider }, { ThemeProvider }] =
+    await Promise.all([
+      import('../../src/i18n'),
+      import('../../src/i18n-context'),
+      import('../../src/lib/sync'),
+      import('../../src/lib/theme'),
+    ]);
   Providers = function TestProviders({ children }) {
     return (
       <StringsProvider language={Language.En} locale="en-GB">

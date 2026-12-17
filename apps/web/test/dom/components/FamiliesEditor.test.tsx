@@ -8,7 +8,15 @@ describe('FamiliesEditor', () => {
   it('lists people and exposes editable family controls', async () => {
     const { FamiliesEditor } = await import('../../../src/components/FamiliesEditor');
     const onChange = vi.fn();
-    mount(<FamiliesEditor units={null} members={MEMBERS as never[]} canEdit busy={false} onChange={onChange} />);
+    mount(
+      <FamiliesEditor
+        units={null}
+        members={MEMBERS as never[]}
+        canEdit
+        busy={false}
+        onChange={onChange}
+      />,
+    );
     expect(document.body.textContent).toMatch(/Group people who travel and settle together/);
     expect(screen.getAllByRole('button').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: /new family/i }));

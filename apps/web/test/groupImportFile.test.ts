@@ -68,7 +68,10 @@ describe('tableFromBytes', () => {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([]), 'Blank');
     // 46027 is Excel's serial for 2026-01-05; the format marks the cell as a date.
-    const ws = XLSX.utils.aoa_to_sheet([['Date', 'Amount'], [0, 12.5]]);
+    const ws = XLSX.utils.aoa_to_sheet([
+      ['Date', 'Amount'],
+      [0, 12.5],
+    ]);
     ws['A2'] = { t: 'n', v: 46027, z: 'dd/mm/yyyy' };
     XLSX.utils.book_append_sheet(wb, ws, 'Data');
     const out = XLSX.write(wb, { type: 'array', bookType: 'xlsx', cellDates: true }) as ArrayBuffer;

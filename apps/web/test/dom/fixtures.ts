@@ -15,9 +15,33 @@ export const GROUP = {
 };
 
 export const MEMBERS = [
-  { id: 'm1', group_id: 'g1', profile_id: 'p1', ghost_name: null, role: 'admin', left_at: null, profile: { id: 'p1', display_name: 'Ana', avatar_url: null } },
-  { id: 'm2', group_id: 'g1', profile_id: 'p2', ghost_name: null, role: 'member', left_at: null, profile: { id: 'p2', display_name: 'Bo', avatar_url: null } },
-  { id: 'm3', group_id: 'g1', profile_id: null, ghost_name: 'Cy', role: 'member', left_at: null, profile: null },
+  {
+    id: 'm1',
+    group_id: 'g1',
+    profile_id: 'p1',
+    ghost_name: null,
+    role: 'admin',
+    left_at: null,
+    profile: { id: 'p1', display_name: 'Ana', avatar_url: null },
+  },
+  {
+    id: 'm2',
+    group_id: 'g1',
+    profile_id: 'p2',
+    ghost_name: null,
+    role: 'member',
+    left_at: null,
+    profile: { id: 'p2', display_name: 'Bo', avatar_url: null },
+  },
+  {
+    id: 'm3',
+    group_id: 'g1',
+    profile_id: null,
+    ghost_name: 'Cy',
+    role: 'member',
+    left_at: null,
+    profile: null,
+  },
 ];
 
 const version = (over: Record<string, unknown> = {}) => ({
@@ -42,18 +66,45 @@ const version = (over: Record<string, unknown> = {}) => ({
 });
 
 export const EXPENSES = [
-  { id: 'e1', group_id: 'g1', deleted_at: null, created_at: '2026-01-03T10:00:00Z', currentVersion: version() },
+  {
+    id: 'e1',
+    group_id: 'g1',
+    deleted_at: null,
+    created_at: '2026-01-03T10:00:00Z',
+    currentVersion: version(),
+  },
   {
     id: 'e2',
     group_id: 'g1',
     deleted_at: null,
     created_at: '2026-01-04T10:00:00Z',
-    currentVersion: version({ id: 'v2', description: 'Taxi to airport', amount: '45000', category: 'transport', expense_date: '2026-01-04', payers: [{ member_id: 'm2', amount: '45000' }], shares: [{ member_id: 'm1', amount: '22500' }, { member_id: 'm2', amount: '22500' }] }),
+    currentVersion: version({
+      id: 'v2',
+      description: 'Taxi to airport',
+      amount: '45000',
+      category: 'transport',
+      expense_date: '2026-01-04',
+      payers: [{ member_id: 'm2', amount: '45000' }],
+      shares: [
+        { member_id: 'm1', amount: '22500' },
+        { member_id: 'm2', amount: '22500' },
+      ],
+    }),
   },
 ];
 
 export const SETTLEMENTS = [
-  { id: 's1', group_id: 'g1', from_member_id: 'm2', to_member_id: 'm1', currency: 'INR', amount: '10000', status: 'pending', initiated_at: '2026-01-05T10:00:00Z', confirmed_at: null },
+  {
+    id: 's1',
+    group_id: 'g1',
+    from_member_id: 'm2',
+    to_member_id: 'm1',
+    currency: 'INR',
+    amount: '10000',
+    status: 'pending',
+    initiated_at: '2026-01-05T10:00:00Z',
+    confirmed_at: null,
+  },
 ];
 
 export const PROFILE = {

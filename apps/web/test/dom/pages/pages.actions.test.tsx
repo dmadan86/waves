@@ -78,7 +78,9 @@ describe('friends', () => {
     seedGroup();
     api.handlers.findPerson = () => null;
     await open('/friends/find');
-    fireEvent.change(await screen.findByPlaceholderText('Email or phone'), { target: { value: 'dev@example.com' } });
+    fireEvent.change(await screen.findByPlaceholderText('Email or phone'), {
+      target: { value: 'dev@example.com' },
+    });
     fireEvent.click(screen.getByText('Search'));
     await waitFor(() => expect(calledWith('findPerson').length).toBe(1));
   });
