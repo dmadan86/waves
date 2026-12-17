@@ -1,5 +1,23 @@
 # Each app uploads its own lcov from its own coverage workflow (one flag per app).
 # carryforward keeps a flag's last numbers when a run does not upload it.
+# Company code is covered by e2e, not unit tests, by owner decision.
+# Globs are case-sensitive, so both spellings are listed.
+ignore:
+  - 'apps/**/src/**/*company*'
+  - 'apps/**/src/**/*Company*'
+  - 'apps/**/src/**/company/**'
+  - 'apps/web/src/app/c/**'
+  - 'apps/web/src/app/companies/**'
+  - 'apps/admin/src/app/companies/**'
+  # Used only by the company team page (apps/web/src/app/c/[groupId]/team).
+  - 'apps/web/src/components/TeamAttendance.tsx'
+  - 'apps/web/src/components/TeamDepartments.tsx'
+  - 'apps/web/src/components/TeamPeople.tsx'
+  - 'apps/web/src/components/TeamWork.tsx'
+  - 'apps/web/src/components/TaskParts.tsx'
+  - 'apps/web/src/components/WorkExportPanel.tsx'
+  - 'packages/core/src/company/**'
+
 coverage:
   status:
     project:
