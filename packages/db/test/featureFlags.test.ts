@@ -204,7 +204,9 @@ describe('the allowlist', () => {
   });
 
   it('has dropped the retired calm_screens flag', async () => {
-    const { rows } = await client.query(`SELECT 1 FROM public.feature_flags WHERE key = 'calm_screens'`);
+    const { rows } = await client.query(
+      `SELECT 1 FROM public.feature_flags WHERE key = 'calm_screens'`,
+    );
     expect(rows).toEqual([]);
   });
 });
