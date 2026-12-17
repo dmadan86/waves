@@ -26,7 +26,6 @@ import {
   personalBackRoute,
   personalBarAction,
   resolveTabBar,
-  tabBarRouteForSelection,
 } from '@/lib/tabBar';
 
 /**
@@ -234,9 +233,10 @@ describe('switcher entry point: every ordered pair', () => {
 });
 
 describe('bottom tab bar entry point', () => {
-  it('With people: the Personal tab opens Personal; Back returns to Home', () => {
+  it('the space switcher opens Personal money; Back returns to Home', () => {
     const stack = new Stack(['/']);
-    stack.run('navigate', tabBarRouteForSelection('index', 'me', true)!);
+    const move = spaceMove('personal', 'money', stack.top.segments);
+    stack.run(move.how, move.href);
     expect(spaceOf(stack.top)).toBe('money');
     expect(barOf(stack.top)).toBe('personal');
     stack.back();

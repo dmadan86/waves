@@ -551,6 +551,7 @@ export function GroupHero({
                       onPress={onOpenFilter}
                       accessibilityRole="button"
                       accessibilityLabel={t.group.filterTitle}
+                      hitSlop={6}
                       style={({ pressed }) => ({
                         width: 40,
                         height: 40,

@@ -85,6 +85,8 @@ appId: app.waves.mobile
 - assertVisible: 'Merge people'
 - tapOn: 'Review'
 - assertVisible: 'Nothing needs you'
+- tapOn: 'Home'
+- tapOn: '.*Switch space'
 - tapOn: 'Personal'
 - assertVisible: 'Your own money — private to you\.'
 - tapOn: 'Home'

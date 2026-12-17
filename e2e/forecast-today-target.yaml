@@ -41,6 +41,7 @@ appId: app.waves.mobile
 
 # Back to Personal Home: the compact card shows Today's target.
 - pressKey: Back
+- tapOn: '.*Switch space'
 - tapOn: 'Personal'
 - extendedWaitUntil:
     visible: ".*Today's target.*"

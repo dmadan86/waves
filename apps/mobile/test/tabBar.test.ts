@@ -24,13 +24,14 @@ describe('tabBarRouteForSelection', () => {
     expect(tabBarRouteForSelection('index', 'index')).toBeNull();
     expect(tabBarRouteForSelection('groups', 'groups')).toBeNull();
     expect(tabBarRouteForSelection('captures', 'captures')).toBeNull();
+    expect(tabBarRouteForSelection('friends', 'friends')).toBeNull();
   });
 
   it('maps inactive tab selections to their routes', () => {
     expect(tabBarRouteForSelection('groups', 'index')).toBe('/');
     expect(tabBarRouteForSelection('index', 'groups')).toBe('/groups');
     expect(tabBarRouteForSelection('index', 'captures')).toBe('/captures');
-    expect(tabBarRouteForSelection('index', 'me')).toBe('/me');
+    expect(tabBarRouteForSelection('index', 'friends')).toBe('/friends');
   });
 });
 
@@ -41,7 +42,7 @@ describe('resolveTabBar', () => {
 
   it('lights the current tab inside the tabs group', () => {
     expect(resolveTabBar(['(tabs)', 'index'])).toEqual({ hidden: false, activeKey: 'index' });
-    expect(resolveTabBar(['(tabs)', 'friends'])).toEqual({ hidden: false, activeKey: 'index' });
+    expect(resolveTabBar(['(tabs)', 'friends'])).toEqual({ hidden: false, activeKey: 'friends' });
     // `captures` (the "Review" tab) replaced `activity` in the bar — its file
     // moved into `(tabs)/captures.tsx`, so a person on it now shows the same
     // shape as any other tab: `(tabs)` as the root segment, the tab's own file
@@ -68,7 +69,7 @@ describe('resolveTabBar', () => {
     // it pushes like any other screen. The bar stays, with nothing lit.
     const state = resolveTabBar(['profile']);
     expect(state.hidden).toBe(false);
-    expect(['index', 'groups', 'captures', 'me']).not.toContain(state.activeKey);
+    expect(['index', 'groups', 'captures', 'friends']).not.toContain(state.activeKey);
   });
 
   it('lights Home on Activity and group subroutes', () => {

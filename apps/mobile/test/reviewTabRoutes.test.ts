@@ -33,10 +33,11 @@ describe('the Review/Activity tab swap', () => {
     expect(existsSync(join(appDir, '(tabs)/activity.tsx'))).toBe(false);
   });
 
-  it("lists exactly the four bar destinations, Review in Activity's old slot", () => {
+  it('keeps Friends and Review in the tab group alongside the Personal route', () => {
     const layout = readFileSync(join(appDir, '(tabs)/_layout.tsx'), 'utf8');
     const names = [...layout.matchAll(/<Tabs\.Screen name="([^"]+)"/g)].map((match) => match[1]);
     expect(names).toEqual(['index', 'friends', 'captures', 'me']);
+    expect(existsSync(join(appDir, '(tabs)/friends.tsx'))).toBe(true);
   });
 
   it('registers Activity as a slid-in root stack screen, not a tab', () => {
