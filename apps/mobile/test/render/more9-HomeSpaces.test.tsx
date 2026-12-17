@@ -68,25 +68,25 @@ describe('HomeSpaces row variants', () => {
     }
   });
   it('masks amounts when privacy is enabled', () => {
-    expect(
-      text(
-        <GroupRowView
-          row={
-            {
-              key: 'g',
-              title: 'Trip',
-              memberLabel: 'Asha',
-              amountText: '$42',
-              statusLabel: 'Shared',
-              href: '/group/g',
-            } as never
-          }
-          locale="en-US"
-          hidden
-          divider={false}
-        />,
-      ),
-    ).toContain('Trip');
+    const masked = text(
+      <GroupRowView
+        row={
+          {
+            key: 'g',
+            title: 'Trip',
+            memberLabel: 'Asha',
+            amountText: '$42',
+            statusLabel: 'Shared',
+            href: '/group/g',
+          } as never
+        }
+        locale="en-US"
+        hidden
+        divider={false}
+      />,
+    );
+    expect(masked).toContain('Trip');
+    expect(masked).not.toContain('$42');
   });
   it('builds a saved group snapshot from its balance and member summary', () => {
     const out = text(<BuiltSnapshotRow />);

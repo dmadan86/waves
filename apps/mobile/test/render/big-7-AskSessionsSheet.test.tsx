@@ -12,7 +12,7 @@ vi.mock('@/lib/ask/sessionStore', () => ({
 vi.mock('@/lib/dialog', () => ({ useDialog: () => ({ confirm: async () => true }) }));
 
 describe('AskSessionsSheet', () => {
-  it('shows an empty history state when no earlier sessions exist', () => {
+  it('lists an earlier session in the previous-sessions rows', () => {
     const rows = previousSessions(
       [
         {

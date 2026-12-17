@@ -16,7 +16,7 @@ describe('ReceiptCropper states', () => {
       />,
     );
     expect(out).toContain('Could not crop receipt');
-    expect(out.toLowerCase()).toMatch(/save|crop|cancel/);
+    expect(out.replace('Could not crop receipt', '').toLowerCase()).toContain('adjust');
     const saving = html(
       <ReceiptCropper uri="file:///receipt.jpg" saving onCancel={() => {}} onSave={() => {}} />,
     );

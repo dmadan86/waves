@@ -3,7 +3,7 @@ import { HoldRecorder } from '@/components/voice/HoldRecorder';
 import { html } from './render';
 
 describe('HoldRecorder SSR states', () => {
-  it('does not start a recognizer or expose transcript text during the first render', () => {
+  it('draws nothing itself (it only records), whatever the finish flag', () => {
     expect(html(<HoldRecorder finish={false} onWords={() => {}} onDone={() => {}} />)).toBe('');
     expect(
       html(
