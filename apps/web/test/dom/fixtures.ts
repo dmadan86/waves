@@ -30,7 +30,7 @@ const version = (over: Record<string, unknown> = {}) => ({
   currency: 'INR',
   amount: '90000',
   split_type: 'equal',
-  split_params: {},
+  split_params: { kind: 'equal' },
   location: null,
   payers: [{ member_id: 'm1', amount: '90000' }],
   shares: [

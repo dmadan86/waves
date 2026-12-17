@@ -79,6 +79,9 @@ const supabaseStub = {
   removeChannel() {},
 };
 
+/** For files that must register the client mock statically (vi.mock) rather than at install time. */
+export const wavesMock = () => ({ waves: wavesStub(), supabase: supabaseStub });
+
 let Providers: (p: { children: ReactNode }) => ReactElement;
 
 /** Call once in beforeAll, before importing anything under test. */
@@ -124,6 +127,8 @@ export async function installDom(): Promise<void> {
     useAccount: () => ({ userName: 'Ana', avatarUrl: null }),
     AuthProvider: ({ children }: { children: ReactNode }) => children,
   }));
+  // Load the mocked client once up front: modules that import it lazily and concurrently race the mock factory.
+  await import('../../src/lib/waves');
   vi.stubGlobal('fetch', async (url: unknown, init: unknown) => {
     const out = call('fetch', [url, init], { ok: true });
     if (out instanceof Response) return out;
