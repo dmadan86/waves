@@ -1,15 +1,18 @@
 /**
- * Settling up in a group, as plainly as it can be said: who owes me (remind
- * them), whom I owe (pay them), and nothing else until asked.
+ * Settling up in a group, as plainly as it can be said: one card per person you
+ * settle with ("You pay Ravi" with Pay and Record cash, "Ravi pays you" with
+ * Remind and Mark received, or Confirm and Not received once they say they
+ * paid), and nothing else until asked.
  *
- * One home: the top of a group's Balances tab. `useSettleFlow` holds the state
- * and writes; `SettlePayments`, `SettleHistory` and `SettleConfirm` draw them.
+ * One home: the Balances tab. `useSettleFlow` holds the state and writes;
+ * `useSettleItems` (your cards, at the top), `useSettleTail` (payments between
+ * others, folded under everyone's balance), `SettleHistory` (the one-line
+ * history link) and `SettleConfirm` draw them.
  *
  * Presentation only. The plan is the ledger's own (`useGroupLedger().transfers`,
  * simplified or pairwise as the group chose), reminders go through `useNudge`,
  * payments through the same hand-off + `useRecordSettlement` the screen has
- * always used (ADR-007: Waves records, it never moves money). Debts between
- * other members, the payment history and the who-pays-whom view sit below.
+ * always used (ADR-007: Waves records, it never moves money).
  */
 
 import { PaymentWithdrawnError } from '@/lib/paymentWithdrawn';
@@ -30,16 +33,7 @@ import {
   type Receivable,
   fallbackCurrency,
 } from '@waves/core';
-import {
-  Callout,
-  IconButton,
-  directionalIcon,
-  hapticSuccess,
-  iconSize,
-  Row,
-  Text,
-  useTheme,
-} from '@waves/ui';
+import { Callout, directionalIcon, hapticSuccess, iconSize, Row, Text, useTheme } from '@waves/ui';
 
 import { useBlockedUsers } from '@/data/blocked';
 import {
@@ -48,6 +42,7 @@ import {
   useGroup,
   type GroupLedger,
   useConfirmSettlement,
+  useDisputeSettlement,
   useRecordSettlement,
 } from '@/data/hooks';
 import {
@@ -76,18 +71,17 @@ import { isRatelessTransfer } from '@/lib/settleCurrency';
 import { SettleConfirmSheet } from '@/components/settle/SettleConfirmSheet';
 import { useAddRate } from '@/lib/useAddRate';
 import { pendingPairKey, splitSettlePlan, type PlanTransfer } from '@/lib/settlePlan';
-import { hasLeft, memberNameById } from '@/lib/memberName';
-import { OwedStatus, claimsToConfirm, owedRowModel } from '@/lib/settleRow';
+import { memberNameById } from '@/lib/memberName';
+import { claimsToConfirm } from '@/lib/settleRow';
 import { useToast } from '@/lib/toast';
 import { DoneMoment, ListCard, StandardCard } from '@/components/standard';
-import { OtherRow, PersonRow, RatelessRow } from '@/components/settle/SettleRows';
-import { rowPosition, stacksActions } from '@/lib/settleRowLabels';
-import { useRemind } from '@/lib/useRemind';
+import { OtherRow, RatelessRow } from '@/components/settle/SettleRows';
+import { OthersFold, OwedCard, OwingCard, SquareCard } from '@/components/settle/YourSettleCards';
+import { stacksActions } from '@/lib/settleRowLabels';
 import { defaultSettleMethod } from '@/lib/settleMethod';
-import { filterOtherTransfers, sortPeopleDebts } from '@/lib/groupBalanceList';
+import { claimDay } from '@/lib/balancesSimple';
+import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { OverflowMenu } from '@/components/OverflowMenu';
-import { type MenuAnchor } from '@/components/SortMenu';
 
 const RECORDED_BEAT_MS = 4000;
 
@@ -114,15 +108,15 @@ export function useSettleFlow(
   const { group, members, everyone, expenses, settlements } = useGroup(groupId);
   const recordSettlement = useRecordSettlement(groupId);
   const confirmSettlement = useConfirmSettlement(groupId);
+  const disputeSettlement = useDisputeSettlement(groupId);
   const toast = useToast();
   const submitGuard = useRef(createSubmitGuard(randomUUID)).current;
   const guard = useGuestGuard();
 
   const [error, setError] = useState<string | null>(null);
   const [showAllHistory, setShowAllHistory] = useState(false);
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [filterMember, setFilterMember] = useState<string | null>(null);
-  const [sort, setSort] = useState<SettleSort>('amount');
+  // Payments between other members fold to one line until asked for.
+  const [othersOpen, setOthersOpen] = useState(false);
   // A payment just went in: the "Payment recorded" beat shows for a few seconds. `n` is
   // the key, so a second payment inside the window plays its own beat and haptic.
   const [recorded, setRecorded] = useState<{ n: number } | null>(null);
@@ -323,15 +317,6 @@ export function useSettleFlow(
   const isPending = (transfer: PlanTransfer): boolean =>
     pendingPairs.has(pendingPairKey(transfer.from, transfer.to, transfer.currency, partyOf));
 
-  // Members on either end of a payment between others: what the filter offers.
-  const otherMembers = Array.from(
-    new Set(split.others.flatMap((transfer) => [transfer.from, transfer.to])),
-  );
-  // A member who has dropped out of the list (their debts settled) cannot
-  // stay selected, or the list would be empty with no way to see why.
-  const activeFilter = filterMember && otherMembers.includes(filterMember) ? filterMember : null;
-  const shownOthers = filterOtherTransfers(split.others, activeFilter);
-
   const personFor = (memberId: string): MemberRow | undefined => lookup.get(memberId);
   const ghostFor = (member: MemberRow | undefined): boolean =>
     Boolean(member && (isGhost(member) || isBlockedMember(member, blockedIds)));
@@ -395,32 +380,52 @@ export function useSettleFlow(
     return picked === null ? null : (amounts[Number(picked)]?.transfer ?? null);
   };
 
+  /** A claim that is no longer there (withdrawn) says so; anything else is the friendly line. */
+  const onClaimError = (caught: unknown): void => {
+    if (caught instanceof PaymentWithdrawnError)
+      toast.show(fill(t.group.paymentWithdrawnToast, { name: caught.payerName }), 'info');
+    else toast.show(friendlyError(caught, t.couldNotSave, 'settle.claim'), 'negative');
+  };
+
+  /** "Not received": the same ask-first reject the hero deck and the pending screen use. */
+  const disputeClaims = async (ids: readonly string[], fromId: string): Promise<void> => {
+    if (ids.length === 0 || disputeSettlement.isPending) return;
+    if (guard.blockWrite()) return;
+    const ok = await confirm({
+      title: t.group.rejectTitle,
+      body: fill(t.group.rejectBody, { name: nameOf(fromId) }),
+      confirmLabel: t.group.rejectConfirm,
+      cancelLabel: t.group.keep,
+      tone: 'danger',
+    });
+    if (!ok) return;
+    ids.forEach((id) => disputeSettlement.mutate(id, { onError: onClaimError }));
+  };
+
   return {
     groupId,
     lookup,
     blockedIds,
     settlementRows: settlements.data,
     labelOf,
-    sort,
-    setSort,
-    activeFilter,
     addRate,
     amountsText,
     claimsFrom: (fromId: string) => claimsToConfirm(settlements.data ?? [], myMemberId, fromId),
-    confirmClaims: (ids: readonly string[]) =>
+    confirmClaims: (ids: readonly string[]) => {
+      if (confirmSettlement.isPending) return;
+      if (guard.blockWrite()) return;
       ids.forEach((id) =>
         confirmSettlement.mutate(id, {
           onSuccess: () => toast.show(t.group.paymentConfirmedToast),
-          onError: (error) => {
-            if (error instanceof PaymentWithdrawnError)
-              toast.show(fill(t.group.paymentWithdrawnToast, { name: error.payerName }), 'info');
-          },
+          onError: onClaimError,
         }),
-      ),
+      );
+    },
+    disputeClaims,
+    claimsBusy: confirmSettlement.isPending || disputeSettlement.isPending,
     currency,
     error,
     explainPending,
-    filterOpen,
     ghostFor,
     group,
     groupName,
@@ -432,7 +437,6 @@ export function useSettleFlow(
     markPaid,
     markReceived,
     nameOf,
-    otherMembers,
     owedPeople,
     owingPeople,
     pay,
@@ -442,8 +446,8 @@ export function useSettleFlow(
     ratelessOwing,
     record,
     recordSettlement,
-    setFilterMember,
-    setFilterOpen,
+    othersOpen,
+    setOthersOpen,
     setSettleAskOpen,
     setShowAllHistory,
     settleAsk,
@@ -454,7 +458,6 @@ export function useSettleFlow(
     settleAskTitle,
     showAllHistory,
     shownHistory,
-    shownOthers,
     split,
     t,
     loading,
@@ -467,14 +470,26 @@ export function useSettleFlow(
 
 export type SettleFlow = ReturnType<typeof useSettleFlow>;
 
-export type SettleSort = 'amount' | 'amountLow' | 'name';
-
 type Position = 'first' | 'middle' | 'last' | 'only';
 
+/** One payment between two other members, ready to draw. */
+export interface OtherTransferRow {
+  readonly key: string;
+  readonly transfer: PlanTransfer;
+  readonly who: string;
+  readonly fromName: string;
+  readonly toName: string;
+  readonly from?: MemberRow;
+  readonly to?: MemberRow;
+  readonly fromGhost: boolean;
+  readonly toGhost: boolean;
+}
+
 /**
- * The settle cards as rows of the group screen's own list (so they are virtualised with it):
- * a heading per card, then one item per row, each carrying everything it draws so the row
- * component is a pure function of its item. Built by `useSettleItems`; drawn by `SettleItemRow`.
+ * The settle cards as rows of the group screen's own list (so they are virtualised with it),
+ * each carrying everything it draws so the row component is a pure function of its item.
+ * Built by `useSettleItems` (your cards, above everyone) and `useSettleTail` (between
+ * others, under everyone); drawn by `SettleItemRow`.
  */
 export type SettleItem =
   | {
@@ -482,26 +497,13 @@ export type SettleItem =
       readonly key: string;
       readonly text: string;
       readonly done: boolean;
-      /** The calm "All settled" card rather than a one-line note. */
+      /** The calm "Everyone's square" card rather than a one-line note. */
       readonly card?: boolean;
     }
   | { readonly kind: 'settle-error'; readonly key: string; readonly text: string }
   | { readonly kind: 'settle-busy'; readonly key: string }
   | {
-      readonly kind: 'settle-head';
-      readonly key: string;
-      readonly section: 'owed' | 'owe' | 'others';
-      readonly title: string;
-      readonly subtitle?: string;
-      readonly sort: SettleSort;
-      readonly setSort: (sort: SettleSort) => void;
-      readonly setFilterOpen: (update: (open: boolean) => boolean) => void;
-      readonly setFilterMember: (id: string | null) => void;
-      readonly filterLabel: string;
-      readonly filterOpen: boolean;
-      readonly chips: readonly { id: string | null; label: string; selected: boolean }[];
-    }
-  | {
+      /** One card per person you settle with: "You pay Ravi" / "Ravi pays you". */
       readonly kind: 'settle-owed' | 'settle-owing';
       readonly key: string;
       readonly debts: PersonDebts;
@@ -509,13 +511,17 @@ export type SettleItem =
       readonly member?: MemberRow;
       readonly ghost: boolean;
       readonly pending: boolean;
+      /** Their unconfirmed "I paid you" claims, for Confirm / Not received. */
       readonly toConfirm: readonly string[];
+      /** The day those claims say the money moved, formatted; null with no claim. */
+      readonly claimDate: string | null;
+      /** The only person you pay (so the card can say it settles everything). */
+      readonly onlyDebt: boolean;
       readonly disabled: boolean;
       readonly amountText: string;
       readonly groupId: string;
       readonly groupName: string;
       readonly joinToken: string | null;
-      readonly position: Position;
     }
   | {
       readonly kind: 'settle-rateless';
@@ -528,65 +534,44 @@ export type SettleItem =
       readonly position: Position;
     }
   | {
-      readonly kind: 'settle-other';
+      /** "{n} payments between others · Show", opening inline to the transfers. */
+      readonly kind: 'settle-others';
       readonly key: string;
-      readonly transfer: PlanTransfer;
-      readonly who: string;
-      readonly fromName: string;
-      readonly toName: string;
-      readonly from?: MemberRow;
-      readonly to?: MemberRow;
-      readonly fromGhost: boolean;
-      readonly toGhost: boolean;
-      readonly position: Position;
+      readonly rows: readonly OtherTransferRow[];
+      readonly open: boolean;
+      /** Drawn as the foot of the Everyone card above it, not a card of its own. */
+      readonly attached: boolean;
     };
 
 export function isSettleItem(item: { kind: string }): item is SettleItem {
   return item.kind.startsWith('settle-');
 }
 
+/** "15 Dec": a claim's paid-on day (a bare date, read in UTC) or its recorded time. */
+function claimDateText(
+  claim: { readonly iso: string; readonly dayOnly: boolean } | null,
+  locale: string,
+): string | null {
+  if (!claim) return null;
+  const date = new Date(claim.dayOnly ? `${claim.iso.slice(0, 10)}T00:00:00Z` : claim.iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return dateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    ...(claim.dayOnly ? { timeZone: 'UTC' } : {}),
+  }).format(date);
+}
+
 function buildSettleItems(flow: SettleFlow): SettleItem[] {
-  const { t, sort, locale, split, nameOf, personFor, ghostFor, isPending, claimsFrom } = flow;
+  const { t, locale, split, nameOf, personFor, ghostFor, isPending, claimsFrom } = flow;
   const items: SettleItem[] = [];
-  const disabled = flow.recordSettlement.isPending;
-  const rows = <T,>(
-    list: readonly T[],
-    make: (row: T, position: Position, index: number) => SettleItem,
-  ) =>
-    list.forEach((row, index) =>
-      items.push(make(row, rowPosition(index === 0, index === list.length - 1), index)),
-    );
-  const head = (
-    section: 'owed' | 'owe' | 'others',
-    title: string,
-    subtitle?: string,
-  ): SettleItem => ({
-    kind: 'settle-head',
-    key: `settle-head-${section}`,
-    section,
-    title,
-    subtitle,
-    sort,
-    setSort: flow.setSort,
-    setFilterOpen: flow.setFilterOpen,
-    setFilterMember: flow.setFilterMember,
-    filterLabel: flow.activeFilter ? nameOf(flow.activeFilter) : t.misc.settleFilterAll,
-    filterOpen: flow.filterOpen,
-    chips:
-      section === 'others' && flow.filterOpen
-        ? [null, ...flow.otherMembers].map((id) => ({
-            id,
-            label: id ? nameOf(id) : t.misc.settleFilterAll,
-            selected: id === flow.activeFilter,
-          }))
-        : [],
-  });
+  const disabled = flow.recordSettlement.isPending || flow.claimsBusy;
   const nothing = split.owesMe.length === 0 && split.iOwe.length === 0 && split.others.length === 0;
   if (nothing)
     items.push({
       kind: 'settle-note',
       key: 'settle-note',
-      text: flow.hasActivity ? t.allSettled : t.group.noBalancesYet,
+      text: flow.hasActivity ? t.balancesSimple.squareTitle : t.group.noBalancesYet,
       done: flow.hasActivity,
       card: flow.hasActivity,
     });
@@ -599,9 +584,13 @@ function buildSettleItems(flow: SettleFlow): SettleItem[] {
     });
   if (flow.error) items.push({ kind: 'settle-error', key: 'settle-error', text: flow.error });
 
+  const onlyDebt = flow.owingPeople.length === 1 && flow.ratelessOwing.length === 0;
   const people = (kind: 'settle-owed' | 'settle-owing', list: readonly PersonDebts[]) =>
-    sortPeopleDebts(list, sort, nameOf, locale).map((debts) => {
+    // Biggest first: the ledger's own currency-aware order, never a sum across currencies.
+    list.map((debts): SettleItem => {
       const member = personFor(debts.memberId);
+      const toConfirm = kind === 'settle-owed' ? claimsFrom(debts.memberId) : [];
+      const claims = (flow.settlementRows ?? []).filter((row) => toConfirm.includes(row.id));
       return {
         kind,
         key: `${kind}-${debts.memberId}`,
@@ -611,14 +600,15 @@ function buildSettleItems(flow: SettleFlow): SettleItem[] {
         member,
         ghost: ghostFor(member),
         pending: debts.amounts.some((amount) => isPending(amount.transfer)),
-        toConfirm: kind === 'settle-owed' ? claimsFrom(debts.memberId) : [],
+        toConfirm,
+        claimDate: claimDateText(claimDay(claims), locale),
+        onlyDebt: kind === 'settle-owing' && onlyDebt,
         disabled,
         amountText: flow.amountsText(debts.amounts),
         groupId: flow.groupId,
         groupName: flow.groupName,
         joinToken: flow.group.data?.join_token ?? null,
-        position: 'middle',
-      } as SettleItem;
+      };
     });
   const rateless = (list: readonly PlanTransfer[], owed: boolean): SettleItem[] =>
     list.map((transfer) => {
@@ -632,53 +622,43 @@ function buildSettleItems(flow: SettleFlow): SettleItem[] {
         name: nameOf(id),
         member,
         ghost: ghostFor(member),
-        position: 'middle',
+        // A card of its own, like the person cards beside it.
+        position: 'only',
       };
     });
-  // A card is its people, then its rate-less debts; the position is set over the whole card.
-  const card = (
-    section: 'owed' | 'owe',
-    title: string,
-    sub: string | undefined,
-    list: SettleItem[],
-  ) => {
-    items.push(head(section, title, sub));
-    list.forEach((item, index) => {
-      const position = rowPosition(index === 0, index === list.length - 1);
-      items.push('position' in item ? { ...item, position } : item);
-    });
-  };
-  if (split.owesMe.length > 0)
-    card('owed', t.group.paymentsToSettle, undefined, [
-      ...people('settle-owed', flow.owedPeople),
-      ...rateless(flow.ratelessOwed, true),
-    ]);
-  if (split.iOwe.length > 0)
-    card('owe', t.misc.paymentsToMake, t.misc.settleYouOweTitle, [
-      ...people('settle-owing', flow.owingPeople),
-      ...rateless(flow.ratelessOwing, false),
-    ]);
+  // What you pay comes first, then what you are owed: the answer to "what do I do?".
+  items.push(...people('settle-owing', flow.owingPeople), ...rateless(flow.ratelessOwing, false));
+  items.push(...people('settle-owed', flow.owedPeople), ...rateless(flow.ratelessOwed, true));
   if (disabled) items.push({ kind: 'settle-busy', key: 'settle-busy' });
-  if (split.others.length > 0) {
-    items.push(head('others', t.misc.settleBetweenOthers, t.misc.settleBetweenOthersSub));
-    rows(flow.shownOthers, (transfer, position) => ({
-      kind: 'settle-other',
-      key: `settle-other-${transfer.from}-${transfer.to}-${transfer.currency}-${transfer.amount}`,
-      transfer,
-      who: fill(t.simplifyPaysWhom, { from: nameOf(transfer.from), to: nameOf(transfer.to) }),
-      fromName: nameOf(transfer.from),
-      toName: nameOf(transfer.to),
-      from: personFor(transfer.from),
-      to: personFor(transfer.to),
-      fromGhost: ghostFor(personFor(transfer.from)),
-      toGhost: ghostFor(personFor(transfer.to)),
-      position,
-    }));
-  }
   return items;
 }
 
-/** The settle rows for the group list. Rebuilt only when what they show changes. */
+/** The payments between other members, as one folded line under everyone's balance. */
+function buildSettleTail(flow: SettleFlow, attached: boolean): SettleItem[] {
+  const { t, split, nameOf, personFor, ghostFor } = flow;
+  if (split.others.length === 0) return [];
+  return [
+    {
+      kind: 'settle-others',
+      key: 'settle-others',
+      open: flow.othersOpen,
+      attached,
+      rows: split.others.map((transfer) => ({
+        key: `${transfer.from}-${transfer.to}-${transfer.currency}-${transfer.amount}`,
+        transfer,
+        who: fill(t.simplifyPaysWhom, { from: nameOf(transfer.from), to: nameOf(transfer.to) }),
+        fromName: nameOf(transfer.from),
+        toName: nameOf(transfer.to),
+        from: personFor(transfer.from),
+        to: personFor(transfer.to),
+        fromGhost: ghostFor(personFor(transfer.from)),
+        toGhost: ghostFor(personFor(transfer.to)),
+      })),
+    },
+  ];
+}
+
+/** Your settle cards for the top of the Balances list. Rebuilt only when what they show changes. */
 export function useSettleItems(flow: SettleFlow): SettleItem[] {
   return useMemo(
     () => (flow.loading ? [] : buildSettleItems(flow)),
@@ -691,12 +671,10 @@ export function useSettleItems(flow: SettleFlow): SettleItem[] {
       flow.settlementRows,
       flow.locale,
       flow.t,
-      flow.sort,
-      flow.activeFilter,
-      flow.filterOpen,
       flow.error,
       flow.recorded,
       flow.recordSettlement.isPending,
+      flow.claimsBusy,
       flow.labelOf,
       flow.groupName,
       flow.currency,
@@ -704,95 +682,25 @@ export function useSettleItems(flow: SettleFlow): SettleItem[] {
   );
 }
 
-/** The heading of a settle card: its title, the sort button, and (between others) the member filter. */
-function SettleHead({ item }: { item: SettleItem & { kind: 'settle-head' } }) {
-  const theme = useTheme();
-  const { t } = useStrings();
-  const [sortAnchor, setSortAnchor] = useState<MenuAnchor | null>(null);
-  const [sortOpen, setSortOpen] = useState(false);
-  const pillRef = useRef<View>(null);
-  const sortLabel = {
-    amount: t.misc.sortAmountHigh,
-    amountLow: t.misc.sortAmountLow,
-    name: t.sort.name,
-  };
-  const openSort = () => {
-    const pill = pillRef.current;
-    if (!pill) return setSortOpen(true);
-    pill.measureInWindow((x, y, width, height) => {
-      setSortAnchor(width > 0 ? { x, y, width, height } : null);
-      setSortOpen(true);
-    });
-  };
-  const others = item.section === 'others';
-  return (
-    <View
-      style={{
-        gap: theme.spacing.sm,
-        paddingTop: theme.spacing.md,
-        paddingBottom: theme.spacing.xs,
-      }}
-    >
-      <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-        <View style={{ flex: 1 }}>
-          <CardHeader title={item.title} subtitle={item.subtitle} />
-        </View>
-        {others ? (
-          <FilterPill
-            label={item.filterLabel}
-            onPress={() => item.setFilterOpen((open) => !open)}
-            open={item.filterOpen}
-          />
-        ) : (
-          <View ref={pillRef} collapsable={false}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={fill(t.misc.sortPill, { label: sortLabel[item.sort] })}
-              accessibilityState={{ expanded: sortOpen }}
-              hitSlop={6}
-              onPress={openSort}
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: theme.color.brandSoft,
-              }}
-            >
-              <Ionicons name="swap-vertical" size={18} color={theme.color.brand} />
-            </Pressable>
-          </View>
-        )}
-      </Row>
-      {others && item.chips.length > 0 ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-          {item.chips.map((chip) => (
-            <FilterChip
-              key={chip.id ?? 'all'}
-              label={chip.label}
-              selected={chip.selected}
-              onPress={() => {
-                item.setFilterMember(chip.id);
-                item.setFilterOpen(() => false);
-              }}
-            />
-          ))}
-        </View>
-      ) : null}
-      {others ? null : (
-        <OverflowMenu
-          visible={sortOpen}
-          onClose={() => setSortOpen(false)}
-          anchor={sortAnchor}
-          items={(['amount', 'amountLow', 'name'] as const).map((value) => ({
-            icon: item.sort === value ? 'checkmark' : 'swap-vertical-outline',
-            label: sortLabel[value],
-            onPress: () => item.setSort(value),
-          }))}
-        />
-      )}
-    </View>
+/**
+ * The payments between others, for under everyone's balance. `attached` draws the
+ * line as the foot of the Everyone card (the person lens); a family lens of
+ * separate family cards gets a card of its own.
+ */
+export function useSettleTail(flow: SettleFlow, attached: boolean): SettleItem[] {
+  return useMemo(
+    () => (flow.loading ? [] : buildSettleTail(flow, attached)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `flow` is new every render; these are what the rows are made of.
+    [
+      flow.loading,
+      flow.split,
+      flow.lookup,
+      flow.blockedIds,
+      flow.t,
+      flow.othersOpen,
+      flow.labelOf,
+      attached,
+    ],
   );
 }
 
@@ -810,121 +718,69 @@ export const SettleItemRow = memo(function SettleItemRow({
   const { t, locale } = useStrings();
   switch (item.kind) {
     case 'settle-note': {
+      if (item.card) return <SquareCard />;
       // No haptic here: this row also mounts when a settled group is merely opened. The success
       // haptic fires once, when the payment is written.
-      const note = (
-        <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-          {item.done ? <DoneMoment haptic={false} size={iconSize.md} /> : null}
-          <Text variant="body" tone={item.card ? undefined : 'muted'}>
-            {item.text}
-          </Text>
-        </Row>
-      );
-      return item.card ? (
-        <StandardCard style={{ alignItems: 'center' }}>{note}</StandardCard>
-      ) : (
-        <View accessibilityLiveRegion="polite">{note}</View>
+      return (
+        <View accessibilityLiveRegion="polite" style={{ paddingVertical: theme.spacing.xs }}>
+          <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+            {item.done ? <DoneMoment haptic={false} size={iconSize.md} /> : null}
+            <Text variant="body" tone="muted">
+              {item.text}
+            </Text>
+          </Row>
+        </View>
       );
     }
     case 'settle-error':
       return <Callout tone="negative">{item.text}</Callout>;
     case 'settle-busy':
       return <ActivityIndicator color={theme.color.brand} />;
-    case 'settle-head':
-      return <SettleHead item={item} />;
+    case 'settle-owing':
+      return <OwingCard item={item} flowRef={flowRef} />;
     case 'settle-owed':
-      return <OwedPersonRow key={item.debts.memberId} item={item} flowRef={flowRef} />;
-    case 'settle-owing': {
-      const { debts, name } = item;
-      const { amountText } = item;
-      const pickAndRun = (run: (transfer: PlanTransfer) => unknown) =>
-        void flowRef.current
-          .pickAmount(debts.amounts, name)
-          .then((transfer) => (transfer ? run(transfer) : undefined));
-      return (
-        <PersonRow
-          position={item.position}
-          stackTrailing={stacksActions(name.length + amountText.length, 1)}
-          name={name}
-          member={item.member}
-          ghost={item.ghost}
-          status={
-            !item.member || isGhost(item.member)
-              ? t.notJoinedYet
-              : item.pending
-                ? t.misc.settleStatusPending
-                : null
-          }
-          hint={t.misc.settleTapPaid}
-          amounts={debts.amounts}
-          direction={BalanceDirection.YouOwe}
-          locale={locale}
-          // Already paid outside the app: the row records it, the button hands off to their payment app.
-          accessibilityLabel={fill(t.misc.settleMarkPaidA11y, { name, amount: amountText })}
-          onPress={() =>
-            pickAndRun((transfer) =>
-              flowRef.current.isPending(transfer)
-                ? flowRef.current.explainPending()
-                : flowRef.current.markPaid(transfer),
-            )
-          }
-          disabled={item.disabled}
-          action={
-            <PayPill
-              label={t.misc.settlePay}
-              accessibilityLabel={fill(t.misc.settlePayA11y, { name, amount: amountText })}
-              disabled={item.disabled}
-              onPress={() => pickAndRun((transfer) => flowRef.current.pay(transfer))}
-            />
-          }
-        />
-      );
-    }
+      return <OwedCard item={item} flowRef={flowRef} />;
     case 'settle-rateless': {
       const { transfer } = item;
       return (
-        <RatelessRow
-          position={item.position}
-          stackTrailing={stacksActions(item.name.length + String(transfer.amount).length + 2, 1)}
-          noRate={t.fx.noRateYet}
-          addRateLabel={t.fx.addRateAction}
-          name={item.name}
-          member={item.member}
-          ghost={item.ghost}
-          amount={transfer.amount}
-          currency={transfer.currency}
-          direction={item.owed ? BalanceDirection.OwedToYou : BalanceDirection.YouOwe}
-          locale={locale}
-          onAddRate={() =>
-            void flowRef.current.addRate({
-              currency: transfer.currency,
-              parties: [transfer.from, transfer.to],
-            })
-          }
-        />
+        <View style={{ paddingBottom: theme.spacing.sm }}>
+          <RatelessRow
+            position={item.position}
+            stackTrailing={stacksActions(item.name.length + String(transfer.amount).length + 2, 1)}
+            noRate={t.fx.noRateYet}
+            addRateLabel={t.fx.addRateAction}
+            name={item.name}
+            member={item.member}
+            ghost={item.ghost}
+            amount={transfer.amount}
+            currency={transfer.currency}
+            direction={item.owed ? BalanceDirection.OwedToYou : BalanceDirection.YouOwe}
+            locale={locale}
+            onAddRate={() =>
+              void flowRef.current.addRate({
+                currency: transfer.currency,
+                parties: [transfer.from, transfer.to],
+              })
+            }
+          />
+        </View>
       );
     }
-    case 'settle-other':
+    case 'settle-others':
       return (
-        <OtherRow
-          position={item.position}
-          who={item.who}
-          fromName={item.fromName}
-          toName={item.toName}
-          from={item.from}
-          to={item.to}
-          fromGhost={item.fromGhost}
-          toGhost={item.toGhost}
-          amount={item.transfer.amount}
-          currency={item.transfer.currency}
-          locale={locale}
-          onPress={() => router.push(`/group/${flowRef.current.groupId}/simplify`)}
+        <OthersFold
+          item={item}
+          onToggle={() => flowRef.current.setOthersOpen((open) => !open)}
+          onOpenTransfer={() => router.push(`/group/${flowRef.current.groupId}/simplify`)}
         />
       );
   }
 });
 
-/** Past payments. (Who pays whom is the button beside Group totals.) */
+/**
+ * Past payments, as one line: "Payment history · 6 payments ›". It opens in place
+ * to the same rows it always showed (newest first, the first few, then See all).
+ */
 export function SettleHistory({ flow }: { flow: SettleFlow }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -940,76 +796,48 @@ export function SettleHistory({ flow }: { flow: SettleFlow }) {
   } = flow;
   const [historyOpen, setHistoryOpen] = useState(false);
   const hasHistory = history.length > 0;
-  const tile = (props: {
-    icon: keyof typeof Ionicons.glyphMap;
-    title: string;
-    subtitle: string;
-    onPress?: () => void;
-    role: 'link' | 'button';
-    expanded?: boolean;
-  }) => (
-    <Pressable
-      accessibilityRole={props.role}
-      accessibilityLabel={`${props.title}. ${props.subtitle}`}
-      accessibilityState={props.expanded === undefined ? undefined : { expanded: props.expanded }}
-      disabled={!props.onPress}
-      onPress={props.onPress}
-      style={({ pressed }) => ({
-        flex: 1,
-        minHeight: 56,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: theme.spacing.sm,
-        padding: theme.spacing.sm,
-        borderRadius: theme.radius.lg,
-        backgroundColor: theme.color.surface,
-        opacity: pressed ? 0.7 : 1,
-      })}
-    >
-      <View
-        style={{
-          width: 36,
-          height: 36,
-          borderRadius: 18,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: theme.color.brandSoft,
-        }}
-      >
-        <Ionicons name={props.icon} size={iconSize.base} color={theme.color.brand} />
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="subheading" numberOfLines={1}>
-          {props.title}
-        </Text>
-        <Text variant="caption" tone="muted" numberOfLines={1}>
-          {props.subtitle}
-        </Text>
-      </View>
-      {props.onPress ? (
-        <Ionicons
-          name={directionalIcon('chevron-forward')}
-          size={iconSize.md}
-          color={theme.color.textMuted}
-        />
-      ) : null}
-    </Pressable>
-  );
+  const count = hasHistory
+    ? plural(locale, history.length, t.balancesSimple.historyCount)
+    : t.balancesSimple.historyNone;
   return (
     <>
-      <Row style={{ gap: theme.spacing.sm }}>
-        {tile({
-          icon: 'time-outline',
-          title: t.misc.settleHistory,
-          subtitle: hasHistory
-            ? plural(locale, history.length, t.misc.settlePaymentsCount)
-            : t.misc.settleNoHistory,
-          role: 'button',
-          // Nothing to open while there are no payments.
-          onPress: hasHistory ? () => setHistoryOpen((open) => !open) : undefined,
-          expanded: historyOpen,
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${t.balancesSimple.history}. ${count}`}
+        accessibilityState={{
+          disabled: !hasHistory,
+          expanded: hasHistory ? historyOpen : undefined,
+        }}
+        // Nothing to open while there are no payments.
+        disabled={!hasHistory}
+        onPress={() => setHistoryOpen((open) => !open)}
+        style={({ pressed }) => ({
+          minHeight: 48,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.sm,
+          paddingHorizontal: theme.spacing.md,
+          borderRadius: theme.radius.lg,
+          backgroundColor: theme.color.surface,
+          borderWidth: 1,
+          borderColor: theme.color.border,
+          opacity: pressed ? 0.7 : 1,
         })}
-      </Row>
+      >
+        <Text variant="subheading" numberOfLines={1} style={{ flex: 1 }}>
+          {t.balancesSimple.history}
+        </Text>
+        <Text variant="caption" tone="muted" numberOfLines={1}>
+          {count}
+        </Text>
+        {hasHistory ? (
+          <Ionicons
+            name={historyOpen ? 'chevron-up' : directionalIcon('chevron-forward')}
+            size={iconSize.sm}
+            color={theme.color.textMuted}
+          />
+        ) : null}
+      </Pressable>
       {historyOpen && hasHistory ? (
         <Card>
           <ListCard style={FLAT_LIST}>
@@ -1133,287 +961,4 @@ const FLAT_LIST = { borderWidth: 0, borderRadius: 0, backgroundColor: 'transpare
 function Card({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return <StandardCard style={{ gap: theme.spacing.xs }}>{children}</StandardCard>;
-}
-
-/** The card's title; the optional subtitle is only for copy that changes what a row means. */
-function CardHeader({ title, subtitle }: { title: string; subtitle?: string }) {
-  return (
-    <View>
-      <Text variant="heading" accessibilityRole="header">
-        {title}
-      </Text>
-      {subtitle ? (
-        <Text variant="caption" tone="muted">
-          {subtitle}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
-/**
- * A compact Pay pill. The shared Button's smallest size is 38pt, which made
- * the row taller than its avatar; this keeps the same primary look
- * (`buttonPrimary`, as the confirm sheet's button uses) at 32pt.
- */
-function PayPill({
-  label,
-  accessibilityLabel,
-  disabled,
-  onPress,
-  tinted = false,
-}: {
-  label: string;
-  accessibilityLabel: string;
-  disabled: boolean;
-  onPress: () => void;
-  /** The soft Record look; the solid default is for Pay. */
-  tinted?: boolean;
-}) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      hitSlop={{ top: 6, bottom: 6 }}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        minHeight: 32,
-        paddingHorizontal: theme.spacing.md,
-        borderRadius: theme.radius.pill,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: tinted
-          ? theme.color.brandSoft
-          : pressed
-            ? theme.color.buttonPrimaryPressed
-            : theme.color.buttonPrimary,
-        opacity: disabled ? 0.5 : pressed && tinted ? 0.7 : 1,
-      })}
-    >
-      <Text
-        variant="caption"
-        tone={tinted ? 'brand' : 'onButtonPrimary'}
-        numberOfLines={1}
-        style={{ fontWeight: '700' }}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-/**
- * The compact "All ⌄" pill. The filter is by member: every payment that
- * member is on either end of.
- */
-function FilterPill({
-  label,
-  open,
-  onPress,
-}: {
-  label: string;
-  open: boolean;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ expanded: open }}
-      hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-      onPress={onPress}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: theme.spacing.xs,
-        maxWidth: 190,
-        height: 34,
-        paddingHorizontal: theme.spacing.md,
-        borderRadius: theme.radius.pill,
-        backgroundColor: theme.color.brandSoft,
-      }}
-    >
-      <Text variant="caption" tone="brand" numberOfLines={1} style={{ flexShrink: 1 }}>
-        {label}
-      </Text>
-      <Ionicons
-        name={open ? 'chevron-up' : 'chevron-down'}
-        size={iconSize.sm}
-        color={theme.color.brand}
-      />
-    </Pressable>
-  );
-}
-
-function FilterChip({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      hitSlop={{ top: 6, bottom: 6 }}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={{
-        paddingHorizontal: theme.spacing.md,
-        minHeight: 32,
-        justifyContent: 'center',
-        borderRadius: theme.radius.pill,
-        backgroundColor: selected ? theme.color.brand : theme.color.surfaceMuted,
-      }}
-    >
-      <Text variant="caption" tone={selected ? 'onBrand' : 'default'} numberOfLines={1}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-/**
- * Someone who owes me, and the one reminder they get however many currencies
- * they owe in.
- *
- * One reminder for everybody; it opens the channel sheet (`useRemind`):
- * Waves push for members on Waves, WhatsApp, SMS or Share otherwise. The push is
- * sent once: `waves_nudge_to_settle` takes a currency and its one-a-day limit is
- * per pair, not per currency, so it goes about the first amount (the group's
- * currency when they owe in it) and opens the group, where every amount is. The
- * off-app message names every amount and carries the group's join link.
- */
-function OwedPersonRow({
-  item,
-  flowRef,
-}: {
-  item: Extract<SettleItem, { debts: unknown }>;
-  flowRef: FlowRef;
-}) {
-  const theme = useTheme();
-  const { t, locale } = useStrings();
-  const {
-    debts,
-    member,
-    name,
-    ghost,
-    pending,
-    toConfirm,
-    disabled,
-    groupId,
-    groupName,
-    joinToken,
-  } = item;
-  const memberId = debts.memberId;
-  const amounts = debts.amounts;
-  const onConfirm = (ids: readonly string[]) => flowRef.current.confirmClaims(ids);
-  // The row has always been the way to say "they paid me".
-  const onPress = () =>
-    void flowRef.current.pickAmount(amounts, name).then((transfer) => {
-      if (!transfer) return;
-      return flowRef.current.isPending(transfer)
-        ? flowRef.current.explainPending()
-        : flowRef.current.markReceived(transfer);
-    });
-  const joined = Boolean(member && !isGhost(member));
-  const left = hasLeft(member);
-  const amountText = joinAmounts(
-    amounts.map((amount) =>
-      format(money(amount.minor, amount.currency as CurrencyCode), { locale }),
-    ),
-    t.ghostRemind.and,
-    t.ghostRemind.comma,
-  );
-
-  const lead = amounts[0];
-  const remind = useRemind({
-    groupId,
-    memberId,
-    currency: lead?.currency ?? '',
-    joined,
-    phone: member?.invite_phone ?? null,
-    joinToken,
-    name,
-    groupName,
-    amountText,
-  });
-
-  const row = owedRowModel({
-    joined,
-    hasMember: Boolean(member),
-    left,
-    pending,
-    reminded: remind.reminded,
-  });
-  const status =
-    row.status === OwedStatus.Feedback
-      ? (remind.outcome?.label ?? t.people.reminded)
-      : row.status === OwedStatus.Pending
-        ? t.misc.settleStatusPending
-        : row.status === OwedStatus.Left
-          ? t.misc.settleLeftOwes
-          : row.status === OwedStatus.NotOnWaves
-            ? t.notJoinedYet
-            : null;
-
-  // Record is the one primary button: they paid me, outside the app. Remind is a
-  // small bell beside it, so every debt owed to you can be reminded here whatever
-  // the member's net balance or currency.
-  const action = (
-    <>
-      {row.remind ? (
-        <IconButton
-          label={fill(t.misc.settleRemindA11y, { name, amount: amountText })}
-          onPress={remind.open}
-        >
-          <Ionicons name="notifications-outline" size={iconSize.md} color={theme.color.brand} />
-        </IconButton>
-      ) : null}
-      {toConfirm.length > 0 ? (
-        // They say they paid: the yes is right here, not on another screen.
-        <PayPill
-          label={t.group.confirmReceived}
-          accessibilityLabel={`${t.group.confirmReceived}: ${name}, ${amountText}`}
-          disabled={disabled}
-          onPress={() => onConfirm(toConfirm)}
-        />
-      ) : (
-        <PayPill
-          label={t.misc.settleRecord}
-          tinted
-          accessibilityLabel={fill(t.misc.settleRecordA11y, { name, amount: amountText })}
-          disabled={disabled}
-          onPress={onPress}
-        />
-      )}
-      {remind.sheet}
-    </>
-  );
-
-  return (
-    <PersonRow
-      name={name}
-      member={member}
-      ghost={ghost}
-      status={status}
-      hint={t.misc.settleTapReceived}
-      amounts={amounts}
-      direction={BalanceDirection.OwedToYou}
-      locale={locale}
-      accessibilityLabel={`${name}, ${amountText}. ${left ? `${t.misc.settleLeftOwes}. ` : ''}${t.misc.settleReceivedHint}`}
-      onPress={onPress}
-      disabled={disabled}
-      action={action}
-      position={item.position}
-      stackTrailing={stacksActions(name.length + amountText.length, row.remind ? 2 : 1)}
-    />
-  );
 }

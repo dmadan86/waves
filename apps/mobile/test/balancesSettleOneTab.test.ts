@@ -22,14 +22,43 @@ describe('group screen: one Balances tab', () => {
     expect(screen).not.toMatch(/<SettleBody/);
   });
 
-  it("shows the payments section, then everyone's balance, on Balances", () => {
+  it("shows your cards, then everyone's balance, then between others, on Balances", () => {
     const body = read('components/settle/SettleBody.tsx');
     expect(screen).toContain('<SettleItemRow');
     expect(screen).toContain('useSettleItems(');
-    expect(body).toContain('t.group.paymentsToSettle');
-    expect(screen).toContain('title={t.group.everyonesBalance}');
+    expect(screen).toContain('useSettleTail(');
+    expect(screen).toMatch(
+      /\.\.\.settleItems,\s*\.\.\.ranked\.map\([\s\S]{0,80}\),\s*\.\.\.settleTail,/,
+    );
+    expect(body).toContain("case 'settle-owing':");
+    expect(body).toContain("case 'settle-owed':");
+    expect(body).toContain("case 'settle-others':");
+    expect(screen).toContain('title={t.balancesSimple.everyone}');
     expect(screen).toContain('{balanceHeading}');
     expect(screen).toContain('{balanceBody(item.member, item.balance)}');
+  });
+
+  it('drops the sort toggle, the All filter, Who pays whom and the UPI subtitles', () => {
+    const body = read('components/settle/SettleBody.tsx');
+    expect(body).not.toMatch(/setSort|SettleSort|FilterPill|FilterChip|settleFilterAll/);
+    expect(body).not.toContain('settleBetweenOthersSub');
+    expect(screen).not.toContain('t.whoPaysWhom');
+    expect(screen).not.toMatch(/payableAt\(member\)/);
+    expect(screen).not.toContain('noUpiYet');
+  });
+
+  it('hides the Everyone list once nobody owes anybody', () => {
+    expect(screen).toMatch(
+      /if \(everyoneSquare\(shown, ledger\.balances\)\) return \[\.\.\.settleItems\]/,
+    );
+    const body = read('components/settle/SettleBody.tsx');
+    expect(body).toContain('t.balancesSimple.squareTitle');
+  });
+
+  it('opens Balances on your cards with no empty band above them', () => {
+    expect(screen).toMatch(
+      /paddingTop:\s*tab === Tab\.Expenses \|\| tab === Tab\.Balances \? 0 : theme\.spacing\.xl/,
+    );
   });
 
   it('keeps the missing-rates card on Balances', () => {
@@ -78,12 +107,41 @@ describe('settling keeps you in the group', () => {
     );
   });
 
-  it('keeps Remind on every owed-to-you payment row beside the one Record button', () => {
+  it('keeps Remind and Mark received on every owed-to-you card', () => {
+    const cards = read('components/settle/YourSettleCards.tsx');
+    const card = cards.slice(cards.indexOf('export function OwedCard'));
+    expect(card).toMatch(/useRemind\(/);
+    expect(card).toMatch(/onPress=\{remind\.open\}/);
+    expect(card).toMatch(/t\.balancesSimple\.markReceived\b/);
+    expect(card).toMatch(/flowRef\.current\.markReceived\(transfer\)/);
+    expect(card).toMatch(/\{remind\.sheet\}/);
+  });
+
+  it('puts Confirm and Not received on the card when they say they paid', () => {
+    const cards = read('components/settle/YourSettleCards.tsx');
+    const card = cards.slice(cards.indexOf('export function OwedCard'));
+    expect(card).toMatch(/flowRef\.current\.confirmClaims\(toConfirm\)/);
+    expect(card).toMatch(/flowRef\.current\.disputeClaims\(toConfirm, debts\.memberId\)/);
+    expect(card).toContain('t.balancesSimple.saysPaidOn');
     const body = read('components/settle/SettleBody.tsx');
-    const row = body.slice(body.indexOf('function OwedPersonRow'));
-    expect(row).toMatch(/useRemind\(/);
-    expect(row).toMatch(/onPress=\{remind\.open\}/);
-    expect(row).toMatch(/t\.misc\.settleRecord\b/);
-    expect(row).toMatch(/\{remind\.sheet\}/);
+    // The same ask-first reject the hero deck uses, then the dispute transition.
+    expect(body).toMatch(/title: t\.group\.rejectTitle[\s\S]{0,400}disputeSettlement\.mutate\(/);
+  });
+
+  it('keeps Pay and Record cash on every card you pay, through the same flow', () => {
+    const cards = read('components/settle/YourSettleCards.tsx');
+    const card = cards.slice(
+      cards.indexOf('export function OwingCard'),
+      cards.indexOf('export function OwedCard'),
+    );
+    expect(card).toMatch(/flowRef\.current\.pay\(transfer\)/);
+    expect(card).toMatch(/flowRef\.current\.markPaid\(transfer\)/);
+    expect(card).toMatch(/flowRef\.current\.explainPending\(\)/);
+    expect(card).toContain('t.balancesSimple.recordCash');
+  });
+
+  it('keeps the transfers between others one tap from the who-pays-whom view', () => {
+    const body = read('components/settle/SettleBody.tsx');
+    expect(body).toMatch(/<OthersFold[\s\S]{0,300}\/simplify`/);
   });
 });
