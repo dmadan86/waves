@@ -56,7 +56,9 @@ describe('store reports and Google data helpers', () => {
     expect(await playReport()).toEqual({ status: 'ok', days: [] });
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(
-      fetchMock.mock.calls.every(([url]) => String(url).includes('storage.googleapis.com')),
+      fetchMock.mock.calls.every(
+        ([url]) => new URL(String(url)).hostname === 'storage.googleapis.com',
+      ),
     ).toBe(true);
   });
 
