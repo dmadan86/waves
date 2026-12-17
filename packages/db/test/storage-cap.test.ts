@@ -242,10 +242,10 @@ describe('who is exempt from the ceiling', () => {
 
     expect(await countedSum(p)).toBe(0n); // paid bytes never count toward the free cap
     // Since 20270419090000 the meter shows a paid account its bytes against the
-    // paid ceiling (2 GB) instead of a free tally it is not held to.
+    // paid ceiling (500 MB) instead of a free tally it is not held to.
     const seen = await usage(p);
     expect(seen.used).toBe(BigInt(18 * MB));
-    expect(seen.cap).toBe(BigInt(2048 * MB));
+    expect(seen.cap).toBe(BigInt(500 * MB));
   });
 
   it('never counts an image in a paid-owned group, even for a free member', async () => {
@@ -550,10 +550,9 @@ describe('two uploads racing the ceiling', () => {
 });
 
 describe('the paid ceiling (20270419090000_group_photos)', () => {
-  const GiB = 1024 * MB;
-  const PAID_CAP = 2 * GiB; // paid_storage_cap_mb = 2048
+  const PAID_CAP = 500 * MB; // paid_storage_cap_mb = 500
 
-  it('holds a paid account at 2 GB, where it used to be unlimited', async () => {
+  it('holds a paid account at 500 MB, where it used to be unlimited', async () => {
     const p = await makeProfile();
     await makePaid(p);
     await expect(reserve(p, null, 'avatars', `${p}/big.webp`, PAID_CAP)).resolves.toBeUndefined();
@@ -564,7 +563,7 @@ describe('the paid ceiling (20270419090000_group_photos)', () => {
     expect(await countedSum(p)).toBe(0n);
   });
 
-  it('holds a free uploader in a paid group at 2 GB, not 10 MB and not unlimited', async () => {
+  it('holds a free uploader in a paid group at 500 MB, not 10 MB and not unlimited', async () => {
     const owner = await makeProfile();
     await makePaid(owner);
     const g = await makeGroup(owner);
@@ -597,7 +596,7 @@ describe('the paid ceiling (20270419090000_group_photos)', () => {
         /STORAGE_CAP_PAID/,
       );
     } finally {
-      await client.query(`UPDATE app_config SET value = 2048 WHERE key = 'paid_storage_cap_mb'`);
+      await client.query(`UPDATE app_config SET value = 500 WHERE key = 'paid_storage_cap_mb'`);
     }
   });
 

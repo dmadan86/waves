@@ -16,7 +16,7 @@
 --   * every group type except company groups (they have their own Files);
 --   * storage stays per person (waves_storage_reserve/record, counted against
 --     the uploader); the free cap goes from 10 MB to 25 MB, and paid accounts
---     get a 2 GB ceiling instead of none.
+--     get a 500 MB ceiling instead of none.
 --
 -- What this file does:
 --
@@ -38,8 +38,8 @@
 --                                        uploader or an admin; tombstones links)
 --   4. app_config.free_storage_cap_bytes: 10 MB -> 25 MB (26214400), and the
 --      fallback inside waves_free_storage_cap() to match.
---   5. Paid is no longer unlimited: app_config.paid_storage_cap_mb = 2048
---      (2 GB), enforced over every byte a person stores outside company
+--   5. Paid is no longer unlimited: app_config.paid_storage_cap_mb = 500
+--      (500 MB), enforced over every byte a person stores outside company
 --      groups by waves_storage_reserve / waves_storage_record (see the end).
 --
 -- Nothing here moves money: no share, balance, settlement or expense version
@@ -526,7 +526,7 @@ $$;
 
 -- Paid was unlimited: a paid uploader's bytes, and anything in a paid group,
 -- were never counted, so one paid account could fill R2 without bound. Owner's
--- call (2026-12-17): paid gets a ceiling too, 2 GB, an admin knob like the free
+-- call (2026-12-17): paid gets a ceiling too, 500 MB, an admin knob like the free
 -- one. Two tallies now, per uploader, outside company groups:
 --
 --   * bytes that count toward the free cap (`counted`, unchanged rule: not a
@@ -535,32 +535,32 @@ $$;
 --     paid_storage_cap_bytes.
 --
 -- A free account is still held at 25 MB for its own groups; what it puts in a
--- paid group, and everything a paid account puts anywhere, is held at 2 GB.
+-- paid group, and everything a paid account puts anywhere, is held at 500 MB.
 -- Company evidence (`company-entry-images`) keeps its own per-company quota
 -- (waves_company_storage_write, company_plans.storage_quota_bytes): its branch
 -- returns before any of this, exactly as before.
 --
 -- This is a behaviour change for existing paid accounts: receipts, attachments,
--- proofs, covers and avatars all now count toward 2 GB. Nobody loses a stored
--- byte; an account already over 2 GB keeps everything and is refused only new
+-- proofs, covers and avatars all now count toward 500 MB. Nobody loses a stored
+-- byte; an account already over 500 MB keeps everything and is refused only new
 -- uploads (a replacement of a committed object is still recorded, as the free
 -- cap does).
 
 -- app_config.value is a 32-bit integer (max 2147483647), one byte short of
--- 2 GiB, so this knob is kept in megabytes: paid_storage_cap_mb = 2048.
+-- 2 GiB, so this knob is kept in megabytes: paid_storage_cap_mb = 500.
 INSERT INTO public.app_config (key, value, description, updated_at)
-VALUES ('paid_storage_cap_mb', 2048,
+VALUES ('paid_storage_cap_mb', 500,
         'Megabytes one person may store in R2 when paid or in a paid group (outside company groups). Free accounts are also held to free_storage_cap_bytes.', now())
 ON CONFLICT (key) DO NOTHING;
 
--- The paid ceiling in bytes (2 GiB if the row is missing).
+-- The paid ceiling in bytes (500 MB if the row is missing).
 CREATE OR REPLACE FUNCTION public.waves_paid_storage_cap() RETURNS bigint
     LANGUAGE sql STABLE
     SET search_path TO 'public', 'pg_temp'
     AS $$
   SELECT COALESCE(
     (SELECT value FROM public.app_config WHERE key = 'paid_storage_cap_mb'),
-    2048
+    500
   )::bigint * 1048576;
 $$;
 

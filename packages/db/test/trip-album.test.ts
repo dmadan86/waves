@@ -516,8 +516,8 @@ describe('free storage cap', () => {
     }
   });
 
-  it('holds a paid account at 2 GB', async () => {
+  it('holds a paid account at 500 MB', async () => {
     const { rows } = await client.query(`SELECT waves_paid_storage_cap()::bigint AS cap`);
-    expect(Number(rows[0].cap)).toBe(2 * 1024 * 1024 * 1024);
+    expect(Number(rows[0].cap)).toBe(500 * 1024 * 1024);
   });
 });
