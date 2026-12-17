@@ -45,8 +45,6 @@ export function AmountField({
   showSymbol = true,
   align = 'default',
   label = 'Amount',
-  fontFamily,
-  large = false,
 }: {
   currency: CurrencyCode;
   value: bigint;
@@ -87,10 +85,6 @@ export function AmountField({
   /** 'start' sets the amount against the leading edge instead of centring it
    *  (display) or right-aligning it (compact), e.g. in a bordered form box. */
   align?: 'default' | 'start';
-  /** A face for the digits and symbol (the calm screens' serif); regular weight when set. */
-  fontFamily?: string;
-  /** The calm entry screen's bigger display amount (64pt digits). */
-  large?: boolean;
 }) {
   const theme = useTheme();
   const compact = size === 'compact';
@@ -103,9 +97,7 @@ export function AmountField({
     ? { symbol: 26, digits: 26, line: 32, minWidth: 24 }
     : compact
       ? { symbol: 18, digits: 18, line: 24, minWidth: 40 }
-      : large
-        ? { symbol: 40, digits: 68, line: 76, minWidth: 28 }
-        : { symbol: 30, digits: 44, line: 50, minWidth: 28 };
+      : { symbol: 30, digits: 44, line: 50, minWidth: 28 };
   const digitInk = onBrand ? theme.color.onBrand : theme.color.text;
   const symbolInk = onBrand
     ? 'rgba(255,255,255,0.72)'
@@ -240,8 +232,7 @@ export function AmountField({
           style={{
             fontSize: symbolSize,
             lineHeight: metrics.line,
-            fontWeight: fontFamily ? 'normal' : '700',
-            ...(fontFamily ? { fontFamily } : null),
+            fontWeight: '700',
             color: symbolInk,
           }}
         >
@@ -269,8 +260,7 @@ export function AmountField({
           padding: 0,
           fontSize: digitSize,
           lineHeight: metrics.line,
-          fontWeight: fontFamily ? 'normal' : '700',
-          ...(fontFamily ? { fontFamily } : null),
+          fontWeight: '700',
           color: digitInk,
           fontVariant: ['tabular-nums'],
           // Physical, not logical, on purpose: React Native flips `textAlign`

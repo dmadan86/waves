@@ -52,7 +52,6 @@ import { expenseCaption } from '@/lib/expenseCaption';
 import { StakePill, stakeColorFor } from '@/components/standard/StakePill';
 import {
   LIST_TILE,
-  ListCard,
   ListItem,
   PillButton,
   RowTile,
@@ -71,13 +70,6 @@ import {
   hasFamilies,
 } from '@/lib/families';
 import { useFlagEnabled } from '@/lib/flags';
-import { CalmLabel, CalmScreen } from '@/components/calmScreens/CalmKit';
-import { useCalmScreens } from '@/lib/calmScreens';
-import {
-  GroupCalmBalance,
-  GroupCalmHeader,
-  GroupCalmPlan,
-} from '@/components/calmScreens/GroupCalm';
 import { useRemoveDemo } from '@/demo/useRemoveDemo';
 import { useRemind } from '@/lib/useRemind';
 import { expenseTitle } from '@/data/expenseTitle';
@@ -324,8 +316,6 @@ interface ExpenseSection<T> {
  */
 function groupExpensesByMonth<T extends { currentVersion: ExpenseVersionRow | null }>(
   items: readonly T[],
-  /** 7 = "YYYY-MM" (a month section); 0 = one section for everything (the calm screens' "Latest"). */
-  keyLength: 0 | 7 | 10 = 7,
 ): ExpenseSection<T>[] {
   const order: string[] = [];
   const buckets = new Map<string, T[]>();
@@ -338,7 +328,7 @@ function groupExpensesByMonth<T extends { currentVersion: ExpenseVersionRow | nu
   for (const item of byDate) {
     const date = item.currentVersion?.expense_date ?? null;
     // "YYYY-MM" groups a calendar month; "~" is the bucket for the rare undated row.
-    const key = date ? date.slice(0, keyLength) : '~';
+    const key = date ? date.slice(0, 7) : '~';
     let bucket = buckets.get(key);
     if (!bucket) {
       bucket = [];
@@ -458,10 +448,7 @@ const ExpenseFeedRow = memo(function ExpenseFeedRow({
   nameOf,
   forName,
   onRowMenu,
-  calm = false,
 }: {
-  /** The calm screens: the right side says "you lent $715" in colour, with no pill under it. */
-  calm?: boolean;
   expense: ExpenseRow;
   mark: NewKind | null;
   isFirst: boolean;
@@ -616,14 +603,12 @@ const ExpenseFeedRow = memo(function ExpenseFeedRow({
           onRowMenu(expense, { x: pageX, y: pageY, width: 0, height: 0 });
         }}
         leading={
-          calm ? undefined : (
-            <CategoryBadge
-              category={version?.category}
-              meta={version?.category_meta}
-              description={version?.description}
-              size={LIST_TILE}
-            />
-          )
+          <CategoryBadge
+            category={version?.category}
+            meta={version?.category_meta}
+            description={version?.description}
+            size={LIST_TILE}
+          />
         }
         title={title}
         titleAccessory={
@@ -634,51 +619,24 @@ const ExpenseFeedRow = memo(function ExpenseFeedRow({
             </>
           ) : undefined
         }
-        subtitle={
-          calm && version
-            ? [
-                fill(t.expense.paidByName, {
-                  name:
-                    paid.kind === 'several'
-                      ? plural(locale, paid.count, t.misc.peopleCount)
-                      : nameOf(paid.memberId),
-                }),
-                plural(locale, version.shares.length, t.calmScreens.groupSplitWays),
-              ].join(' · ')
-            : [
-                paidLineWithRate,
-                // "Paid to", only when set: "You paid ₹1,000 · to Car rental".
-                version?.payee ? fill(t.expense.payee.to, { payee: version.payee }) : null,
-                // The work tag, only when set: "You paid ₹500 · Work".
-                version?.reimbursable ? t.expense.reimbursable.chip : null,
-                // Family: "School fees · for Aarav". A label; the split is unchanged.
-                forName ? fill(t.familyPeople.forTag, { name: forName }) : null,
-                expense.deleted_at ? t.expense.deleted : null,
-                dateStamp,
-                (version?.version_no ?? 1) > 1
-                  ? plural(locale, version!.version_no - 1, t.expense.editedTimes)
-                  : null,
-              ]
-                .filter(Boolean)
-                .join(' · ')
-        }
+        subtitle={[
+          paidLineWithRate,
+          // "Paid to", only when set: "You paid ₹1,000 · to Car rental".
+          version?.payee ? fill(t.expense.payee.to, { payee: version.payee }) : null,
+          // The work tag, only when set: "You paid ₹500 · Work".
+          version?.reimbursable ? t.expense.reimbursable.chip : null,
+          // Family: "School fees · for Aarav". A label; the split is unchanged.
+          forName ? fill(t.familyPeople.forTag, { name: forName }) : null,
+          expense.deleted_at ? t.expense.deleted : null,
+          dateStamp,
+          (version?.version_no ?? 1) > 1
+            ? plural(locale, version!.version_no - 1, t.expense.editedTimes)
+            : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
         amount={
-          calm && version ? (
-            <Row style={{ gap: theme.spacing.xs, alignItems: 'center' }}>
-              <Text
-                numberOfLines={1}
-                style={{ fontSize: 15, fontWeight: '700', textAlign: 'right' }}
-              >
-                {
-                  formatParts(
-                    { minor: BigInt(version.amount), currency: version.currency },
-                    { locale, trimZeros: true },
-                  ).text
-                }
-              </Text>
-              {expense.pending ? <PendingMark /> : null}
-            </Row>
-          ) : version ? (
+          version ? (
             <Row style={{ gap: theme.spacing.xs, alignItems: 'center' }}>
               {stake !== null && stake !== 0n ? (
                 <MoneyText
@@ -697,9 +655,7 @@ const ExpenseFeedRow = memo(function ExpenseFeedRow({
           ) : undefined
         }
         caption={
-          version && !calm ? (
-            <StakePill label={pillLabel} kind={pillKind} color={stakeColor} />
-          ) : undefined
+          version ? <StakePill label={pillLabel} kind={pillKind} color={stakeColor} /> : undefined
         }
       />
     </View>
@@ -751,8 +707,6 @@ function LedgerGroupScreen() {
   const tabBarClearance = useTabBarClearance();
   const clearance = tabBarClearance + 36;
   const pull = usePullRefresh();
-  // The calm Expenses screen for assigned testers who have it on (Settings → Try the new screens).
-  const calm = useCalmScreens();
   const { t, locale } = useStrings();
   // `?welcome=trip` is set once, by the create screen, when a trip is made
   // without dates — it opens this group with a one-time plan-your-trip nudge.
@@ -1021,6 +975,14 @@ function LedgerGroupScreen() {
     },
     [blockedIds, lookup, viewerId, t.misc.someone, t.misc.memberLeft],
   );
+  const verdict = balanceVerdict(
+    ledger.myBalance,
+    {
+      settlerName: ledger.familySettler ? nameOf(ledger.familySettler) : null,
+      forFamily: ledger.forFamily,
+    },
+    t,
+  );
 
   // Where a Balances row goes when it is tapped: that person, un-collapsed
   // across every group you share with them.
@@ -1087,6 +1049,7 @@ function LedgerGroupScreen() {
     () => dateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }),
     [locale],
   );
+
   // The feed, memoized so a re-render that leaves the ledger untouched does not
   // re-filter and re-section every expense. Hoisted above the loading/error
   // guards below so these hooks run in the same order on every render.
@@ -1158,10 +1121,7 @@ function LedgerGroupScreen() {
       return true;
     });
   }, [visibleExpenses, scope, activeMonth, query, myId, t, drill]);
-  const expenseSections = useMemo(
-    () => groupExpensesByMonth(filteredExpenses, calm ? 0 : 7),
-    [filteredExpenses, calm],
-  );
+  const expenseSections = useMemo(() => groupExpensesByMonth(filteredExpenses), [filteredExpenses]);
   const payerSections = useMemo(
     () =>
       byPerson ? groupExpensesByPayer(filteredExpenses, group.data?.default_currency ?? '') : [],
@@ -1390,15 +1350,6 @@ function LedgerGroupScreen() {
   // Split groups wear the original photo hero; a household's ledger view keeps
   // the scenic shell.
   const classic = !hasHouseholdHome(groupData);
-  const verdict = balanceVerdict(
-    ledger.myBalance,
-    {
-      settlerName: ledger.familySettler ? nameOf(ledger.familySettler) : null,
-      // Calm: only a family's own home says "your family"; a trip says "you".
-      forFamily: calm ? ledger.forFamily && hasHouseholdHome(groupData) : ledger.forFamily,
-    },
-    t,
-  );
   // The Vendors tab is Event-only; a stale selection on a group that is not one
   // falls back to Expenses rather than an empty body.
   const activeTab = tab === Tab.Vendors && !isEvent ? Tab.Expenses : tab;
@@ -1455,35 +1406,6 @@ function LedgerGroupScreen() {
   // Sections, top to bottom: people · money views · voice · data in/out · settings ·
   // destructive. `section` draws a divider between them (docs/design-standard.md).
   const menuItems: OverflowMenuItem[] = [
-    // The calm screens have no segmented tabs: the views live here.
-    ...(calm
-      ? (
-          [
-            { icon: 'receipt-outline', label: t.expenses, tab: Tab.Expenses },
-            ...(isEvent
-              ? [
-                  {
-                    icon: 'storefront-outline',
-                    label: t.eventOrganizer.vendorsTab,
-                    tab: Tab.Vendors,
-                  },
-                ]
-              : []),
-            { icon: 'swap-horizontal-outline', label: t.balances, tab: Tab.Balances },
-            ...(hasHouseholdHome(groupData)
-              ? []
-              : [
-                  { icon: 'time-outline', label: t.timeline.viewTimeline, tab: Tab.Timeline },
-                  { icon: 'map-outline', label: t.timeline.viewMap, tab: Tab.Map },
-                ]),
-          ] as { icon: OverflowMenuItem['icon']; label: string; tab: Tab }[]
-        ).map(({ icon, label, tab: next }) => ({
-          icon,
-          label,
-          onPress: () => setTab(next),
-          section: 'views',
-        }))
-      : []),
     // The hero's QR used to open this; the hero's corner is Activity now.
     {
       icon: 'qr-code-outline',
@@ -1638,9 +1560,7 @@ function LedgerGroupScreen() {
             fontWeight: '600',
           }}
         >
-          {calm
-            ? t.calmScreens.groupLatest.toLocaleUpperCase(locale)
-            : monthLabel(monthFmtWithYear, monthFmtWithYear, item.date)}
+          {monthLabel(monthFmtWithYear, monthFmtWithYear, item.date)}
         </Text>
       );
     }
@@ -1702,7 +1622,6 @@ function LedgerGroupScreen() {
           nameOf={nameOf}
           forName={forNames.get(item.expense.id) ?? null}
           onRowMenu={openRowMenu}
-          calm={calm}
         />
       );
     }
@@ -2231,7 +2150,7 @@ function LedgerGroupScreen() {
 
         {/* The waves close the page above the tab bar on every tab, behind the
             content — rows and cards scroll over them. */}
-        {classic && !calm ? <FooterWaves bottom={tabBarClearance - WAVES_TUCK} /> : null}
+        {classic ? <FooterWaves bottom={tabBarClearance - WAVES_TUCK} /> : null}
         {activeTab === Tab.Vendors ? (
           <>
             {top}
@@ -2286,7 +2205,7 @@ function LedgerGroupScreen() {
               // tappability it was drawn with. `myMemberId` arrives a beat after
               // the members do, and a merge that syncs in mid-scroll only ever adds
               // a row, so its size is enough to notice one landing.
-              extraData={`${locale}|${ledger.myMemberId ?? ''}|${mergePersonIds.size}|${theme.scheme}|${forNamesKey}|${calm}`}
+              extraData={`${locale}|${ledger.myMemberId ?? ''}|${mergePersonIds.size}|${theme.scheme}|${forNamesKey}`}
               keyExtractor={(item) => item.key}
               onViewableItemsChanged={onViewableItemsChanged}
               getItemType={(item) => item.kind}
@@ -2460,7 +2379,7 @@ function LedgerGroupScreen() {
                       {/* A bill somebody at this table scanned and shared. Without this the
             second person has no way to reach it, and the claims CRDT is
             plumbing with no tap. */}
-                      {(calm ? [] : (openReceipts.data ?? [])).map((receipt) => (
+                      {(openReceipts.data ?? []).map((receipt) => (
                         <Pressable
                           key={receipt.id}
                           accessibilityRole="button"
@@ -2524,48 +2443,7 @@ function LedgerGroupScreen() {
                 </>
               }
               ListFooterComponent={
-                calm && tab === Tab.Expenses && (openReceipts.data?.length ?? 0) > 0 ? (
-                  <View style={{ gap: theme.spacing.xs, paddingTop: theme.spacing.lg }}>
-                    <CalmLabel
-                      title={plural(
-                        locale,
-                        openReceipts.data?.length ?? 0,
-                        t.calmScreens.groupBillsToSplit,
-                      )}
-                    />
-                    <ListCard>
-                      {(openReceipts.data ?? []).map((receipt, i) => (
-                        <ListItem
-                          key={receipt.id}
-                          position={
-                            (openReceipts.data?.length ?? 0) === 1
-                              ? 'only'
-                              : i === 0
-                                ? 'first'
-                                : i === (openReceipts.data?.length ?? 0) - 1
-                                  ? 'last'
-                                  : 'middle'
-                          }
-                          onPress={() =>
-                            router.push(`/group/${groupId}/itemize?receipt=${receipt.id}`)
-                          }
-                          accessibilityLabel={fill(t.expense.splitBillA11y, {
-                            merchant: receipt.parsed?.merchant ?? t.expense.aBill,
-                          })}
-                          title={receipt.parsed?.merchant ?? t.expense.aBill}
-                          subtitle={
-                            receipt.claimed === 0
-                              ? plural(locale, receipt.items, t.expense.receiptClaimedNone)
-                              : fill(t.expense.receiptClaimedSome, {
-                                  claimed: receipt.claimed,
-                                  items: receipt.items,
-                                })
-                          }
-                        />
-                      ))}
-                    </ListCard>
-                  </View>
-                ) : tab === Tab.Balances && !settleFlow.loading ? (
+                tab === Tab.Balances && !settleFlow.loading ? (
                   <View style={{ gap: theme.spacing.sm, paddingTop: theme.spacing.xl }}>
                     <SettleHistory flow={settleFlow} />
                   </View>
@@ -2640,32 +2518,30 @@ function LedgerGroupScreen() {
     );
   };
 
-  // The claims waiting on you, as a card to the review screen (the household and the calm screens).
-  const pendingTop =
-    pendingForMe.length > 0 ? (
-      <View style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${plural(locale, pendingForMe.length, t.group.peopleSaidPaid)}. ${fill(t.group.reviewClaims, { count: pendingForMe.length })}`}
-          onPress={() => router.push(`/group/${groupId}/pending`)}
-        >
-          <Card>
-            <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
-              <Text numberOfLines={2} style={{ flex: 1, fontWeight: '600' }}>
-                {plural(locale, pendingForMe.length, t.group.peopleSaidPaid)}
-              </Text>
-              <Text tone="brand" style={{ fontWeight: '700' }}>
-                {fill(t.group.reviewClaims, { count: pendingForMe.length })}
-              </Text>
-            </Row>
-          </Card>
-        </Pressable>
-      </View>
-    ) : null;
-
   // A household's ledger wears its Home's dashboard, like every household bar tab: the
   // Expenses | Balances switch rides on the photo, the rows scroll under it.
   if (!classic) {
+    const pendingTop =
+      pendingForMe.length > 0 ? (
+        <View style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${plural(locale, pendingForMe.length, t.group.peopleSaidPaid)}. ${fill(t.group.reviewClaims, { count: pendingForMe.length })}`}
+            onPress={() => router.push(`/group/${groupId}/pending`)}
+          >
+            <Card>
+              <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
+                <Text numberOfLines={2} style={{ flex: 1, fontWeight: '600' }}>
+                  {plural(locale, pendingForMe.length, t.group.peopleSaidPaid)}
+                </Text>
+                <Text tone="brand" style={{ fontWeight: '700' }}>
+                  {fill(t.group.reviewClaims, { count: pendingForMe.length })}
+                </Text>
+              </Row>
+            </Card>
+          </Pressable>
+        </View>
+      ) : null;
     return (
       <HouseholdTabScreen
         groupId={groupId}
@@ -2698,54 +2574,6 @@ function LedgerGroupScreen() {
           })
         }
       />
-    );
-  }
-
-  // The calm Expenses screen: the same tabs, filters, rows and menus under a quiet header, with
-  // your balance and Add expense where the photo hero was. No hero, so nothing collapses.
-  if (calm) {
-    return (
-      <CalmScreen>
-        <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
-        {renderList({
-          top: (
-            <>
-              <GroupCalmHeader
-                groupId={groupId}
-                group={groupData}
-                members={members.data ?? []}
-                profileId={viewerId}
-                spend={isPool ? undefined : ledger.spend}
-                pendingForMe={pendingForMe.length}
-                menuItems={menuItems}
-              />
-              <GroupCalmBalance
-                group={groupData}
-                members={members.data ?? []}
-                spend={isPool ? undefined : ledger.spend}
-                currency={ledger.myCurrency}
-                balance={ledger.myBalance}
-                verdict={verdict}
-              />
-              <GroupCalmPlan
-                transfers={[
-                  ...settleFlow.split.owesMe.map((x) => ({ ...x, memberId: x.from, owed: true })),
-                  ...settleFlow.split.iOwe.map((x) => ({ ...x, memberId: x.to, owed: false })),
-                ].map((x) => ({
-                  key: `${x.from}|${x.to}|${x.currency}`,
-                  memberId: x.memberId,
-                  owed: x.owed,
-                  amount: x.amount,
-                  currency: x.currency,
-                }))}
-                nameOf={(memberId) => settleFlow.nameOf(memberId, true)}
-                onRecord={() => setTab(Tab.Balances)}
-              />
-              {pendingTop}
-            </>
-          ),
-        })}
-      </CalmScreen>
     );
   }
 

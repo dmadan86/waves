@@ -101,16 +101,10 @@ import { deleteAllDocs, rekeyDocs } from '@/lib/propertyDocs';
 import { randomUUID } from 'expo-crypto';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
-import { CalmScreen, SerifText } from '@/components/calmScreens/CalmKit';
-import { CalmTodayHeader } from '@/components/calmScreens/CalmSections';
-import { LoansCalm } from '@/components/calmScreens/LoansCalm';
-import { useCalmScreens } from '@/lib/calmScreens';
 import { loanHeaderAddVisible, loanNextStatus } from '@/lib/personalLayoutRules';
 
 function LoansScreenBody() {
   const theme = useTheme();
-  // The calm Loans list for assigned testers who have it switched on.
-  const calm = useCalmScreens();
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
   // `space` is a couple/home group: its loans live in the group's own encrypted records.
@@ -179,9 +173,7 @@ function LoansScreenBody() {
     dc,
   );
   const heroShow = (n: bigint): string =>
-    hidden
-      ? BALANCE_MASK
-      : format(money(n, totals.currency), { locale, whole: calm, trimZeros: !calm });
+    hidden ? BALANCE_MASK : format(money(n, totals.currency), { locale, trimZeros: true });
   const sorted = [...loans].sort((a, b) => {
     if (a.status !== b.status) return a.status === 'active' ? -1 : 1;
     return a.startDate < b.startDate ? 1 : -1;
@@ -238,36 +230,6 @@ function LoansScreenBody() {
           body={t.personal.noLoansBody}
           action={t.personal.addLoan}
           onAction={() => setCreating(true)}
-        />
-      ) : calm ? (
-        <LoansCalm
-          loans={sorted}
-          txns={txns}
-          leftOf={leftOf}
-          filter={filter}
-          onFilter={setFilter}
-          counts={counts}
-          heroText={heroShow(totals.owe)}
-          hidden={hidden}
-          mask={BALANCE_MASK}
-          currency={totals.currency}
-          today={today}
-          onOpen={setEditing}
-          onMenu={(loan) => {
-            const node = loanButtonRefs.current.get(loan.id);
-            if (!node) {
-              setMenuAnchor(null);
-              setMenuLoan(loan);
-              return;
-            }
-            node.measureInWindow((x, y, width, height) => {
-              setMenuAnchor(width > 0 ? { x, y, width, height } : null);
-              setMenuLoan(loan);
-            });
-          }}
-          menuRef={(loan, node) => {
-            if (node) loanButtonRefs.current.set(loan.id, node);
-          }}
         />
       ) : (
         <>
@@ -565,38 +527,6 @@ function LoansScreenBody() {
       )}
     </>
   );
-  const calmLoanItems = (loan: PersonalLoan): OverflowMenuItem[] => [
-    {
-      icon: 'card-outline',
-      label: t.personal.recordPayment,
-      section: 'actions',
-      onPress: loanActions(loan).pay,
-    },
-    ...(leftOf(loan) < loan.principal && !space
-      ? [
-          {
-            icon: 'list-outline' as const,
-            label: t.personal.seePayments,
-            section: 'actions',
-            onPress: () =>
-              router.push({
-                pathname: '/personal/transactions',
-                params: { loan: loan.id, returnTo: '/personal/loans' },
-              }),
-          },
-        ]
-      : []),
-    ...(!space && loan.status !== 'closed' && !loan.synced && shareBlocker(loan) === null
-      ? [
-          {
-            icon: 'people-outline' as const,
-            label: fill(t.personal.shareWith, { name: cleanCounterpart(loan.counterpart) }),
-            section: 'actions',
-            onPress: () => setSharing(loan),
-          },
-        ]
-      : []),
-  ];
   const overlays = (
     <>
       <OverflowMenu
@@ -606,8 +536,6 @@ function LoansScreenBody() {
         items={
           menuLoan
             ? [
-                // The calm rows have no inline buttons: what the old card showed lives here.
-                ...(calm ? calmLoanItems(menuLoan) : []),
                 ...loanActions(menuLoan).more,
                 ...loanMenuItems(
                   menuLoan,
@@ -718,41 +646,6 @@ function LoansScreenBody() {
         </ScrollView>
         {overlays}
       </Screen>
-    );
-
-  // Calm: the same quiet frame as Today (pill, bell, glow), not the scenic Plan tabs.
-  if (calm)
-    return (
-      <CalmScreen>
-        <CalmTodayHeader
-          trailing={
-            loanHeaderAddVisible(sorted.length) ? (
-              <CalmIconButton
-                icon="add"
-                label={t.personal.addLoan}
-                onPress={() => setCreating(true)}
-              />
-            ) : undefined
-          }
-        />
-        {sorted.length === 0 ? (
-          <ScrollView
-            contentContainerStyle={{
-              paddingHorizontal: theme.spacing.lg,
-              paddingBottom: clearance,
-              gap: theme.spacing.md,
-            }}
-          >
-            <SerifText accessibilityRole="header" size={34}>
-              {t.calmScreens.loansTitle}
-            </SerifText>
-            {content}
-          </ScrollView>
-        ) : (
-          content
-        )}
-        {overlays}
-      </CalmScreen>
     );
 
   return (

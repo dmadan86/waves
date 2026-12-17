@@ -110,7 +110,6 @@ import {
 import { useHouseholdMode } from '@/lib/useHouseholdMode';
 import { useTabBarSuppressed } from '@/lib/tabBarSuppress';
 import { useVoiceWarmup } from '@/lib/voiceWarmup';
-import { useCalmScreens } from '@/lib/calmScreens';
 
 /**
  * How far the finger has to slide off the mic to call the whole thing off.
@@ -169,7 +168,7 @@ const tabBackDeps: TabBackDeps = {
   addHardwareBack: (handler) => BackHandler.addEventListener('hardwareBackPress', handler),
 };
 
-function ClassicTabBar() {
+export function AppTabBar() {
   const { t, locale } = useStrings();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
@@ -756,23 +755,4 @@ function ClassicTabBar() {
       ) : null}
     </>
   );
-}
-
-type CalmDockModule = typeof import('@/components/calmScreens/CalmDock');
-
-/** The dock, required on first use so its panels stay off the cold-start import graph (perfGuard). */
-function LazyCalmDock() {
-  const [Dock] = useState<CalmDockModule['CalmDock']>(
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    () => (require('@/components/calmScreens/CalmDock') as CalmDockModule).CalmDock,
-  );
-  return <Dock />;
-}
-
-/**
- * The one bottom navigation. With the calm screens on, the floating dock (Spaces, Everything, mic,
- * add) replaces every tab bar; with them off this is exactly the old bar, untouched.
- */
-export function AppTabBar() {
-  return useCalmScreens() ? <LazyCalmDock /> : <ClassicTabBar />;
 }

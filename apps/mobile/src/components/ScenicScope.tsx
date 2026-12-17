@@ -15,7 +15,6 @@ import { ScenicTheme } from '@waves/ui';
 import { GroupType } from '@/data/types';
 
 import { useGroup } from '@/data/hooks';
-import { useCalmScreens } from '@/lib/calmScreens';
 
 /** A screen that is always scenic (Home, Friends, person pages). */
 export function withScenic<P extends object>(Screen: ComponentType<P>): ComponentType<P> {
@@ -34,9 +33,7 @@ export function withScenicGroup<P extends object>(Screen: ComponentType<P>): Com
   function ScenicGroup(props: P) {
     const { id } = useLocalSearchParams<{ id?: string }>();
     const { group } = useGroup(id ?? '');
-    // The calm screens carry their own page; the scenic theme would tint it lavender.
-    const calm = useCalmScreens();
-    if (group.data?.type === GroupType.Company || hasHouseholdHome(group.data) || calm)
+    if (group.data?.type === GroupType.Company || hasHouseholdHome(group.data))
       return <Screen {...props} />;
     return (
       <ScenicTheme>

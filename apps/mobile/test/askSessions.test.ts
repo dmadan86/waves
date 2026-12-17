@@ -309,7 +309,7 @@ describe('a past day is read-only', () => {
     );
     expect(screen).toMatch(/const canSend = mayAsk\(\{ readOnly,/);
     // The composer (and its TextInput) is only in the live branch.
-    const ro = screen.search(/\{readOnly \? \(\s*<View/);
+    const ro = screen.indexOf('{readOnly ? (\n          <View');
     const live = screen.indexOf('<TextInput', ro);
     expect(ro).toBeGreaterThan(-1);
     expect(screen.slice(ro, live)).toMatch(/backToToday/);

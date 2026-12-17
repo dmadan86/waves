@@ -287,7 +287,7 @@ describe('scenic on the personal social screens, calm everywhere else', () => {
     wrapped('app/group/[id]/index.tsx', 'withScenicGroup');
     wrapped('app/group/[id]/add-expense.tsx', 'withScenicGroup');
     expect(source('components/ScenicScope.tsx')).toMatch(
-      /GroupType\.Company \|\| hasHouseholdHome\(group\.data\) \|\| calm\)\s+return <Screen/,
+      /GroupType\.Company \|\| hasHouseholdHome\(group\.data\)\)\s+return <Screen/,
     );
   });
 

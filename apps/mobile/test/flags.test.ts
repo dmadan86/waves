@@ -81,11 +81,11 @@ describe('reading the flag table', () => {
     const { queryFn } = env.options!;
     env.table = {
       data: [
-        { key: 'calm_screens', enabled: true, rollout_percent: 0, variants: ['control', 'calm'] },
+        { key: 'beta_screens', enabled: true, rollout_percent: 0, variants: ['control', 'beta'] },
       ],
       error: null,
     };
-    env.allow = { data: [{ flag_key: 'calm_screens', profile_id: 'profile-1' }], error: null };
+    env.allow = { data: [{ flag_key: 'beta_screens', profile_id: 'profile-1' }], error: null };
     const [flag] = (await queryFn()) as { allowProfileIds?: string[] }[];
     expect(flag.allowProfileIds).toEqual(['profile-1']);
     expect(variantFor(flag as never, 'profile-1')).toBe('control');

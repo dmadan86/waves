@@ -45,7 +45,6 @@ import { r2Enabled } from '@/lib/storage';
 import { describeGrace, useLock } from '@/lib/lock';
 import { SyncNetworkPreference, useSyncNetwork } from '@/lib/syncNetwork';
 import { THEME_HIDDEN, useThemePreference } from '@/lib/theme';
-import { useCalmScreensSwitch } from '@/lib/calmScreens';
 import { markIntroDone } from '@/lib/widgetIntro';
 
 // Loaded on tap: the widget intro's film is not worth a module on this screen's open.
@@ -139,8 +138,6 @@ function ProfileForm() {
     enabled: !!profile?.id,
   });
   const showVoiceRecorder = __DEV__;
-  // Only for people the console has assigned the calm screens to; theirs to switch back any time.
-  const calmSwitch = useCalmScreensSwitch();
   // Same face everyone else sees (profiles.avatar_url), provider photo only as fallback.
   const { avatarUrl: shownAvatar } = useViewerIdentity();
 
@@ -502,16 +499,6 @@ function ProfileForm() {
                     route: '/settings/theme' as const,
                   },
                 ]),
-            ...(calmSwitch.available
-              ? [
-                  {
-                    icon: 'sparkles-outline' as const,
-                    label: t.calmScreens.settingsRow,
-                    hint: t.calmScreens.settingsHint,
-                    toggle: { value: calmSwitch.enabled, onChange: calmSwitch.set },
-                  },
-                ]
-              : []),
             {
               icon: 'logo-usd',
               label: t.account.dollarRow,

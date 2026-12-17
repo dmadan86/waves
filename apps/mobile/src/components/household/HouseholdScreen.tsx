@@ -102,10 +102,7 @@ import {
   type HouseholdAction,
   type HouseholdEntry,
 } from '@/lib/householdEntries';
-import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { usePullRefresh } from '@/lib/pullRefresh';
-import { useCalmScreens } from '@/lib/calmScreens';
-import { FamilyCalm } from '@/components/calmScreens/FamilyCalm';
 
 type HTab = 'overview' | 'planning' | 'bills' | 'upcoming' | 'income';
 
@@ -121,14 +118,12 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
   const wmoney = useWealthMoney();
   const viewerId = useViewerId();
   const pull = usePullRefresh();
-  // The calm Family home for assigned testers who have it on (Settings → Try the new screens).
-  const calm = useCalmScreens();
   const clearance = useTabBarClearance();
   const { blockedIds } = useBlockedUsers();
   const { hidden, ready: hiddenReady, toggle: toggleHidden } = usePersonalAmountsHidden();
   useGroupRealtime(groupId);
 
-  const { group, everyone, members, expenses } = useGroup(groupId);
+  const { group, everyone, expenses } = useGroup(groupId);
   const { rules } = useGroupRecurring(groupId);
   const { plans } = useGroupIncome(groupId);
   const budget = useGroupBudget(groupId);
@@ -528,66 +523,6 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
         onPress: () => router.push(`/group/${groupId}/add-expense` as never),
       },
     ];
-    if (calm) {
-      const k = t.calmScreens;
-      const monthName = dateTimeFormat(locale, { month: 'long' }).format(new Date());
-      return (
-        <FamilyCalm
-          groupId={groupId}
-          today={today}
-          currency={currency}
-          scope={scope}
-          members={members.data ?? []}
-          viewerId={viewerId}
-          nameOf={(member) => nameOf(member.id)}
-          fmt={fmt}
-          onBell={go(pick(buttons, 'bell'))}
-          overlays={categorize}
-          tiles={[
-            {
-              key: 'spent',
-              tint: 'sky',
-              label: fill(k.familySpentIn, { month: monthName }),
-              value: fmt(spent),
-              sub:
-                limit === null
-                  ? undefined
-                  : fill(spent <= limit ? k.familyUnderPlan : k.familyOverPlan, {
-                      amount: fmt(spent <= limit ? limit - spent : spent - limit),
-                    }),
-              onPress: scope.go.transactions,
-            },
-            {
-              key: 'income',
-              tint: 'mint',
-              label: t.period.income,
-              value: fmt(income),
-              onPress: () => setTab('income'),
-            },
-            {
-              key: 'due',
-              tint: 'peach',
-              label: t.dashboard.dueWeek,
-              value: fmt(due.total),
-              sub: due.count > 0 ? plural(locale, due.count, t.dashboard.dueCount) : undefined,
-              onPress: () => setTab('upcoming'),
-            },
-            ...(showBalance
-              ? [
-                  {
-                    key: 'balance',
-                    tint: 'lilac' as const,
-                    label: t.household.whoPaid,
-                    value: settled ? t.allSettled : amountText,
-                    sub: settled ? undefined : (namedLine ?? balanceText),
-                    onPress: go(pick(buttons, 'balance')),
-                  },
-                ]
-              : []),
-          ]}
-        />
-      );
-    }
     return (
       <DashboardScreen
         extraBottom={theme.spacing.lg}
