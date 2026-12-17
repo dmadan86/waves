@@ -199,6 +199,15 @@ describe('routeAsk: phone first, AI last', () => {
     expect(routeAsk('hello there', free)).toEqual({ source: 'ai' });
   });
 
+  it('keeps a group named after a category a group to make, not a spend answer', () => {
+    for (const said of ['create group food', 'make group food', 'new group food']) {
+      expect(routeAsk(said, free), said).toMatchObject({
+        source: 'action',
+        action: { kind: 'createGroup' },
+      });
+    }
+  });
+
   it('never reads an expense being added as a question', () => {
     expect(readQuestion('spent 500 on lunch', TODAY)).toBeNull();
   });
