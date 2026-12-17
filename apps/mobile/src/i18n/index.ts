@@ -79,6 +79,13 @@ import {
 } from './personalTools';
 import { switcherAr, switcherEn, switcherHi, switcherTa, type SwitcherStrings } from './switcher';
 import {
+  balancesSimpleAr,
+  balancesSimpleEn,
+  balancesSimpleHi,
+  balancesSimpleTa,
+  type BalancesSimpleStrings,
+} from './balancesSimple';
+import {
   askSessionsAr,
   askSessionsEn,
   askSessionsHi,
@@ -373,6 +380,8 @@ export interface UiStrings {
   claim: ClaimStrings;
   /** Bringing history from another app: benefits and the switcher bonus. */
   switcher: SwitcherStrings;
+  /** The simplified Balances tab: your cards, everyone, between others, history. */
+  balancesSimple: BalancesSimpleStrings;
   /** Ask Waves day sessions: the history sheet and a past day's read-only view. */
   askSessions: AskSessionsStrings;
   ledgerImport: LedgerImportStrings;
@@ -10735,6 +10744,7 @@ const en: UiStrings = {
   photos: photosEn,
   claim: claimEn,
   switcher: switcherEn,
+  balancesSimple: balancesSimpleEn,
   askSessions: askSessionsEn,
   ledgerImport: ledgerImportEn,
   calendar: {
@@ -20201,6 +20211,7 @@ const ta: UiStrings = {
   photos: photosEn,
   claim: claimTa,
   switcher: switcherTa,
+  balancesSimple: balancesSimpleTa,
   askSessions: askSessionsTa,
   ledgerImport: ledgerImportTa,
   calendar: {
@@ -29736,6 +29747,7 @@ const hi: UiStrings = {
   photos: photosEn,
   claim: claimHi,
   switcher: switcherHi,
+  balancesSimple: balancesSimpleHi,
   askSessions: askSessionsHi,
   ledgerImport: ledgerImportHi,
   calendar: {
@@ -39067,6 +39079,7 @@ const ar: UiStrings = {
   photos: photosEn,
   claim: claimAr,
   switcher: switcherAr,
+  balancesSimple: balancesSimpleAr,
   askSessions: askSessionsAr,
   ledgerImport: ledgerImportAr,
   calendar: {

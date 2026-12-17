@@ -102,7 +102,8 @@ describe('cold-start import graph', () => {
     // 493: i18n/reminders.ts (Family reminders strings; i18n/index registers every locale table), lib/familyReminders/ (the flag hook and the headless alarm scheduler mounted in _layout) and the reminders core module.
     // 494: i18n/loanTerms.ts (bank-loan strings; i18n/index registers every language's copy).
     // 495: i18n/photos.ts (the group Photos tab's strings; i18n/index registers every language's copy).
-    expect(modules.size).toBeLessThanOrEqual(495);
+    // 496: i18n/balancesSimple.ts (the simplified Balances tab's strings; i18n/index registers every language's copy).
+    expect(modules.size).toBeLessThanOrEqual(496);
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {

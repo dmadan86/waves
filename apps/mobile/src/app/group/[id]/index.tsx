@@ -21,7 +21,6 @@ import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import Animated from 'react-native-reanimated';
 
 import {
-  Badge,
   Button,
   Card,
   directionalIcon,
@@ -71,7 +70,6 @@ import {
 } from '@/lib/families';
 import { useFlagEnabled } from '@/lib/flags';
 import { useRemoveDemo } from '@/demo/useRemoveDemo';
-import { useRemind } from '@/lib/useRemind';
 import { expenseTitle } from '@/data/expenseTitle';
 import { useExpenseForNames } from '@/data/familyDependents';
 import { FilterChip } from '@/components/personal/FilterChip';
@@ -110,12 +108,11 @@ import {
   isBlockedMember,
   isGhost,
   isViewer,
-  payableAt,
   type ExpenseRow,
   type ExpenseVersionRow,
   type MemberRow,
 } from '@/data/types';
-import { deviceSupportsUpi, fill, plural, useStrings } from '@/i18n';
+import { fill, plural, useStrings } from '@/i18n';
 import { convertedTotal } from '@/lib/expenseConversion';
 import { groupExpensesByPayer, openPayerRows, payerKey } from '@/lib/expensesByPayer';
 import { showsVendorTools } from '@/lib/eventOrganizer';
@@ -125,7 +122,6 @@ import { useGroupBaseline, useMarkGroupSeen } from '@/lib/useGroupUnread';
 import { newMarksSince, type NewKind } from '@/lib/groupNew';
 import { NewDot, NewPill } from '@/components/NewMark';
 import { UNREAD_GREEN } from '@/components/UnreadDot';
-import { canRemindFromBalanceRow } from '@/lib/balanceRowActions';
 import { leftWithBalance } from '@/lib/settleRow';
 import { router } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
@@ -164,6 +160,7 @@ import {
   SettleItemRow,
   useSettleFlow,
   useSettleItems,
+  useSettleTail,
   type SettleItem,
 } from '@/components/settle/SettleBody';
 import { groupHasPhotos } from '@/lib/groupPhotoGrid';
@@ -182,7 +179,8 @@ import { TimelineBody } from '@/components/timeline/TimelineBody';
 import { draftsForGroup } from '@/lib/groupDrafts';
 import { amountMatches } from '@/lib/expenseSearch';
 import { memberNameById, memberNameFor } from '@/lib/memberName';
-import { directionForViewer, memberBalanceStatus, spokenRowBalance } from '@/lib/groupBalanceList';
+import { directionForViewer, spokenRowBalance } from '@/lib/groupBalanceList';
+import { everyoneSquare, everyoneWord, sortEveryone } from '@/lib/balancesSimple';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
@@ -214,89 +212,6 @@ function tabFromParam(param: string | undefined): Tab {
 const ReanimatedFlashList = Animated.createAnimatedComponent(FlashList) as typeof FlashList;
 
 const SWITCH_WINDOW = 24;
-
-/**
- * Remind on a balances row, for somebody who owes this group money.
- *
- * Opens the same channel sheet as everywhere else (`useRemind`): Waves push for
- * a member on Waves, WhatsApp / SMS / Share for anybody. The Waves push keeps
- * the server's one-a-day rule and reads a rate limit as "already nudged today"
- * rather than an error. `requested` lets the row's screen-reader action open
- * the same sheet.
- */
-function RemindChip({
-  quiet,
-  groupId,
-  member,
-  currency,
-  amount,
-  name,
-  groupName,
-  joinToken,
-  requested,
-  onRequestHandled,
-}: {
-  /** No visible chip (the payments card has the bell); the screen-reader action still opens the sheet. */
-  quiet: boolean;
-  groupId: string;
-  member: MemberRow;
-  currency: string;
-  /** What they owe, positive. */
-  amount: bigint;
-  name: string;
-  groupName: string;
-  joinToken: string | null;
-  requested: boolean;
-  onRequestHandled: () => void;
-}) {
-  const { t, locale } = useStrings();
-  const remind = useRemind({
-    groupId,
-    memberId: member.id,
-    currency,
-    joined: !isGhost(member),
-    phone: member.invite_phone ?? null,
-    joinToken,
-    name,
-    groupName,
-    amountText: format(money(amount, currency as CurrencyCode), { locale, trimZeros: true }),
-  });
-  const { open } = remind;
-  useEffect(() => {
-    if (!requested) return;
-    onRequestHandled();
-    open();
-  }, [requested, onRequestHandled, open]);
-  const note = remind.outcome?.label ?? (remind.reminded ? t.people.reminded : null);
-
-  if (quiet && !note) return remind.sheet;
-  if (note) {
-    return (
-      <>
-        <Text variant="micro" tone="muted">
-          {note}
-        </Text>
-        {remind.sheet}
-      </>
-    );
-  }
-
-  return (
-    <>
-      <Pressable
-        onPress={remind.open}
-        disabled={remind.pending}
-        accessibilityRole="button"
-        accessibilityLabel={t.people.remind}
-        hitSlop={10}
-        style={({ pressed }) => ({ opacity: pressed || remind.pending ? 0.6 : 1 })}
-      >
-        <Badge label={t.people.remind} tone="brand" />
-      </Pressable>
-      {remind.sheet}
-    </>
-  );
-}
 
 /**
  * One section of the expense feed: the expenses that fall in a single calendar
@@ -809,8 +724,6 @@ function LedgerGroupScreen() {
     hasHouseholdHome(group.data) && ledgerDrillKey(arrivedDrill) !== dismissedDrill
       ? arrivedDrill
       : null;
-  const [a11yRemindId, setA11yRemindId] = useState<string | null>(null);
-  const clearA11yRemind = useCallback(() => setA11yRemindId(null), []);
   const ledger = useGroupLedger(groupId, viewerId);
   // The family lens (behind `group_units`): balances and settle-up by family,
   // with People one tap away. A family settles as one — the plan runs over
@@ -872,6 +785,9 @@ function LedgerGroupScreen() {
     settleFlowRef.current = settleFlow;
   });
   const settleItems = useSettleItems(settleFlow);
+  // Between others folds under everyone's balance: the card's foot in the person
+  // lens, a card of its own under the family cards.
+  const settleTail = useSettleTail(settleFlow, !familyLens);
   const removeDemo = useRemoveDemo(() => router.dismissTo('/'));
   const openReceipts = useOpenReceipts(groupId);
   const importProgress = useImportProgress();
@@ -1232,20 +1148,27 @@ function LedgerGroupScreen() {
     const shown = (everyone.data ?? []).filter(
       (member) => !member.left_at || (ledger.balances.get(member.id) ?? 0n) !== 0n,
     );
-    shown.sort((a, b) => Number(b.id === ledger.myMemberId) - Number(a.id === ledger.myMemberId));
+    // Nobody owes anybody: the calm card above says so, with no list of zeros under it.
+    if (everyoneSquare(shown, ledger.balances)) return [...settleItems];
+    // Everyone's net, biggest first; the payments between others fold under it.
+    const ranked = sortEveryone(shown, ledger.balances);
     const row = (member: MemberRow, index: number, count: number): FeedItem => ({
       kind: 'balance',
       key: `balance-${member.id}`,
       member,
       balance: ledger.balances.get(member.id) ?? 0n,
       isFirst: index === 0,
-      isLast: index === count - 1,
+      isLast: index === count - 1 && settleTail.length === 0,
     });
     if (!familyLens)
-      return [...settleItems, ...shown.map((member, index) => row(member, index, shown.length))];
+      return [
+        ...settleItems,
+        ...ranked.map((member, index) => row(member, index, ranked.length)),
+        ...settleTail,
+      ];
     // One row per family, its people unfolding under it on a tap.
     const items: FeedItem[] = [...settleItems];
-    for (const item of familyBalanceItems(units, shown, ledger.balances)) {
+    for (const item of familyBalanceItems(units, ranked, ledger.balances)) {
       if (item.kind === 'person') {
         items.push(row(item.member, items.length, 0));
         continue;
@@ -1261,16 +1184,8 @@ function LedgerGroupScreen() {
         expanded,
       });
     }
-    return items;
-  }, [
-    everyone.data,
-    ledger.balances,
-    ledger.myMemberId,
-    familyLens,
-    units,
-    openFamilies,
-    settleItems,
-  ]);
+    return [...items, ...settleTail];
+  }, [everyone.data, ledger.balances, familyLens, units, openFamilies, settleItems, settleTail]);
   // The first row after the settle cards carries the "Everyone's balance" heading.
   const firstBalanceKey = balanceItems.find((item) => !isSettleItem(item))?.key;
   // The rows the list shows for the current tab. One source for `data`, so the
@@ -1645,15 +1560,6 @@ function LedgerGroupScreen() {
         leftLabel: t.misc.memberLeft,
       });
       const personKey = personKeyFor(member);
-      const owesViewer = settleFlow.split.owesMe.some(
-        (transfer) => transfer.from === member.id && transfer.currency === currency,
-      );
-      const canRemind = canRemindFromBalanceRow({
-        balance,
-        memberId: member.id,
-        myMemberId: ledger.myMemberId,
-        owesViewer,
-      });
       // What a screen reader hears once the row is one button: who, then the
       // amount in the words `MoneyText` would have spoken on its own, then —
       // for a guest — that they have not joined. Making the row accessible
@@ -1705,31 +1611,22 @@ function LedgerGroupScreen() {
           {/* The name gets the row's width. It used to share its line with an
               admin badge while the Remind chip and the amount sat beside it,
               which left "Renn…" of "Renny Benita". Who is an admin is a
-              Members-screen fact, not a balance; Remind sits under the amount. */}
+              Members-screen fact, not a balance; Remind is on the "pays you"
+              card above. */}
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text variant="subheading" numberOfLines={1}>
               {member.id === ledger.myMemberId ? t.comments.you : shownName}
             </Text>
-            <Row style={{ gap: theme.spacing.xs, alignItems: 'center' }}>
-              <Text variant="caption" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
-                {isGhost(member)
-                  ? t.notJoinedYet
-                  : isBlockedMember(member, blockedIds)
-                    ? // A payment handle carries a name, an address or a phone
-                      // number — masked for a blocked person.
-                      deviceSupportsUpi()
-                      ? t.misc.noUpiYet
-                      : t.misc.noPaymentYet
-                    : // `payableAt`, not `member.vpa ?? profile.default_vpa`: the
-                      // rail pair is where a handle lives now, and reading only
-                      // the old column showed a dash to everybody whose handle is
-                      // a Pix key, a PayID or a Venmo name. With none, words
-                      // rather than a bare dash that read as missing data.
-                      // Joined but no handle yet: not "Not on Waves yet".
-                      (payableAt(member)?.handle ??
-                      (deviceSupportsUpi() ? t.misc.noUpiYet : t.misc.noPaymentYet))}
-              </Text>
-            </Row>
+            {/* What their net means, in words: the amount's colour is never
+                the only signal. Payment handles live on the person's page. */}
+            <Text variant="caption" tone="muted" numberOfLines={1}>
+              {[
+                t.balancesSimple[everyoneWord(balance, member.id === ledger.myMemberId)],
+                isGhost(member) ? t.notJoinedYet : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </Text>
           </View>
           <Row style={{ gap: theme.spacing.sm, alignItems: 'center' }}>
             <View style={{ alignItems: 'flex-end', gap: theme.spacing.xs }}>
@@ -1751,38 +1648,6 @@ function LedgerGroupScreen() {
                 />
                 {member.pending ? <PendingMark /> : null}
               </Row>
-              <Text variant="caption" tone="muted">
-                {
-                  t.misc[
-                    memberBalanceStatus(
-                      balance,
-                      member.id === ledger.myMemberId,
-                      settleFlow.split.owesMe.some((transfer) => transfer.from === member.id),
-                    )
-                  ]
-                }
-              </Text>
-              {/* Somebody who owes the group money can be nudged from the row
-                  that says so, the way Friends already does. Ghosts have nowhere
-                  to send it. Touch keeps the visible chip; screen readers get the
-                  same affordance as a custom action on the row below, because a
-                  nested accessible button can be hidden by an accessible parent. */}
-              {/* The bell on the payments card above already reminds anyone in
-                  "owes you"; the chip stays only where that card has no row. */}
-              {canRemind ? (
-                <RemindChip
-                  quiet={settleFlow.split.owesMe.some((transfer) => transfer.from === member.id)}
-                  groupId={groupId}
-                  member={member}
-                  currency={currency}
-                  amount={-balance}
-                  name={shownName}
-                  groupName={groupLabel(groupData, members.data, viewerId)}
-                  joinToken={groupData.join_token ?? null}
-                  requested={a11yRemindId === member.id}
-                  onRequestHandled={clearA11yRemind}
-                />
-              ) : null}
             </View>
             {/* A fixed slot at the trailing edge, on every row whether or not it
                 leads anywhere, so the amounts stay in one column instead of
@@ -1807,15 +1672,6 @@ function LedgerGroupScreen() {
               accessibilityRole="button"
               accessibilityLabel={rowLabel}
               accessibilityHint={t.people.seeSharedGroups}
-              accessibilityActions={
-                canRemind ? [{ name: 'remind', label: t.people.remind }] : undefined
-              }
-              onAccessibilityAction={(event) => {
-                if (event.nativeEvent.actionName === 'remind') {
-                  // The same channel sheet the chip opens.
-                  setA11yRemindId(member.id);
-                }
-              }}
               onPress={() =>
                 router.push(
                   `/friends/person/${encodeURIComponent(personKey)}?name=${encodeURIComponent(
@@ -1837,46 +1693,17 @@ function LedgerGroupScreen() {
       <>
         {item.key === firstBalanceKey ? (
           <View style={{ padding: theme.spacing.md, gap: theme.spacing.sm }}>
-            <SectionHeader title={t.group.everyonesBalance} />
-            <Row
-              style={{ gap: theme.spacing.xs, flexWrap: 'wrap', justifyContent: 'space-between' }}
-            >
-              {familiesOn ? (
+            <SectionHeader title={t.balancesSimple.everyone} />
+            {/* A family group can list by family or by person; nothing else
+                sits here (the transfers fold under the list). */}
+            {familiesOn ? (
+              <Row style={{ gap: theme.spacing.xs, flexWrap: 'wrap' }}>
                 <PillButton
                   label={lens === 'families' ? t.families.byFamily : t.families.byPerson}
                   onPress={() => void pickLens()}
                 />
-              ) : (
-                <View />
-              )}
-              {lensLedger.transfers.length > 1 ? (
-                <Pressable
-                  hitSlop={{ top: 4, bottom: 4 }}
-                  accessibilityRole="button"
-                  onPress={() => router.push(`/group/${groupId}/simplify`)}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 6,
-                    minHeight: 36,
-                    paddingHorizontal: theme.spacing.sm,
-                    maxWidth: '100%',
-                    borderRadius: theme.radius.pill,
-                    backgroundColor: theme.color.brand,
-                  }}
-                >
-                  <Ionicons name="swap-horizontal" size={16} color={theme.color.onBrand} />
-                  <Text
-                    variant="caption"
-                    tone="onBrand"
-                    numberOfLines={1}
-                    style={{ fontWeight: '700', flexShrink: 1 }}
-                  >
-                    {t.whoPaysWhom}
-                  </Text>
-                </Pressable>
-              ) : null}
-            </Row>
+              </Row>
+            ) : null}
           </View>
         ) : null}
       </>
@@ -2287,9 +2114,9 @@ function LedgerGroupScreen() {
                   dismissed rows leave no space. */}
                   <View
                     style={{
-                      // The balances heading is a header item too, but sits close
-                      // above its rows rather than a whole section away.
-                      paddingTop: tab === Tab.Expenses ? 0 : theme.spacing.xl,
+                      // Balances opens straight on your cards, with no empty band above.
+                      paddingTop:
+                        tab === Tab.Expenses || tab === Tab.Balances ? 0 : theme.spacing.xl,
                       marginBottom: hasHeaderCards
                         ? theme.spacing.xl
                         : tab === Tab.Balances
