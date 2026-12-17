@@ -1697,8 +1697,6 @@ export interface UiStrings {
     title: string;
     /** Why the private ledger asks. */
     personalBody: string;
-    /** Why bank messages ask. Says plainly that the messages stay here. */
-    smsBody: string;
     /** The way out: linking an email or a phone to this guest account. */
     cta: string;
   };
@@ -6021,10 +6019,6 @@ export interface UiStrings {
      * object is a state. Only ever shown while something really is watching.
      */
     watching: string;
-    watchingSince: string;
-    checkingNow: string;
-    /** The status line is tappable — this is what tapping it promises. */
-    checkNow: string;
     /**
      * The two piles Review is cut into: what the app is sure of, and what it
      * read but was not certain about. Sections, not tabs — see lib/reviewFeed.ts.
@@ -6034,20 +6028,12 @@ export interface UiStrings {
     /**
      * The two errands Review sorts: what the app found, and what you added.
      *
-     * `tabSms` is what that first tab is called on every phone: everything in
-     * it was made from a bank message — read off the inbox on an Android that
-     * may, pasted in on an iPhone, which cannot at any tier — so the source is
-     * a true name on both, and a more useful one than naming the favour. It
-     * says at a glance which half of Review fills itself.
-     *
      * `tabFound` is kept as the spoken, longer form of the same idea, for the
      * places that describe the pile in a sentence rather than label it.
      */
     tabFound: string;
-    tabSms: string;
-    /** The same tab on a phone that cannot read SMS (iPhone, iPad): only pasted
-     *  bank messages are in it, so it is named for them. */
-    tabBankMessages: string;
+    /** The first Review tab: rows read from an imported bank statement. */
+    tabStatements: string;
     tabAdded: string;
     amountUnknown: string;
     /** The hero's line over the count of drafts still waiting to be filed. */
@@ -6087,14 +6073,8 @@ export interface UiStrings {
     emptyTabShow: string;
     nothingNeedsYou: string;
     filedThisWeek: PluralForms;
-    watchingNothingYet: string;
-    /** Where pasting lives once the messages are being read for you. */
-    addAnotherWay: string;
     title: string;
     captureCta: string;
-    /** The Review tab's second way in: a bank message, pasted (or, on a build that
-     *  has the reader, read). Leads to `captures/paste`. */
-    fromMessage: string;
     paidWith: string;
     payCash: string;
     payCredit: string;
@@ -7673,133 +7653,10 @@ export interface UiStrings {
   };
   /** Pasting bank messages in, and what can be made of them (TDR §10). */
   smsImport: {
-    /** The paste screen's headline and the steps card's title. */
-    heroTitle: string;
-    howToTitle: string;
-    title: string;
-    howTo: string;
-    whyNotAutomatic: string;
-    pasteLabel: string;
-    pastePlaceholder: string;
-    nothingPasted: string;
-    messageCount: PluralForms;
-    paste: string;
-    datesSection: string;
-    datesNote: string;
-    from: string;
-    to: string;
-    last7: string;
-    last30: string;
-    datePlaceholder: string;
-    dateFieldLabel: string;
-    nothingToImport: string;
-    nothingLikeAPayment: string;
-    allAnotherCurrency: string;
-    selected: string;
-    notSelected: string;
-    checkThis: string;
-    otherCurrencyNote: PluralForms;
-    whoPaidSection: string;
-    whoPaidNote: string;
-    addedCount: PluralForms;
-    adding: string;
-    nothingSelected: string;
-    nothingCopied: string;
-    addCount: PluralForms;
-    /** Android-only: read the inbox instead of pasting. */
-    readMessages: string;
-    reading: string;
-    readOnAndroid: string;
-    readCount: PluralForms;
-    readNothing: string;
-    permissionDenied: string;
-    permissionBlocked: string;
-    readUnsupported: string;
-    readUnavailable: string;
-    readFailed: string;
     /** Note under a candidate whose date was inferred, not read from the text. */
     dateNotInMessage: string;
-    /**
-     * The drafts version of `howTo`. This screen files drafts for later rather
-     * than expenses into a group, and it has no trip to bound the messages by,
-     * so the older sentence's "this trip" would be a lie on it.
-     */
-    howToDrafts: string;
-    /**
-     * The way in for somebody who has never copied text on a phone. Three short
-     * lines, shown only until something has been pasted, and never again.
-     */
-    howToSteps: {
-      open: string;
-      copy: string;
-      comeBack: string;
-    };
-    /**
-     * The live headline over the list. `nothingSelected` above is the word for
-     * none of them — the same phrase the button at the foot wears, deliberately.
-     */
-    chosenCount: PluralForms;
-    /** How many payments were found in what was handed over. */
-    foundCount: PluralForms;
-    /** One control, two labels (Apple Wallet). Never two buttons. */
-    selectAll: string;
-    unselectAll: string;
-    /**
-     * Titles for a payment whose merchant is missing or is plainly not a name.
-     * Less specific than a shop and entirely true, which is the trade.
-     */
-    paymentFromBank: string;
-    aPayment: string;
-    /** "card ending 4471" — the account tail in words rather than as "⋯4471". */
-    cardEnding: string;
     /** The second reason a row is not pre-ticked; the first is `dateNotInMessage`. */
     hardToRead: string;
-    /** Opening a row to read the message it was made from. */
-    showMessage: string;
-    hideMessage: string;
-    /** The blank-line rule, demoted to a hint and said only when it may help. */
-    runTogether: string;
-    /** Where the payments went, offered as somewhere to go. */
-    openReview: string;
-    /** Said plainly rather than hidden: how many pasted blocks were not a payment. */
-    someNotParsed: PluralForms;
-    /** How many of the payments found are already waiting in Review. */
-    alreadyAdded: PluralForms;
-    /**
-     * The primary button, and what it says once they land. A draft is not an
-     * expense, so these are not `addCount`/`addedCount` — those say "expense"
-     * and belong to the per-group import this screen replaced.
-     */
-    addDraftCount: PluralForms;
-    addedDraftCount: PluralForms;
-    /**
-     * The disclosure shown BEFORE Android's own permission dialog, in the app's
-     * own words. Google Play requires a prominent disclosure for a sensitive
-     * permission, and a rationale attached to the system prompt is not one.
-     * The system dialog that follows is Android's alone, with no second one.
-     */
-    disclosure: {
-      /** The part in `[brackets]` is drawn in the brand colour. */
-      title: string;
-      intro: string;
-      readsWhatTitle: string;
-      readsWhat: string;
-      staysHereTitle: string;
-      staysHere: string;
-      neverSentTitle: string;
-      neverSent: string;
-      /** Names what the *next* screen asks, so the system dialog is no surprise. */
-      nextScreen: string;
-      /** The same note when the screen was opened by Scan, which has no window. */
-      nextScreenScan: string;
-      windowLabel: string;
-      /** The label on the drawn draft card in the illustration. */
-      draftLabel: string;
-      sampleMessage: string;
-      sampleShop: string;
-      sampleBank: string;
-      continue: string;
-    };
   };
   /**
    * The Bank messages screen: its own place, separate from Review.
@@ -8079,154 +7936,10 @@ export interface UiStrings {
     currencyChange: string;
   };
   smsInbox: {
-    title: string;
-    /** The promise, stated where it cannot be missed rather than in fine print. */
-    onDevice: string;
-    onDeviceMore: string;
-    /** The three piles. `classifySms` decides which; these name them. */
-    tabExpenses: string;
-    tabIncome: string;
-    tabOther: string;
-    /** The band under the tabs: what this view comes to. */
-    periodAll: string;
-    /** Search. */
-    searchPlaceholder: string;
-    searchClear: string;
-    /** Quick date windows, and the filter sheet behind the funnel. */
-    last7: string;
-    last30: string;
-    last90: string;
-    allTime: string;
-    filterTitle: string;
-    /** The heading over the four quick windows in the filter sheet. */
-    filterRecent: string;
-    filterByMonth: string;
-    filterCustom: string;
-    filterOlder: string;
-    filterNewer: string;
-    filterApply: string;
-    filterClear: string;
-    /** Starting a scan. */
-    scan: string;
-    scanAgain: string;
-    scanTitle: string;
-    scanRecent: string;
-    scanRecentNote: string;
-    scanEverything: string;
-    scanEverythingNote: string;
-    scanKeepsWhatYouDid: string;
-    /** While it runs — three stages a person can watch. */
-    scanReading: string;
-    scanSorting: string;
-    scanSaving: string;
-    /** What it found. */
-    scanFound: PluralForms;
-    scanNothingNew: string;
-    scanUnreadable: PluralForms;
-    scanDrafted: PluralForms;
-    /**
-     * The hourly wake-up, as a choice rather than a warning.
-     *
-     * It used to be an orange panel telling somebody their phone would probably
-     * break the feature — true on about half of Android (`lib/smsBattery.ts`)
-     * and no use to anybody, because the thing it warned about is not a fault
-     * and the app reads new messages when it is opened either way. So the
-     * switch says what it does, and the question mark beside it explains what
-     * to change on the phones where the hourly check gets stopped.
-     */
-    backgroundTitle: string;
-    backgroundNote: string;
-    backgroundHelp: string;
-    backgroundHelpTitle: string;
-    backgroundHelpBody: string;
-    backgroundHelpMaker: string;
-    batteryOpenSettings: string;
     /** Ticking rows and doing something with them. */
     selected: PluralForms;
     selectAll: string;
     selectNone: string;
-    /** Rows a total leaves out — a different currency, or an unreadable amount. */
-    notCounted: PluralForms;
-    addToGroup: PluralForms;
-    setAside: PluralForms;
-    setAsideDone: PluralForms;
-    placed: PluralForms;
-    undo: string;
-    /** The bar at the foot: how many are waiting, and the one action. */
-    newPayments: PluralForms;
-    reviewAndAdd: string;
-    /** `{n}` is how many are ticked. */
-    addSelected: PluralForms;
-    /** Said when Add selected is tapped with nothing ticked. */
-    addSelectedHint: string;
-    /** Behind the ⓘ beside "N not counted". */
-    notCountedWhy: string;
-    /** Row furniture. */
-    isNew: string;
-    inReview: string;
-    dateGuessed: string;
-    hardToRead: string;
-    noShopNamed: string;
-    /** Why a row is in the third pile. */
-    reasonCardBill: string;
-    reasonWalletTopUp: string;
-    reasonInvestment: string;
-    reasonSelfTransfer: string;
-    reasonCashWithdrawal: string;
-    reasonRefund: string;
-    /** The detail screen. */
-    detailTitle: string;
-    fromTheMessage: string;
-    /** Opens the bank message a Review draft was read out of. */
-    seeMessage: string;
-    onThisPhoneOnly: string;
-    messageUnavailable: string;
-    sentBy: string;
-    cardEnding: string;
-    readOn: string;
-    forget: string;
-    forgetConfirm: string;
-    /** Empty states, one per reason for being empty. */
-    emptyNothingYet: string;
-    emptyNothingYetBody: string;
-    emptyAllDone: string;
-    emptyAllDoneBody: string;
-    emptyNoMatch: string;
-    emptyNoMatchBody: string;
-    /** The entry row in Review. */
-    entryTitle: string;
-    entryWaiting: PluralForms;
-    entryNothing: string;
-    /** The detail screen's status pill — `inReview` above already covers the
-     *  third state. */
-    statusSetAside: string;
-    statusAdded: string;
-    /** The summary card's bank line: "Card • 4006". */
-    cardShort: string;
-    /** "What do you want to do?" — the three actions under the message. */
-    whatNext: string;
-    createExpense: string;
-    /** The pill on the message card. */
-    copyText: string;
-    messageGone: string;
-    clearFilters: string;
-    deleted: string;
-    copiedToClipboard: string;
-    /** The fourth quick-pick chip, into the full category catalog. */
-    categoryMore: string;
-    /** "3 earlier payments to ABHISHEK · ₹1,350 total". `{merchant}` and
-     *  `{amount}` are filled in after the plural form is chosen. */
-    seenBefore: PluralForms;
-    recurringChip: string;
-    /** The transaction-type badge, for the two classifications that carry no
-     *  `reason` of their own — the rest reuse `reasonCardBill` etc. above. */
-    badgeDebit: string;
-    badgeCredit: string;
-    badgeAtm: string;
-    /** Accessibility-only: what a tap on a highlighted span would announce. */
-    highlightAmount: string;
-    highlightDate: string;
-    highlightMerchant: string;
   };
   /** Splitting one bill line by line, on one phone or several. */
   itemize: {
@@ -9574,7 +9287,6 @@ export interface UiStrings {
     basedOn: PluralForms;
     lowHint: string;
     addExpense: string;
-    smsLink: string;
     groupShare: string;
     nudgeFix: string;
     nudgeOver: string;
@@ -12002,8 +11714,6 @@ const en: UiStrings = {
     title: 'Add an account first',
     personalBody:
       'Your own ledger is kept under your account, and a guest account has no way back in — lose this phone and it is gone. Add an email or a phone number and it is yours to keep.',
-    smsBody:
-      'Reading your bank messages needs an account. The messages themselves never leave this phone, whoever you are — this is about the expenses they become being yours tomorrow.',
     cta: 'Add an email or phone',
   },
   signOutSheet: {
@@ -16100,13 +15810,9 @@ const en: UiStrings = {
     watchWaitingTitle: 'Your watch expense is waiting',
     watchWaitingBody: 'Open Waves to add it.',
     watching: 'Not checked yet',
-    watchingSince: 'Checked {when}',
-    checkingNow: 'Checking…',
-    checkNow: 'Check now',
     sectionReady: 'Ready',
     tabFound: 'Found for you',
-    tabSms: 'SMS',
-    tabBankMessages: 'Bank SMS',
+    tabStatements: 'Statements',
     tabAdded: 'Added by you',
     amountUnknown: 'Amount?',
     heroWaiting: 'Waiting on you',
@@ -16135,11 +15841,8 @@ const en: UiStrings = {
       one: '{n} payment from this week is already in its group.',
       other: '{n} payments from this week are already in their groups.',
     },
-    watchingNothingYet: 'Waves is watching your bank messages. Anything it finds turns up here.',
-    addAnotherWay: 'Add another way',
     title: 'Review',
     captureCta: 'Save an expense',
-    fromMessage: 'Add from a message',
     paidWith: 'Paid with',
     payCash: 'Cash',
     payCredit: 'Credit card',
@@ -17506,121 +17209,8 @@ const en: UiStrings = {
     wavesVersionOut: 'Waves {latest} is available',
   },
   smsImport: {
-    heroTitle: 'Quickly add payments',
-    howToTitle: 'How to add',
-    title: 'Add from bank messages',
-    howTo:
-      'Open your messages app, select the bank messages from this trip, copy them, and paste them here. Waves reads them on this phone — nothing is sent anywhere until you confirm an expense.',
-    whyNotAutomatic:
-      'Waves cannot read your messages on its own, so you copy across the ones you want.',
-    pasteLabel: 'Paste bank messages',
-    pastePlaceholder: 'Paste your bank messages here',
-    nothingPasted: 'Nothing pasted yet',
-    messageCount: { one: '{n} message', other: '{n} messages' },
-    paste: 'Paste',
-    datesSection: 'Between these dates',
-    datesNote:
-      'Only payments inside this window are proposed, so the rest of your inbox stays out of the group.',
-    from: 'From',
-    to: 'To',
-    last7: 'Last 7 days',
-    last30: 'Last 30 days',
-    datePlaceholder: 'YYYY-MM-DD',
-    dateFieldLabel: '{label} date, year month day',
-    nothingToImport: 'No payments in that',
-    nothingLikeAPayment:
-      'None of that looked like a payment. Reminders, one-time passwords and money coming in are all left out on purpose.',
-    allAnotherCurrency: 'Every payment found was in another currency.',
-    selected: 'selected',
-    notSelected: 'not selected',
-    checkThis: 'Check this',
-    otherCurrencyNote: {
-      one: '{n} payment was in another currency. Add it by hand — the message does not say what rate you were charged, and this group keeps its money in {currency}.',
-      other:
-        '{n} payments were in another currency. Add them by hand — the message does not say what rate you were charged, and this group keeps its money in {currency}.',
-    },
-    whoPaidSection: 'Who paid',
-    whoPaidNote:
-      'A bank message says what left your account, not who was there. These are split equally between everyone in the group — change any of them afterwards.',
-    addedCount: {
-      one: '{n} expense added. It is saved on this phone and will sync when there is a connection.',
-      other:
-        '{n} expenses added. They are saved on this phone and will sync when there is a connection.',
-    },
-    adding: 'Adding…',
-    nothingSelected: 'Nothing chosen yet',
-    nothingCopied: 'Nothing copied yet',
-    addCount: { one: 'Add {n} expense', other: 'Add {n} expenses' },
-    readMessages: 'Read my messages',
-    reading: 'Reading…',
-    readOnAndroid:
-      'On Android, Waves can read the bank messages in these dates for you. It asks permission first, reads them on this phone, and sends nothing anywhere until you confirm.',
-    readCount: {
-      one: 'Read {n} message from your inbox.',
-      other: 'Read {n} messages from your inbox.',
-    },
-    readNothing: 'No bank messages found in these dates.',
-    permissionDenied:
-      'Waves needs your permission to read messages. You can still paste them below instead.',
-    permissionBlocked:
-      'Message access is turned off for Waves. Turn it on in Settings › Apps › Waves › Permissions, or paste the messages below.',
-    readUnsupported: 'Reading messages only works on Android. Paste them below instead.',
-    readUnavailable: 'This build cannot read messages. Paste them below instead.',
-    readFailed: 'Could not read your messages. Paste them below instead.',
     dateNotInMessage: 'The message did not say which day this was.',
-    howToDrafts:
-      'Copy a payment message from your messages app and paste it here. Waves reads it on this phone and puts the payment in Review for you.',
-    howToSteps: {
-      open: 'Open your messages app.',
-      copy: '**Press** and hold a bank message, then tap **Copy**.',
-      comeBack: 'Come back here and tap **Paste**.',
-    },
-    chosenCount: { one: '{n} chosen', other: '{n} chosen' },
-    foundCount: {
-      one: 'We found {n} payment in what you pasted.',
-      other: 'We found {n} payments in what you pasted.',
-    },
-    selectAll: 'Select all',
-    unselectAll: 'Unselect all',
-    paymentFromBank: 'Payment from {bank}',
-    aPayment: 'Payment from your bank',
-    cardEnding: 'card ending {tail}',
     hardToRead: 'Some of this message was hard to read.',
-    showMessage: 'Read the message',
-    hideMessage: 'Hide the message',
-    runTogether: 'If two messages ran together, leave a blank line between them.',
-    openReview: 'Open Review',
-    someNotParsed: {
-      one: '{n} of those did not look like a payment, so it was left out.',
-      other: '{n} of those did not look like payments, so they were left out.',
-    },
-    alreadyAdded: {
-      one: '{n} is already waiting in Review.',
-      other: '{n} are already waiting in Review.',
-    },
-    addDraftCount: { one: 'Add {n} to Review', other: 'Add {n} to Review' },
-    addedDraftCount: {
-      one: '{n} payment is waiting in Review. It stays on this phone until you use it.',
-      other: '{n} payments are waiting in Review. They stay on this phone until you use them.',
-    },
-    disclosure: {
-      title: 'Let Waves read your [bank messages]',
-      intro: 'Turn the bank messages on this phone into drafts.',
-      readsWhatTitle: 'Finds your payments',
-      readsWhat: 'Picks out the amount, shop and date.',
-      staysHereTitle: 'Stays on this phone',
-      staysHere: 'Never saved or sent to Waves.',
-      neverSentTitle: 'You stay in control',
-      neverSent: 'Nothing goes into a group until you say so.',
-      nextScreen: 'Only messages from these days are read. Android asks for permission next.',
-      nextScreenScan: 'Android asks for permission next, then Waves scans your recent messages.',
-      windowLabel: 'Look at messages from',
-      draftLabel: 'Waves draft',
-      sampleMessage: 'Paid {amount} at {shop}',
-      sampleShop: 'Coffee shop',
-      sampleBank: 'Your bank',
-      continue: 'Continue',
-    },
   },
   askCard: {
     shortSpent: 'This period',
@@ -17816,127 +17406,9 @@ const en: UiStrings = {
     currencyChange: 'Currency: {code}',
   },
   smsInbox: {
-    title: 'Bank messages',
-    onDevice: 'Read on this phone. Never uploaded.',
-    onDeviceMore:
-      'Waves reads your bank messages here, on this phone. The messages stay on it — only the expenses you add to a group are shared with anyone.',
-    tabExpenses: 'Spent',
-    tabIncome: 'Received',
-    tabOther: 'Neither',
-    periodAll: 'All time',
-    searchPlaceholder: 'Search shop, bank or amount',
-    searchClear: 'Clear search',
-    last7: '7 days',
-    last30: '30 days',
-    last90: '90 days',
-    allTime: 'All',
-    filterTitle: 'Show which days',
-    filterRecent: 'Recent',
-    filterByMonth: 'By month',
-    filterCustom: 'Pick your own dates',
-    filterOlder: 'Earlier month',
-    filterNewer: 'Later month',
-    filterApply: 'Show these',
-    filterClear: 'Show everything',
-    scan: 'Scan messages',
-    scanAgain: 'Scan again',
-    scanTitle: 'How far back?',
-    scanRecent: 'Last 30 days',
-    scanRecentNote: 'Quick — a few seconds.',
-    scanEverything: 'Everything on this phone',
-    scanEverythingNote: 'Thorough. Can take a minute on a full inbox.',
-    scanKeepsWhatYouDid: 'Nothing you have already added or set aside will change.',
-    scanReading: 'Reading your messages…',
-    scanSorting: 'Sorting {done} of {total}',
-    scanSaving: 'Almost there…',
-    scanFound: { one: 'Found {n} payment', other: 'Found {n} payments' },
-    scanNothingNew: 'Nothing new since last time.',
-    scanUnreadable: {
-      one: '{n} message looked like a payment but could not be read.',
-      other: '{n} messages looked like payments but could not be read.',
-    },
-    scanDrafted: {
-      one: '{n} was clear enough to go straight to Review.',
-      other: '{n} were clear enough to go straight to Review.',
-    },
-    backgroundTitle: 'Keep checking on its own',
-    backgroundNote: 'Looks for new messages about once an hour. Off, Waves looks when you open it.',
-    backgroundHelp: 'What this needs',
-    backgroundHelpTitle: 'If it stops checking on its own',
-    backgroundHelpBody:
-      'Android pauses background work to save battery, and some phones pause it for good. To keep the hourly check going, allow Waves to run in the background in your phone settings. Nothing is lost either way — Waves reads new messages every time you open it.',
-    backgroundHelpMaker: 'On {maker} phones this is usually under Battery.',
-    batteryOpenSettings: 'Open settings',
     selected: { one: '{n} selected', other: '{n} selected' },
     selectAll: 'Select all',
     selectNone: 'Clear',
-    notCounted: {
-      one: '{n} not counted',
-      other: '{n} not counted',
-    },
-    addToGroup: { one: 'Add to a group', other: 'Add {n} to a group' },
-    setAside: { one: 'Set aside', other: 'Set aside {n}' },
-    setAsideDone: { one: 'Set aside', other: '{n} set aside' },
-    placed: { one: 'Added to {name}', other: '{n} added to {name}' },
-    undo: 'Undo',
-    newPayments: { one: '{n} new payment', other: '{n} new payments' },
-    reviewAndAdd: 'Review and add to your expenses',
-    addSelected: { one: 'Add selected ({n})', other: 'Add selected ({n})' },
-    addSelectedHint: 'Tick the payments you want to add first.',
-    notCountedWhy:
-      'Left out of the total: a different currency, or an amount Waves could not read.',
-    isNew: 'New',
-    inReview: 'In Review',
-    dateGuessed: 'Date guessed',
-    hardToRead: 'Check this one',
-    noShopNamed: 'No shop named',
-    reasonCardBill: 'Card bill',
-    reasonWalletTopUp: 'Wallet top-up',
-    reasonInvestment: 'Investment',
-    reasonSelfTransfer: 'Your own account',
-    reasonCashWithdrawal: 'Cash out',
-    reasonRefund: 'Refund',
-    detailTitle: 'Message details',
-    fromTheMessage: 'From the message',
-    seeMessage: 'See the message',
-    onThisPhoneOnly: 'On this phone only',
-    messageUnavailable: 'The message could not be opened on this phone.',
-    sentBy: 'Sent by {sender}',
-    cardEnding: 'Card ending {tail}',
-    readOn: 'Read {when}',
-    forget: 'Delete from Waves',
-    forgetConfirm: 'This removes it from Waves. The message itself stays in your Messages app.',
-    emptyNothingYet: 'Nothing read yet',
-    emptyNothingYetBody: 'Scan your messages and Waves will find the payments in them.',
-    emptyAllDone: 'All caught up',
-    emptyAllDoneBody: 'Every message here has been dealt with.',
-    emptyNoMatch: 'Nothing matches',
-    emptyNoMatchBody: 'Try fewer words, or a wider date range.',
-    entryTitle: 'Bank messages',
-    entryWaiting: { one: '{n} new', other: '{n} new' },
-    entryNothing: 'Nothing waiting',
-    statusSetAside: 'Set aside',
-    statusAdded: 'Added',
-    cardShort: 'Card • {tail}',
-    whatNext: 'What do you want to do?',
-    createExpense: 'Create expense',
-    copyText: 'Copy details',
-    messageGone: 'This message is no longer here',
-    clearFilters: 'Clear filters',
-    deleted: 'Deleted',
-    copiedToClipboard: 'Copied',
-    categoryMore: 'More',
-    seenBefore: {
-      one: '{n} earlier payment to {merchant} · {amount} total',
-      other: '{n} earlier payments to {merchant} · {amount} total',
-    },
-    recurringChip: 'Looks recurring',
-    badgeDebit: 'Debit',
-    badgeCredit: 'Credit',
-    badgeAtm: 'ATM withdrawal',
-    highlightAmount: 'Amount, {value}',
-    highlightDate: 'Date, {value}',
-    highlightMerchant: 'Merchant, {value}',
   },
   itemize: {
     title: 'Split by item',
@@ -19221,7 +18693,6 @@ const en: UiStrings = {
     basedOn: { one: 'Based on {n} entry', other: 'Based on {n} entries' },
     lowHint: "Add a little more and we'll show where you're heading.",
     addExpense: 'Add an expense',
-    smsLink: 'Or read spending from SMS',
     groupShare: '{group}: your share {amount}',
     nudgeFix:
       '{category} is {amount} above usual. Skip {n} like your usual {typical} to end the month positive.',
@@ -21467,8 +20938,6 @@ const ta: UiStrings = {
     title: 'முதலில் ஒரு கணக்கைச் சேருங்கள்',
     personalBody:
       'உங்கள் சொந்தக் கணக்குப் பதிவு உங்கள் கணக்கின் கீழ் வைக்கப்படுகிறது; விருந்தினர் கணக்கிற்குள் மீண்டும் நுழைய வழியில்லை — இந்த ஃபோன் தொலைந்தால் அதுவும் போய்விடும். ஒரு மின்னஞ்சலையோ ஃபோன் எண்ணையோ சேர்த்தால் அது உங்களுடையதாகவே இருக்கும்.',
-    smsBody:
-      'வங்கிச் செய்திகளைப் படிக்க ஒரு கணக்கு தேவை. நீங்கள் யாராக இருந்தாலும் செய்திகள் இந்த ஃபோனை விட்டு வெளியே செல்வதில்லை — அவற்றிலிருந்து உருவாகும் செலவுகள் நாளையும் உங்களுடையதாக இருக்க வேண்டும் என்பதற்காகவே இது.',
     cta: 'மின்னஞ்சல் அல்லது ஃபோன் சேர்க்க',
   },
   signOutSheet: {
@@ -25576,13 +25045,9 @@ const ta: UiStrings = {
     watchWaitingTitle: 'உங்கள் வாட்ச் செலவு காத்திருக்கிறது',
     watchWaitingBody: 'சேர்க்க Waves-ஐத் திறக்கவும்.',
     watching: 'இன்னும் பார்க்கவில்லை',
-    watchingSince: '{when} பார்க்கப்பட்டது',
-    checkingNow: 'பார்க்கிறது…',
-    checkNow: 'இப்போது பார்',
     sectionReady: 'தயார்',
     tabFound: 'கண்டறியப்பட்டவை',
-    tabSms: 'எஸ்எம்எஸ்',
-    tabBankMessages: 'வங்கி SMS',
+    tabStatements: 'அறிக்கைகள்',
     tabAdded: 'நீங்கள் சேர்த்தவை',
     amountUnknown: 'தொகை?',
     heroWaiting: 'உங்கள் கவனத்திற்கு',
@@ -25611,12 +25076,8 @@ const ta: UiStrings = {
       one: 'இந்த வாரத்தின் {n} பணம் ஏற்கனவே அதன் குழுவில் உள்ளது.',
       other: 'இந்த வாரத்தின் {n} பணங்கள் ஏற்கனவே அவற்றின் குழுக்களில் உள்ளன.',
     },
-    watchingNothingYet:
-      'Waves உங்கள் வங்கிச் செய்திகளைக் கவனித்து வருகிறது. அது கண்டுபிடிப்பவை இங்கே வந்து சேரும்.',
-    addAnotherWay: 'வேறு வழியில் சேர்',
     title: 'மறுபார்வை',
     captureCta: 'ஒரு செலவைச் சேமியுங்கள்',
-    fromMessage: 'செய்தியிலிருந்து சேர்',
     paidWith: 'எப்படிச் செலுத்தினீர்கள்',
     payCash: 'பணம்',
     payCredit: 'கிரெடிட் கார்டு',
@@ -27015,127 +26476,8 @@ const ta: UiStrings = {
     removedFromGroup: 'நீங்கள் இனி {group} குழுவில் இல்லை.',
   },
   smsImport: {
-    heroTitle: 'பணப்பரிமாற்றங்களை விரைவாகச் சேருங்கள்',
-    howToTitle: 'எப்படிச் சேர்ப்பது',
-    title: 'வங்கிச் செய்திகளிலிருந்து சேர்',
-    howTo:
-      'உங்கள் செய்தி செயலியைத் திறந்து, இந்தப் பயணத்தின் வங்கிச் செய்திகளைத் தேர்ந்தெடுத்து, நகலெடுத்து இங்கே ஒட்டுங்கள். Waves அவற்றை இந்த ஃபோனிலேயே படிக்கும் — நீங்கள் ஒரு செலவை உறுதி செய்யும் வரை எதுவும் எங்கும் அனுப்பப்படாது.',
-    whyNotAutomatic:
-      'Waves-ஆல் உங்கள் செய்திகளைத் தானாகப் படிக்க முடியாது, எனவே வேண்டியவற்றை நீங்களே நகலெடுத்துத் தாருங்கள்.',
-    pasteLabel: 'வங்கிச் செய்திகளை ஒட்டு',
-    pastePlaceholder: 'உங்கள் வங்கிச் செய்திகளை இங்கே ஒட்டுங்கள்',
-    nothingPasted: 'இன்னும் எதுவும் ஒட்டப்படவில்லை',
-    messageCount: { one: '{n} செய்தி', other: '{n} செய்திகள்' },
-    paste: 'ஒட்டு',
-    datesSection: 'இந்தத் தேதிகளுக்கு இடையே',
-    datesNote:
-      'இந்த இடைவெளிக்குள் உள்ள கொடுப்பனவுகள் மட்டுமே பரிந்துரைக்கப்படும், எனவே உங்கள் இன்பாக்ஸின் மீதி குழுவுக்கு வெளியேயே இருக்கும்.',
-    from: 'முதல்',
-    to: 'வரை',
-    last7: 'கடந்த 7 நாட்கள்',
-    last30: 'கடந்த 30 நாட்கள்',
-    datePlaceholder: 'YYYY-MM-DD',
-    dateFieldLabel: '{label} தேதி, ஆண்டு மாதம் நாள்',
-    nothingToImport: 'அதில் கொடுப்பனவுகள் எதுவும் இல்லை',
-    nothingLikeAPayment:
-      'அதில் எதுவும் ஒரு கொடுப்பனவாகத் தெரியவில்லை. நினைவூட்டல்கள், ஒருமுறைக் கடவுச்சொற்கள், வரும் பணம் — இவை வேண்டுமென்றே விடப்படுகின்றன.',
-    allAnotherCurrency: 'கிடைத்த ஒவ்வொரு கொடுப்பனவும் வேறு நாணயத்தில் இருந்தது.',
-    selected: 'தேர்ந்தெடுக்கப்பட்டது',
-    notSelected: 'தேர்ந்தெடுக்கப்படவில்லை',
-    checkThis: 'இதைச் சரிபார்',
-    otherCurrencyNote: {
-      one: '{n} கொடுப்பனவு வேறு நாணயத்தில் இருந்தது. அதைக் கையால் சேருங்கள் — உங்களுக்கு எந்த விகிதம் விதிக்கப்பட்டது என்பதை அந்தச் செய்தி சொல்லவில்லை, இந்தக் குழு {currency} இல் கணக்கு வைக்கிறது.',
-      other:
-        '{n} கொடுப்பனவுகள் வேறு நாணயத்தில் இருந்தன. அவற்றைக் கையால் சேருங்கள் — உங்களுக்கு எந்த விகிதம் விதிக்கப்பட்டது என்பதை அந்தச் செய்திகள் சொல்லவில்லை, இந்தக் குழு {currency} இல் கணக்கு வைக்கிறது.',
-    },
-    whoPaidSection: 'யார் கொடுத்தார்கள்',
-    whoPaidNote:
-      'வங்கிச் செய்தி உங்கள் கணக்கிலிருந்து என்ன போனது என்று சொல்கிறது, யார் இருந்தார்கள் என்று அல்ல. இவை குழுவில் உள்ள அனைவருக்கும் சமமாகப் பிரிக்கப்படும் — பிறகு எதையும் மாற்றலாம்.',
-    addedCount: {
-      one: '{n} செலவு சேர்க்கப்பட்டது. அது இந்த ஃபோனில் சேமிக்கப்பட்டுள்ளது, இணைப்பு கிடைத்ததும் ஒத்திசைக்கும்.',
-      other: '{n} செலவுகள் சேர்க்கப்பட்டன. அவை இந்த ஃபோனில் சேமிக்கப்பட்டுள்ளன, இணைப்பு கிடைத்ததும் ஒத்திசைக்கும்.',
-    },
-    adding: 'சேர்க்கிறது…',
-    nothingSelected: 'இன்னும் எதுவும் தேர்ந்தெடுக்கப்படவில்லை',
-    nothingCopied: 'இன்னும் எதுவும் நகலெடுக்கப்படவில்லை',
-    addCount: { one: '{n} செலவைச் சேர்', other: '{n} செலவுகளைச் சேர்' },
-    readMessages: 'என் செய்திகளைப் படி',
-    reading: 'படிக்கிறது…',
-    readOnAndroid:
-      'Android-இல், இந்தத் தேதிகளில் உள்ள வங்கிச் செய்திகளை Waves உங்களுக்காகப் படிக்கும். முதலில் அனுமதி கேட்கும், இந்த ஃபோனிலேயே படிக்கும், நீங்கள் உறுதிப்படுத்தும் வரை எதுவும் எங்கும் அனுப்பப்படாது.',
-    readCount: {
-      one: 'உங்கள் இன்பாக்ஸிலிருந்து {n} செய்தி படிக்கப்பட்டது.',
-      other: 'உங்கள் இன்பாக்ஸிலிருந்து {n} செய்திகள் படிக்கப்பட்டன.',
-    },
-    readNothing: 'இந்தத் தேதிகளில் வங்கிச் செய்திகள் எதுவும் இல்லை.',
-    permissionDenied: 'செய்திகளைப் படிக்க Waves-க்கு உங்கள் அனுமதி தேவை. அதற்குப் பதிலாக கீழே ஒட்டலாம்.',
-    permissionBlocked:
-      'Waves-க்கு செய்தி அணுகல் அணைக்கப்பட்டுள்ளது. அமைப்புகள் › ஆப்ஸ் › Waves › அனுமதிகள் இல் இயக்கவும், அல்லது கீழே செய்திகளை ஒட்டவும்.',
-    readUnsupported: 'செய்திகளைப் படிப்பது Android-இல் மட்டுமே இயங்கும். அதற்குப் பதிலாக கீழே ஒட்டவும்.',
-    readUnavailable: 'இந்தப் பதிப்பால் செய்திகளைப் படிக்க முடியாது. கீழே ஒட்டவும்.',
-    readFailed: 'உங்கள் செய்திகளைப் படிக்க முடியவில்லை. கீழே ஒட்டவும்.',
     dateNotInMessage: 'இது எந்த நாள் என்று செய்தி சொல்லவில்லை.',
-    howToDrafts:
-      'உங்கள் செய்தி செயலியிலிருந்து ஒரு கொடுப்பனவுச் செய்தியை நகலெடுத்து இங்கே ஒட்டுங்கள். Waves அதை இந்த ஃபோனிலேயே படித்து, அந்தக் கொடுப்பனவை மறுபார்வையில் வைக்கும்.',
-    howToSteps: {
-      open: 'உங்கள் செய்தி செயலியைத் திறங்கள்.',
-      copy: 'ஒரு வங்கிச் செய்தியை **அழுத்திப் பிடித்து**, **நகலெடு** என்பதைத் தட்டுங்கள்.',
-      comeBack: 'இங்கே திரும்பி வந்து **ஒட்டு** என்பதைத் தட்டுங்கள்.',
-    },
-    chosenCount: {
-      one: '{n} தேர்ந்தெடுக்கப்பட்டது',
-      other: '{n} தேர்ந்தெடுக்கப்பட்டவை',
-    },
-    foundCount: {
-      one: 'நீங்கள் ஒட்டியதில் {n} கொடுப்பனவு கிடைத்தது.',
-      other: 'நீங்கள் ஒட்டியதில் {n} கொடுப்பனவுகள் கிடைத்தன.',
-    },
-    selectAll: 'எல்லாவற்றையும் தேர்ந்தெடு',
-    unselectAll: 'தேர்வை நீக்கு',
-    paymentFromBank: '{bank} மூலம் கொடுப்பனவு',
-    aPayment: 'உங்கள் வங்கியிலிருந்து ஒரு கொடுப்பனவு',
-    cardEnding: '{tail} இல் முடியும் அட்டை',
     hardToRead: 'இந்தச் செய்தியின் சில பகுதிகளைப் படிப்பது கடினமாக இருந்தது.',
-    showMessage: 'செய்தியைப் படி',
-    hideMessage: 'செய்தியை மறை',
-    runTogether: 'இரண்டு செய்திகள் ஒன்றாகச் சேர்ந்துவிட்டால், அவற்றுக்கு இடையே ஒரு காலி வரி விடுங்கள்.',
-    openReview: 'மறுபார்வையைத் திற',
-    someNotParsed: {
-      one: 'அவற்றில் {n} கொடுப்பனவாகத் தெரியவில்லை, அது விடப்பட்டது.',
-      other: 'அவற்றில் {n} கொடுப்பனவாகத் தெரியவில்லை, அவை விடப்பட்டன.',
-    },
-    alreadyAdded: {
-      one: '{n} ஏற்கனவே மறுபார்வையில் காத்திருக்கிறது.',
-      other: '{n} ஏற்கனவே மறுபார்வையில் காத்திருக்கின்றன.',
-    },
-    addDraftCount: {
-      one: '{n} ஐ மறுபார்வையில் சேர்',
-      other: '{n} ஐ மறுபார்வையில் சேர்',
-    },
-    addedDraftCount: {
-      one: '{n} கட்டணம் மறுபார்வையில் காத்திருக்கிறது. நீங்கள் பயன்படுத்தும் வரை அது இந்த ஃபோனிலேயே இருக்கும்.',
-      other:
-        '{n} கட்டணங்கள் மறுபார்வையில் காத்திருக்கின்றன. நீங்கள் பயன்படுத்தும் வரை அவை இந்த ஃபோனிலேயே இருக்கும்.',
-    },
-    disclosure: {
-      title: 'உங்கள் [வங்கிச் செய்திகளைப்] படிக்க Waves-க்கு அனுமதி',
-      intro: 'இந்த ஃபோனில் உள்ள வங்கிச் செய்திகளை வரைவுகளாக மாற்றும்.',
-      readsWhatTitle: 'உங்கள் கொடுப்பனவுகளைக் கண்டறியும்',
-      readsWhat: 'தொகை, கடை, தேதியை எடுக்கும்.',
-      staysHereTitle: 'இந்த ஃபோனிலேயே இருக்கும்',
-      staysHere: 'சேமிக்கப்படாது, Waves-க்கு அனுப்பப்படாது.',
-      neverSentTitle: 'கட்டுப்பாடு உங்களிடமே',
-      neverSent: 'நீங்கள் சொல்லும் வரை எந்தக் குழுவிலும் எதுவும் சேராது.',
-      nextScreen: 'இந்த நாட்களின் செய்திகள் மட்டுமே படிக்கப்படும். அடுத்து Android அனுமதி கேட்கும்.',
-      nextScreenScan:
-        'அடுத்து Android அனுமதி கேட்கும், பிறகு Waves உங்கள் சமீபத்திய செய்திகளை ஸ்கேன் செய்யும்.',
-      windowLabel: 'இந்தக் காலச் செய்திகளைப் பார்',
-      draftLabel: 'Waves வரைவு',
-      sampleMessage: '{shop} இல் {amount} செலுத்தப்பட்டது',
-      sampleShop: 'காபி கடை',
-      sampleBank: 'உங்கள் வங்கி',
-      continue: 'தொடரவும்',
-    },
   },
   askCard: {
     shortSpent: 'இந்தக் காலம்',
@@ -27335,129 +26677,9 @@ const ta: UiStrings = {
     currencyChange: 'நாணயம்: {code}',
   },
   smsInbox: {
-    title: 'வங்கிச் செய்திகள்',
-    onDevice: 'இந்த ஃபோனில் மட்டும் படிக்கப்படுகிறது. எங்கும் பதிவேற்றப்படுவதில்லை.',
-    onDeviceMore:
-      'உங்கள் வங்கிச் செய்திகளை Waves இந்த ஃபோனிலேயே படிக்கிறது. செய்திகள் இதிலேயே இருக்கும் — நீங்கள் ஒரு குழுவில் சேர்க்கும் செலவுகள் மட்டுமே பகிரப்படும்.',
-    tabExpenses: 'செலவு',
-    tabIncome: 'வரவு',
-    tabOther: 'இரண்டுமில்லை',
-    periodAll: 'எல்லா நாளும்',
-    searchPlaceholder: 'கடை, வங்கி அல்லது தொகையைத் தேடுங்கள்',
-    searchClear: 'தேடலை அழி',
-    last7: '7 நாள்',
-    last30: '30 நாள்',
-    last90: '90 நாள்',
-    allTime: 'எல்லாம்',
-    filterTitle: 'எந்த நாட்களைக் காட்ட?',
-    filterRecent: 'சமீபத்தில்',
-    filterByMonth: 'மாதவாரியாக',
-    filterCustom: 'உங்கள் தேதிகளைத் தேர்ந்தெடுங்கள்',
-    filterOlder: 'முந்தைய மாதம்',
-    filterNewer: 'அடுத்த மாதம்',
-    filterApply: 'இவற்றைக் காட்டு',
-    filterClear: 'எல்லாவற்றையும் காட்டு',
-    scan: 'செய்திகளைப் படி',
-    scanAgain: 'மீண்டும் படி',
-    scanTitle: 'எவ்வளவு பின்னுக்கு?',
-    scanRecent: 'கடந்த 30 நாள்',
-    scanRecentNote: 'விரைவானது — சில வினாடிகள்.',
-    scanEverything: 'இந்த ஃபோனில் உள்ள அனைத்தும்',
-    scanEverythingNote: 'முழுமையானது. நிறைந்த இன்பாக்ஸில் ஒரு நிமிடம் ஆகலாம்.',
-    scanKeepsWhatYouDid: 'நீங்கள் ஏற்கெனவே சேர்த்தவை அல்லது ஒதுக்கியவை மாறாது.',
-    scanReading: 'உங்கள் செய்திகளைப் படிக்கிறது…',
-    scanSorting: '{total} இல் {done} வரிசைப்படுத்தப்பட்டது',
-    scanSaving: 'கிட்டத்தட்ட முடிந்தது…',
-    scanFound: {
-      one: '{n} பணப்பரிமாற்றம் கிடைத்தது',
-      other: '{n} பணப்பரிமாற்றங்கள் கிடைத்தன',
-    },
-    scanNothingNew: 'கடந்த முறைக்குப் பிறகு புதிதாக ஒன்றுமில்லை.',
-    scanUnreadable: {
-      one: '{n} செய்தி பணப்பரிமாற்றம் போலத் தெரிந்தது, ஆனால் படிக்க முடியவில்லை.',
-      other: '{n} செய்திகள் பணப்பரிமாற்றம் போலத் தெரிந்தன, ஆனால் படிக்க முடியவில்லை.',
-    },
-    scanDrafted: {
-      one: '{n} தெளிவாக இருந்ததால் நேராக Review-க்குச் சென்றது.',
-      other: '{n} தெளிவாக இருந்ததால் நேராக Review-க்குச் சென்றன.',
-    },
-    backgroundTitle: 'தானாகவே தொடர்ந்து பார்க்கட்டும்',
-    backgroundNote: 'மணிக்கு ஒருமுறை புதிய செய்திகளைப் பார்க்கும். அணைத்தால், நீங்கள் திறக்கும்போது பார்க்கும்.',
-    backgroundHelp: 'இதற்கு என்ன தேவை',
-    backgroundHelpTitle: 'தானாகப் பார்ப்பது நின்றுவிட்டால்',
-    backgroundHelpBody:
-      'பேட்டரியைச் சேமிக்க ஆண்ட்ராய்டு பின்னணி வேலையை நிறுத்தும்; சில ஃபோன்களில் அது நிரந்தரமாக நிற்கும். மணிநேரச் சோதனை தொடர, ஃபோன் அமைப்புகளில் Waves பின்னணியில் இயங்க அனுமதியுங்கள். எப்படியும் எதுவும் தொலையாது — நீங்கள் திறக்கும் ஒவ்வொரு முறையும் புதிய செய்திகள் படிக்கப்படும்.',
-    backgroundHelpMaker: '{maker} ஃபோன்களில் இது பொதுவாக பேட்டரி அமைப்புகளில் இருக்கும்.',
-    batteryOpenSettings: 'அமைப்புகளைத் திற',
     selected: { one: '{n} தேர்ந்தெடுக்கப்பட்டது', other: '{n} தேர்ந்தெடுக்கப்பட்டன' },
     selectAll: 'எல்லாவற்றையும் தேர்வு',
     selectNone: 'அழி',
-    notCounted: {
-      one: '{n} கணக்கிடப்படவில்லை',
-      other: '{n} கணக்கிடப்படவில்லை',
-    },
-    addToGroup: { one: 'ஒரு குழுவில் சேர்', other: '{n} ஐ ஒரு குழுவில் சேர்' },
-    setAside: { one: 'ஒதுக்கி வை', other: '{n} ஐ ஒதுக்கி வை' },
-    setAsideDone: { one: 'ஒதுக்கப்பட்டது', other: '{n} ஒதுக்கப்பட்டன' },
-    placed: { one: '{name} இல் சேர்க்கப்பட்டது', other: '{name} இல் {n} சேர்க்கப்பட்டன' },
-    undo: 'மீட்டமை',
-    newPayments: { one: '{n} புதிய கொடுப்பனவு', other: '{n} புதிய கொடுப்பனவுகள்' },
-    reviewAndAdd: 'பார்த்து உங்கள் செலவுகளில் சேருங்கள்',
-    addSelected: { one: 'தேர்ந்தவற்றைச் சேர் ({n})', other: 'தேர்ந்தவற்றைச் சேர் ({n})' },
-    addSelectedHint: 'முதலில் சேர்க்க வேண்டிய கொடுப்பனவுகளைத் தேர்ந்தெடுங்கள்.',
-    notCountedWhy: 'மொத்தத்தில் சேர்க்கப்படவில்லை: வேறு நாணயம், அல்லது Waves படிக்க முடியாத தொகை.',
-    isNew: 'புதியது',
-    inReview: 'Review இல்',
-    dateGuessed: 'தேதி ஊகம்',
-    hardToRead: 'இதைச் சரிபாருங்கள்',
-    noShopNamed: 'கடைப் பெயர் இல்லை',
-    reasonCardBill: 'கார்டு பில்',
-    reasonWalletTopUp: 'வாலட் நிரப்பல்',
-    reasonInvestment: 'முதலீடு',
-    reasonSelfTransfer: 'உங்கள் சொந்தக் கணக்கு',
-    reasonCashWithdrawal: 'பணம் எடுத்தல்',
-    reasonRefund: 'திரும்பப் பெற்றது',
-    detailTitle: 'செய்தி விவரங்கள்',
-    fromTheMessage: 'செய்தியிலிருந்து',
-    seeMessage: 'செய்தியைப் பார்க்கவும்',
-    onThisPhoneOnly: 'இந்த ஃபோனில் மட்டும்',
-    messageUnavailable: 'இந்த ஃபோனில் செய்தியைத் திறக்க முடியவில்லை.',
-    sentBy: '{sender} அனுப்பியது',
-    cardEnding: '{tail} இல் முடியும் கார்டு',
-    readOn: '{when} படிக்கப்பட்டது',
-    forget: 'Waves இலிருந்து நீக்கு',
-    forgetConfirm: 'இது Waves இலிருந்து மட்டும் நீக்கும். செய்தி உங்கள் Messages செயலியில் அப்படியே இருக்கும்.',
-    emptyNothingYet: 'இதுவரை எதுவும் படிக்கப்படவில்லை',
-    emptyNothingYetBody: 'செய்திகளைப் படியுங்கள் — அவற்றில் உள்ள பணப்பரிமாற்றங்களை Waves கண்டுபிடிக்கும்.',
-    emptyAllDone: 'எல்லாம் முடிந்தது',
-    emptyAllDoneBody: 'இங்குள்ள ஒவ்வொரு செய்தியும் கவனிக்கப்பட்டுவிட்டது.',
-    emptyNoMatch: 'எதுவும் பொருந்தவில்லை',
-    emptyNoMatchBody: 'குறைவான சொற்களை, அல்லது பரந்த தேதி வரம்பை முயற்சியுங்கள்.',
-    entryTitle: 'வங்கிச் செய்திகள்',
-    entryWaiting: { one: '{n} புதியது', other: '{n} புதியவை' },
-    entryNothing: 'காத்திருப்பது ஒன்றுமில்லை',
-    statusSetAside: 'ஒதுக்கப்பட்டது',
-    statusAdded: 'சேர்க்கப்பட்டது',
-    cardShort: 'கார்டு • {tail}',
-    whatNext: 'அடுத்து என்ன செய்ய வேண்டும்?',
-    createExpense: 'செலவை உருவாக்கு',
-    copyText: 'விவரங்களை நகலெடு',
-    messageGone: 'இந்தச் செய்தி இனி இல்லை',
-    clearFilters: 'வடிகட்டிகளை நீக்கு',
-    deleted: 'நீக்கப்பட்டது',
-    copiedToClipboard: 'நகலெடுக்கப்பட்டது',
-    categoryMore: 'மேலும்',
-    seenBefore: {
-      one: '{merchant}-க்கு முன் {n} கொடுப்பனவு · மொத்தம் {amount}',
-      other: '{merchant}-க்கு முன் {n} கொடுப்பனவுகள் · மொத்தம் {amount}',
-    },
-    recurringChip: 'தொடர்ச்சியாகத் தெரிகிறது',
-    badgeDebit: 'செலவு',
-    badgeCredit: 'வரவு',
-    badgeAtm: 'ATM எடுப்பு',
-    highlightAmount: 'தொகை, {value}',
-    highlightDate: 'தேதி, {value}',
-    highlightMerchant: 'கடை, {value}',
   },
   itemize: {
     title: 'பொருள் வாரியாகப் பிரி',
@@ -28770,7 +27992,6 @@ const ta: UiStrings = {
     basedOn: { one: '{n} பதிவின் அடிப்படையில்', other: '{n} பதிவுகளின் அடிப்படையில்' },
     lowHint: 'இன்னும் கொஞ்சம் சேர்த்தால் உங்கள் நிலையைக் காட்டுவோம்.',
     addExpense: 'செலவு சேர்',
-    smsLink: 'அல்லது SMS-இலிருந்து செலவுகளைப் படி',
     groupShare: '{group}: உங்கள் பங்கு {amount}',
     nudgeFix:
       'வழக்கத்தை விட {category} {amount} அதிகம். வழக்கமான {typical} போல {n} முறை தவிர்த்தால் மாதம் மிச்சத்துடன் முடியும்.',
@@ -30982,8 +30203,6 @@ const hi: UiStrings = {
     title: 'पहले एक खाता जोड़ें',
     personalBody:
       'आपका निजी हिसाब आपके खाते के नीचे रखा जाता है, और मेहमान खाते में दोबारा लौटने का कोई रास्ता नहीं होता — यह फ़ोन खोया, तो हिसाब भी गया। एक ईमेल या फ़ोन नंबर जोड़ दीजिए, फिर वह हमेशा आपका रहेगा।',
-    smsBody:
-      'बैंक संदेश पढ़ने के लिए एक खाता चाहिए। संदेश तो आप कोई भी हों, इस फ़ोन से बाहर नहीं जाते — बात इतनी है कि उनसे बने खर्च कल भी आपके ही रहें।',
     cta: 'ईमेल या फ़ोन जोड़ें',
   },
   signOutSheet: {
@@ -35048,13 +34267,9 @@ const hi: UiStrings = {
     watchWaitingTitle: 'आपका वॉच वाला खर्च इंतज़ार में है',
     watchWaitingBody: 'जोड़ने के लिए Waves खोलें।',
     watching: 'अभी तक देखा नहीं',
-    watchingSince: '{when} देखा गया',
-    checkingNow: 'देखा जा रहा है…',
-    checkNow: 'अभी देखें',
     sectionReady: 'तैयार',
     tabFound: 'आपके लिए मिले',
-    tabSms: 'एसएमएस',
-    tabBankMessages: 'बैंक SMS',
+    tabStatements: 'स्टेटमेंट',
     tabAdded: 'आपने जोड़े',
     amountUnknown: 'राशि?',
     heroWaiting: 'आपके इंतज़ार में',
@@ -35083,11 +34298,8 @@ const hi: UiStrings = {
       one: 'इस हफ़्ते का {n} भुगतान पहले ही अपने ग्रुप में है।',
       other: 'इस हफ़्ते के {n} भुगतान पहले ही अपने ग्रुपों में हैं।',
     },
-    watchingNothingYet: 'Waves आपके बैंक संदेशों पर नज़र रखे है। जो मिलेगा वह यहीं आ जाएगा।',
-    addAnotherWay: 'किसी और तरह से जोड़ें',
     title: 'समीक्षा',
     captureCta: 'एक खर्च सहेजें',
-    fromMessage: 'संदेश से जोड़ें',
     paidWith: 'कैसे चुकाया',
     payCash: 'नकद',
     payCredit: 'क्रेडिट कार्ड',
@@ -36431,117 +35643,8 @@ const hi: UiStrings = {
     removedFromGroup: 'आप अब {group} में नहीं हैं।',
   },
   smsImport: {
-    heroTitle: 'भुगतान झटपट जोड़ें',
-    howToTitle: 'कैसे जोड़ें',
-    title: 'बैंक संदेशों से जोड़ें',
-    howTo:
-      'अपना मैसेज ऐप खोलें, इस यात्रा के बैंक संदेश चुनें, कॉपी करें और यहाँ पेस्ट करें। Waves उन्हें इसी फ़ोन पर पढ़ता है — जब तक आप कोई खर्च पक्का नहीं करते, कुछ भी कहीं नहीं भेजा जाता।',
-    whyNotAutomatic: 'Waves आपके संदेश खुद नहीं पढ़ सकता, इसलिए जो चाहिए वे आप ही कॉपी करके लाते हैं।',
-    pasteLabel: 'बैंक संदेश पेस्ट करें',
-    pastePlaceholder: 'अपने बैंक संदेश यहाँ पेस्ट करें',
-    nothingPasted: 'अभी कुछ पेस्ट नहीं किया',
-    messageCount: { one: '{n} संदेश', other: '{n} संदेश' },
-    paste: 'पेस्ट',
-    datesSection: 'इन तारीखों के बीच',
-    datesNote: 'सिर्फ़ इस अवधि के भुगतान सुझाए जाते हैं, ताकि आपका बाकी इनबॉक्स ग्रुप से बाहर रहे।',
-    from: 'से',
-    to: 'तक',
-    last7: 'पिछले 7 दिन',
-    last30: 'पिछले 30 दिन',
-    datePlaceholder: 'YYYY-MM-DD',
-    dateFieldLabel: '{label} तारीख़, साल महीना दिन',
-    nothingToImport: 'उसमें कोई भुगतान नहीं',
-    nothingLikeAPayment:
-      'उसमें से कुछ भी भुगतान जैसा नहीं लगा। याद दिलाने वाले संदेश, वन-टाइम पासवर्ड और आने वाला पैसा जान-बूझकर छोड़े जाते हैं।',
-    allAnotherCurrency: 'जो भी भुगतान मिला वह दूसरी मुद्रा में था।',
-    selected: 'चुना गया',
-    notSelected: 'नहीं चुना',
-    checkThis: 'इसे जाँचें',
-    otherCurrencyNote: {
-      one: '{n} भुगतान दूसरी मुद्रा में था। उसे हाथ से जोड़ें — संदेश यह नहीं बताता कि आपसे कौन-सी दर ली गई, और यह ग्रुप अपना हिसाब {currency} में रखता है।',
-      other:
-        '{n} भुगतान दूसरी मुद्रा में थे। उन्हें हाथ से जोड़ें — संदेश यह नहीं बताते कि आपसे कौन-सी दर ली गई, और यह ग्रुप अपना हिसाब {currency} में रखता है।',
-    },
-    whoPaidSection: 'किसने दिया',
-    whoPaidNote:
-      'बैंक संदेश बताता है कि आपके खाते से क्या गया, यह नहीं कि वहाँ कौन था। ये ग्रुप के सबके बीच बराबर बाँटे जाते हैं — बाद में किसी को भी बदल सकते हैं।',
-    addedCount: {
-      one: '{n} खर्च जुड़ा। यह इसी फ़ोन पर सेव है और कनेक्शन मिलते ही सिंक हो जाएगा।',
-      other: '{n} खर्च जुड़े। ये इसी फ़ोन पर सेव हैं और कनेक्शन मिलते ही सिंक हो जाएँगे।',
-    },
-    adding: 'जोड़ रहे हैं…',
-    nothingSelected: 'अभी कुछ नहीं चुना',
-    nothingCopied: 'अभी कुछ कॉपी नहीं किया',
-    addCount: { one: '{n} खर्च जोड़ें', other: '{n} खर्च जोड़ें' },
-    readMessages: 'मेरे संदेश पढ़ें',
-    reading: 'पढ़ रहे हैं…',
-    readOnAndroid:
-      'Android पर, Waves इन तारीखों के बैंक संदेश आपके लिए पढ़ सकता है। यह पहले अनुमति माँगता है, इसी फ़ोन पर पढ़ता है, और जब तक आप किसी खर्च की पुष्टि नहीं करते तब तक कुछ भी कहीं नहीं भेजा जाता।',
-    readCount: {
-      one: 'आपके इनबॉक्स से {n} संदेश पढ़ा गया।',
-      other: 'आपके इनबॉक्स से {n} संदेश पढ़े गए।',
-    },
-    readNothing: 'इन तारीखों में कोई बैंक संदेश नहीं मिला।',
-    permissionDenied: 'संदेश पढ़ने के लिए Waves को आपकी अनुमति चाहिए। आप नीचे उन्हें पेस्ट भी कर सकते हैं।',
-    permissionBlocked:
-      'Waves के लिए संदेश एक्सेस बंद है। इसे Settings › Apps › Waves › Permissions में चालू करें, या नीचे संदेश पेस्ट करें।',
-    readUnsupported: 'संदेश पढ़ना केवल Android पर काम करता है। नीचे उन्हें पेस्ट करें।',
-    readUnavailable: 'यह बिल्ड संदेश नहीं पढ़ सकता। नीचे उन्हें पेस्ट करें।',
-    readFailed: 'आपके संदेश पढ़े नहीं जा सके। नीचे उन्हें पेस्ट करें।',
     dateNotInMessage: 'संदेश में यह नहीं लिखा कि यह किस दिन हुआ।',
-    howToDrafts:
-      'अपने मैसेज ऐप से कोई भुगतान वाला संदेश कॉपी करके यहाँ पेस्ट करें। Waves उसे इसी फ़ोन पर पढ़ता है और वह भुगतान आपके लिए समीक्षा में रख देता है।',
-    howToSteps: {
-      open: 'अपना मैसेज ऐप खोलें।',
-      copy: 'किसी बैंक संदेश को **दबाकर रखें**, फिर **कॉपी** दबाएँ।',
-      comeBack: 'यहाँ वापस आकर **पेस्ट** दबाएँ।',
-    },
-    chosenCount: { one: '{n} चुना', other: '{n} चुने' },
-    foundCount: {
-      one: 'आपने जो पेस्ट किया उसमें {n} भुगतान मिला।',
-      other: 'आपने जो पेस्ट किया उसमें {n} भुगतान मिले।',
-    },
-    selectAll: 'सब चुनें',
-    unselectAll: 'चुनाव हटाएँ',
-    paymentFromBank: '{bank} से भुगतान',
-    aPayment: 'आपके बैंक से एक भुगतान',
-    cardEnding: '{tail} पर ख़त्म होने वाला कार्ड',
     hardToRead: 'इस संदेश का कुछ हिस्सा पढ़ना मुश्किल था।',
-    showMessage: 'संदेश पढ़ें',
-    hideMessage: 'संदेश छिपाएँ',
-    runTogether: 'अगर दो संदेश आपस में जुड़ गए हों, तो उनके बीच एक खाली पंक्ति छोड़ दें।',
-    openReview: 'समीक्षा खोलें',
-    someNotParsed: {
-      one: 'उनमें से {n} भुगतान जैसा नहीं लगा, इसलिए छोड़ दिया गया।',
-      other: 'उनमें से {n} भुगतान जैसे नहीं लगे, इसलिए छोड़ दिए गए।',
-    },
-    alreadyAdded: {
-      one: '{n} पहले से समीक्षा में इंतज़ार कर रहा है।',
-      other: '{n} पहले से समीक्षा में इंतज़ार कर रहे हैं।',
-    },
-    addDraftCount: { one: '{n} को समीक्षा में जोड़ें', other: '{n} को समीक्षा में जोड़ें' },
-    addedDraftCount: {
-      one: '{n} भुगतान समीक्षा में इंतज़ार कर रहा है। जब तक आप इसे इस्तेमाल नहीं करते, यह इसी फ़ोन पर रहता है।',
-      other: '{n} भुगतान समीक्षा में इंतज़ार कर रहे हैं। जब तक आप इन्हें इस्तेमाल नहीं करते, ये इसी फ़ोन पर रहते हैं।',
-    },
-    disclosure: {
-      title: 'Waves को अपने [बैंक संदेश] पढ़ने दें',
-      intro: 'इस फ़ोन के बैंक संदेशों को ड्राफ़्ट में बदलें।',
-      readsWhatTitle: 'आपके भुगतान ढूँढ़ता है',
-      readsWhat: 'रकम, दुकान और तारीख़ निकालता है।',
-      staysHereTitle: 'इसी फ़ोन पर रहता है',
-      staysHere: 'न सेव होते हैं, न Waves को भेजे जाते हैं।',
-      neverSentTitle: 'नियंत्रण आपके हाथ में',
-      neverSent: 'आपके कहे बिना किसी ग्रुप में कुछ नहीं जुड़ता।',
-      nextScreen: 'सिर्फ़ इन दिनों के संदेश पढ़े जाते हैं। इसके बाद Android अनुमति माँगेगा।',
-      nextScreenScan: 'इसके बाद Android अनुमति माँगेगा, फिर Waves आपके हाल के संदेश स्कैन करेगा।',
-      windowLabel: 'इतने समय के संदेश देखें',
-      draftLabel: 'Waves ड्राफ़्ट',
-      sampleMessage: '{shop} पर {amount} का भुगतान',
-      sampleShop: 'कॉफ़ी शॉप',
-      sampleBank: 'आपका बैंक',
-      continue: 'जारी रखें',
-    },
   },
   askCard: {
     shortSpent: 'इस अवधि',
@@ -36733,126 +35836,9 @@ const hi: UiStrings = {
     currencyChange: 'मुद्रा: {code}',
   },
   smsInbox: {
-    title: 'बैंक संदेश',
-    onDevice: 'इसी फ़ोन पर पढ़े जाते हैं। कहीं अपलोड नहीं होते।',
-    onDeviceMore:
-      'Waves आपके बैंक संदेश इसी फ़ोन पर पढ़ता है। संदेश यहीं रहते हैं — सिर्फ़ वे ख़र्चे साझा होते हैं जो आप किसी ग्रुप में जोड़ते हैं।',
-    tabExpenses: 'ख़र्च',
-    tabIncome: 'आया',
-    tabOther: 'कोई नहीं',
-    periodAll: 'हर समय',
-    searchPlaceholder: 'दुकान, बैंक या रकम खोजें',
-    searchClear: 'खोज हटाएँ',
-    last7: '7 दिन',
-    last30: '30 दिन',
-    last90: '90 दिन',
-    allTime: 'सब',
-    filterTitle: 'कौन से दिन दिखाएँ',
-    filterRecent: 'हाल का',
-    filterByMonth: 'महीने के हिसाब से',
-    filterCustom: 'अपनी तारीख़ें चुनें',
-    filterOlder: 'पिछला महीना',
-    filterNewer: 'अगला महीना',
-    filterApply: 'ये दिखाएँ',
-    filterClear: 'सब दिखाएँ',
-    scan: 'संदेश पढ़ें',
-    scanAgain: 'दोबारा पढ़ें',
-    scanTitle: 'कितना पीछे तक?',
-    scanRecent: 'पिछले 30 दिन',
-    scanRecentNote: 'तेज़ — कुछ ही सेकंड।',
-    scanEverything: 'इस फ़ोन का सब कुछ',
-    scanEverythingNote: 'पूरा। भरे हुए इनबॉक्स में एक मिनट लग सकता है।',
-    scanKeepsWhatYouDid: 'आपने जो पहले जोड़ा या अलग रखा है, वह नहीं बदलेगा।',
-    scanReading: 'आपके संदेश पढ़े जा रहे हैं…',
-    scanSorting: '{total} में से {done} छाँटे गए',
-    scanSaving: 'बस हो ही गया…',
-    scanFound: { one: '{n} भुगतान मिला', other: '{n} भुगतान मिले' },
-    scanNothingNew: 'पिछली बार के बाद कुछ नया नहीं।',
-    scanUnreadable: {
-      one: '{n} संदेश भुगतान जैसा लगा, पर पढ़ा नहीं जा सका।',
-      other: '{n} संदेश भुगतान जैसे लगे, पर पढ़े नहीं जा सके।',
-    },
-    scanDrafted: {
-      one: '{n} इतना साफ़ था कि सीधे Review में चला गया।',
-      other: '{n} इतने साफ़ थे कि सीधे Review में चले गए।',
-    },
-    backgroundTitle: 'अपने आप देखता रहे',
-    backgroundNote: 'हर घंटे नए संदेश देखता है। बंद रहने पर, ऐप खोलने पर देखता है।',
-    backgroundHelp: 'इसके लिए क्या चाहिए',
-    backgroundHelpTitle: 'अगर अपने आप देखना रुक जाए',
-    backgroundHelpBody:
-      'बैटरी बचाने के लिए Android बैकग्राउंड काम रोक देता है, और कुछ फ़ोन उसे हमेशा के लिए रोक देते हैं। हर घंटे की जाँच चलती रहे इसके लिए फ़ोन सेटिंग्स में Waves को बैकग्राउंड में चलने दें। वैसे भी कुछ छूटता नहीं — ऐप खोलते ही नए संदेश पढ़ लिए जाते हैं।',
-    backgroundHelpMaker: '{maker} फ़ोन में यह आम तौर पर बैटरी सेटिंग्स में मिलता है।',
-    batteryOpenSettings: 'सेटिंग्स खोलें',
     selected: { one: '{n} चुना गया', other: '{n} चुने गए' },
     selectAll: 'सब चुनें',
     selectNone: 'हटाएँ',
-    notCounted: {
-      one: '{n} गिना नहीं गया',
-      other: '{n} गिने नहीं गए',
-    },
-    addToGroup: { one: 'ग्रुप में जोड़ें', other: '{n} को ग्रुप में जोड़ें' },
-    setAside: { one: 'अलग रखें', other: '{n} अलग रखें' },
-    setAsideDone: { one: 'अलग रखा गया', other: '{n} अलग रखे गए' },
-    placed: { one: '{name} में जोड़ा गया', other: '{name} में {n} जोड़े गए' },
-    undo: 'वापस लें',
-    newPayments: { one: '{n} नया भुगतान', other: '{n} नए भुगतान' },
-    reviewAndAdd: 'देखें और अपने ख़र्चों में जोड़ें',
-    addSelected: { one: 'चुने हुए जोड़ें ({n})', other: 'चुने हुए जोड़ें ({n})' },
-    addSelectedHint: 'पहले वे भुगतान चुनें जिन्हें जोड़ना है।',
-    notCountedWhy: 'कुल में शामिल नहीं: दूसरी मुद्रा, या ऐसी रकम जिसे Waves पढ़ नहीं पाया।',
-    isNew: 'नया',
-    inReview: 'Review में',
-    dateGuessed: 'तारीख़ अनुमानित',
-    hardToRead: 'इसे देख लें',
-    noShopNamed: 'दुकान का नाम नहीं',
-    reasonCardBill: 'कार्ड बिल',
-    reasonWalletTopUp: 'वॉलेट टॉप-अप',
-    reasonInvestment: 'निवेश',
-    reasonSelfTransfer: 'आपका अपना खाता',
-    reasonCashWithdrawal: 'नक़द निकासी',
-    reasonRefund: 'रिफ़ंड',
-    detailTitle: 'संदेश का विवरण',
-    fromTheMessage: 'संदेश से',
-    seeMessage: 'संदेश देखें',
-    onThisPhoneOnly: 'सिर्फ़ इस फ़ोन पर',
-    messageUnavailable: 'इस फ़ोन पर संदेश नहीं खोला जा सका।',
-    sentBy: '{sender} ने भेजा',
-    cardEnding: '{tail} पर ख़त्म होने वाला कार्ड',
-    readOn: '{when} पढ़ा गया',
-    forget: 'Waves से हटाएँ',
-    forgetConfirm: 'यह सिर्फ़ Waves से हटेगा। संदेश आपके Messages ऐप में बना रहेगा।',
-    emptyNothingYet: 'अभी कुछ नहीं पढ़ा गया',
-    emptyNothingYetBody: 'संदेश पढ़ें और Waves उनमें से भुगतान ढूँढ़ लेगा।',
-    emptyAllDone: 'सब निपट गया',
-    emptyAllDoneBody: 'यहाँ का हर संदेश देखा जा चुका है।',
-    emptyNoMatch: 'कुछ नहीं मिला',
-    emptyNoMatchBody: 'कम शब्द आज़माएँ, या तारीख़ों का दायरा बढ़ाएँ।',
-    entryTitle: 'बैंक संदेश',
-    entryWaiting: { one: '{n} नया', other: '{n} नए' },
-    entryNothing: 'कुछ बाक़ी नहीं',
-    statusSetAside: 'अलग रखा गया',
-    statusAdded: 'जोड़ा गया',
-    cardShort: 'कार्ड • {tail}',
-    whatNext: 'आगे क्या करना है?',
-    createExpense: 'ख़र्च बनाएँ',
-    copyText: 'ब्योरा कॉपी करें',
-    messageGone: 'यह संदेश अब यहाँ नहीं है',
-    clearFilters: 'फ़िल्टर हटाएँ',
-    deleted: 'हटा दिया',
-    copiedToClipboard: 'कॉपी हो गया',
-    categoryMore: 'और',
-    seenBefore: {
-      one: '{merchant} को पहले {n} भुगतान · कुल {amount}',
-      other: '{merchant} को पहले {n} भुगतान · कुल {amount}',
-    },
-    recurringChip: 'बार-बार होता दिख रहा है',
-    badgeDebit: 'ख़र्च',
-    badgeCredit: 'आया',
-    badgeAtm: 'ATM निकासी',
-    highlightAmount: 'रकम, {value}',
-    highlightDate: 'तारीख़, {value}',
-    highlightMerchant: 'दुकान, {value}',
   },
   itemize: {
     title: 'चीज़-वार बाँटें',
@@ -38113,7 +37099,6 @@ const hi: UiStrings = {
     basedOn: { one: '{n} एंट्री के आधार पर', other: '{n} एंट्री के आधार पर' },
     lowHint: 'थोड़ा और जोड़ें तो हम दिखा देंगे कि आप कहाँ जा रहे हैं।',
     addExpense: 'खर्च जोड़ें',
-    smsLink: 'या SMS से खर्च पढ़ें',
     groupShare: '{group}: आपका हिस्सा {amount}',
     nudgeFix:
       '{category} आम से {amount} ज़्यादा है। आपके आम {typical} जैसे {n} खर्च छोड़ दें तो महीना बचत के साथ खत्म होगा।',
@@ -40431,8 +39416,6 @@ const ar: UiStrings = {
     title: 'أضف حسابًا أولًا',
     personalBody:
       'دفترك الخاص محفوظ تحت حسابك، وحساب الضيف لا سبيل للعودة إليه — إن فقدت هذا الهاتف فقدته معه. أضف بريدًا إلكترونيًا أو رقم هاتف ليبقى لك.',
-    smsBody:
-      'قراءة رسائل البنك تحتاج حسابًا. الرسائل نفسها لا تغادر هذا الهاتف مهما كنت — الأمر يخص المصاريف التي تنشأ عنها، لتظل لك غدًا.',
     cta: 'أضف بريدًا أو رقم هاتف',
   },
   signOutSheet: {
@@ -44771,13 +43754,9 @@ const ar: UiStrings = {
     watchWaitingTitle: 'مصروف ساعتك في الانتظار',
     watchWaitingBody: 'افتح Waves لإضافته.',
     watching: 'لم يتم التحقق بعد',
-    watchingSince: 'تم التحقق {when}',
-    checkingNow: 'جارٍ التحقق…',
-    checkNow: 'تحقّق الآن',
     sectionReady: 'جاهزة',
     tabFound: 'وجدناها لك',
-    tabSms: 'الرسائل',
-    tabBankMessages: 'رسائل البنك',
+    tabStatements: 'كشوف الحساب',
     tabAdded: 'أضفتها أنت',
     amountUnknown: 'المبلغ؟',
     heroWaiting: 'بانتظارك',
@@ -44821,11 +43800,8 @@ const ar: UiStrings = {
       many: '{n} دفعة من هذا الأسبوع صارت في مجموعاتها.',
       other: '{n} دفعة من هذا الأسبوع صارت في مجموعاتها.',
     },
-    watchingNothingYet: 'يراقب Waves رسائل بنكك. وكل ما يجده يظهر هنا.',
-    addAnotherWay: 'أضف بطريقة أخرى',
     title: 'مراجعة',
     captureCta: 'احفظ مصروفًا',
-    fromMessage: 'أضف من رسالة',
     paidWith: 'طريقة الدفع',
     payCash: 'نقدًا',
     payCredit: 'بطاقة ائتمان',
@@ -46331,174 +45307,8 @@ const ar: UiStrings = {
     removedFromGroup: 'لم تعد في {group}.',
   },
   smsImport: {
-    heroTitle: 'أضف المدفوعات بسرعة',
-    howToTitle: 'طريقة الإضافة',
-    title: 'الإضافة من رسائل البنك',
-    howTo:
-      'افتح تطبيق الرسائل، واختر رسائل البنك الخاصة بهذه الرحلة، وانسخها والصقها هنا. يقرأها Waves على هذا الهاتف — ولا يُرسل أي شيء إلى أي مكان حتى تؤكّد مصروفًا.',
-    whyNotAutomatic: 'لا يستطيع Waves قراءة رسائلك من تلقاء نفسه، لذلك تنسخ أنت ما تريده منها.',
-    pasteLabel: 'ألصق رسائل البنك',
-    pastePlaceholder: 'ألصق رسائل بنكك هنا',
-    nothingPasted: 'لم يُلصق شيء بعد',
-    messageCount: {
-      zero: 'لا رسائل',
-      one: 'رسالة واحدة',
-      two: 'رسالتان',
-      few: '{n} رسائل',
-      many: '{n} رسالة',
-      other: '{n} رسالة',
-    },
-    paste: 'لصق',
-    datesSection: 'بين هذين التاريخين',
-    datesNote:
-      'لا تُقترح إلا المدفوعات الواقعة داخل هذه المدة، فيبقى باقي صندوق رسائلك خارج المجموعة.',
-    from: 'من',
-    to: 'إلى',
-    last7: 'آخر 7 أيام',
-    last30: 'آخر 30 يومًا',
-    datePlaceholder: 'YYYY-MM-DD',
-    dateFieldLabel: 'تاريخ {label}، سنة شهر يوم',
-    nothingToImport: 'لا مدفوعات في ذلك',
-    nothingLikeAPayment:
-      'لم يبدُ أي من ذلك دفعةً. التذكيرات وكلمات المرور لمرة واحدة والأموال الواردة كلها مستبعدة عن قصد.',
-    allAnotherCurrency: 'كل دفعة وُجدت كانت بعملة أخرى.',
-    selected: 'محدَّد',
-    notSelected: 'غير محدَّد',
-    checkThis: 'تحقّق من هذا',
-    otherCurrencyNote: {
-      zero: 'لا مدفوعات بعملة أخرى.',
-      one: 'دفعة واحدة كانت بعملة أخرى. أضفها يدويًا — فالرسالة لا تذكر السعر الذي حُسب عليك، وهذه المجموعة تحفظ حسابها بـ {currency}.',
-      two: 'دفعتان كانتا بعملة أخرى. أضفهما يدويًا — فالرسائل لا تذكر السعر الذي حُسب عليك، وهذه المجموعة تحفظ حسابها بـ {currency}.',
-      few: '{n} مدفوعات كانت بعملة أخرى. أضفها يدويًا — فالرسائل لا تذكر السعر الذي حُسب عليك، وهذه المجموعة تحفظ حسابها بـ {currency}.',
-      many: '{n} دفعة كانت بعملة أخرى. أضفها يدويًا — فالرسائل لا تذكر السعر الذي حُسب عليك، وهذه المجموعة تحفظ حسابها بـ {currency}.',
-      other:
-        '{n} دفعة كانت بعملة أخرى. أضفها يدويًا — فالرسائل لا تذكر السعر الذي حُسب عليك، وهذه المجموعة تحفظ حسابها بـ {currency}.',
-    },
-    whoPaidSection: 'من دفع',
-    whoPaidNote:
-      'رسالة البنك تقول ما خرج من حسابك، لا من كان حاضرًا. تُقسَّم هذه بالتساوي بين كل أعضاء المجموعة — ويمكنك تغيير أي منها بعد ذلك.',
-    addedCount: {
-      zero: 'لم يُضف أي مصروف.',
-      one: 'أُضيف مصروف واحد. إنه محفوظ على هذا الهاتف وسيُزامَن عند توفّر اتصال.',
-      two: 'أُضيف مصروفان. إنهما محفوظان على هذا الهاتف وسيُزامَنان عند توفّر اتصال.',
-      few: 'أُضيفت {n} مصاريف. إنها محفوظة على هذا الهاتف وستُزامَن عند توفّر اتصال.',
-      many: 'أُضيف {n} مصروفًا. إنها محفوظة على هذا الهاتف وستُزامَن عند توفّر اتصال.',
-      other: 'أُضيف {n} مصروف. إنها محفوظة على هذا الهاتف وستُزامَن عند توفّر اتصال.',
-    },
-    adding: 'جارٍ الإضافة…',
-    nothingSelected: 'لم يُختَر شيء بعد',
-    nothingCopied: 'لم يُنسخ شيء بعد',
-    addCount: {
-      zero: 'لا شيء لإضافته',
-      one: 'أضف مصروفًا واحدًا',
-      two: 'أضف مصروفين',
-      few: 'أضف {n} مصاريف',
-      many: 'أضف {n} مصروفًا',
-      other: 'أضف {n} مصروف',
-    },
-    readMessages: 'اقرأ رسائلي',
-    reading: 'جارٍ القراءة…',
-    readOnAndroid:
-      'على أندرويد، يمكن لـ Waves قراءة رسائل البنك ضمن هذه التواريخ نيابةً عنك. يطلب الإذن أولًا، ويقرأها على هذا الهاتف، ولا يُرسل أي شيء إلى أي مكان حتى تؤكّد المصروف.',
-    readCount: {
-      zero: 'لم تُقرأ أي رسالة من صندوق الوارد.',
-      one: 'قُرئت رسالة واحدة من صندوق الوارد.',
-      two: 'قُرئت رسالتان من صندوق الوارد.',
-      few: 'قُرئت {n} رسائل من صندوق الوارد.',
-      many: 'قُرئت {n} رسالة من صندوق الوارد.',
-      other: 'قُرئت {n} رسالة من صندوق الوارد.',
-    },
-    readNothing: 'لا توجد رسائل بنكية في هذه التواريخ.',
-    permissionDenied: 'يحتاج Waves إلى إذنك لقراءة الرسائل. يمكنك بدلًا من ذلك لصقها بالأسفل.',
-    permissionBlocked:
-      'الوصول إلى الرسائل مُعطَّل لـ Waves. فعِّله من الإعدادات › التطبيقات › Waves › الأذونات، أو الصق الرسائل بالأسفل.',
-    readUnsupported: 'قراءة الرسائل تعمل على أندرويد فقط. الصقها بالأسفل بدلًا من ذلك.',
-    readUnavailable: 'هذا الإصدار لا يستطيع قراءة الرسائل. الصقها بالأسفل.',
-    readFailed: 'تعذّرت قراءة رسائلك. الصقها بالأسفل.',
     dateNotInMessage: 'لم تذكر الرسالة في أي يوم كان هذا.',
-    howToDrafts:
-      'انسخ رسالة دفع من تطبيق الرسائل وألصقها هنا. يقرأها Waves على هذا الهاتف ويضع الدفعة في المراجعة نيابةً عنك.',
-    howToSteps: {
-      open: 'افتح تطبيق الرسائل.',
-      copy: '**اضغط مطوّلًا** على رسالة من البنك ثم اختر **نسخ**.',
-      comeBack: 'عُد إلى هنا واضغط **لصق**.',
-    },
-    chosenCount: {
-      zero: 'لم يُختَر شيء',
-      one: 'واحدة مختارة',
-      two: 'اثنتان مختارتان',
-      few: '{n} مختارة',
-      many: '{n} مختارة',
-      other: '{n} مختارة',
-    },
-    foundCount: {
-      zero: 'لم نجد أي دفعة فيما ألصقته.',
-      one: 'وجدنا دفعة واحدة فيما ألصقته.',
-      two: 'وجدنا دفعتين فيما ألصقته.',
-      few: 'وجدنا {n} دفعات فيما ألصقته.',
-      many: 'وجدنا {n} دفعة فيما ألصقته.',
-      other: 'وجدنا {n} دفعة فيما ألصقته.',
-    },
-    selectAll: 'تحديد الكل',
-    unselectAll: 'إلغاء تحديد الكل',
-    paymentFromBank: 'دفعة من {bank}',
-    aPayment: 'دفعة من بنكك',
-    cardEnding: 'بطاقة تنتهي بـ {tail}',
     hardToRead: 'كان جزء من هذه الرسالة صعب القراءة.',
-    showMessage: 'اقرأ الرسالة',
-    hideMessage: 'أخفِ الرسالة',
-    runTogether: 'إذا التصقت رسالتان معًا، اترك سطرًا فارغًا بينهما.',
-    openReview: 'افتح المراجعة',
-    someNotParsed: {
-      zero: 'لم يُستبعد شيء.',
-      one: 'واحدة منها لم تبدُ دفعة، فاستُبعدت.',
-      two: 'اثنتان منها لا تشبهان دفعتين، فاستُبعدتا.',
-      few: '{n} منها لم تبدُ دفعات، فاستُبعدت.',
-      many: '{n} منها لم تبدُ دفعات، فاستُبعدت.',
-      other: '{n} منها لم تبدُ دفعات، فاستُبعدت.',
-    },
-    alreadyAdded: {
-      zero: 'لا شيء منها في المراجعة بعد.',
-      one: 'واحدة منها تنتظر في المراجعة بالفعل.',
-      two: 'اثنتان منها تنتظران في المراجعة بالفعل.',
-      few: '{n} منها تنتظر في المراجعة بالفعل.',
-      many: '{n} منها تنتظر في المراجعة بالفعل.',
-      other: '{n} منها تنتظر في المراجعة بالفعل.',
-    },
-    addDraftCount: {
-      zero: 'لا شيء لإضافته',
-      one: 'أضف واحدة إلى المراجعة',
-      two: 'أضف اثنتين إلى المراجعة',
-      few: 'أضف {n} إلى المراجعة',
-      many: 'أضف {n} إلى المراجعة',
-      other: 'أضف {n} إلى المراجعة',
-    },
-    addedDraftCount: {
-      zero: 'لم تُضف أي دفعة.',
-      one: '{n} دفعة بانتظار المراجعة. تبقى على هذا الهاتف حتى تستخدمها.',
-      two: 'دفعتان بانتظار المراجعة. تبقيان على هذا الهاتف حتى تستخدمهما.',
-      few: '{n} دفعات بانتظار المراجعة. تبقى على هذا الهاتف حتى تستخدمها.',
-      many: '{n} دفعة بانتظار المراجعة. تبقى على هذا الهاتف حتى تستخدمها.',
-      other: '{n} دفعات بانتظار المراجعة. تبقى على هذا الهاتف حتى تستخدمها.',
-    },
-    disclosure: {
-      title: 'اسمح لـ Waves بقراءة [رسائل بنكك]',
-      intro: 'حوّل رسائل البنك على هذا الهاتف إلى مسوّدات.',
-      readsWhatTitle: 'يجد مدفوعاتك',
-      readsWhat: 'يلتقط المبلغ والمتجر والتاريخ.',
-      staysHereTitle: 'تبقى على هذا الهاتف',
-      staysHere: 'لا تُحفظ ولا تُرسل إلى Waves أبدًا.',
-      neverSentTitle: 'التحكم بيدك',
-      neverSent: 'لا يُضاف شيء إلى أي مجموعة حتى تقرّر ذلك.',
-      nextScreen: 'تُقرأ رسائل هذه الأيام فقط. بعد ذلك سيطلب أندرويد الإذن.',
-      nextScreenScan: 'بعد ذلك سيطلب أندرويد الإذن، ثم يفحص Waves رسائلك الأخيرة.',
-      windowLabel: 'اقرأ الرسائل من',
-      draftLabel: 'مسودة Waves',
-      sampleMessage: 'تم دفع {amount} في {shop}',
-      sampleShop: 'مقهى',
-      sampleBank: 'مصرفك',
-      continue: 'متابعة',
-    },
   },
   askCard: {
     shortSpent: 'هذه الفترة',
@@ -46691,72 +45501,6 @@ const ar: UiStrings = {
     currencyChange: 'العملة: {code}',
   },
   smsInbox: {
-    title: 'رسائل البنك',
-    onDevice: 'تُقرأ على هذا الهاتف. ولا تُرفَع إلى أي مكان.',
-    onDeviceMore:
-      'يقرأ Waves رسائل بنكك هنا، على هذا الهاتف. تبقى الرسائل عليه — ولا يُشارَك سوى المصاريف التي تضيفها إلى مجموعة.',
-    tabExpenses: 'مصروف',
-    tabIncome: 'وارد',
-    tabOther: 'لا هذا ولا ذاك',
-    periodAll: 'كل الفترات',
-    searchPlaceholder: 'ابحث عن متجر أو بنك أو مبلغ',
-    searchClear: 'مسح البحث',
-    last7: '7 أيام',
-    last30: '30 يومًا',
-    last90: '90 يومًا',
-    allTime: 'الكل',
-    filterTitle: 'أي الأيام تُعرض',
-    filterRecent: 'الأحدث',
-    filterByMonth: 'حسب الشهر',
-    filterCustom: 'اختر تواريخك',
-    filterOlder: 'الشهر السابق',
-    filterNewer: 'الشهر التالي',
-    filterApply: 'اعرض هذه',
-    filterClear: 'اعرض الكل',
-    scan: 'اقرأ الرسائل',
-    scanAgain: 'اقرأ مرة أخرى',
-    scanTitle: 'إلى أي مدى في الماضي؟',
-    scanRecent: 'آخر 30 يومًا',
-    scanRecentNote: 'سريع — بضع ثوانٍ.',
-    scanEverything: 'كل ما على هذا الهاتف',
-    scanEverythingNote: 'شامل. قد يستغرق دقيقة مع صندوق ممتلئ.',
-    scanKeepsWhatYouDid: 'لن يتغير شيء مما أضفته أو نحّيته من قبل.',
-    scanReading: 'تُقرأ رسائلك…',
-    scanSorting: 'تم فرز {done} من {total}',
-    scanSaving: 'أوشكنا على الانتهاء…',
-    scanFound: {
-      zero: 'لم يُعثر على أي دفعة',
-      one: 'عُثر على دفعة واحدة',
-      two: 'عُثر على دفعتين',
-      few: 'عُثر على {n} دفعات',
-      many: 'عُثر على {n} دفعة',
-      other: 'عُثر على {n} دفعة',
-    },
-    scanNothingNew: 'لا جديد منذ المرة الماضية.',
-    scanUnreadable: {
-      zero: 'لا رسائل تعذّرت قراءتها.',
-      one: 'رسالة واحدة بدت كدفعة وتعذّرت قراءتها.',
-      two: 'رسالتان بدتا كدفعتين وتعذّرت قراءتهما.',
-      few: '{n} رسائل بدت كدفعات وتعذّرت قراءتها.',
-      many: '{n} رسالة بدت كدفعات وتعذّرت قراءتها.',
-      other: '{n} رسالة بدت كدفعات وتعذّرت قراءتها.',
-    },
-    scanDrafted: {
-      zero: 'لم ينتقل أي منها مباشرة إلى Review.',
-      one: 'كانت واحدة واضحة بما يكفي لتنتقل مباشرة إلى Review.',
-      two: 'كانت اثنتان واضحتين بما يكفي لتنتقلا مباشرة إلى Review.',
-      few: 'كانت {n} واضحة بما يكفي لتنتقل مباشرة إلى Review.',
-      many: 'كانت {n} واضحة بما يكفي لتنتقل مباشرة إلى Review.',
-      other: 'كانت {n} واضحة بما يكفي لتنتقل مباشرة إلى Review.',
-    },
-    backgroundTitle: 'ليواصل التحقّق بنفسه',
-    backgroundNote: 'يبحث عن رسائل جديدة كل ساعة تقريباً. عند الإيقاف، يبحث عند فتح التطبيق.',
-    backgroundHelp: 'ما يحتاجه هذا',
-    backgroundHelpTitle: 'إذا توقّف التحقّق التلقائي',
-    backgroundHelpBody:
-      'يوقف أندرويد العمل في الخلفية لتوفير البطارية، وبعض الهواتف توقفه نهائياً. لمواصلة الفحص كل ساعة، اسمح لـ Waves بالعمل في الخلفية من إعدادات هاتفك. لا يضيع شيء على أي حال — تُقرأ الرسائل الجديدة كلما فتحت التطبيق.',
-    backgroundHelpMaker: 'في هواتف {maker} تجد ذلك عادةً ضمن إعدادات البطارية.',
-    batteryOpenSettings: 'افتح الإعدادات',
     selected: {
       zero: 'لم يُحدَّد شيء',
       one: 'حُدِّد واحد',
@@ -46767,128 +45511,6 @@ const ar: UiStrings = {
     },
     selectAll: 'حدد الكل',
     selectNone: 'مسح',
-    notCounted: {
-      one: 'واحد غير محتسب',
-      two: 'اثنان غير محتسبين',
-      few: '{n} غير محتسبة',
-      many: '{n} غير محتسبًا',
-      other: '{n} غير محتسب',
-    },
-    addToGroup: {
-      zero: 'أضف إلى مجموعة',
-      one: 'أضف إلى مجموعة',
-      two: 'أضف اثنين إلى مجموعة',
-      few: 'أضف {n} إلى مجموعة',
-      many: 'أضف {n} إلى مجموعة',
-      other: 'أضف {n} إلى مجموعة',
-    },
-    setAside: {
-      zero: 'نحِّ جانبًا',
-      one: 'نحِّ جانبًا',
-      two: 'نحِّ اثنين جانبًا',
-      few: 'نحِّ {n} جانبًا',
-      many: 'نحِّ {n} جانبًا',
-      other: 'نحِّ {n} جانبًا',
-    },
-    setAsideDone: {
-      zero: 'لم يُنحَّ شيء',
-      one: 'نُحِّي جانبًا',
-      two: 'نُحِّي اثنان جانبًا',
-      few: 'نُحِّي {n} جانبًا',
-      many: 'نُحِّي {n} جانبًا',
-      other: 'نُحِّي {n} جانبًا',
-    },
-    placed: {
-      zero: 'لم يُضَف شيء إلى {name}',
-      one: 'أُضيف إلى {name}',
-      two: 'أُضيف اثنان إلى {name}',
-      few: 'أُضيف {n} إلى {name}',
-      many: 'أُضيف {n} إلى {name}',
-      other: 'أُضيف {n} إلى {name}',
-    },
-    undo: 'تراجع',
-    newPayments: {
-      zero: 'لا دفعات جديدة',
-      one: 'دفعة جديدة واحدة',
-      two: 'دفعتان جديدتان',
-      few: '{n} دفعات جديدة',
-      many: '{n} دفعة جديدة',
-      other: '{n} دفعة جديدة',
-    },
-    reviewAndAdd: 'راجعها وأضفها إلى مصروفاتك',
-    addSelected: {
-      zero: 'أضف المحدد ({n})',
-      one: 'أضف المحدد ({n})',
-      two: 'أضف المحددين ({n})',
-      few: 'أضف المحددين ({n})',
-      many: 'أضف المحددين ({n})',
-      other: 'أضف المحددين ({n})',
-    },
-    addSelectedHint: 'حدّد أولًا المدفوعات التي تريد إضافتها.',
-    notCountedWhy: 'غير محسوبة في المجموع: عملة مختلفة، أو مبلغ لم يتمكن Waves من قراءته.',
-    isNew: 'جديد',
-    inReview: 'في Review',
-    dateGuessed: 'التاريخ تقديري',
-    hardToRead: 'راجع هذه',
-    noShopNamed: 'لا اسم متجر',
-    reasonCardBill: 'فاتورة بطاقة',
-    reasonWalletTopUp: 'شحن محفظة',
-    reasonInvestment: 'استثمار',
-    reasonSelfTransfer: 'حسابك أنت',
-    reasonCashWithdrawal: 'سحب نقدي',
-    reasonRefund: 'استرداد',
-    detailTitle: 'تفاصيل الرسالة',
-    fromTheMessage: 'من الرسالة',
-    seeMessage: 'عرض الرسالة',
-    onThisPhoneOnly: 'على هذا الهاتف فقط',
-    messageUnavailable: 'تعذّر فتح الرسالة على هذا الهاتف.',
-    sentBy: 'من {sender}',
-    cardEnding: 'بطاقة تنتهي بـ {tail}',
-    readOn: 'قُرئت {when}',
-    forget: 'احذف من Waves',
-    forgetConfirm: 'يُحذف هذا من Waves وحده. تبقى الرسالة في تطبيق الرسائل لديك.',
-    emptyNothingYet: 'لم يُقرأ شيء بعد',
-    emptyNothingYetBody: 'اقرأ رسائلك وسيعثر Waves على الدفعات التي فيها.',
-    emptyAllDone: 'انتهى كل شيء',
-    emptyAllDoneBody: 'كل رسالة هنا جرى التعامل معها.',
-    emptyNoMatch: 'لا نتائج',
-    emptyNoMatchBody: 'جرّب كلمات أقل، أو نطاق تواريخ أوسع.',
-    entryTitle: 'رسائل البنك',
-    entryWaiting: {
-      zero: 'لا جديد',
-      one: 'جديد واحد',
-      two: 'جديدان',
-      few: '{n} جديدة',
-      many: '{n} جديدة',
-      other: '{n} جديدة',
-    },
-    entryNothing: 'لا شيء ينتظر',
-    statusSetAside: 'نُحِّي جانبًا',
-    statusAdded: 'أُضيف',
-    cardShort: 'بطاقة • {tail}',
-    whatNext: 'ما الذي تريد فعله؟',
-    createExpense: 'إنشاء مصروف',
-    copyText: 'نسخ التفاصيل',
-    messageGone: 'هذه الرسالة لم تعد هنا',
-    clearFilters: 'مسح عوامل التصفية',
-    deleted: 'تم الحذف',
-    copiedToClipboard: 'تم النسخ',
-    categoryMore: 'أكثر',
-    seenBefore: {
-      zero: 'لا مدفوعات سابقة إلى {merchant}',
-      one: 'دفعة سابقة واحدة إلى {merchant} · إجمالي {amount}',
-      two: 'دفعتان سابقتان إلى {merchant} · إجمالي {amount}',
-      few: '{n} دفعات سابقة إلى {merchant} · إجمالي {amount}',
-      many: '{n} دفعة سابقة إلى {merchant} · إجمالي {amount}',
-      other: '{n} دفعة سابقة إلى {merchant} · إجمالي {amount}',
-    },
-    recurringChip: 'يبدو متكررًا',
-    badgeDebit: 'خصم',
-    badgeCredit: 'إيداع',
-    badgeAtm: 'سحب من ATM',
-    highlightAmount: 'المبلغ، {value}',
-    highlightDate: 'التاريخ، {value}',
-    highlightMerchant: 'المتجر، {value}',
   },
   itemize: {
     title: 'التقسيم حسب الصنف',
@@ -48425,7 +47047,6 @@ const ar: UiStrings = {
     },
     lowHint: 'أضف المزيد قليلًا وسنُظهر لك إلى أين تتجه.',
     addExpense: 'أضف مصروفًا',
-    smsLink: 'أو اقرأ المصروفات من الرسائل',
     groupShare: '{group}: حصتك {amount}',
     nudgeFix:
       '{category} أعلى من المعتاد بمقدار {amount}. تجاوز {n} مثل {typical} المعتاد لتنهي الشهر بفائض.',

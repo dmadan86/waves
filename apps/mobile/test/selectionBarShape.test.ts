@@ -1,8 +1,8 @@
 /**
  * Where a selection is reported, and where it is acted on.
  *
- * Review and Bank messages are the two screens in this app where somebody ticks
- * a pile of rows and then does one thing to all of them, and both used to put
+ * Review is the screen in this app where somebody ticks
+ * a pile of rows and then does one thing to all of them, and it used to put
  * the same four kinds of control in one band at the bottom: how many are
  * ticked, "select all", the button that throws them away, and the buttons that
  * file them. Every list with a selection mode that is well made — Todoist,
@@ -68,16 +68,16 @@ describe('a selection is reported on the panel, not in the action bar', () => {
   for (const [name, path] of SCREENS) {
     it(`${name} counts the ticked rows on the hero`, () => {
       const { hero } = halves(source(path));
-      expect(hero).toMatch(/t\.smsInbox\.selected/);
+      expect(hero).toMatch(/chosenRows\.length/);
     });
 
     it(`${name} does not repeat the count in the action bar`, () => {
-      expect(actionBar(source(path))).not.toMatch(/t\.smsInbox\.selected\b/);
+      expect(actionBar(source(path))).not.toMatch(/chosenRows\.length/);
     });
 
     it(`${name} offers "select all" on the hero, in the on-panel button`, () => {
       const { hero } = halves(source(path));
-      expect(hero).toMatch(/t\.smsInbox\.selectNone/);
+      expect(hero).toMatch(/everythingTicked/);
       expect(hero).toMatch(/variant="onBrandOutline"/);
     });
   }
@@ -110,27 +110,4 @@ describe('the action bar holds actions, and the destructive one is set apart', (
       expect(variant?.[1]).toBe('secondary');
     });
   }
-});
-
-describe('Bank messages reports a selection on its total card', () => {
-  const screen = source('app/captures/sms/index.tsx');
-
-  it('labels the card with the ticked count and offers select all there', () => {
-    const card = screen.slice(
-      screen.indexOf('<SmsTotalCard'),
-      screen.indexOf('/>', screen.indexOf('<SmsTotalCard')),
-    );
-    expect(card).toMatch(/t\.smsInbox\.selected/);
-    expect(card).toMatch(/t\.smsInbox\.selectNone/);
-  });
-
-  it('keeps the count out of the bar title, and set aside beside the action', () => {
-    const bar = screen.slice(
-      screen.indexOf('<SmsAddBar'),
-      screen.indexOf('/>', screen.indexOf('<SmsAddBar')),
-    );
-    expect(bar).not.toMatch(/t\.smsInbox\.selected\b/);
-    expect(bar).toMatch(/t\.smsInbox\.setAside/);
-    expect(bar).toMatch(/t\.smsInbox\.addSelected/);
-  });
 });

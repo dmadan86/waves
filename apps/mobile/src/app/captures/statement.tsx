@@ -176,7 +176,7 @@ function failureText(reason: ReadFailure, s: UiStrings['statementImport'], limit
 
 export default function StatementImportScreen(): React.JSX.Element {
   const { isGuest } = useAuth();
-  if (isGuest) return <SignInWall area="sms" />;
+  if (isGuest) return <SignInWall area="personal" />;
   return <StatementImport />;
 }
 

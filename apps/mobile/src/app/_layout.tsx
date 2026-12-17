@@ -81,7 +81,6 @@ import { ReminderScheduler } from '@/lib/familyReminders/Scheduler';
 import { PlanNudge } from '@/lib/planNudge/PlanNudge';
 import { PLAN_KEY } from '@/lib/planNudge/schedule';
 import { recordPlanOpened } from '@/lib/planNudge/settings';
-import { SmsAutoRead } from '@/lib/smsAutoRead';
 import { SmsDraftUpkeep } from '@/lib/useSmsDraftUpkeep';
 import { DeviceSessionProvider } from '@/lib/deviceSession';
 import { setICloudKilled } from '@/lib/cloud/iCloud';
@@ -418,17 +417,8 @@ function RootLayout() {
                                 Review drafts. Inside the lock — it writes the
                                 mirror. */}
                                             <WidgetVoiceInbox />
-                                            {/* Renders nothing: it reads the bank
-                                messages this phone is allowed to read, on a
-                                permission somebody already granted, and keeps
-                                the hourly background check in step with the
-                                gates. Beside the nudge and inside the same ones
-                                — a build we have stopped trusting should not be
-                                reading anybody's inbox, and nothing should touch
-                                the mirror while the app is still locked. */}
-                                            <SmsAutoRead />
-                                            {/* Local SMS drafts: the one-time move off the server, and
-                                              closing drafts once their expense has synced. */}
+                                            {/* Device-only drafts: closing them once their expense has synced,
+                                              and clearing what the removed bank-message reader left. */}
                                             <SmsDraftUpkeep />
                                             {/* Inside the lock so the two-device gate never
                                 paints over the lock screen, and past auth so it
@@ -1061,9 +1051,7 @@ function AuthGate() {
               `/captures`; these two are pushed on top of it, so a `captures/`
               folder beside the tab group is exactly right and collides with
               nothing. */}
-          <Stack.Screen name="captures/paste" options={slide} />
           <Stack.Screen name="captures/statement" options={slide} />
-          <Stack.Screen name="captures/messages" options={slide} />
           {/* Activity, out of the tab group and onto this stack — the mirror
               image of the move `captures` made the other way (see
               `(tabs)/_layout.tsx`). It is reached from the dashboard hero now,

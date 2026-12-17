@@ -250,8 +250,8 @@ describe('a pile with one draft this code cannot read', () => {
 
   /**
    * The two shapes that are genuinely the same money, just not as a string.
-   * Reading them is not leniency for its own sake: `smsDrafts` carries the
-   * amount as a `bigint` right up until `serialiseCapture` stringifies it, so
+   * The capture store may carry the amount as a `bigint` right up until
+   * `serialiseCapture` stringifies it, so
    * the value is one `.toString()` away from the wire format at every point.
    */
   it('reads a number and a bigint as the money they are', () => {

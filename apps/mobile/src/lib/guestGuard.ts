@@ -70,10 +70,7 @@ export function createGuestGuard(
  * all. Personal records are the one part of the app nobody else can see, so
  * nobody else can hand them back — and a guest session cannot be signed back
  * into. Every door to the ledger asks this, and `components/SignInWall` is
- * what stands behind the ones that can be walked to directly. The bank-message
- * half of the same rule lives in `lib/smsFeature`, with the two gates it
- * already had.
- */
+ * what stands behind the ones that can be walked to directly. */
 export function usePersonalOffered(): boolean {
   const { isGuest } = useAuth();
   return !isGuest;

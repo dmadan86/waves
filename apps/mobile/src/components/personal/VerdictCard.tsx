@@ -31,7 +31,6 @@ const CHEVRON = I18nManager.isRTL ? '‹' : '›';
 export interface VerdictActions {
   readonly addIncome: () => void;
   readonly addExpense: () => void;
-  readonly sms: () => void;
   readonly statement: () => void;
   readonly group: (groupId: string) => void;
 }
@@ -239,18 +238,6 @@ export function VerdictCard({
               style={{ flexGrow: 1, flexBasis: 140, paddingHorizontal: theme.spacing.md }}
             />
           </Row>
-          {v.smsLink ? (
-            <Pressable
-              accessibilityRole="link"
-              onPress={actions.sms}
-              hitSlop={8}
-              style={{ minHeight: 32, justifyContent: 'center', alignSelf: 'flex-start' }}
-            >
-              <Text variant="caption" tone="brand" style={{ fontWeight: '700' }}>
-                {s.smsLink}
-              </Text>
-            </Pressable>
-          ) : null}
         </View>
       ) : v.status === 'noIncome' ? (
         <Button label={s.addIncome} variant="secondary" size="sm" onPress={actions.addIncome} />

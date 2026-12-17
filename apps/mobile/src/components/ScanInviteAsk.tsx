@@ -3,8 +3,7 @@
  * person sees before the camera is ever requested, and the only one of the
  * scanner's states that wears a photograph rather than the plain dark field.
  *
- * It exists for the same reason `app/captures/messages.tsx` (the SMS-read
- * disclosure) does: a permission ask reads as a wall when it is only a
+ * It exists for a simple reason: a permission ask reads as a wall when it is only a
  * sentence over black. A full-bleed desk photo with the invite QR already on
  * it says what scanning *is* before the system dialog ever interrupts, and
  * the bracket-and-sweep over the card echoes the live viewfinder the person
@@ -55,7 +54,7 @@ const SWEEP_MS = 1500;
 
 /** A title with its `[bracketed]` part drawn in brand purple — the two-tone
  *  pattern the rest of the app uses for a translated heading with one accented
- *  word (see `app/captures/messages.tsx`'s `AccentTitle`). */
+ *  word (the pattern `AccentTitle` follows elsewhere). */
 function AccentTitle({ text }: { text: string }) {
   const theme = useTheme();
   const parts = text.split(/\[(.+?)\]/);

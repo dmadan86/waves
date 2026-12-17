@@ -47,7 +47,6 @@ export const FEATURES = [
   'expense_group',
   'expense_personal',
   'expense_voice',
-  'expense_sms',
   'receipt_scan',
   'settle_up',
   'statement_import',

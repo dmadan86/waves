@@ -341,7 +341,6 @@ export function PersonalToday({
         actions={{
           addIncome,
           addExpense: go.add,
-          sms: () => router.push('/captures/messages'),
           statement: () => router.push(statementRoute as never),
           group: (id) => router.push({ pathname: '/group/[id]', params: { id } }),
         }}

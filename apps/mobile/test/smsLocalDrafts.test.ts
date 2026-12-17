@@ -11,7 +11,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { MutationKind, type MirrorCapture, type QueuedMutation } from '@waves/core';
+import { MutationKind, type QueuedMutation } from '@waves/core';
 
 import type { CaptureRow } from '@/data/types';
 import { createDraftCache, type DraftBackend, type DraftEntry } from '@/lib/smsDraftCache';
@@ -23,9 +23,8 @@ import {
   SmsDraftNotEditableError,
   type Mutate,
 } from '@/lib/smsDraftRouting';
-import { moveSyncedSmsDrafts, reconcileHeld } from '@/lib/smsDraftUpkeep';
+import { reconcileHeld } from '@/lib/smsDraftUpkeep';
 import {
-  capturesToMove,
   draftRowFromPayload,
   heldOutcome,
   isSmsDerived,
@@ -96,32 +95,6 @@ function smsPayload(captureId: string, over: Record<string, unknown> = {}) {
     location: null,
     ...over,
   };
-}
-
-function mirrorCapture(id: string, over: Partial<MirrorCapture> = {}): MirrorCapture {
-  return {
-    id,
-    owner_user_id: OWNER,
-    description: 'BLUE TOKAI',
-    category: 'food',
-    category_meta: null,
-    expense_date: '2026-03-03',
-    currency: 'INR',
-    amount: '24000',
-    notes: null,
-    photo_path: null,
-    raw_text: null,
-    parsed: { source: 'sms', channel: 'inbox', dedupeKey: `key-${id}` },
-    payment_method: null,
-    target_group_id: null,
-    location: null,
-    status: 'open',
-    assigned_expense_id: null,
-    assigned_group_id: null,
-    created_at: '2026-03-03T10:00:00.000Z',
-    deleted_at: null,
-    ...over,
-  } as MirrorCapture;
 }
 
 function recordingMutate(): Mutate & { calls: { kind: string; payload: unknown }[] } {
@@ -454,141 +427,5 @@ describe('sign-out: local SMS drafts are the only copy', () => {
     expect(smsDraftsAsDeviceDrafts([row])).toEqual([
       { key: 'sms-draft:c1', value: row, savedAt: '2026-03-10T09:00:00.000Z' },
     ]);
-  });
-});
-
-describe('the one-time move', () => {
-  /** Keys of the messages this device read — its own message store. */
-  const MINE = new Set(['key-open', 'key-a', 'key-b', 'key-used', 'key-gone', 'key-assigned']);
-
-  function harness(captures: MirrorCapture[], localKeys: ReadonlySet<string> = MINE) {
-    const backend = memoryBackend();
-    const drafts = createDraftCache(backend);
-    const deleted: string[] = [];
-    let done = false;
-    const input = {
-      ownerId: OWNER,
-      captures,
-      localKeys,
-      drafts,
-      deleteServerCapture: vi.fn(async (id: string) => {
-        deleted.push(id);
-      }),
-      isDone: async () => done,
-      markDone: async () => {
-        done = true;
-      },
-    };
-    return { backend, drafts, deleted, input, isDone: () => done };
-  }
-
-  it('takes open SMS captures this device read, copying each before queueing its delete', async () => {
-    const assigned = mirrorCapture('assigned', { status: 'assigned', assigned_expense_id: 'e9' });
-    const typed = mirrorCapture('typed', { parsed: { source: 'voice' } });
-    const gone = mirrorCapture('gone', { deleted_at: '2026-03-04T00:00:00Z' });
-    const open = mirrorCapture('open');
-    const h = harness([assigned, typed, gone, open]);
-    h.input.deleteServerCapture.mockImplementation(async (id: string) => {
-      // The copy is on disk before the server copy's removal is queued.
-      expect(h.backend.disk.get(OWNER)?.get(id)).toBeTruthy();
-      h.deleted.push(id);
-    });
-
-    const result = await moveSyncedSmsDrafts(h.input);
-
-    expect(result).toEqual({ moved: 1, tombstoned: 2, done: true });
-    expect(h.deleted).toEqual(['open']);
-    expect(h.drafts.openDrafts(OWNER).map((row) => row.id)).toEqual(['open']);
-    // Copied as it was — no body invented.
-    expect(h.drafts.openDrafts(OWNER)[0]!.raw_text).toBeNull();
-    expect(capturesToMove([assigned, typed, gone, open], MINE).map((c) => c.id)).toEqual(['open']);
-  });
-
-  it('never moves another device’s SMS capture onto this one', async () => {
-    // Made from a message some other phone read — not in this device's store.
-    const theirs = mirrorCapture('theirs', { parsed: { source: 'sms', dedupeKey: 'key-theirs' } });
-    // A pasted draft: no proof of where it was made, so not moved either.
-    const pasted = mirrorCapture('pasted', {
-      parsed: { source: 'sms', channel: 'paste' },
-      raw_text: 'Rs 99 debited',
-    });
-    const h = harness([theirs, pasted]);
-
-    const result = await moveSyncedSmsDrafts(h.input);
-
-    expect(result).toEqual({ moved: 0, tombstoned: 0, done: true });
-    expect(h.deleted).toEqual([]);
-    expect(h.drafts.openDrafts(OWNER)).toEqual([]);
-    expect(await h.drafts.handledIds(OWNER)).toEqual(new Set());
-  });
-
-  it('writes tombstones for this device’s already-answered SMS captures, so a scrub cannot bring them back', async () => {
-    const gone = mirrorCapture('gone', { deleted_at: '2026-03-04T00:00:00Z' });
-    const assigned = mirrorCapture('assigned', { status: 'assigned', assigned_expense_id: 'e9' });
-    const theirsGone = mirrorCapture('theirs-gone', {
-      deleted_at: '2026-03-04T00:00:00Z',
-      parsed: { source: 'sms', dedupeKey: 'key-theirs' },
-    });
-    const h = harness([gone, assigned, theirsGone]);
-
-    await moveSyncedSmsDrafts(h.input);
-
-    expect(await h.drafts.stateOf(OWNER, 'gone')).toBe('dismissed');
-    expect(await h.drafts.stateOf(OWNER, 'assigned')).toBe('dismissed');
-    expect(await h.drafts.stateOf(OWNER, 'theirs-gone')).toBeNull();
-    // Nothing queued for them: they are already answered on the server.
-    expect(h.deleted).toEqual([]);
-    // And the reader will not draft them again.
-    const again = draftRowFromPayload(OWNER, smsPayload('gone'), '2026-03-10T00:00:00Z');
-    expect(await h.drafts.put(OWNER, again)).toBe(false);
-  });
-
-  it('is idempotent: once done it does nothing, and a re-run never writes twice', async () => {
-    const h = harness([mirrorCapture('open')]);
-    await moveSyncedSmsDrafts(h.input);
-    const writes = h.backend.writes.length;
-
-    const again = await moveSyncedSmsDrafts(h.input);
-
-    expect(again).toEqual({ moved: 0, tombstoned: 0, done: true });
-    expect(h.backend.writes.length).toBe(writes);
-    expect(h.deleted).toEqual(['open']);
-  });
-
-  it('survives an interruption: not marked done, and the next run finishes without duplicating', async () => {
-    const h = harness([mirrorCapture('a'), mirrorCapture('b')]);
-    h.input.deleteServerCapture.mockImplementationOnce(async () => {
-      throw new Error('queue write failed');
-    });
-
-    const first = await moveSyncedSmsDrafts(h.input);
-    expect(first.done).toBe(false);
-    expect(h.isDone()).toBe(false);
-
-    h.input.deleteServerCapture.mockImplementation(async (id: string) => {
-      h.deleted.push(id);
-    });
-    const second = await moveSyncedSmsDrafts(h.input);
-
-    expect(second.done).toBe(true);
-    expect(
-      h.drafts
-        .openDrafts(OWNER)
-        .map((row) => row.id)
-        .sort(),
-    ).toEqual(['a', 'b']);
-    // One disk write per draft, however many runs it took.
-    expect(h.backend.writes.filter((w) => w.entry !== null).length).toBe(2);
-    expect(h.deleted.sort()).toEqual(['a', 'b', 'b']);
-  });
-
-  it('still removes the server copy of a draft this phone already answered', async () => {
-    const h = harness([mirrorCapture('used')]);
-    await h.drafts.remove(OWNER, 'used');
-
-    await moveSyncedSmsDrafts(h.input);
-
-    expect(h.deleted).toEqual(['used']);
-    expect(h.drafts.openDrafts(OWNER)).toEqual([]);
   });
 });

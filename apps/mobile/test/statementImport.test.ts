@@ -1,7 +1,7 @@
 /**
  * Statement import on the phone: file kinds, the chunked call to the function,
  * the Free preview counter, and the step that turns rows into device-only Review
- * drafts, merging with the bank-message drafts already there.
+ * drafts, merging with matching rows already there.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -14,7 +14,6 @@ import {
   type StatementRow,
 } from '@waves/core';
 
-import type { CaptureRow } from '@/data/types';
 import { applyStatementPlan, draftDescription, draftPayload } from '@/lib/statementImport/drafts';
 import { looksLikePdf, statementFileKind } from '@/lib/statementImport/fileKind';
 import { otherOrder, statementRegion } from '@/lib/statementImport/region';
@@ -28,7 +27,6 @@ import {
   type StatementPageInput,
 } from '@/lib/statementImport/run';
 import { createDraftCache, type DraftBackend, type DraftEntry } from '@/lib/smsDraftCache';
-import { isSmsDerived } from '@/lib/smsLocalDrafts';
 import { tabFor } from '@/lib/reviewFeed';
 import { tableToPages, transactionRows } from '@/lib/statementImport/tablePages';
 
@@ -293,7 +291,6 @@ describe('applyStatementPlan', () => {
       local: true,
     });
     expect(swiggy.parsed).toMatchObject({ source: 'statement', dedupeKey: 'ref:627412345678' });
-    expect(isSmsDerived(swiggy.parsed)).toBe(true);
     expect(tabFor(swiggy)).toBe('found');
     expect(JSON.stringify(open)).not.toContain('ICIC0000001');
   });
@@ -316,47 +313,6 @@ describe('applyStatementPlan', () => {
       enriched: 0,
       alreadyHad: 2,
     });
-  });
-
-  it('enriches the SMS draft that shares a reference instead of adding a second', async () => {
-    const { drafts, deps } = depsFor();
-    // The bank message's draft, as the SMS path writes it: keyed by the same ref, no merchant.
-    await drafts.put(OWNER, {
-      id: 'id:ref:627412345678',
-      owner_user_id: OWNER,
-      description: '',
-      category: null,
-      category_meta: null,
-      expense_date: '2026-10-01',
-      currency: 'INR',
-      amount: '45000',
-      notes: null,
-      photo_path: null,
-      raw_text: null,
-      parsed: { source: 'sms', channel: 'inbox', dedupeKey: 'ref:627412345678', confidence: 0.9 },
-      payment_method: null,
-      target_group_id: null,
-      location: null,
-      status: 'open' as CaptureRow['status'],
-      assigned_expense_id: null,
-      assigned_group_id: null,
-      created_at: '2026-10-01T09:00:00.000Z',
-      local: true,
-    });
-    const plan = planStatementImport(rows, {
-      currency: 'INR',
-      draftKeys: new Set(['ref:627412345678']),
-    });
-    const ticked = new Set(plan.items.filter((i) => i.ticked).map((i) => i.key));
-    const result = await applyStatementPlan(plan, ticked, context, deps);
-    expect(result).toEqual({ added: 1, enriched: 1, alreadyHad: 0 });
-    expect(plan.summary).toMatchObject({ merged: 1, duplicatesSkipped: 1 });
-
-    const open = drafts.openDrafts(OWNER);
-    expect(open).toHaveLength(2);
-    const enriched = open.find((r) => r.id === 'id:ref:627412345678')!;
-    expect(enriched.description).toBe('SWIGGY');
-    expect(enriched.parsed).toMatchObject({ source: 'sms', statement: { matched: true } });
   });
 
   it('puts an undated row on today and says the date was inferred', () => {

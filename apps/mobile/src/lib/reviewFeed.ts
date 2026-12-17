@@ -8,9 +8,9 @@
  *
  * **Where a draft came from** is a tab, and stays one:
  *
- *   * **SMS** — read out of the phone's bank messages, or pasted in from one.
- *     Nobody asked for these; the app went and got them, and a person arrives
- *     wanting to know what it found while they were not looking.
+ *   * **Statements** — rows read from an imported bank statement. Nobody typed
+ *     these; the app read them, and a person arrives wanting to know what it
+ *     found. (Bank-message drafts were removed 2026-12-17.)
  *   * **Added by you** — typed, spoken or photographed. Every one is something
  *     a person did on purpose and already knows about; they are here only
  *     because they have not been told which group they belong to yet.
@@ -68,10 +68,10 @@ export type ReviewFeedItem =
  * What the app was unsure of about one draft, as machine-readable reasons the
  * screen turns into sentences. Empty means it is Ready.
  *
- * Read from the `parsed` provenance an SMS draft carries (`lib/smsDrafts.ts`) —
- * facts about the message, never the message. Only two things put a draft in
+ * Read from the `parsed` provenance a statement draft carries —
+ * facts about the row, never the statement. Only two things put a draft in
  * the second pile, and they are the same two that stopped it being pre-ticked
- * on the screen that made it: the message named no day, or the parser only half
+ * on the screen that made it: the row named no day, or the parser only half
  * understood it. A spend a person typed or spoke has no such doubt and is never
  * here; inventing one would be the screen second-guessing its own user.
  */
@@ -96,8 +96,8 @@ export type ReviewTabId = 'found' | 'added';
 /**
  * Where a draft came from.
  *
- * The one fact that decides it is the provenance an SMS draft carries
- * (`lib/smsDrafts.ts`), which is written by the only path that reads messages.
+ * The one fact that decides it is the provenance a device draft carries
+ * (`lib/smsLocalDrafts.ts`), written only by the statement import.
  * Everything else — typed, spoken, photographed — is something a person did,
  * and the absence of that mark is a reliable way to say so: no other source
  * writes it, and a draft with no `parsed` blob at all is a typed one.
@@ -165,7 +165,7 @@ export type ReviewSortOrder = 'newest' | 'oldest' | 'amount';
  * **By `expense_date`, not by `created_at`.** The drafts used to be grouped by
  * the moment the row was written, which is the same thing for anything a person
  * types as they spend it and badly wrong for everything the app finds by
- * itself: one scan of a phone's inbox writes three months of bank messages in a
+ * itself: one statement import writes three months of rows in a
  * single second, so a hundred and forty drafts spanning a whole summer all
  * arrived under "Today" — a list of dates that were all the same date and none
  * of them the date on the bill. The day the money moved is the fact a person is

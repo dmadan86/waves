@@ -9,11 +9,11 @@
 import { forgetAskSessions } from '@/lib/ask/sessionStore';
 import { forgetAskLogSetting } from '@/lib/askLog/setting';
 import { clearBackupState } from '@/lib/backup/engine';
+import { purgeLegacySms } from '@/lib/legacySmsCleanup';
 import { clearHomeSnapshot } from '@/lib/homeSnapshotStore';
 import { clearReceiptQueue } from '@/lib/receiptQueue';
 import { forgetForecastForOwner } from '@/lib/forecast/storeDb';
 import { forgetSmsDraftsForOwner } from '@/lib/smsDraftStore';
-import { forgetMessagesForOwner as forgetBankMessages } from '@/lib/smsMessageStore';
 import { clearImageCache } from '@/lib/storage/imageCache';
 
 import { syncEngine } from './engine';
@@ -37,13 +37,10 @@ export async function clearLocalPrivateData(ownerId: string): Promise<void> {
   const failures: unknown[] = [];
   await syncEngine.clear().catch((error: unknown) => failures.push(error));
   await clearReceiptQueue().catch((error: unknown) => failures.push(error));
-  // The bank messages this phone read, bodies and all (`lib/smsMessageStore`).
-  // The mirror's crypto-erase above already makes them unopenable — but
-  // ciphertext nobody can read is still this person's inbox sitting on a device
-  // somebody else is about to use, and the promise the Bank messages screen
-  // makes is that it is not there any more.
-  await forgetBankMessages(ownerId).catch((error: unknown) => failures.push(error));
-  // The drafts made from those messages (`lib/smsDraftStore`). They never
+  // Leftovers of the removed bank-message reader: the sealed message database
+  // and its keys, so nothing of this person's inbox outlives the account.
+  await purgeLegacySms(ownerId).catch((error: unknown) => failures.push(error));
+  // Device-only drafts (`lib/smsDraftStore`). They never
   // synced, so this device holds the only copy — and it must not outlive the
   // account on a phone that is changing hands.
   await forgetSmsDraftsForOwner(ownerId).catch((error: unknown) => failures.push(error));

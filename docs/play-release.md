@@ -111,66 +111,9 @@ An AAB cannot be installed on a phone. To test the exact artefact Play will
 serve, use [bundletool](https://github.com/google/bundletool) to build APKs from
 it, or upload to the internal test track and install from there.
 
-## The one permission that can get the app removed
+## SMS reading
 
-`READ_SMS` is a **restricted** permission. Google Play scans the merged manifest
-of the uploaded artefact, and an app that declares it without an approved core
-use case on the Permissions Declaration Form is **removed** — not "this update is
-rejected", removed. "We never actually call it" is not a defence the scanner can
-hear, and neither is a feature flag: a flag is invisible to a manifest scan, and
-the permission is either in the binary or it is not.
-
-So the rule for this repository is absolute. **The artefact uploaded to Play must
-not contain `READ_SMS`**, which means the Play build is prebuilt with the switch
-off, and the switch is off unless somebody spells it exactly:
-
-```sh
-# The Play artefact. No READ_SMS in the manifest.
-npx expo prebuild --clean --platform android
-cd android && ./gradlew bundleRelease
-
-# A sideloaded build that reads the inbox (A79). Never uploaded to Play.
-export WAVES_SMS_READER=1
-npx expo prebuild --clean --platform android
-cd android && ./gradlew assembleRelease
-```
-
-**The variable has to reach both commands, and a build where it reaches only
-one is broken in a way nothing complains about.** `prebuild` writes the
-manifest; the Gradle build evaluates `app.config.ts` again when it bundles the
-JS, and that is where `extra.smsReader` is decided (`smsReaderBuild()` in
-`app.config.ts`) — the fact `src/lib/smsFeature.ts` reads to decide whether
-this build has a reader at all. Set it for the prebuild alone and the artefact
-holds `READ_SMS` while its JS believes there is no reader: no Bank messages
-door, no "check now", no automatic reading, no watching line, and no error
-anywhere to say why. Export it in the shell rather than prefixing one command.
-
-Anything other than `1` — unset, `0`, `true`, `yes` — is off, and one spelling is
-accepted on purpose: a permission this consequential should not be turned on by a
-value somebody typed loosely. [`plugins/withSmsReader.js`](../apps/mobile/plugins/withSmsReader.js)
-is where that decision is made; off, it registers no mod at all.
-
-Verify before every upload, on the generated manifest rather than on memory:
-
-```sh
-grep -c READ_SMS apps/mobile/android/app/src/main/AndroidManifest.xml   # must print 0
-```
-
-The two halves have to agree, so check the built artefact and not the manifest
-alone — `assets/app.config` inside the APK or AAB carries the flag the JS reads:
-
-```sh
-unzip -p app-release.apk assets/app.config | grep -o '"smsReader":[a-z]*'
-# Play artefact:  "smsReader":false, and no READ_SMS above.
-# Sideload build: "smsReader":true,  and one READ_SMS above.
-```
-
-The app half of this is designed to survive the permission being absent: the
-reader registers only on Android, only in a build that declares the permission,
-only for the treatment arm of the flag and only while the permission is granted,
-and Review still takes a bank message pasted in by hand. See
-[`plan-drafts-and-rules.md`](plan-drafts-and-rules.md) §1.2 for the policy in
-full, and amendment A79 in [`waves-tdr.md`](../waves-tdr.md).
+SMS reading removed 2026-12-17; native module removal waits for the next store build.
 
 ## What the console needs
 

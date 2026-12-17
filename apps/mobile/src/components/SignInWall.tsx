@@ -1,21 +1,16 @@
 /**
- * The wall in front of the two rooms a guest account cannot hold.
+ * The wall in front of the room a guest account cannot hold.
  *
  * A guest here is a real anonymous session — it can start a group, add
  * expenses, settle — and the ceilings on it are about *how much* (ADR-006
  * addendum, `lib/guestGuard`). This is a different kind of limit and it is
- * about *what*: two features whose whole value is that they survive this phone,
+ * about *what*: a feature whose whole value is that it survives this phone,
  * under an identity that by definition cannot be signed back into.
  *
  *   **The private ledger.** Personal records are the one part of the app nobody
  *   else can ever see, so nobody else can ever hand them back. A guest keeping
  *   a year of their own spending under a session they cannot recover is a
  *   promise the app cannot keep.
- *
- *   **Bank messages.** The messages stay on the device either way — that never
- *   changes and the copy says so, because a person reading a wall about their
- *   own bank texts deserves to be told the boundary has not moved. What needs
- *   an account is the ledger they turn into.
  *
  * So the wall is shown *instead of* the screen rather than over it: nothing is
  * mounted behind it, no read is started, and the back stack is untouched. The
@@ -35,11 +30,10 @@ import { useStrings } from '@/i18n';
 import { router, useGoBack } from '@/lib/navigation';
 
 /** Which room is shut. Only the sentence under the heading changes. */
-export type WalledArea = 'personal' | 'sms';
+export type WalledArea = 'personal';
 
-const GLYPH: Record<WalledArea, 'wallet-outline' | 'chatbubbles-outline'> = {
+const GLYPH: Record<WalledArea, 'wallet-outline'> = {
   personal: 'wallet-outline',
-  sms: 'chatbubbles-outline',
 };
 
 export function SignInWall({ area }: { area: WalledArea }) {
@@ -67,7 +61,7 @@ export function SignInWall({ area }: { area: WalledArea }) {
           {t.signInWall.title}
         </Text>
         <Text variant="body" tone="muted" align="center">
-          {area === 'personal' ? t.signInWall.personalBody : t.signInWall.smsBody}
+          {t.signInWall.personalBody}
         </Text>
         <View style={{ alignSelf: 'stretch', gap: theme.spacing.md }}>
           <Button
