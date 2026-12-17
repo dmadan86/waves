@@ -188,6 +188,26 @@ describe('routeAsk: phone first, AI last', () => {
     }
   });
 
+  it('answers a bare category word on the phone, as the spend on it this month', () => {
+    for (const word of ['Rent', 'food', 'electricity']) {
+      const route = routeAsk(word, free);
+      expect(route, word).toMatchObject({ source: 'phone', intent: 'category' });
+      expect(route.source === 'phone' && route.request.kind === 'spend').toBe(true);
+    }
+    // A figure is an expense being added; an unknown word still goes to the model.
+    expect(readQuestion('rent 15000', TODAY)).toBeNull();
+    expect(routeAsk('hello there', free)).toEqual({ source: 'ai' });
+  });
+
+  it('keeps a group named after a category a group to make, not a spend answer', () => {
+    for (const said of ['create group food', 'make group food', 'new group food']) {
+      expect(routeAsk(said, free), said).toMatchObject({
+        source: 'action',
+        action: { kind: 'createGroup' },
+      });
+    }
+  });
+
   it('never reads an expense being added as a question', () => {
     expect(readQuestion('spent 500 on lunch', TODAY)).toBeNull();
   });

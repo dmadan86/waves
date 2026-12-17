@@ -30,6 +30,7 @@ import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
@@ -72,6 +73,7 @@ import { useAuth, useViewerId } from '@/lib/auth';
 import type { AskChipSpec, AskMessage } from '@/lib/ask/types';
 import { useAskChat } from '@/lib/ask/useAskChat';
 import { useBottomClearance } from '@/lib/clearance';
+import { useKeyboardOpen } from '@/lib/useKeyboardOpen';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 const MAX = 500;
@@ -125,7 +127,9 @@ function AskScreenBody({
   primed: boolean;
 }) {
   const theme = useTheme();
+  const keyboardOpen = useKeyboardOpen();
   const clearance = useBottomClearance();
+  const footPad = keyboardOpen ? theme.spacing.sm : clearance;
   const { t, locale } = useStrings();
   const s = t.askChat;
   // A switcher bonus an import left pending is asked for again here, quietly: the
@@ -179,6 +183,14 @@ function AskScreenBody({
     const id = setTimeout(() => list.current?.scrollToEnd({ animated: true }), 80);
     return () => clearTimeout(id);
   }, [shownCount, chat.thinking, viewing?.day]);
+
+  // The keyboard shrinks the list from below: keep the last answer above the composer.
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidShow', () =>
+      list.current?.scrollToEnd({ animated: true }),
+    );
+    return () => sub.remove();
+  }, []);
 
   // `go=1`: a chip on the Home card opened this screen to ask its question at once.
   // The chip's own request is answered (its words may be Tamil or Arabic, which the
@@ -386,7 +398,7 @@ function AskScreenBody({
             style={{
               paddingHorizontal: theme.spacing.lg,
               paddingTop: theme.spacing.sm,
-              paddingBottom: clearance,
+              paddingBottom: footPad,
               borderTopWidth: 1,
               borderTopColor: theme.color.border,
               backgroundColor: theme.color.bg,
@@ -411,7 +423,7 @@ function AskScreenBody({
             style={{
               paddingHorizontal: theme.spacing.lg,
               paddingTop: theme.spacing.sm,
-              paddingBottom: clearance,
+              paddingBottom: footPad,
               gap: theme.spacing.xs,
               borderTopWidth: 1,
               borderTopColor: theme.color.border,

@@ -193,7 +193,24 @@ export function readQuestion(
     const { category: _category, ...where } = framed(said, today);
     return { kind: 'where', query: where };
   }
-  return query ? { kind: 'spend', query } : null;
+  if (query) return { kind: 'spend', query };
+  return null;
+}
+
+/**
+ * A bare category typed alone ("Rent", "food", "cab rides"): the spend on it
+ * this month, as "how much did I spend on rent" answers. Only a short phrase
+ * with no figure that names a category; a group, a person or an unknown word
+ * stays with the other readers and the model. Read after the action readers,
+ * so "create group food" stays a group to make.
+ */
+function bareCategory(said: string, today: string): AskRequest | null {
+  const words = said.split(/\s+/).filter(Boolean);
+  if (words.length > 3 || /\p{N}/u.test(said) || isQuestionPhrase(said)) return null;
+  const query = parseSpendQuery(`spent on ${said}`, today);
+  if (!query?.category || query.merchant || query.group || query.person || query.compare)
+    return null;
+  return { kind: 'spend', query };
 }
 
 /**
@@ -292,7 +309,7 @@ export function routeAsk(
 ): AskRoute {
   const exported = readExport(text, (rest) => {
     const r = readQuestion(rest, ctx.today, ctx.groupNames);
-    return r === 'compare' ? null : r;
+    return r === 'compare' ? null : (r ?? bareCategory(rest.trim(), ctx.today));
   });
   if (exported) return { source: 'export', ask: exported, intent: 'export' };
   const read = readQuestion(text, ctx.today, ctx.groupNames);
@@ -300,6 +317,8 @@ export function routeAsk(
   if (read) return { source: 'phone', request: read, intent: intentOf(read) };
   const action = readAction(text, ctx.today, ctx.groupNames, ctx.currency ?? null);
   if (action) return { source: 'action', action, intent: `action:${action.kind}` };
+  const bare = bareCategory(text.trim(), ctx.today);
+  if (bare) return { source: 'phone', request: bare, intent: intentOf(bare) };
   return { source: 'ai' };
 }
 
