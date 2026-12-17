@@ -1,5 +1,12 @@
 # Trip album — the third photo concept
 
+> **Amendment (2026-12-17): the album returns as the group Photos tab.** The
+> owner reversed the 2026-08-24 removal below. `trip_photos` is the store behind
+> a group's Photos tab again, now with a link table so one photo can sit on
+> several bills, PDF documents, and delete/replace limited to the uploader or an
+> admin. The plan, data model and build order are in
+> [group-photos.md](group-photos.md) (TDR A88). The rest of this file is history.
+
 Status: **REMOVED from the app** (2026-08-24). The product decision was to keep
 only receipts (attach / scan) on an expense, not a separate shared album — so
 the album screen, the expense strip, the group-menu entry, the client hooks and
