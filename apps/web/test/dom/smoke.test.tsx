@@ -22,6 +22,6 @@ describe('groups page', () => {
     };
     const { default: Page } = await import('../../src/app/groups/page');
     mount(<Page />);
-    expect((await screen.findAllByText(/couldn.t load|could not load|try again/i)).length).toBeGreaterThan(0();
+    expect((await screen.findAllByText(/couldn.t load|could not load|try again/i)).length).toBeGreaterThan(0);
   });
 });
