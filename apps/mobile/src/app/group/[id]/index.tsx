@@ -1905,7 +1905,8 @@ function LedgerGroupScreen() {
   // The filter and search ride in the list header, so they scroll away with the rows.
   const searchRow = (
     <>
-      {activeTab === Tab.Expenses &&
+      {!classic &&
+      activeTab === Tab.Expenses &&
       visibleExpenses.length > 0 &&
       (searchOpen || query.length > 0 || filterCount > 0) ? (
         <ExpenseFilterBar
@@ -2479,6 +2480,7 @@ function LedgerGroupScreen() {
                   ? () => {
                       setTab(Tab.Expenses);
                       setSearchOpen(true);
+                      listRef.current?.scrollToOffset({ offset: 0, animated: true });
                     }
                   : undefined
               }
@@ -2510,6 +2512,16 @@ function LedgerGroupScreen() {
                     }
                   : undefined
               }
+              // An active filter keeps the row open: it is the only sign the list is narrowed.
+              searchOpen={searchOpen || query.length > 0 || filterCount > 0}
+              query={query}
+              onQuery={setQuery}
+              onCloseSearch={() => {
+                setQuery('');
+                setSearchOpen(false);
+              }}
+              filterCount={filterCount}
+              onOpenFilter={() => setFilterOpen(true)}
             />
           }
           sticky={

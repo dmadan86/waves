@@ -16,7 +16,9 @@ export function FooterWaves({ bottom }: { bottom: number }) {
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ position: 'absolute', left: 0, right: 0, bottom }}
+      // Anchored to the screen's foot, not the bar's top: the lower wave's colour runs on
+      // down behind the tab bar, so a clearance that overshoots the bar never shows a seam.
+      style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}
     >
       <Svg width={width} height={WAVES_HEIGHT} viewBox="0 0 400 90" preserveAspectRatio="none">
         <Path
@@ -28,6 +30,15 @@ export function FooterWaves({ bottom }: { bottom: number }) {
           fill={dark ? 'rgba(255,255,255,0.06)' : '#E3E0FA'}
         />
       </Svg>
+      {/* Both wave layers overlap down here, so the filler stacks both too (it matters in dark). */}
+      <View
+        style={{
+          height: Math.max(0, bottom),
+          backgroundColor: dark ? 'rgba(255,255,255,0.04)' : '#ECEAFB',
+        }}
+      >
+        <View style={{ flex: 1, backgroundColor: dark ? 'rgba(255,255,255,0.06)' : '#E3E0FA' }} />
+      </View>
     </View>
   );
 }

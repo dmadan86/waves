@@ -82,4 +82,37 @@ describe('GroupHero', () => {
     expect(out).toContain('All settled');
     expect(out).toContain('••••');
   });
+
+  it('shows inline expense search without the invite button when search is open', () => {
+    const out = html(
+      <GroupHero
+        groupId="g1"
+        group={
+          {
+            id: 'g1',
+            name: 'Weekend trip',
+            type: 'trip',
+            created_at: '2026-12-01T00:00:00Z',
+            default_currency: 'INR',
+            start_date: '2026-12-10',
+            end_date: '2026-12-12',
+          } as never
+        }
+        members={[]}
+        profileId="me"
+        currency="INR"
+        myBalance={0n}
+        pending={0n}
+        pendingForMe={[]}
+        nameOf={() => 'Asha'}
+        onOpenMenu={() => {}}
+        searchOpen
+        query=""
+        onQuery={() => {}}
+        onCloseSearch={() => {}}
+      />,
+    );
+    expect(out).toContain('Search expenses');
+    expect(out).not.toContain('Invite people');
+  });
 });
