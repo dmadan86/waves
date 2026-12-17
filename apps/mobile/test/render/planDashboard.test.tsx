@@ -13,7 +13,9 @@ const noop = () => {};
 
 describe('plan', () => {
   it('FoldHeader announces expanded state and joins title and total', () => {
-    const open = html(<FoldHeader title="Money out" total="₹900" open onToggle={noop} icon="arrow-up" card />);
+    const open = html(
+      <FoldHeader title="Money out" total="₹900" open onToggle={noop} icon="arrow-up" card />,
+    );
     expect(open).toContain('Money out, ₹900');
     expect(open).toContain('Money out, ₹900');
     const shut = html(<FoldHeader title="Paid" open={false} onToggle={noop} />);
@@ -43,9 +45,13 @@ describe('plan', () => {
 
   it('PlanMonthRow labels its step buttons and disables Next at the horizon', () => {
     const period = { kind: 'month', from: '2026-03-01', to: '2026-03-31' } as const;
-    const out = html(<PlanMonthRow period={period} today="2026-03-10" monthsAhead={0} onChange={noop} />);
+    const out = html(
+      <PlanMonthRow period={period} today="2026-03-10" monthsAhead={0} onChange={noop} />,
+    );
     expect(out).toContain('disabled');
-    expect(text(<PlanMonthRow period={period} today="2026-03-10" monthsAhead={0} onChange={noop} />)).toMatch(/Mar/);
+    expect(
+      text(<PlanMonthRow period={period} today="2026-03-10" monthsAhead={0} onChange={noop} />),
+    ).toMatch(/Mar/);
   });
 });
 
@@ -63,7 +69,16 @@ describe('dashboard', () => {
   });
 
   it('DashboardStats shows no figure while loading', () => {
-    const items = [{ key: 'a', icon: 'wallet', tone: 'negative', label: 'You owe', value: '₹9', detail: 'to Ravi' }] as const;
+    const items = [
+      {
+        key: 'a',
+        icon: 'wallet',
+        tone: 'negative',
+        label: 'You owe',
+        value: '₹9',
+        detail: 'to Ravi',
+      },
+    ] as const;
     expect(html(<DashboardStats items={items} hidden={false} loading />)).not.toContain('₹9');
   });
 
@@ -72,7 +87,13 @@ describe('dashboard', () => {
       <DashboardActions
         items={[
           { key: 'add', label: 'Add', icon: 'add', primary: true, onPress: noop },
-          { key: 'pay', label: 'Pay', icon: 'cash', accessibilityLabel: 'Pay a friend', onPress: noop },
+          {
+            key: 'pay',
+            label: 'Pay',
+            icon: 'cash',
+            accessibilityLabel: 'Pay a friend',
+            onPress: noop,
+          },
         ]}
       />,
     );
@@ -90,7 +111,9 @@ describe('dashboard', () => {
         subtitleIcon="people"
         subtitle="4 people"
         accessory={<span>Owner</span>}
-        actions={[{ key: 'bell', icon: 'notifications', label: 'Alerts', onPress: noop, dot: true }]}
+        actions={[
+          { key: 'bell', icon: 'notifications', label: 'Alerts', onPress: noop, dot: true },
+        ]}
       />,
     );
     for (const s of ['Goa trip', '4 people', 'Owner', 'logo', 'Alerts']) expect(out).toContain(s);
@@ -98,7 +121,16 @@ describe('dashboard', () => {
 
   it('DashboardHeader with switchable=false still renders the name', () => {
     const out = text(
-      <DashboardHeader ink="#000" solid leading={null} title="Plain" switchable={false} subtitleIcon="home" subtitle="sub" actions={[]} />,
+      <DashboardHeader
+        ink="#000"
+        solid
+        leading={null}
+        title="Plain"
+        switchable={false}
+        subtitleIcon="home"
+        subtitle="sub"
+        actions={[]}
+      />,
     );
     expect(out).toContain('Plain');
   });

@@ -30,12 +30,16 @@ describe('chat', () => {
   });
   it('ChatCard draws its label row only when given', () => {
     const plain = text(<ChatCard>answer</ChatCard>);
-    const labelled = text(<ChatCard label={{ icon: 'alert', text: 'Check this', tone: 'warning' }}>answer</ChatCard>);
+    const labelled = text(
+      <ChatCard label={{ icon: 'alert', text: 'Check this', tone: 'warning' }}>answer</ChatCard>,
+    );
     expect(plain).toBe('answer');
     expect(labelled).toContain('Check this');
   });
   it('ChatHeaderAction labels its icon button', () => {
-    expect(html(<ChatHeaderAction icon="add" label="New chat" onPress={noop} />)).toContain('aria-label="New chat"');
+    expect(html(<ChatHeaderAction icon="add" label="New chat" onPress={noop} />)).toContain(
+      'aria-label="New chat"',
+    );
   });
 });
 
@@ -44,7 +48,9 @@ describe('calm', () => {
     expect(text(<DoneLine text="All paid" positive />)).toBe('All paid');
   });
   it('NudgeRow shows title, optional body and action', () => {
-    const out = text(<NudgeRow title="Back up" body="Keep your data safe" action="Do it" onAction={noop} />);
+    const out = text(
+      <NudgeRow title="Back up" body="Keep your data safe" action="Do it" onAction={noop} />,
+    );
     for (const s of ['Back up', 'Keep your data safe', 'Do it']) expect(out).toContain(s);
     expect(text(<NudgeRow title="T" action="A" onAction={noop} />)).not.toContain('Keep');
   });
@@ -55,15 +61,47 @@ describe('calm', () => {
   });
   it('CalmButton renders each tone with its label', () => {
     for (const tone of ['brand', 'positive', 'outline'] as const)
-      expect(html(<CalmButton label="Go" onPress={noop} tone={tone} primary grow icon="add" />)).toContain('Go');
+      expect(
+        html(<CalmButton label="Go" onPress={noop} tone={tone} primary grow icon="add" />),
+      ).toContain('Go');
   });
   it('WeekStrip labels every day with the supplied spoken label', () => {
     const days = [
-      { date: '2026-03-09', weekday: 1, state: 'past', spent: 100n, fill: 0.4, over: false, due: false },
-      { date: '2026-03-10', weekday: 2, state: 'today', spent: 900n, fill: 1, over: true, due: true },
-      { date: '2026-03-11', weekday: 3, state: 'future', spent: 0n, fill: 0, over: false, due: false },
+      {
+        date: '2026-03-09',
+        weekday: 1,
+        state: 'past',
+        spent: 100n,
+        fill: 0.4,
+        over: false,
+        due: false,
+      },
+      {
+        date: '2026-03-10',
+        weekday: 2,
+        state: 'today',
+        spent: 900n,
+        fill: 1,
+        over: true,
+        due: true,
+      },
+      {
+        date: '2026-03-11',
+        weekday: 3,
+        state: 'future',
+        spent: 0n,
+        fill: 0,
+        over: false,
+        due: false,
+      },
     ] as never;
-    const out = html(<WeekStrip days={days} weekdayLetter={(w) => 'SMTWTFS'[w]!} dayLabel={(d) => `day ${d.date}`} />);
+    const out = html(
+      <WeekStrip
+        days={days}
+        weekdayLetter={(w) => 'SMTWTFS'[w]!}
+        dayLabel={(d) => `day ${d.date}`}
+      />,
+    );
     expect(out).toContain('day 2026-03-10');
     expect(out).toContain('day 2026-03-11');
   });

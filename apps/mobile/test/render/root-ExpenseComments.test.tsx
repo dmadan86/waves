@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { ExpenseComments } from '@/components/ExpenseComments';
+import { text } from './render';
+
 vi.mock('@/data/hooks', () => ({
   useExpenseComments: () => ({ data: [] }),
   useAddExpenseComment: () => ({ isPending: false, mutate: vi.fn() }),
@@ -14,12 +17,17 @@ vi.mock('@/data/blocked', () => ({ useBlockedUsers: () => ({ isBlocked: () => fa
 vi.mock('@/lib/auth', () => ({ useViewerId: () => 'viewer' }));
 vi.mock('@/lib/viewerIdentity', () => ({ useViewerIdentity: () => ({ avatarUrl: null }) }));
 
-import { ExpenseComments } from '@/components/ExpenseComments';
-import { text } from './render';
-
 describe('ExpenseComments', () => {
   it('shows the comment composer and empty-thread invitation', () => {
-    const out = text(<ExpenseComments groupId="g1" expenseId="e1" myMemberId="m1" iAmAdmin={false} nameOf={() => 'Mina'} />);
+    const out = text(
+      <ExpenseComments
+        groupId="g1"
+        expenseId="e1"
+        myMemberId="m1"
+        iAmAdmin={false}
+        nameOf={() => 'Mina'}
+      />,
+    );
     expect(out).toMatch(/comment/i);
   });
 });

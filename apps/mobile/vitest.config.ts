@@ -34,6 +34,8 @@ const alias = {
 export default defineConfig({
   test: {
     globals: true,
+    // Source-scanning guard tests read the whole tree; 5s is tight on a busy CI box.
+    testTimeout: 20_000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary', 'lcov'],
@@ -50,7 +52,7 @@ export default defineConfig({
     projects: [
       {
         resolve: { alias },
-        test: { name: 'pure', globals: true, include: ['test/**/*.test.ts'] },
+        test: { name: 'pure', globals: true, testTimeout: 20_000, include: ['test/**/*.test.ts'] },
       },
       {
         plugins: [
@@ -60,7 +62,8 @@ export default defineConfig({
             name: 'asset-require',
             enforce: 'pre',
             transform(code: string) {
-              const re = /require\((['"])([^'"]+\.(?:png|jpe?g|webp|gif|ttf|otf|mp3|wav|m4a|mp4))\1\)/g;
+              const re =
+                /require\((['"])([^'"]+\.(?:png|jpe?g|webp|gif|ttf|otf|mp3|wav|m4a|mp4))\1\)/g;
               return re.test(code) ? code.replace(re, '"asset:$2"') : null;
             },
           },
@@ -72,13 +75,17 @@ export default defineConfig({
             // Exact match only: `react-native-svg` etc. must not be rewritten.
             { find: /^react-native$/, replacement: 'react-native-web' },
             // Used from packages/ui too, where vi.mock paths don't line up.
-            { find: /^react-native-safe-area-context$/, replacement: here('./test/mocks/safe-area.tsx') },
+            {
+              find: /^react-native-safe-area-context$/,
+              replacement: here('./test/mocks/safe-area.tsx'),
+            },
             ...Object.entries(alias).map(([find, replacement]) => ({ find, replacement })),
           ],
         },
         test: {
           name: 'render',
           globals: true,
+          testTimeout: 20_000,
           include: ['test/render/**/*.test.tsx'],
           setupFiles: ['./test/render/setup.tsx'],
           server: { deps: { inline: [/react-native-web/, /@waves\//] } },

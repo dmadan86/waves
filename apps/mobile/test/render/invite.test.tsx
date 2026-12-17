@@ -49,12 +49,21 @@ describe('invite cards', () => {
         strings={strings}
       />,
     );
-    for (const s of ['Goa 2026', 'Asha, Ravi and 2 more', 'Split trip costs', 'Scan to join']) expect(out).toContain(s);
+    for (const s of ['Goa 2026', 'Asha, Ravi and 2 more', 'Split trip costs', 'Scan to join'])
+      expect(out).toContain(s);
   });
 
   it('SharedInviteCard copes with no people line and an unknown type', () => {
     const out = text(
-      <SharedInviteCard groupType={null} groupName="Flat" peopleLine={null} faces={[]} link="l" subtitle="s" strings={strings} />,
+      <SharedInviteCard
+        groupType={null}
+        groupName="Flat"
+        peopleLine={null}
+        faces={[]}
+        link="l"
+        subtitle="s"
+        strings={strings}
+      />,
     );
     expect(out).toContain('Flat');
   });
@@ -72,9 +81,26 @@ describe('invite cards', () => {
       joinLink: 'Join',
     };
     const withLink = text(
-      <SharedPlanCard {...base} link="https://x" recap={{ title: 'Recap', total: '₹700', rows: [{ key: 'r', label: 'Food', amount: '₹700' }] }} />,
+      <SharedPlanCard
+        {...base}
+        link="https://x"
+        recap={{
+          title: 'Recap',
+          total: '₹700',
+          rows: [{ key: 'r', label: 'Food', amount: '₹700' }],
+        }}
+      />,
     );
-    for (const s of ['Who pays whom', '2 payments', 'Ravi pays Asha', '₹500', 'Recap', '₹700', 'Food']) expect(withLink).toContain(s);
+    for (const s of [
+      'Who pays whom',
+      '2 payments',
+      'Ravi pays Asha',
+      '₹500',
+      'Recap',
+      '₹700',
+      'Food',
+    ])
+      expect(withLink).toContain(s);
     const bare = text(<SharedPlanCard {...base} link={null} recap={null} />);
     expect(bare).not.toContain('Recap');
     expect(bare.length).toBeLessThan(withLink.length);

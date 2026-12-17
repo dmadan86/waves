@@ -1,14 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const sync = vi.hoisted(() => ({ status: 'offline', queue: [] as unknown[], rejected: [] as unknown[] }));
+import { SyncStatusIcon } from '@/components/SyncBanner';
+import { html } from './render';
+
+const sync = vi.hoisted(() => ({
+  status: 'offline',
+  queue: [] as unknown[],
+  rejected: [] as unknown[],
+}));
 vi.mock('@/sync', () => ({
   SyncStatus: { Offline: 'offline', Error: 'error', Metered: 'metered', Syncing: 'syncing' },
   useSync: () => ({ ...sync, twoStepRequired: [] }),
 }));
 vi.mock('@/lib/reducedMotion', () => ({ useReducedMotion: () => true }));
-
-import { SyncStatusIcon } from '@/components/SyncBanner';
-import { html } from './render';
 
 describe('SyncStatusIcon', () => {
   beforeEach(() => {

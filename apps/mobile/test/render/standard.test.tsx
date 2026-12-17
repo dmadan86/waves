@@ -17,7 +17,9 @@ describe('standard components', () => {
   it('Checkbox draws the tick only when checked and is tappable with onPress', () => {
     expect(html(<Checkbox checked />)).toContain('data-icon="checkmark"');
     expect(html(<Checkbox checked={false} />)).not.toContain('checkmark');
-    const tappable = html(<Checkbox checked={false} onPress={noop} accessibilityLabel="Pick Asha" />);
+    const tappable = html(
+      <Checkbox checked={false} onPress={noop} accessibilityLabel="Pick Asha" />,
+    );
     expect(tappable).toContain('Pick Asha');
   });
 
@@ -25,7 +27,12 @@ describe('standard components', () => {
     const bare = text(<EmptyCard icon="wallet" title="No bills" />);
     expect(bare).toContain('No bills');
     const full = text(
-      <EmptyCard icon="wallet" title="No bills" helper="Add one to start" action={{ label: 'Add bill', onPress: noop }} />,
+      <EmptyCard
+        icon="wallet"
+        title="No bills"
+        helper="Add one to start"
+        action={{ label: 'Add bill', onPress: noop }}
+      />,
     );
     expect(full).toContain('Add one to start');
     expect(full).toContain('Add bill');
@@ -34,7 +41,15 @@ describe('standard components', () => {
 
   it('ListItem renders title, subtitle, amount, caption and a chevron', () => {
     const out = html(
-      <ListItem title="Dinner" subtitle="with Ravi" amount="₹500" caption="you lent" chevron onPress={noop} divider />,
+      <ListItem
+        title="Dinner"
+        subtitle="with Ravi"
+        amount="₹500"
+        caption="you lent"
+        chevron
+        onPress={noop}
+        divider
+      />,
     );
     for (const s of ['Dinner', 'with Ravi', '₹500', 'you lent']) expect(out).toContain(s);
     expect(out).toContain('chevron');
@@ -47,18 +62,41 @@ describe('standard components', () => {
 
   it('ListCard wraps children and ListPill labels its button', () => {
     expect(text(<ListCard>hello</ListCard>)).toBe('hello');
-    expect(html(<ListPill label="Settle" onPress={noop} filled />)).toContain('aria-label="Settle"');
-    expect(html(<ListPill label="Settle" accessibilityLabel="Settle with Ravi" onPress={noop} disabled />)).toContain(
-      'Settle with Ravi',
+    expect(html(<ListPill label="Settle" onPress={noop} filled />)).toContain(
+      'aria-label="Settle"',
     );
+    expect(
+      html(
+        <ListPill label="Settle" accessibilityLabel="Settle with Ravi" onPress={noop} disabled />,
+      ),
+    ).toContain('Settle with Ravi');
   });
 
   it('MonthSwitcher shows the month and both arrow labels, in pill mode too', () => {
-    const base = html(<MonthSwitcher label="March 2026" prevLabel="Previous" nextLabel="Next" onPrev={noop} onNext={noop} nextDisabled />);
+    const base = html(
+      <MonthSwitcher
+        label="March 2026"
+        prevLabel="Previous"
+        nextLabel="Next"
+        onPrev={noop}
+        onNext={noop}
+        nextDisabled
+      />,
+    );
     expect(base).toContain('March 2026');
     expect(base).toContain('Previous');
     expect(base).toContain('Next');
-    const pill = html(<MonthSwitcher label="May" prevLabel="P" nextLabel="N" onPrev={noop} onNext={noop} pill icon="calendar" />);
+    const pill = html(
+      <MonthSwitcher
+        label="May"
+        prevLabel="P"
+        nextLabel="N"
+        onPrev={noop}
+        onNext={noop}
+        pill
+        icon="calendar"
+      />,
+    );
     expect(pill).toContain('data-icon="calendar"');
   });
 
@@ -103,6 +141,7 @@ describe('standard components', () => {
         footnote="Updated today"
       />,
     );
-    for (const s of ['May', 'So far', '₹100', '₹40', '₹60', 'Total', 'Updated today']) expect(out).toContain(s);
+    for (const s of ['May', 'So far', '₹100', '₹40', '₹60', 'Total', 'Updated today'])
+      expect(out).toContain(s);
   });
 });

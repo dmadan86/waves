@@ -4,6 +4,6 @@ import { text } from './render';
 
 describe('AnswerLinks', () => {
   it('renders its visible link labels', () => {
-    expect(text(<AnswerLinks links={[]} />)).toBe('');
+    expect(text(<AnswerLinks links={[]} kids={false} />)).toBe('');
   });
 });

@@ -1,12 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/data/hooks', () => ({ useMyTimeline: () => ({ data: [] }), useGroups: () => ({ data: [] }), useGroupLabeller: () => () => 'Group' }));
+import { TimelineBody } from '@/components/timeline/TimelineBody';
+import { html } from './render';
+
+vi.mock('@/data/hooks', () => ({
+  useMyTimeline: () => ({ data: [] }),
+  useGroups: () => ({ data: [] }),
+  useGroupLabeller: () => () => 'Group',
+}));
 vi.mock('@/lib/useAdPlan', () => ({ useAdPlan: () => ({ plan: { slots: [] }, minGap: 0 }) }));
 vi.mock('@/lib/clearance', () => ({ useBottomClearance: () => 0 }));
 vi.mock('@/lib/dialog', () => ({ useDialog: () => ({ choose: vi.fn() }) }));
-
-import { TimelineBody } from '@/components/timeline/TimelineBody';
-import { html } from './render';
 
 describe('TimelineBody', () => {
   it('shows the map empty state when there are no places', () => {

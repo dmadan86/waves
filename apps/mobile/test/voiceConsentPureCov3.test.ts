@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { consentState, grantConsent, parseConsent, revokeConsent } from '../src/lib/voiceConsentPure';
+import {
+  consentState,
+  grantConsent,
+  parseConsent,
+  revokeConsent,
+} from '../src/lib/voiceConsentPure';
 
 describe('voice consent resolution', () => {
   it('uses explicit decisions and preserves pending state without a decision', () => {

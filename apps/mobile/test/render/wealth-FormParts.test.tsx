@@ -3,7 +3,10 @@ import { YesNoPills } from '@/components/wealth/FormParts';
 import { html } from './render';
 
 describe('YesNoPills', () => {
-  const options = [{ value: 'yes' as const, label: 'Yes' }, { value: 'no' as const, label: 'No' }];
+  const options = [
+    { value: 'yes' as const, label: 'Yes' },
+    { value: 'no' as const, label: 'No' },
+  ];
 
   it('marks the affirmative choice selected', () => {
     const out = html(<YesNoPills value="yes" onChange={() => {}} options={options} />);
@@ -13,6 +16,8 @@ describe('YesNoPills', () => {
   });
 
   it('marks the negative choice selected', () => {
-    expect(html(<YesNoPills value="no" onChange={() => {}} options={options} />)).toContain('background-color:rgba(10,102,194,1.00)');
+    expect(html(<YesNoPills value="no" onChange={() => {}} options={options} />)).toContain(
+      'background-color:rgba(10,102,194,1.00)',
+    );
   });
 });

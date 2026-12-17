@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/auth', () => ({ useAuth: () => ({ profile: null }) }));
-
 import { ContactPicker } from '@/components/ContactPicker';
 import { html } from './render';
+
+vi.mock('@/lib/auth', () => ({ useAuth: () => ({ profile: null }) }));
 
 describe('ContactPicker', () => {
   it('renders its loading list while address book permission is being checked', () => {

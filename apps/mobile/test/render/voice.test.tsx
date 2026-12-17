@@ -26,7 +26,20 @@ describe('voice helpers', () => {
   });
 
   it('statusText returns a distinct non-empty line for every status', () => {
-    const keys = ['ready', 'starting', 'listening', 'processing', 'noSpeech', 'noAmount', 'permission', 'error', 'expenseReady', 'check', 'saving', 'saved'] as const;
+    const keys = [
+      'ready',
+      'starting',
+      'listening',
+      'processing',
+      'noSpeech',
+      'noAmount',
+      'permission',
+      'error',
+      'expenseReady',
+      'check',
+      'saving',
+      'saved',
+    ] as const;
     const lines = keys.map((k) => statusText(STRINGS_BY_LANGUAGE.en, k));
     for (const l of lines) expect(l.length).toBeGreaterThan(0);
     expect(new Set(lines).size).toBe(keys.length);
@@ -55,7 +68,13 @@ describe('voice components', () => {
   it('VoiceFooter renders just a spacer without actions and both buttons with them', () => {
     expect(text(<VoiceFooter spec={{}} inset={10} />)).toBe('');
     const out = text(
-      <VoiceFooter spec={{ primary: { label: 'Save', onPress: noop, icon: 'checkmark' }, secondary: { label: 'Cancel', onPress: noop } }} inset={0} />,
+      <VoiceFooter
+        spec={{
+          primary: { label: 'Save', onPress: noop, icon: 'checkmark' },
+          secondary: { label: 'Cancel', onPress: noop },
+        }}
+        inset={0}
+      />,
     );
     expect(out).toContain('Save');
     expect(out).toContain('Cancel');
@@ -67,7 +86,8 @@ describe('voice components', () => {
         <span>extra</span>
       </SavedSummary>,
     );
-    for (const s of ['Saved', '₹500', 'Lunch · Goa', 'aria-label="Edit"', 'extra']) expect(out).toContain(s);
+    for (const s of ['Saved', '₹500', 'Lunch · Goa', 'aria-label="Edit"', 'extra'])
+      expect(out).toContain(s);
     expect(html(<SavedSummary amount="₹1" detail="d" />)).not.toContain('aria-label="Edit"');
   });
 });

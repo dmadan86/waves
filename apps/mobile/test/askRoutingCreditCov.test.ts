@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { isLinkTarget, linkButtons, parseAskLinks } from '../src/lib/ask/links';
-import { creditLevel, nudgeFor, rerunSettled, shouldRerun, topupNext, usageFrom } from '../src/lib/ask/credits';
+import {
+  creditLevel,
+  nudgeFor,
+  rerunSettled,
+  shouldRerun,
+  topupNext,
+  usageFrom,
+} from '../src/lib/ask/credits';
 
 describe('Ask links', () => {
   it('accepts only closed routes and valid bounded ids', () => {
@@ -8,9 +15,19 @@ describe('Ask links', () => {
     expect(isLinkTarget('group:abc_1')).toBe(true);
     expect(isLinkTarget('group:bad/id')).toBe(false);
     expect(isLinkTarget('https://evil.test')).toBe(false);
-    const links = parseAskLinks([{ label: ' Go ', target: 'group:g1' }, { label: 'dup', target: 'group:g1' }, { label: 'kids', target: 'kids' }, { label: 'bad', target: 'fake' }]);
-    expect(links).toEqual([{ label: 'Go', target: 'group:g1' }, { label: 'kids', target: 'kids' }]);
-    expect(linkButtons(links, { kids: false })).toEqual([{ label: 'Go', pathname: '/group/[id]', params: { id: 'g1' } }]);
+    const links = parseAskLinks([
+      { label: ' Go ', target: 'group:g1' },
+      { label: 'dup', target: 'group:g1' },
+      { label: 'kids', target: 'kids' },
+      { label: 'bad', target: 'fake' },
+    ]);
+    expect(links).toEqual([
+      { label: 'Go', target: 'group:g1' },
+      { label: 'kids', target: 'kids' },
+    ]);
+    expect(linkButtons(links, { kids: false })).toEqual([
+      { label: 'Go', pathname: '/group/[id]', params: { id: 'g1' } },
+    ]);
   });
 });
 
@@ -26,9 +43,14 @@ describe('Ask credits', () => {
   it('keeps ad reruns idempotent and extracts plan usage only from complete charges', () => {
     expect(shouldRerun('credited')).toBe(true);
     expect(shouldRerun('declined')).toBe(false);
-    expect(usageFrom({ source: 'plan', used: 2, limit: 10 } as never)).toEqual({ used: 2, limit: 10 });
+    expect(usageFrom({ source: 'plan', used: 2, limit: 10 } as never)).toEqual({
+      used: 2,
+      limit: 10,
+    });
     expect(usageFrom({ source: 'credits', used: null, limit: null } as never)).toBeNull();
-    expect(topupNext({ kind: 'topup', question: 'q', perAd: 1, eventId: 'e' }, [], new Set(['e']))).toBe('credits');
+    expect(
+      topupNext({ kind: 'topup', question: 'q', perAd: 1, eventId: 'e' }, [], new Set(['e'])),
+    ).toBe('credits');
     expect(topupNext({ kind: 'topup', question: 'q', perAd: 1, done: true }, [])).toBe('none');
     expect(rerunSettled('ok')).toBe(true);
     expect(rerunSettled('declined')).toBe(false);

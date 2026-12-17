@@ -23,7 +23,11 @@ const profile = (over: Partial<PersonProfileRow>): PersonProfileRow =>
 
 describe('person', () => {
   it('ContactCard lists phone, email and handle with copy buttons', () => {
-    const out = text(<ContactCard profile={profile({ phone: '+919876543210', email: 'a@b.co', payment_handle: 'asha@upi' })} />);
+    const out = text(
+      <ContactCard
+        profile={profile({ phone: '+919876543210', email: 'a@b.co', payment_handle: 'asha@upi' })}
+      />,
+    );
     for (const s of ['+919876543210', 'a@b.co', 'asha@upi']) expect(out).toContain(s);
   });
 
@@ -32,19 +36,33 @@ describe('person', () => {
   });
 
   it('ContactCard says the contact is withheld, naming the person', () => {
-    expect(text(<ContactCard profile={profile({ contact_withheld: true, phone: '1' })} />)).toContain('Asha');
+    expect(
+      text(<ContactCard profile={profile({ contact_withheld: true, phone: '1' })} />),
+    ).toContain('Asha');
   });
 
   it('OwesCard shows the owed amount when they owe you', () => {
     const out = text(
-      <OwesCard name="Asha" totals={[{ currency: 'INR', net: 50000n }]} groups={[]} canAct={false} onSettle={vi.fn()} />,
+      <OwesCard
+        name="Asha"
+        totals={[{ currency: 'INR', net: 50000n }]}
+        groups={[]}
+        canAct={false}
+        onSettle={vi.fn()}
+      />,
     );
     expect(out).toBe('Owes you ₹500');
   });
 
   it('OwesCard shows the owed-by-you direction and a settle button', () => {
     const out = html(
-      <OwesCard name="Asha" totals={[{ currency: 'INR', net: -12000n }]} groups={[]} canAct onSettle={vi.fn()} />,
+      <OwesCard
+        name="Asha"
+        totals={[{ currency: 'INR', net: -12000n }]}
+        groups={[]}
+        canAct
+        onSettle={vi.fn()}
+      />,
     );
     expect(out).toMatch(/120/);
     expect(out).toContain('button');
@@ -55,7 +73,9 @@ describe('person', () => {
       { currency: 'INR', net: 100000n },
       { currency: 'USD', net: 2500n },
     ];
-    const idle = html(<OwesCard name="A" totals={totals} groups={[]} canAct={false} onSettle={vi.fn()} />);
+    const idle = html(
+      <OwesCard name="A" totals={totals} groups={[]} canAct={false} onSettle={vi.fn()} />,
+    );
     expect(idle).toMatch(/25/);
     expect(idle).not.toContain('<button');
   });

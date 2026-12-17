@@ -1,16 +1,24 @@
 import { describe, expect, it, vi } from 'vitest';
 import './setup-extra-more8';
 
-const auth = vi.hoisted(() => ({ guest: false }));
-const syncState = vi.hoisted(() => ({ queue: [] as any[] }));
-vi.mock('@/lib/auth', () => ({ useAuth: () => ({ session: { user: { id: 'u1', email: 'asha@example.test' } }, isGuest: auth.guest }) }));
-vi.mock('@/sync', () => ({ SyncStatus: { Offline: 'offline', Metered: 'metered' }, useSync: () => ({ mirror: {}, queue: syncState.queue, status: 'online', flush: vi.fn() }) }));
-vi.mock('@/lib/receiptQueue', () => ({ usePendingReceipts: () => [] }));
-vi.mock('@/data/hooks', () => ({ useLocalSmsDrafts: () => [] }));
-
 import { SignOutSheet } from '@/components/SignOutSheet';
 import { personalScope } from '@waves/core';
 import { html } from './render';
+
+const auth = vi.hoisted(() => ({ guest: false }));
+const syncState = vi.hoisted(() => ({ queue: [] as any[] }));
+vi.mock('@/lib/auth', () => ({
+  useAuth: () => ({
+    session: { user: { id: 'u1', email: 'asha@example.test' } },
+    isGuest: auth.guest,
+  }),
+}));
+vi.mock('@/sync', () => ({
+  SyncStatus: { Offline: 'offline', Metered: 'metered' },
+  useSync: () => ({ mirror: {}, queue: syncState.queue, status: 'online', flush: vi.fn() }),
+}));
+vi.mock('@/lib/receiptQueue', () => ({ usePendingReceipts: () => [] }));
+vi.mock('@/data/hooks', () => ({ useLocalSmsDrafts: () => [] }));
 
 describe('SignOutSheet', () => {
   it('shows the low risk copy when there is nothing unsent', () => {

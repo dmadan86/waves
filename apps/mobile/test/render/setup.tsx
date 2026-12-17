@@ -10,11 +10,7 @@ import { vi } from 'vitest';
 
 // A component that renders its children in a div, keeping testID/label visible.
 const Box = (p: Record<string, unknown>) =>
-  createElement(
-    'div',
-    { 'data-testid': p.testID as string | undefined },
-    p.children as ReactNode,
-  );
+  createElement('div', { 'data-testid': p.testID as string | undefined }, p.children as ReactNode);
 
 /**
  * A module stub that answers any named import: PascalCase is a component,
@@ -83,7 +79,8 @@ vi.mock('expo/fetch', () => allBoxes({ fetch: (...a: Parameters<typeof fetch>) =
 vi.mock('expo-status-bar', () => allBoxes());
 
 vi.mock('expo-image', () => ({
-  Image: (p: Record<string, unknown>) => createElement('img', { alt: p.accessibilityLabel as string }),
+  Image: (p: Record<string, unknown>) =>
+    createElement('img', { alt: p.accessibilityLabel as string }),
 }));
 
 vi.mock('@expo/vector-icons/Ionicons', () => ({
@@ -166,13 +163,15 @@ vi.mock('react-native-reanimated', async () => {
   });
 });
 
-vi.mock('expo-haptics', () => allBoxes({
-  impactAsync: noop,
-  notificationAsync: noop,
-  selectionAsync: noop,
-  ImpactFeedbackStyle: {},
-  NotificationFeedbackType: {},
-}));
+vi.mock('expo-haptics', () =>
+  allBoxes({
+    impactAsync: noop,
+    notificationAsync: noop,
+    selectionAsync: noop,
+    ImpactFeedbackStyle: {},
+    NotificationFeedbackType: {},
+  }),
+);
 vi.mock('expo-crypto', () => ({
   randomUUID: () => '00000000-0000-4000-8000-000000000000',
   getRandomBytes: (n: number) => new Uint8Array(n),
@@ -184,41 +183,59 @@ vi.mock('expo-constants', () => ({
   default: { expoConfig: { version: '1.0.0', extra: {} }, executionEnvironment: 'bare' },
 }));
 vi.mock('expo-device', () => allBoxes({ isDevice: false, modelName: 'test' }));
-vi.mock('expo-network', () => allBoxes({
-  getNetworkStateAsync: async () => ({ isConnected: true }),
-  useNetworkState: () => ({ isConnected: true }),
-  addNetworkStateListener: () => ({ remove: noop }),
-}));
-vi.mock('expo-secure-store', () => allBoxes({
-  getItemAsync: async () => null,
-  setItemAsync: async () => undefined,
-  deleteItemAsync: async () => undefined,
-}));
-vi.mock('expo-clipboard', () => allBoxes({ setStringAsync: async () => true, getStringAsync: async () => '' }));
-vi.mock('expo-sharing', () => allBoxes({ shareAsync: async () => undefined, isAvailableAsync: async () => false }));
-vi.mock('expo-linking', () => allBoxes({
-  openURL: async () => undefined,
-  createURL: (p: string) => `waves://${p}`,
-  useURL: () => null,
-}));
+vi.mock('expo-network', () =>
+  allBoxes({
+    getNetworkStateAsync: async () => ({ isConnected: true }),
+    useNetworkState: () => ({ isConnected: true }),
+    addNetworkStateListener: () => ({ remove: noop }),
+  }),
+);
+vi.mock('expo-secure-store', () =>
+  allBoxes({
+    getItemAsync: async () => null,
+    setItemAsync: async () => undefined,
+    deleteItemAsync: async () => undefined,
+  }),
+);
+vi.mock('expo-clipboard', () =>
+  allBoxes({ setStringAsync: async () => true, getStringAsync: async () => '' }),
+);
+vi.mock('expo-sharing', () =>
+  allBoxes({ shareAsync: async () => undefined, isAvailableAsync: async () => false }),
+);
+vi.mock('expo-linking', () =>
+  allBoxes({
+    openURL: async () => undefined,
+    createURL: (p: string) => `waves://${p}`,
+    useURL: () => null,
+  }),
+);
 vi.mock('expo-web-browser', () => allBoxes({ openBrowserAsync: async () => undefined }));
-vi.mock('expo-notifications', () => allBoxes({
-  getPermissionsAsync: async () => ({ status: 'undetermined', granted: false }),
-  requestPermissionsAsync: async () => ({ status: 'denied', granted: false }),
-}));
-vi.mock('expo-file-system', () => allBoxes({
-  documentDirectory: 'file:///docs/',
-  cacheDirectory: 'file:///cache/',
-}));
-vi.mock('expo-file-system/legacy', () => allBoxes({
-  documentDirectory: 'file:///docs/',
-  cacheDirectory: 'file:///cache/',
-}));
+vi.mock('expo-notifications', () =>
+  allBoxes({
+    getPermissionsAsync: async () => ({ status: 'undetermined', granted: false }),
+    requestPermissionsAsync: async () => ({ status: 'denied', granted: false }),
+  }),
+);
+vi.mock('expo-file-system', () =>
+  allBoxes({
+    documentDirectory: 'file:///docs/',
+    cacheDirectory: 'file:///cache/',
+  }),
+);
+vi.mock('expo-file-system/legacy', () =>
+  allBoxes({
+    documentDirectory: 'file:///docs/',
+    cacheDirectory: 'file:///cache/',
+  }),
+);
 vi.mock('expo-sqlite', () => allBoxes());
-vi.mock('expo-speech-recognition', () => allBoxes({
-  useSpeechRecognitionEvent: noop,
-  ExpoSpeechRecognitionModule: {},
-}));
+vi.mock('expo-speech-recognition', () =>
+  allBoxes({
+    useSpeechRecognitionEvent: noop,
+    ExpoSpeechRecognitionModule: {},
+  }),
+);
 vi.mock('expo-document-picker', () => allBoxes());
 vi.mock('expo-image-picker', () => allBoxes());
 vi.mock('expo-contacts', () => allBoxes());

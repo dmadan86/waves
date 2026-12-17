@@ -10,7 +10,9 @@ describe('ActionButton', () => {
     expect(out).toContain('Add (3)');
   });
   it('icon-only variant keeps the label as aria-label', () => {
-    const out = html(<ActionButton label="More" icon="ellipsis-horizontal" onPress={() => {}} iconOnly />);
+    const out = html(
+      <ActionButton label="More" icon="ellipsis-horizontal" onPress={() => {}} iconOnly />,
+    );
     expect(out).toContain('aria-label="More"');
   });
 });

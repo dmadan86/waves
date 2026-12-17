@@ -1,11 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
+import { AuthFlow } from '@/components/AuthFlow';
+import { text } from './render';
 const authState = vi.hoisted(() => ({ guest: false, guestAllowed: true }));
-vi.mock('@/lib/auth', () => ({ useAuth: () => ({ withPassword: vi.fn(), withGoogle: vi.fn(), withApple: vi.fn(), sendEmailOtp: vi.fn(), verifyEmailOtp: vi.fn(), isGuest: authState.guest, continueAsGuest: vi.fn() }) }));
+vi.mock('@/lib/auth', () => ({
+  useAuth: () => ({
+    withPassword: vi.fn(),
+    withGoogle: vi.fn(),
+    withApple: vi.fn(),
+    sendEmailOtp: vi.fn(),
+    verifyEmailOtp: vi.fn(),
+    isGuest: authState.guest,
+    continueAsGuest: vi.fn(),
+  }),
+}));
 vi.mock('@/lib/useIdentityTaken', () => ({ useIdentityTaken: () => vi.fn() }));
 vi.mock('@/lib/authErrorReset', () => ({ useClearAuthErrorOnForeground: vi.fn() }));
 vi.mock('@/lib/flags', () => ({ useGuestSigninAllowed: () => authState.guestAllowed }));
-import { AuthFlow } from '@/components/AuthFlow';
-import { text } from './render';
 
 describe('AuthFlow main doors', () => {
   it('renders login and signup with their visible account actions', () => {

@@ -14,6 +14,8 @@ describe('automatic backup schedule', () => {
   });
   it('clamps monthly dates to the end of February', () => {
     const jan31 = Date.UTC(2026, 0, 31, 12);
-    expect(new Date(nextDueAt(jan31, BackupFrequency.Monthly)!).toISOString()).toBe('2026-02-28T12:00:00.000Z');
+    expect(new Date(nextDueAt(jan31, BackupFrequency.Monthly)!).toISOString()).toBe(
+      '2026-02-28T12:00:00.000Z',
+    );
   });
 });

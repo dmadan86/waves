@@ -1,12 +1,30 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const route = vi.hoisted(() => ({ segments: ['sign-in'] as string[], session: null as null | { user: { id: string } } }));
-vi.mock('expo-router', () => ({ useSegments: () => route.segments, useGlobalSearchParams: () => ({}) }));
-vi.mock('@/lib/auth', () => ({ useAuth: () => ({ session: route.session }), useViewerId: () => route.session?.user.id ?? null }));
-vi.mock('@/data/hooks', () => ({ useCaptures: () => ({ data: [] }), useVoiceAgentStatus: () => ({}) }));
+import { AppTabBar } from '@/components/AppTabBar';
+import { html } from './render';
+
+const route = vi.hoisted(() => ({
+  segments: ['sign-in'] as string[],
+  session: null as null | { user: { id: string } },
+}));
+vi.mock('expo-router', () => ({
+  useSegments: () => route.segments,
+  useGlobalSearchParams: () => ({}),
+}));
+vi.mock('@/lib/auth', () => ({
+  useAuth: () => ({ session: route.session }),
+  useViewerId: () => route.session?.user.id ?? null,
+}));
+vi.mock('@/data/hooks', () => ({
+  useCaptures: () => ({ data: [] }),
+  useVoiceAgentStatus: () => ({}),
+}));
 vi.mock('@/data/companyEntries', () => ({ useCompanySuspended: () => false }));
 vi.mock('@/lib/companyPending', () => ({ usePendingCount: () => 0 }));
-vi.mock('@/lib/useCompanyTab', () => ({ useViewerCompanyIds: () => [], useViewerRole: () => null }));
+vi.mock('@/lib/useCompanyTab', () => ({
+  useViewerCompanyIds: () => [],
+  useViewerRole: () => null,
+}));
 vi.mock('@/lib/useHouseholdMode', () => ({ useHouseholdMode: () => false }));
 vi.mock('@/lib/tabBarSuppress', () => ({ useTabBarSuppressed: () => false }));
 vi.mock('@/lib/fabOverride', () => ({ useFabOverride: () => null }));
@@ -16,10 +34,14 @@ vi.mock('@/lib/voiceConsentStore', () => ({ useVoiceConsent: () => true }));
 vi.mock('@/lib/calmScreens', () => ({ useCalmScreens: () => false }));
 vi.mock('@/lib/reducedMotion', () => ({ useReducedMotion: () => true }));
 vi.mock('@/components/voice/HoldVoiceHost', () => ({ HoldVoiceHost: () => null }));
-vi.mock('@/lib/navigation', () => ({ router: { push: vi.fn() }, backOrHome: vi.fn(), runBarMove: vi.fn(), setBackOverride: vi.fn(), setSettingsSpace: vi.fn(), switchTab: vi.fn() }));
-
-import { AppTabBar } from '@/components/AppTabBar';
-import { html } from './render';
+vi.mock('@/lib/navigation', () => ({
+  router: { push: vi.fn() },
+  backOrHome: vi.fn(),
+  runBarMove: vi.fn(),
+  setBackOverride: vi.fn(),
+  setSettingsSpace: vi.fn(),
+  switchTab: vi.fn(),
+}));
 
 describe('AppTabBar', () => {
   it('stays off signed-out routes', () => {

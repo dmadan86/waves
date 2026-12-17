@@ -9,7 +9,12 @@ describe('voice telemetry normalization', () => {
     expect(langWord('')).toBe('');
   });
   it('keeps clip event properties bounded to the defined facts', () => {
-    const result = clipProps({ engine: 'phone', platform: 'android', lang: 'en-IN', firstWordMs: 1250 });
+    const result = clipProps({
+      engine: 'phone',
+      platform: 'android',
+      lang: 'en-IN',
+      firstWordMs: 1250,
+    });
     expect(result).toMatchObject({ engine: 'phone', lang: 'en-in', ms: '1250' });
     expect(Object.keys(result).sort()).toEqual(['engine', 'lang', 'ms', 'service']);
   });

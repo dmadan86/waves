@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { baseQuery, findGroupName, intentOf, nearestChips, readQuestion, routeAsk } from '../src/lib/ask/route';
+import {
+  baseQuery,
+  findGroupName,
+  intentOf,
+  nearestChips,
+  readQuestion,
+  routeAsk,
+} from '../src/lib/ask/route';
 
 describe('Ask on-device router', () => {
   const today = '2026-12-17';
@@ -16,7 +23,11 @@ describe('Ask on-device router', () => {
   });
   it('maps spend metrics to intents and ranks nearest chips stably', () => {
     expect(intentOf({ kind: 'spend', query: { metric: 'max' } } as never)).toBe('biggest');
-    const catalog = [{ key: 'where', label: 'Where' }, { key: 'month', label: 'Month' }, { key: 'other', label: 'Other' }] as never[];
+    const catalog = [
+      { key: 'where', label: 'Where' },
+      { key: 'month', label: 'Month' },
+      { key: 'other', label: 'Other' },
+    ] as never[];
     expect(nearestChips('where did it go', catalog, 1)).toEqual([catalog[0]]);
     expect(nearestChips('nothing matches', catalog)).toHaveLength(2);
   });

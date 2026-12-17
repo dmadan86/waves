@@ -12,13 +12,17 @@ describe('mailbox sync guard and delivery', () => {
     await p.deviceId();
     p.endSession();
     await expect(p.mailbox.sync()).resolves.toBe(0);
-    p.startSession(); p.setDeviceStatus(false);
+    p.startSession();
+    p.setDeviceStatus(false);
     await expect(p.mailbox.sync()).resolves.toBe(0);
   });
 
   it('delivers a sealed record to the recipient and treats a second fetch as empty', async () => {
     const server = new FakeServer();
-    server.groups.set('g', [{ memberId: 'a', profileId: 'pa' }, { memberId: 'b', profileId: 'pb' }]);
+    server.groups.set('g', [
+      { memberId: 'a', profileId: 'pa' },
+      { memberId: 'b', profileId: 'pb' },
+    ]);
     const a = phone(server, 'pa', 'a', 13, undefined, ['g']);
     const b = phone(server, 'pb', 'b', 14, a.clock, ['g']);
     await Promise.all([a.deviceId(), b.deviceId()]);

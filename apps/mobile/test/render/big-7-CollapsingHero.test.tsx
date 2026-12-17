@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { collapseProgress, foldOpacity, heroFrame, snapOffset } from '@/components/standard/collapseMath';
+import {
+  collapseProgress,
+  foldOpacity,
+  heroFrame,
+  snapOffset,
+} from '@/components/standard/collapseMath';
 
 describe('CollapsingHero motion helpers', () => {
   it('maps scroll progress to a stable frame and snap point', () => {

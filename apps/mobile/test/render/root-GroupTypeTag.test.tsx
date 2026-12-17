@@ -6,6 +6,8 @@ import { text } from './render';
 
 describe('GroupTypeTag', () => {
   it('shows the custom group label in the tag', () => {
-    expect(text(<GroupTypeTag tag={{ type: GroupType.Other, label: 'Book club', custom: true }} />)).toContain('Book club');
+    expect(
+      text(<GroupTypeTag tag={{ type: GroupType.Other, label: 'Book club', custom: true }} />),
+    ).toContain('Book club');
   });
 });

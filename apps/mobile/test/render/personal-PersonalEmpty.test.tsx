@@ -4,7 +4,15 @@ import { text } from './render';
 
 describe('PersonalEmpty', () => {
   it('shows the empty explanation and available actions', () => {
-    const out = text(<PersonalEmpty title="No transactions." body="Your spending will appear here." action="Add expense" onAction={() => {}} secondary={{ label: 'Import', onPress: () => {} }} />);
+    const out = text(
+      <PersonalEmpty
+        title="No transactions."
+        body="Your spending will appear here."
+        action="Add expense"
+        onAction={() => {}}
+        secondary={{ label: 'Import', onPress: () => {} }}
+      />,
+    );
     expect(out).toContain('No transactions');
     expect(out).toContain('Your spending will appear here.');
     expect(out).toContain('Add expense');

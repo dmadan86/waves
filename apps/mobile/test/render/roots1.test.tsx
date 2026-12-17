@@ -23,7 +23,8 @@ describe('GroupMark', () => {
     expect(markForEmoji('zzz')).toBeNull();
   });
   it('draws an svg for each known emoji and falls back to the emoji text otherwise', () => {
-    for (const id of GROUP_MARK_IDS) expect(html(<GroupMark emoji={EMOJI_FOR_MARK[id]} color="#123456" />)).not.toBe('');
+    for (const id of GROUP_MARK_IDS)
+      expect(html(<GroupMark emoji={EMOJI_FOR_MARK[id]} color="#123456" />)).not.toBe('');
     expect(text(<GroupMark emoji="🦄" />)).toContain('🦄');
   });
 });
@@ -50,19 +51,31 @@ describe('cards and notices', () => {
       { icon: 'cloud', tint: 'mint', title: 'Synced', body: 'Across phones' },
     ] as const;
     const out = text(<InfoRowsCard rows={rows} connected />);
-    for (const s of ['Private', 'Only you see it', 'Synced', 'Across phones']) expect(out).toContain(s);
+    for (const s of ['Private', 'Only you see it', 'Synced', 'Across phones'])
+      expect(out).toContain(s);
   });
 
   it('ModalNotice draws nothing for a null message and the message otherwise', () => {
     expect(html(<ModalNotice message={null} onDismiss={noop} />)).toBe('');
-    expect(text(<ModalNotice message="No network" onDismiss={noop} offset={12} />)).toContain('No network');
+    expect(text(<ModalNotice message="No network" onDismiss={noop} offset={12} />)).toContain(
+      'No network',
+    );
   });
 
   it('EmptyStateCta shows title, body, action and optional secondary link', () => {
-    const base = text(<EmptyStateCta title="No expenses" body="Add the first" action="Add expense" onAdd={noop} />);
+    const base = text(
+      <EmptyStateCta title="No expenses" body="Add the first" action="Add expense" onAdd={noop} />,
+    );
     for (const s of ['No expenses', 'Add the first', 'Add expense']) expect(base).toContain(s);
     const withSecondary = text(
-      <EmptyStateCta title="t" body="b" action="a" onAdd={noop} secondary={{ label: 'Import instead', onPress: vi.fn() }} compact />,
+      <EmptyStateCta
+        title="t"
+        body="b"
+        action="a"
+        onAdd={noop}
+        secondary={{ label: 'Import instead', onPress: vi.fn() }}
+        compact
+      />,
     );
     expect(withSecondary).toContain('Import instead');
     expect(base).not.toContain('Import instead');

@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { FamilyInviteForm } from '@/components/FamilyInviteForm';
+import { text } from './render';
+
 vi.mock('@/lib/auth', () => ({ useAuth: () => ({ profile: { country_code: 'IN' } }) }));
 vi.mock('@/data/hooks', () => ({
   useGroup: () => ({ group: { data: { name: 'Weekend family', type: 'family' } } }),
@@ -7,9 +10,6 @@ vi.mock('@/data/hooks', () => ({
   useGroupFamilyInvites: () => ({ data: [], isLoading: false }),
   useCancelFamilyInvite: () => ({ isPending: false, mutate: vi.fn() }),
 }));
-
-import { FamilyInviteForm } from '@/components/FamilyInviteForm';
-import { text } from './render';
 
 describe('FamilyInviteForm', () => {
   it('shows the phone invite form and family add-child option', () => {
