@@ -43,11 +43,12 @@ describe('small non-company components', () => {
   });
 
   it('shows a failed group FX load as an empty rate form', async () => {
-    api.handlers['groups.group'] = () => {
+    api.handlers.group = () => {
       throw new Error('offline');
     };
     const { GroupFxSection } = await import('../../../src/components/GroupFxSection');
     mount(<GroupFxSection groupId="g1" groupCurrency="INR" />);
     expect(await screen.findByRole('region')).toBeTruthy();
+    expect(api.calls.some((c) => c.path === 'group' && c.args[0] === 'g1')).toBe(true);
   });
 });

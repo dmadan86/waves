@@ -29,6 +29,14 @@ export const api = {
     this.handlers = {};
     this.calls = [];
     this.signedIn = true;
+    this.params = {
+      groupId: 'g1',
+      memberId: 'm1',
+      expenseId: 'e1',
+      token: 't1',
+      code: 'c1',
+      personKey: 'k1',
+    };
     this.search = new URLSearchParams();
     Object.values(this.router).forEach((f) => f.mockClear());
   },

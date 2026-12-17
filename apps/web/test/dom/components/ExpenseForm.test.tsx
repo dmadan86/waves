@@ -13,7 +13,7 @@ describe('ExpenseForm', () => {
     expect(description).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /save|add expense/i }));
     await waitFor(() => expect(document.body.textContent).toMatch(/required|description|amount/i));
-    expect(api.calls.some((c) => c.path === 'addExpense')).toBe(false);
+    expect(api.calls.filter((c) => c.path === 'writeExpense')).toHaveLength(0);
   });
 
   it('saves a described amount and switches through the split methods', async () => {
@@ -23,9 +23,8 @@ describe('ExpenseForm', () => {
     mount(<ExpenseForm groupId="g1" myProfileId="p1" expenseId={null} />);
     fireEvent.change(await screen.findByLabelText('What was it?'), { target: { value: 'Lunch' } });
     fireEvent.change(screen.getByLabelText('Amount in INR'), { target: { value: '90' } });
-    for (const label of ['Exact amounts', 'Percentages', 'Shares', 'Equal']) {
-      const option = screen.queryByRole('button', { name: new RegExp(label, 'i') });
-      if (option) fireEvent.click(option);
+    for (const label of ['Exact amounts', 'By percentage', 'By shares', 'Split equally']) {
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(label, 'i') }));
     }
     fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
     await waitFor(() => expect(api.calls.some((c) => c.path === 'writeExpense')).toBe(true));
@@ -33,6 +32,6 @@ describe('ExpenseForm', () => {
       JSON.stringify(api.calls.find((c) => c.path === 'writeExpense')?.args, (_key, value) =>
         typeof value === 'bigint' ? value.toString() : value,
       ),
-    ).toContain('Lunch');
+    ).toMatch(/Lunch[\s\S]*9000|9000[\s\S]*Lunch/);
   });
 });

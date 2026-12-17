@@ -110,9 +110,12 @@ describe('developers page', () => {
 
   it('explains a deployment with no api address', async () => {
     vi.stubEnv('NEXT_PUBLIC_WAVES_API_URL', '');
-    await open();
-    expect((await screen.findAllByText(/not configured/)).length).toBeGreaterThan(0);
-    vi.stubEnv('NEXT_PUBLIC_WAVES_API_URL', 'https://api.example.test');
+    try {
+      await open();
+      expect((await screen.findAllByText(/not configured/)).length).toBeGreaterThan(0);
+    } finally {
+      vi.stubEnv('NEXT_PUBLIC_WAVES_API_URL', 'https://api.example.test');
+    }
   });
 });
 

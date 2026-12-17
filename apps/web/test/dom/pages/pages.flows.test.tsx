@@ -1,11 +1,15 @@
 // @vitest-environment happy-dom
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { api, installDom, mount } from '../harness';
 import { EXPENSES, MEMBERS, seedGroup } from '../fixtures';
 
 beforeAll(installDom);
+const realConfirm = window.confirm;
+afterEach(() => {
+  window.confirm = realConfirm;
+});
 
 type Loader = () => Promise<{ default: React.ComponentType<Record<string, unknown>> }>;
 const loaders = import.meta.glob('../../../src/app/**/page.tsx') as Record<string, Loader>;
@@ -51,8 +55,23 @@ describe('month drill', () => {
   it('can be narrowed to what is mine', async () => {
     seedGroup();
     api.search = new URLSearchParams('month=2026-01-01&currency=INR&scope=mine');
+    const noMe = {
+      ...EXPENSES[1]!,
+      id: 'e3',
+      currentVersion: {
+        ...EXPENSES[1]!.currentVersion!,
+        description: 'Cy and Bo lunch',
+        payers: [{ member_id: 'm2', amount: '100' }],
+        shares: [
+          { member_id: 'm2', amount: '50' },
+          { member_id: 'm3', amount: '50' },
+        ],
+      },
+    };
+    api.handlers.expenses = () => [...EXPENSES, noMe];
     await open('/g/[groupId]/month');
     expect((await screen.findAllByText(/Dinner at Zeta/)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Cy and Bo lunch/)).toBeNull();
   });
 });
 

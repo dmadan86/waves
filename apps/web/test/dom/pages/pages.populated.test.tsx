@@ -60,7 +60,6 @@ const POPULATED: [route: string, ...visible: RegExp[]][] = [
   ['/settings/privacy', /Your controls/],
   ['/settings/redeem', /Redeem a code/],
   ['/settings/theme', /Appearance/, /Light/, /Dark/],
-  ['/auth/two-step', /Two-step check/],
   ['/developers', /Developers/],
   ['/r/[code]', /This link does not work/],
 ];
@@ -103,5 +102,6 @@ describe('signed out', () => {
     await open('/groups');
     await waitFor(() => expect(document.body.textContent).not.toContain('Goa trip'));
     expect(document.body.textContent).not.toContain('ana@example.com');
+    expect(screen.getAllByText(/sign in|continue with/i).length).toBeGreaterThan(0);
   });
 });

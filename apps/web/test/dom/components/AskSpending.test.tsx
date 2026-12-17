@@ -8,7 +8,9 @@ vi.mock('@/lib/plan', () => ({ usePlan: () => ({ isPaid: state.paid, loading: fa
 vi.mock('@/lib/meCloud', () => ({ askSpending: state.ask }));
 beforeAll(installDom);
 describe('AskSpending', () => {
-  it('respects disabled feature flag or loading plan state', async () => {
+  it('shows nothing when the flag is off, even for a Pro account', async () => {
+    state.enabled = false;
+    state.paid = true;
     const { AskSpending } = await import('../../../src/components/AskSpending');
     mount(<AskSpending month="2026-01" currency="INR" />);
     expect(screen.queryByRole('textbox')).toBeNull();

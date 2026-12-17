@@ -53,7 +53,7 @@ describe('settle up', () => {
 describe('new group', () => {
   it('creates a group with the typed name', async () => {
     seedGroup();
-    api.handlers.createGroup = (input: unknown) => ({ ...(input as object), id: 'g9' });
+    api.handlers.createGroup = () => 'g9';
     await open('/new');
     const name = (await screen.findAllByRole('textbox'))[0]!;
     fireEvent.change(name, { target: { value: 'Weekend' } });
@@ -62,6 +62,11 @@ describe('new group', () => {
     fireEvent.click(create!);
     await waitFor(() => expect(calledWith('createGroup').length).toBe(1));
     expect(JSON.stringify(calledWith('createGroup')[0]!.args)).toContain('Weekend');
+    await waitFor(() =>
+      expect(
+        JSON.stringify([...api.router.push.mock.calls, ...api.router.replace.mock.calls]),
+      ).toContain('g9'),
+    );
   });
 });
 
