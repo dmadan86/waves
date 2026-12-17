@@ -134,7 +134,8 @@ export function HomeQuickActions({
     // Last, at the right-hand end: the one reached for most, under the thumb.
     {
       key: 'expense',
-      label: t.homeDash.addExpense,
+      label: t.group.expenseButton,
+      accessibilityLabel: t.homeDash.addExpense,
       glyph: (color) => <Ionicons name="add-circle-outline" size={GLYPH} color={color} />,
       onPress: onAddExpense,
       onLongPress: onAddExpenseLong,
@@ -191,7 +192,8 @@ export function HomeQuickActions({
       // Rightmost, under the thumb, and filled so it reads as the main action.
       {
         key: 'add',
-        label: t.homeDash.addExpense,
+        label: t.group.expenseButton,
+        accessibilityLabel: t.homeDash.addExpense,
         icon: 'add',
         primary: true,
         onPress: onAddExpense,

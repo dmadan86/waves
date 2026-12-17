@@ -517,7 +517,8 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
       // Rightmost, under the thumb, filled: the one reached for most.
       {
         key: 'add',
-        label: t.homeDash.addExpense,
+        label: t.group.expenseButton,
+        accessibilityLabel: t.homeDash.addExpense,
         icon: 'add',
         primary: true,
         onPress: () => router.push(`/group/${groupId}/add-expense` as never),
