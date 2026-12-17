@@ -1037,7 +1037,8 @@ function AddExpenseScreen() {
         setBalanceDueDate(draft.balanceDueDate ?? null);
       }
       if (draft.repeat !== undefined && !version) setRepeat(draft.repeat);
-      if (!version) setDraftRestored(true);
+      // A form opened and left blank is not worth announcing.
+      if (!version && (draftAmount > 0n || draft.description.trim() !== '')) setDraftRestored(true);
     } else if (version) {
       // The saved version as an edit starts from it — the same seeding the
       // expense screen's pop-ups use (lib/expenseEdit), so the two write the same
