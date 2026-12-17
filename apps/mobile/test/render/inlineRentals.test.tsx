@@ -49,7 +49,7 @@ describe('assistant inline', () => {
     const attached = html(<InlineReceiptStatus receipt={{ ...base, status: 'attached', image: { uri: 'file://x.jpg' } as never }} />);
     const failed = html(<InlineReceiptStatus receipt={{ ...base, status: 'failed' }} />);
     expect(new Set([uploading, attached, failed]).size).toBe(3);
-    expect(attached).toContain('x.jpg');
+    expect(attached).toContain('Receipt photo');
   });
 });
 
