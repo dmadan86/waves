@@ -55,7 +55,7 @@ export function useCollapsingScroll(scrollTo?: (offset: number, animated: boolea
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
       scrollY.value = event.contentOffset.y;
-      trackTabBarScroll(event.contentOffset.y);
+      runOnJS(trackTabBarScroll)(event.contentOffset.y);
     },
     // A fling carries on after the finger lifts; its momentum end settles it instead.
     onEndDrag: (event) => {

@@ -7,16 +7,26 @@
  * scrolling shells (`ScenicScreen`, `useCollapsingScroll`) report their offset
  * here, so every screen built on them gets the behaviour without its own wiring.
  *
- * `trackTabBarScroll` is a worklet so a Reanimated scroll handler can call it on
- * the UI thread; a JS listener can call it just as well.
+ * `trackTabBarScroll` runs on the JS thread and keeps its running totals in plain
+ * variables: a shared value written from JS lands on the UI thread later, so
+ * reading it back in the same event would see the old number. A Reanimated
+ * scroll handler reaches it through `runOnJS`. Only the answer (`tabBarTucked`)
+ * is a shared value, written when it changes, for the bar's animation to follow.
  */
 import { makeMutable } from 'react-native-reanimated';
 
 /** Where the bar is asked to be: 0 shown, 1 tucked below the screen's edge. */
 export const tabBarTucked = makeMutable(0);
 
-const lastY = makeMutable(0);
-const travel = makeMutable(0);
+let lastY = 0;
+let travel = 0;
+let tucked = false;
+
+function setTucked(next: boolean): void {
+  if (tucked === next) return;
+  tucked = next;
+  tabBarTucked.value = next ? 1 : 0;
+}
 
 /** Near the top of a page the bar always shows: there is nothing to make room for yet. */
 const TOP_ZONE = 48;
@@ -29,27 +39,26 @@ const THRESHOLD = 24;
 const JUMP = 240;
 
 export function trackTabBarScroll(y: number): void {
-  'worklet';
-  const dy = y - lastY.value;
-  lastY.value = y;
+  const dy = y - lastY;
+  lastY = y;
   if (y <= TOP_ZONE) {
-    travel.value = 0;
-    tabBarTucked.value = 0;
+    travel = 0;
+    setTucked(false);
     return;
   }
   if (Math.abs(dy) > JUMP) {
-    travel.value = 0;
+    travel = 0;
     return;
   }
   // Travel counts one direction at a time; turning round starts it again.
-  if (dy > 0 !== travel.value > 0) travel.value = 0;
-  travel.value += dy;
-  if (travel.value > THRESHOLD) tabBarTucked.value = 1;
-  else if (travel.value < -THRESHOLD) tabBarTucked.value = 0;
+  if (dy > 0 !== travel > 0) travel = 0;
+  travel += dy;
+  if (travel > THRESHOLD) setTucked(true);
+  else if (travel < -THRESHOLD) setTucked(false);
 }
 
 /** Bring the bar back (a new screen opened: it must never start hidden). */
 export function showTabBar(): void {
-  travel.value = 0;
-  tabBarTucked.value = 0;
+  travel = 0;
+  setTucked(false);
 }
