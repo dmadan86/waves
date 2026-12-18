@@ -116,6 +116,14 @@ export interface DictateProps {
    * behind it instead — the live feedback the caption used to carry.
    */
   compact?: boolean;
+  /**
+   * Where a compact mic reports what went wrong (null once it clears). A
+   * compact mic sits inside a row next to the field, so a sentence of error
+   * text beside it would widen the mic's column, squeeze the field to nothing
+   * and push whatever follows out of the row. The host shows it under the row
+   * instead. A full-size mic still prints it under itself.
+   */
+  onError?: (message: string | null) => void;
 }
 
 /** Whether this phone has a recogniser at all. A phone without one gets no mic. */
@@ -127,7 +135,7 @@ function recognitionAvailable(): boolean {
   }
 }
 
-export function DictateVoice({ value, onChange, hints, compact = false }: DictateProps) {
+export function DictateVoice({ value, onChange, hints, compact = false, onError }: DictateProps) {
   const theme = useTheme();
   const { t, language, locale } = useStrings();
   const reduceMotion = useReducedMotion();
@@ -136,7 +144,17 @@ export function DictateVoice({ value, onChange, hints, compact = false }: Dictat
   // something that changes while somebody is looking at an expense.
   const [available] = useState(recognitionAvailable);
   const [listening, setListening] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // What went wrong, and whether the phone's settings can fix it: only a
+  // refused permission is worth a trip there; "did not catch anything" is not.
+  const [error, setErrorState] = useState<{ message: string; permission: boolean } | null>(null);
+  const reportTo = useRef(onError);
+  useEffect(() => {
+    reportTo.current = onError;
+  }, [onError]);
+  const setError = useCallback((message: string | null, permission = false) => {
+    setErrorState(message ? { message, permission } : null);
+    reportTo.current?.(message);
+  }, []);
 
   // This instance's claim on the single recogniser. Minted once for the life of
   // the component, and the answer to "is this event mine?" — the events are
@@ -231,7 +249,7 @@ export function DictateVoice({ value, onChange, hints, compact = false }: Dictat
     const permission = await ensureMicPermission(ExpoSpeechRecognitionModule);
     if (!mounted.current) return give();
     if (!permission.granted) {
-      setError(permission.canAskAgain ? t.misc.micPermission : t.misc.micBlocked);
+      setError(permission.canAskAgain ? t.misc.micPermission : t.misc.micBlocked, true);
       return give();
     }
 
@@ -259,7 +277,7 @@ export function DictateVoice({ value, onChange, hints, compact = false }: Dictat
       setError(t.misc.dictationFailed);
       give();
     }
-  }, [hints, language, locale, session, value, t]);
+  }, [hints, language, locale, session, value, t, setError]);
 
   // Leaving the screen mid-sentence must not leave the microphone open — and
   // must not leave it claimed either. `release` is the one call for both: it
@@ -318,12 +336,23 @@ export function DictateVoice({ value, onChange, hints, compact = false }: Dictat
         </Text>
       ) : null}
 
-      {error ? (
-        <Pressable onPress={() => void Linking.openSettings()} accessibilityRole="button">
-          <Text variant="micro" tone="negative" style={{ textAlign: 'right' }}>
-            {error}
+      {error && !compact ? (
+        error.permission ? (
+          <Pressable onPress={() => void Linking.openSettings()} accessibilityRole="button">
+            <Text variant="micro" tone="negative" style={{ textAlign: 'right' }}>
+              {error.message}
+            </Text>
+          </Pressable>
+        ) : (
+          <Text
+            variant="micro"
+            tone="negative"
+            style={{ textAlign: 'right' }}
+            accessibilityLiveRegion="polite"
+          >
+            {error.message}
           </Text>
-        </Pressable>
+        )
       ) : null}
     </View>
   );

@@ -191,6 +191,8 @@ export function QuickExpenseSheet({ visible, onClose }: { visible: boolean; onCl
   // not a group and does not split. Everything else is a group id.
   const [chosenId, setChosenId] = useState<string | 'personal' | null>(null);
   const [note, setNote] = useState('');
+  // The compact mic's error, shown under its row rather than beside it.
+  const [micError, setMicError] = useState<string | null>(null);
   // Optional, and guessed at nothing: see QuickCategoryRow's own doc comment
   // for why this never pre-selects. `meta` is the custom-tag snapshot and is
   // only ever set alongside a custom `category` key, never a built-in one.
@@ -676,7 +678,7 @@ export function QuickExpenseSheet({ visible, onClose }: { visible: boolean; onCl
               />
               {/* Renders nothing on web or on a binary built before the speech
                   module existed — the row is exactly as wide either way. */}
-              <DictateButton value={note} onChange={setNote} compact />
+              <DictateButton value={note} onChange={setNote} compact onError={setMicError} />
               {/* The same size and shape as the mic beside it — a bill is as
                   optional as the note it sits next to. Disabled once "Just
                   me" is picked, which has nowhere to put a receipt. */}
@@ -690,6 +692,11 @@ export function QuickExpenseSheet({ visible, onClose }: { visible: boolean; onCl
                 removeLabel={t.quickExpense.removeReceipt}
               />
             </Row>
+            {micError ? (
+              <Text variant="micro" tone="negative" accessibilityLiveRegion="polite">
+                {micError}
+              </Text>
+            ) : null}
 
             {/* The slim footer: one 46dp save action (or the save/draft pair),
                 never taller than the primary button plus its one line of
