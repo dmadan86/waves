@@ -152,6 +152,8 @@ function AskScreenBody({
   const [text, setText] = useState(go === '1' ? '' : (q ?? '').slice(0, MAX));
   const list = useRef<FlashListRef<AskMessage>>(null);
   const [sessionsOpen, setSessionsOpen] = useState(false);
+  // The compact mic's error, shown under its row rather than beside it.
+  const [micError, setMicError] = useState<string | null>(null);
   // A past day, open to read. Nothing is sent from it.
   const [viewing, setViewing] = useState<{
     day: string;
@@ -505,7 +507,12 @@ function AskScreenBody({
                   textAlignVertical: 'center',
                 }}
               />
-              <DictateButton compact value={text} onChange={(v) => setText(v.slice(0, MAX))} />
+              <DictateButton
+                compact
+                value={text}
+                onChange={(v) => setText(v.slice(0, MAX))}
+                onError={setMicError}
+              />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={s.send}
@@ -526,6 +533,11 @@ function AskScreenBody({
                 <Ionicons name="arrow-up" size={iconSize.md} color={theme.color.onBrand} />
               </Pressable>
             </Row>
+            {micError ? (
+              <Text variant="micro" tone="negative" accessibilityLiveRegion="polite">
+                {micError}
+              </Text>
+            ) : null}
             {cost ? (
               <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
                 <Ionicons

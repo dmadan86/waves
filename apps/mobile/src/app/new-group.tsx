@@ -298,6 +298,8 @@ function NewGroupScreen() {
     return () => clearTimeout(id);
   }, [openAttr]);
   const [ghostName, setGhostName] = useState('');
+  // The compact mic's error, shown under its row rather than beside it.
+  const [micError, setMicError] = useState<string | null>(null);
   // Family: the numbers to invite once the group exists.
   const [familyPhones, setFamilyPhones] = useState<readonly string[]>([]);
   const ghostInput = useRef<TextInput>(null);
@@ -1160,7 +1162,12 @@ function NewGroupScreen() {
                   }}
                 />
                 {/* Say the names instead of typing them: "Anu, Ravi and Priya". */}
-                <DictateButton compact value={ghostName} onChange={setGhostName} />
+                <DictateButton
+                  compact
+                  value={ghostName}
+                  onChange={setGhostName}
+                  onError={setMicError}
+                />
                 {ghostName.trim() ? (
                   <Pressable
                     accessibilityRole="button"
@@ -1181,6 +1188,11 @@ function NewGroupScreen() {
                   </Pressable>
                 ) : null}
               </Row>
+              {micError ? (
+                <Text variant="micro" tone="negative" accessibilityLiveRegion="polite">
+                  {micError}
+                </Text>
+              ) : null}
 
               {/* People from your other groups, one tap to add — and whoever has
                 already been added, as the same small inline faces — kept to
