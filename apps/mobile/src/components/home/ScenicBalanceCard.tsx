@@ -155,7 +155,9 @@ export function HomeBalanceCard({
       </Row>
       <View
         style={{
-          paddingTop: 0,
+          // With no figure under the label, the sides would start on the folder tab's step and
+          // "To pay" would straddle the card's edge: start them below it.
+          paddingTop: hideFigure ? Math.max(34, labelRow + 6) - labelRow + theme.spacing.sm : 0,
           paddingBottom: theme.spacing.xs,
           gap: theme.spacing.xs,
         }}
