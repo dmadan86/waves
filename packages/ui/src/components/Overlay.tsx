@@ -536,12 +536,10 @@ export function Sheet({
             style={{
               flex: 1,
               justifyContent: 'flex-end',
-              // Lift the card clear of the keyboard. The card already reserves
-              // the navigation bar at its foot, and the keyboard covers that
-              // bar — so padding by the raw keyboard height would leave a strip
-              // of scrim the width of the nav bar under the card. Subtracting
-              // what is already reserved lands the card exactly on the keyboard.
-              paddingBottom: keyboard > 0 ? Math.max(keyboard - insets.bottom, 0) : 0,
+              // Lift the card by the full keyboard height. While the keyboard
+              // is up the foot (useScreenClearance) drops the navigation-bar
+              // room, so nothing at the foot is reserved to subtract here.
+              paddingBottom: keyboard > 0 ? keyboard : 0,
             }}
           >
             {/* Reduced motion drops the slide, so the card fades instead — the
