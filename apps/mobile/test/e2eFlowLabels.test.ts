@@ -53,20 +53,12 @@ const TAPPED: readonly (readonly [flowText: string, fromStrings: unknown])[] = [
   ['More', en.group.more],
   ['Group settings', en.group.settings],
 
-  // Review's two segments. Ticking belongs to the SMS one.
+  // Review's remaining segment.
   ['Added by you', en.captures.tabAdded],
-  ['SMS', en.captures.tabSms],
 
   // Review's selection bar.
   ['Just me', en.voice.justMe],
   ['Add to a group', en.captures.assignTitle],
-
-  // The bank-message paste screen, which is how a device with no inbox gets
-  // SMS-sourced drafts into Review.
-  ['Add from bank messages', en.smsImport.title],
-  ['Paste bank messages', en.smsImport.pasteLabel],
-  ['Paste', en.smsImport.paste],
-  ['Open Review', en.smsImport.openReview],
 
   // The expense detail screen's own words — what tells a real push apart from
   // a tap that did nothing.

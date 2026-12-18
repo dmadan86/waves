@@ -1,5 +1,7 @@
 # Review Screen UX Roast
 
+SMS reading and bank-message paste were removed 2026-12-17; this roast records the earlier product surface.
+
 Source reviewed: `apps/mobile/src/app/(tabs)/captures.tsx`  
 Screen: mobile **Review** tab (`/captures`)
 

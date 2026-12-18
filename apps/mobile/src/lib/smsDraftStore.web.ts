@@ -28,6 +28,9 @@ const memoryBackend: DraftBackend = {
     }
     map.set(captureId, entry);
   },
+  async erase(ownerId, captureId) {
+    memory.get(ownerId)?.delete(captureId);
+  },
   async forgetOwner(ownerId) {
     memory.delete(ownerId);
   },

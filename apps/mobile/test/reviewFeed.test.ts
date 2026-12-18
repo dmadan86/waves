@@ -17,7 +17,6 @@ import {
   doubtsAbout,
   openingTab,
   reviewItemKey,
-  splitByTab,
   tabFor,
 } from '../src/lib/reviewFeed';
 
@@ -51,8 +50,8 @@ function capture(
   };
 }
 
-/** An SMS draft the parser was happy with. */
-const sure = { source: 'sms', confidence: 0.95, dateInferred: false };
+/** A parsed draft with no warnings. */
+const sure = { source: 'statement', confidence: 0.95, dateInferred: false };
 
 describe('doubtsAbout', () => {
   it('says nothing about a draft a person made themselves', () => {
@@ -112,7 +111,7 @@ describe('buildReviewFeed', () => {
 
   it('cuts the days by when the money moved, not by when the row was written', () => {
     // The bug this is here for: one scan writes every message it finds in the
-    // same second, so a summer of bank messages all carried the same
+    // same second, so a large batch all carried the same
     // `created_at` and the list read as one enormous "Today" — a page of dates
     // that were all the same date and none of them the date on the bill.
     const items = buildReviewFeed([
@@ -205,18 +204,13 @@ describe('a row whose spend day is not a plain date', () => {
 });
 
 describe('which tab a draft belongs to', () => {
-  // Two errands, not two degrees of one: "what did it find?" and "where do
-  // mine go?" are asked at different moments, and mixing them meant a
-  // morning's bank messages buried the three lunches somebody typed.
-
-  it('puts a bank message in the found tab', () => {
-    expect(tabFor(capture('a', '2026-09-14T09:00:00.000Z', sure))).toBe('found');
+  it('puts an imported statement row in the found tab', () => {
+    expect(tabFor(capture('statement', '2026-09-14T09:00:00.000Z', sure))).toBe('found');
   });
-
   it('puts everything a person did in the added tab', () => {
     // Typed: no provenance blob at all.
     expect(tabFor(capture('typed', '2026-09-14T09:00:00.000Z', null))).toBe('added');
-    // Spoken and photographed both write a blob, but never source 'sms'.
+    // Spoken and photographed both write a blob.
     expect(tabFor(capture('spoken', '2026-09-14T09:00:00.000Z', { source: 'voice' }))).toBe(
       'added',
     );
@@ -224,38 +218,18 @@ describe('which tab a draft belongs to', () => {
   });
 
   it('is not fooled by a blob that is not an object', () => {
-    expect(tabFor({ parsed: 'sms' })).toBe('added');
     expect(tabFor({ parsed: undefined })).toBe('added');
-  });
-
-  it('splits a mixed pile and keeps each side in order', () => {
-    const rows = [
-      capture('m1', '2026-09-14T09:00:00.000Z', sure),
-      capture('t1', '2026-09-14T09:01:00.000Z', null),
-      capture('m2', '2026-09-14T09:02:00.000Z', sure),
-    ];
-    const split = splitByTab(rows);
-    expect(split.found.map((row) => row.id)).toEqual(['m1', 'm2']);
-    expect(split.added.map((row) => row.id)).toEqual(['t1']);
   });
 });
 
 describe('which tab to open on', () => {
   it('opens on your own drafts, because that is the half that can reach zero', () => {
-    // The found pile refills on its own for as long as the app can read bank
-    // messages. Opening there makes Review a permanent backlog; opening on the
-    // finite half is what lets the screen ever look finished.
+    // Opening on user-added drafts makes the screen easier to finish.
     const rows = [
       capture('m1', '2026-09-14T09:00:00.000Z', sure),
       capture('t1', '2026-09-14T09:01:00.000Z', null),
     ];
     expect(openingTab(rows)).toBe('added');
-  });
-
-  it('opens on what it found when you have added nothing', () => {
-    // Otherwise somebody whose drafts all come from bank messages lands on an
-    // empty tab every time.
-    expect(openingTab([capture('m1', '2026-09-14T09:00:00.000Z', sure)])).toBe('found');
   });
 
   it('has a stable answer for an empty list', () => {

@@ -2,12 +2,11 @@
  * One hero shell, even where every screen that opens on it has, one by one,
  * asked for a different face.
  *
- * `components/ScreenHero` was the gradient panel a group, Review and Bank
- * messages all opened with — the wash running up under the status bar, the
+ * `components/ScreenHero` was the gradient panel a group and Review opened
+ * with — the wash running up under the status bar, the
  * name of the thing, one number that is the point of the screen, and the
- * actions that number invites. Bank messages left it first, for a light
- * header and a total card of its own (`SmsInboxParts`); Friends left it for
- * Home's own glass card over a photograph; Review leaves it last, in this
+ * actions that number invites. Friends left it for
+ * Home's own glass card over a photograph; Review leaves it, in this
  * change, for its own photograph over a lighter shell (`ReviewHero`). No
  * screen renders `<ScreenHero>` any more, so this file no longer loops over
  * one — what it still guards is the controls `ScreenHero` left behind
@@ -126,7 +125,7 @@ describe('Review is ticked, not swiped', () => {
   const captures = source('app/(tabs)/captures.tsx');
 
   it('ticks on both tabs, with no mode to switch on first', () => {
-    // Both piles are answered in handfuls: the SMS pile runs a hundred deep, and a
+    // Large piles are answered in handfuls, and a
     // run of voice drafts often belongs to one trip. So both tabs tick, always —
     // never a mode somebody has to find, and never a mode they can get stuck in.
     expect(captures).toMatch(/const ticking = true;/);

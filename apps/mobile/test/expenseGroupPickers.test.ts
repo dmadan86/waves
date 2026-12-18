@@ -16,14 +16,12 @@ import { canAddSharedExpense } from '@waves/core';
 const WRITERS = [
   'app/capture.tsx',
   'app/voice.tsx',
-  'app/captures/sms/index.tsx',
   'app/settings/import.tsx',
   'app/settings/voice-recorder.tsx',
   'app/(tabs)/captures.tsx',
   'app/add-from-another-group.tsx',
   'components/QuickExpenseSheet.tsx',
   'components/VoiceConfirmCard.tsx',
-  'lib/useSmsRowPlacement.ts',
 ];
 
 const GUARDED_SCREENS = [

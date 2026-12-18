@@ -69,10 +69,7 @@ const BUSY_ROUTES: readonly string[] = [
   '/voice',
   '/scan',
   '/capture',
-  '/captures/paste',
   '/captures/statement',
-  '/captures/messages',
-  '/captures/sms/*',
   '/contact-picker',
   // Choosing a language raises its own restart question.
   '/language',

@@ -144,7 +144,6 @@ describe('feature_used call sites', () => {
     budget_set: 'data/hooks.ts',
     expense_personal: 'app/personal/entry.tsx',
     expense_voice: 'app/voice.tsx',
-    expense_sms: 'app/captures/sms/index.tsx',
     receipt_scan: 'data/api.ts',
     statement_import: 'app/captures/statement.tsx',
     ask_question: 'lib/ask/useAskChat.ts',

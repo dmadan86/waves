@@ -3,37 +3,22 @@
  *
  * This is the bar's "Review" tab and the one true drafts hub (A34,
  * `docs/plan-drafts-and-rules.md`) — every spend caught before it had a group,
- * whatever brought it in: typed, spoken, photographed, or read out of the
- * phone's own bank messages. It used to open on a list under day headings with
- * a chat glyph in the corner leading to a paste box. On a phone that has
- * already granted permission to read those messages, sending somebody to
- * Messages to select, copy, come back and paste is the app refusing to do its
- * job — so the paste box is no longer the shape of this screen. It is the
- * fallback it always was, reachable from the header glyph on a phone that
- * cannot read, and from the zero state — and the primary path only where there
- * is no other: iPhone, where no reading API exists at any tier. It has no
- * footer under the list: a button sitting below a hundred and forty drafts is
- * one nobody scrolls to, and on a phone that *does* read, an alternative way in
- * is not something to advertise at all.
+ * whatever brought it in: typed, spoken, photographed, or read from an imported
+ * bank statement. (Reading the phone's bank messages, and pasting one, were
+ * removed on 2026-12-17.) It has no footer under the list: a button sitting
+ * below a hundred and forty drafts is one nobody scrolls to.
  *
  * FOUR THINGS CHANGED, AND EACH ANSWERS A COMPLAINT.
  *
- * 1. **A status, not an instruction.** The top of the screen used to explain
- *    what to do. An instruction is what you show somebody you are about to make
- *    work; when the app is doing the work, the honest object is a *state*. So:
- *    a dot and "Watching your bank messages · 2 min ago", read in two seconds,
- *    tappable to look again. It is shown only while something really is
- *    watching (`useSmsAutoRead`), because a line claiming to watch when nothing
- *    does would be worse than no line at all. It now rides on a hero of its
- *    own (`ReviewHero`, over the owner's own lakeside photograph) — one of
+ * 1. **A hero, not an instruction.** The top of the screen rides on a hero of
+ *    its own (`ReviewHero`, over the owner's own lakeside photograph) — one of
  *    the three screens in the bottom bar should not announce itself with the
  *    small-glyph row of a settings page — over the count of what is still
  *    waiting and the button that adds to it.
  *
  * 2. **Two errands in tabs, two confidences in sections.** The tabs are *where
- *    a draft came from*: **SMS** — read off the phone's inbox, or pasted in on
- *    an iPhone, which is still a bank message — and what this person added on
- *    purpose. Inside whichever tab is open, the list is cut again into
+ *    a draft came from*: **Statements** — rows read from an imported bank
+ *    statement — and what this person added on purpose. Inside whichever tab is open, the list is cut again into
  *    **Ready** and **Worth a look** — a split by what the parser is *sure of*.
  *    Two questions, asked at different moments, and `lib/reviewFeed.ts` carries
  *    both rules and the reasoning; the sections stay sections because they need
@@ -65,9 +50,8 @@
  * swipe of its own. Everything is still personal and offline-first: a row still
  * queued wears a faint cloud glyph rather than hiding until the server has seen
  * it (ADR-005), and the destination chip is derived from the local ledger
- * mirror, so it is right with no network. A draft made from a message the app
- * *read* still carries no message body at all; that rule lives in
- * `lib/smsDrafts.ts` and this screen never goes near a body.
+ * mirror, so it is right with no network. A statement draft carries no statement
+ * text at all (`lib/statementImport/drafts.ts`).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -89,7 +73,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MutationKind, peopleSignatureKey } from '@waves/core';
 import {
-  Badge,
   Button,
   directionalIcon,
   Divider,
@@ -116,8 +99,7 @@ import { ReviewHeroBackground } from '@/components/ReviewHeroBackground';
 import { CollapsingHeader, useCollapsingScroll } from '@/components/standard/CollapsingHero';
 import { useHeroCrossfade, useHeroStatusBar } from '@/components/ScenicScreenHero';
 import { InboxSkeleton } from '@/components/Skeletons';
-import { WatchingLine } from '@/components/WatchingLine';
-import { ListCard, ListItem, RowTile } from '@/components/standard';
+import { RowTile } from '@/components/standard';
 import { ListPresence } from '@/components/standard/ListPresence';
 import { dayHeading } from '@/data/activity';
 import { useFiledThisWeek, useSuggestionIndex } from '@/data/reviewSources';
@@ -159,12 +141,8 @@ import {
 } from '@/lib/reviewFeed';
 import { useReducedMotion } from '@/lib/reducedMotion';
 import { reviewMomentFor } from '@/lib/reviewScene';
-import { useSmsAutoRead } from '@/lib/smsAutoRead';
 import { isSmsDerived } from '@/lib/smsLocalDrafts';
 import { recoveredVoiceDraftAmount } from '@/lib/voiceDraftPure';
-import { useSmsInboxReader } from '@/lib/smsFeature';
-import { useSmsMessages } from '@/lib/smsMessages';
-import { totalWaiting } from '@/lib/smsInbox';
 import { useDialog } from '@/lib/dialog';
 import { useToast } from '@/lib/toast';
 import { friendChoices } from '@/lib/personalMove';
@@ -238,25 +216,6 @@ function captureTitle(capture: CaptureRow, t: UiStrings): string {
     ? (t.categories as Record<string, string>)[capture.category]
     : undefined;
   return capture.description?.trim() || categoryLabel || t.captures.unassigned;
-}
-
-/**
- * The bank message this draft was read out of, if there is one.
- *
- * A person cannot trust a parser they cannot check. The row says "PLASTICS
- * ₹1,020" and when that is wrong — a merchant taken out of a reference number,
- * a date read from the wrong half of a UPI string — nothing on this screen says
- * why, because the message itself never leaves the phone's own store
- * (`lib/smsMessageStore.ts`) and the draft deliberately carries no copy of it.
- *
- * What the draft does carry is the key, so the message can be *opened* rather
- * than copied: `parsed.dedupeKey` is the same key the Bank messages screen
- * files a body under, and that screen already exists to show one.
- */
-function messageKeyOf(capture: CaptureRow): string | null {
-  if (!wasFound(capture)) return null;
-  const key = (capture.parsed as { dedupeKey?: unknown } | null)?.dedupeKey;
-  return typeof key === 'string' && key !== '' ? key : null;
 }
 
 /**
@@ -857,17 +816,17 @@ function ReviewEmptyState({
   body,
   emphasis,
   captureLabel,
-  messageLabel,
+  statementLabel,
   onCapture,
-  onMessage,
+  onStatement,
 }: {
   title: string;
   body: string;
   emphasis: readonly string[];
   captureLabel: string;
-  messageLabel: string;
+  statementLabel: string;
   onCapture: () => void;
-  onMessage: () => void;
+  onStatement: () => void;
 }) {
   const theme = useTheme();
   const { width, height, fontScale } = useWindowDimensions();
@@ -945,8 +904,8 @@ function ReviewEmptyState({
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={messageLabel}
-          onPress={onMessage}
+          accessibilityLabel={statementLabel}
+          onPress={onStatement}
           style={({ pressed }) => ({
             alignSelf: 'center',
             height: 44,
@@ -959,9 +918,9 @@ function ReviewEmptyState({
             opacity: pressed ? 0.7 : 1,
           })}
         >
-          <Ionicons name="chatbox-ellipses-outline" size={iconSize.md} color={theme.color.brand} />
+          <Ionicons name="document-text-outline" size={iconSize.md} color={theme.color.brand} />
           <Text variant="body" style={{ fontWeight: '700', color: theme.color.brand }}>
-            {messageLabel}
+            {statementLabel}
           </Text>
         </Pressable>
       </View>
@@ -1134,22 +1093,6 @@ function CapturesScreen() {
   // Where each shop's money has been going — the whole basis of the chip and
   // therefore of the swipe. Local mirror only, so it is right offline.
   const suggestions = useSuggestionIndex();
-  // Is anything actually reading the inbox? The one thing that decides whether
-  // this screen opens on a status or on an instruction, and whether pasting is
-  // the main path or the other way.
-  const auto = useSmsAutoRead();
-  // Whether this build and this phone have a reader at all — the same gate the
-  // Bank messages screen asks itself, so the door is never shown to a screen
-  // that would render nothing.
-  const smsReader = useSmsInboxReader();
-
-  // "Check the inbox now", from the screen somebody is actually standing on.
-  // The sheet behind it is the Bank messages screen's own — it owns the choice
-  // between the last month and everything, the progress while it reads, and
-  // what it found — so this is a second door to one control rather than a
-  // second control. It was only ever on the other screen, behind a glyph in a
-  // header somebody had to know to open; a reader that cannot be asked to look
-  // is indistinguishable from one that is not working.
   const reduceMotion = useReducedMotion();
 
   // One slow clock for the whole screen: the status line's "2 min ago" and the
@@ -1157,10 +1100,9 @@ function CapturesScreen() {
   // while rendering.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    if (!auto.enabled) return;
     const timer = setInterval(() => setNow(Date.now()), CLOCK_TICK);
     return () => clearInterval(timer);
-  }, [auto.enabled]);
+  }, []);
   const filedThisWeek = useFiledThisWeek(now);
 
   // What is being assigned, if anything — drives the destination sheet: one
@@ -1324,12 +1266,7 @@ function CapturesScreen() {
   // door must say so rather than "Nothing needs you".
   const otherTab: ReviewTabId = activeTab === 'added' ? 'found' : 'added';
   const otherTabCount = byTab[otherTab].length;
-  const otherTabLabel =
-    otherTab === 'added'
-      ? t.captures.tabAdded
-      : smsReader
-        ? t.captures.tabSms
-        : t.captures.tabBankMessages;
+  const otherTabLabel = otherTab === 'added' ? t.captures.tabAdded : t.captures.tabStatements;
   // Both tabs tick: a pile of voice and typed drafts often belongs to one trip,
   // and filing them one by one is data entry, not answering.
   const ticking = true;
@@ -2150,37 +2087,10 @@ function CapturesScreen() {
   const menuDestination = menuCapture ? (destinations.get(menuCapture.id) ?? null) : null;
   const menuDestinationName = menuDestination ? nameOfGroup(menuDestination.groupId) : null;
 
-  // ── The way through to the bank messages ──────────────────────────────
-  //
-  // Bank messages used to be poured into this list. They should not have been:
-  // Review is the short list of things genuinely waiting on a person, and a
-  // stream of a hundred rows nobody has looked at makes the four that need an
-  // answer unfindable. They have their own screen now, and this is the door to
-  // it — one row, carrying the one number that decides whether it is worth
-  // opening.
-  //
-  // The confident expenses are still *here* as well, by design: a message the
-  // app read cleanly is an answer, not a question, and it belongs in the list of
-  // things to file. Everything it was unsure of waits behind this row.
-  const bankMessages = useSmsMessages(smsReader);
-  const bankWaiting = useMemo(() => totalWaiting(bankMessages.rows), [bankMessages.rows]);
-
-  // The message behind the row whose ⋯ is open, when it can actually be shown:
-  // this build reads messages, the draft names one, and the store still holds
-  // it. Checked here rather than left to the screen being pushed, which answers
-  // a key it does not have with an empty page — an offer that leads nowhere is
-  // worse than no offer.
-  const menuMessageKey = useMemo(() => {
-    if (!smsReader || !menuCapture) return null;
-    const key = messageKeyOf(menuCapture);
-    if (!key) return null;
-    return bankMessages.rows.some((row) => row.dedupeKey === key) ? key : null;
-  }, [bankMessages.rows, menuCapture, smsReader]);
   const captureMenuItems = useMemo((): OverflowMenuItem[] => {
     if (menu?.kind === 'capture') {
       const capture = menu.capture;
       const found = wasFound(capture);
-      const messageKey = menuMessageKey;
       return [
         ...(menuDestinationName
           ? [
@@ -2192,17 +2102,6 @@ function CapturesScreen() {
             ]
           : []),
         { icon: 'people-outline', label: t.captures.assign, onPress: () => openAssign(capture) },
-        // The bank's own words: how somebody works out what to put in a misread draft.
-        ...(messageKey
-          ? [
-              {
-                icon: 'chatbubble-outline' as const,
-                label: t.smsInbox.seeMessage,
-                onPress: () =>
-                  router.push(`/captures/sms/${encodeURIComponent(messageKey)}` as never),
-              },
-            ]
-          : []),
         { icon: 'create-outline', label: t.captures.edit, onPress: () => openEdit(capture) },
         {
           icon: found ? 'close-circle-outline' : 'trash-outline',
@@ -2232,9 +2131,7 @@ function CapturesScreen() {
   }, [
     menu,
     menuDestinationName,
-    menuMessageKey,
     t.captures,
-    t.smsInbox.seeMessage,
     fileWhereItSays,
     openAssign,
     openEdit,
@@ -2242,37 +2139,6 @@ function CapturesScreen() {
     dismiss,
     confirmDeleteBatch,
   ]);
-  // Only over the messages. "Added by you" is the drafts somebody typed, spoke
-  // or photographed, and a door to the bank's inbox standing above them is an
-  // answer to a question that tab is not asking — it pushed nine rows of a
-  // person's own work down the screen to advertise a different pile.
-  const bankMessagesRow =
-    smsReader && ticking ? (
-      <ListCard style={{ marginBottom: theme.spacing.sm }}>
-        <ListItem
-          accessibilityLabel={`${t.smsInbox.entryTitle}. ${
-            bankWaiting > 0
-              ? plural(locale, bankWaiting, t.smsInbox.entryWaiting)
-              : t.smsInbox.entryNothing
-          }`}
-          onPress={() => router.push('/captures/sms')}
-          leading={
-            <RowTile tint={theme.color.brandSoft}>
-              <Ionicons name="chatbubbles" size={iconSize.md} color={theme.color.brand} />
-            </RowTile>
-          }
-          title={t.smsInbox.entryTitle}
-          subtitle={t.smsInbox.onDevice}
-          amount={
-            bankWaiting > 0 ? (
-              <Badge label={plural(locale, bankWaiting, t.smsInbox.entryWaiting)} tone="brand" />
-            ) : undefined
-          }
-          chevron
-        />
-      </ListCard>
-    ) : null;
-
   // The sort pill, over whichever day heading the first visible row would
   // otherwise carry — folded into one header row with it rather than left as
   // a second banner above it, so the two read as one line the way the
@@ -2372,20 +2238,6 @@ function CapturesScreen() {
                   : t.captures.heroCaughtUp}
               </Text>
             </View>
-            {smsReader ? (
-              <HeroRoundButton
-                icon="chatbubble-ellipses-outline"
-                label={t.smsInbox.title}
-                onPress={() => router.push('/captures/sms')}
-              />
-            ) : (
-              <HeroRoundButton
-                icon="chatbubble-ellipses-outline"
-                label={t.captures.fromMessage}
-                primary
-                onPress={() => router.push('/captures/paste')}
-              />
-            )}
           </Row>
         }
         hero={
@@ -2414,36 +2266,7 @@ function CapturesScreen() {
                 label={t.statementImport.title}
                 onPress={() => router.push('/captures/statement?from=review')}
               />
-              {smsReader ? (
-                <HeroRoundButton
-                  icon="chatbubble-ellipses-outline"
-                  label={t.smsInbox.title}
-                  onPress={() => router.push('/captures/sms')}
-                />
-              ) : (
-                <HeroRoundButton
-                  icon="chatbubble-ellipses-outline"
-                  label={t.captures.fromMessage}
-                  primary
-                  onPress={() => router.push('/captures/paste')}
-                />
-              )}
             </Row>
-            {/* The line under the name is a *state*, not an instruction: with
-            something reading, it says so and when it last looked. With
-            nothing reading there is no state to report, and the hero's own
-            count below already says how much is waiting. */}
-            {auto.enabled ? (
-              <WatchingLine
-                onBrand
-                checking={auto.checking}
-                lastCheckedAt={auto.lastCheckedAt}
-                now={now}
-                locale={locale}
-                t={t}
-                onRefresh={() => void auto.refresh()}
-              />
-            ) : null}
             <View style={{ gap: theme.spacing.md }}>
               {/* The panel's two faces share one slot and dissolve between them.
               What is waiting sits in flow and gives the slot its height; the
@@ -2569,19 +2392,10 @@ function CapturesScreen() {
                   },
                   {
                     value: 'found' as ReviewTabId,
-                    // "SMS", on every phone. Everything in this pile carries
-                    // `source: 'sms'`, which only the message paths write — read off
-                    // the inbox on an Android that may, pasted in on an iPhone,
-                    // which cannot at any tier. Either way the thing it was made
-                    // from was a bank message, so the source is a true name on both
-                    // and a more useful one than the favour: it says at a glance
-                    // which half of Review fills itself.
-                    // Where the phone cannot read SMS (iPhone, iPad) nothing here
-                    // came from its inbox, so the tab is named for what is pasted.
-                    label: smsReader ? t.captures.tabSms : t.captures.tabBankMessages,
+                    label: t.captures.tabStatements,
                     count: byTab.found.length,
                     icon: (color) => (
-                      <Ionicons name="chatbubbles-outline" size={iconSize.md} color={color} />
+                      <Ionicons name="document-text-outline" size={iconSize.md} color={color} />
                     ),
                   },
                 ]}
@@ -2637,7 +2451,6 @@ function CapturesScreen() {
               <>
                 <View style={{ height: headerHeight }} />
                 {sortRow}
-                {bankMessagesRow}
                 {suggestedRows.length >= 2 ? (
                   <View style={{ paddingBottom: theme.spacing.sm }}>
                     <Button
@@ -2720,15 +2533,13 @@ function CapturesScreen() {
                     body={
                       filedThisWeek > 0
                         ? plural(locale, filedThisWeek, t.captures.filedThisWeek)
-                        : auto.enabled
-                          ? t.captures.watchingNothingYet
-                          : t.captures.emptyBody
+                        : t.captures.emptyBody
                     }
                     emphasis={[t.captures.emptyEmphasisLead, t.captures.emptyEmphasisPhoto]}
                     captureLabel={t.captures.captureCta}
-                    messageLabel={auto.enabled ? t.captures.addAnotherWay : t.captures.fromMessage}
+                    statementLabel={t.statementImport.title}
                     onCapture={() => router.push('/capture')}
-                    onMessage={() => router.push('/captures/paste')}
+                    onStatement={() => router.push('/captures/statement?from=review')}
                   />
                 </View>
               )

@@ -107,8 +107,8 @@ function openEntry(
   };
   if (!parsed?.row || parsed.row.id !== captureId) throw new Error('draft row mismatch');
   return {
-    // Drafts moved here from the server before `draftRowFromCapture` made the
-    // amount a string were sealed with a JSON number; read them back as the
+    // Drafts moved here from the server before the amount became a string were
+    // sealed with a JSON number; read them back as the
     // string every screen expects.
     row: { ...parsed.row, amount: String(parsed.row.amount), local: true },
     held: parsed.held ?? null,
@@ -162,6 +162,15 @@ const sqliteBackend: DraftBackend = {
       ownerId,
       captureId,
       sealed,
+    );
+  },
+
+  async erase(ownerId, captureId) {
+    const connection = await db();
+    await connection.runAsync(
+      `DELETE FROM sms_drafts WHERE owner_id = ? AND capture_id = ?`,
+      ownerId,
+      captureId,
     );
   },
 

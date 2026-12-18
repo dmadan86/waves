@@ -27,8 +27,6 @@ import { useGroups } from '@/data/hooks';
 import { usePersonalLedger } from '@/data/personal';
 import { isViewer, type ExpenseRow, type MemberRow } from '@/data/types';
 import { useViewerId } from '@/lib/auth';
-import { useSmsAutoRead } from '@/lib/smsAutoRead';
-import { useSmsInboxReader } from '@/lib/smsFeature';
 import { useSync } from '@/sync';
 
 export interface VerdictSpace {
@@ -47,8 +45,6 @@ export function useMonthVerdict(
   const ledger = usePersonalLedger();
   const groups = useGroups();
   const viewerId = useViewerId();
-  const smsReader = useSmsInboxReader();
-  const smsOn = useSmsAutoRead().enabled;
 
   const shares = useMemo(() => {
     if (space) return [];
@@ -98,7 +94,7 @@ export function useMonthVerdict(
       shares,
       budgets: space ? space.budgets : ledger.budgets,
       ...figures,
-      smsOffer: !space && smsReader && !smsOn,
+      smsOffer: false,
     });
-  }, [space, today, currency, ledger, shares, smsReader, smsOn]);
+  }, [space, today, currency, ledger, shares]);
 }

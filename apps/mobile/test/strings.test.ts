@@ -328,7 +328,7 @@ describe('plural forms interpolate the count', () => {
     // pass for ever. This is the canary on it.
     const found = [...pluralForms(STRINGS_BY_LANGUAGE.en, '')];
     expect(found.length).toBeGreaterThan(20);
-    expect(found.map(([path]) => path)).toContain('smsInbox.scanFound');
+    expect(found.map(([path]) => path)).toContain('smsInbox.selected');
   });
 
   it('leaves manual placeholders in ordinary strings alone', () => {

@@ -1,5 +1,7 @@
 # Drafts and rules: transactions that arrive by themselves, and a rule that files them
 
+SMS reading removed 2026-12-17; native module removal waits for the next store build. The design below is historical and no longer describes the app.
+
 A plan, written against a screen recording of Splitkaro: a **Drafts** screen with
 three lanes — _SMS Drafts_, _SMS Rules_, _Offline Drafts_ — plus an "Auto fetch"
 toggle, an "Added from SMS" tag on the ledger, and a banner offering to bring in

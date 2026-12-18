@@ -1,5 +1,10 @@
 /**
- * SMS drafts stay on the phone until they are used.
+ * Device-only drafts stay on the phone until they are used.
+ *
+ * The bank-message reader and paste screen were removed (2026-12-17); this store
+ * now holds statement drafts, plus any bank-message drafts made before then.
+ * The `sms*` names are historical.
+ *
  *
  * A draft made from a bank message — read out of the inbox or pasted — used to
  * be a capture, and a capture syncs: every device on the account pulled the
@@ -22,7 +27,7 @@
  * a unit test.
  */
 
-import type { MirrorCapture, QueuedMutation } from '@waves/core';
+import type { QueuedMutation } from '@waves/core';
 
 import type { CaptureRow } from '@/data/types';
 
@@ -97,36 +102,6 @@ export function draftRowFromPayload(
   };
 }
 
-/** A synced capture copied into the local store by the one-time move. */
-export function draftRowFromCapture(capture: MirrorCapture): CaptureRow {
-  return {
-    id: capture.id,
-    owner_user_id: capture.owner_user_id,
-    description: capture.description,
-    category: capture.category,
-    category_meta: capture.category_meta,
-    expense_date: capture.expense_date,
-    currency: capture.currency,
-    // A server row's amount is a JSON number at runtime, whatever the type
-    // says; the local store keeps the string every reader expects.
-    amount: String(capture.amount),
-    notes: capture.notes,
-    photo_path: capture.photo_path,
-    // Whatever the server row had, and nothing invented: an inbox-read draft
-    // was written with no body, so this is null for those.
-    raw_text: capture.raw_text,
-    parsed: capture.parsed,
-    payment_method: capture.payment_method,
-    target_group_id: capture.target_group_id,
-    location: capture.location,
-    status: 'open' as CaptureRow['status'],
-    assigned_expense_id: null,
-    assigned_group_id: null,
-    created_at: capture.created_at,
-    local: true,
-  };
-}
-
 const newestFirst = (a: CaptureRow, b: CaptureRow): number =>
   a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0;
 
@@ -152,65 +127,13 @@ export function dedupeKeyOf(parsed: unknown): string | null {
   return typeof key === 'string' ? key : null;
 }
 
-/**
- * Was this SMS capture made from a message *this device* read?
- *
- * The one-time move runs on every Android device on the account, and a
- * synced SMS capture may have been made on another phone. Copying that into
- * this device's store would re-create the very leak this change closes — a
- * second phone holding the first phone's bank messages — and duplicate the
- * draft. The only proof a capture belongs here is its dedupe key in this
- * device's own message store (`smsMessageStore.knownKeys`): the inbox reader
- * saves every message it reads there. A pasted draft carries no such proof
- * (the paste screen keeps nothing on the device), so it is not moved; the
- * server cleanup script handles it instead. When in doubt, do not move.
- */
-export function readOnThisDevice(capture: MirrorCapture, localKeys: ReadonlySet<string>): boolean {
-  const key = dedupeKeyOf(capture.parsed);
-  return key !== null && localKeys.has(key);
-}
-
-/**
- * The synced captures the one-time move takes: open, not deleted, made from a
- * bank message this device read. A capture already turned into an expense is
- * `assigned` and is left exactly where it is.
- */
-export function capturesToMove(
-  captures: readonly MirrorCapture[],
-  localKeys: ReadonlySet<string>,
-): MirrorCapture[] {
-  return captures.filter(
-    (capture) =>
-      capture.status === 'open' &&
-      capture.deleted_at === null &&
-      isSmsDerived(capture.parsed) &&
-      readOnThisDevice(capture, localKeys),
-  );
-}
-
-/**
- * Synced SMS captures from this device that are already answered — dismissed
- * (deleted) or turned into an expense (assigned). The move writes a local
- * tombstone for each, because the server cleanup scrubs their `parsed` blob,
- * and after that nothing else would stop the reader re-proposing the message.
- */
-export function capturesToTombstone(
-  captures: readonly MirrorCapture[],
-  localKeys: ReadonlySet<string>,
-): MirrorCapture[] {
-  return captures.filter(
-    (capture) =>
-      (capture.deleted_at !== null || capture.status === 'assigned') &&
-      isSmsDerived(capture.parsed) &&
-      readOnThisDevice(capture, localKeys),
-  );
-}
-
 /** A draft placed in a group, waiting on its expense. */
 export interface HeldDraft {
   readonly captureId: string;
   readonly groupId: string;
   readonly expenseId: string;
+  /** `parsed.source` of the draft, so the legacy bank-message ones can be found. */
+  readonly source?: string | null;
 }
 
 export type HeldOutcome = 'file' | 'missing' | 'wait';

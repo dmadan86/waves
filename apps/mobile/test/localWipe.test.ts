@@ -27,7 +27,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock('../src/sync/engine', () => ({ syncEngine: { clear: h.engineClear } }));
 vi.mock('@/lib/receiptQueue', () => ({ clearReceiptQueue: h.clearReceiptQueue }));
-vi.mock('@/lib/smsMessageStore', () => ({ forgetMessagesForOwner: h.forgetBankMessages }));
+vi.mock('@/lib/legacySmsCleanup', () => ({ purgeLegacySms: h.forgetBankMessages }));
 vi.mock('@/lib/smsDraftStore', () => ({ forgetSmsDraftsForOwner: h.forgetSmsDrafts }));
 vi.mock('@/lib/forecast/storeDb', () => ({ forgetForecastForOwner: h.forgetForecast }));
 vi.mock('@/lib/homeSnapshotStore', () => ({ clearHomeSnapshot: vi.fn(async () => {}) }));

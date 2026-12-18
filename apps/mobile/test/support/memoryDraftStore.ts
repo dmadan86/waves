@@ -20,6 +20,9 @@ export function memoryDraftStoreModule() {
       if (!map) disk.set(ownerId, (map = new Map()));
       map.set(captureId, entry);
     },
+    async erase(ownerId, captureId) {
+      disk.get(ownerId)?.delete(captureId);
+    },
     async forgetOwner(ownerId) {
       disk.delete(ownerId);
     },

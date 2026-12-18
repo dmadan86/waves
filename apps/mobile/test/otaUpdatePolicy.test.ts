@@ -73,7 +73,6 @@ describe('isCalmRoute', () => {
     '/voice',
     '/scan',
     '/capture',
-    '/captures/paste',
     // auth and one-time links
     '/sign-in',
     '/verify-email',

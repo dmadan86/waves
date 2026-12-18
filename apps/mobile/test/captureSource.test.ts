@@ -23,7 +23,6 @@ describe('captureSourceOf', () => {
   it('reads the watch and widget marks and nothing else', () => {
     expect(captureSourceOf({ source: 'watch' })).toBe('watch');
     expect(captureSourceOf({ source: 'widget', voiceTranscript: 'x' })).toBe('widget');
-    expect(captureSourceOf({ source: 'sms' })).toBeNull();
     expect(captureSourceOf({ source: '<b>hi</b>' })).toBeNull();
     expect(captureSourceOf(null)).toBeNull();
     expect(captureSourceOf('widget')).toBeNull();
