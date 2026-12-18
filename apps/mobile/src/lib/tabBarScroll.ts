@@ -7,20 +7,26 @@
  * scrolling shells (`ScenicScreen`, `useCollapsingScroll`) report their offset
  * here, so every screen built on them gets the behaviour without its own wiring.
  *
- * `trackTabBarScroll` runs on the JS thread and keeps its running totals in plain
- * variables: a shared value written from JS lands on the UI thread later, so
- * reading it back in the same event would see the old number. A Reanimated
- * scroll handler reaches it through `runOnJS`. Only the answer (`tabBarTucked`)
- * is a shared value, written when it changes, for the bar's animation to follow.
+ * Each scroller keeps its own last offset (`useTabBarScrollTracker`), and only
+ * the screen in front is listened to. Tabs never unmount, so the screens behind
+ * stay mounted and can still report an offset now and then (a list settling its
+ * layout); with one shared "last offset", a jump between two lists read as a
+ * scroll and the bar ended up hidden at the top and shown mid-page.
+ *
+ * The tracker runs on the JS thread with plain numbers: a shared value written
+ * from JS lands on the UI thread later, so reading it back in the same event
+ * would see the old number. A Reanimated scroll handler reaches it through
+ * `runOnJS`. Only the answer (`tabBarTucked`) is a shared value, written when it
+ * changes, for the bar's animation to follow.
  */
+import { useCallback, useRef } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { makeMutable } from 'react-native-reanimated';
 
 /** Where the bar is asked to be: 0 shown, 1 tucked below the screen's edge. */
 export const tabBarTucked = makeMutable(0);
 
 /** NaN until a list reports: its first offset only sets the baseline. */
-let lastY = Number.NaN;
-let travel = 0;
 let tucked = false;
 
 function setTucked(next: boolean): void {
@@ -34,28 +40,46 @@ const TOP_ZONE = 48;
 /** How far the finger must keep going one way before the bar moves, so a wobble does nothing. */
 const THRESHOLD = 24;
 
-export function trackTabBarScroll(y: number): void {
-  const dy = y - lastY;
-  lastY = y;
-  if (y <= TOP_ZONE) {
-    travel = 0;
-    setTucked(false);
-    return;
-  }
-  // A busy screen hands over its scroll in big coalesced steps, so a large step
-  // is still a real scroll and counts; only a list's first report (no baseline,
-  // or a screen just opened) is skipped.
-  if (Number.isNaN(dy)) return;
-  // Travel counts one direction at a time; turning round starts it again.
-  if (dy > 0 !== travel > 0) travel = 0;
-  travel += dy;
-  if (travel > THRESHOLD) setTucked(true);
-  else if (travel < -THRESHOLD) setTucked(false);
+/**
+ * A scroller's own tracker: feed it the content offset on every scroll event.
+ * Ignored while its screen is not the one in front.
+ */
+export function useTabBarScrollTracker(): (y: number) => void {
+  const state = useRef({ lastY: Number.NaN, travel: 0, focused: false });
+  useFocusEffect(
+    useCallback(() => {
+      const s = state.current;
+      s.focused = true;
+      // Coming back to a screen: its next offset is a fresh baseline, not a move.
+      s.lastY = Number.NaN;
+      s.travel = 0;
+      return () => {
+        s.focused = false;
+      };
+    }, []),
+  );
+  return useCallback((y: number) => {
+    const s = state.current;
+    if (!s.focused) return;
+    const dy = y - s.lastY;
+    s.lastY = y;
+    if (y <= TOP_ZONE) {
+      s.travel = 0;
+      setTucked(false);
+      return;
+    }
+    // The first report only sets the baseline. A big step after that still
+    // counts: a busy screen hands its scroll over in large coalesced steps.
+    if (Number.isNaN(dy)) return;
+    // Travel counts one direction at a time; turning round starts it again.
+    if (dy > 0 !== s.travel > 0) s.travel = 0;
+    s.travel += dy;
+    if (s.travel > THRESHOLD) setTucked(true);
+    else if (s.travel < -THRESHOLD) setTucked(false);
+  }, []);
 }
 
 /** Bring the bar back (a new screen opened: it must never start hidden). */
 export function showTabBar(): void {
-  travel = 0;
-  lastY = Number.NaN;
   setTucked(false);
 }
