@@ -145,9 +145,9 @@ const MEASURE_WIDTH = 2000;
 export function useTabBarClearance(): number {
   const insets = useSafeAreaInsets();
   const fab = useSyncExternalStore(subscribeFab, () => fabShown);
-  const keyboardOpen = useKeyboardUp();
+  const keyboardUp = useKeyboardUp();
   // The keyboard covers the bar, so its room would only float a pinned Save over an empty strip.
-  if (keyboardOpen) return insets.bottom + spacing.md;
+  if (keyboardUp) return spacing.sm;
   // The raised centre button pokes CENTER_RAISE + CENTER_RIM above the bar: clear that, then leave a
   // breath (spacing.lg) so the last row ends above the button's rim, not under it.
   return (
@@ -218,6 +218,9 @@ function useKeyboardUp(): boolean {
  */
 export function useScreenClearance(base: number = spacing.xxxl): number {
   const insets = useSafeAreaInsets();
+  const keyboardUp = useKeyboardUp();
+  // The keyboard covers the system bar and the screen's foot: only a breath above it is needed.
+  if (keyboardUp) return spacing.sm;
   return insets.bottom + base;
 }
 
