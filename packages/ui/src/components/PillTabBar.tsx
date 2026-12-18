@@ -217,7 +217,7 @@ export function useScreenClearance(base: number = spacing.xxxl): number {
  * for a screen reader — and the selected one sits on a filled circle in the
  * brand's soft tint with its icon in the brand colour; the rest are muted.
  *
- * `addAction` and `centerAction`, when given, make the high-contrast capsule
+ * `addAction` and `centerAction`, when given, make the brand-blue capsule
  * in the middle of the pill: "+" at its start, a hairline, the mic at its end.
  * The destinations split around it, the extra one (an odd count) at the start.
  *
@@ -443,13 +443,13 @@ export const CenterButton = memo(function CenterButton({ action }: { action: Pil
 });
 
 /**
- * The centre capsule: the text ink as its fill (near-black in light, near-white
- * in dark), so it is the highest-contrast thing on the bar in either theme, and
- * the icons in the pill's own surface colour. Each half is its own button.
+ * The centre capsule: Waves' brand blue as its fill, with on-brand icons and a
+ * faint on-brand hairline between the halves. Each half is its own button.
  */
 const Capsule = memo(function Capsule({ add, mic }: { add?: PillTabAction; mic?: PillTabAction }) {
   const theme = useTheme();
-  const ink = theme.color.surface;
+  // The brand blue the old raised mic wore, with its own on-brand ink.
+  const ink = theme.color.onBrand;
   return (
     <View
       style={{
@@ -457,7 +457,7 @@ const Capsule = memo(function Capsule({ add, mic }: { add?: PillTabAction; mic?:
         alignItems: 'center',
         height: CAPSULE_HEIGHT,
         borderRadius: CAPSULE_HEIGHT / 2,
-        backgroundColor: theme.color.text,
+        backgroundColor: theme.color.brand,
         marginHorizontal: spacing.xs,
       }}
     >

@@ -268,6 +268,8 @@ export function AppTabBar() {
       ? householdBarActiveKey(segments, params)
       : personalActiveKey(segments, params.space);
   const activeKey = alt ? altActive : sharedActive;
+  // Planning is not on the pill (4 tabs + the capsule); it opens from Money's tools, so Money lights.
+  const altShown = altActive === 'planning' ? (household ? 'money' : 'accounts') : altActive;
   // A screen can also ask the bar to stand down while it is *on* that screen —
   // Review does it while drafts are ticked, so its action bar has the bottom of
   // the phone to itself rather than stacking on top of the navigation with the
@@ -304,17 +306,6 @@ export function AppTabBar() {
         key: 'transactions',
         label: t.personal.nav.transactions,
         icon: (color) => <Ionicons name="swap-horizontal" size={iconSize.lg} color={color} />,
-      },
-      {
-        key: 'planning',
-        label: t.personalHome.navPlanning,
-        icon: (color, focused) => (
-          <Ionicons
-            name={focused ? 'calendar' : 'calendar-outline'}
-            size={iconSize.lg}
-            color={color}
-          />
-        ),
       },
       {
         key: 'reports',
@@ -742,7 +733,7 @@ export function AppTabBar() {
         >
           <PillTabBar
             items={mode ? altItems : sharedItems}
-            activeKey={mode ? altActive : sharedActive}
+            activeKey={mode ? altShown : sharedActive}
             onSelect={go}
             animated={!reduced}
             // The capsule ("+" | mic) on every bar but the company one, which
