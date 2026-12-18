@@ -24,6 +24,7 @@ import { useTheme } from '@waves/ui';
 import { HOME_HERO_PHOTOS } from '@/components/home/HomeHeroBackground';
 import { useHomeHero } from '@/lib/useHomeHero';
 import { useReducedMotion } from '@/lib/reducedMotion';
+import { trackTabBarScroll } from '@/lib/tabBarScroll';
 import { collapseProgress, foldOpacity, heroFrame, snapOffset } from './collapseMath';
 
 /** The slim bar's height below the status bar. */
@@ -54,6 +55,7 @@ export function useCollapsingScroll(scrollTo?: (offset: number, animated: boolea
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
       scrollY.value = event.contentOffset.y;
+      trackTabBarScroll(event.contentOffset.y);
     },
     // A fling carries on after the finger lifts; its momentum end settles it instead.
     onEndDrag: (event) => {

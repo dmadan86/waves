@@ -43,6 +43,8 @@ import Animated, {
   Easing,
   Extrapolation,
   interpolate,
+  runOnJS,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -51,6 +53,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from '../lib/reducedMotion';
+import { showTabBar, tabBarTucked } from '../lib/tabBarScroll';
 
 import {
   BAR_HEIGHT,
@@ -252,12 +255,45 @@ export function AppTabBar() {
       ? withTiming(alt ? 1 : 0, { duration: 120 })
       : withSpring(alt ? 1 : 0, { duration: 300, dampingRatio: 0.8 });
   }, [alt, reduced, p, mic]);
-  const sharedStyle = useAnimatedStyle(() => ({ opacity: 1 - p.value }));
-  const personalStyle = useAnimatedStyle(() => ({ opacity: p.value }));
+  // Scrolling down tucks the bar below the screen's edge; scrolling up springs it
+  // back, a touch past its place and settling, so it reads as springing up rather
+  // than sliding (see `tabBarScroll`). Reduce-motion keeps a plain slide.
+  const tuck = useSharedValue(0);
+  const [tucked, setTucked] = useState(false);
+  const tuckDistance = BAR_HEIGHT + FLOAT_GAP + insets.bottom + 24;
+  const route = segments.join('/');
+  useEffect(() => {
+    // A new screen never opens with the bar away.
+    showTabBar();
+  }, [route]);
+  useAnimatedReaction(
+    () => tabBarTucked.value,
+    (to, previous) => {
+      if (to === previous) return;
+      if (reduced) tuck.value = withTiming(to, { duration: 160 });
+      else if (to === 1)
+        tuck.value = withTiming(1, { duration: 220, easing: Easing.in(Easing.quad) });
+      else tuck.value = withSpring(0, { damping: 16, stiffness: 200, mass: 0.9 });
+      runOnJS(setTucked)(to === 1);
+    },
+    [reduced],
+  );
+  const tuckTransform = () => {
+    'worklet';
+    const slide = { translateY: tuck.value * tuckDistance };
+    return reduced ? [slide] : [slide, { scale: 1 - tuck.value * 0.08 }];
+  };
+  const sharedStyle = useAnimatedStyle(() => ({
+    opacity: 1 - p.value,
+    transform: tuckTransform(),
+  }));
+  const personalStyle = useAnimatedStyle(() => ({ opacity: p.value, transform: tuckTransform() }));
   const tintStyle = useAnimatedStyle(() => ({ opacity: p.value * 0.35 }));
   const fabStyle = useAnimatedStyle(() => ({
     opacity: p.value,
-    transform: reduced ? [] : [{ scale: 0.6 + mic.value * 0.4 }],
+    transform: reduced
+      ? [{ translateY: tuck.value * tuckDistance }]
+      : [{ translateY: tuck.value * tuckDistance }, { scale: 0.6 + mic.value * 0.4 }],
   }));
   // The shared bar is the same for everyone: Home · Groups · Review · Friends. Companies are
   // reached from the top space switcher, never by swapping a tab in (owner's call).
@@ -717,7 +753,7 @@ export function AppTabBar() {
       {[false, true].map((mode) => (
         <Animated.View
           key={String(mode)}
-          pointerEvents={alt === mode ? 'box-none' : 'none'}
+          pointerEvents={alt === mode && !tucked ? 'box-none' : 'none'}
           accessibilityElementsHidden={alt !== mode}
           importantForAccessibility={alt === mode ? 'auto' : 'no-hide-descendants'}
           style={[
@@ -764,7 +800,7 @@ export function AppTabBar() {
         // Same button and the same hold-to-talk as the raised mic, floated
         // bottom-right (bottom-left in RTL) above the Personal bar.
         <Animated.View
-          pointerEvents={alt ? 'box-none' : 'none'}
+          pointerEvents={alt && !tucked ? 'box-none' : 'none'}
           accessibilityElementsHidden={!alt}
           importantForAccessibility={alt ? 'auto' : 'no-hide-descendants'}
           style={[

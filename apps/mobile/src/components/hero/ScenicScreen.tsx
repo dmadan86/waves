@@ -27,6 +27,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Row, useTabBarClearance, useTheme } from '@waves/ui';
 
 import { useHeroStatusBar } from '@/components/ScenicScreenHero';
+import { trackTabBarScroll } from '@/lib/tabBarScroll';
+
+/** Tucks the bottom bar on the way down, brings it back on the way up (`tabBarScroll`). */
+const onScrollTabBar = (event: NativeSyntheticEvent<NativeScrollEvent>): void =>
+  trackTabBarScroll(event.nativeEvent.contentOffset.y);
 
 /** How far down the card the scene reaches before it has faded into the page. */
 const SCENE_INTO_CARD = 0.72;
@@ -159,6 +164,7 @@ export function ScenicScreen({
         list({
           onScroll: Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
             useNativeDriver: true,
+            listener: onScrollTabBar,
           }) as unknown as (event: NativeSyntheticEvent<NativeScrollEvent>) => void,
           top: (
             <>
@@ -181,6 +187,7 @@ export function ScenicScreen({
           showsVerticalScrollIndicator={false}
           onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
             useNativeDriver: true,
+            listener: onScrollTabBar,
           })}
           scrollEventThrottle={16}
           refreshControl={refreshControl}
