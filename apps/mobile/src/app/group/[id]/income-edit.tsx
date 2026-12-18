@@ -218,6 +218,8 @@ function IncomeEditForm() {
             </Pressable>
             {pickingDay ? (
               <View
+                // The grid opens below the fold, under the pinned Save: bring it into view.
+                onLayout={() => collapseRef.current?.scrollToEnd({ animated: true })}
                 style={{
                   flexDirection: 'row',
                   flexWrap: 'wrap',
