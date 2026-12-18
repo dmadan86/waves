@@ -1,7 +1,6 @@
 /**
- * The appearance preference. While `THEME_HIDDEN` holds, every consumer sees
- * light whatever is stored or whatever the phone says — but the stored choice
- * is still read and written untouched, so it comes back when the feature does.
+ * The appearance preference: what is stored wins, and with nothing stored the
+ * app follows the phone.
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -36,19 +35,26 @@ beforeEach(async () => {
 });
 
 describe('the theme preference', () => {
-  it('is hidden, so it says light and not overridden even on a dark phone with dark stored', async () => {
-    expect(THEME_HIDDEN).toBe(true);
+  it('is shown, so a stored choice wins over the phone', async () => {
+    expect(THEME_HIDDEN).toBe(false);
+    env.scheme = 'light';
     await AsyncStorage.setItem('waves.theme_scheme', 'dark');
     const { value } = await mount();
     expect(value().loading).toBe(true);
     await flush();
     expect(value()).toMatchObject({
-      preference: SchemePreference.Light,
-      resolved: 'light',
-      systemScheme: 'dark',
+      preference: SchemePreference.Dark,
+      resolved: 'dark',
+      systemScheme: 'light',
       loading: false,
-      overridden: false,
+      overridden: true,
     });
+  });
+
+  it('follows the phone when nothing is stored', async () => {
+    const { value } = await mount();
+    await flush();
+    expect(value()).toMatchObject({ preference: null, resolved: 'dark', overridden: false });
   });
 
   it('reports the phone’s own scheme, reading anything but dark as light', async () => {
