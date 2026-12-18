@@ -19,24 +19,19 @@ import { useEffect, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Animated, Pressable, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Gradient, Row, Text, useTheme, type Theme } from '@waves/ui';
+import { Gradient, Row, Text, useTabBarFrameHeight, useTheme, type Theme } from '@waves/ui';
 
 import { useStrings } from '@/i18n';
 import { usePromptQueueClear } from '@/lib/promptQueue';
 import { useReducedMotion } from '@/lib/reducedMotion';
 import { useStoreUpdate } from '@/lib/storeUpdate';
 
-/** The navigation bar's own height (`PillTabBar`), which this card sits on. */
-const NAV_HEIGHT = 60;
-/** How far the raised mic button stands above the bar; the card clears it. */
-const MIC_RISE = 28;
-
 export function UpdateBar() {
   const theme = useTheme();
   const { t } = useStrings();
-  const insets = useSafeAreaInsets();
+  // The strip the floating bar owns (inset, gap and pill); this card sits just above it.
+  const barFrame = useTabBarFrameHeight();
   const clear = usePromptQueueClear();
   const { phase, update, restart, dismiss } = useStoreUpdate();
   const showing = phase.kind !== 'none' && clear;
@@ -86,7 +81,7 @@ export function UpdateBar() {
         position: 'absolute',
         left: theme.spacing.md,
         right: theme.spacing.md,
-        bottom: insets.bottom + NAV_HEIGHT + MIC_RISE + theme.spacing.xs,
+        bottom: barFrame + theme.spacing.sm,
         opacity: rise,
         transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }],
       }}

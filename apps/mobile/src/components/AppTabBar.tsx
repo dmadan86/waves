@@ -12,7 +12,11 @@
  * screens. The account is reached from the header avatar rather than a tab, so
  * it is not one of the bar's destinations.
  *
- * The raised mic in the middle takes two gestures, not one. Tap it and the
+ * The bar is a floating pill (see `PillTabBar`): icon-only destinations around
+ * a high-contrast capsule holding "+" (the current space's add flow) and the
+ * mic. The company bar keeps its own floating round buttons instead.
+ *
+ * The mic takes two gestures, not one. Tap it and the
  * voice screen opens and listens, as it always has. *Hold* it and it becomes a
  * walkie-talkie: the screen opens the instant the finger lands, you talk while
  * you hold, and lifting ends the sentence — the gesture everybody already has
@@ -21,7 +25,16 @@
  * hold-only control is no control at all to a screen reader.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useGlobalSearchParams, useSegments } from 'expo-router';
@@ -43,11 +56,13 @@ import {
   BAR_HEIGHT,
   CenterButton,
   FAB_GAP,
+  FLOAT_GAP,
   hapticLight,
   hapticWarning,
   iconSize,
   PillTabBar,
   setTabBarFab,
+  useTabBarFrameHeight,
   useTheme,
   type PillTabAction,
   type PillTabItem,
@@ -119,6 +134,11 @@ import { useVoiceWarmup } from '@/lib/voiceWarmup';
  * reaches it, near enough to be an easy flick.
  */
 const CANCEL_DISTANCE = 72;
+
+// The bar's "+" opens the dashboard's quick expense sheet; loaded on the first tap, not at launch.
+const QuickExpenseSheet = lazy(() =>
+  import('@/components/QuickExpenseSheet').then((m) => ({ default: m.QuickExpenseSheet })),
+);
 
 /**
  * Each item reads the same clock, so a stagger never schedules React work.
@@ -235,10 +255,6 @@ export function AppTabBar() {
   const sharedStyle = useAnimatedStyle(() => ({ opacity: 1 - p.value }));
   const personalStyle = useAnimatedStyle(() => ({ opacity: p.value }));
   const tintStyle = useAnimatedStyle(() => ({ opacity: p.value * 0.35 }));
-  const centerStyle = useAnimatedStyle(() => ({
-    opacity: reduced ? 1 : 1 - p.value,
-    transform: reduced ? [] : [{ scale: 1 - p.value * 0.4 }],
-  }));
   const fabStyle = useAnimatedStyle(() => ({
     opacity: p.value,
     transform: reduced ? [] : [{ scale: 0.6 + mic.value * 0.4 }],
@@ -636,6 +652,28 @@ export function AppTabBar() {
     ],
   );
 
+  // The capsule's "+": the add flow the current space already uses. Inside a
+  // group (shared or household) that is the group's own add-expense form; on
+  // the Personal bar a private entry; anywhere else the dashboard's quick
+  // expense sheet, which asks where the spend goes.
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [quickMounted, setQuickMounted] = useState(false);
+  const quickAdd = useMemo<PillTabAction>(
+    () => ({
+      accessibilityLabel: t.addExpense,
+      onPress: () => {
+        if (personal) router.push({ pathname: '/personal/entry', params: { kind: 'expense' } });
+        else if (groupId) router.push(`/group/${groupId}/add-expense` as never);
+        else {
+          setQuickMounted(true);
+          setQuickOpen(true);
+        }
+      },
+      icon: (color: string) => <Ionicons name="add" size={iconSize.xxl} color={color} />,
+    }),
+    [groupId, personal, t.addExpense],
+  );
+
   // Company mode's round add button, in the place Personal moves the mic to.
   const fabOverride = useFabOverride();
   const add = useMemo<PillTabAction>(
@@ -655,6 +693,7 @@ export function AppTabBar() {
   // and taking it away mid-sentence would cancel what somebody is saying.
   const showBar = !((hidden || suppressed) && !holding);
   // Only the company bar floats buttons (Personal and household have none), so lists leave room for it alone.
+  const frameHeight = useTabBarFrameHeight();
   const fab =
     alt &&
     showBar &&
@@ -664,7 +703,13 @@ export function AppTabBar() {
     setTabBarFab(fab);
     return () => setTabBarFab(false);
   }, [fab]);
-  if (!showBar) return null;
+  // Mounted once opened and kept, so it can animate closed — even after the bar hides itself.
+  const quickSheet = quickMounted ? (
+    <Suspense fallback={null}>
+      <QuickExpenseSheet visible={quickOpen} onClose={() => setQuickOpen(false)} />
+    </Suspense>
+  ) : null;
+  if (!showBar) return quickSheet;
 
   return (
     <>
@@ -690,7 +735,7 @@ export function AppTabBar() {
               left: 0,
               right: 0,
               bottom: 0,
-              height: BAR_HEIGHT + insets.bottom + 16,
+              height: frameHeight,
             },
             mode ? personalStyle : sharedStyle,
           ]}
@@ -700,15 +745,14 @@ export function AppTabBar() {
             activeKey={mode ? altActive : sharedActive}
             onSelect={go}
             animated={!reduced}
-            reserveCenterSpace
-            centerAction={mode ? undefined : voice}
+            // The capsule ("+" | mic) on every bar but the company one, which
+            // floats its own round mic and add buttons instead.
+            addAction={mode && company ? undefined : quickAdd}
+            centerAction={mode && company ? undefined : voice}
             renderItem={(content, index) => (
               <ModeItem p={p} index={index} personal={mode} reduced={reduced}>
                 {content}
               </ModeItem>
-            )}
-            renderCenterAction={(content) => (
-              <Animated.View style={centerStyle}>{content}</Animated.View>
             )}
             backgroundOverlay={
               mode ? (
@@ -735,7 +779,7 @@ export function AppTabBar() {
           style={[
             {
               position: 'absolute',
-              bottom: insets.bottom + BAR_HEIGHT + FAB_GAP,
+              bottom: insets.bottom + FLOAT_GAP + BAR_HEIGHT + FAB_GAP,
               ...(isRtl() ? { left: 16 } : { right: 16 }),
               transformOrigin: isRtl() ? 'bottom left' : 'bottom right',
             },
@@ -753,6 +797,7 @@ export function AppTabBar() {
           ) : null}
         </Animated.View>
       ) : null}
+      {quickSheet}
     </>
   );
 }
