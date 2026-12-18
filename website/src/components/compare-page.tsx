@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { languageNames, locales } from '@/i18n/config';
 
@@ -16,6 +15,7 @@ import { absoluteUrl, site } from '@/lib/site';
 import { AttributedLink } from './attributed-link';
 import { appRef, organizationNode } from '@/lib/structured-data';
 import { DownloadBanner } from './download-banner';
+import { PhonePair } from './phone-pair';
 import { ArrowRight } from './icons';
 import { WaveMark, Wordmark } from './logo';
 import { SiteFooter } from './site-footer';
@@ -50,9 +50,17 @@ function Mark({ value }: { value: Cell }) {
   return <>{value}</>;
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  id,
+  title,
+  children,
+}: {
+  id?: string;
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="mt-10">
+    <section id={id} className="mt-10 scroll-mt-6">
       <h2 className="text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">{title}</h2>
       <div className="mt-3">{children}</div>
     </section>
@@ -297,22 +305,13 @@ export function CompareBody({
           </div>
           <TickList items={ticks} />
         </div>
-        <div className="relative mx-auto w-full max-w-[525px] self-end pt-8">
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 top-12 bottom-4 rounded-[45%] bg-blue/10"
-          />
-          <Image
-            src="/home/app-screens.webp"
-            width={525}
-            height={510}
-            sizes="(max-width: 1024px) 90vw, 48vw"
-            preload
-            alt="Two Waves phone screens showing shared expense groups and a trip’s balances with a settle-up button"
-            className="relative h-auto w-full rounded-t-xl"
+        <div className="relative mx-auto w-full max-w-[26rem] pb-4">
+          <PhonePair
+            eager
+            alt="Two Waves phone screens: a Lisbon trip group with its expenses, and a dinner added by voice, split four ways"
           />
           {c.heroChip ? (
-            <div className="absolute top-0 right-2 flex items-center gap-3 rounded-md border border-line bg-paper px-4 py-3 shadow-lg">
+            <div className="absolute bottom-10 left-0 z-10 flex items-center gap-3 rounded-md border border-line bg-surface px-4 py-3 shadow-[var(--w-shadow-md)]">
               <span aria-hidden="true" className="text-2xl text-blue">
                 ϟ
               </span>
@@ -325,7 +324,27 @@ export function CompareBody({
         </div>
       </section>
 
-      <section id="table" aria-labelledby="comparison-heading" className="pt-10 sm:pt-14">
+      <section aria-labelledby="glance-heading" className="mt-8">
+        <h2 id="glance-heading" className="sr-only">
+          At a glance
+        </h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Glance
+            tone="up"
+            title="Where Waves is ahead"
+            items={c.switchReasons.map((r) => r.title)}
+            href="#why"
+          />
+          <Glance
+            tone="them"
+            title={`Where ${c.name} is better`}
+            items={c.theyAreBetter.map((r) => r.title)}
+            href="#better"
+          />
+        </div>
+      </section>
+
+      <section id="table" aria-labelledby="comparison-heading" className="pt-12 sm:pt-16">
         <div className="mx-auto mb-8 max-w-2xl text-center">
           <h2
             id="comparison-heading"
@@ -337,13 +356,35 @@ export function CompareBody({
             Features, free plans and ways to settle, side by side.
           </p>
         </div>
+        <ul className="space-y-3 sm:hidden">
+          {c.rows.map((row) => (
+            <li key={row.feature} className="rounded-xl border border-line bg-surface p-4">
+              <h3 className="text-[0.95rem] font-semibold text-ink">{row.feature}</h3>
+              <dl className="mt-3 grid gap-3 text-[0.88rem] leading-[1.5]">
+                <div className="rounded-lg bg-accent-wash p-3">
+                  <dt className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                    <WaveMark className="h-4 w-4" /> Waves
+                  </dt>
+                  <dd className="mt-1 text-ink">
+                    <Mark value={row.waves} />
+                  </dd>
+                </div>
+                <div className="px-3">
+                  <dt className="text-xs font-semibold text-ink-3">{c.name}</dt>
+                  <dd className="mt-1 text-ink-2">
+                    <Mark value={row.them} />
+                  </dd>
+                </div>
+              </dl>
+            </li>
+          ))}
+        </ul>
         <div
           role="region"
           aria-label={`Waves and ${c.name} feature comparison`}
-          tabIndex={0}
-          className="overflow-x-auto rounded-xl border border-line bg-paper p-2 lg:overflow-visible"
+          className="hidden rounded-xl border border-line bg-paper p-2 sm:block"
         >
-          <table className="w-full min-w-[560px] border-separate border-spacing-0 text-start text-[0.85rem] leading-[1.5] lg:min-w-0">
+          <table className="w-full border-separate border-spacing-0 text-start text-[0.85rem] leading-[1.5] lg:min-w-0">
             <caption className="sr-only">Waves compared with {c.name}</caption>
             <thead>
               <tr>
@@ -404,10 +445,7 @@ export function CompareBody({
         <p className="mt-4 rounded-xl bg-chip px-4 py-3 text-xs leading-relaxed text-ink-2">
           {disclaimerFor(checkedOnOf(c))}
         </p>
-        <p className="mt-3 text-xs text-ink-3">
-          Last checked {checkedMonthOf(c)}. Scroll horizontally on smaller screens to compare all
-          columns.
-        </p>
+        <p className="mt-3 text-xs text-ink-3">Last checked {checkedMonthOf(c)}.</p>
       </section>
 
       <section
@@ -469,15 +507,12 @@ export function CompareBody({
         </ol>
       </section>
 
-      <section className="relative mt-5 grid overflow-hidden rounded-lg bg-[#102442] px-6 pt-9 text-white sm:px-9 lg:grid-cols-[1.3fr_1fr]">
+      <section className="relative mt-5 grid items-center gap-6 overflow-hidden rounded-xl border border-line bg-surface px-6 pt-9 sm:px-9 lg:grid-cols-[1.3fr_1fr]">
         <div className="relative z-10 pb-9">
-          <p className="text-xs tracking-[0.18em] text-blue-200 uppercase">
-            Ready for your next shared expense?
-          </p>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+          <h2 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
             Make the switch to Waves
           </h2>
-          <p className="mt-3 text-sm text-slate-200">
+          <p className="mt-3 text-sm text-ink-2">
             Keep your groups, expenses and balances together.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
@@ -485,33 +520,30 @@ export function CompareBody({
               href={site.appUrl}
               kind="web"
               placement="compare-footer-cta"
-              className={`${buttonClass} bg-white text-[#102442] hover:bg-blue-100`}
+              className={`${buttonClass} bg-accent text-accent-ink hover:opacity-90`}
             >
               Try Waves free <ArrowRight className="h-4 w-4" />
             </AttributedLink>
             <a
               href="#table"
-              className={`${buttonClass} border border-slate-400 text-white hover:bg-white/10`}
+              className={`${buttonClass} border border-line-strong text-ink hover:bg-chip`}
             >
-              See comparison <span aria-hidden="true">↓</span>
+              See comparison <span aria-hidden="true">↑</span>
             </a>
           </div>
-          <TickList items={ticks} dark />
+          <TickList items={ticks} />
         </div>
-        <div className="relative mx-auto h-64 w-full max-w-sm overflow-hidden lg:h-full">
-          <Image
-            src="/home/app-screens.webp"
-            width={525}
-            height={510}
-            sizes="(max-width: 1024px) 380px, 35vw"
-            alt="Waves app displaying expense groups and shared balances"
-            className="h-auto w-full"
+        <div className="relative -mb-24 hidden w-full max-w-xs justify-self-center lg:block">
+          <PhonePair
+            back="home-space"
+            front="maya-owes"
+            alt="Waves screens: a week of spending, and what a friend owes you with Remind and Settle up"
           />
         </div>
       </section>
 
       <div className="mx-auto max-w-3xl">
-        <Section title="Why people switch to Waves">
+        <Section id="why" title="Why people switch to Waves">
           <Points items={c.switchReasons} />
         </Section>
         {intro ? <p className="mt-6 leading-relaxed text-ink-2">{intro}</p> : null}
@@ -522,7 +554,7 @@ export function CompareBody({
             </p>
           ))}
         </div>
-        <Section title={`Where ${c.name} is better`}>
+        <Section id="better" title={`Where ${c.name} is better`}>
           <Points items={c.theyAreBetter} />
         </Section>
         <Section title="Frequently asked questions">
@@ -614,6 +646,48 @@ export function TickList({ items, dark = false }: { items: string[]; dark?: bool
         </li>
       ))}
     </ul>
+  );
+}
+
+/** One side of the "at a glance" pair: the headline reasons, linking to the full text below. */
+function Glance({
+  tone,
+  title,
+  items,
+  href,
+}: {
+  tone: 'up' | 'them';
+  title: string;
+  items: string[];
+  href: string;
+}) {
+  const up = tone === 'up';
+  return (
+    <div
+      className={`flex flex-col rounded-xl border p-5 ${up ? 'border-accent/40 bg-accent-wash' : 'border-line bg-surface'}`}
+    >
+      <h3 className="flex items-center gap-2 text-base font-semibold text-ink">
+        {up ? <WaveMark className="h-5 w-5" /> : null}
+        {title}
+      </h3>
+      <ul className="mt-3 flex-1 space-y-2 text-[0.92rem] leading-snug text-ink-2">
+        {items.map((item) => (
+          <li key={item} className="flex gap-2.5">
+            <span
+              aria-hidden="true"
+              className={`mt-[0.45em] h-1.5 w-1.5 shrink-0 rounded-full ${up ? 'bg-accent' : 'bg-ink-3'}`}
+            />
+            {item}
+          </li>
+        ))}
+      </ul>
+      <a
+        href={href}
+        className="mt-4 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-blue hover:underline"
+      >
+        Read the details <ArrowRight className="h-4 w-4" />
+      </a>
+    </div>
   );
 }
 
