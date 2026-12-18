@@ -5,25 +5,26 @@
 
 import { useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { INCOME_KINDS, type CurrencyCode, type IncomeKind, fallbackCurrency } from '@waves/core';
 import { AmountField, Button, Callout, Card, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { AddFamilyMember, Chip } from '@/components/household/HouseholdParts';
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { DayStepper } from '@/components/RepeatPicker';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { PlainHeader } from '@/components/standard';
 import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useDeleteIncome, useGroupIncome, useSetIncome } from '@/data/groupIncome';
 import { useGroup } from '@/data/hooks';
 import { displayName, isGhost, isViewer } from '@/data/types';
-import { useStrings } from '@/i18n';
+import { fill, useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { friendlyError } from '@/lib/errors';
 import { useBottomClearance } from '@/lib/clearance';
 import { router } from '@/lib/navigation';
+import { ordinalDay } from '@/lib/ordinalDay';
 import { useDialog } from '@/lib/dialog';
 
 const KIND_LABEL = {
@@ -34,12 +35,15 @@ const KIND_LABEL = {
   other: 'kindOther',
 } as const;
 
+/** Paydays stop at 28 so every month has one. */
+const PAYDAYS = Array.from({ length: 28 }, (_, index) => index + 1);
+
 function IncomeEditForm() {
   const { id, plan: planId } = useLocalSearchParams<{ id: string; plan?: string }>();
   const groupId = id ?? '';
   const theme = useTheme();
   const clearance = useBottomClearance(theme.spacing.md);
-  const { t } = useStrings();
+  const { t, locale } = useStrings();
   const { confirm } = useDialog();
   const [collapseRef, collapse] = useCollapsingTitle();
   const h = t.hhome;
@@ -61,6 +65,8 @@ function IncomeEditForm() {
   const [amount, setAmount] = useState<bigint>(editing?.amount ?? 0n);
   const [day, setDay] = useState(editing?.dayOfMonth ?? 1);
   const [error, setError] = useState<string | null>(null);
+  const [pickingDay, setPickingDay] = useState(false);
+  const paydayText = fill(h.paydayEvery, { day: ordinalDay(day, locale) });
 
   const finalLabel = label.trim() || h[KIND_LABEL[kind]];
   const valid = memberId !== null && amount > 0n && (!planId || editing !== null);
@@ -120,6 +126,21 @@ function IncomeEditForm() {
           showsVerticalScrollIndicator={false}
         >
           <LargeTitle collapse={collapse} title={editing ? h.incomeEditTitle : h.incomeNewTitle} />
+          <View style={{ gap: theme.spacing.xs }}>
+            <Text variant="body" tone="muted">
+              {h.amountQ}
+            </Text>
+            <AmountField
+              currency={currency}
+              value={amount}
+              onChange={setAmount}
+              label={h.amountQ}
+              framed
+              align="start"
+              autoFocus={!editing}
+            />
+          </View>
+
           <Text variant="subheading" accessibilityRole="header">
             {h.whoQ}
           </Text>
@@ -152,30 +173,95 @@ function IncomeEditForm() {
               />
             ))}
           </Row>
+
+          <Text variant="subheading" accessibilityRole="header">
+            {h.incomeNameQ}
+          </Text>
           <Card>
             <TextInput
               value={label}
               onChangeText={setLabel}
               placeholder={h[KIND_LABEL[kind]]}
               placeholderTextColor={theme.color.textFaint}
-              accessibilityLabel={h.labelQ}
+              accessibilityLabel={h.incomeNameQ}
               maxLength={40}
               style={{ fontSize: 16, color: theme.color.text, minHeight: 44 }}
             />
           </Card>
 
           <Text variant="subheading" accessibilityRole="header">
-            {h.amountQ}
-          </Text>
-          <Card>
-            <AmountField currency={currency} value={amount} onChange={setAmount} />
-          </Card>
-
-          <Text variant="subheading" accessibilityRole="header">
             {h.dayQ}
           </Text>
-          <Card>
-            <DayStepper label={h.dayQ} value={day} min={1} max={28} onChange={setDay} />
+          <Card padded={false}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${h.dayQ}, ${paydayText}`}
+              accessibilityState={{ expanded: pickingDay }}
+              onPress={() => setPickingDay((open) => !open)}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: theme.spacing.md,
+                padding: theme.spacing.md,
+                minHeight: 52,
+              }}
+            >
+              <Ionicons name="calendar-outline" size={22} color={theme.color.textMuted} />
+              <Text variant="body" style={{ flex: 1 }}>
+                {paydayText}
+              </Text>
+              <Ionicons
+                name={pickingDay ? 'chevron-up' : 'chevron-forward'}
+                size={18}
+                color={theme.color.textMuted}
+              />
+            </Pressable>
+            {pickingDay ? (
+              <View
+                // The grid opens below the fold, under the pinned Save: bring it into view.
+                onLayout={() => collapseRef.current?.scrollToEnd({ animated: true })}
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  paddingHorizontal: theme.spacing.sm,
+                  paddingBottom: theme.spacing.sm,
+                }}
+              >
+                {PAYDAYS.map((option) => {
+                  const selected = option === day;
+                  return (
+                    <Pressable
+                      key={option}
+                      accessibilityRole="button"
+                      accessibilityLabel={fill(h.paydayEvery, { day: ordinalDay(option, locale) })}
+                      accessibilityState={{ selected }}
+                      onPress={() => {
+                        setDay(option);
+                        setPickingDay(false);
+                      }}
+                      style={{ width: `${100 / 7}%`, aspectRatio: 1, padding: 2 }}
+                    >
+                      <View
+                        style={{
+                          flex: 1,
+                          borderRadius: 999,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          backgroundColor: selected ? theme.color.brand : 'transparent',
+                        }}
+                      >
+                        <Text
+                          variant="body"
+                          style={{ color: selected ? theme.color.onBrand : theme.color.text }}
+                        >
+                          {option}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
           </Card>
 
           <Text variant="caption" tone="muted">
@@ -208,7 +294,12 @@ function IncomeEditForm() {
           }}
         >
           {error ? <Callout tone="negative">{error}</Callout> : null}
-          <Button label={t.common.save} disabled={!valid || setIncome.isPending} onPress={save} />
+          <Button
+            label={h.saveIncome}
+            fullWidth
+            disabled={!valid || setIncome.isPending}
+            onPress={save}
+          />
           {editing ? <Button label={h.removeIncome} variant="ghost" onPress={drop} /> : null}
         </View>
       </KeyboardAvoidingView>
