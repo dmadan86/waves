@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { CompareShell, comparePageUrl, TickList } from '@/components/compare-page';
 import { AttributedLink } from '@/components/attributed-link';
 import { ArrowRight } from '@/components/icons';
-import { WaveMark } from '@/components/logo';
+import { PhonePair } from '@/components/phone-pair';
 import { ResourceList } from '@/components/resource-list';
 import { CHECKED_MONTH, competitors, compareSlug, disclaimer } from '@/content/competitors';
 import { isLocale } from '@/i18n/config';
@@ -26,6 +25,40 @@ const description =
 
 export const metadata: Metadata = socialMetadata({ title, description, path: '/compare' });
 
+/** The hub's app list, grouped by what each one is. */
+const groups = [
+  {
+    id: 'splitters',
+    title: 'Split-expense apps',
+    note: 'Apps made for sharing costs',
+    slugs: [
+      'splitwise',
+      'tricount',
+      'settle-up',
+      'splid',
+      'spliit',
+      'kittysplit',
+      'splitkaro',
+      'godutch',
+    ],
+  },
+  {
+    id: 'payments',
+    title: 'Splitting inside a payments app',
+    note: 'Group features in apps that move money',
+    slugs: ['venmo', 'google-pay', 'phonepe'],
+  },
+  {
+    id: 'other',
+    title: 'Other ways people keep track',
+    note: 'Budget and travel apps, and the manual way',
+    slugs: ['money-manager', 'travelspend', 'spreadsheets'],
+  },
+];
+// A comparison added later but not placed in a group still shows, under the last one.
+const placed = new Set(groups.flatMap((g) => g.slugs));
+groups.at(-1)!.slugs.push(...competitors.filter((c) => !placed.has(c.slug)).map((c) => c.slug));
+
 const ticks = ['No daily limits', 'Venmo, Zelle, UPI', 'Scan receipts', 'Works globally'];
 
 const highlights = [
@@ -34,40 +67,30 @@ const highlights = [
     symbol: '∞',
     body: 'No limit on groups, people or expenses.',
     pill: 'Waves: Unlimited expenses',
-    tint: 'bg-blue-50',
-    icon: 'bg-blue-100 text-blue-700',
   },
   {
     title: 'Receipt scanning',
     symbol: '▤',
     body: 'Scan receipts to add expenses.',
     pill: 'Waves: 2 credits a scan',
-    tint: 'bg-emerald-50',
-    icon: 'bg-emerald-100 text-emerald-700',
   },
   {
     title: 'Payment apps',
     symbol: '↗',
     body: 'Settle with the exact amount filled in.',
     pill: 'Waves: Venmo, Zelle, Cash App, UPI',
-    tint: 'bg-amber-50',
-    icon: 'bg-amber-100 text-amber-700',
   },
   {
     title: 'Multiple currencies',
     symbol: '◎',
     body: 'Every ISO 4217 currency, free.',
     pill: 'Waves: Free',
-    tint: 'bg-violet-50',
-    icon: 'bg-violet-100 text-violet-700',
   },
   {
     title: 'Export / import',
     symbol: '↓',
     body: 'Export your data or bring a Splitwise CSV.',
     pill: 'Waves: JSON, CSV and PDF export, Splitwise CSV import',
-    tint: 'bg-rose-50',
-    icon: 'bg-rose-100 text-rose-700',
   },
 ];
 
@@ -136,23 +159,10 @@ export default async function CompareIndex({ params }: { params: Promise<{ local
           </p>
           <TickList items={ticks} />
         </div>
-        <div className="relative mx-auto w-full max-w-[525px] self-end pt-20">
-          <p className="absolute top-2 left-4 z-10 -rotate-6 text-lg leading-snug text-ink italic [font-family:cursive] sm:text-xl">
-            More freedom.
-            <br />
-            Built for how you actually split.
-            <span aria-hidden="true" className="ml-8 block text-3xl">
-              ↘
-            </span>
-          </p>
-          <Image
-            src="/home/app-screens.webp"
-            width={525}
-            height={510}
-            sizes="(max-width: 1024px) 90vw, 48vw"
-            preload
-            alt="Two Waves phones: an expense list with Goa Trip, dinner and groceries, and a trip balance screen with a Settle up button"
-            className="relative h-auto w-full rounded-t-xl"
+        <div className="relative mx-auto w-full max-w-[26rem] pb-4">
+          <PhonePair
+            eager
+            alt="Two Waves phone screens: a Lisbon trip group with its expenses, and a dinner added by voice, split four ways"
           />
         </div>
       </section>
@@ -167,51 +177,51 @@ export default async function CompareIndex({ params }: { params: Promise<{ local
         </Link>
       </p>
 
-      <nav aria-label="Choose an app to compare" className="mt-4">
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <li className="relative">
-            <span className="absolute -top-2.5 right-3 rounded-full bg-blue px-3 py-1 text-xs font-medium text-white shadow-sm">
-              Recommended
-            </span>
-            <AttributedLink
-              href={site.appUrl}
-              kind="web"
-              placement="compare-index-card"
-              className="flex h-full min-h-28 items-center gap-4 rounded-xl border border-blue bg-blue/5 p-5 transition-colors hover:bg-blue/10"
-            >
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-blue/10">
-                <WaveMark className="h-9 w-9" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-lg font-bold text-ink">Waves</span>
-                <span className="mt-1 block text-sm leading-relaxed text-ink-2">
-                  Unlimited people and expenses.
-                </span>
-              </span>
-              <ArrowRight className="h-5 w-5 shrink-0 text-blue" />
-            </AttributedLink>
-          </li>
-          {competitors.map((c) => (
-            <li key={c.slug}>
-              <Link
-                href={`/en/compare/${compareSlug(c)}`}
-                className="flex h-full min-h-28 items-center gap-4 rounded-xl border border-line bg-paper p-5 transition-colors hover:bg-chip"
+      <nav aria-label="Choose an app to compare" className="mt-4 space-y-10">
+        {groups.map((group) => (
+          <section key={group.title} aria-labelledby={`group-${group.id}`}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h2
+                id={`group-${group.id}`}
+                className="text-xl font-semibold tracking-tight text-ink"
               >
-                <span
-                  aria-hidden="true"
-                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-2xl font-semibold text-slate-600"
-                >
-                  {c.name.charAt(0)}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-lg font-bold text-ink">{c.name}</span>
-                  <span className="mt-1 block text-sm leading-relaxed text-ink-2">{c.blurb}</span>
-                </span>
-                <ArrowRight className="h-5 w-5 shrink-0 text-ink-2" />
-              </Link>
-            </li>
-          ))}
-        </ul>
+                {group.title}
+              </h2>
+              <p className="text-sm text-ink-3">{group.note}</p>
+            </div>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {group.slugs.map((slug) => {
+                const c = competitors.find((x) => x.slug === slug);
+                if (!c) return null;
+                return (
+                  <li key={c.slug}>
+                    <Link
+                      href={`/en/compare/${compareSlug(c)}`}
+                      className="group flex h-full flex-col rounded-xl border border-line bg-surface p-5 transition-colors hover:border-accent/60 hover:bg-chip"
+                    >
+                      <span className="flex items-center gap-3">
+                        <span
+                          aria-hidden="true"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-chip text-lg font-semibold text-ink-2 group-hover:bg-raise"
+                        >
+                          {c.name.charAt(0)}
+                        </span>
+                        <span className="min-w-0 flex-1 text-lg font-bold text-ink">
+                          <span className="sr-only">Waves vs </span>
+                          {c.name}
+                        </span>
+                        <ArrowRight className="h-5 w-5 shrink-0 text-ink-3 transition-transform group-hover:translate-x-0.5 group-hover:text-accent rtl:rotate-180" />
+                      </span>
+                      <span className="mt-3 block text-sm leading-relaxed text-ink-2">
+                        {c.blurb}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
       </nav>
 
       <section aria-labelledby="highlights-heading" className="pt-12 sm:pt-16">
@@ -233,22 +243,20 @@ export default async function CompareIndex({ params }: { params: Promise<{ local
           {highlights.map((feature) => (
             <li
               key={feature.title}
-              className={`flex flex-col items-center rounded-xl p-4 text-center ${feature.tint}`}
+              className="flex flex-col items-center rounded-xl border border-line bg-surface p-4 text-center"
             >
               <span
                 aria-hidden="true"
-                className={`flex h-14 w-14 items-center justify-center rounded-full text-3xl ${feature.icon}`}
+                className="flex h-14 w-14 items-center justify-center rounded-full bg-accent-wash text-3xl text-accent"
               >
                 {feature.symbol}
               </span>
-              <h3 className="mt-3 text-lg font-bold tracking-tight text-slate-950">
-                {feature.title}
-              </h3>
-              <p className="mt-1 mb-4 text-sm leading-relaxed text-slate-600">{feature.body}</p>
-              <p className="mt-auto flex w-full items-start justify-center gap-2 rounded-xl bg-white/75 p-3 text-xs leading-relaxed text-slate-950">
+              <h3 className="mt-3 text-lg font-bold tracking-tight text-ink">{feature.title}</h3>
+              <p className="mt-1 mb-4 text-sm leading-relaxed text-ink-2">{feature.body}</p>
+              <p className="mt-auto flex w-full items-start justify-center gap-2 rounded-xl bg-chip p-3 text-xs leading-relaxed text-ink">
                 <span
                   aria-hidden="true"
-                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${feature.icon}`}
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink"
                 >
                   ✓
                 </span>
@@ -296,25 +304,20 @@ export default async function CompareIndex({ params }: { params: Promise<{ local
         />
       </section>
 
-      <section className="mt-10 rounded-lg bg-[#102442] px-6 py-9 text-white sm:px-9">
-        <p className="text-xs tracking-[0.18em] text-blue-200 uppercase">
-          Ready for your next shared expense?
-        </p>
-        <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+      <section className="mt-10 rounded-xl border border-line bg-surface px-6 py-9 sm:px-9">
+        <h2 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
           Find your flow with Waves
         </h2>
-        <p className="mt-3 text-sm text-slate-200">
-          Keep your groups, expenses and balances together.
-        </p>
+        <p className="mt-3 text-sm text-ink-2">Keep your groups, expenses and balances together.</p>
         <AttributedLink
           href={site.appUrl}
           kind="web"
           placement="compare-index-cta"
-          className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-sm bg-white px-6 text-sm font-semibold text-[#102442] transition-colors hover:bg-blue-100"
+          className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-sm bg-accent px-6 text-sm font-semibold text-accent-ink transition-opacity hover:opacity-90"
         >
           Try Waves free <ArrowRight className="h-4 w-4" />
         </AttributedLink>
-        <TickList items={ticks} dark />
+        <TickList items={ticks} />
       </section>
       <p className="mt-6 text-xs text-ink-3">Last checked {CHECKED_MONTH}</p>
       <p className="mt-6 text-[0.9rem] text-ink-2">
