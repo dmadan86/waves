@@ -802,7 +802,7 @@ export interface UiStrings {
     hi: string;
     intentTitle: string;
     intentHint: string;
-    intents: { trip: string; flat: string; family: string; own: string };
+    intents: { trip: string; flat: string; family: string; work: string; own: string };
     suggested: { trip: string; flat: string; family: string };
     voiceTitle: string;
     voiceHint: string;
@@ -816,6 +816,89 @@ export interface UiStrings {
     notSaved: string;
     done: string;
     typeInstead: string;
+    signedInWith: string;
+    helloTitle: string;
+    yourName: string;
+    clearName: string;
+    allWeNeed: string;
+    looksRight: string;
+    changePhoto: string;
+    intentEyebrow: string;
+    demoGroup: string;
+    pageOf: string;
+    intentSub: { trip: string; flat: string; family: string; work: string; own: string };
+    story: {
+      addEyebrow: string;
+      addTitle: string;
+      addBody: string;
+      voicePlan: string;
+      addAlt: string;
+      youSaid: string;
+      said: string;
+      wavesWrote: string;
+      dinner: string;
+      todayPaid: string;
+      splitWays: string;
+      you: string;
+      scan: string;
+      say: string;
+      type: string;
+      askEyebrow: string;
+      askTitle: string;
+      askBody: string;
+      askPlan: string;
+      askAlt: string;
+      question: string;
+      fromPhone: string;
+      owedBy: string;
+      chipSpend: string;
+      chipBiggest: string;
+      askField: string;
+      fewEyebrow: string;
+      fewTitle: string;
+      fewBody: string;
+      fewAlt: string;
+      trip: string;
+      debts: string;
+      payments: string;
+      everyoneOwes: string;
+      youPay: string;
+      pays: string;
+      linkEyebrow: string;
+      linkTitle: string;
+      linkBody: string;
+      linkAlt: string;
+      chatMsg: string;
+      friday: string;
+      sentTo: string;
+      whatSees: string;
+      paidFor: string;
+      yourShare: string;
+      payName: string;
+      allPaid: string;
+      privEyebrow: string;
+      privTitle: string;
+      privBody: string;
+      privAlt: string;
+      control: string;
+      rowLock: string;
+      rowExport: string;
+      rowDelete: string;
+      syncTitle: string;
+      syncSub: string;
+      invitedOnly: string;
+      flat4b: string;
+      spEyebrow: string;
+      spTitle: string;
+      spBody: string;
+      spAlt: string;
+      personal: string;
+      family: string;
+      business: string;
+      spentMonth: string;
+      feesDue: string;
+      claimsApprove: string;
+    };
   };
   plan: string;
   /** Trip places: a list of located expenses that hands off to the OS maps app. */
@@ -11135,6 +11218,7 @@ const en: UiStrings = {
       flat: 'Flat or home',
       family: 'Family',
       own: 'Just my own money',
+      work: 'Work expenses',
     },
     suggested: { trip: 'Our trip', flat: 'Our flat', family: 'Family' },
     voiceTitle: 'Say it.\nWe\u2019ll write it.',
@@ -11149,6 +11233,89 @@ const en: UiStrings = {
     notSaved: 'Nothing was saved. This was just a try.',
     done: 'Done',
     typeInstead: 'I\u2019ll type',
+    signedInWith: 'Signed in with {provider}',
+    helloTitle: 'Hi {name}, what should friends call you?',
+    yourName: 'Your name',
+    clearName: 'Clear name',
+    allWeNeed: 'That is all we need.',
+    looksRight: 'Looks right, continue',
+    changePhoto: 'Change photo',
+    intentEyebrow: 'One question',
+    demoGroup: 'Not sure yet? Try a demo group',
+    pageOf: 'Page {n} of {total}',
+    intentSub: { trip: 'Split as you go, settle up after', flat: 'Rent, bills and groceries', family: 'Everyone’s spending, one view', work: 'Claims, advances and team spend', own: 'Spending, budgets and dues' },
+    story: {
+      addEyebrow: 'Add by voice',
+      addTitle: 'Say it.\nWaves writes it.',
+      addBody: 'It hears the amount, the people and the split. You check it and tap Add.',
+      voicePlan: 'Basic voice is always free. AI voice: {free} commands a month on Free, {pro} on Pro.',
+      addAlt: 'Example: you say a dinner and who it is split with, and Waves writes the expense split equally.',
+      youSaid: 'You said',
+      said: '“Dinner {amount}, split with Asha and Ravi”',
+      wavesWrote: 'Waves wrote this',
+      dinner: 'Dinner',
+      todayPaid: 'Today · Paid by you',
+      splitWays: 'Split equally, {n} ways',
+      you: 'You',
+      scan: 'Scan',
+      say: 'Say',
+      type: 'Type',
+      askEyebrow: 'Ask Waves',
+      askTitle: 'Ask anything\nabout your money.',
+      askBody: 'Who owes you, where it went, what is due. Answers come from what is on this phone.',
+      askPlan: 'Questions about your own entries are free. Advanced answers come with Pro, or use credits.',
+      askAlt: 'Example chat: you ask who owes you this month, and Waves answers from this phone with the people and amounts.',
+      question: 'Who owes me this month?',
+      fromPhone: 'From this phone',
+      owedBy: 'owed to you by {n} people',
+      chipSpend: 'This month’s spending',
+      chipBiggest: 'Biggest expense',
+      askField: 'Ask or tell Waves…',
+      fewEyebrow: 'Trips and groups',
+      fewTitle: 'Six debts in.\nThree payments out.',
+      fewBody: 'Waves works out the fewest payments that settle everyone up.',
+      fewAlt: 'Example: six debts between four friends become three payments.',
+      trip: 'Lisbon trip',
+      debts: '6 debts',
+      payments: '3 payments',
+      everyoneOwes: 'Everyone owes someone.',
+      youPay: 'You pay {to}',
+      pays: '{name} pays {to}',
+      linkEyebrow: 'Inviting friends',
+      linkTitle: 'Send one link.\nNo app needed.',
+      linkBody: 'Friends open it in a browser, see their share and pay with the app they already use.',
+      linkAlt: 'Example: you send one link in a chat, a friend opens it in a browser, sees their share and pays. Everyone ends up marked paid.',
+      chatMsg: 'Friday dinner. Shares are here',
+      friday: 'Friday dinner',
+      sentTo: 'Sent to {n} friends',
+      whatSees: 'What Tom sees in his browser',
+      paidFor: '{name} paid {amount} for four',
+      yourShare: 'Your share',
+      payName: 'Pay {name}',
+      allPaid: '3 of 3 paid',
+      privEyebrow: 'Privacy',
+      privTitle: 'Your data stays\nin your hands.',
+      privBody: 'Only the groups you choose to share ever sync, and only with the people in them.',
+      privAlt: 'You stay in control: lock the app, export everything for free and delete your account whenever you want. Shared groups sync so everyone sees the same numbers.',
+      control: 'You stay in control',
+      rowLock: 'Locked with fingerprint or face',
+      rowExport: 'Export everything, any time. Free.',
+      rowDelete: 'Delete your account whenever you want',
+      syncTitle: 'Shared groups sync',
+      syncSub: 'So everyone sees the same numbers',
+      invitedOnly: 'Only people you invite can see a group',
+      flat4b: 'Flat 4B',
+      spEyebrow: 'Spaces',
+      spTitle: 'Each part of life\ngets its own space.',
+      spBody: 'Personal, family, trips and work stay separate. Switch between them with one tap.',
+      spAlt: 'Example: four spaces side by side. Personal spending, a family bill due, a trip repayment and business claims to approve.',
+      personal: 'Personal',
+      family: 'Family',
+      business: 'Studio North',
+      spentMonth: 'Spent this month',
+      feesDue: 'School fees due Friday',
+      claimsApprove: '3 claims to approve',
+    },
   },
   onboarding: [
     {
@@ -20367,6 +20534,7 @@ const ta: UiStrings = {
       flat: 'வீடு',
       family: 'குடும்பம்',
       own: 'என் சொந்தப் பணம் மட்டும்',
+      work: 'பணிச் செலவுகள்',
     },
     suggested: {
       trip: 'நம் பயணம்',
@@ -20385,6 +20553,89 @@ const ta: UiStrings = {
     notSaved: 'எதுவும் சேமிக்கப்படவில்லை. இது ஒரு சோதனை மட்டுமே.',
     done: 'முடிந்தது',
     typeInstead: 'நான் தட்டச்சு செய்கிறேன்',
+    signedInWith: '{provider} மூலம் உள்நுழைந்தீர்கள்',
+    helloTitle: 'வணக்கம் {name}, நண்பர்கள் உங்களை எப்படி அழைக்க வேண்டும்?',
+    yourName: 'உங்கள் பெயர்',
+    clearName: 'பெயரை அழி',
+    allWeNeed: 'எங்களுக்கு இது மட்டும் போதும்.',
+    looksRight: 'சரி, தொடரவும்',
+    changePhoto: 'புகைப்படத்தை மாற்று',
+    intentEyebrow: 'ஒரு கேள்வி',
+    demoGroup: 'இன்னும் உறுதியில்லையா? டெமோ குழுவைப் பாருங்கள்',
+    pageOf: 'பக்கம் {n} / {total}',
+    intentSub: { trip: 'பயணத்தின்போது பிரித்து, பின் தீர்த்துக்கொள்ளுங்கள்', flat: 'வாடகை, பில்கள், மளிகை', family: 'அனைவரின் செலவும், ஒரே பார்வையில்', work: 'கோரிக்கைகள், முன்பணம், குழுச் செலவு', own: 'செலவு, பட்ஜெட், நிலுவைகள்' },
+    story: {
+      addEyebrow: 'குரலால் சேர்க்க',
+      addTitle: 'சொல்லுங்கள்.\nWaves எழுதும்.',
+      addBody: 'தொகை, நபர்கள், பிரிவு எல்லாவற்றையும் கேட்டுக்கொள்ளும். நீங்கள் சரிபார்த்து சேர் என்பதைத் தொடுங்கள்.',
+      voicePlan: 'அடிப்படை குரல் எப்போதும் இலவசம். AI குரல்: இலவசத்தில் மாதம் {free} கட்டளைகள், Pro-வில் {pro}.',
+      addAlt: 'எடுத்துக்காட்டு: இரவு உணவையும் யாருடன் பிரிப்பது என்பதையும் சொல்கிறீர்கள்; Waves சமமாகப் பிரித்த செலவை எழுதுகிறது.',
+      youSaid: 'நீங்கள் சொன்னது',
+      said: '“இரவு உணவு {amount}, ஆஷா, ரவியுடன் பிரி”',
+      wavesWrote: 'Waves எழுதியது',
+      dinner: 'இரவு உணவு',
+      todayPaid: 'இன்று · நீங்கள் செலுத்தினீர்கள்',
+      splitWays: 'சமமாக {n} பேருக்குப் பிரிப்பு',
+      you: 'நீங்கள்',
+      scan: 'ஸ்கேன்',
+      say: 'சொல்',
+      type: 'தட்டச்சு',
+      askEyebrow: 'Waves-இடம் கேளுங்கள்',
+      askTitle: 'உங்கள் பணம் பற்றி\nஎதையும் கேளுங்கள்.',
+      askBody: 'யார் தர வேண்டும், எங்கே போனது, எது நிலுவை. பதில்கள் இந்தத் தொலைபேசியில் உள்ளவற்றிலிருந்தே வரும்.',
+      askPlan: 'உங்கள் சொந்தப் பதிவுகள் பற்றிய கேள்விகள் இலவசம். மேம்பட்ட பதில்களுக்கு Pro அல்லது கிரெடிட்கள் தேவை.',
+      askAlt: 'எடுத்துக்காட்டு: இந்த மாதம் யார் தர வேண்டும் என்று கேட்கிறீர்கள்; Waves இந்தத் தொலைபேசியிலிருந்து நபர்களையும் தொகைகளையும் சொல்கிறது.',
+      question: 'இந்த மாதம் எனக்கு யார் தர வேண்டும்?',
+      fromPhone: 'இந்தத் தொலைபேசியிலிருந்து',
+      owedBy: '{n} பேர் உங்களுக்குத் தர வேண்டும்',
+      chipSpend: 'இந்த மாதச் செலவு',
+      chipBiggest: 'பெரிய செலவு',
+      askField: 'Waves-இடம் கேளுங்கள் அல்லது சொல்லுங்கள்…',
+      fewEyebrow: 'பயணங்களும் குழுக்களும்',
+      fewTitle: 'ஆறு கடன்கள் உள்ளே.\nமூன்று செலுத்தல்கள் வெளியே.',
+      fewBody: 'அனைவரையும் தீர்க்கும் குறைந்தபட்சச் செலுத்தல்களை Waves கணக்கிடும்.',
+      fewAlt: 'எடுத்துக்காட்டு: நான்கு நண்பர்களுக்கிடையிலான ஆறு கடன்கள் மூன்று செலுத்தல்களாகின்றன.',
+      trip: 'லிஸ்பன் பயணம்',
+      debts: '6 கடன்கள்',
+      payments: '3 செலுத்தல்கள்',
+      everyoneOwes: 'எல்லோரும் யாருக்காவது தர வேண்டும்.',
+      youPay: 'நீங்கள் {to}-க்குச் செலுத்துகிறீர்கள்',
+      pays: '{name} {to}-க்குச் செலுத்துகிறார்',
+      linkEyebrow: 'நண்பர்களை அழைக்க',
+      linkTitle: 'ஒரு இணைப்பை அனுப்புங்கள்.\nசெயலி தேவையில்லை.',
+      linkBody: 'நண்பர்கள் உலாவியில் திறந்து தங்கள் பங்கைப் பார்த்து, வழக்கமாகப் பயன்படுத்தும் செயலியில் செலுத்துவார்கள்.',
+      linkAlt: 'எடுத்துக்காட்டு: அரட்டையில் ஒரு இணைப்பை அனுப்புகிறீர்கள்; நண்பர் உலாவியில் திறந்து பங்கைப் பார்த்து செலுத்துகிறார். அனைவரும் செலுத்தியதாகக் குறிக்கப்படுகிறது.',
+      chatMsg: 'வெள்ளி இரவு உணவு. பங்குகள் இங்கே',
+      friday: 'வெள்ளி இரவு உணவு',
+      sentTo: '{n} நண்பர்களுக்கு அனுப்பப்பட்டது',
+      whatSees: 'டாம் தன் உலாவியில் பார்ப்பது',
+      paidFor: 'நால்வருக்காக {name} {amount} செலுத்தினார்',
+      yourShare: 'உங்கள் பங்கு',
+      payName: '{name}-க்குச் செலுத்து',
+      allPaid: '3-ல் 3 செலுத்தினர்',
+      privEyebrow: 'தனியுரிமை',
+      privTitle: 'உங்கள் தரவு\nஉங்கள் கையில்.',
+      privBody: 'நீங்கள் பகிரத் தேர்ந்தெடுக்கும் குழுக்கள் மட்டுமே ஒத்திசையும், அதிலுள்ளவர்களுடன் மட்டும்.',
+      privAlt: 'கட்டுப்பாடு உங்களிடம்: செயலியைப் பூட்டுங்கள், அனைத்தையும் இலவசமாக ஏற்றுமதி செய்யுங்கள், எப்போது வேண்டுமானாலும் கணக்கை நீக்குங்கள். பகிரப்பட்ட குழுக்கள் ஒத்திசைந்து அனைவரும் ஒரே எண்களைப் பார்ப்பார்கள்.',
+      control: 'கட்டுப்பாடு உங்களிடம்',
+      rowLock: 'கைரேகை அல்லது முகத்தால் பூட்டு',
+      rowExport: 'எப்போதும் அனைத்தையும் ஏற்றுமதி செய்யலாம். இலவசம்.',
+      rowDelete: 'எப்போது வேண்டுமானாலும் கணக்கை நீக்கலாம்',
+      syncTitle: 'பகிரப்பட்ட குழுக்கள் ஒத்திசையும்',
+      syncSub: 'அனைவரும் ஒரே எண்களைப் பார்க்க',
+      invitedOnly: 'நீங்கள் அழைத்தவர்கள் மட்டுமே குழுவைப் பார்க்க முடியும்',
+      flat4b: 'வீடு 4B',
+      spEyebrow: 'இடங்கள்',
+      spTitle: 'வாழ்க்கையின் ஒவ்வொரு பகுதிக்கும்\nதனி இடம்.',
+      spBody: 'தனிப்பட்டது, குடும்பம், பயணம், பணி தனித்தனியாக இருக்கும். ஒரே தொடுதலில் மாறலாம்.',
+      spAlt: 'எடுத்துக்காட்டு: நான்கு இடங்கள் அருகருகே. தனிப்பட்ட செலவு, குடும்பக் கட்டணம், பயணச் செலுத்தல், வணிகக் கோரிக்கைகள்.',
+      personal: 'தனிப்பட்டது',
+      family: 'குடும்பம்',
+      business: 'Studio North',
+      spentMonth: 'இந்த மாதச் செலவு',
+      feesDue: 'வெள்ளிக்குள் பள்ளிக் கட்டணம்',
+      claimsApprove: '3 கோரிக்கைகளை அங்கீகரிக்க',
+    },
   },
   onboarding: [
     {
@@ -29650,6 +29901,7 @@ const hi: UiStrings = {
       flat: 'फ़्लैट या घर',
       family: 'परिवार',
       own: 'सिर्फ़ मेरा अपना पैसा',
+      work: 'काम के ख़र्च',
     },
     suggested: { trip: 'हमारी यात्रा', flat: 'हमारा फ़्लैट', family: 'परिवार' },
     voiceTitle: 'बोलिए।\nहम लिख देंगे।',
@@ -29664,6 +29916,89 @@ const hi: UiStrings = {
     notSaved: 'कुछ भी सेव नहीं हुआ। यह बस एक कोशिश थी।',
     done: 'हो गया',
     typeInstead: 'मैं टाइप करूँगा',
+    signedInWith: '{provider} से साइन इन किया',
+    helloTitle: 'नमस्ते {name}, दोस्त आपको क्या कहकर बुलाएँ?',
+    yourName: 'आपका नाम',
+    clearName: 'नाम मिटाएँ',
+    allWeNeed: 'हमें बस इतना ही चाहिए।',
+    looksRight: 'ठीक है, आगे बढ़ें',
+    changePhoto: 'फ़ोटो बदलें',
+    intentEyebrow: 'एक सवाल',
+    demoGroup: 'अभी पक्का नहीं? डेमो ग्रुप आज़माएँ',
+    pageOf: 'पेज {n} / {total}',
+    intentSub: { trip: 'साथ-साथ बाँटें, बाद में हिसाब करें', flat: 'किराया, बिल और राशन', family: 'सबका ख़र्च, एक नज़र में', work: 'क्लेम, एडवांस और टीम का ख़र्च', own: 'ख़र्च, बजट और बकाया' },
+    story: {
+      addEyebrow: 'आवाज़ से जोड़ें',
+      addTitle: 'बोलिए।\nWaves लिख देगा।',
+      addBody: 'यह रक़म, लोग और बँटवारा सुन लेता है। आप जाँचकर जोड़ें दबाइए।',
+      voicePlan: 'बेसिक वॉइस हमेशा मुफ़्त है। AI वॉइस: फ़्री में महीने में {free} कमांड, Pro में {pro}।',
+      addAlt: 'उदाहरण: आप डिनर और किसके साथ बाँटना है बोलते हैं, और Waves बराबर बँटा ख़र्च लिख देता है।',
+      youSaid: 'आपने कहा',
+      said: '“डिनर {amount}, आशा और रवि के साथ बाँटो”',
+      wavesWrote: 'Waves ने लिखा',
+      dinner: 'डिनर',
+      todayPaid: 'आज · आपने चुकाया',
+      splitWays: 'बराबर {n} हिस्सों में',
+      you: 'आप',
+      scan: 'स्कैन',
+      say: 'बोलें',
+      type: 'टाइप',
+      askEyebrow: 'Waves से पूछें',
+      askTitle: 'अपने पैसों के बारे में\nकुछ भी पूछिए।',
+      askBody: 'किसे चुकाना है, पैसा कहाँ गया, क्या बकाया है। जवाब इसी फ़ोन के डेटा से आते हैं।',
+      askPlan: 'आपकी अपनी एंट्री के सवाल मुफ़्त हैं। उन्नत जवाब Pro के साथ मिलते हैं, या क्रेडिट लगते हैं।',
+      askAlt: 'उदाहरण: आप पूछते हैं इस महीने किससे पैसे लेने हैं, और Waves इस फ़ोन से लोगों और रक़मों के साथ जवाब देता है।',
+      question: 'इस महीने मुझे किससे पैसे लेने हैं?',
+      fromPhone: 'इस फ़ोन से',
+      owedBy: '{n} लोगों से आपको लेने हैं',
+      chipSpend: 'इस महीने का ख़र्च',
+      chipBiggest: 'सबसे बड़ा ख़र्च',
+      askField: 'Waves से पूछें या बताएँ…',
+      fewEyebrow: 'ट्रिप और ग्रुप',
+      fewTitle: 'छह उधार अंदर।\nतीन भुगतान बाहर।',
+      fewBody: 'Waves सबका हिसाब चुकाने वाले सबसे कम भुगतान निकालता है।',
+      fewAlt: 'उदाहरण: चार दोस्तों के बीच छह उधार तीन भुगतान बन जाते हैं।',
+      trip: 'लिस्बन ट्रिप',
+      debts: '6 उधार',
+      payments: '3 भुगतान',
+      everyoneOwes: 'सबको किसी न किसी को देना है।',
+      youPay: 'आप {to} को देते हैं',
+      pays: '{name} {to} को देता है',
+      linkEyebrow: 'दोस्तों को बुलाएँ',
+      linkTitle: 'एक लिंक भेजें।\nऐप की ज़रूरत नहीं।',
+      linkBody: 'दोस्त ब्राउज़र में खोलते हैं, अपना हिस्सा देखते हैं और अपने रोज़ के ऐप से चुकाते हैं।',
+      linkAlt: 'उदाहरण: आप चैट में एक लिंक भेजते हैं, दोस्त उसे ब्राउज़र में खोलकर अपना हिस्सा देखता और चुकाता है। सब चुकता दिखते हैं।',
+      chatMsg: 'शुक्रवार का डिनर। हिस्से यहाँ हैं',
+      friday: 'शुक्रवार का डिनर',
+      sentTo: '{n} दोस्तों को भेजा',
+      whatSees: 'टॉम को ब्राउज़र में क्या दिखता है',
+      paidFor: '{name} ने चार लोगों के लिए {amount} चुकाए',
+      yourShare: 'आपका हिस्सा',
+      payName: '{name} को चुकाएँ',
+      allPaid: '3 में से 3 ने चुकाया',
+      privEyebrow: 'प्राइवेसी',
+      privTitle: 'आपका डेटा\nआपके हाथ में।',
+      privBody: 'सिर्फ़ वही ग्रुप सिंक होते हैं जिन्हें आप शेयर करें, और सिर्फ़ उनके सदस्यों के साथ।',
+      privAlt: 'कंट्रोल आपके पास: ऐप लॉक करें, सब कुछ मुफ़्त एक्सपोर्ट करें और जब चाहें अकाउंट हटाएँ। शेयर किए ग्रुप सिंक होते हैं ताकि सबको वही आँकड़े दिखें।',
+      control: 'कंट्रोल आपके पास',
+      rowLock: 'फ़िंगरप्रिंट या चेहरे से लॉक',
+      rowExport: 'जब चाहें सब एक्सपोर्ट करें। मुफ़्त।',
+      rowDelete: 'जब चाहें अपना अकाउंट हटाएँ',
+      syncTitle: 'शेयर किए ग्रुप सिंक होते हैं',
+      syncSub: 'ताकि सबको वही आँकड़े दिखें',
+      invitedOnly: 'ग्रुप सिर्फ़ वही देख सकते हैं जिन्हें आप बुलाएँ',
+      flat4b: 'फ़्लैट 4B',
+      spEyebrow: 'स्पेस',
+      spTitle: 'ज़िंदगी के हर हिस्से का\nअपना स्पेस।',
+      spBody: 'निजी, परिवार, ट्रिप और काम अलग रहते हैं। एक टैप में बदलें।',
+      spAlt: 'उदाहरण: चार स्पेस साथ-साथ। निजी ख़र्च, परिवार का देय बिल, ट्रिप का भुगतान और मंज़ूर करने वाले बिज़नेस क्लेम।',
+      personal: 'निजी',
+      family: 'परिवार',
+      business: 'Studio North',
+      spentMonth: 'इस महीने का ख़र्च',
+      feesDue: 'शुक्रवार तक स्कूल फ़ीस',
+      claimsApprove: '3 क्लेम मंज़ूर करने हैं',
+    },
   },
   onboarding: [
     {
@@ -38804,6 +39139,7 @@ const ar: UiStrings = {
       flat: 'شقة أو منزل',
       family: 'العائلة',
       own: 'أموالي الخاصة فقط',
+      work: 'مصاريف العمل',
     },
     suggested: { trip: 'رحلتنا', flat: 'شقتنا', family: 'العائلة' },
     voiceTitle: 'قلها.\nونحن نكتبها.',
@@ -38818,6 +39154,89 @@ const ar: UiStrings = {
     notSaved: 'لم يُحفظ شيء. كانت هذه مجرد تجربة.',
     done: 'تم',
     typeInstead: 'سأكتب',
+    signedInWith: 'سجّلت الدخول عبر {provider}',
+    helloTitle: 'مرحبًا {name}، بماذا يناديك أصدقاؤك؟',
+    yourName: 'اسمك',
+    clearName: 'مسح الاسم',
+    allWeNeed: 'هذا كل ما نحتاجه.',
+    looksRight: 'يبدو صحيحًا، تابع',
+    changePhoto: 'تغيير الصورة',
+    intentEyebrow: 'سؤال واحد',
+    demoGroup: 'لست متأكدًا بعد؟ جرّب مجموعة تجريبية',
+    pageOf: 'صفحة {n} من {total}',
+    intentSub: { trip: 'قسّم أثناء الرحلة وسوِّ الحساب بعدها', flat: 'الإيجار والفواتير والبقالة', family: 'إنفاق الجميع في عرض واحد', work: 'المطالبات والسلف ومصاريف الفريق', own: 'الإنفاق والميزانيات والمستحقات' },
+    story: {
+      addEyebrow: 'الإضافة بالصوت',
+      addTitle: 'قلها.\nوWaves يكتبها.',
+      addBody: 'يلتقط المبلغ والأشخاص والتقسيم. تراجعه ثم تضغط إضافة.',
+      voicePlan: 'الصوت الأساسي مجاني دائمًا. صوت الذكاء الاصطناعي: {free} أوامر شهريًا في المجاني و{pro} في Pro.',
+      addAlt: 'مثال: تقول عشاءً ومع من يُقسَّم، فيكتب Waves المصروف مقسّمًا بالتساوي.',
+      youSaid: 'قلت',
+      said: '“عشاء {amount}، قسّمه مع آشا ورافي”',
+      wavesWrote: 'كتب Waves هذا',
+      dinner: 'عشاء',
+      todayPaid: 'اليوم · دفعتَ أنت',
+      splitWays: 'تقسيم بالتساوي على {n}',
+      you: 'أنت',
+      scan: 'مسح',
+      say: 'قل',
+      type: 'اكتب',
+      askEyebrow: 'اسأل Waves',
+      askTitle: 'اسأل أي شيء\nعن أموالك.',
+      askBody: 'من يدين لك، أين ذهب المال، ما المستحق. الإجابات من البيانات الموجودة على هذا الهاتف.',
+      askPlan: 'الأسئلة عن قيودك الخاصة مجانية. الإجابات المتقدمة مع Pro أو باستخدام الرصيد.',
+      askAlt: 'مثال: تسأل من يدين لك هذا الشهر، فيجيب Waves من هذا الهاتف بالأشخاص والمبالغ.',
+      question: 'من يدين لي هذا الشهر؟',
+      fromPhone: 'من هذا الهاتف',
+      owedBy: 'مستحق لك من {n} أشخاص',
+      chipSpend: 'إنفاق هذا الشهر',
+      chipBiggest: 'أكبر مصروف',
+      askField: 'اسأل Waves أو أخبره…',
+      fewEyebrow: 'الرحلات والمجموعات',
+      fewTitle: 'ست ديون تدخل.\nثلاث دفعات تخرج.',
+      fewBody: 'يحسب Waves أقل عدد من الدفعات يسوّي حساب الجميع.',
+      fewAlt: 'مثال: ست ديون بين أربعة أصدقاء تصبح ثلاث دفعات.',
+      trip: 'رحلة لشبونة',
+      debts: '6 ديون',
+      payments: '3 دفعات',
+      everyoneOwes: 'الكل مدين لأحد.',
+      youPay: 'تدفع لـ{to}',
+      pays: '{name} يدفع لـ{to}',
+      linkEyebrow: 'دعوة الأصدقاء',
+      linkTitle: 'أرسل رابطًا واحدًا.\nبلا حاجة لتطبيق.',
+      linkBody: 'يفتحه الأصدقاء في المتصفح ويرون حصتهم ويدفعون بالتطبيق الذي يستخدمونه أصلًا.',
+      linkAlt: 'مثال: ترسل رابطًا في محادثة، يفتحه صديق في المتصفح ويرى حصته ويدفع. يظهر الجميع كمدفوع.',
+      chatMsg: 'عشاء الجمعة. الحصص هنا',
+      friday: 'عشاء الجمعة',
+      sentTo: 'أُرسل إلى {n} أصدقاء',
+      whatSees: 'ما يراه توم في متصفحه',
+      paidFor: 'دفع {name} {amount} عن أربعة',
+      yourShare: 'حصتك',
+      payName: 'ادفع لـ{name}',
+      allPaid: 'دفع 3 من 3',
+      privEyebrow: 'الخصوصية',
+      privTitle: 'بياناتك\nبين يديك.',
+      privBody: 'لا تُزامَن إلا المجموعات التي تختار مشاركتها، ومع أعضائها فقط.',
+      privAlt: 'التحكم بيدك: اقفل التطبيق، وصدّر كل شيء مجانًا، واحذف حسابك متى شئت. المجموعات المشتركة تتزامن ليرى الجميع الأرقام نفسها.',
+      control: 'التحكم بيدك',
+      rowLock: 'مقفل ببصمة الإصبع أو الوجه',
+      rowExport: 'صدّر كل شيء في أي وقت. مجانًا.',
+      rowDelete: 'احذف حسابك متى شئت',
+      syncTitle: 'المجموعات المشتركة تتزامن',
+      syncSub: 'ليرى الجميع الأرقام نفسها',
+      invitedOnly: 'لا يرى المجموعة إلا من تدعوهم',
+      flat4b: 'الشقة 4B',
+      spEyebrow: 'المساحات',
+      spTitle: 'لكل جزء من حياتك\nمساحته الخاصة.',
+      spBody: 'الشخصي والعائلة والرحلات والعمل تبقى منفصلة. تنتقل بينها بلمسة.',
+      spAlt: 'مثال: أربع مساحات جنبًا إلى جنب. إنفاق شخصي، فاتورة عائلية مستحقة، دفعة رحلة، ومطالبات عمل للموافقة.',
+      personal: 'شخصي',
+      family: 'العائلة',
+      business: 'Studio North',
+      spentMonth: 'أُنفق هذا الشهر',
+      feesDue: 'رسوم المدرسة يوم الجمعة',
+      claimsApprove: '3 مطالبات للموافقة',
+    },
   },
   onboarding: [
     {
