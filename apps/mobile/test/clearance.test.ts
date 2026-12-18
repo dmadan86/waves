@@ -12,12 +12,10 @@ const state = vi.hoisted(() => ({
   segments: ['(tabs)', 'index'] as string[],
   session: { user: { id: 'u1' } } as unknown,
   overBar: 96,
-  keyboardOpen: false,
 }));
 
 vi.mock('expo-router', () => ({ useSegments: () => state.segments }));
 vi.mock('@/lib/auth', () => ({ useAuth: () => ({ session: state.session }) }));
-vi.mock('@/lib/useKeyboardOpen', () => ({ useKeyboardOpen: () => state.keyboardOpen }));
 vi.mock('@waves/ui', () => ({
   useScreenClearance: (base?: number) => 24 + (base ?? 16),
   useTabBarClearance: () => state.overBar,
@@ -27,7 +25,6 @@ beforeEach(() => {
   state.segments = ['(tabs)', 'index'];
   state.session = { user: { id: 'u1' } };
   state.overBar = 96;
-  state.keyboardOpen = false;
 });
 
 describe('useBottomClearance', () => {
@@ -52,10 +49,5 @@ describe('useBottomClearance', () => {
   it('reserves only the system bar when signed out, where no bar is drawn', () => {
     state.session = null;
     expect(useBottomClearance(8)).toBe(32);
-  });
-
-  it('drops the bar room while the keyboard is up, since the keyboard covers the bar', () => {
-    state.keyboardOpen = true;
-    expect(useBottomClearance()).toBe(40);
   });
 });

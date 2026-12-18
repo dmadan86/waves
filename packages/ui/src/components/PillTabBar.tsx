@@ -1,5 +1,20 @@
-import { memo, useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Animated, Pressable, View, type LayoutChangeEvent } from 'react-native';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
+import {
+  Animated,
+  Keyboard,
+  Platform,
+  Pressable,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { sharedLabelScale } from '../labelFit';
@@ -130,6 +145,9 @@ const MEASURE_WIDTH = 2000;
 export function useTabBarClearance(): number {
   const insets = useSafeAreaInsets();
   const fab = useSyncExternalStore(subscribeFab, () => fabShown);
+  const keyboardOpen = useKeyboardUp();
+  // The keyboard covers the bar, so its room would only float a pinned Save over an empty strip.
+  if (keyboardOpen) return insets.bottom + spacing.md;
   // The raised centre button pokes CENTER_RAISE + CENTER_RIM above the bar: clear that, then leave a
   // breath (spacing.lg) so the last row ends above the button's rim, not under it.
   return (
@@ -140,6 +158,24 @@ export function useTabBarClearance(): number {
     spacing.lg +
     (fab ? CENTER_SIZE + FAB_GAP : 0)
   );
+}
+
+function useKeyboardUp(): boolean {
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () =>
+      setUp(true),
+    );
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () =>
+      setUp(false),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return up;
 }
 
 /**

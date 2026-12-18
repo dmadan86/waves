@@ -30,7 +30,6 @@ import { useScreenClearance, useTabBarClearance } from '@waves/ui';
 
 import { useAuth } from '@/lib/auth';
 import { resolveTabBar } from '@/lib/tabBar';
-import { useKeyboardOpen } from '@/lib/useKeyboardOpen';
 
 /**
  * The foot for whatever sits last on this screen: the system navigation bar,
@@ -54,8 +53,6 @@ export function useBottomClearance(base?: number): number {
   // decision, never a decision about whether to call a hook.
   const screen = useScreenClearance(base);
   const overBar = useTabBarClearance();
-  // The keyboard covers the bar, so reserving its room would float a pinned footer over an empty strip.
-  const keyboardOpen = useKeyboardOpen();
 
-  return hidden || keyboardOpen ? screen : Math.max(screen, overBar);
+  return hidden ? screen : Math.max(screen, overBar);
 }
