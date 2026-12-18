@@ -79,6 +79,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         '@type': 'WebSite',
         '@id': websiteId,
         name: site.name,
+        // Google's site-name hint: "Waves" alone is a common word.
+        alternateName: ['Waves app', 'Waves Split'],
         url: `${site.url}/`,
         inLanguage: locale,
         publisher: { '@id': orgId },
