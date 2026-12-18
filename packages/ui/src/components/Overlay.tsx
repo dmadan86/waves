@@ -469,7 +469,19 @@ export function Sheet({
   // the card's natural height — so every sheet came out at 75% (or 88%, 90%…)
   // of itself: the last rows clipped, and the missing quarter left as a band
   // of scrim under a card that no longer reached the bottom edge.
-  const cardStyle = resolveSheetHeight(style, screenHeight);
+  const resolved = resolveSheetHeight(style, screenHeight);
+  // With the keyboard up the card gets only the room above it, below the
+  // status bar; a tall sheet shrinks (its list scrolls) instead of running off
+  // the top of the screen.
+  const room = screenHeight - keyboard - insets.top;
+  const cardStyle =
+    keyboard > 0
+      ? {
+          ...resolved,
+          maxHeight:
+            typeof resolved?.maxHeight === 'number' ? Math.min(resolved.maxHeight, room) : room,
+        }
+      : resolved;
 
   // Reduced motion drops the entrance travel, not the drag: a sheet you are
   // holding should follow your finger whatever the OS says about animation.
