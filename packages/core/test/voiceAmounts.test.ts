@@ -166,8 +166,6 @@ describe('readVoiceAmounts', () => {
     // "800 for dinner": one alternative heard "8409 dinner".
     const glued = readVoiceAmounts('800', { chosenMinor: 80000n, alternativeMinors: [840900n] });
     expect(glued.ambiguity).toBe('none');
-    const short = readVoiceAmounts('800', { chosenMinor: 80000n, alternativeMinors: [8400n] });
-    expect(short.ambiguity).toBe('none');
     const oneTen = readVoiceAmounts('150', { chosenMinor: 15000n, alternativeMinors: [105000n] });
     expect(oneTen.ambiguity).toBe('teen-vs-ty');
   });

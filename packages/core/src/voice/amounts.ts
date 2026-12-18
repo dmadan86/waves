@@ -1118,13 +1118,16 @@ export function readVoiceAmounts(text: string, ctx: VoiceAmountContext = {}): Vo
   const pick = baseMinor;
 
   // 1. The recogniser's own alternatives disagree on the number.
-  // Real mishearings stay within 8x (15/50, 150/1050); a rival further off is the
-  // engine gluing "for" into the number ("800 for dinner" heard as 84 or 8409).
-  const near = (minor: bigint): boolean =>
-    pick !== null && minor * 8n >= pick && minor <= pick * 8n;
+  // A rival with more significant digits than a mishearing adds is the engine
+  // gluing words into the number ("800 for dinner" heard as 8409), not a choice.
+  const sigDigits = (minor: bigint): number => minor.toString().replace(/0+$/u, '').length;
   const rivals = (ctx.alternativeMinors ?? []).filter(
     (minor): minor is bigint =>
-      minor !== null && minor > 0n && pick !== null && minor !== pick && near(minor),
+      minor !== null &&
+      minor > 0n &&
+      pick !== null &&
+      minor !== pick &&
+      sigDigits(minor) <= sigDigits(pick) + 1,
   );
   const [rival] = rivals;
   if (pick !== null && rival !== undefined) {
