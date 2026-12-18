@@ -18,7 +18,8 @@ import { makeMutable } from 'react-native-reanimated';
 /** Where the bar is asked to be: 0 shown, 1 tucked below the screen's edge. */
 export const tabBarTucked = makeMutable(0);
 
-let lastY = 0;
+/** NaN until a list reports: its first offset only sets the baseline. */
+let lastY = Number.NaN;
 let travel = 0;
 let tucked = false;
 
@@ -32,11 +33,6 @@ function setTucked(next: boolean): void {
 const TOP_ZONE = 48;
 /** How far the finger must keep going one way before the bar moves, so a wobble does nothing. */
 const THRESHOLD = 24;
-/**
- * A jump bigger than this between two events is not a scroll: it is a new list
- * reporting for the first time, or a programmatic jump. It moves no bar.
- */
-const JUMP = 240;
 
 export function trackTabBarScroll(y: number): void {
   const dy = y - lastY;
@@ -46,10 +42,10 @@ export function trackTabBarScroll(y: number): void {
     setTucked(false);
     return;
   }
-  if (Math.abs(dy) > JUMP) {
-    travel = 0;
-    return;
-  }
+  // A busy screen hands over its scroll in big coalesced steps, so a large step
+  // is still a real scroll and counts; only a list's first report (no baseline,
+  // or a screen just opened) is skipped.
+  if (Number.isNaN(dy)) return;
   // Travel counts one direction at a time; turning round starts it again.
   if (dy > 0 !== travel > 0) travel = 0;
   travel += dy;
@@ -60,5 +56,6 @@ export function trackTabBarScroll(y: number): void {
 /** Bring the bar back (a new screen opened: it must never start hidden). */
 export function showTabBar(): void {
   travel = 0;
+  lastY = Number.NaN;
   setTucked(false);
 }

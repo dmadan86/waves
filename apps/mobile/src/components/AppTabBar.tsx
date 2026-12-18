@@ -273,7 +273,7 @@ export function AppTabBar() {
       if (reduced) tuck.value = withTiming(to, { duration: 160 });
       else if (to === 1)
         tuck.value = withTiming(1, { duration: 220, easing: Easing.in(Easing.quad) });
-      else tuck.value = withSpring(0, { damping: 16, stiffness: 200, mass: 0.9 });
+      else tuck.value = withSpring(0, { duration: 420, dampingRatio: 0.72 });
       runOnJS(setTucked)(to === 1);
     },
     [reduced],
