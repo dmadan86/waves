@@ -54,6 +54,6 @@ describe('AppTabBar', () => {
     route.segments = ['(tabs)', 'index'];
     route.session = { user: { id: 'u1' } };
     const out = html(<AppTabBar />);
-    expect(out).toMatch(/Home|Groups|Activity|Personal/);
+    expect(out).toMatch(/Home|Groups|Friends|Review/);
   });
 });

@@ -3,7 +3,7 @@
  *
  * The bar is rendered once over the whole navigation stack (see `AppTabBar`),
  * and two questions decide what it does on any given screen: should it show at
- * all, and which of the five destinations reads as current. Both are a function
+ * all, and which destination reads as current. Both are a function
  * of the route segments alone, so they live here away from the component.
  */
 
@@ -46,13 +46,13 @@ export interface TabBarState {
   /** True when the bar should not render on this route at all. */
   readonly hidden: boolean;
   /**
-   * The destination key that reads as current: one of the four tabs, or '' when
-   * nothing is current (settings and other non-destinations).
+   * The destination key that reads as current, or '' when nothing is current
+   * (settings and other non-destinations).
    */
   readonly activeKey: string;
 }
 
-export type TabBarRoute = '/' | '/groups' | '/captures' | '/me';
+export type TabBarRoute = '/' | '/groups' | '/captures' | '/friends';
 
 /**
  * The route a bottom-bar tap should navigate to, or null when the destination is
@@ -70,8 +70,8 @@ export function tabBarRouteForSelection(
       return '/groups';
     case 'captures':
       return '/captures';
-    case 'me':
-      return '/me';
+    case 'friends':
+      return '/friends';
     default:
       return '/';
   }
@@ -103,8 +103,6 @@ export function resolveTabBar(segments: readonly string[], signedOut = false): T
 
   let activeKey = '';
   if (root === '(tabs)') activeKey = segments[1] ?? 'index';
-  // Friends is no longer a bar destination; it is opened from Home, so Home stays lit.
-  if (activeKey === 'friends') activeKey = 'index';
   // The Groups tab is the root `groups` screen (not a (tabs) child), and a group belongs to it.
   // Activity and actions belong to Home; settings and other routes select nothing.
   if (root === 'groups' || root === 'group') activeKey = 'groups';

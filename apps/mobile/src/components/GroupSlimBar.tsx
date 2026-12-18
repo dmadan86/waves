@@ -20,6 +20,7 @@ export function GroupSlimBar({
   verdict,
   hidden: hiddenOverride,
   onBack,
+  onSearch,
 }: {
   groupId: string;
   group: GroupRow;
@@ -32,6 +33,7 @@ export function GroupSlimBar({
   hidden?: boolean;
   /** Overrides the Back press. */
   onBack?: () => void;
+  onSearch?: () => void;
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -93,6 +95,24 @@ export function GroupSlimBar({
           )}
         </Row>
       </View>
+      {onSearch ? (
+        <Pressable
+          onPress={onSearch}
+          accessibilityRole="button"
+          accessibilityLabel={t.group.searchExpenses}
+          hitSlop={4}
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: 18,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: theme.color.brand,
+          }}
+        >
+          <Ionicons name="search" size={iconSize.md} color={ink} />
+        </Pressable>
+      ) : null}
       <Pressable
         hitSlop={4}
         onPress={() => router.push(`/group/${groupId}/add-expense`)}

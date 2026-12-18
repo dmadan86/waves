@@ -11,11 +11,17 @@ describe('tab root selection', () => {
     expect(tabBarRouteForSelection('index', 'index', isTabRoot(segments, 'index'))).toBe('/');
   });
 
-  it.each(['index', 'friends', 'captures', 'me'])('suppresses %s only at its root', (key) => {
+  it.each(['index', 'friends', 'captures'])('suppresses %s only at its root', (key) => {
     expect(tabBarRouteForSelection(key, key, isTabRoot(['(tabs)', key], key))).toBeNull();
     expect(
       tabBarRouteForSelection(key, key, isTabRoot(['(tabs)', key, 'detail'], key)),
     ).not.toBeNull();
+  });
+
+  it('routes Friends from Home and suppresses it only at its root', () => {
+    expect(tabBarRouteForSelection('index', 'friends')).toBe('/friends');
+    expect(isTabRoot(['(tabs)', 'friends'], 'friends')).toBe(true);
+    expect(isTabRoot(['(tabs)', 'friends', 'detail'], 'friends')).toBe(false);
   });
 
   it('returns nested Personal screens to their owning destination', () => {

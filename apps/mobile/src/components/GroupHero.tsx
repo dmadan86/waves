@@ -8,6 +8,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  TextInput,
   View,
   useWindowDimensions,
 } from 'react-native';
@@ -110,6 +111,13 @@ export function GroupHero({
   spendForFamily = false,
   leftOwing = 0,
   onOpenMenu,
+  onSearch,
+  searchOpen = false,
+  query = '',
+  onQuery,
+  onCloseSearch,
+  filterCount = 0,
+  onOpenFilter,
   menuButtonRef,
   hidden: hiddenOverride,
   onBack,
@@ -136,6 +144,13 @@ export function GroupHero({
   /** Members who left but still have a balance: "2 members · 1 left". */
   leftOwing?: number;
   onOpenMenu: () => void;
+  onSearch?: () => void;
+  searchOpen?: boolean;
+  query?: string;
+  onQuery?: (q: string) => void;
+  onCloseSearch?: () => void;
+  filterCount?: number;
+  onOpenFilter?: () => void;
   /** On the ⋮, so the menu it opens can be measured from it and drop from it. */
   menuButtonRef?: Ref<View>;
   /** Overrides the dashboard balance mask (the household follows the Personal one). */
@@ -488,65 +503,175 @@ export function GroupHero({
             </View>
 
             <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-              <Pressable
-                onPress={() => router.push(`/group/${groupId}/members`)}
-                accessibilityRole="button"
-                accessibilityLabel={t.group.membersLabel}
-                style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}
-              >
-                {shownMembers.map((member, index) => (
+              {searchOpen ? (
+                <>
                   <View
-                    key={member.id}
                     style={{
-                      marginStart: index === 0 ? 0 : -6,
-                      borderRadius: FACE / 2,
-                      borderWidth: 1.5,
-                      borderColor: 'rgba(255,255,255,0.9)',
+                      flex: 1,
+                      minWidth: 0,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: theme.spacing.sm,
+                      minHeight: 40,
+                      paddingHorizontal: theme.spacing.md,
+                      borderRadius: theme.radius.pill,
+                      backgroundColor: theme.color.onBrand,
                     }}
                   >
-                    <PersonAvatar
-                      name={displayName(member, null, blockedIds, t.misc.someone)}
-                      member={member}
-                      ghost={isGhost(member) || isBlockedMember(member, blockedIds)}
-                      size={FACE}
+                    <Ionicons name="search" size={iconSize.md} color={pillInk} />
+                    <TextInput
+                      autoFocus
+                      value={query}
+                      onChangeText={onQuery}
+                      autoCapitalize="none"
+                      returnKeyType="search"
+                      accessibilityRole="search"
+                      accessibilityLabel={t.group.searchExpenses}
+                      placeholder={t.group.searchExpenses}
+                      placeholderTextColor={theme.color.textMuted}
+                      style={{
+                        flex: 1,
+                        minWidth: 0,
+                        fontSize: 14,
+                        color: pillInk,
+                        paddingVertical: 0,
+                      }}
                     />
+                    <Pressable
+                      onPress={onCloseSearch}
+                      accessibilityRole="button"
+                      accessibilityLabel={t.group.clearExpenseSearch}
+                      hitSlop={8}
+                    >
+                      <Ionicons name="close" size={iconSize.md} color={pillInk} />
+                    </Pressable>
                   </View>
-                ))}
-                {extraMembers > 0 ? (
-                  <Text
-                    variant="micro"
-                    style={{ color: ink, marginStart: theme.spacing.xs, fontWeight: '700' }}
+                  {onOpenFilter ? (
+                    <Pressable
+                      onPress={onOpenFilter}
+                      accessibilityRole="button"
+                      accessibilityLabel={t.group.filterTitle}
+                      hitSlop={6}
+                      style={({ pressed }) => ({
+                        width: 40,
+                        height: 40,
+                        borderRadius: theme.radius.pill,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: theme.color.onBrand,
+                        opacity: pressed ? 0.85 : 1,
+                      })}
+                    >
+                      <Ionicons name="options-outline" size={iconSize.md} color={pillInk} />
+                      {filterCount > 0 ? (
+                        <View
+                          style={{
+                            position: 'absolute',
+                            top: -4,
+                            end: -4,
+                            minWidth: 16,
+                            height: 16,
+                            paddingHorizontal: 4,
+                            borderRadius: 8,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: theme.color.brand,
+                          }}
+                        >
+                          <Text
+                            variant="micro"
+                            style={{ color: theme.color.onBrand, fontWeight: '700' }}
+                          >
+                            {String(filterCount)}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </Pressable>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <Pressable
+                    onPress={() => router.push(`/group/${groupId}/members`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t.group.membersLabel}
+                    style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}
                   >
-                    +{extraMembers}
-                  </Text>
-                ) : null}
-              </Pressable>
-              {/* The way to bring somebody in: the group's invite sheet. */}
-              <Pressable
-                onPress={() => router.push(`/group/${groupId}/invite`)}
-                accessibilityRole="button"
-                accessibilityLabel={t.people.inviteTitle}
-                hitSlop={6}
-                style={{
-                  width: FACE,
-                  height: FACE,
-                  borderRadius: FACE / 2,
-                  borderWidth: 1.5,
-                  borderStyle: 'dashed',
-                  borderColor: ink,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="add" size={iconSize.lg} color={ink} />
-              </Pressable>
+                    {shownMembers.map((member, index) => (
+                      <View
+                        key={member.id}
+                        style={{
+                          marginStart: index === 0 ? 0 : -6,
+                          borderRadius: FACE / 2,
+                          borderWidth: 1.5,
+                          borderColor: 'rgba(255,255,255,0.9)',
+                        }}
+                      >
+                        <PersonAvatar
+                          name={displayName(member, null, blockedIds, t.misc.someone)}
+                          member={member}
+                          ghost={isGhost(member) || isBlockedMember(member, blockedIds)}
+                          size={FACE}
+                        />
+                      </View>
+                    ))}
+                    {extraMembers > 0 ? (
+                      <Text
+                        variant="micro"
+                        style={{ color: ink, marginStart: theme.spacing.xs, fontWeight: '700' }}
+                      >
+                        +{extraMembers}
+                      </Text>
+                    ) : null}
+                  </Pressable>
+                  {/* The way to bring somebody in: the group's invite sheet. */}
+                  <Pressable
+                    onPress={() => router.push(`/group/${groupId}/invite`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t.people.inviteTitle}
+                    hitSlop={6}
+                    style={{
+                      width: FACE,
+                      height: FACE,
+                      borderRadius: FACE / 2,
+                      borderWidth: 1.5,
+                      borderStyle: 'dashed',
+                      borderColor: ink,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Ionicons name="add" size={iconSize.lg} color={ink} />
+                  </Pressable>
+                  {onSearch ? (
+                    <Pressable
+                      onPress={onSearch}
+                      accessibilityRole="button"
+                      accessibilityLabel={t.group.searchExpenses}
+                      hitSlop={6}
+                      style={({ pressed }) => ({
+                        marginStart: 'auto',
+                        width: 40,
+                        height: 40,
+                        borderRadius: theme.radius.pill,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: theme.color.onBrand,
+                        opacity: pressed ? 0.85 : 1,
+                      })}
+                    >
+                      <Ionicons name="search" size={iconSize.md} color={pillInk} />
+                    </Pressable>
+                  ) : null}
+                </>
+              )}
               <Pressable
                 hitSlop={{ top: 2, bottom: 2 }}
                 accessibilityRole="button"
                 accessibilityLabel={t.addExpense}
                 onPress={() => router.push(`/group/${groupId}/add-expense`)}
                 style={({ pressed }) => ({
-                  marginStart: 'auto',
+                  marginStart: onSearch ? undefined : 'auto',
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: theme.spacing.xs,
@@ -559,7 +684,7 @@ export function GroupHero({
               >
                 <Ionicons name="add" size={iconSize.xl} color={pillInk} />
                 <Text variant="subheading" style={{ color: pillInk }} numberOfLines={1}>
-                  {t.addExpense}
+                  {t.group.expenseButton}
                 </Text>
               </Pressable>
             </Row>

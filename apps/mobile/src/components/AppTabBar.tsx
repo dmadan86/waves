@@ -243,7 +243,7 @@ export function AppTabBar() {
     opacity: p.value,
     transform: reduced ? [] : [{ scale: 0.6 + mic.value * 0.4 }],
   }));
-  // The shared bar is the same for everyone: Home · Groups · Review · Personal. Companies are
+  // The shared bar is the same for everyone: Home · Groups · Review · Friends. Companies are
   // reached from the top space switcher, never by swapping a tab in (owner's call).
   const sharedActive = sharedKey;
   const altActive = company
@@ -402,10 +402,10 @@ export function AppTabBar() {
         badge: captureBadge,
       },
       {
-        key: 'me',
-        label: t.personal.tab,
+        key: 'friends',
+        label: t.friends,
         icon: (color, focused) => (
-          <Ionicons name={focused ? 'wallet' : 'wallet-outline'} size={iconSize.lg} color={color} />
+          <Ionicons name={focused ? 'person' : 'person-outline'} size={iconSize.lg} color={color} />
         ),
       },
     ],
@@ -414,8 +414,8 @@ export function AppTabBar() {
       locale,
       t.captures.unassignedBody,
       t.groupsTitle,
+      t.friends,
       t.home,
-      t.personal.tab,
       t.review,
       waitingCount,
     ],

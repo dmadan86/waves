@@ -680,6 +680,7 @@ function LedgerGroupScreen() {
   const [scope, setScope] = useState<ExpenseScope>('all');
   const [monthKey, setMonthKey] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   // The expense whose ⋮ menu is open, if any.
   const [filterOpen, setFilterOpen] = useState(false);
   // Session-only: group the Expenses tab by date (months) or by who paid.
@@ -1904,7 +1905,10 @@ function LedgerGroupScreen() {
   // The filter and search ride in the list header, so they scroll away with the rows.
   const searchRow = (
     <>
-      {activeTab === Tab.Expenses && visibleExpenses.length > 0 ? (
+      {!classic &&
+      activeTab === Tab.Expenses &&
+      visibleExpenses.length > 0 &&
+      (searchOpen || query.length > 0 || filterCount > 0) ? (
         <ExpenseFilterBar
           filterCount={filterCount}
           filterLabel={pill.active ? `${t.group.filterTitle}: ${pill.text}` : t.group.filterTitle}
@@ -1912,7 +1916,12 @@ function LedgerGroupScreen() {
           searchLabel={t.group.searchExpenses}
           clearSearchLabel={t.group.clearExpenseSearch}
           query={query}
-          onQuery={setQuery}
+          autoFocus={searchOpen && query.length === 0}
+          onQuery={(next) => {
+            setQuery(next);
+            // Clearing the query closes search; an active filter keeps the bar up on its own.
+            if (!next) setSearchOpen(false);
+          }}
         />
       ) : null}
       {activeTab === Tab.Expenses && drill ? (
@@ -2422,7 +2431,10 @@ function LedgerGroupScreen() {
             key: 'search',
             icon: 'search-outline',
             label: t.group.searchExpenses,
-            onPress: () => setTab(Tab.Expenses),
+            onPress: () => {
+              setTab(Tab.Expenses);
+              setSearchOpen(true);
+            },
           },
           {
             key: 'add',
@@ -2463,6 +2475,15 @@ function LedgerGroupScreen() {
               currency={ledger.myCurrency}
               myBalance={ledger.myBalance}
               verdict={verdict}
+              onSearch={
+                visibleExpenses.length > 0
+                  ? () => {
+                      setTab(Tab.Expenses);
+                      setSearchOpen(true);
+                      listRef.current?.scrollToOffset({ offset: 0, animated: true });
+                    }
+                  : undefined
+              }
             />
           }
           hero={
@@ -2483,6 +2504,24 @@ function LedgerGroupScreen() {
               leftOwing={leftWithBalance(everyone.data ?? [], ledger.balances)}
               menuButtonRef={menuAnchor.ref}
               onOpenMenu={() => menuAnchor.open(() => setMenuOpen(true))}
+              onSearch={
+                visibleExpenses.length > 0
+                  ? () => {
+                      setTab(Tab.Expenses);
+                      setSearchOpen(true);
+                    }
+                  : undefined
+              }
+              // An active filter keeps the row open: it is the only sign the list is narrowed.
+              searchOpen={searchOpen || query.length > 0 || filterCount > 0}
+              query={query}
+              onQuery={setQuery}
+              onCloseSearch={() => {
+                setQuery('');
+                setSearchOpen(false);
+              }}
+              filterCount={filterCount}
+              onOpenFilter={() => setFilterOpen(true)}
             />
           }
           sticky={
