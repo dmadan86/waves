@@ -30,6 +30,7 @@ const paths = [
   '/compare',
   ...competitors.map((c) => `/compare/${compareSlug(c)}`),
   '/alternatives/splitwise-alternative',
+  '/expense-splitting-app-comparison',
   '/best-bill-splitting-apps',
   '/best-travel-expense-apps',
   '/open-source',
