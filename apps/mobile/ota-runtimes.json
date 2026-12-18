@@ -1,5 +1,11 @@
 {
   "native-7": {
+    "ignoreSources": [
+      "node_modules/@bacons/apple-targets/node_modules/",
+      "node_modules/@bacons/xcode/node_modules/",
+      "node_modules/lru-cache/",
+      "node_modules/minipass/"
+    ],
     "platforms": {
       "android": {},
       "ios": {}
