@@ -10,15 +10,15 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Button, Text, useTheme } from '@waves/ui';
+import { useTheme } from '@waves/ui';
 
 import { VoiceMicPanel } from '@/components/VoiceMicPanel';
 import type { CaptureStage } from '@/components/VoiceCapture';
 import { useVoiceCaptureConfig } from '@/hooks/voice/useVoiceCaptureConfig';
-import { useStrings, fill } from '@/i18n';
+import { useStrings } from '@/i18n';
 import { pushToTalk } from '@/lib/pushToTalk';
 
-import { ListeningBars } from './ListeningBars';
+import { ListeningActions, ListeningStage } from './ListeningStage';
 
 export function AskListening({
   groupId,
@@ -54,53 +54,15 @@ export function AskListening({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cancelSeq]);
 
-  const status =
-    stage?.status === 'listening'
-      ? s.listening
-      : stage?.status === 'processing'
-        ? s.finishing
-        : s.starting;
-  const words = stage?.transcript ?? '';
   return (
     <View style={{ flex: 1 }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={s.tapToFinish}
         onPress={() => stage?.onMicPress()}
-        style={{
-          flex: 1,
-          alignItems: 'center',
-          paddingHorizontal: theme.spacing.lg,
-          paddingTop: theme.spacing.xl * 2,
-          gap: theme.spacing.lg,
-        }}
+        style={{ flex: 1, paddingHorizontal: theme.spacing.lg, gap: theme.spacing.lg }}
       >
-        {stage?.level ? <ListeningBars level={stage.level} /> : null}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
-          {stage?.status === 'listening' ? (
-            <View
-              style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.color.brand }}
-            />
-          ) : null}
-          <Text variant="subheading">{status}</Text>
-        </View>
-        {words ? (
-          <Text
-            align="center"
-            style={{
-              fontSize: 26,
-              lineHeight: 34,
-              fontWeight: '700',
-              color: stage?.final ? theme.color.text : theme.color.textMuted,
-            }}
-          >
-            {words}
-          </Text>
-        ) : (
-          <Text tone="muted" align="center">
-            {fill(s.hint, { example: s.hintExample })}
-          </Text>
-        )}
+        <ListeningStage stage={stage} />
         {/* Errors and permission states come from the capture itself. */}
         <VoiceMicPanel
           noSuggestions
@@ -119,26 +81,15 @@ export function AskListening({
           }}
         />
       </Pressable>
-      <View
-        style={{ alignItems: 'center', gap: theme.spacing.sm, paddingHorizontal: theme.spacing.lg }}
-      >
-        <Text variant="caption" tone="muted">
-          {s.tapToFinish}
-        </Text>
-        <View style={{ flexDirection: 'row', gap: theme.spacing.sm, alignSelf: 'stretch' }}>
-          <Button
-            label={s.cancel}
-            variant="secondary"
-            onPress={() => {
-              live.current = false;
-              onCancel();
-            }}
-          />
-          <View style={{ flex: 1 }}>
-            <Button label={s.done} fullWidth onPress={() => stage?.onMicPress()} />
-          </View>
-        </View>
-      </View>
+      <ListeningActions
+        cancelLabel={s.cancel}
+        finishLabel={s.done}
+        onCancel={() => {
+          live.current = false;
+          onCancel();
+        }}
+        onFinish={() => stage?.onMicPress()}
+      />
     </View>
   );
 }

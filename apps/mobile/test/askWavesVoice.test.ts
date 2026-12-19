@@ -15,11 +15,10 @@ describe('Ask Waves voice entry', () => {
     if (route.source === 'action') expect(route.action.kind).toBe('addExpense');
   });
 
-  it('the floating mic, tap or hold, opens Ask Waves listening and never /voice', () => {
+  it('the floating mic, tap or hold, opens Tell Waves (/voice)', () => {
     const bar = src('components/AppTabBar.tsx');
-    expect(bar).toContain("pathname: '/personal/ask'");
-    expect(bar).toContain("listen: '1'");
-    expect(bar).not.toContain("pathname: '/voice'");
+    expect(bar).toContain("pathname: '/voice'");
+    expect(bar).not.toContain("pathname: '/personal/ask'");
     expect(bar).not.toContain('HoldVoiceHost');
   });
 

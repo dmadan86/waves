@@ -1,0 +1,94 @@
+/**
+ * The listening picture shared by Tell Waves and Ask Waves: the emblem with bars
+ * either side, the status (Starting, Listening with an accent dot, Finishing),
+ * a hint while nothing is heard, then the words large. Presentation only: the
+ * capture's own stage report drives it.
+ */
+
+import { View } from 'react-native';
+
+import { Button, Text, useTheme } from '@waves/ui';
+
+import type { CaptureStage } from '@/components/VoiceCapture';
+import { fill, useStrings } from '@/i18n';
+
+import { ListeningBars } from './ListeningBars';
+
+export function ListeningStage({ stage }: { stage: CaptureStage | null }) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  const s = t.askWaves;
+  const status =
+    stage?.status === 'listening'
+      ? s.listening
+      : stage?.status === 'processing'
+        ? s.finishing
+        : s.starting;
+  const words = stage?.transcript ?? '';
+  return (
+    <View style={{ alignItems: 'center', gap: theme.spacing.lg, paddingTop: theme.spacing.xl }}>
+      {stage?.level ? <ListeningBars level={stage.level} /> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
+        {stage?.status === 'listening' ? (
+          <View
+            style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.color.brand }}
+          />
+        ) : null}
+        <Text variant="subheading">{status}</Text>
+      </View>
+      {words ? (
+        <Text
+          align="center"
+          style={{
+            fontSize: 26,
+            lineHeight: 34,
+            fontWeight: '700',
+            color: stage?.final ? theme.color.text : theme.color.textMuted,
+          }}
+        >
+          {words}
+        </Text>
+      ) : (
+        <Text tone="muted" align="center">
+          {fill(s.hint, { example: s.hintExample })}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+/** Under the stage: "Tap anywhere to finish", Cancel and the primary action. */
+export function ListeningActions({
+  onCancel,
+  onFinish,
+  finishLabel,
+  cancelLabel,
+}: {
+  onCancel: () => void;
+  onFinish: () => void;
+  finishLabel: string;
+  cancelLabel: string;
+}) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  return (
+    <View
+      style={{
+        alignItems: 'center',
+        gap: theme.spacing.sm,
+        paddingHorizontal: theme.spacing.lg,
+        paddingTop: theme.spacing.sm,
+      }}
+    >
+      <Text variant="caption" tone="muted">
+        {t.askWaves.tapToFinish}
+      </Text>
+      <View style={{ flexDirection: 'row', gap: theme.spacing.sm, alignSelf: 'stretch' }}>
+        <Button label={cancelLabel} variant="secondary" onPress={onCancel} />
+        <View style={{ flex: 1 }}>
+          <Button label={finishLabel} fullWidth onPress={onFinish} />
+        </View>
+      </View>
+    </View>
+  );
+}

@@ -55,12 +55,13 @@ import { AskSessionsSheet } from '@/components/ask/AskSessionsSheet';
 import { ChatBubble } from '@/components/chat/ChatBubble';
 import { ChatHeaderAction } from '@/components/chat/ChatCard';
 import { AiConsentSheet } from '@/components/AiConsentSheet';
+import { IdleExamples } from '@/components/ask/IdleExamples';
 import { AskListening } from '@/components/ask/AskListening';
 import { rememberAlternatives } from '@/lib/ask/heardAlternatives';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { SpacePill } from '@/components/SpaceSwitcher';
 import { useSwitcherBonusRetry } from '@/components/personal/SwitcherBenefits';
-import { ListCard, ListItem, PlainHeader } from '@/components/standard';
+import { PlainHeader } from '@/components/standard';
 import { useGroups } from '@/data/hooks';
 import { todayIso } from '@/data/personal';
 import { useSpaceName } from '@/data/personalWealth';
@@ -101,63 +102,16 @@ function IdleChat({
   onSpeak: () => void;
   onExample: (text: string) => void;
 }) {
-  const theme = useTheme();
   const { t } = useStrings();
   const w = t.askWaves;
-  const icons = ['cafe-outline', 'people-outline', 'help-circle-outline'] as const;
   return (
-    <View style={{ alignItems: 'center', gap: theme.spacing.md, paddingTop: theme.spacing.xl }}>
-      <Text variant="heading" align="center">
-        {w.idleTitle}
-      </Text>
-      <Text tone="muted" align="center">
-        {w.idleSub}
-      </Text>
-      <View style={{ alignSelf: 'stretch', gap: theme.spacing.xs, marginTop: theme.spacing.sm }}>
-        <Text variant="caption" tone="muted">
-          {w.tryExample}
-        </Text>
-        <ListCard>
-          {w.examples.map((example, index) => (
-            <ListItem
-              key={example}
-              leading={
-                <Ionicons name={icons[index]!} size={iconSize.md} color={theme.color.textMuted} />
-              }
-              title={example}
-              trailing={
-                <Ionicons
-                  name="arrow-up-outline"
-                  size={iconSize.sm}
-                  color={theme.color.textFaint}
-                />
-              }
-              divider={index < w.examples.length - 1}
-              onPress={() => onExample(example)}
-            />
-          ))}
-        </ListCard>
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={w.speakCta}
-        onPress={onSpeak}
-        style={{
-          width: 64,
-          height: 64,
-          borderRadius: 32,
-          marginTop: theme.spacing.md,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: theme.color.brand,
-        }}
-      >
-        <Ionicons name="mic" size={iconSize.xl} color={theme.color.onBrand} />
-      </Pressable>
-      <Text variant="caption" tone="muted">
-        {w.speakCta}
-      </Text>
-    </View>
+    <IdleExamples
+      title={w.idleTitle}
+      subtitle={w.idleSub}
+      examples={w.examples}
+      onSpeak={onSpeak}
+      onExample={onExample}
+    />
   );
 }
 

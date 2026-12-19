@@ -36,6 +36,19 @@ export interface AskWavesStrings {
   anythingElse: string;
   today: string;
   couldNotSave: string;
+  tellTitle: string;
+  reviewTitle: string;
+  reviewTitleMany: string;
+  tellIdleTitle: string;
+  tellIdleSub: string;
+  tellExamples: readonly [string, string, string];
+  typeEntry: string;
+  review: string;
+  startOver: string;
+  /** {n}. */
+  foundMany: string;
+  /** {n}. */
+  needsChoice: string;
 }
 
 export const askWavesEn: AskWavesStrings = {
@@ -69,6 +82,21 @@ export const askWavesEn: AskWavesStrings = {
   anythingElse: 'Anything else?',
   today: 'Today',
   couldNotSave: 'Could not save. Try again.',
+  tellTitle: 'Tell Waves',
+  reviewTitle: 'Review entry',
+  reviewTitleMany: 'Review entries',
+  tellIdleTitle: 'What did you spend?',
+  tellIdleSub: 'Speak naturally. You can review several entries before saving.',
+  tellExamples: [
+    'Chai 30, auto 120',
+    'Lunch 250, taxi 300, coffee 80',
+    'Dinner 800 split with Ravi',
+  ],
+  typeEntry: 'Or type an entry',
+  review: 'Review',
+  startOver: 'Start over',
+  foundMany: 'Found {n} entries',
+  needsChoice: '{n} needs a choice before it can be saved',
 };
 
 // Translations to follow; these languages read the English until then.

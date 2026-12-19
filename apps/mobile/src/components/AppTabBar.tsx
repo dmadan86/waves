@@ -571,17 +571,13 @@ export function AppTabBar() {
   // is not a "send". Reset by the next press, never by the press-out it silences.
   const cancelled = useRef(false);
 
-  // The mic opens Ask Waves listening, tap or hold. A Family or Company space is
-  // that chat's own space; everywhere else it is the Personal chat.
-  const askSpace = (household || company) && groupId ? groupId : undefined;
   const openVoice = useCallback((): void => {
-    router.push({
-      pathname: '/personal/ask',
-      params: askSpace ? { listen: '1', space: askSpace } : { listen: '1' },
-    });
-  }, [askSpace]);
+    // In Personal mode the mic adds a private expense: "only me" is preselected.
+    if (personal) router.push({ pathname: '/voice', params: { scope: 'personal' } });
+    else router.push(groupId ? { pathname: '/voice', params: { group: groupId } } : '/voice');
+  }, [groupId, personal]);
 
-  // Every hold opens the Ask Waves screen, like a tap: the finger is down, so the
+  // Every hold opens the Tell Waves screen, like a tap: the finger is down, so the
   // screen is up and listening; lifting ends the sentence (see HoldRecorder).
   const holdStart = useCallback((): void => {
     cancelled.current = false;
