@@ -18,7 +18,7 @@ export function generateStaticParams() {
 
 const title = 'What is Waves? The shared-money app, explained';
 const description =
-  'Waves is a free, open-source app for splitting bills and running household money. Who it is for, how it works offline, how we handle data, and how to reach us.';
+  'Waves is a free, open-source app to split bills and run household money. Who it is for, how it works offline, how we handle data and how to contact us.';
 
 export const metadata: Metadata = socialMetadata({ title, description, path: '/about' });
 
