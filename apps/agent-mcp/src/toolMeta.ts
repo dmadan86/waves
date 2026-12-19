@@ -22,6 +22,7 @@ const META: Record<string, readonly [title: string, kind: Kind]> = {
   list_expenses: ['List expenses', 'read'],
   list_settlements: ['List settlements', 'read'],
   list_agent_writes: ['What assistants did for me', 'read'],
+  get_spending_summary: ['Summarize spending', 'read'],
   payment_link: ['Build a payment hand-off link', 'read'],
   company_overview: ['Business overview', 'read'],
   list_company_people: ['List business people', 'read'],
