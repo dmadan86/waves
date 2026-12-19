@@ -66,6 +66,6 @@ export const post: Post = {
 
     { h: 'Which should you pick?' },
     'If your group already uses Splitwise and the cap never gets in the way, there is no need to move. If the daily limit or the price is the problem, try Waves Free: it has no cap on new expenses, and you can import an existing expense export.',
-    'For a side-by-side table, see the comparison at /en/compare/waves-vs-splitwise. For more on switching, see /en/alternatives/splitwise-alternative.',
+    'For a side-by-side table of the two apps, see Waves vs Splitwise under Compare in the site menu. Moving over is covered on the Splitwise alternative page.',
   ],
 };
