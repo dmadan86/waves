@@ -1,6 +1,5 @@
 /**
- * The chat composer of Ask Waves, pinned under the thread: a compact wave over
- * it while the mic is open, then "Type instead" and the mic button in one row.
+ * The chat composer of Ask Waves, pinned under the thread:  "Type instead" and the mic button in one row.
  * While typing, the row is the standard typed composer (its own mic button goes
  * back to speaking). Safe-area padding is the footer's business, below this.
  */
@@ -8,12 +7,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import type { SharedValue } from 'react-native-reanimated';
 
 import { iconSize, Text, useTheme } from '@waves/ui';
 
 import type { MicMode } from './FloatingMicrophone';
-import { WavesListening } from './WavesListening';
 
 const MIC_ICON: Record<MicMode, keyof typeof Ionicons.glyphMap> = {
   start: 'mic',
@@ -28,7 +25,6 @@ export function AskComposerBar({
   onMic,
   typeLabel,
   onType,
-  level,
   typing,
   composer,
 }: {
@@ -37,8 +33,6 @@ export function AskComposerBar({
   onMic: () => void;
   typeLabel: string;
   onType: () => void;
-  /** The mic's level while it is open: draws the wave. */
-  level?: SharedValue<number> | null;
   typing: boolean;
   /** The typed composer, shown in place of the row while typing. */
   composer: ReactNode;
@@ -58,7 +52,6 @@ export function AskComposerBar({
         composer
       ) : (
         <>
-          {level && micMode === 'stop' ? <WavesListening level={level} height={56} /> : null}
           <View
             style={{
               flexDirection: 'row',

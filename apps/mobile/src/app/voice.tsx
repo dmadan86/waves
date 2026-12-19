@@ -42,14 +42,12 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  buildVoiceSplit,
   COMPANY_EXPENSE_CATEGORIES,
   decimalToMinor,
   encodeTxn,
@@ -62,19 +60,13 @@ import {
   dropRemovedParticipants,
   rankSpokenGroups,
   readsAsUndoLast,
-  resolveIntentPeople,
   type ExpenseLocation,
-  type GroupUnits,
-  type LearnedName,
   type SpendQuery,
   type VoiceAgentResponse,
   type SplitParams,
   type VoiceAmountReading,
   type VoiceIntent,
-  type VoiceNameCandidate,
   type VoiceParty,
-  type VoiceSplitPlan,
-  parseMinorInput,
   type CurrencyCode,
   type FxRecord,
 } from '@waves/core';
@@ -255,7 +247,7 @@ import {
 import { ReviewQuestionCard } from '@/components/voice/ReviewQuestion';
 import { VoiceFooter, type FooterSpec } from '@/components/voice/VoiceFooter';
 import { VoiceScene } from '@/components/voice/VoiceScene';
-import { VoiceTop } from '@/components/voice/VoiceStage';
+import { micLabel as stageMicLabel, VoiceTop } from '@/components/voice/VoiceStage';
 import { ChatBubble } from '@/components/chat/ChatBubble';
 import { UnclearCard, SavedLine } from '@/components/voice/VoiceSavedCards';
 import {
@@ -264,12 +256,12 @@ import {
   planWho,
   toCandidates,
   toMinor,
-  whoName,
   type WhoEdit,
   type WhoView,
 } from '@/lib/voice/voicePlan';
+import { LiveTranscript } from '@/components/voice/LiveTranscript';
+import { WavesListening } from '@/components/voice/WavesListening';
 import { AskComposerBar } from '@/components/voice/AskComposerBar';
-import { micLabel as stageMicLabel } from '@/components/voice/VoiceStage';
 import { AskWavesThread } from '@/components/voice/AskWavesThread';
 import { addedLines, closeTurn, emptyThread } from '@/lib/voice/askWavesThread';
 import { ChatCard, ChatHeaderAction } from '@/components/chat/ChatCard';
@@ -3738,6 +3730,19 @@ export default function VoiceScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
       >
+        {listeningLive ? (
+          // Ask Waves while listening: the waves under the header, the words right under them.
+          <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.xs }}>
+            {capStage?.level ? <WavesListening level={capStage.level} /> : null}
+            {capStage?.transcript ? (
+              <LiveTranscript text={capStage.transcript} final={capStage.final} />
+            ) : (
+              <Text tone="muted" align="center">
+                {t.voiceScreen.statusListening}
+              </Text>
+            )}
+          </View>
+        ) : null}
         <ScrollView
           ref={scrollRef}
           style={{ flex: 1 }}
@@ -3782,7 +3787,7 @@ export default function VoiceScreen() {
               stripTab === 'added' ? { display: 'none' } : { flexGrow: 1, gap: theme.spacing.md }
             }
           >
-            {!stageSettled ? (
+            {!stageSettled && !listeningLive ? (
               <VoiceTop
                 status={topStatus}
                 statusMessage={basicQuestion ? t.voiceScreen.statusQuestion : undefined}
@@ -4304,7 +4309,6 @@ export default function VoiceScreen() {
             onMic={onComposerMic}
             typeLabel={t.assistant.composerTypeInstead}
             onType={onComposerType}
-            level={listeningLive ? (capStage?.level ?? null) : null}
             typing={typedMode && phase === 'listening'}
             composer={
               <AssistantComposer
@@ -4486,7 +4490,3 @@ function describeDest(
     icon: GROUP_TYPE_ICON[group.type] ?? 'people-outline',
   };
 }
-
-type ThemeT = ReturnType<typeof useTheme>;
-
-type Strings = ReturnType<typeof useStrings>['t'];

@@ -69,7 +69,7 @@ describe('voice screen redesign wiring', () => {
     expect(voice.match(/<VoiceTop/g)).toHaveLength(1);
     expect(voice).toContain('onStage={setCapStage}');
     expect(voice).toContain("(phase === 'agent' && agentStage !== 'working')");
-    expect(voice).toContain('{!stageSettled ? (');
+    expect(voice).toContain('{!stageSettled && !listeningLive ? (');
     expect(capture).not.toContain('<VoiceTop');
     expect(voice).toContain('onStage={setAgentStage}');
     expect(voice).toContain('onFooter={setPanelFooter}');
@@ -78,7 +78,8 @@ describe('voice screen redesign wiring', () => {
     expect(voice).not.toContain('scrollTo(');
     expect(voice).not.toContain('StageAppear');
     expect(voice).not.toContain('<VoiceStatus');
-    expect(voice).not.toContain('<LiveTranscript');
+    // The one live transcript is drawn under the wave while listening, not per phase.
+    expect(voice.match(/<LiveTranscript/g)).toHaveLength(1);
     expect(voice).not.toContain('t.voice.ansTitle');
     expect(existsSync(join(__dirname, '../src/components/voice/StageAppear.tsx'))).toBe(false);
     expect(src('components/VoiceAgentPanel.tsx')).not.toContain('VoiceMicOrb');

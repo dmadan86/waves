@@ -193,6 +193,9 @@ export interface CaptureStage {
   micMode: MicMode;
   onMicPress: () => void;
   level: SharedValue<number>;
+  /** The words heard so far (interim until `final`); the screen draws them under the wave. */
+  transcript: string;
+  final: boolean;
 }
 
 export interface VoiceCaptureProps {
@@ -1303,8 +1306,15 @@ export function VoiceCapture({
     onStageRef.current = onStage;
   });
   useLayoutEffect(() => {
-    onStageRef.current?.({ status, micMode, onMicPress, level });
-  }, [status, micMode, onMicPress, level]);
+    onStageRef.current?.({
+      status,
+      micMode,
+      onMicPress,
+      level,
+      transcript: micState.transcript,
+      final: micState.final,
+    });
+  }, [status, micMode, onMicPress, level, micState.transcript, micState.final]);
   useLayoutEffect(() => () => onStageRef.current?.(null), []);
 
   if (!available) {
@@ -1316,7 +1326,11 @@ export function VoiceCapture({
   }
 
   return (
-    <VoiceSheetBody transcript={shownTranscript} final={shownFinal}>
+    <VoiceSheetBody
+      // With a stage above, the live words are drawn there, under the wave.
+      transcript={onStage && micState.transcript ? '' : shownTranscript}
+      final={shownFinal}
+    >
       {problem ? (
         <VoiceErrorState
           problem={problem}
