@@ -50,4 +50,14 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return (resolveRequest ?? context.resolveRequest)(context, moduleName, platform);
 };
 
+// Startup: inline requires. A module is evaluated where it is first used instead of at the top of
+// every file that imports it, so the ~90 modules the root layout imports (prompts, sheets, sync,
+// observability extras) no longer all run before the first frame. Bare side-effect imports
+// (`import './polyfills'`, gesture-handler, Sentry init) have no binding to inline and stay eager.
+const getTransformOptions = config.transformer.getTransformOptions;
+config.transformer.getTransformOptions = async (...args) => {
+  const base = getTransformOptions ? await getTransformOptions(...args) : {};
+  return { ...base, transform: { ...base.transform, inlineRequires: true } };
+};
+
 module.exports = config;
