@@ -73,6 +73,8 @@ export interface VoiceTopProps {
   compact?: boolean;
   /** A conversation is under way: no headline, the thread has the room. */
   bare?: boolean;
+  /** The mic and wave live in the pinned composer, not here. */
+  pinned?: boolean;
 }
 
 export function VoiceTop({
@@ -84,6 +86,7 @@ export function VoiceTop({
   level,
   compact = false,
   bare = false,
+  pinned = false,
 }: VoiceTopProps) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -104,20 +107,22 @@ export function VoiceTop({
         </>
       )}
       {/* The halo's box is roomy; a short phone trims it rather than scrolling. */}
-      <View
-        style={{ alignSelf: 'stretch', alignItems: 'center', marginVertical: compact ? -14 : -4 }}
-      >
-        <FloatingMicrophone
-          mode={micMode}
-          level={level}
-          onPress={onMicPress}
-          label={micLabel(t, micMode)}
-          reduceMotion={reduceMotion}
-        />
-      </View>
+      {pinned ? null : (
+        <View
+          style={{ alignSelf: 'stretch', alignItems: 'center', marginVertical: compact ? -14 : -4 }}
+        >
+          <FloatingMicrophone
+            mode={micMode}
+            level={level}
+            onPress={onMicPress}
+            label={micLabel(t, micMode)}
+            reduceMotion={reduceMotion}
+          />
+        </View>
+      )}
       <VoiceStatus status={status} text={statusMessage ?? statusText(t, status)} />
       {/* The wave only while the mic is open, under the mic; the words and cards follow it. */}
-      {open && level ? (
+      {!pinned && open && level ? (
         <View
           style={{
             alignSelf: 'stretch',

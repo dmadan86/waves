@@ -74,7 +74,13 @@ function Layer({
   );
 }
 
-export function WavesListening({ level }: { level: SharedValue<number> }) {
+export function WavesListening({
+  level,
+  height = WAVES_HEIGHT,
+}: {
+  level: SharedValue<number>;
+  height?: number;
+}) {
   const theme = useTheme();
   const reduce = useReducedMotion();
   const { width: screenW } = useWindowDimensions();
@@ -93,9 +99,14 @@ export function WavesListening({ level }: { level: SharedValue<number> }) {
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ height: WAVES_HEIGHT, alignItems: 'center', justifyContent: 'center' }}
+      style={{ height, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Svg width={w} height={WAVES_HEIGHT}>
+      <Svg
+        width={w}
+        height={height}
+        viewBox={`0 0 ${w} ${WAVES_HEIGHT}`}
+        preserveAspectRatio="none"
+      >
         {LAYERS.map((_, i) => (
           <Layer
             key={i}

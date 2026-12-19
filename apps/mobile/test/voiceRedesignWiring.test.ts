@@ -74,7 +74,8 @@ describe('voice screen redesign wiring', () => {
     expect(voice).toContain('onStage={setAgentStage}');
     expect(voice).toContain('onFooter={setPanelFooter}');
     // Content updates in place: no scroll jumps, no per-phase fade or rise.
-    expect(voice).not.toContain('scrollTo');
+    // Only the thread's own follow-the-newest-turn scroll.
+    expect(voice).not.toContain('scrollTo(');
     expect(voice).not.toContain('StageAppear');
     expect(voice).not.toContain('<VoiceStatus');
     expect(voice).not.toContain('<LiveTranscript');

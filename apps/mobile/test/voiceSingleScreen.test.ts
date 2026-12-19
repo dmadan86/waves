@@ -49,14 +49,11 @@ describe('one screen, start to saved', () => {
     expect(files.voice).toContain('const finishVoice = (): void => {\n    leaveVoice();');
   });
 
-  it('SS-03: a save lands on the success state with Add another and Done', () => {
+  it('SS-03: a save lands on the success state, with the composer to add another', () => {
     expect(files.voice).toContain("setPhase('saved')");
-    expect(files.voice).toContain(
-      "primary: { label: t.voiceScreen.done, icon: 'checkmark', onPress: finishVoice }",
-    );
-    expect(files.voice).toContain(
-      'secondary: { label: t.voiceScreen.addAnother, onPress: addAnother }',
-    );
+    // Add another is the pinned composer's mic, Done is the header's back.
+    expect(files.voice).toContain('<AskComposerBar');
+    expect(files.voice).toContain("else if (at === 'saved' || at === 'agent') addAnother();");
     expect(files.voice).toContain('<VoiceFollowUps');
     expect(files.panel).toContain('onAddAnother');
   });

@@ -268,6 +268,8 @@ import {
   type WhoEdit,
   type WhoView,
 } from '@/lib/voice/voicePlan';
+import { AskComposerBar } from '@/components/voice/AskComposerBar';
+import { micLabel as stageMicLabel } from '@/components/voice/VoiceStage';
 import { AskWavesThread } from '@/components/voice/AskWavesThread';
 import { closeTurn, emptyThread } from '@/lib/voice/askWavesThread';
 import { ChatCard, ChatHeaderAction } from '@/components/chat/ChatCard';
@@ -3582,50 +3584,6 @@ export default function VoiceScreen() {
     return null;
   };
 
-  // The one action area at the foot. It holds the same slots in every step; only
-  // what sits in them changes.
-  const footerSpec: FooterSpec =
-    phase === 'answer' && answer?.kind === 'company' && answer.plan.status === 'confirm'
-      ? {
-          primary: {
-            label: t.company.voiceConfirm,
-            icon: 'checkmark',
-            onPress: () => void confirmCompanyVoice(),
-          },
-          secondary: { label: t.cancel, onPress: askAgain },
-        }
-      : phase === 'answer'
-        ? {
-            primary: {
-              label: t.voiceScreen.askSomethingElse,
-              icon: 'chatbubble-outline',
-              onPress: askAgain,
-            },
-          }
-        : phase === 'review'
-          ? {
-              primary: {
-                label: saving ? t.voiceScreen.statusSaving : saveLabel,
-                disabled: !canSave,
-                onPress: () => void save(),
-              },
-            }
-          : phase === 'saved'
-            ? {
-                primary: { label: t.voiceScreen.done, icon: 'checkmark', onPress: finishVoice },
-                secondary: { label: t.voiceScreen.addAnother, onPress: addAnother },
-              }
-            : phase === 'committing' && autoBanner?.needsConfirm
-              ? {
-                  primary: {
-                    label: t.voice.autoConfirm,
-                    onPress: () => runAutoCommit(autoBanner.fallback),
-                  },
-                }
-              : phase === 'agent'
-                ? (panelFooter ?? {})
-                : {};
-
   // The stage (headline, mic, status, wave) is the same in every phase until a
   // card is answering: while listening the mic panel reports its state up,
   // otherwise it is read from the screen's own flow. Only what is under it changes.
@@ -3651,6 +3609,78 @@ export default function VoiceScreen() {
       setTypedMode(false);
     } else onStageMic();
   };
+  // The pinned chat composer (mic + "Type instead") is there whenever no card is
+  // waiting on a decision: it replaces "Ask something else" / "Add another" / Done.
+  const companyConfirm = answer?.kind === 'company' && answer.plan.status === 'confirm';
+  const composerShown =
+    phase === 'listening' ||
+    phase === 'thinking' ||
+    phase === 'saved' ||
+    (phase === 'answer' && !companyConfirm) ||
+    (phase === 'agent' && agentStage === 'saved');
+  const composerMicMode: StageMicMode = listeningLive
+    ? topMicMode
+    : phase === 'thinking'
+      ? 'busy'
+      : 'start';
+  const onComposerMic = (): void => {
+    const at: VoicePhase = phase;
+    if (listeningLive || at === 'listening') onTopMic();
+    else if (at === 'answer') askAgain();
+    else if (at === 'saved' || at === 'agent') addAnother();
+  };
+  const onComposerType = (): void => {
+    const at: VoicePhase = phase;
+    hapticSelect();
+    captureActive.current = false;
+    if (at === 'answer') askAgain();
+    else if (at === 'saved' || at === 'agent') addAnother();
+    if (noAmount && heardText) setTypedDraft(heardText);
+    setTypedMode(true);
+  };
+  const scrollRef = useRef<ScrollView>(null);
+
+  // The one action area at the foot. It holds the same slots in every step; only
+  // what sits in them changes.
+  const footerSpec: FooterSpec =
+    composerShown && phase !== 'listening' && phase !== 'thinking'
+      ? {}
+      : phase === 'answer' && answer?.kind === 'company' && answer.plan.status === 'confirm'
+        ? {
+            primary: {
+              label: t.company.voiceConfirm,
+              icon: 'checkmark',
+              onPress: () => void confirmCompanyVoice(),
+            },
+            secondary: { label: t.cancel, onPress: askAgain },
+          }
+        : phase === 'answer'
+          ? {
+              primary: {
+                label: t.voiceScreen.askSomethingElse,
+                icon: 'chatbubble-outline',
+                onPress: askAgain,
+              },
+            }
+          : phase === 'review'
+            ? {
+                primary: {
+                  label: saving ? t.voiceScreen.statusSaving : saveLabel,
+                  disabled: !canSave,
+                  onPress: () => void save(),
+                },
+              }
+            : phase === 'committing' && autoBanner?.needsConfirm
+              ? {
+                  primary: {
+                    label: t.voice.autoConfirm,
+                    onPress: () => runAutoCommit(autoBanner.fallback),
+                  },
+                }
+              : phase === 'agent'
+                ? (panelFooter ?? {})
+                : {};
+
   // The heard sentence's time, in the reader's locale, as Ask times a question.
   const heardTime = useMemo(() => {
     const f = dateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
@@ -3706,13 +3736,18 @@ export default function VoiceScreen() {
         style={{ flex: 1 }}
       >
         <ScrollView
+          ref={scrollRef}
           style={{ flex: 1 }}
           // Scrolls only when the content is taller than the screen.
           scrollEnabled={contentHeight > viewportHeight + 1}
           bounces={false}
           overScrollMode="never"
           onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
-          onContentSizeChange={(_width, height) => setContentHeight(height)}
+          onContentSizeChange={(_width, height) => {
+            setContentHeight(height);
+            // The newest turn stays in view as the thread grows.
+            if (thread.messages.length > 0) scrollRef.current?.scrollToEnd({ animated: true });
+          }}
           contentContainerStyle={{
             paddingHorizontal: theme.spacing.lg,
             paddingTop: theme.spacing.xs,
@@ -3754,6 +3789,7 @@ export default function VoiceScreen() {
                 level={listeningLive ? (capStage?.level ?? null) : null}
                 compact={compactTop}
                 bare={thread.messages.length > 0}
+                pinned
               />
             ) : null}
             {basicQuestion ? (
@@ -4193,23 +4229,11 @@ export default function VoiceScreen() {
                   </Text>
                 ) : null}
                 {typedMode ? (
-                  <View style={{ gap: theme.spacing.sm, paddingTop: theme.spacing.lg }}>
-                    {noAmount ? (
-                      <Callout tone="warning">
-                        {basicQuestion ? t.voiceScreen.statusQuestion : t.voice.noAmount}
-                      </Callout>
-                    ) : null}
-                    <AssistantComposer
-                      value={typedDraft}
-                      onChangeText={setTypedDraft}
-                      onSend={submitTyped}
-                      onUseMic={() => {
-                        setNoAmount(false);
-                        setAttempt((current) => current + 1);
-                        setTypedMode(false);
-                      }}
-                    />
-                  </View>
+                  noAmount ? (
+                    <Callout tone="warning">
+                      {basicQuestion ? t.voiceScreen.statusQuestion : t.voice.noAmount}
+                    </Callout>
+                  ) : null
                 ) : (
                   <VoiceMicPanel
                     key={attempt}
@@ -4245,26 +4269,6 @@ export default function VoiceScreen() {
                     }}
                   />
                 )}
-                {/* The way out for anyone the mic keeps missing: always in sight, and after
-                a miss it carries what was heard, so nothing said is lost. */}
-                {!typedMode && !hold.holding ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t.assistant.composerTypeInstead}
-                    hitSlop={8}
-                    style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center' }}
-                    onPress={() => {
-                      hapticSelect();
-                      captureActive.current = false;
-                      if (noAmount && heardText) setTypedDraft(heardText);
-                      setTypedMode(true);
-                    }}
-                  >
-                    <Text tone="brand" style={{ fontWeight: '600' }}>
-                      {t.assistant.composerTypeInstead}
-                    </Text>
-                  </Pressable>
-                ) : null}
                 {/* Only while a finger is actually on the bar's mic. It says the one
                 thing a held button has to say and the tapped one does not: there
                 is a way out that is not "finish the sentence". The chevron points
@@ -4290,6 +4294,29 @@ export default function VoiceScreen() {
             ) : null}
           </View>
         </ScrollView>
+        {composerShown ? (
+          <AskComposerBar
+            micMode={composerMicMode}
+            micLabel={stageMicLabel(t, composerMicMode)}
+            onMic={onComposerMic}
+            typeLabel={t.assistant.composerTypeInstead}
+            onType={onComposerType}
+            level={listeningLive ? (capStage?.level ?? null) : null}
+            typing={typedMode && phase === 'listening'}
+            composer={
+              <AssistantComposer
+                value={typedDraft}
+                onChangeText={setTypedDraft}
+                onSend={submitTyped}
+                onUseMic={() => {
+                  setNoAmount(false);
+                  setAttempt((current) => current + 1);
+                  setTypedMode(false);
+                }}
+              />
+            }
+          />
+        ) : null}
         <VoiceFooter spec={footerSpec} inset={insets.bottom} />
       </KeyboardAvoidingView>
 
