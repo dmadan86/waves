@@ -3,6 +3,7 @@ import { wealthHi } from './wealth';
 import { trustHi } from './e2eeTrust';
 import { familyHi, familyPeopleHi } from './family';
 import { askV2Hi } from './askV2';
+import { askWavesHi } from './askWaves';
 import { vehiclesHi } from './vehicles';
 import { kidsHi } from './kids';
 import { claimHi } from './claim';
@@ -70,6 +71,7 @@ export const hi: UiStrings = {
   kids: kidsHi,
   importReport: importReportHi,
   askV2: askV2Hi,
+  askWaves: askWavesHi,
   askResults: askResultsHi,
   personalTools: personalToolsHi,
   forecast: forecastHi,

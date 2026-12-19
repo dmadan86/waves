@@ -3,6 +3,7 @@ import { wealthAr } from './wealth';
 import { trustAr } from './e2eeTrust';
 import { familyAr, familyPeopleAr } from './family';
 import { askV2Ar } from './askV2';
+import { askWavesAr } from './askWaves';
 import { vehiclesAr } from './vehicles';
 import { kidsAr } from './kids';
 import { claimAr } from './claim';
@@ -75,6 +76,7 @@ export const ar: UiStrings = {
   kids: kidsAr,
   importReport: importReportAr,
   askV2: askV2Ar,
+  askWaves: askWavesAr,
   askResults: askResultsAr,
   personalTools: personalToolsAr,
   forecast: forecastAr,

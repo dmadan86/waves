@@ -355,6 +355,7 @@ export function coolVoiceCapture(): void {
 }
 
 export function VoiceCapture({
+  noSuggestions,
   onDone: onDoneProp,
   hints,
   groupNames = [],
@@ -1347,7 +1348,7 @@ export function VoiceCapture({
         </Text>
       ) : null}
 
-      {!props.noSuggestions && showSuggestions(flow, shownTranscript) ? (
+      {!noSuggestions && showSuggestions(flow, shownTranscript) ? (
         <VoiceSuggestions suggestions={suggestions} onPick={onSuggestion} canPick={canPick} />
       ) : null}
     </VoiceSheetBody>

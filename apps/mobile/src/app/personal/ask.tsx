@@ -55,11 +55,12 @@ import { AskSessionsSheet } from '@/components/ask/AskSessionsSheet';
 import { ChatBubble } from '@/components/chat/ChatBubble';
 import { ChatHeaderAction } from '@/components/chat/ChatCard';
 import { AiConsentSheet } from '@/components/AiConsentSheet';
-import { DictateButton } from '@/components/DictateButton';
+import { AskListening } from '@/components/ask/AskListening';
+import { rememberAlternatives } from '@/lib/ask/heardAlternatives';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { SpacePill } from '@/components/SpaceSwitcher';
 import { useSwitcherBonusRetry } from '@/components/personal/SwitcherBenefits';
-import { PlainHeader } from '@/components/standard';
+import { ListCard, ListItem, PlainHeader } from '@/components/standard';
 import { useGroups } from '@/data/hooks';
 import { todayIso } from '@/data/personal';
 import { useSpaceName } from '@/data/personalWealth';
@@ -93,23 +94,68 @@ function Thinking({ label }: { label: string }) {
   );
 }
 
-function EmptyChat({ title, body }: { title: string; body: string }) {
+function IdleChat({
+  onSpeak,
+  onExample,
+}: {
+  onSpeak: () => void;
+  onExample: (text: string) => void;
+}) {
   const theme = useTheme();
+  const { t } = useStrings();
+  const w = t.askWaves;
+  const icons = ['cafe-outline', 'people-outline', 'help-circle-outline'] as const;
   return (
-    <View
-      style={{
-        alignItems: 'center',
-        gap: theme.spacing.sm,
-        paddingVertical: theme.spacing.xl * 2,
-        paddingHorizontal: theme.spacing.lg,
-      }}
-    >
-      <Ionicons name="chatbubbles-outline" size={iconSize.lg * 2} color={theme.color.brand} />
-      <Text variant="heading" style={{ textAlign: 'center' }}>
-        {title}
+    <View style={{ alignItems: 'center', gap: theme.spacing.md, paddingTop: theme.spacing.xl }}>
+      <Text variant="heading" align="center">
+        {w.idleTitle}
       </Text>
-      <Text tone="muted" style={{ textAlign: 'center' }}>
-        {body}
+      <Text tone="muted" align="center">
+        {w.idleSub}
+      </Text>
+      <View style={{ alignSelf: 'stretch', gap: theme.spacing.xs, marginTop: theme.spacing.sm }}>
+        <Text variant="caption" tone="muted">
+          {w.tryExample}
+        </Text>
+        <ListCard>
+          {w.examples.map((example, index) => (
+            <ListItem
+              key={example}
+              leading={
+                <Ionicons name={icons[index]!} size={iconSize.md} color={theme.color.textMuted} />
+              }
+              title={example}
+              trailing={
+                <Ionicons
+                  name="arrow-up-outline"
+                  size={iconSize.sm}
+                  color={theme.color.textFaint}
+                />
+              }
+              divider={index < w.examples.length - 1}
+              onPress={() => onExample(example)}
+            />
+          ))}
+        </ListCard>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={w.speakCta}
+        onPress={onSpeak}
+        style={{
+          width: 64,
+          height: 64,
+          borderRadius: 32,
+          marginTop: theme.spacing.md,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: theme.color.brand,
+        }}
+      >
+        <Ionicons name="mic" size={iconSize.xl} color={theme.color.onBrand} />
+      </Pressable>
+      <Text variant="caption" tone="muted">
+        {w.speakCta}
       </Text>
     </View>
   );
@@ -143,8 +189,11 @@ function AskScreenBody({
     go?: string;
     chip?: string;
     category?: string;
+    listen?: string;
   }>();
-  const { q, go, chip, category } = primed ? params : {};
+  const { q, go, chip, category, listen } = primed ? params : {};
+  // `listen=1`: the floating mic opened this screen to listen at once (tap or hold).
+  const [listening, setListening] = useState(listen === '1');
   const spaceName = useSpaceName(space);
   const spaceGroup = useGroups().data?.find((g) => g.id === space);
   const chat = useAskChat({ space, householdName: spaceName ?? undefined });
@@ -152,8 +201,6 @@ function AskScreenBody({
   const [text, setText] = useState(go === '1' ? '' : (q ?? '').slice(0, MAX));
   const list = useRef<FlashListRef<AskMessage>>(null);
   const [sessionsOpen, setSessionsOpen] = useState(false);
-  // The compact mic's error, shown under its row rather than beside it.
-  const [micError, setMicError] = useState<string | null>(null);
   // A past day, open to read. Nothing is sent from it.
   const [viewing, setViewing] = useState<{
     day: string;
@@ -208,6 +255,13 @@ function AskScreenBody({
     else void chat.ask(question);
   }, [go, q, chip, category, chat]);
 
+  // The spoken sentence goes into the chat as the person's message, with no Send tap.
+  const sentence = (said: string, alternatives: readonly string[]): void => {
+    rememberAlternatives(said, alternatives);
+    setListening(false);
+    void chat.ask(said.slice(0, MAX));
+  };
+
   const send = (): void => {
     if (!mayAsk({ readOnly, thinking: chat.thinking, text })) return;
     const question = text.trim();
@@ -257,6 +311,7 @@ function AskScreenBody({
             message={item}
             busy={chat.thinking}
             onChip={chat.askChip}
+            inlineExpense={!space}
             onFeedback={(value) => chat.feedback(item.id, value)}
             onWatchAd={() => void chat.watchAd(item.id)}
             onAddCredits={chat.addCredits}
@@ -331,233 +386,241 @@ function AskScreenBody({
           locked={chat.busy}
         />
       </View>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        {viewing ? (
-          <View
-            accessibilityRole="summary"
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: theme.spacing.sm,
-              marginHorizontal: theme.spacing.lg,
-              marginVertical: theme.spacing.sm,
-              paddingHorizontal: theme.spacing.md,
-              paddingVertical: theme.spacing.sm,
-              borderRadius: theme.radius.md,
-              backgroundColor: theme.color.brandSoft,
-            }}
-          >
-            <Ionicons name="time-outline" size={iconSize.sm} color={theme.color.brand} />
-            <Text variant="caption" style={{ flexShrink: 1, color: theme.color.brand }}>
-              {fill(t.askSessions.banner, { date: viewing.label })}
-            </Text>
-          </View>
-        ) : chat.chips.length > 0 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            accessibilityLabel={s.chipsLabel}
-            style={{ flexGrow: 0 }}
-            contentContainerStyle={{
-              gap: theme.spacing.sm,
-              paddingHorizontal: theme.spacing.lg,
-              paddingVertical: theme.spacing.sm,
-            }}
-          >
-            {chat.chips.map((chip) => (
-              <Chip
-                key={chip.id}
-                label={chip.label}
-                onPress={chat.thinking ? undefined : () => chat.askChip(chip)}
-              />
-            ))}
-          </ScrollView>
-        ) : null}
-        <FlashList
-          ref={list}
-          data={shown}
-          extraData={`${locale}|${theme.scheme}|${chat.thinking}|${viewing?.day ?? ''}`}
-          keyExtractor={(item) => item.id}
-          getItemType={(item) => item.role}
-          drawDistance={1500}
-          maintainVisibleContentPosition={{ disabled: true }}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          renderItem={renderItem}
-          ListEmptyComponent={
-            chat.ready ? <EmptyChat title={s.emptyTitle} body={s.emptyBody} /> : null
-          }
-          ListFooterComponent={chat.thinking && !readOnly ? <Thinking label={s.thinking} /> : null}
-          contentContainerStyle={{
-            paddingHorizontal: theme.spacing.lg,
-            paddingBottom: theme.spacing.md,
-          }}
-          showsVerticalScrollIndicator={false}
+      {listening && !readOnly ? (
+        <AskListening
+          groupId={space ?? null}
+          onSentence={sentence}
+          onCancel={() => setListening(false)}
         />
-        {readOnly ? (
-          <View
-            style={{
-              paddingHorizontal: theme.spacing.lg,
-              paddingTop: theme.spacing.sm,
-              paddingBottom: footPad,
-              borderTopWidth: 1,
-              borderTopColor: theme.color.border,
-              backgroundColor: theme.color.bg,
-            }}
-          >
-            <Button
-              label={t.askSessions.backToToday}
-              variant="secondary"
-              fullWidth
-              icon={
-                <Ionicons
-                  name={directionalIcon('arrow-back')}
-                  size={iconSize.sm}
-                  color={theme.color.text}
+      ) : (
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+          {viewing ? (
+            <View
+              accessibilityRole="summary"
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: theme.spacing.sm,
+                marginHorizontal: theme.spacing.lg,
+                marginVertical: theme.spacing.sm,
+                paddingHorizontal: theme.spacing.md,
+                paddingVertical: theme.spacing.sm,
+                borderRadius: theme.radius.md,
+                backgroundColor: theme.color.brandSoft,
+              }}
+            >
+              <Ionicons name="time-outline" size={iconSize.sm} color={theme.color.brand} />
+              <Text variant="caption" style={{ flexShrink: 1, color: theme.color.brand }}>
+                {fill(t.askSessions.banner, { date: viewing.label })}
+              </Text>
+            </View>
+          ) : chat.chips.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              accessibilityLabel={s.chipsLabel}
+              style={{ flexGrow: 0 }}
+              contentContainerStyle={{
+                gap: theme.spacing.sm,
+                paddingHorizontal: theme.spacing.lg,
+                paddingVertical: theme.spacing.sm,
+              }}
+            >
+              {chat.chips.map((chip) => (
+                <Chip
+                  key={chip.id}
+                  label={chip.label}
+                  onPress={chat.thinking ? undefined : () => chat.askChip(chip)}
                 />
-              }
-              onPress={backToToday}
-            />
-          </View>
-        ) : (
-          <View
-            style={{
+              ))}
+            </ScrollView>
+          ) : null}
+          <FlashList
+            ref={list}
+            data={shown}
+            extraData={`${locale}|${theme.scheme}|${chat.thinking}|${viewing?.day ?? ''}`}
+            keyExtractor={(item) => item.id}
+            getItemType={(item) => item.role}
+            drawDistance={1500}
+            maintainVisibleContentPosition={{ disabled: true }}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            renderItem={renderItem}
+            ListEmptyComponent={
+              chat.ready ? (
+                <IdleChat
+                  onSpeak={() => setListening(true)}
+                  onExample={(example) => void chat.ask(example)}
+                />
+              ) : null
+            }
+            ListFooterComponent={
+              chat.thinking && !readOnly ? <Thinking label={s.thinking} /> : null
+            }
+            contentContainerStyle={{
               paddingHorizontal: theme.spacing.lg,
-              paddingTop: theme.spacing.sm,
-              paddingBottom: footPad,
-              gap: theme.spacing.xs,
-              borderTopWidth: 1,
-              borderTopColor: theme.color.border,
-              backgroundColor: theme.color.bg,
+              paddingBottom: theme.spacing.md,
             }}
-          >
-            {chat.attachment ? (
+            showsVerticalScrollIndicator={false}
+          />
+          {readOnly ? (
+            <View
+              style={{
+                paddingHorizontal: theme.spacing.lg,
+                paddingTop: theme.spacing.sm,
+                paddingBottom: footPad,
+                borderTopWidth: 1,
+                borderTopColor: theme.color.border,
+                backgroundColor: theme.color.bg,
+              }}
+            >
+              <Button
+                label={t.askSessions.backToToday}
+                variant="secondary"
+                fullWidth
+                icon={
+                  <Ionicons
+                    name={directionalIcon('arrow-back')}
+                    size={iconSize.sm}
+                    color={theme.color.text}
+                  />
+                }
+                onPress={backToToday}
+              />
+            </View>
+          ) : (
+            <View
+              style={{
+                paddingHorizontal: theme.spacing.lg,
+                paddingTop: theme.spacing.sm,
+                paddingBottom: footPad,
+                gap: theme.spacing.xs,
+                borderTopWidth: 1,
+                borderTopColor: theme.color.border,
+                backgroundColor: theme.color.bg,
+              }}
+            >
+              {chat.attachment ? (
+                <Row
+                  style={{
+                    alignSelf: 'flex-start',
+                    alignItems: 'center',
+                    gap: theme.spacing.xs,
+                    maxWidth: '100%',
+                    borderRadius: theme.radius.pill,
+                    backgroundColor: theme.color.brandSoft,
+                    paddingVertical: theme.spacing.xs,
+                    paddingStart: theme.spacing.sm,
+                    paddingEnd: theme.spacing.xs,
+                  }}
+                >
+                  <Ionicons name="attach" size={iconSize.sm} color={theme.color.brand} />
+                  <Text
+                    variant="caption"
+                    numberOfLines={1}
+                    style={{ flexShrink: 1, color: theme.color.brand }}
+                  >
+                    {fill(v2.attachChip, { name: chat.attachment.name, n: chat.attachment.count })}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={v2.attachRemove}
+                    hitSlop={10}
+                    onPress={chat.removeAttachment}
+                  >
+                    <Ionicons name="close-circle" size={iconSize.sm} color={theme.color.brand} />
+                  </Pressable>
+                </Row>
+              ) : null}
               <Row
                 style={{
-                  alignSelf: 'flex-start',
                   alignItems: 'center',
-                  gap: theme.spacing.xs,
-                  maxWidth: '100%',
+                  gap: theme.spacing.sm,
+                  borderWidth: 1.5,
+                  borderColor: theme.color.brand,
                   borderRadius: theme.radius.pill,
-                  backgroundColor: theme.color.brandSoft,
+                  backgroundColor: theme.color.surface,
                   paddingVertical: theme.spacing.xs,
-                  paddingStart: theme.spacing.sm,
+                  paddingStart: theme.spacing.md,
                   paddingEnd: theme.spacing.xs,
                 }}
               >
-                <Ionicons name="attach" size={iconSize.sm} color={theme.color.brand} />
-                <Text
-                  variant="caption"
-                  numberOfLines={1}
-                  style={{ flexShrink: 1, color: theme.color.brand }}
-                >
-                  {fill(v2.attachChip, { name: chat.attachment.name, n: chat.attachment.count })}
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={v2.attachRemove}
-                  hitSlop={10}
-                  onPress={chat.removeAttachment}
-                >
-                  <Ionicons name="close-circle" size={iconSize.sm} color={theme.color.brand} />
-                </Pressable>
-              </Row>
-            ) : null}
-            <Row
-              style={{
-                alignItems: 'center',
-                gap: theme.spacing.sm,
-                borderWidth: 1.5,
-                borderColor: theme.color.brand,
-                borderRadius: theme.radius.pill,
-                backgroundColor: theme.color.surface,
-                paddingVertical: theme.spacing.xs,
-                paddingStart: theme.spacing.md,
-                paddingEnd: theme.spacing.xs,
-              }}
-            >
-              {space ? null : (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={v2.attach}
-                  hitSlop={6}
-                  disabled={chat.thinking}
-                  onPress={chat.attachStatement}
-                  style={{ padding: theme.spacing.xs, opacity: chat.thinking ? 0.45 : 1 }}
-                >
-                  <Ionicons name="attach" size={iconSize.md} color={theme.color.textMuted} />
-                </Pressable>
-              )}
-              <TextInput
-                value={text}
-                onChangeText={(v) => setText(v.slice(0, MAX))}
-                maxLength={MAX}
-                multiline
-                editable={!chat.thinking}
-                accessibilityLabel={s.placeholder}
-                placeholder={s.placeholder}
-                placeholderTextColor={theme.color.textFaint}
-                style={{
-                  flex: 1,
-                  minHeight: 40,
-                  maxHeight: 120,
-                  fontSize: 16,
-                  color: theme.color.text,
-                  textAlignVertical: 'center',
-                }}
-              />
-              <DictateButton
-                compact
-                value={text}
-                onChange={(v) => setText(v.slice(0, MAX))}
-                onError={setMicError}
-              />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={s.send}
-                accessibilityState={{ disabled: !canSend }}
-                disabled={!canSend}
-                hitSlop={4}
-                onPress={send}
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: theme.radius.pill,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: theme.color.brand,
-                  opacity: canSend ? 1 : 0.45,
-                }}
-              >
-                <Ionicons name="arrow-up" size={iconSize.md} color={theme.color.onBrand} />
-              </Pressable>
-            </Row>
-            {micError ? (
-              <Text variant="micro" tone="negative" accessibilityLiveRegion="polite">
-                {micError}
-              </Text>
-            ) : null}
-            {cost ? (
-              <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-                <Ionicons
-                  name="sparkles-outline"
-                  size={iconSize.sm}
-                  color={theme.color.textMuted}
+                {space ? null : (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={v2.attach}
+                    hitSlop={6}
+                    disabled={chat.thinking}
+                    onPress={chat.attachStatement}
+                    style={{ padding: theme.spacing.xs, opacity: chat.thinking ? 0.45 : 1 }}
+                  >
+                    <Ionicons name="attach" size={iconSize.md} color={theme.color.textMuted} />
+                  </Pressable>
+                )}
+                <TextInput
+                  value={text}
+                  onChangeText={(v) => setText(v.slice(0, MAX))}
+                  maxLength={MAX}
+                  multiline
+                  editable={!chat.thinking}
+                  accessibilityLabel={s.placeholder}
+                  placeholder={t.askWaves.typePlaceholder}
+                  placeholderTextColor={theme.color.textFaint}
+                  style={{
+                    flex: 1,
+                    minHeight: 40,
+                    maxHeight: 120,
+                    fontSize: 16,
+                    color: theme.color.text,
+                    textAlignVertical: 'center',
+                  }}
                 />
-                <Text variant="micro" tone="muted" accessibilityLiveRegion="polite">
-                  {cost}
-                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={canSend ? s.send : t.voiceScreen.micStart}
+                  accessibilityState={{ disabled: chat.thinking }}
+                  disabled={chat.thinking}
+                  hitSlop={4}
+                  onPress={canSend ? send : () => setListening(true)}
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: theme.radius.pill,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: theme.color.brand,
+                    opacity: chat.thinking ? 0.45 : 1,
+                  }}
+                >
+                  <Ionicons
+                    name={canSend ? 'arrow-up' : 'mic'}
+                    size={iconSize.md}
+                    color={theme.color.onBrand}
+                  />
+                </Pressable>
               </Row>
-            ) : null}
-            {text.length >= COUNTER_FROM ? (
-              <Text variant="micro" tone="muted">
-                {fill(t.spendingAsk.counter, { n: text.length, max: MAX })}
-              </Text>
-            ) : null}
-          </View>
-        )}
-      </KeyboardAvoidingView>
+              {cost ? (
+                <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+                  <Ionicons
+                    name="sparkles-outline"
+                    size={iconSize.sm}
+                    color={theme.color.textMuted}
+                  />
+                  <Text variant="micro" tone="muted" accessibilityLiveRegion="polite">
+                    {cost}
+                  </Text>
+                </Row>
+              ) : null}
+              {text.length >= COUNTER_FROM ? (
+                <Text variant="micro" tone="muted">
+                  {fill(t.spendingAsk.counter, { n: text.length, max: MAX })}
+                </Text>
+              ) : null}
+            </View>
+          )}
+        </KeyboardAvoidingView>
+      )}
       {chat.adSheet}
       {chat.creditsSheet}
       <AskSessionsSheet

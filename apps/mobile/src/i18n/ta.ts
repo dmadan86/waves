@@ -3,6 +3,7 @@ import { wealthTa } from './wealth';
 import { trustTa } from './e2eeTrust';
 import { familyPeopleTa, familyTa } from './family';
 import { askV2Ta } from './askV2';
+import { askWavesTa } from './askWaves';
 import { vehiclesTa } from './vehicles';
 import { kidsTa } from './kids';
 import { claimTa } from './claim';
@@ -85,6 +86,7 @@ export const ta: UiStrings = {
   kids: kidsTa,
   importReport: importReportTa,
   askV2: askV2Ta,
+  askWaves: askWavesTa,
   askResults: askResultsTa,
   personalTools: personalToolsTa,
   forecast: forecastTa,

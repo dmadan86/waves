@@ -38,6 +38,7 @@ import { compactMoney, shortDate } from '@/lib/assistantAnswers';
 import { router } from '@/lib/navigation';
 import { askTileLabel } from '@/lib/spendingAsk/useSpendingAsk';
 import { donutSlices } from '@/lib/spendingChart';
+import { AskExpenseCard } from '@/components/ask/AskExpenseCard';
 import { issueLinkNonce } from '@/lib/voiceLinkTrustPure';
 
 export interface AskAnswerCardProps {
@@ -57,6 +58,8 @@ export interface AskAnswerCardProps {
   kidsScreens?: boolean;
   /** A past day's answer: shown as it was, with no feedback to give. */
   readOnly?: boolean;
+  /** Personal chat: a spoken expense is confirmed here instead of on the voice screen. */
+  inlineExpense?: boolean;
 }
 
 function useMoney() {
@@ -656,7 +659,10 @@ function CardBody({
   card: AskCard;
   onChip: (chip: AskChipSpec) => void;
   busy: boolean;
-  extra: Pick<AskAnswerCardProps, 'onWatchAd' | 'onAddCredits' | 'onShareAgain' | 'kidsScreens'>;
+  extra: Pick<
+    AskAnswerCardProps,
+    'onWatchAd' | 'onAddCredits' | 'onShareAgain' | 'kidsScreens' | 'inlineExpense'
+  >;
 }) {
   switch (card.kind) {
     case 'total':
@@ -681,7 +687,11 @@ function CardBody({
     case 'text':
       return <PlainBody card={card} />;
     case 'action':
-      return <ActionBody card={card} busy={busy} />;
+      return extra.inlineExpense && card.action === 'addExpense' ? (
+        <AskExpenseCard heard={card.heard} />
+      ) : (
+        <ActionBody card={card} busy={busy} />
+      );
     case 'topup':
       return <TopupBody card={card} busy={busy} onWatchAd={extra.onWatchAd} />;
     case 'credits':

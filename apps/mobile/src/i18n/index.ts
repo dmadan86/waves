@@ -33,6 +33,7 @@ import { wealthEn, type WealthStrings } from './wealth';
 import { trustEn, type E2eeTrustStrings } from './e2eeTrust';
 import { familyEn, familyPeopleEn, type FamilyPeopleStrings, type FamilyStrings } from './family';
 import { askV2En, type AskV2Strings } from './askV2';
+import { askWavesEn, type AskWavesStrings } from './askWaves';
 import { vehiclesEn, type VehicleStrings } from './vehicles';
 import { kidsEn, type KidsStrings } from './kids';
 import { claimEn, type ClaimStrings } from './claim';
@@ -258,6 +259,7 @@ export interface UiStrings {
   kids: KidsStrings;
   importReport: ImportReportStrings;
   askV2: AskV2Strings;
+  askWaves: AskWavesStrings;
   askResults: AskResultsStrings;
   personalTools: PersonalToolStrings;
   forecast: ForecastStrings;
@@ -10153,6 +10155,7 @@ const en: UiStrings = {
   kids: kidsEn,
   importReport: importReportEn,
   askV2: askV2En,
+  askWaves: askWavesEn,
   askResults: askResultsEn,
   personalTools: personalToolsEn,
   forecast: forecastEn,
