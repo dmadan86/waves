@@ -36,6 +36,10 @@ describe('tabBarRouteForSelection', () => {
 });
 
 describe('resolveTabBar', () => {
+  it('hides on the Ask Waves chat, whose composer replaces it', () => {
+    expect(resolveTabBar(['personal', 'ask'])).toEqual({ hidden: true, activeKey: '' });
+  });
+
   it('draws no bar at all for someone signed out, whatever the route', () => {
     expect(resolveTabBar(['(tabs)', 'index'], true)).toEqual({ hidden: true, activeKey: '' });
   });
