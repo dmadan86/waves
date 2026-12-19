@@ -1120,7 +1120,12 @@ export function readVoiceAmounts(text: string, ctx: VoiceAmountContext = {}): Vo
   // 1. The recogniser's own alternatives disagree on the number.
   // A rival with more significant digits than a mishearing adds is the engine
   // gluing words into the number ("800 for dinner" heard as 8409), not a choice.
-  const sigDigits = (minor: bigint): number => minor.toString().replace(/0+$/u, '').length;
+  const sigDigits = (minor: bigint): number => {
+    const digits = minor.toString();
+    let end = digits.length;
+    while (end > 1 && digits[end - 1] === '0') end -= 1;
+    return end;
+  };
   const rivals = (ctx.alternativeMinors ?? []).filter(
     (minor): minor is bigint =>
       minor !== null &&
