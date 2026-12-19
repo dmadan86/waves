@@ -126,9 +126,9 @@ export const competitors: Competitor[] = [
     h1Tail: 'No daily cap on new expenses.',
     blurb:
       'A widely used splitter. Daily limit on the free plan, Pro for scanning and currency conversion.',
-    seoTitle: 'Waves vs Splitwise: free limits, features, price',
+    seoTitle: 'Waves vs Splitwise: Pro price, free limits, features',
     seoDescription:
-      'Waves and Splitwise compared: free-plan limits, ads, receipt scanning, offline, currencies, payments and languages, plus an honest list of where Splitwise wins.',
+      'Waves and Splitwise compared: Splitwise Pro price, free-plan limits, ads, receipt scanning, offline, currencies and payments, plus where Splitwise wins.',
     summary: [
       'Splitwise is a widely used expense splitter, with about 29K ratings on the iOS App Store. Its free plan has a daily limit on new expenses, and scanning and currency conversion are on Pro.',
       'Waves keeps people, expenses and currencies unlimited on Free, includes export, works offline first, and adds payment hand-off (Venmo, Zelle, Cash App, UPI) and voice entry in four languages. It is newer and smaller.',

@@ -1,6 +1,7 @@
 import { post as voice } from './add-expenses-by-voice';
 import { post as introducing } from './introducing-waves';
 import { post as crew } from './pay-a-small-crew';
+import { post as price } from './splitwise-pro-price';
 import { post as flat } from './split-rent-and-bills-with-flatmates';
 import { post as trip } from './split-group-trip-with-families';
 import { post as why } from './why-track-your-expenses';
@@ -9,7 +10,7 @@ import type { Block, Post } from './types';
 export type { Block, Post };
 
 /** Newest first. */
-export const posts: Post[] = [introducing, trip, flat, crew, voice, why].sort((a, b) =>
+export const posts: Post[] = [introducing, trip, flat, crew, voice, why, price].sort((a, b) =>
   b.date.localeCompare(a.date),
 );
 

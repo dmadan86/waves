@@ -559,7 +559,7 @@
     "lastUpdated": "Last updated",
     "backHome": "Back to home",
     "englishOnly": "Our legal documents are published in English.",
-    "deleteTitle": "Delete your account",
+    "deleteTitle": "How to delete your Waves account",
     "mcpTitle": "Connect an AI agent",
     "privacyDesc": "Learn what Waves collects, how ledger and business data is stored, which providers and AI assistants can reach it, and how to export or delete your account.",
     "termsDesc": "The terms for using Waves: accounts, shared groups, subscriptions, acceptable use and how disputes are handled.",
@@ -1957,8 +1957,8 @@
     "availability": "In the phone app, on iPhone and Android."
   },
   "homePage": {
-    "metaTitle": "Waves for families | Shared home money",
-    "metaDescription": "Run your home's money together. A shared pot, household budget, upcoming bills and income in one place, with Only me entries kept private. iPhone and Android.",
+    "metaTitle": "Family budget app for your household | Waves",
+    "metaDescription": "Run your household's money together. A shared family budget, upcoming bills and income in one place, with Only me entries kept private. iPhone and Android.",
     "eyebrow": "Families",
     "titleStart": "Your home's money,",
     "titleAccent": "shared like a chat.",

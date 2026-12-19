@@ -42,11 +42,22 @@ export async function generateMetadata({
     locale,
     path: '/delete-account',
     title: t.legal.deleteTitle,
+    fullTitle: t.legal.deleteTitle,
     description: t.legal.deleteDesc,
   });
 }
 
 const sections: LegalSection[] = [
+  {
+    heading: 'Steps',
+    body: [
+      '1. Open Waves and go to Settings, the face in the top corner of the home screen.',
+      '2. Scroll to the bottom and open the last card, "Delete my data".',
+      '3. Read what will be lost, and export your data first if you want a copy.',
+      '4. Type DELETE to confirm. It happens immediately and cannot be undone.',
+      'Cannot open the app? Email us from the address your account uses (see below).',
+    ],
+  },
   {
     heading: 'Delete it from inside the app',
     body: [
