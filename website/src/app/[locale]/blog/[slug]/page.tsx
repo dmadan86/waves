@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
@@ -67,11 +68,11 @@ export default async function BlogPostPage({
         headline: p.title,
         description: p.description,
         datePublished: p.date,
-        dateModified: p.date,
+        dateModified: p.updated,
         inLanguage: 'en',
         keywords: p.tags.join(', '),
         wordCount: wordCount(p),
-        image: absoluteUrl('/en/opengraph-image'),
+        image: absoluteUrl(p.image?.src ?? '/en/opengraph-image'),
         author: { '@type': 'Organization', name: p.author, url: site.url },
         publisher: { '@id': orgId },
         isPartOf: { '@type': 'Blog', '@id': `${comparePageUrl('/blog')}#blog` },
@@ -89,6 +90,19 @@ export default async function BlogPostPage({
           item: comparePageUrl(c.path),
         })),
       },
+      ...(p.faq
+        ? [
+            {
+              '@type': 'FAQPage',
+              '@id': `${url}#faq`,
+              mainEntity: p.faq.map((f) => ({
+                '@type': 'Question',
+                name: f.q,
+                acceptedAnswer: { '@type': 'Answer', text: f.a },
+              })),
+            },
+          ]
+        : []),
     ],
   };
 
@@ -115,7 +129,49 @@ export default async function BlogPostPage({
             · Last updated <time dateTime={p.updated}>{postDate(p.updated)}</time>
           </p>
         </div>
+        {p.image ? (
+          <Image
+            src={p.image.src}
+            alt={p.image.alt}
+            width={p.image.width}
+            height={p.image.height}
+            unoptimized
+            priority
+            className="mt-8 h-auto w-full rounded-xl"
+          />
+        ) : null}
+        {p.takeaways ? (
+          <section
+            aria-labelledby="takeaways"
+            className="mt-8 rounded-xl border border-line bg-paper px-5 py-4"
+          >
+            <h2 id="takeaways" className="text-[1rem] font-semibold text-ink">
+              The short answer
+            </h2>
+            <ul className="mt-2 list-disc space-y-1.5 ps-6 text-[0.98rem] leading-[1.65] text-ink-2 marker:text-ink-3">
+              {p.takeaways.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         <PostBody body={p.body} />
+
+        {p.faq ? (
+          <section aria-labelledby="faq" className="mt-12">
+            <h2 id="faq" className="text-[1.4rem] font-semibold tracking-[-0.02em] text-ink">
+              Questions people ask
+            </h2>
+            <dl className="mt-4 space-y-5 text-[1.0625rem] leading-[1.75]">
+              {p.faq.map((f) => (
+                <div key={f.q}>
+                  <dt className="font-semibold text-ink">{f.q}</dt>
+                  <dd className="mt-1 text-ink-2">{f.a}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ) : null}
 
         <section
           aria-labelledby="get-waves"

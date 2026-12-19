@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-labelledby="t"><title id="t">Two bars compare a guessed monthly spend of 1,800 dollars with a tracked spend of 2,418 dollars</title>
+<rect width="1200" height="560" fill="#eef5fd"/>
+<g font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif"><text x="120" y="90" font-size="30" font-weight="800" fill="#0b1b33">What you think you spend vs what you spend</text>
+<text x="120" y="190" font-size="22" fill="#4b5d78">Your guess</text>
+<rect x="120" y="210" width="720" height="64" rx="14" fill="#b3d3f7"/><text x="860" y="254" font-size="28" font-weight="800" fill="#0b1b33">$1,800</text>
+<text x="120" y="350" font-size="22" fill="#4b5d78">After a month of tracking</text>
+<rect x="120" y="370" width="380" height="64" rx="14" fill="#0a66c2"/><rect x="500" y="370" width="210" height="64" fill="#4d94e3"/><rect x="710" y="370" width="130" height="64" fill="#84b8f1"/><rect x="840" y="370" width="150" height="64" rx="14" fill="#c2415a"/><rect x="840" y="370" width="20" height="64" fill="#c2415a"/>
+<text x="1010" y="414" font-size="28" font-weight="800" fill="#0b1b33">$2,418</text>
+<g font-size="18" fill="#0b1b33"><text x="130" y="470">Rent and bills</text><text x="505" y="470">Food</text><text x="712" y="470">Travel</text><text x="845" y="470" fill="#c2415a" font-weight="700">The gap</text></g>
+<text x="845" y="500" font-size="16" fill="#4b5d78">coffee, delivery, subscriptions</text></g>
+</svg>

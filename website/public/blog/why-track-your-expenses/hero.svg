@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-labelledby="t"><title id="t">Receipts and coins flowing into a phone that sorts spending by category</title>
+<rect width="1200" height="630" fill="#eef5fd"/>
+<circle cx="1040" cy="90" r="170" fill="#d9e9fb"/><circle cx="120" cy="560" r="140" fill="#d9e9fb"/>
+<g transform="rotate(-8 230 230)"><rect x="150" y="120" width="170" height="230" rx="10" fill="#fff" stroke="#b7c8de" stroke-width="3"/>
+<rect x="175" y="150" width="90" height="12" rx="6" fill="#0b2d57"/><rect x="175" y="185" width="120" height="8" rx="4" fill="#b3d3f7"/><rect x="175" y="205" width="100" height="8" rx="4" fill="#b3d3f7"/><rect x="175" y="225" width="110" height="8" rx="4" fill="#b3d3f7"/>
+<rect x="175" y="290" width="60" height="10" rx="5" fill="#0b2d57"/><text x="300" y="300" text-anchor="end" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="22" font-weight="700" fill="#0a66c2">$42</text></g>
+<g transform="rotate(10 300 470)"><rect x="230" y="390" width="150" height="170" rx="10" fill="#fff" stroke="#b7c8de" stroke-width="3"/>
+<rect x="252" y="415" width="70" height="10" rx="5" fill="#0b2d57"/><rect x="252" y="445" width="100" height="8" rx="4" fill="#b3d3f7"/><rect x="252" y="465" width="80" height="8" rx="4" fill="#b3d3f7"/><text x="358" y="535" text-anchor="end" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="22" font-weight="700" fill="#0a66c2">£18</text></g>
+<g fill="#ffd36b" stroke="#c9962a" stroke-width="3"><circle cx="420" cy="200" r="28"/><circle cx="470" cy="300" r="22"/><circle cx="440" cy="420" r="18"/></g>
+<path d="M500 250 C 560 240, 580 280, 640 280" fill="none" stroke="#4d94e3" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 16"/>
+<path d="M480 420 C 560 430, 580 380, 640 370" fill="none" stroke="#4d94e3" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 16"/>
+<rect x="660" y="70" width="290" height="500" rx="44" fill="#0b2d57"/><rect x="676" y="86" width="258" height="468" rx="32" fill="#fff"/>
+<rect x="760" y="100" width="90" height="10" rx="5" fill="#d5e1f0"/>
+<text x="700" y="160" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="20" fill="#4b5d78">December</text><text x="700" y="198" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="34" font-weight="800" fill="#0b1b33">$2,418</text>
+<g transform="translate(805 300)"><circle r="78" fill="none" stroke="#0a66c2" stroke-width="34" stroke-dasharray="196 490"/><circle r="78" fill="none" stroke="#4d94e3" stroke-width="34" stroke-dasharray="120 490" stroke-dashoffset="-196"/><circle r="78" fill="none" stroke="#b3d3f7" stroke-width="34" stroke-dasharray="90 490" stroke-dashoffset="-316"/><circle r="78" fill="none" stroke="#c2415a" stroke-width="34" stroke-dasharray="84 490" stroke-dashoffset="-406"/></g>
+<g font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="17" fill="#0b1b33"><circle cx="706" cy="428" r="8" fill="#0a66c2"/><text x="722" y="434">Rent</text><circle cx="816" cy="428" r="8" fill="#4d94e3"/><text x="832" y="434">Food</text>
+<circle cx="706" cy="462" r="8" fill="#b3d3f7"/><text x="722" y="468">Travel</text><circle cx="816" cy="462" r="8" fill="#c2415a"/><text x="832" y="468">Subs</text></g>
+<rect x="700" y="494" width="210" height="40" rx="20" fill="#0a66c2"/><text x="805" y="520" text-anchor="middle" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="17" font-weight="700" fill="#fff">+ Add expense</text>
+</svg>

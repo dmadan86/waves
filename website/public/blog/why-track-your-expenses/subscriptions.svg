@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-labelledby="t"><title id="t">A leaking jar of coins with small subscription charges dripping out of it</title>
+<rect width="1200" height="560" fill="#eef5fd"/><circle cx="1050" cy="480" r="160" fill="#d9e9fb"/>
+<path d="M230 140 h220 v40 c40 20 50 60 50 100 v170 c0 30 -25 50 -55 50 h-210 c-30 0 -55 -20 -55 -50 v-170 c0 -40 10 -80 50 -100z" fill="#fff" stroke="#0b2d57" stroke-width="5"/>
+<rect x="215" y="120" width="250" height="30" rx="10" fill="#0b2d57"/>
+<g fill="#ffd36b" stroke="#c9962a" stroke-width="3"><circle cx="290" cy="420" r="26"/><circle cx="350" cy="430" r="26"/><circle cx="410" cy="420" r="26"/><circle cx="320" cy="370" r="26"/><circle cx="385" cy="368" r="26"/></g>
+<path d="M500 400 c40 0 60 10 80 30" fill="none" stroke="#0b2d57" stroke-width="5" stroke-linecap="round"/>
+<g font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="22" font-weight="700">
+<g transform="translate(600 300)"><rect width="190" height="56" rx="28" fill="#fff" stroke="#c2415a" stroke-width="3"/><text x="95" y="36" text-anchor="middle" fill="#c2415a">Music $10.99</text></g>
+<g transform="translate(660 390)"><rect width="200" height="56" rx="28" fill="#fff" stroke="#c2415a" stroke-width="3"/><text x="100" y="36" text-anchor="middle" fill="#c2415a">Streaming $15.49</text></g>
+<g transform="translate(610 470)"><rect width="170" height="56" rx="28" fill="#fff" stroke="#c2415a" stroke-width="3"/><text x="85" y="36" text-anchor="middle" fill="#c2415a">Gym $39.00</text></g>
+<g transform="translate(860 230)"><rect width="200" height="56" rx="28" fill="#fff" stroke="#c2415a" stroke-width="3"/><text x="100" y="36" text-anchor="middle" fill="#c2415a">Cloud $2.99</text></g>
+<text x="880" y="140" font-size="30" font-weight="800" fill="#0b1b33">$68.47 a month</text>
+<text x="880" y="178" font-size="20" font-weight="400" fill="#4b5d78">is $821.64 a year</text></g>
+</svg>
