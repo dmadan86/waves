@@ -295,6 +295,8 @@ export interface VoiceCaptureProps {
   heard?: string;
   /** A suggestion row was tapped. Rows are tappable only when this is given
    *  and `canPick` allows the row. */
+  /** No example sentences under the words (Ask Waves keeps the listening area calm). */
+  noSuggestions?: boolean;
   onSuggestion?: (suggestion: Suggestion) => void;
   canPick?: (suggestion: Suggestion) => boolean;
 }
@@ -1345,7 +1347,7 @@ export function VoiceCapture({
         </Text>
       ) : null}
 
-      {showSuggestions(flow, shownTranscript) ? (
+      {!props.noSuggestions && showSuggestions(flow, shownTranscript) ? (
         <VoiceSuggestions suggestions={suggestions} onPick={onSuggestion} canPick={canPick} />
       ) : null}
     </VoiceSheetBody>
