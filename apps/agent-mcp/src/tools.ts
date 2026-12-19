@@ -401,12 +401,21 @@ export async function settlementPlan(
  *   is stronger than refusing them: they do not appear in `tools/list`, so a
  *   model is not tempted to try.
  */
+const WAVES_ICON =
+  'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIj48cmVjdCB3aWR0aD0iMTAyNCIgaGVpZ2h0PSIxMDI0IiByeD0iMjI0IiBmaWxsPSIjMEE2NkMyIi8+PHBhdGggZD0iTTI2MiA0MjBDMjg1IDY0MCAzODUgNzAwIDQ1MCA1OTBDNTA1IDQ5NSA1NjUgNDgwIDYwMCA1ODBDNjQwIDY5NSA3MTUgNjUwIDc3MiA0MDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI4OCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PGNpcmNsZSBjeD0iNzkwIiBjeT0iMjkwIiByPSI0NiIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg==';
+
 export function buildWavesServer(
   supabase: SupabaseClient,
   meId: string,
   readOnly: boolean,
 ): McpServer {
-  const server = new McpServer({ name: 'waves-agent', version: '0.1.0' });
+  const server = new McpServer({
+    name: 'waves-agent',
+    title: 'Waves',
+    version: '0.1.0',
+    // The app icon (apps/web/src/app/icon.svg), inline so directories that read serverInfo show the current mark.
+    icons: [{ src: WAVES_ICON, mimeType: 'image/svg+xml', sizes: ['any'] }],
+  });
   annotateTools(server);
   const restoreRegister = keepToPersonalGroups(server, supabase);
 
