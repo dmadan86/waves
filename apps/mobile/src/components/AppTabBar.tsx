@@ -43,7 +43,6 @@ import Animated, {
   Easing,
   Extrapolation,
   interpolate,
-  runOnJS,
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
@@ -259,7 +258,6 @@ export function AppTabBar() {
   // back, a touch past its place and settling, so it reads as springing up rather
   // than sliding (see `tabBarScroll`). Reduce-motion keeps a plain slide.
   const tuck = useSharedValue(0);
-  const [tucked, setTucked] = useState(false);
   const tuckDistance = BAR_HEIGHT + FLOAT_GAP + insets.bottom + 24;
   const route = segments.join('/');
   useEffect(() => {
@@ -274,7 +272,6 @@ export function AppTabBar() {
       else if (to === 1)
         tuck.value = withTiming(1, { duration: 220, easing: Easing.in(Easing.quad) });
       else tuck.value = withSpring(0, { duration: 420, dampingRatio: 0.72 });
-      runOnJS(setTucked)(to === 1);
     },
     [reduced],
   );
@@ -753,7 +750,7 @@ export function AppTabBar() {
       {[false, true].map((mode) => (
         <Animated.View
           key={String(mode)}
-          pointerEvents={alt === mode && !tucked ? 'box-none' : 'none'}
+          pointerEvents={alt === mode ? 'box-none' : 'none'}
           accessibilityElementsHidden={alt !== mode}
           importantForAccessibility={alt === mode ? 'auto' : 'no-hide-descendants'}
           style={[
@@ -800,7 +797,7 @@ export function AppTabBar() {
         // Same button and the same hold-to-talk as the raised mic, floated
         // bottom-right (bottom-left in RTL) above the Personal bar.
         <Animated.View
-          pointerEvents={alt && !tucked ? 'box-none' : 'none'}
+          pointerEvents={alt ? 'box-none' : 'none'}
           accessibilityElementsHidden={!alt}
           importantForAccessibility={alt ? 'auto' : 'no-hide-descendants'}
           style={[
