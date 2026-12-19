@@ -45,6 +45,7 @@ import {
 
 import { reportHandled } from '@/lib/observability';
 import { startupMark } from '@/lib/startupMarks';
+import { whenScreenReady } from '@/lib/launchReady';
 import { backend } from '@/lib/backend';
 import { endSessionIfRevoked, isAuthRejection } from '@/lib/sessionLost';
 import { loadSyncNetworkPreference, networkAllows, SyncNetworkPreference } from '@/lib/syncNetwork';
@@ -345,9 +346,16 @@ export class SyncEngine {
   /** Start opening the store and loading its key now; `hydrate` then finds both done. Fire and forget. */
   warmUp(): void {
     void this.store.warm?.();
+    this.firstScreen = whenScreenReady();
   }
 
+  /** Set at launch by `warmUp`: the first read waits for the first screen to paint. */
+  private firstScreen: Promise<void> | null = null;
+
   private async readDisk(): Promise<void> {
+    // The read decrypts every row on the JS thread; started at launch it held the first screen
+    // (and the stored Home snapshot) back by ~1 s on a slow phone. Every hydrate path waits here.
+    if (this.firstScreen) await this.firstScreen;
     startupMark('readDiskStart');
     await this.store.ready();
     const epoch = ++this.hydrateEpoch;
