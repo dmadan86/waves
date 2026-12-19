@@ -97,10 +97,7 @@ export const post: Post = {
 
     { h: '9. Shared costs stay fair' },
     'Money between people is where tracking matters most. Couples, roommates, families and friends on a trip all share costs, and someone always ends up paying more and feeling awkward about asking. Whether it is $2,400 rent split three ways in Chicago, a £90 dinner in London or a AED 1,200 weekend in Dubai, the fix is the same: record each shared cost once, with who paid and who shares it.',
-    img(
-      'shared',
-      'Three friends at a table share a $90 dinner bill, and each owes $30',
-    ),
+    img('shared', 'Three friends at a table share a $90 dinner bill, and each owes $30'),
     'Waves was built for exactly this. Add an expense to a group and it works out what everyone owes, so nobody keeps a list in their head. When it is time to settle up, it suggests the fewest payments. Your own spending stays in the private Personal space, separate from the groups.',
 
     { h: '10. You worry less about money' },
