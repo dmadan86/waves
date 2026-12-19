@@ -17,7 +17,7 @@ let screenReady = false;
 // Home holds the splash while it decides whether launch reopens a company, so Personal never shows first.
 let held = false;
 const listeners = new Set<() => void>();
-const screenWaiters: Array<() => void> = [];
+const screenWaiters: (() => void)[] = [];
 
 function settle(): void {
   if (ready || !screenReady || held) return;

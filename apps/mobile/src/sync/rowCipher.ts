@@ -36,7 +36,7 @@ import { bytesToUtf8, concatBytes, utf8ToBytes } from '@noble/ciphers/utils.js';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 
-import { HYDRATE_CHUNK, yieldToEventLoop } from './hydrateChunk';
+import { yieldToEventLoop } from './hydrateChunk';
 
 /** Marks a sealed value. An unprefixed value is refused (see `open`). */
 const VERSION_TAG = 'v1:';
@@ -392,6 +392,8 @@ export async function sealRow(
 }
 
 const CONCURRENCY = 128;
+/** Longest stretch of synchronous decrypting before the JS thread is handed back for a frame. */
+const SLICE_MS = 8;
 
 /** Seal many values; native calls run `CONCURRENCY` at a time so they do not serialise. */
 export async function sealRows(
@@ -420,6 +422,9 @@ export async function openRows(
   const out: (string | Error)[] = new Array<string | Error>(items.length);
   const asError = (e: unknown): Error => (e instanceof Error ? e : new Error(String(e)));
   let key1: MirrorKey | null = null;
+  // Time-sliced, not row-counted: on a slow phone 512 JS decrypts were a ~0.6 s freeze under a
+  // Home the user is already scrolling. Give the frame back every ~8 ms of work.
+  let sliceStart = Date.now();
   for (let i = 0; i < items.length; i += CONCURRENCY) {
     const end = Math.min(i + CONCURRENCY, items.length);
     const pending: Promise<void>[] = [];
@@ -444,9 +449,12 @@ export async function openRows(
       } catch (e) {
         out[j] = asError(e);
       }
+      if (Date.now() - sliceStart >= SLICE_MS) {
+        await yieldToEventLoop();
+        sliceStart = Date.now();
+      }
     }
     await Promise.all(pending);
-    if (end < items.length && end % HYDRATE_CHUNK === 0) await yieldToEventLoop();
   }
   return out;
 }
