@@ -18,6 +18,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -72,6 +73,8 @@ export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
 
   const [stored, setStored] = useState<SchemePreference | null>(null);
   const [loading, setLoading] = useState(true);
+  // A pick made while the stored value is still being read must not be overwritten by it.
+  const picked = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -79,13 +82,14 @@ export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
       await legacyKeysMigrated;
       const saved = await AsyncStorage.getItem(KEY).catch(() => null);
       if (!active) return;
-      setStored(
-        saved === 'light'
-          ? SchemePreference.Light
-          : saved === 'dark'
-            ? SchemePreference.Dark
-            : null,
-      );
+      if (!picked.current)
+        setStored(
+          saved === 'light'
+            ? SchemePreference.Light
+            : saved === 'dark'
+              ? SchemePreference.Dark
+              : null,
+        );
       setLoading(false);
     })();
     return () => {
@@ -94,6 +98,7 @@ export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setPreference = useCallback(async (value: SchemePreference | null) => {
+    picked.current = true;
     setStored(value);
     if (value === null) await AsyncStorage.removeItem(KEY).catch(() => undefined);
     else await AsyncStorage.setItem(KEY, value).catch(() => undefined);

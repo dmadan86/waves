@@ -19,7 +19,7 @@
  * `runOnJS`. Only the answer (`tabBarTucked`) is a shared value, written when it
  * changes, for the bar's animation to follow.
  */
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { makeMutable } from 'react-native-reanimated';
 
@@ -46,6 +46,14 @@ const THRESHOLD = 24;
  */
 export function useTabBarScrollTracker(): (y: number) => void {
   const state = useRef({ lastY: Number.NaN, travel: 0, focused: false });
+  // Declared first so it runs before the focus cleanup: a scroller that goes
+  // away while in front (its shell swapped by local state) must not leave the bar hidden.
+  useEffect(
+    () => () => {
+      if (state.current.focused) showTabBar();
+    },
+    [],
+  );
   useFocusEffect(
     useCallback(() => {
       const s = state.current;
@@ -63,6 +71,7 @@ export function useTabBarScrollTracker(): (y: number) => void {
     if (!s.focused) return;
     const dy = y - s.lastY;
     s.lastY = y;
+    if (dy === 0) return;
     if (y <= TOP_ZONE) {
       s.travel = 0;
       setTucked(false);

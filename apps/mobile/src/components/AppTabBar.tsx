@@ -43,6 +43,7 @@ import Animated, {
   Easing,
   Extrapolation,
   interpolate,
+  runOnJS,
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
@@ -268,7 +269,8 @@ export function AppTabBar() {
   useEffect(() => {
     // A new screen never opens with the bar away.
     showTabBar();
-  }, [route]);
+    // A household view switch can change only the query params (hardware Back).
+  }, [route, params.view, params.tab, params.hh]);
   useAnimatedReaction(
     () => tabBarTucked.value,
     (to, previous) => {
@@ -280,6 +282,8 @@ export function AppTabBar() {
     },
     [reduced],
   );
+  // The company buttons float higher and are 56 tall: they need their own way off screen.
+  const fabTuckDistance = tuckDistance + FAB_GAP + 56;
   const sharedStyle = useAnimatedStyle(() => ({
     opacity: (1 - p.value) * interpolate(tuck.value, [0.6, 1], [1, 0], Extrapolation.CLAMP),
     transform: [{ translateY: tuck.value * tuckDistance }],
@@ -292,8 +296,8 @@ export function AppTabBar() {
   const fabStyle = useAnimatedStyle(() => ({
     opacity: p.value * interpolate(tuck.value, [0.6, 1], [1, 0], Extrapolation.CLAMP),
     transform: reduced
-      ? [{ translateY: tuck.value * tuckDistance }]
-      : [{ translateY: tuck.value * tuckDistance }, { scale: 0.6 + mic.value * 0.4 }],
+      ? [{ translateY: tuck.value * fabTuckDistance }]
+      : [{ translateY: tuck.value * fabTuckDistance }, { scale: 0.6 + mic.value * 0.4 }],
   }));
   // The shared bar is the same for everyone: Home · Groups · Review · Friends. Companies are
   // reached from the top space switcher, never by swapping a tab in (owner's call).
@@ -699,6 +703,14 @@ export function AppTabBar() {
       icon: (color: string) => <Ionicons name="add" size={iconSize.xxl} color={color} />,
     }),
     [groupId, personal, t.addExpense],
+  );
+
+  // A sheet left open must not outlive the bar that opened it.
+  useAnimatedReaction(
+    () => tabBarTucked.value,
+    (to) => {
+      if (to === 1) runOnJS(setQuickOpen)(false);
+    },
   );
 
   // Company mode's round add button, in the place Personal moves the mic to.
