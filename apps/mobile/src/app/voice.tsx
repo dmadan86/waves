@@ -271,7 +271,7 @@ import {
 import { AskComposerBar } from '@/components/voice/AskComposerBar';
 import { micLabel as stageMicLabel } from '@/components/voice/VoiceStage';
 import { AskWavesThread } from '@/components/voice/AskWavesThread';
-import { closeTurn, emptyThread } from '@/lib/voice/askWavesThread';
+import { addedLines, closeTurn, emptyThread } from '@/lib/voice/askWavesThread';
 import { ChatCard, ChatHeaderAction } from '@/components/chat/ChatCard';
 import { PlainHeader } from '@/components/standard';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
@@ -3317,13 +3317,28 @@ export default function VoiceScreen() {
   };
 
   // The turn that just ended joins the thread: what was said, and Waves' plain line back.
+  const turnSeen = useRef(new Set<string>());
   const closeLiveTurn = (): void => {
+    const fresh = sessionAdded.filter((item) => !turnSeen.current.has(item.id));
+    for (const item of sessionAdded) turnSeen.current.add(item.id);
     const reply =
-      savedResult && savedResult.kind !== 'unclear'
+      addedLines(
+        fresh.map((item) => ({
+          description: item.description,
+          amountText: formatMoney(money(item.amount, item.currency), { locale }),
+          where: groupRows.find((group) => group.id === item.groupId)?.name ?? '',
+        })),
+      ) ??
+      (savedResult && savedResult.kind !== 'unclear'
         ? savedResult.line
         : answer?.kind === 'text'
           ? answer.text
-          : null;
+          : answer?.kind === 'group' || answer?.kind === 'company'
+            ? (() => {
+                const line = answerLine();
+                return 'text' in line ? line.text : null;
+              })()
+            : null);
     setThread((current) => closeTurn(current, heardText, reply));
   };
 

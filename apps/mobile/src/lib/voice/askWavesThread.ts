@@ -27,3 +27,13 @@ export function closeTurn(thread: Thread, said: string, reply?: string | null): 
   if (line) messages.push({ id: thread.next + 1, role: 'waves', text: line });
   return { next: thread.next + 2, messages };
 }
+
+/** One line per expense saved during a turn: "Coffee · ₹80 · Goa trip". */
+export function addedLines(
+  items: readonly { description: string; amountText: string; where: string }[],
+): string | null {
+  const lines = items.map((i) =>
+    [i.description.trim(), i.amountText, i.where.trim()].filter(Boolean).join(' · '),
+  );
+  return lines.length ? lines.join('\n') : null;
+}
