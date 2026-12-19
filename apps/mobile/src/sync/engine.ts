@@ -342,7 +342,13 @@ export class SyncEngine {
     await this.loadingDeferred;
   }
 
+  /** Start opening the store and loading its key now; `hydrate` then finds both done. Fire and forget. */
+  warmUp(): void {
+    void this.store.warm?.();
+  }
+
   private async readDisk(): Promise<void> {
+    startupMark('readDiskStart');
     await this.store.ready();
     const epoch = ++this.hydrateEpoch;
     const [rows, cursors, queue] = await Promise.all([
@@ -351,6 +357,7 @@ export class SyncEngine {
       this.store.readQueue(),
     ]);
 
+    startupMark('readDiskEnd');
     const tables = emptyMirror().tables as Record<SyncTable, Record<string, MirrorRow>>;
     for (const row of rows) {
       tables[row.table] ??= {};

@@ -206,6 +206,13 @@ class SqliteStore implements LocalStore {
     await this.db();
   }
 
+  /** Called at launch, before sign-in is known: the open and the keystore read run side by side, off the serial queue. */
+  async warm(): Promise<void> {
+    await Promise.all([this.db(), loadKey().then(() => startupMark('keyLoaded'))]).catch(
+      () => undefined,
+    ); // the first real read retries and reports
+  }
+
   /**
    * The open connection, opening it once if need be.
    *
@@ -220,10 +227,13 @@ class SqliteStore implements LocalStore {
     this.opening ??= (async () => {
       // Before the open, never after: opening first would create an empty
       // `waves.db` and leave the real one stranded under its old name.
+      startupMark('dbOpenStart');
       await migrateLegacyDatabaseFile();
       const database = await SQLite.openDatabaseAsync(DATABASE_NAME);
+      startupMark('dbOpened');
       await database.execAsync(SCHEMA);
       await this.migrate(database);
+      startupMark('dbReady');
       this.database = database;
       return database;
     })();
