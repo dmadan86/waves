@@ -178,7 +178,7 @@ import { AssistantSavedBar } from '@/components/AssistantSavedBar';
 import { VoiceFollowUps } from '@/components/VoiceFollowUps';
 import { PickChip } from '@/components/assistant/inline/PickChip';
 import { StageStrip } from '@/components/voice/StageStrip';
-import { removeAdded, upsertAdded } from '@/lib/voiceSessionAdded';
+import { useSessionAdded } from '@/hooks/voice/useSessionAdded';
 import { VoiceAddedList } from '@/components/voice/VoiceAddedList';
 import {
   heardCaptureInput,
@@ -615,24 +615,12 @@ export default function VoiceScreen() {
     | null
   >(null);
   const [savedHandoff, setSavedHandoff] = useState<UndoEntry | null>(null);
-  // This session's adds, newest first, for the Added tab. In memory only.
-  const [sessionAdded, setSessionAdded] = useState<SavedState[]>([]);
+  const { sessionAdded, addedWrites, rememberAdded, forgetAdded } = useSessionAdded();
   const [stripTab, setStripTab] = useState<'speak' | 'added'>('speak');
   // Ask Waves: the finished turns above the live one.
   const [thread, setThread] = useState(emptyThread);
   // Bumped when "delete the last expense" is spoken: the saved bar then asks first.
   const [deleteAsk, setDeleteAsk] = useState(0);
-  // Each session add's group write, by expense id: the saved bar needs it to correct
-  // an expense picked by "delete the last expense" and then kept.
-  const addedWrites = useRef(new Map<string, AgentExpenseWrite>());
-  const rememberAdded = (state: SavedState, write?: AgentExpenseWrite | null): void => {
-    if (write) addedWrites.current.set(state.id, write);
-    setSessionAdded((list) => upsertAdded(list, state));
-  };
-  const forgetAdded = (event: { name: string; what?: string; id?: string }): void => {
-    if (event.name === 'assistant_undo' && event.what === 'expense' && event.id)
-      setSessionAdded((list) => removeAdded(list, event.id ?? null));
-  };
   // The split sheet (who paid, how it splits) over the review, and whether the
   // payer/people plan is shown for a sentence that named nobody.
   const [splitOpen, setSplitOpen] = useState(false);
