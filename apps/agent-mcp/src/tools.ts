@@ -31,6 +31,7 @@ import { buildExpenseWriteBody, expenseParticipants, type AgentSplit } from './e
 import { findPair, foldName, pairIds, type PairGroup } from './pair';
 import { registerCards } from './cards';
 import { registerCompanyTools } from './companyTools';
+import { registerSpendingTools } from './spending';
 import { IdempotencyKey, keyedUuid } from './idempotency';
 import { annotateTools } from './toolMeta';
 import {
@@ -756,6 +757,9 @@ export function buildWavesServer(
       });
     },
   );
+
+  // Shared groups only; the personal-group rule above refuses a company id.
+  registerSpendingTools(server, supabase, meId);
 
   // ── writes ─────────────────────────────────────────────────────────────
   // Registered only when the server is not in read-only mode.
