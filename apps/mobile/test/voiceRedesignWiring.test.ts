@@ -61,15 +61,14 @@ describe('voice screen redesign wiring', () => {
   });
 
   it('VW-09: one stage stays mounted after the sentence; cards change in place under it', () => {
-    expect(voice).toContain("phase !== 'listening' ? (");
-    expect(voice).toContain('stageStatusKey(stageInput)');
     // The stage (headline, mic, status, wave) is drawn once, in the one scroll, until
     // a card is answering; the mic panel reports its state up and draws only the
     // words and the examples.
-    expect(voice.match(/<VoiceTop/g)).toHaveLength(1);
+    // The stage is the emblem with bars, then Finishing with the words, in the one scroll.
+    expect(voice.match(/<ListeningStage/g)).toHaveLength(2);
     expect(voice).toContain('onStage={setCapStage}');
     expect(voice).toContain("(phase === 'agent' && agentStage !== 'working')");
-    expect(voice).toContain('{!stageSettled && !listeningLive ? (');
+    expect(voice).toContain(': !stageSettled && !listeningLive ? (');
     expect(capture).not.toContain('<VoiceTop');
     expect(voice).toContain('onStage={setAgentStage}');
     expect(voice).toContain('onFooter={setPanelFooter}');
@@ -78,8 +77,7 @@ describe('voice screen redesign wiring', () => {
     expect(voice).not.toContain('scrollTo(');
     expect(voice).not.toContain('StageAppear');
     expect(voice).not.toContain('<VoiceStatus');
-    // The one live transcript is drawn under the wave while listening, not per phase.
-    expect(voice.match(/<LiveTranscript/g)).toHaveLength(1);
+    expect(voice).not.toContain('<LiveTranscript');
     expect(voice).not.toContain('t.voice.ansTitle');
     expect(existsSync(join(__dirname, '../src/components/voice/StageAppear.tsx'))).toBe(false);
     expect(src('components/VoiceAgentPanel.tsx')).not.toContain('VoiceMicOrb');

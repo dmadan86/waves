@@ -27,6 +27,7 @@ export function AskComposerBar({
   onType,
   typing,
   composer,
+  heading,
 }: {
   micMode: MicMode;
   micLabel: string;
@@ -36,6 +37,8 @@ export function AskComposerBar({
   typing: boolean;
   /** The typed composer, shown in place of the row while typing. */
   composer: ReactNode;
+  /** A line over the row ("Anything else?"). */
+  heading?: string;
 }) {
   const theme = useTheme();
   return (
@@ -52,6 +55,16 @@ export function AskComposerBar({
         composer
       ) : (
         <>
+          {heading ? (
+            <Text
+              variant="caption"
+              tone="muted"
+              align="center"
+              style={{ paddingTop: theme.spacing.xs }}
+            >
+              {heading}
+            </Text>
+          ) : null}
           <View
             style={{
               flexDirection: 'row',

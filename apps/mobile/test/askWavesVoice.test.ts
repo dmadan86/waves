@@ -36,4 +36,16 @@ describe('Ask Waves voice entry', () => {
     expect(alternativesFor('chai thirty')).toEqual(['chai thirty', 'chai dirty']);
     expect(alternativesFor('never said')).toEqual([]);
   });
+
+  it('Tell Waves follows the reference flow with no space switcher', () => {
+    const voice = src('app/voice.tsx');
+    expect(voice).not.toContain('SpacePill');
+    expect(voice).toContain('<IdleExamples');
+    expect(voice).toContain('<ListeningActions');
+    expect(voice).toContain('amountCandidates({');
+    // Save stays off until a doubted amount is picked.
+    expect(voice).toContain('disabled: !canSave || !!doubtOptions || !!question');
+    expect(voice).toContain('t.askWaves.nothingReady');
+    expect(voice).toContain('t.askWaves.anythingElse');
+  });
 });

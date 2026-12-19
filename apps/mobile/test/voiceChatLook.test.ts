@@ -178,10 +178,10 @@ describe('wiring', () => {
     expect(src('components/ask/AskAnswerCard.tsx')).toContain('<ChatCard');
   });
 
-  it('VL-09: the voice screen wears Ask’s header with back at the start', () => {
-    expect(voice).toContain('<PlainHeader');
-    expect(voice).toContain('title={t.voice.title}');
-    expect(voice).toContain('onBack={dismiss}');
+  it('VL-09: the voice screen wears the Tell Waves header: title, restart and a round close', () => {
+    expect(voice).toContain('<TellHeader');
+    expect(voice).toContain('t.askWaves.tellTitle');
+    expect(voice).toContain('onClose={dismiss}');
     expect(voice).not.toContain('VoiceHeader');
     expect(src('components/voice/VoiceStage.tsx')).not.toContain('export function VoiceHeader');
   });

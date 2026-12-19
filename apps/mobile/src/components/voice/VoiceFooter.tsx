@@ -10,7 +10,7 @@ import { useEffect, useRef } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 
-import { Button, iconSize, useTheme } from '@waves/ui';
+import { Button, iconSize, Text, useTheme } from '@waves/ui';
 
 import { TextAction } from './SavedSummary';
 
@@ -23,13 +23,15 @@ export interface FooterAction {
 }
 
 export interface FooterSpec {
+  /** A line above the button ("1 needs a choice before it can be saved"). */
+  note?: string;
   primary?: FooterAction;
   secondary?: FooterAction;
 }
 
 export function VoiceFooter({ spec, inset }: { spec: FooterSpec; inset: number }) {
   const theme = useTheme();
-  const { primary, secondary } = spec;
+  const { primary, secondary, note } = spec;
   if (!primary && !secondary) return <View style={{ height: inset }} />;
   return (
     // Ask's composer bar: the page colour under a hairline, the same gutters.
@@ -43,6 +45,16 @@ export function VoiceFooter({ spec, inset }: { spec: FooterSpec; inset: number }
         backgroundColor: primary ? theme.color.bg : 'transparent',
       }}
     >
+      {note ? (
+        <Text
+          variant="caption"
+          tone="muted"
+          align="center"
+          style={{ paddingBottom: theme.spacing.sm }}
+        >
+          {note}
+        </Text>
+      ) : null}
       <View style={{ height: 48, justifyContent: 'center' }}>
         {primary ? (
           <Button

@@ -15,11 +15,10 @@ import { describe, expect, it } from 'vitest';
 const src = (path: string): string => readFileSync(join(__dirname, '../src', path), 'utf8');
 
 describe('entry points', () => {
-  it('2: the voice screen has a typed composer behind a keyboard glyph on the mic', () => {
+  it('2: the voice screen has a typed composer behind the "Or type an entry" field', () => {
     const voice = src('app/voice.tsx');
     expect(voice).toContain('<AssistantComposer');
-    expect(voice).toContain('keypad-outline');
-    expect(voice).toContain('t.assistant.composerTypeInstead');
+    expect(voice).toContain('t.askWaves.typeEntry');
     expect(voice).toContain('typed: true');
   });
 

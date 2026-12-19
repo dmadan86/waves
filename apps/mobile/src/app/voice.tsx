@@ -37,14 +37,7 @@ import { SlideToCancel } from '@/components/voice/SlideToCancel';
 import { randomUUID } from 'expo-crypto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Link, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -169,9 +162,7 @@ import {
 import { AssistantSavedBar } from '@/components/AssistantSavedBar';
 import { VoiceFollowUps } from '@/components/VoiceFollowUps';
 import { PickChip } from '@/components/assistant/inline/PickChip';
-import { StageStrip } from '@/components/voice/StageStrip';
 import { useSessionAdded } from '@/hooks/voice/useSessionAdded';
-import { VoiceAddedList } from '@/components/voice/VoiceAddedList';
 import {
   heardCaptureInput,
   defaultVoicePayerId,
@@ -247,7 +238,7 @@ import {
 import { ReviewQuestionCard } from '@/components/voice/ReviewQuestion';
 import { VoiceFooter, type FooterSpec } from '@/components/voice/VoiceFooter';
 import { VoiceScene } from '@/components/voice/VoiceScene';
-import { micLabel as stageMicLabel, VoiceTop } from '@/components/voice/VoiceStage';
+import { micLabel as stageMicLabel } from '@/components/voice/VoiceStage';
 import { ChatBubble } from '@/components/chat/ChatBubble';
 import { UnclearCard, SavedLine } from '@/components/voice/VoiceSavedCards';
 import {
@@ -259,23 +250,23 @@ import {
   type WhoEdit,
   type WhoView,
 } from '@/lib/voice/voicePlan';
-import { LiveTranscript } from '@/components/voice/LiveTranscript';
-import { WavesListening } from '@/components/voice/WavesListening';
 import { AskComposerBar } from '@/components/voice/AskComposerBar';
 import { AskWavesThread } from '@/components/voice/AskWavesThread';
 import { addedLines, closeTurn, emptyThread } from '@/lib/voice/askWavesThread';
-import { ChatCard, ChatHeaderAction } from '@/components/chat/ChatCard';
-import { PlainHeader } from '@/components/standard';
+import { ChatCard } from '@/components/chat/ChatCard';
+import { TellHeader } from '@/components/voice/TellHeader';
+import { HeardRow } from '@/components/voice/HeardRow';
+import { AmountChoiceRow } from '@/components/voice/AmountChoiceRow';
+import { IdleExamples } from '@/components/ask/IdleExamples';
+import { ListeningActions, ListeningStage } from '@/components/ask/ListeningStage';
+import { amountCandidates } from '@/lib/voice/amountCandidates';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import type { MicMode as StageMicMode } from '@/components/voice/FloatingMicrophone';
 import { suggestionWords, type Suggestion } from '@/components/voice/VoiceSuggestions';
-import { useReducedMotion } from '@/lib/reducedMotion';
 import {
   singleFlight,
   stageMicMode,
   stageMicTap,
-  stageStatusKey,
-  type VoiceStatusKey,
   voiceFlowState,
   type AgentStage,
 } from '@/lib/voiceFlowPure';
@@ -608,9 +599,14 @@ export default function VoiceScreen() {
   >(null);
   const [savedHandoff, setSavedHandoff] = useState<UndoEntry | null>(null);
   const { sessionAdded, addedWrites, rememberAdded, forgetAdded } = useSessionAdded();
-  const [stripTab, setStripTab] = useState<'speak' | 'added'>('speak');
   // Ask Waves: the finished turns above the live one.
   const [thread, setThread] = useState(emptyThread);
+  // The mic was cancelled (or never started): the idle page, until the mic is tapped.
+  const [idle, setIdle] = useState(false);
+  // Entries whose amount was confirmed from the "Was it A, B or C?" choice.
+  const [amountOk, setAmountOk] = useState<ReadonlySet<string>>(new Set());
+  // The recogniser's other readings of the last sentence, for that choice.
+  const [heardAlts, setHeardAlts] = useState<readonly string[]>([]);
   // Bumped when "delete the last expense" is spoken: the saved bar then asks first.
   const [deleteAsk, setDeleteAsk] = useState(0);
   // The split sheet (who paid, how it splits) over the review, and whether the
@@ -620,7 +616,6 @@ export default function VoiceScreen() {
   const [whoForced, setWhoForced] = useState(false);
   // The reader's groups and people from the local mirror, for the follow-ups.
   const agentLocal = useAgentLocalData(viewerId);
-  const reduceMotion = useReducedMotion();
   // One save at a time: a double tap on Add expense, or the auto-commit timer
   // racing a tap, is refused synchronously rather than writing twice.
   const [saveGate] = useState(singleFlight);
@@ -1606,6 +1601,7 @@ export default function VoiceScreen() {
     // double-apply.
     if (!captureActive.current) return;
     captureActive.current = false;
+    setHeardAlts(alternatives);
     heardTyped.current = typed;
     setHeardText(transcript);
     setHeardAt(clockNow());
@@ -2309,7 +2305,6 @@ export default function VoiceScreen() {
     setEditingDraft(false);
     setSavedHandoff(null);
     if (result.kind === 'expense') rememberAdded(result.state, result.write);
-    setStripTab('speak');
     setSavedResult(result);
     setPhase('saved');
   };
@@ -3359,6 +3354,8 @@ export default function VoiceScreen() {
     setAgentFollowUp(null);
     setNoAmount(false);
     setTypedMode(false);
+    setIdle(false);
+    setAmountOk(new Set());
     setAgentStage('working');
     setPanelFooter(null);
     setMicMode('replace');
@@ -3368,6 +3365,7 @@ export default function VoiceScreen() {
 
   const askAgain = (): void => {
     closeLiveTurn();
+    setIdle(false);
     setAgentSession(null);
     setAgentFollowUp(null);
     setPanelFooter(null);
@@ -3582,13 +3580,8 @@ export default function VoiceScreen() {
   // The stage (headline, mic, status, wave) is the same in every phase until a
   // card is answering: while listening the mic panel reports its state up,
   // otherwise it is read from the screen's own flow. Only what is under it changes.
-  const listeningLive = phase === 'listening' && !typedMode;
+  const listeningLive = phase === 'listening' && !typedMode && !idle;
   const topStage = listeningLive ? capStage : null;
-  const topStatus: VoiceStatusKey = listeningLive
-    ? (capStage?.status ?? 'ready')
-    : phase === 'listening'
-      ? 'ready'
-      : stageStatusKey(stageInput);
   const basicQuestion = noAmount && isVoiceAssistantRequest(heardText);
   const topMicMode: StageMicMode = listeningLive
     ? (capStage?.micMode ?? 'start')
@@ -3598,21 +3591,54 @@ export default function VoiceScreen() {
   const onTopMic = (): void => {
     if (listeningLive) topStage?.onMicPress();
     else if (phase === 'listening') {
-      // Typing: the mic is the way back to speaking.
+      // Typing or idle: the mic is the way back to speaking.
+      setIdle(false);
       setNoAmount(false);
       setAttempt((current) => current + 1);
       setTypedMode(false);
     } else onStageMic();
   };
+  // An amount that may have been misheard ("Was it 30,044, 3,004 or 344?"): asked for a
+  // single expense until one is picked, and Save waits for it.
+  const doubtDraft = drafts.length === 1 ? drafts[0] : undefined;
+  const doubtCurrency = doubtDraft?.currency ?? dc;
+  const doubtMinor = doubtDraft ? toMinor(doubtDraft.amount, doubtCurrency) : null;
+  const doubtOptions =
+    phase === 'review' && doubtDraft && doubtMinor !== null && !amountOk.has(doubtDraft.key)
+      ? amountCandidates({
+          heard: heardText,
+          amountMinor: doubtMinor,
+          scale: minorUnitScale(doubtCurrency),
+          alternativeAmounts: heardAlts
+            .map((alt) => parseVoiceExpenses(alt, groupRefs).items[0])
+            .flatMap((item) => {
+              const minor = item ? toMinor(String(item.amountMajor), doubtCurrency) : null;
+              return minor === null ? [] : [minor];
+            }),
+        })
+      : null;
+  const pickAmount = (minor: bigint): void => {
+    if (!doubtDraft) return;
+    editDraft(doubtDraft.key, {
+      amount: String(Number(minor) / Number(minorUnitScale(doubtCurrency))),
+    });
+    setAmountOk((current) => new Set(current).add(doubtDraft.key));
+  };
+  const toCheck = (question ? 1 : 0) + (doubtOptions ? 1 : 0);
+
   // The pinned chat composer (mic + "Type instead") is there whenever no card is
   // waiting on a decision: it replaces "Ask something else" / "Add another" / Done.
   const companyConfirm = answer?.kind === 'company' && answer.plan.status === 'confirm';
+  const reviewing =
+    phase === 'review' ||
+    (phase === 'agent' && (agentStage === 'ready' || agentStage === 'question'));
   const composerShown =
-    phase === 'listening' ||
-    phase === 'thinking' ||
-    phase === 'saved' ||
-    (phase === 'answer' && !companyConfirm) ||
-    (phase === 'agent' && agentStage === 'saved');
+    !listeningLive &&
+    (phase === 'listening' ||
+      phase === 'thinking' ||
+      phase === 'saved' ||
+      (phase === 'answer' && !companyConfirm) ||
+      (phase === 'agent' && agentStage === 'saved'));
   const composerMicMode: StageMicMode = listeningLive
     ? topMicMode
     : phase === 'thinking'
@@ -3659,9 +3685,17 @@ export default function VoiceScreen() {
             }
           : phase === 'review'
             ? {
+                note:
+                  doubtOptions || question
+                    ? fill(t.askWaves.needsChoice, { n: toCheck })
+                    : undefined,
                 primary: {
-                  label: saving ? t.voiceScreen.statusSaving : saveLabel,
-                  disabled: !canSave,
+                  label: saving
+                    ? t.voiceScreen.statusSaving
+                    : doubtOptions || question
+                      ? t.askWaves.nothingReady
+                      : saveLabel,
+                  disabled: !canSave || !!doubtOptions || !!question,
                   onPress: () => void save(),
                 },
               }
@@ -3697,51 +3731,38 @@ export default function VoiceScreen() {
       sheetOpen: pickerOpen || consentSheetOpen || !!adOffer.sheet,
     },
   });
-  // A short phone trims the stage's gaps instead of scrolling it.
-  const { height: windowHeight } = useWindowDimensions();
-  const compactTop = windowHeight < 720;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
       {/* The shared lavender backdrop and waves while the mic stage is up; once a
           card answers, the page is Ask's plain chat page. */}
       {stageSettled ? null : <VoiceScene />}
-      {/* Ask's header: back at the start, the title, the one action at the end. Typing
-          stays one tap away while listening; speaking another expense is the mic's job. */}
-      <PlainHeader
-        title={t.voice.title}
-        subtitle={phase === 'answer' ? t.voiceScreen.askSubtitle : undefined}
-        onBack={dismiss}
-        trailing={
-          phase === 'listening' && !typedMode ? (
-            <ChatHeaderAction
-              icon="keypad-outline"
-              label={t.assistant.composerTypeInstead}
-              onPress={() => {
-                hapticSelect();
-                captureActive.current = false;
-                setTypedMode(true);
-              }}
-            />
-          ) : undefined
+      <TellHeader
+        title={
+          reviewing
+            ? allDrafts.length > 1
+              ? t.askWaves.reviewTitleMany
+              : t.askWaves.reviewTitle
+            : t.askWaves.tellTitle
         }
+        onClose={dismiss}
+        closeLabel={t.common.close}
+        onRestart={reviewing ? addAnother : undefined}
+        restartLabel={t.askWaves.startOver}
       />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
       >
         {listeningLive ? (
-          // Ask Waves while listening: the waves under the header, the words right under them.
-          <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.xs }}>
-            {capStage?.level ? <WavesListening level={capStage.level} /> : null}
-            {capStage?.transcript ? (
-              <LiveTranscript text={capStage.transcript} final={capStage.final} />
-            ) : (
-              <Text tone="muted" align="center">
-                {t.voiceScreen.statusListening}
-              </Text>
-            )}
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.askWaves.tapToFinish}
+            onPress={() => capStage?.onMicPress()}
+            style={{ paddingHorizontal: theme.spacing.lg }}
+          >
+            <ListeningStage stage={capStage} />
+          </Pressable>
         ) : null}
         <ScrollView
           ref={scrollRef}
@@ -3766,38 +3787,24 @@ export default function VoiceScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {phase === 'answer' ? null : (
-            <StageStrip
-              tab={stripTab}
-              onTab={setStripTab}
-              count={sessionAdded.length}
-              kept={phase === 'saved' && savedResult?.kind === 'unclear'}
-            />
-          )}
-          {stripTab === 'added' ? null : <AskWavesThread thread={thread} />}
-          {stripTab === 'added' ? (
-            <VoiceAddedList
-              items={sessionAdded}
-              groupName={(id) => groupRows.find((group) => group.id === id)?.name?.trim() ?? ''}
-            />
-          ) : null}
+          {listeningLive ? null : <AskWavesThread thread={thread} />}
           {/* Kept mounted behind the Added tab, so a listening or saved step is not lost. */}
-          <View
-            style={
-              stripTab === 'added' ? { display: 'none' } : { flexGrow: 1, gap: theme.spacing.md }
-            }
-          >
-            {!stageSettled && !listeningLive ? (
-              <VoiceTop
-                status={topStatus}
-                statusMessage={basicQuestion ? t.voiceScreen.statusQuestion : undefined}
-                micMode={topMicMode}
-                onMicPress={onTopMic}
-                reduceMotion={reduceMotion}
-                level={listeningLive ? (capStage?.level ?? null) : null}
-                compact={compactTop}
-                bare={thread.messages.length > 0}
-                pinned
+          <View style={{ flexGrow: 1, gap: theme.spacing.md }}>
+            {phase === 'listening' && !listeningLive ? (
+              <IdleExamples
+                title={t.askWaves.tellIdleTitle}
+                subtitle={t.askWaves.tellIdleSub}
+                examples={t.askWaves.tellExamples}
+                onSpeak={onTopMic}
+                onExample={(example) => {
+                  captureActive.current = false;
+                  submitTyped(example);
+                }}
+              />
+            ) : !stageSettled && !listeningLive ? (
+              // The sentence is being read: "Finishing" and the words large.
+              <ListeningStage
+                stage={{ status: 'processing', transcript: heardText, final: true, level: null }}
               />
             ) : null}
             {basicQuestion ? (
@@ -3814,16 +3821,19 @@ export default function VoiceScreen() {
             {/* What was heard heads the sheet in every step after the sentence; the
               cards below it change in place. The listening phase draws the same
               transcript inside the mic panel. */}
-            {phase !== 'listening' ? (
+            {phase === 'review' || phase === 'agent' ? (
+              <HeardRow
+                label={t.askWaves.youSaid}
+                text={heardText}
+                editLabel={t.voiceScreen.editHeard}
+                onEdit={editHeard}
+              />
+            ) : phase === 'saved' || phase === 'answer' ? (
               <ChatBubble
                 text={heardText}
                 time={heardAt ? heardTime(heardAt) : undefined}
                 editLabel={t.voiceScreen.editHeard}
-                onEdit={
-                  phase === 'review' || phase === 'agent' || phase === 'saved' || phase === 'answer'
-                    ? editHeard
-                    : undefined
-                }
+                onEdit={editHeard}
               />
             ) : null}
 
@@ -3884,6 +3894,24 @@ export default function VoiceScreen() {
                 {/* Confirmation, not an edit form. One open question hides the rest of
                   the review until it is answered; settled, the review is the
                   expense, one plain split line, where it goes, and optional Details. */}
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text style={{ fontWeight: '700' }}>
+                    {allDrafts.length > 1
+                      ? fill(t.askWaves.foundMany, { n: allDrafts.length })
+                      : t.askWaves.foundOne}
+                  </Text>
+                  {toCheck > 0 ? (
+                    <Text variant="caption" tone="muted">
+                      {fill(t.askWaves.toCheck, { n: toCheck })}
+                    </Text>
+                  ) : null}
+                </View>
                 {question ? (
                   renderQuestion()
                 ) : (
@@ -3993,6 +4021,14 @@ export default function VoiceScreen() {
                         ) : null}
                       </>
                     )}
+
+                    {doubtOptions ? (
+                      <AmountChoiceRow
+                        options={doubtOptions}
+                        show={(minor) => formatMoney(money(minor, doubtCurrency), { locale })}
+                        onPick={pickAmount}
+                      />
+                    ) : null}
 
                     {/* One destination row: "Save to · <where> · Change". The taxonomy of
                       groups and people only appears once the reader taps it. */}
@@ -4242,7 +4278,7 @@ export default function VoiceScreen() {
                       {basicQuestion ? t.voiceScreen.statusQuestion : t.voice.noAmount}
                     </Callout>
                   ) : null
-                ) : (
+                ) : idle ? null : (
                   <VoiceMicPanel
                     key={attempt}
                     onDone={handleTranscript}
@@ -4307,7 +4343,12 @@ export default function VoiceScreen() {
             micMode={composerMicMode}
             micLabel={stageMicLabel(t, composerMicMode)}
             onMic={onComposerMic}
-            typeLabel={t.assistant.composerTypeInstead}
+            typeLabel={t.askWaves.typeEntry}
+            heading={
+              phase === 'saved' || (phase === 'agent' && agentStage === 'saved')
+                ? t.askWaves.anythingElse
+                : undefined
+            }
             onType={onComposerType}
             typing={typedMode && phase === 'listening'}
             composer={
@@ -4324,7 +4365,23 @@ export default function VoiceScreen() {
             }
           />
         ) : null}
-        <VoiceFooter spec={footerSpec} inset={insets.bottom} />
+        {listeningLive ? (
+          <View style={{ paddingBottom: insets.bottom + theme.spacing.xs }}>
+            <ListeningActions
+              cancelLabel={t.askWaves.cancel}
+              finishLabel={t.askWaves.review}
+              onCancel={() => {
+                // Nothing was meant by it: the mic closes without a sentence.
+                captureActive.current = false;
+                interpretToken.current += 1;
+                setIdle(true);
+              }}
+              onFinish={() => capStage?.onMicPress()}
+            />
+          </View>
+        ) : (
+          <VoiceFooter spec={footerSpec} inset={insets.bottom} />
+        )}
       </KeyboardAvoidingView>
 
       {/* The destination picker, as a dismissible bottom sheet — the app's one

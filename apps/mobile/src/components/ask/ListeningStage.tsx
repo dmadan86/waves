@@ -9,12 +9,19 @@ import { View } from 'react-native';
 
 import { Button, Text, useTheme } from '@waves/ui';
 
-import type { CaptureStage } from '@/components/VoiceCapture';
+import type { SharedValue } from 'react-native-reanimated';
 import { fill, useStrings } from '@/i18n';
 
 import { ListeningBars } from './ListeningBars';
 
-export function ListeningStage({ stage }: { stage: CaptureStage | null }) {
+export interface ListeningStageState {
+  status: string;
+  transcript: string;
+  final: boolean;
+  level?: SharedValue<number> | null;
+}
+
+export function ListeningStage({ stage }: { stage: ListeningStageState | null }) {
   const theme = useTheme();
   const { t } = useStrings();
   const s = t.askWaves;
