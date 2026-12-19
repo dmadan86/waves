@@ -132,9 +132,26 @@ export function summarize(
     }));
 }
 
+/**
+ * (to - from) / from as a percentage to one decimal, rounded half away from zero in BigInt:
+ * BigInt division truncates, so rounding the quotient afterwards would turn 0.67 into 0.6.
+ */
+export function percentChange(from: bigint, to: bigint): number {
+  let num = (to - from) * 1000n;
+  let den = from;
+  if (den < 0n) {
+    num = -num;
+    den = -den;
+  }
+  const mag = (2n * (num < 0n ? -num : num) + den) / (2n * den);
+  return Number(num < 0n ? -mag : mag) / 10;
+}
+
 /** Change from `before` to `after`, per currency, on your share and the group total. */
 export function compare(before: readonly CurrencySummary[], after: readonly CurrencySummary[]) {
-  const currencies = [...new Set([...before, ...after].map((s) => s.currency))].sort();
+  const currencies = [...new Set([...before, ...after].map((s) => s.currency))].sort((x, y) =>
+    x.localeCompare(y),
+  );
   return currencies.map((currency) => {
     const b = before.find((s) => s.currency === currency);
     const a = after.find((s) => s.currency === currency);
@@ -143,8 +160,7 @@ export function compare(before: readonly CurrencySummary[], after: readonly Curr
     const bTotal = BigInt(b?.groupTotal ?? '0');
     const aTotal = BigInt(a?.groupTotal ?? '0');
     // A percentage of zero is not a number worth inventing.
-    const pct = (from: bigint, to: bigint) =>
-      from === 0n ? null : Math.round(Number(((to - from) * 1000n) / from)) / 10;
+    const pct = (from: bigint, to: bigint) => (from === 0n ? null : percentChange(from, to));
 
     const cats = new Set([
       ...(b?.byCategory ?? []).map((c) => c.category),
@@ -189,20 +205,40 @@ const toBig = (v: unknown): bigint => {
   return 0n;
 };
 
+type Page = { data: unknown[] | null; error: { message: string } | null };
+
+/**
+ * Every row of a query, a page at a time. The API caps one response at 1000 rows (`max_rows`) and says nothing
+ * when it does, so a single read would silently drop groups, and with them their expenses.
+ */
+async function readAll<T>(
+  page: (from: number, to: number) => PromiseLike<Page>,
+): Promise<T[] | ToolResult> {
+  const rows: T[] = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const { data, error } = await page(offset, offset + PAGE - 1);
+    if (error) return fail(error.message);
+    rows.push(...((data ?? []) as T[]));
+    if ((data ?? []).length < PAGE) return rows;
+  }
+}
+
 /** The shared groups the person can see: never a business, never deleted. */
 async function loadGroups(
   supabase: SupabaseClient,
   groupId: string | undefined,
 ): Promise<Map<string, string | null> | ToolResult> {
-  let query = supabase
-    .from('groups')
-    .select('id, name')
-    .is('deleted_at', null)
-    .neq('type', 'company');
-  if (groupId) query = query.eq('id', groupId);
-  const { data, error } = await query;
-  if (error) return fail(error.message);
-  return new Map((data ?? []).map((g) => [g.id as string, (g.name as string | null) ?? null]));
+  const groups = await readAll<{ id: string; name: string | null }>((from, to) => {
+    let query = supabase
+      .from('groups')
+      .select('id, name')
+      .is('deleted_at', null)
+      .neq('type', 'company');
+    if (groupId) query = query.eq('id', groupId);
+    return query.order('id', { ascending: true }).range(from, to);
+  });
+  if (!Array.isArray(groups)) return groups;
+  return new Map(groups.map((g) => [g.id, g.name ?? null]));
 }
 
 /**
@@ -214,13 +250,17 @@ async function loadMyMemberIds(
   meId: string,
   groupIds: readonly string[],
 ): Promise<Set<string> | ToolResult> {
-  const { data, error } = await supabase
-    .from('group_members')
-    .select('id')
-    .eq('profile_id', meId)
-    .in('group_id', groupIds as string[]);
-  if (error) return fail(error.message);
-  return new Set((data ?? []).map((m) => m.id as string));
+  const members = await readAll<{ id: string }>((from, to) =>
+    supabase
+      .from('group_members')
+      .select('id')
+      .eq('profile_id', meId)
+      .in('group_id', groupIds as string[])
+      .order('id', { ascending: true })
+      .range(from, to),
+  );
+  if (!Array.isArray(members)) return members;
+  return new Set(members.map((m) => m.id));
 }
 
 /** The live expenses dated within [from, to], current version only (ADR-004). */
@@ -231,25 +271,27 @@ async function loadRows(
   from: string,
   to: string,
 ): Promise<{ rows: SpendRow[]; truncated: boolean } | ToolResult> {
-  const rows: SpendRow[] = [];
-  for (let offset = 0; offset < MAX_EXPENSES; offset += PAGE) {
-    const { data, error } = await supabase
+  // Amounts come back as text: a bigint as a JSON number is rounded past 2^53 by JSON.parse, silently.
+  const query = (columns: string) =>
+    supabase
       .from('expenses')
-      .select(
-        `id, group_id,
-         current:expense_versions!expenses_current_version_id_fkey!inner (
-           expense_date, currency, amount, category,
-           shares:expense_shares ( member_id, amount )
-         )`,
-      )
+      .select(columns)
       .in('group_id', groupIds as string[])
       .is('deleted_at', null)
       .gte('current.expense_date', from)
       .lte('current.expense_date', to)
-      .order('id', { ascending: true })
-      .range(offset, offset + PAGE - 1);
+      .order('id', { ascending: true });
+  const rows: SpendRow[] = [];
+  for (let offset = 0; offset < MAX_EXPENSES; offset += PAGE) {
+    const { data, error } = await query(
+      `id, group_id,
+       current:expense_versions!expenses_current_version_id_fkey!inner (
+         expense_date, currency, amount:amount::text, category,
+         shares:expense_shares ( member_id, amount:amount::text )
+       )`,
+    ).range(offset, offset + PAGE - 1);
     if (error) return fail(error.message);
-    const page = data ?? [];
+    const page = (data ?? []) as unknown as Record<string, unknown>[];
     for (const row of page) {
       // PostgREST types a to-one embed as an array and returns an object; accept either.
       const embedded = row.current as unknown;
@@ -273,7 +315,12 @@ async function loadRows(
     }
     if (page.length < PAGE) return { rows, truncated: false };
   }
-  return { rows, truncated: true };
+  // Every page was full: truncated only if there is an expense past the cap.
+  const { data, error } = await query(
+    'id, current:expense_versions!expenses_current_version_id_fkey!inner ( expense_date )',
+  ).range(MAX_EXPENSES, MAX_EXPENSES);
+  if (error) return fail(error.message);
+  return { rows, truncated: (data ?? []).length > 0 };
 }
 
 const IsoDate = z

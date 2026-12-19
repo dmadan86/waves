@@ -10,7 +10,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 
-import { compare, summarize, type SpendRow } from './spending';
+import { compare, MAX_EXPENSES, percentChange, summarize, type SpendRow } from './spending';
 import { buildWavesServer } from './tools';
 
 const ME = 'profile-me';
@@ -73,6 +73,16 @@ describe('summarize', () => {
   });
 });
 
+describe('percentChange', () => {
+  it('rounds to the nearest tenth, half away from zero', () => {
+    expect(percentChange(300n, 302n)).toBe(0.7);
+    expect(percentChange(300n, 298n)).toBe(-0.7);
+    expect(percentChange(1000n, 1005n)).toBe(0.5);
+    expect(percentChange(2000n, 2001n)).toBe(0.1); // 0.05 rounds up
+    expect(percentChange(100n, 50n)).toBe(-50);
+  });
+});
+
 describe('compare', () => {
   it('gives the change overall and per category, largest move first', () => {
     const nov = summarize(
@@ -111,10 +121,14 @@ function fakeSupabase(answers: Record<string, unknown[]>, groupTypes: Record<str
   const client = {
     from(table: string) {
       const filters: Filter[] = [];
-      let data: unknown = answers[table] ?? [];
+      let data: unknown[] = answers[table] ?? [];
+      let window: [number, number] | null = null;
       const query: Record<string, unknown> = {
         then: (resolve: (v: unknown) => unknown) =>
-          Promise.resolve({ data, error: null }).then(resolve),
+          Promise.resolve({
+            data: window ? data.slice(window[0], window[1] + 1) : data,
+            error: null,
+          }).then(resolve),
       };
       for (const m of [
         'select',
@@ -135,6 +149,7 @@ function fakeSupabase(answers: Record<string, unknown[]>, groupTypes: Record<str
             return query;
           }
           if (m === 'select' && filters.length === 0) queries.push({ table, filters });
+          if (m === 'range') window = [args[0] as number, args[1] as number];
           filters.push([m, ...args]);
           return query;
         };
@@ -216,6 +231,53 @@ describe('get_spending_summary', () => {
     expect(expenses).toContainEqual(['is', 'deleted_at', null]);
     expect(expenses).toContainEqual(['gte', 'current.expense_date', '2026-12-01']);
     expect(expenses).toContainEqual(['lte', 'current.expense_date', '2026-12-31']);
+  });
+
+  it('keeps amounts past 2^53 exact (they are read as text)', async () => {
+    const { client, queries } = fakeSupabase({
+      groups: [{ id: TRIP, name: 'Goa trip' }],
+      group_members: [{ id: 'm-me' }],
+      expenses: [expense('2026-12-03', '9007199254740993', [['m-me', '9007199254740993']])],
+    });
+    const { json } = await call(client, { from: '2026-12-01', to: '2026-12-31' });
+    expect(json).toMatchObject({
+      currencies: [{ groupTotal: '9007199254740993', yourShare: '9007199254740993' }],
+    });
+    const select = String(queries.find((q) => q.table === 'expenses')!.filters[0]![1]);
+    expect(select).toContain('amount:amount::text');
+    expect(select).toContain('shares:expense_shares ( member_id, amount:amount::text )');
+  });
+
+  it('reads every group and membership past the 1000-row page', async () => {
+    const groups = Array.from({ length: 1001 }, (_, i) => ({
+      id: `g-${String(i).padStart(4, '0')}`,
+      name: null,
+    }));
+    const { client, queries } = fakeSupabase({ groups, group_members: [{ id: 'm-me' }] });
+    await call(client, { from: '2026-12-01', to: '2026-12-31' });
+    expect(queries.filter((q) => q.table === 'groups')).toHaveLength(2);
+    const members = queries.find((q) => q.table === 'group_members')!.filters;
+    const inFilter = members.find((f) => f[0] === 'in')!;
+    expect((inFilter[2] as string[]).length).toBe(1001);
+  });
+
+  it('is not truncated at exactly the cap, and is one past it', async () => {
+    const many = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        ...expense('2026-12-03', '1', [['m-me', '1']]),
+        id: `e-${i}`,
+      }));
+    const base = { groups: [{ id: TRIP, name: 'Goa trip' }], group_members: [{ id: 'm-me' }] };
+    const range = { from: '2026-12-01', to: '2026-12-31' };
+
+    const exact = await call(fakeSupabase({ ...base, expenses: many(MAX_EXPENSES) }).client, range);
+    expect(exact.json).toMatchObject({ truncated: false, currencies: [{ count: MAX_EXPENSES }] });
+
+    const over = await call(
+      fakeSupabase({ ...base, expenses: many(MAX_EXPENSES + 1) }).client,
+      range,
+    );
+    expect(over.json).toMatchObject({ truncated: true, currencies: [{ count: MAX_EXPENSES }] });
   });
 
   it('compares two periods', async () => {
