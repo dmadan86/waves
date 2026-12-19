@@ -531,16 +531,12 @@ export default function WelcomeScreen() {
                   textAlign: 'center',
                   fontSize: 15,
                   fontWeight: '700',
-                  color: theme.color.text,
+                  color: '#1A1A1A',
                 }}
               >
                 {labelFor(second)}
               </Text>
-              <Ionicons
-                name={directionalIcon('chevron-forward')}
-                size={20}
-                color={theme.color.text}
-              />
+              <Ionicons name={directionalIcon('chevron-forward')} size={20} color={'#1A1A1A'} />
             </Pressable>
 
             <Row style={{ alignItems: 'center', gap: 12, marginVertical: 2 }}>
@@ -759,7 +755,7 @@ function WayTile({
       <Ionicons name={icon} size={20} color={theme.color.brand} />
       <Text
         maxFontSizeMultiplier={COMPACT_TYPE_CAP}
-        style={{ fontSize: 15, fontWeight: '700', color: theme.color.text }}
+        style={{ fontSize: 15, fontWeight: '700', color: '#1A1A1A' }}
       >
         {label}
       </Text>
