@@ -776,6 +776,106 @@ export const competitors: Competitor[] = [
     ],
   },
   {
+    slug: 'cashinator',
+    checkedOn: '18 December 2026',
+    name: 'Cashinator',
+    h1Tail: 'Unlimited journeys and a web app on Free.',
+    blurb:
+      'No account and no ads; first journey free, then a one-time payment per journey or for unlimited journeys.',
+    seoTitle: 'Waves vs Cashinator: price, accounts, ads, offline',
+    seoDescription:
+      'Waves and Cashinator compared: one-time purchases versus a free core, accounts, ads, offline, currencies, receipts, export and web access, with where Cashinator is the easier pick.',
+    summary: [
+      'Cashinator is an iOS and Android splitter with no account and no ads. Your first journey is free; more journeys are a one-time in-app purchase (USD 1.99 for one, USD 7.99 for unlimited, indicative), with no subscription.',
+      'Waves keeps people, expenses, groups of any size and currencies unlimited on Free, adds a web app, voice entry and a hand-off to your payment app, and shows ads on the free plan. It needs an account to join, and is newer and smaller.',
+    ],
+    rows: [
+      {
+        feature: 'Price',
+        waves: W.price,
+        them: 'First journey free; USD 1.99 for one more journey or USD 7.99 for unlimited, one-time, no subscription (prices vary by country)',
+      },
+      { feature: 'Account', waves: W.signup, them: 'No account or login to create or join' },
+      { feature: 'Ads', waves: W.ads, them: 'No ads' },
+      {
+        feature: 'Works offline',
+        waves: W.offline,
+        them: 'Adding expenses works offline; joining and scanning need internet',
+      },
+      {
+        feature: 'Multi-currency',
+        waves: W.currency,
+        them: '160+ currencies, daily rates, own rate per expense',
+      },
+      {
+        feature: 'Recurring expenses',
+        waves: 'Yes: Repeat weekly, monthly or yearly in a group',
+        them: 'Yes, added automatically at chosen times',
+      },
+      {
+        feature: 'Receipt scanning',
+        waves: W.receipts,
+        them: 'Express Scan: 5 free, then paid packs; photo attachments',
+      },
+      { feature: 'Voice entry', waves: W.voice, them: NL },
+      { feature: 'Payment hand-off (Venmo, Zelle, UPI)', waves: W.upi, them: NL },
+      { feature: 'Data export', waves: W.export, them: 'PDF with receipt photos, and CSV' },
+      { feature: 'Platforms', waves: W.platforms, them: 'iOS and Android; no browser version' },
+    ],
+    switchReasons: [
+      {
+        title: 'A web app',
+        body: 'Waves works in a browser as well as on the phone, so someone without the app can still see and add expenses.',
+      },
+      {
+        title: 'Voice and payment hand-off',
+        body: 'Waves lets you add an expense by voice and opens your payment app with the exact amount.',
+      },
+      {
+        title: 'No per-journey purchase',
+        body: 'Groups, people and currencies are unlimited on Waves Free, with ads supporting the free plan.',
+      },
+    ],
+    theyAreBetter: [
+      {
+        title: 'No ads at all',
+        body: 'Cashinator lists no ads, even on the free journey; Waves Free shows ads outside the money screens.',
+      },
+      {
+        title: 'No account',
+        body: 'Creating and joining a journey needs no login; Waves needs a free account to join.',
+      },
+      { title: 'Pay once', body: 'Paid options are one-time purchases with no subscription.' },
+    ],
+    move: moveGeneric('Cashinator'),
+    faq: [
+      {
+        q: 'Does Cashinator have ads?',
+        a: 'Cashinator says it has no ads. Waves Free shows ads outside the money screens; Pro removes them.',
+      },
+      {
+        q: 'Do I need an account on Waves?',
+        a: 'Joining a group needs a free account. Cashinator says no account is needed.',
+      },
+      {
+        q: 'Is there a web version?',
+        a: 'Waves has a web app. Cashinator describes itself as app only.',
+      },
+      {
+        q: 'Can I import from Cashinator?',
+        a: "There is no one-tap import. Cashinator exports CSV, which you can bring in with Import inside a Waves group; otherwise start from today's balances.",
+      },
+    ],
+    sources: [
+      { label: 'Cashinator website', url: 'https://www.cashinator.net/' },
+      { label: 'Cashinator pricing', url: 'https://www.cashinator.net/pricing/' },
+      {
+        label: 'Cashinator comparison page (published by Cashinator)',
+        url: 'https://www.cashinator.net/expense-splitting-app-comparison/',
+      },
+    ],
+  },
+  {
     slug: 'splitkaro',
     name: 'Splitkaro',
     h1Tail: 'Voice entry in four languages.',
