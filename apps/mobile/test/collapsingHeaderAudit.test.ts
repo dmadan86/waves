@@ -49,6 +49,8 @@ const FIXED: Record<string, string> = {
     'A step wizard: the title changes per step and each step has its own scroll body',
   'settle-up.tsx': 'The list (and the header inside it) lives in components/home/SettleGroupList',
   'timeline.tsx': 'The body is TimelineBody (another file) and switches between a list and a map',
+  'voice-chat.tsx':
+    'A chat under a pinned listening area that scrolls itself to the newest message',
   'voice.tsx': 'A capture stage over a backdrop; it scrolls only when its content overflows',
 };
 

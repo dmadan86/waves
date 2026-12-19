@@ -349,6 +349,8 @@ describe('plural forms interpolate the count', () => {
 const OWED_TRANSLATIONS: readonly string[] = [
   // Group Photos tab (A88): English only while the screens settle.
   'photos.',
+  // The bar mic's voice chat (exp/voice-chat): English only while it settles.
+  'voiceChat.',
 ];
 
 describe('translation hygiene', () => {

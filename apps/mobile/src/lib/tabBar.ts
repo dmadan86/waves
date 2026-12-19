@@ -36,6 +36,7 @@ export const TAB_BAR_HIDDEN_ROUTES: ReadonlySet<string> = new Set([
   'invite',
   'itemize',
   'voice',
+  'voice-chat',
   'paywall',
   'entry',
   // The group photo viewer: full-screen black, with its own action bar.

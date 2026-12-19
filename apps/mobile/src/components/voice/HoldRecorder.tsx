@@ -52,6 +52,12 @@ export interface HoldRecorderProps {
   onWords: (words: string) => void;
   /** The recogniser has ended; `words` is everything heard ('' if nothing). */
   onDone: (words: string, alternatives: readonly string[]) => void;
+  /**
+   * A pause that ends the phone's (non-continuous, Android) session restarts it
+   * once while the finger is down. The voice chat has no finger: a pause is the
+   * end of the turn, so it passes false and the session simply ends.
+   */
+  restartOnPause?: boolean;
 }
 
 export function HoldRecorder({
@@ -62,6 +68,7 @@ export function HoldRecorder({
   onDiag,
   onWords,
   onDone,
+  restartOnPause = true,
 }: HoldRecorderProps) {
   const { language, locale } = useStrings();
   const [session] = useState(() => Symbol('hold'));
@@ -296,6 +303,7 @@ export function HoldRecorder({
     // A pause ended the (non-continuous) Android session with the finger still down.
     if (
       live.current &&
+      restartOnPause &&
       Platform.OS === 'android' &&
       !finishRef.current &&
       restarts.current < 1 &&

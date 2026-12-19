@@ -69,6 +69,7 @@ import {
   type ReminderStrings,
 } from './reminders';
 import { photosEn, type PhotosStrings } from './photos';
+import { voiceChatEn, type VoiceChatStrings } from './voiceChat';
 import { forecastAr, forecastEn, forecastHi, forecastTa, type ForecastStrings } from './forecast';
 import {
   personalToolsAr,
@@ -377,6 +378,8 @@ export interface UiStrings {
   reminders: ReminderStrings;
   /** A group's Photos tab (A88). English in every language until the translation pass. */
   photos: PhotosStrings;
+  /** The bar mic's voice chat. English in every language until the translation pass. */
+  voiceChat: VoiceChatStrings;
   claim: ClaimStrings;
   /** Bringing history from another app: benefits and the switcher bonus. */
   switcher: SwitcherStrings;
@@ -10458,6 +10461,7 @@ const en: UiStrings = {
   loanTerms: loanTermsEn,
   reminders: remindersEn,
   photos: photosEn,
+  voiceChat: voiceChatEn,
   claim: claimEn,
   switcher: switcherEn,
   balancesSimple: balancesSimpleEn,
@@ -19688,6 +19692,7 @@ const ta: UiStrings = {
   loanTerms: loanTermsTa,
   reminders: remindersTa,
   photos: photosEn,
+  voiceChat: voiceChatEn,
   claim: claimTa,
   switcher: switcherTa,
   balancesSimple: balancesSimpleTa,
@@ -28978,6 +28983,7 @@ const hi: UiStrings = {
   loanTerms: loanTermsHi,
   reminders: remindersHi,
   photos: photosEn,
+  voiceChat: voiceChatEn,
   claim: claimHi,
   switcher: switcherHi,
   balancesSimple: balancesSimpleHi,
@@ -38078,6 +38084,7 @@ const ar: UiStrings = {
   loanTerms: loanTermsAr,
   reminders: remindersAr,
   photos: photosEn,
+  voiceChat: voiceChatEn,
   claim: claimAr,
   switcher: switcherAr,
   balancesSimple: balancesSimpleAr,

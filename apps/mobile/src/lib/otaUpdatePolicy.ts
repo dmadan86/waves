@@ -67,6 +67,7 @@ const BUSY_ROUTES: readonly string[] = [
   '/r/*',
   // Capturing an expense.
   '/voice',
+  '/voice-chat',
   '/scan',
   '/capture',
   '/captures/statement',

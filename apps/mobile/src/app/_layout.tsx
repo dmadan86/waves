@@ -1191,6 +1191,11 @@ function AuthGate() {
               stack — a tap on it from anywhere is an instant tab swap rather
               than a push that re-reveals and thaws the whole tab tree. */}
           <Stack.Screen name="voice" options={slide} />
+          {/* The bar mic's voice chat rises from the bottom, already listening. */}
+          <Stack.Screen
+            name="voice-chat"
+            options={{ animation: reduceMotion ? 'none' : 'slide_from_bottom' }}
+          />
         </Stack.Protected>
         {/* Reachable with or without a session, so they belong to neither
               group: the language picker is offered on the welcome screen, and

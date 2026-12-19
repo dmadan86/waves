@@ -703,7 +703,7 @@ const SPLIT_WITH_CLAUSE = new RegExp(
   'iu',
 );
 
-function splitParticipantClause(text: string | null): string | null {
+export function splitParticipantClause(text: string | null): string | null {
   return text?.match(SPLIT_WITH_CLAUSE)?.[1]?.trim() || null;
 }
 

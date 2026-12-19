@@ -10,7 +10,8 @@ import { Platform } from 'react-native';
 
 interface SpeechModule {
   isRecognitionAvailable(): boolean;
-  getPermissionsAsync(): Promise<{ granted: boolean }>;
+  getPermissionsAsync(): Promise<{ granted: boolean; canAskAgain?: boolean }>;
+  requestPermissionsAsync(): Promise<{ granted: boolean; canAskAgain?: boolean }>;
 }
 
 const native: SpeechModule | null = (() => {
@@ -43,4 +44,27 @@ export function holdMicState(): { recognition: boolean; micGranted: boolean } {
     recognition = false;
   }
   return { recognition, micGranted: granted };
+}
+
+/**
+ * The speech permission as the shared explainer-then-native flow wants it
+ * (`ensureMicPermission`), or null on a build without the native module.
+ */
+export function speechPermissionSource(): {
+  getPermissionsAsync(): Promise<{ granted: boolean; canAskAgain: boolean }>;
+  requestPermissionsAsync(): Promise<{ granted: boolean; canAskAgain: boolean }>;
+} | null {
+  const module = native;
+  if (!module) return null;
+  const read = async (
+    ask: () => Promise<{ granted: boolean; canAskAgain?: boolean }>,
+  ): Promise<{ granted: boolean; canAskAgain: boolean }> => {
+    const state = await ask();
+    granted = state.granted === true;
+    return { granted, canAskAgain: state.canAskAgain !== false };
+  };
+  return {
+    getPermissionsAsync: () => read(() => module.getPermissionsAsync()),
+    requestPermissionsAsync: () => read(() => module.requestPermissionsAsync()),
+  };
 }

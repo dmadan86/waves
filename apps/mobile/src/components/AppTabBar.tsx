@@ -577,6 +577,20 @@ export function AppTabBar() {
     else router.push(groupId ? { pathname: '/voice', params: { group: groupId } } : '/voice');
   }, [groupId, personal]);
 
+  // The bar mic opens the voice chat (exp/voice-chat), which slides up already
+  // listening. Company mode keeps the voice screen: its approvals, wages and
+  // attendance commands live there and nowhere else.
+  const chatMic = !company;
+  const openChat = useCallback((): void => {
+    if (personal) router.push({ pathname: '/voice-chat', params: { scope: 'personal' } } as never);
+    else
+      router.push(
+        (groupId
+          ? { pathname: '/voice-chat', params: { group: groupId } }
+          : '/voice-chat') as never,
+      );
+  }, [groupId, personal]);
+
   // The finger has landed: open the voice screen *now*. The mic on that screen
   // starts itself as it mounts, so this is the earliest the recogniser can
   // possibly be live — earlier than today's tap, which waits for the lift.
@@ -600,6 +614,15 @@ export function AppTabBar() {
   const holdStart = useCallback((): void => {
     cancelled.current = false;
     hapticLight();
+    if (chatMic) {
+      // The chat listens from the moment it mounts; a hold's lift (or slide
+      // away) reaches it through `pushToTalk`, as it reaches the voice screen.
+      inPlace.current = false;
+      pushToTalk.begin();
+      setHolding(true);
+      openChat();
+      return;
+    }
     const { recognition, micGranted } = holdMicState();
     inPlace.current =
       holdPlan({
@@ -617,7 +640,15 @@ export function AppTabBar() {
     }
     setHolding(true);
     openVoice();
-  }, [agentServerOn, openVoice, statusReady, voiceConsent.ready, voiceConsent.state]);
+  }, [
+    agentServerOn,
+    chatMic,
+    openChat,
+    openVoice,
+    statusReady,
+    voiceConsent.ready,
+    voiceConsent.state,
+  ]);
 
   // The finger has lifted. A press too brief to have carried any speech is a
   // plain tap and opens the voice screen, as it always has.
@@ -661,16 +692,18 @@ export function AppTabBar() {
     () => ({
       accessibilityLabel: personal ? t.personal.nav.voiceFab : t.voice.speakExpense,
       accessibilityHint: t.voice.micHint,
-      onPress: openVoice,
+      onPress: chatMic ? openChat : openVoice,
       onPressIn: holdStart,
       onPressOut: holdEnd,
       onHoldMove: holdMove,
       icon: (color: string) => <Ionicons name="mic" size={iconSize.lg} color={color} />,
     }),
     [
+      chatMic,
       holdEnd,
       holdMove,
       holdStart,
+      openChat,
       openVoice,
       personal,
       t.personal.nav.voiceFab,
