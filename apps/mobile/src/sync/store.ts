@@ -52,6 +52,8 @@ export interface E2eeCounterRow {
 
 export interface LocalStore {
   ready(): Promise<void>;
+  /** Background re-seal of older-format values; native only, a no-op until the write format flips. */
+  migrateSealing?(): Promise<void>;
   putRows(rows: readonly StoredRow[]): Promise<void>;
   /**
    * The mirror rows. `home` is everything Home paints from; `deferred` is the

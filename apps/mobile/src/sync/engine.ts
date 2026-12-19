@@ -378,6 +378,12 @@ export class SyncEngine {
     // `hydrated`. Anything that rewrites the mirror (a pull, a forget) waits on it.
     this.loadingDeferred = this.loadDeferred(epoch).finally(() => {
       this.loadingDeferred = null;
+      // Idle-time, chunked, resumable: re-seals older-format values once the write format allows it.
+      setTimeout(() => {
+        void this.store
+          .migrateSealing?.()
+          .catch((error: unknown) => reportHandled(error, 'sync.migrateSealing'));
+      }, 3000);
     });
   }
 

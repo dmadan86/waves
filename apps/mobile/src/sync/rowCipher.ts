@@ -36,6 +36,8 @@ import { bytesToUtf8, concatBytes, utf8ToBytes } from '@noble/ciphers/utils.js';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 
+import { HYDRATE_CHUNK, yieldToEventLoop } from './hydrateChunk';
+
 /** Marks a sealed value. An unprefixed value is refused (see `open`). */
 const VERSION_TAG = 'v1:';
 /** XChaCha20 takes a 192-bit (24-byte) nonce — wide enough that a random nonce
@@ -48,6 +50,23 @@ const DEK_STORE_KEY = 'waves.mirror.dek.v1';
 /** A separate slot for the couple e2ee tables: `destroyKey` (sign-out of the mirror) must not
  *  make records that live only on this phone unreadable. Only `destroyE2eeKey` removes it. */
 const E2EE_DEK_STORE_KEY = 'waves.e2ee.dek.v1';
+
+/** v2 = native AES-256-GCM (expo-crypto), base64(iv12 | ciphertext | tag16). */
+const V2_TAG = 'v2:';
+/** The v2 keys live in their own keystore slots: a different algorithm gets a different key,
+ *  and each slot dies with the same wipe as its v1 twin (`destroyKey` / `destroyE2eeKey`). */
+const AES_STORE_KEY = 'waves.mirror.aes.v2';
+const E2EE_AES_STORE_KEY = 'waves.e2ee.aes.v2';
+
+/**
+ * Phase switch for the v2 format. While false this build still READS v2 but only WRITES v1, so
+ * an OTA rollback to an older bundle never meets a value it cannot open. Flip to true only once
+ * the reading build is the oldest bundle still in use (see the phase-2 note in the release log).
+ */
+export const WRITE_V2 = false;
+
+/** Which keystore pair a store uses: the mirror's, or the couple e2ee tables'. */
+export type CipherScope = 'mirror' | 'e2ee';
 
 /** An opaque 256-bit key. Only this module should construct one. */
 export type MirrorKey = Uint8Array;
@@ -208,7 +227,9 @@ export function decryptWith(key: MirrorKey, stored: string, aad?: string): strin
  */
 export async function destroyKey(): Promise<void> {
   keyPromise = null;
+  aesKeys.delete('mirror');
   await SecureStore.deleteItemAsync(DEK_STORE_KEY);
+  await SecureStore.deleteItemAsync(AES_STORE_KEY);
 }
 
 let e2eeKeyPromise: Promise<MirrorKey> | null = null;
@@ -225,5 +246,207 @@ export function loadE2eeKey(): Promise<MirrorKey> {
 /** Called only when those tables are wiped (sign-out). */
 export async function destroyE2eeKey(): Promise<void> {
   e2eeKeyPromise = null;
+  aesKeys.delete('e2ee');
   await SecureStore.deleteItemAsync(E2EE_DEK_STORE_KEY);
+  await SecureStore.deleteItemAsync(E2EE_AES_STORE_KEY);
+}
+
+// --- v2: native AES-256-GCM, async, two-version aware ------------------------
+//
+// `sealRow`/`openRow`/`openRows`/`sealRows` are what `driver.ts` uses: they read v1 (JS
+// XChaCha) and v2 (native AES-GCM) values and write whichever `WRITE_V2` says, falling back
+// to v1 whenever the native module is missing or fails its self-test. The small stores that
+// call the sync `encryptWith`/`decryptWith` directly (home snapshot, drafts of SMS, forecast,
+// ask sessions, receipts) deliberately stay v1: one value each, no cold-start cost, nothing
+// to migrate, and a rollback can always read them.
+
+type AesApi = {
+  AESEncryptionKey: { import(b: string, enc: 'base64'): Promise<unknown> };
+  AESSealedData: { fromCombined(b: string): unknown };
+  aesEncryptAsync(plain: string, key: unknown, o?: { additionalData?: string }): Promise<unknown>;
+  aesDecryptAsync(
+    sealed: unknown,
+    key: unknown,
+    o?: { additionalData?: string },
+  ): Promise<Uint8Array>;
+};
+
+let aesProbe: Promise<AesApi | null> | null = null;
+
+/** The native AES module, or null when this binary lacks it or it fails a round trip. */
+function aesApi(): Promise<AesApi | null> {
+  aesProbe ??= (async () => {
+    try {
+      const api = Crypto as unknown as AesApi;
+      const key = await api.AESEncryptionKey.import(
+        bytesToBase64(Crypto.getRandomBytes(KEY_BYTES)),
+        'base64',
+      );
+      const aad = bytesToBase64(utf8ToBytes('probe'));
+      const sealed = (await api.aesEncryptAsync(bytesToBase64(utf8ToBytes('ok')), key, {
+        additionalData: aad,
+      })) as { combined(e: 'base64'): Promise<string> };
+      const back = await api.aesDecryptAsync(
+        api.AESSealedData.fromCombined(await sealed.combined('base64')),
+        key,
+        { additionalData: aad },
+      );
+      return bytesToUtf8(back) === 'ok' ? api : null;
+    } catch {
+      return null;
+    }
+  })();
+  return aesProbe;
+}
+
+/** True when v2 values can be opened and written on this binary. */
+export async function v2Available(): Promise<boolean> {
+  return (await aesApi()) !== null;
+}
+
+export class V2UnavailableError extends Error {
+  constructor() {
+    super('A v2 value cannot be opened: native AES is unavailable');
+    this.name = 'V2UnavailableError';
+  }
+}
+
+const aesKeys = new Map<CipherScope, Promise<unknown>>();
+const aesSlot = (scope: CipherScope): string =>
+  scope === 'mirror' ? AES_STORE_KEY : E2EE_AES_STORE_KEY;
+
+async function loadAesKey(scope: CipherScope, api: AesApi, create: boolean): Promise<unknown> {
+  let pending = aesKeys.get(scope);
+  if (!pending) {
+    pending = (async () => {
+      const slot = aesSlot(scope);
+      let b64 = await SecureStore.getItemAsync(slot);
+      // Reading never mints: a missing key under existing v2 data must fail, not open garbage.
+      if (!b64) {
+        if (!create) throw new Error('v2 key missing');
+        b64 = bytesToBase64(Crypto.getRandomBytes(KEY_BYTES));
+        await SecureStore.setItemAsync(slot, b64, {
+          keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+        });
+      }
+      return api.AESEncryptionKey.import(b64, 'base64');
+    })().catch((error) => {
+      aesKeys.delete(scope);
+      throw error;
+    });
+    aesKeys.set(scope, pending);
+  }
+  return pending;
+}
+
+const v1Key = (scope: CipherScope): Promise<MirrorKey> =>
+  scope === 'mirror' ? loadKey() : loadE2eeKey();
+
+export const isSealedV2 = (stored: string): boolean => stored.startsWith(V2_TAG);
+
+async function openV2(scope: CipherScope, stored: string, aad?: string): Promise<string> {
+  const api = await aesApi();
+  if (!api) throw new V2UnavailableError();
+  const key = await loadAesKey(scope, api, false);
+  const plain = await api.aesDecryptAsync(
+    api.AESSealedData.fromCombined(stored.slice(V2_TAG.length)),
+    key,
+    {
+      additionalData: aad === undefined ? undefined : bytesToBase64(utf8ToBytes(aad)),
+    },
+  );
+  return bytesToUtf8(plain);
+}
+
+async function sealV2(
+  scope: CipherScope,
+  api: AesApi,
+  plain: string,
+  aad?: string,
+): Promise<string> {
+  const key = await loadAesKey(scope, api, true);
+  const sealed = (await api.aesEncryptAsync(bytesToBase64(utf8ToBytes(plain)), key, {
+    additionalData: aad === undefined ? undefined : bytesToBase64(utf8ToBytes(aad)),
+  })) as { combined(e: 'base64'): Promise<string> };
+  return V2_TAG + (await sealed.combined('base64'));
+}
+
+/** Open a v1 or v2 value. Throws like {@link open} when it will not open. */
+export async function openRow(scope: CipherScope, stored: string, aad?: string): Promise<string> {
+  if (isSealedV2(stored)) return openV2(scope, stored, aad);
+  return decryptWith(await v1Key(scope), stored, aad);
+}
+
+/** Seal one value in the current write format (v2 only when `WRITE_V2` and native AES works). */
+export async function sealRow(
+  scope: CipherScope,
+  plain: string,
+  aad?: string,
+  forceV2 = false,
+): Promise<string> {
+  if (WRITE_V2 || forceV2) {
+    const api = await aesApi();
+    if (api) return sealV2(scope, api, plain, aad);
+  }
+  return encryptWith(await v1Key(scope), plain, aad);
+}
+
+const CONCURRENCY = 128;
+
+/** Seal many values; native calls run `CONCURRENCY` at a time so they do not serialise. */
+export async function sealRows(
+  scope: CipherScope,
+  items: readonly { plain: string; aad?: string }[],
+  forceV2 = false,
+): Promise<string[]> {
+  const out: string[] = new Array<string>(items.length);
+  for (let i = 0; i < items.length; i += CONCURRENCY) {
+    const slice = items.slice(i, i + CONCURRENCY);
+    const done = await Promise.all(slice.map((it) => sealRow(scope, it.plain, it.aad, forceV2)));
+    for (let j = 0; j < done.length; j += 1) out[i + j] = done[j] as string;
+  }
+  return out;
+}
+
+/**
+ * Open many values, one result each: the plaintext, or the Error that value raised (so the
+ * caller can quarantine one row and keep the rest). v1 values open synchronously in chunks that
+ * yield to the event loop; v2 values open `CONCURRENCY` at a time through the native module.
+ */
+export async function openRows(
+  scope: CipherScope,
+  items: readonly { stored: string; aad?: string }[],
+): Promise<(string | Error)[]> {
+  const out: (string | Error)[] = new Array<string | Error>(items.length);
+  const asError = (e: unknown): Error => (e instanceof Error ? e : new Error(String(e)));
+  let key1: MirrorKey | null = null;
+  for (let i = 0; i < items.length; i += CONCURRENCY) {
+    const end = Math.min(i + CONCURRENCY, items.length);
+    const pending: Promise<void>[] = [];
+    for (let j = i; j < end; j += 1) {
+      const it = items[j] as { stored: string; aad?: string };
+      if (isSealedV2(it.stored)) {
+        pending.push(
+          openV2(scope, it.stored, it.aad).then(
+            (v) => {
+              out[j] = v;
+            },
+            (e) => {
+              out[j] = asError(e);
+            },
+          ),
+        );
+        continue;
+      }
+      try {
+        key1 ??= await v1Key(scope);
+        out[j] = decryptWith(key1, it.stored, it.aad);
+      } catch (e) {
+        out[j] = asError(e);
+      }
+    }
+    await Promise.all(pending);
+    if (end < items.length && end % HYDRATE_CHUNK === 0) await yieldToEventLoop();
+  }
+  return out;
 }

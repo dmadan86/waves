@@ -26,6 +26,14 @@ vi.mock('@/sync/rowCipher', () => ({
   loadKey: vi.fn(async () => new Uint8Array([1])),
   encryptWith: (_k: unknown, v: string) => `sealed:${v}`,
   decryptWith: (_k: unknown, v: string) => v.replace('sealed:', ''),
+  sealRow: async (_s: unknown, v: string) => `sealed:${v}`,
+  sealRows: async (_s: unknown, items: { plain: string }[]) =>
+    items.map((i) => `sealed:${i.plain}`),
+  openRow: async (_s: unknown, v: string) => v.replace('sealed:', ''),
+  openRows: async (_s: unknown, items: { stored: string }[]) =>
+    items.map((i) => i.stored.replace('sealed:', '')),
+  v2Available: async () => false,
+  WRITE_V2: false,
 }));
 
 describe('SQLite local store open lifecycle', () => {
