@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-labelledby="t"><title id="t">Three friends at a table share one 90 dollar dinner bill, 30 dollars each</title>
+<rect width="1200" height="560" fill="#eef5fd"/>
+<rect x="260" y="330" width="680" height="34" rx="17" fill="#0b2d57"/>
+<g><circle cx="380" cy="200" r="58" fill="#84b8f1"/><rect x="315" y="262" width="130" height="80" rx="40" fill="#84b8f1"/>
+<circle cx="600" cy="180" r="62" fill="#0a66c2"/><rect x="530" y="246" width="140" height="90" rx="44" fill="#0a66c2"/>
+<circle cx="820" cy="200" r="58" fill="#4d94e3"/><rect x="755" y="262" width="130" height="80" rx="40" fill="#4d94e3"/></g>
+<g font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="24" font-weight="800" fill="#fff" text-anchor="middle"><text x="380" y="209">J</text><text x="600" y="190">You</text><text x="820" y="209">S</text></g>
+<g transform="translate(520 390)"><rect width="160" height="120" rx="12" fill="#fff" stroke="#b7c8de" stroke-width="3"/><text x="80" y="48" text-anchor="middle" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="20" fill="#4b5d78">Dinner</text><text x="80" y="90" text-anchor="middle" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="34" font-weight="800" fill="#0b1b33">$90</text></g>
+<g fill="none" stroke="#4d94e3" stroke-width="4" stroke-dasharray="3 12" stroke-linecap="round"><path d="M520 440 C 420 440, 380 420, 380 380"/><path d="M680 440 C 780 440, 820 420, 820 380"/></g>
+<g font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="22" font-weight="700"><g transform="translate(250 470)"><rect width="150" height="48" rx="24" fill="#fff" stroke="#0a66c2" stroke-width="3"/><text x="75" y="32" text-anchor="middle" fill="#0a66c2">$30 each</text></g>
+<g transform="translate(800 470)"><rect width="150" height="48" rx="24" fill="#fff" stroke="#0a66c2" stroke-width="3"/><text x="75" y="32" text-anchor="middle" fill="#0a66c2">$30 each</text></g></g>
+</svg>

@@ -58,7 +58,7 @@ export async function GET() {
     `- [Free calculators](${absoluteUrl('/en/calculators')}): browser-based, no sign-in, any currency.`,
     ...calculators.map((c) => `- [${c.name}](${absoluteUrl(`/en/${c.slug}`)}): ${c.description}`),
     `- [Press kit](${absoluteUrl('/en/press')}): the Waves logo, brand colours and typefaces, and short factual descriptions for articles and listings.`,
-    `- [Blog](${absoluteUrl('/en/blog')}): practical guides on splitting trips, rent and bills, paying a small crew, and adding expenses by voice.`,
+    `- [Blog](${absoluteUrl('/en/blog')}): practical guides on tracking your spending, splitting trips, rent and bills, paying a small crew, and adding expenses by voice.`,
     ...posts.map((p) => `- [${p.title}](${absoluteUrl(`/en/blog/${p.slug}`)}): ${p.description}`),
     `- [Blog RSS feed](${absoluteUrl('/blog/rss.xml')}): every post as RSS.`,
     `- [Use cases](${absoluteUrl('/en/use-cases')}): every use case in one list, from roommates and couples to trips, nights out, weddings and clubs.`,

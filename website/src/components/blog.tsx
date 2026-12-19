@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 
 import { readingMinutes, type Block, type Post } from '@/content/blog';
@@ -57,6 +58,16 @@ export function PostBody({ body }: { body: Block[] }) {
           >
             {b.h}
           </h2>
+        ) : 'img' in b ? (
+          <Image
+            key={i}
+            src={b.img}
+            alt={b.alt}
+            width={b.width}
+            height={b.height}
+            unoptimized
+            className="mt-8 h-auto w-full rounded-xl"
+          />
         ) : (
           <ul key={i} className="mt-5 list-disc space-y-2 ps-6 marker:text-ink-3">
             {b.list.map((item) => (

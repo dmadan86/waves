@@ -3,18 +3,20 @@ import { post as introducing } from './introducing-waves';
 import { post as crew } from './pay-a-small-crew';
 import { post as flat } from './split-rent-and-bills-with-flatmates';
 import { post as trip } from './split-group-trip-with-families';
+import { post as why } from './why-track-your-expenses';
 import type { Block, Post } from './types';
 
 export type { Block, Post };
 
 /** Newest first. */
-export const posts: Post[] = [introducing, trip, flat, crew, voice].sort((a, b) =>
+export const posts: Post[] = [introducing, trip, flat, crew, voice, why].sort((a, b) =>
   b.date.localeCompare(a.date),
 );
 
 export const findPost = (slug: string) => posts.find((p) => p.slug === slug);
 
-const textOf = (b: Block) => (typeof b === 'string' ? b : 'h' in b ? b.h : b.list.join(' '));
+const textOf = (b: Block) =>
+  typeof b === 'string' ? b : 'h' in b ? b.h : 'list' in b ? b.list.join(' ') : '';
 
 export const wordCount = (p: Post) =>
   p.body.map(textOf).join(' ').split(/\s+/).filter(Boolean).length;

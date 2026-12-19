@@ -1,5 +1,9 @@
-/** One block of a post body: a paragraph, a heading, or a bullet list. */
-export type Block = string | { h: string } | { list: string[] };
+/** One block of a post body: a paragraph, a heading, a bullet list, or an illustration. */
+export type Block =
+  | string
+  | { h: string }
+  | { list: string[] }
+  | { img: string; alt: string; width: number; height: number };
 
 export type Post = {
   slug: string;
@@ -13,5 +17,11 @@ export type Post = {
   updated: string;
   author: 'The Waves team';
   tags: string[];
+  /** Hero illustration under /public, shown under the title and used as the schema image. */
+  image?: { src: string; alt: string; width: number; height: number };
+  /** Answer-first summary at the top, for readers and answer engines. */
+  takeaways?: string[];
+  /** Shown at the end and sent as FAQPage structured data. */
+  faq?: { q: string; a: string }[];
   body: Block[];
 };

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-labelledby="t"><title id="t">An emergency fund jar filling month by month towards three months of costs</title>
+<rect width="1200" height="560" fill="#eef5fd"/>
+<g font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif"><text x="120" y="90" font-size="30" font-weight="800" fill="#0b1b33">Your cushion, month by month</text>
+<text x="120" y="128" font-size="20" fill="#4b5d78">Goal: three months of essential costs</text></g>
+<line x1="120" y1="470" x2="1080" y2="470" stroke="#b7c8de" stroke-width="3"/>
+<line x1="120" y1="190" x2="1080" y2="190" stroke="#c2415a" stroke-width="3" stroke-dasharray="10 10"/>
+<text x="1080" y="178" text-anchor="end" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="18" font-weight="700" fill="#c2415a">Goal</text>
+<g fill="#0a66c2">
+<rect x="160" y="430" width="90" height="40" rx="10"/><rect x="290" y="400" width="90" height="70" rx="10"/><rect x="420" y="360" width="90" height="110" rx="10"/><rect x="550" y="330" width="90" height="140" rx="10"/><rect x="680" y="290" width="90" height="180" rx="10"/><rect x="810" y="250" width="90" height="220" rx="10"/><rect x="940" y="200" width="90" height="270" rx="10" fill="#4d94e3"/></g>
+<g font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="18" fill="#4b5d78" text-anchor="middle"><text x="205" y="502">Jan</text><text x="335" y="502">Feb</text><text x="465" y="502">Mar</text><text x="595" y="502">Apr</text><text x="725" y="502">May</text><text x="855" y="502">Jun</text><text x="985" y="502">Jul</text></g>
+</svg>
