@@ -257,6 +257,8 @@ import { VoiceFooter, type FooterSpec } from '@/components/voice/VoiceFooter';
 import { VoiceScene } from '@/components/voice/VoiceScene';
 import { VoiceTop } from '@/components/voice/VoiceStage';
 import { ChatBubble } from '@/components/chat/ChatBubble';
+import { AskWavesThread } from '@/components/voice/AskWavesThread';
+import { closeTurn, emptyThread } from '@/lib/voice/askWavesThread';
 import { ChatCard, ChatHeaderAction } from '@/components/chat/ChatCard';
 import { PlainHeader } from '@/components/standard';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
@@ -723,6 +725,8 @@ export default function VoiceScreen() {
   // This session's adds, newest first, for the Added tab. In memory only.
   const [sessionAdded, setSessionAdded] = useState<SavedState[]>([]);
   const [stripTab, setStripTab] = useState<'speak' | 'added'>('speak');
+  // Ask Waves: the finished turns above the live one.
+  const [thread, setThread] = useState(emptyThread);
   // Bumped when "delete the last expense" is spoken: the saved bar then asks first.
   const [deleteAsk, setDeleteAsk] = useState(0);
   // Each session add's group write, by expense id: the saved bar needs it to correct
@@ -3419,8 +3423,20 @@ export default function VoiceScreen() {
     return true;
   };
 
+  // The turn that just ended joins the thread: what was said, and Waves' plain line back.
+  const closeLiveTurn = (): void => {
+    const reply =
+      savedResult && savedResult.kind !== 'unclear'
+        ? savedResult.line
+        : answer?.kind === 'text'
+          ? answer.text
+          : null;
+    setThread((current) => closeTurn(current, heardText, reply));
+  };
+
   // Add another: the same screen, fresh, listening again.
   const addAnother = (): void => {
+    closeLiveTurn();
     heardId.current = null;
     heardSentence.current = null;
     committed.current = false;
@@ -3463,6 +3479,7 @@ export default function VoiceScreen() {
   };
 
   const askAgain = (): void => {
+    closeLiveTurn();
     setAgentSession(null);
     setAgentFollowUp(null);
     setPanelFooter(null);
@@ -3823,6 +3840,7 @@ export default function VoiceScreen() {
               kept={phase === 'saved' && savedResult?.kind === 'unclear'}
             />
           )}
+          {stripTab === 'added' ? null : <AskWavesThread thread={thread} />}
           {stripTab === 'added' ? (
             <VoiceAddedList
               items={sessionAdded}
@@ -3844,6 +3862,7 @@ export default function VoiceScreen() {
                 reduceMotion={reduceMotion}
                 level={listeningLive ? (capStage?.level ?? null) : null}
                 compact={compactTop}
+                bare={thread.messages.length > 0}
               />
             ) : null}
             {basicQuestion ? (
