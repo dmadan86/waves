@@ -9,7 +9,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { decryptWith, encryptWith, loadKey } from '@/sync/rowCipher';
 
-import { parseSnapshot, serialiseSnapshot, snapshotKey, type HomeSnapshot } from './homeSnapshot';
+import {
+  legacySnapshotKey,
+  parseSnapshot,
+  serialiseSnapshot,
+  snapshotKey,
+  type HomeSnapshot,
+} from './homeSnapshot';
 
 const memory = new Map<string, HomeSnapshot | null>();
 // Per owner: loads, saves and the wipe run one at a time, and the wipe bumps the
@@ -70,7 +76,10 @@ export function saveHomeSnapshot(snapshot: HomeSnapshot): Promise<void> {
 export async function clearHomeSnapshot(ownerId: string): Promise<void> {
   generation.set(ownerId, gen(ownerId) + 1);
   memory.delete(ownerId);
-  await serialised(ownerId, () => AsyncStorage.removeItem(snapshotKey(ownerId)));
+  await serialised(ownerId, async () => {
+    await AsyncStorage.removeItem(legacySnapshotKey(ownerId));
+    await AsyncStorage.removeItem(snapshotKey(ownerId));
+  });
 }
 
 /** The stored frame for this account, once read; null while reading or if none. */

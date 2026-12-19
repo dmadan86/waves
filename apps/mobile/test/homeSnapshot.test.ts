@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  paintsStored,
   parseSnapshot,
   serialiseSnapshot,
   snapshotKey,
@@ -15,7 +16,7 @@ const row = {
   directionLabel: 'owed',
 };
 const snap = (viewerId: string): HomeSnapshot => ({
-  v: 1,
+  v: 2,
   viewerId,
   headline: {
     currency: 'INR',
@@ -30,6 +31,8 @@ const snap = (viewerId: string): HomeSnapshot => ({
   comingUp: [],
   personal: row,
   groups: [row],
+  companyIds: [],
+  reviewCount: 0,
 });
 
 describe('home snapshot', () => {
@@ -63,5 +66,28 @@ describe('home snapshot validation', () => {
     const n = snap('a');
     const raw = JSON.stringify(n).replace('"owedGroups":1', '"owedGroups":null');
     expect(parseSnapshot(raw, 'a')).toBeNull();
+  });
+});
+
+describe('home snapshot v2', () => {
+  it('round-trips the cold-start extras', () => {
+    const s = { ...snap('a'), companyIds: ['c1'], reviewCount: 4 };
+    expect(parseSnapshot(serialiseSnapshot(s), 'a')).toEqual(s);
+  });
+  it('ignores a v1 snapshot safely', () => {
+    const { companyIds: _c, reviewCount: _r, ...rest } = snap('a');
+    expect(parseSnapshot(JSON.stringify({ ...rest, v: 1 }), 'a')).toBeNull();
+    expect(snapshotKey('a')).toContain(':v2:');
+  });
+  it('rejects bad extras', () => {
+    expect(parseSnapshot(JSON.stringify({ ...snap('a'), companyIds: [1] }), 'a')).toBeNull();
+    expect(parseSnapshot(JSON.stringify({ ...snap('a'), reviewCount: 'x' }), 'a')).toBeNull();
+  });
+  it('paints while hydrating only for the same viewer', () => {
+    expect(paintsStored(snap('a'), 'a', true)).toBe(true);
+    expect(paintsStored(snap('a'), 'b', true)).toBe(false);
+    expect(paintsStored(snap('a'), null, true)).toBe(false);
+    expect(paintsStored(null, 'a', true)).toBe(false);
+    expect(paintsStored(snap('a'), 'a', false)).toBe(false);
   });
 });
