@@ -31,6 +31,21 @@ const alias = {
   'expo-localization': here('./test/mocks/expo-localization.ts'),
 };
 
+/** `src/i18n/index.ts` `require`s the ta/hi/ar tables on demand (Metro); Node cannot require .ts,
+ *  so under test the requires become static imports. */
+const i18nRequires = {
+  name: 'i18n-lazy-requires',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!id.endsWith('src/i18n/index.ts')) return null;
+    const langs = ['ta', 'hi', 'ar'];
+    const imports = langs.map((l) => `import * as __lang_${l} from './${l}';`).join('\n');
+    let out = code;
+    for (const l of langs) out = out.replace(`require('./${l}')`, `__lang_${l}`);
+    return `${imports}\n${out}`;
+  },
+};
+
 export default defineConfig({
   test: {
     globals: true,
@@ -51,11 +66,13 @@ export default defineConfig({
     },
     projects: [
       {
+        plugins: [i18nRequires],
         resolve: { alias },
         test: { name: 'pure', globals: true, testTimeout: 20_000, include: ['test/**/*.test.ts'] },
       },
       {
         plugins: [
+          i18nRequires,
           {
             // Metro's `require('./x.png')` returns an asset id; Node would try to
             // execute the binary. A string stands in for it.

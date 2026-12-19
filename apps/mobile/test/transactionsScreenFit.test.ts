@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { i18nSource } from './support/i18nSource';
 
 // From the owner's screen recording: pushed from Home's "Categorize", the title and
 // type chips truncated, the Uncategorized view could not categorize, and the empty
 // state repeated the header subtitle.
 const read = (p: string) => readFileSync(join(__dirname, p), 'utf8');
 const src = read('../src/app/personal/transactions.tsx');
-const i18n = read('../src/i18n/index.ts');
+const i18n = i18nSource();
 
 describe('personal transactions screen', () => {
   it('shows the standard back button only when pushed, with the actions at the far end', () => {

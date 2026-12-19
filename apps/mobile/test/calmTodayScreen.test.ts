@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { i18nSource } from './support/i18nSource';
 
 const read = (p: string) => readFileSync(join(__dirname, p), 'utf8');
 const me = read('../src/app/(tabs)/me.tsx');
 const today = read('../src/components/personal/PersonalToday.tsx');
-const i18n = read('../src/i18n/index.ts');
+const i18n = i18nSource();
 
 describe('Personal Today screen', () => {
   it('is the dashboard header (Personal name, bell, mic, ⋮ from the Personal header) plus the Today body', () => {

@@ -48,6 +48,9 @@ const ALLOWLIST: Record<string, string> = {
   'components/DatesSheetBody.tsx':
     'Only the Event wording of the Dates sheet title, opened from a row drawn for Trip and Event groups alone.',
   'i18n/index.ts': 'String tables only; renders nothing. Screens that show the copy are scanned.',
+  'i18n/ta.ts': 'String tables only; renders nothing.',
+  'i18n/hi.ts': 'String tables only; renders nothing.',
+  'i18n/ar.ts': 'String tables only; renders nothing.',
   'lib/eventDetailFacts.ts': 'Pure facts of saved data; the detail screen decides what to draw.',
   'lib/eventVendors.ts': 'Pure vendor list logic; mounted only by gated screens.',
   'lib/expenseEdit.ts': 'Seeds and builds the saved payload; the form screen is gated.',
