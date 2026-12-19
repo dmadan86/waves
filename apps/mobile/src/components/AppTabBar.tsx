@@ -137,6 +137,9 @@ import { useVoiceWarmup } from '@/lib/voiceWarmup';
  */
 const CANCEL_DISTANCE = 72;
 
+/** Whether the centre capsule carries the "+" half next to the mic. Off: mic only. */
+const CAPSULE_ADD = false;
+
 // The bar's "+" opens the dashboard's quick expense sheet; loaded on the first tap, not at launch.
 const QuickExpenseSheet = lazy(() =>
   import('@/components/QuickExpenseSheet').then((m) => ({ default: m.QuickExpenseSheet })),
@@ -676,7 +679,7 @@ export function AppTabBar() {
     ],
   );
 
-  // The capsule's "+": the add flow the current space already uses. Inside a
+  // The capsule's "+" (off while CAPSULE_ADD is false): the add flow the current space already uses. Inside a
   // group (shared or household) that is the group's own add-expense form; on
   // the Personal bar a private entry; anywhere else the dashboard's quick
   // expense sheet, which asks where the spend goes.
@@ -769,9 +772,10 @@ export function AppTabBar() {
             activeKey={mode ? altShown : sharedActive}
             onSelect={go}
             animated={!reduced}
-            // The capsule ("+" | mic) on every bar but the company one, which
-            // floats its own round mic and add buttons instead.
-            addAction={mode && company ? undefined : quickAdd}
+            // The mic capsule on every bar but the company one, which floats
+            // its own round mic and add buttons instead. The "+" half is off
+            // for this experiment (owner's call): voice is the one way in.
+            addAction={CAPSULE_ADD && !(mode && company) ? quickAdd : undefined}
             centerAction={mode && company ? undefined : voice}
             renderItem={(content, index) => (
               <ModeItem p={p} index={index} personal={mode} reduced={reduced}>
