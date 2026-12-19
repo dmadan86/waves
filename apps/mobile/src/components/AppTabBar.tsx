@@ -254,11 +254,13 @@ export function AppTabBar() {
       ? withTiming(alt ? 1 : 0, { duration: 120 })
       : withSpring(alt ? 1 : 0, { duration: 300, dampingRatio: 0.8 });
   }, [alt, reduced, p, mic]);
-  // Scrolling down tucks the bar below the screen's edge; scrolling up springs it
-  // back, a touch past its place and settling, so it reads as springing up rather
-  // than sliding (see `tabBarScroll`). Reduce-motion keeps a plain slide.
+  // Scrolling down slides the bar off the bottom of the screen; scrolling up
+  // slides it straight back, no bounce, the way Instagram's does (see
+  // `tabBarScroll`). The distance clears the system navigation bar even where
+  // the app's safe-area inset reads 0 under three-button navigation, and the
+  // bar fades over the last stretch so nothing can be left peeking behind it.
   const tuck = useSharedValue(0);
-  const tuckDistance = BAR_HEIGHT + FLOAT_GAP + insets.bottom + 24;
+  const tuckDistance = BAR_HEIGHT + FLOAT_GAP + Math.max(insets.bottom, 48) + 32;
   const route = segments.join('/');
   useEffect(() => {
     // A new screen never opens with the bar away.
@@ -270,24 +272,22 @@ export function AppTabBar() {
       if (to === previous) return;
       if (reduced) tuck.value = withTiming(to, { duration: 160 });
       else if (to === 1)
-        tuck.value = withTiming(1, { duration: 220, easing: Easing.in(Easing.quad) });
-      else tuck.value = withSpring(0, { duration: 420, dampingRatio: 0.72 });
+        tuck.value = withTiming(1, { duration: 200, easing: Easing.in(Easing.quad) });
+      else tuck.value = withTiming(0, { duration: 260, easing: Easing.out(Easing.cubic) });
     },
     [reduced],
   );
-  const tuckTransform = () => {
-    'worklet';
-    const slide = { translateY: tuck.value * tuckDistance };
-    return reduced ? [slide] : [slide, { scale: 1 - tuck.value * 0.08 }];
-  };
   const sharedStyle = useAnimatedStyle(() => ({
-    opacity: 1 - p.value,
-    transform: tuckTransform(),
+    opacity: (1 - p.value) * interpolate(tuck.value, [0.6, 1], [1, 0], Extrapolation.CLAMP),
+    transform: [{ translateY: tuck.value * tuckDistance }],
   }));
-  const personalStyle = useAnimatedStyle(() => ({ opacity: p.value, transform: tuckTransform() }));
+  const personalStyle = useAnimatedStyle(() => ({
+    opacity: p.value * interpolate(tuck.value, [0.6, 1], [1, 0], Extrapolation.CLAMP),
+    transform: [{ translateY: tuck.value * tuckDistance }],
+  }));
   const tintStyle = useAnimatedStyle(() => ({ opacity: p.value * 0.35 }));
   const fabStyle = useAnimatedStyle(() => ({
-    opacity: p.value,
+    opacity: p.value * interpolate(tuck.value, [0.6, 1], [1, 0], Extrapolation.CLAMP),
     transform: reduced
       ? [{ translateY: tuck.value * tuckDistance }]
       : [{ translateY: tuck.value * tuckDistance }, { scale: 0.6 + mic.value * 0.4 }],
