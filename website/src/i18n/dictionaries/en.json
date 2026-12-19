@@ -2086,5 +2086,108 @@
         "alt": "Waves scan screen listing receipt items with the user share confirmed"
       }
     ]
+  },
+  "story": {
+    "title": "Waves, one step at a time",
+    "screenLabel": "On screen:",
+    "askMock": { "header": "Your assistant", "tool": "Waves" },
+    "beats": [
+      {
+        "id": "meet",
+        "chapter": "Meet Waves",
+        "title": "Money between people, kept simple.",
+        "chips": ["What you're owed", "What you owe", "Who it's with"],
+        "caption": "One home screen shows what to collect and what to pay, and the people behind each number.",
+        "alt": "Waves home screen: $142.50 to collect from three people, $38 to pay, and a Remind button beside Sam, Priya and Omar."
+      },
+      {
+        "id": "voice",
+        "chapter": "Less effort",
+        "title": "Just say it.",
+        "chips": [
+          "“Dinner 84 dollars, Lisbon trip, split four ways”",
+          "Waves does the maths",
+          "English, Hindi, Tamil or Arabic"
+        ],
+        "caption": "Speak an expense the way you'd say it to a friend. Waves fills in the amount, the group and the split, and you check it before it's added.",
+        "alt": "Speak an expense: the sentence becomes Dinner $84, paid by you, split equally between 4 people in Lisbon trip, then Added $84.00 with an Undo."
+      },
+      {
+        "id": "scan",
+        "chapter": "Less effort",
+        "title": "Scan the bill. Tick what's yours.",
+        "chips": ["Tax and tip shared in", "Nobody pays for the other table"],
+        "caption": "Photograph a receipt, tap your items, and your share is worked out for you.",
+        "alt": "Tap what's yours, for Luigi's Kitchen: pizza, salad and a shared garlic bread ticked, your share $38.50, and Confirm my share."
+      },
+      {
+        "id": "split",
+        "chapter": "Together",
+        "title": "Split it any way you like.",
+        "chips": [
+          "Equally, exact or by percent",
+          "Trips, flats and dinners",
+          "Balances update for everyone"
+        ],
+        "caption": "Add it to the group and everyone's balance moves at once. No spreadsheet, no maths in the chat.",
+        "alt": "The Lisbon trip group: you are owed $63, a dinner of $84 you paid, and one expense added by voice waiting for review."
+      },
+      {
+        "id": "nudge",
+        "chapter": "Together",
+        "title": "See who owes. Nudge in one tap.",
+        "chips": ["A message and a link", "Friends don't need the app"],
+        "caption": "Remind someone with a friendly message. The link shows them the split, and they can pay without signing up.",
+        "alt": "Friends: $142.50 still to collect, Remind buttons for Sam and Priya, a reminder sent to Sam, and Omar paid you $32."
+      },
+      {
+        "id": "settle",
+        "chapter": "Together",
+        "title": "Settle up in the app you already pay with.",
+        "chips": ["Venmo, Zelle, Cash App or any app", "Remind or settle from one screen"],
+        "caption": "Pay, or get paid, in your usual payment app, then tap Settle up and Waves records it.",
+        "alt": "Maya's page: owes you $21, with Remind and Settle up buttons and the Lisbon trip you share."
+      },
+      {
+        "id": "personal",
+        "chapter": "More than splitting",
+        "title": "Your own money, kept just for you.",
+        "chips": ["Budgets, bills and loans", "Income and spending", "Private to you"],
+        "caption": "A private space for your own spending, right beside your groups. Nobody in a group sees it.",
+        "alt": "Transactions for November 2026: income $4,250, expenses $1,862, with a freelance payment, groceries, an electric bill and a dinner."
+      },
+      {
+        "id": "ask",
+        "chapter": "More than splitting",
+        "title": "Ask your AI. It keeps the books.",
+        "chips": ["Works with Claude, ChatGPT and more", "It can never move money on its own"],
+        "caption": "Connect Waves to the assistant you already use, then ask who owes you, or add an expense in plain words.",
+        "alt": "An AI assistant chat: asked “Who owes me in Lisbon Trip?”, it answers from Waves: Sam $60, Maya $40."
+      },
+      {
+        "id": "offline",
+        "chapter": "Anywhere",
+        "title": "No signal? Keep going.",
+        "chips": ["Saved on your phone first", "Syncs by itself"],
+        "caption": "On a flight or up a mountain, add it anyway. When you're back online, everyone's balance catches up.",
+        "alt": "The Lisbon trip with no connection: Taxi to Alfama, $26, added on the phone, then the same list after it syncs."
+      },
+      {
+        "id": "watch",
+        "chapter": "Anywhere",
+        "title": "Say it to your wrist.",
+        "chips": ["Apple Watch and Wear OS", "Your phone adds it"],
+        "caption": "Tap Speak an expense on your watch, say “Taxi 18”, and it lands on your phone.",
+        "alt": "A watch running Waves: Speak an expense, the microphone listening, then Added Taxi 18."
+      },
+      {
+        "id": "free",
+        "chapter": "Free to start",
+        "title": "Free to start. Pro when you want it.",
+        "chips": ["$0 to start", "No card at sign-up", "15 days of Pro on us", "Open source"],
+        "caption": "Groups, splits and settling up are free, always. Every new account starts with 15 days of Pro.",
+        "alt": "Waves home: quick actions to add an expense, scan a bill, add by voice or ask AI, and spaces for personal money, family and rentals, groups and a company."
+      }
+    ]
   }
 }

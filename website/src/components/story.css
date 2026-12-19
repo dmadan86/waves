@@ -1,0 +1,212 @@
+/*
+ * The scroll story (story.tsx). story-scroll.tsx stamps:
+ *   [data-live]    on the root once scripted motion is allowed
+ *   [data-on]      on the active beat and on its screen layers
+ *   [data-device]  "phone" | "watch" on the root
+ *   [data-play]    on the watch while the watch beat is on screen
+ * Without them (no JS yet) every beat is fully shown and the device shows the
+ * first screen. Reduced motion never gets [data-live] and swaps the sticky
+ * device for one still device per beat.
+ */
+
+.st-stage-wrap {
+  position: sticky;
+  top: 4.25rem;
+  z-index: 2;
+  height: 50svh;
+  overflow: hidden;
+  margin-inline: -1.25rem;
+  background: linear-gradient(to bottom, var(--w-bg) 82%, transparent);
+}
+.st-stage {
+  position: relative;
+  height: 100%;
+}
+.st-phone {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  width: min(15rem, 58vw);
+  translate: -50% 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent);
+  mask-image: linear-gradient(to bottom, #000 80%, transparent);
+}
+.st-watch {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(46svh * 200 / 340);
+  max-width: 15rem;
+  opacity: 0;
+  translate: -50% -50%;
+  scale: 0.9;
+}
+
+@media (min-width: 1024px) {
+  .st-stage-wrap {
+    top: 0;
+    height: 100svh;
+    margin-inline: 0;
+    background: none;
+    align-self: start;
+  }
+  .st-phone {
+    top: 50%;
+    width: min(18.5rem, calc((100svh - 7rem) * 0.43));
+    translate: -50% -50%;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .st-watch {
+    width: min(17rem, calc((100svh - 9rem) * 200 / 340));
+    max-width: none;
+  }
+}
+
+/* Device frame: navy, with side keys; the screen keeps the screenshots' 9:20. */
+.st-frame {
+  position: relative;
+  padding: 0.5rem;
+  border-radius: 2.05rem;
+  background: linear-gradient(145deg, #1b2f52, #0b1b33 45%, #13284a);
+  box-shadow:
+    0 40px 80px -20px rgb(11 27 51 / 0.38),
+    0 0 0 1px rgb(11 27 51 / 0.5),
+    inset 0 0 0 1.5px rgb(255 255 255 / 0.12);
+}
+.st-frame::before,
+.st-frame::after {
+  content: '';
+  position: absolute;
+  width: 3px;
+  border-radius: 3px;
+  background: #0b1b33;
+}
+.st-frame::before {
+  inset-inline-end: -3px;
+  top: 24%;
+  height: 12%;
+}
+.st-frame::after {
+  inset-inline-start: -3px;
+  top: 19%;
+  height: 7%;
+}
+.st-screen {
+  position: relative;
+  aspect-ratio: 540 / 1200;
+  overflow: hidden;
+  border-radius: 1.45rem;
+  background: #f5f7fb;
+  container-type: inline-size;
+}
+.st-layer {
+  position: absolute;
+  inset: 0;
+}
+.st-layer img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* Beats: chips stagger with --n. */
+.st-chip {
+  --n: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .st-root[data-live] .st-layer {
+    opacity: 0;
+    transform: translateY(3%) scale(0.985);
+    transition:
+      opacity 0.45s var(--ease-out),
+      transform 0.6s var(--ease-out);
+  }
+  .st-root[data-live] .st-layer[data-on] {
+    opacity: 1;
+    transform: none;
+  }
+  /* A beat's second screen follows its first, as the app would. */
+  .st-root[data-live] .st-layer[data-on][data-sub='1'] {
+    transition-delay: 2.2s;
+  }
+  .st-root[data-live] .st-phone,
+  .st-root[data-live] .st-watch {
+    transition:
+      opacity 0.5s var(--ease-out),
+      scale 0.6s var(--ease-out);
+  }
+  .st-root[data-device='watch'] .st-phone {
+    opacity: 0;
+    scale: 0.92;
+  }
+  .st-root[data-device='watch'] .st-watch {
+    opacity: 1;
+    scale: 1;
+  }
+
+  .st-root[data-live] .st-beat {
+    opacity: 0.3;
+    transition: opacity 0.5s var(--ease-out);
+  }
+  .st-root[data-live] .st-beat[data-on] {
+    opacity: 1;
+  }
+  .st-root[data-live] .st-chip {
+    opacity: 0;
+    transform: translateY(0.4rem);
+    transition:
+      opacity 0.35s var(--ease-out),
+      transform 0.45s var(--ease-out);
+  }
+  .st-root[data-live] .st-beat[data-on] .st-chip {
+    opacity: 1;
+    transform: none;
+    transition-delay: calc(0.3s + var(--n) * 0.28s);
+  }
+}
+
+/* Before the script runs, only the first screen shows. */
+.st-root:not([data-live]) .st-stage .st-layer:not([data-first]) {
+  opacity: 0;
+}
+
+.st-inline {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-stage-wrap {
+    display: none;
+  }
+  .st-inline {
+    display: block;
+  }
+}
+
+.st-section {
+  background-color: var(--w-bg);
+}
+@media (min-width: 1024px) {
+  .st-section {
+    background:
+      radial-gradient(48rem 36rem at 82% 30%, var(--w-accent-wash), transparent 70%), var(--w-bg);
+    background-attachment: fixed;
+  }
+}
+
+/* The drawn assistant chat, sized off the screen width. */
+.st-ask-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4cqw;
+}
+.st-ask-input {
+  flex: none;
+  height: 12cqw;
+}
