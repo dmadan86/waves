@@ -22,8 +22,11 @@ describe('Personal tab bar', () => {
     expect(block).toContain("key: 'accounts'");
     expect(block).not.toContain("key: 'me'");
     expect(block).toMatch(
-      /key: 'home'[\s\S]*key: 'transactions'[\s\S]*key: 'planning'[\s\S]*key: 'reports'[\s\S]*key: 'accounts'/,
+      /key: 'home'[\s\S]*key: 'transactions'[\s\S]*key: 'reports'[\s\S]*key: 'accounts'/,
     );
+    // Four tabs around the add/mic capsule: Planning opens from Money's tools instead.
+    expect(block).not.toContain("key: 'planning'");
+    expect(read('src/app/personal/accounts.tsx')).toContain("openPlanning('recurring')");
   });
   it('knows the Accounts root', () => {
     expect(isPersonalRoot(['personal', 'accounts'], 'accounts')).toBe(true);

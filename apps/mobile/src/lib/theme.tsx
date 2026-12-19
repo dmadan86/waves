@@ -29,7 +29,8 @@ import { legacyKeysMigrated } from './legacyKeys';
 const KEY = 'waves.theme_scheme';
 
 /**
- * Appearance is off the menu for now: the app is light, everywhere, always.
+ * Appearance is back on the menu (Settings › Appearance): light, dark or
+ * follow the phone. While this was `true` the app was light everywhere:
  *
  * Not a deletion. The dark palette, the picker screen and the stored
  * preference all stay exactly as they were — this masks the choice at the one
@@ -37,10 +38,10 @@ const KEY = 'waves.theme_scheme';
  * know the feature is away. Somebody who had already chosen dark keeps that
  * choice on disk untouched, and gets it back the moment this is false.
  *
- * To bring it back: set this to `false`, and drop the two `THEME_HIDDEN`
- * guards on the settings rows that link to `/settings/theme`.
+ * Setting it back to `true` hides it again (and the two settings rows that
+ * link to `/settings/theme` would need their guards back).
  */
-export const THEME_HIDDEN = true;
+export const THEME_HIDDEN: boolean = false;
 
 /** What the user picked. Null means "follow the phone". */
 export enum SchemePreference {

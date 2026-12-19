@@ -25,10 +25,10 @@ describe('Home and Business polish guards', () => {
     expect(count(i18n, '    remindName: ')).toBe(5);
   });
 
-  it('the tab-bar clearance clears the raised mic and its rim, plus a breath', () => {
+  it('the tab-bar clearance clears the floating pill and its gap, plus a breath', () => {
     const src = read('../../packages/ui/src/components/PillTabBar.tsx');
     const body = src.slice(src.indexOf('export function useTabBarClearance'));
-    expect(body.slice(0, 700)).toMatch(/CENTER_RAISE\s*\+\s*CENTER_RIM\s*\+\s*spacing\.lg/);
+    expect(body.slice(0, 700)).toMatch(/FLOAT_GAP\s*\+\s*BAR_HEIGHT\s*\+\s*spacing\.lg/);
   });
 
   it('Business terms (advance, bata, pending) have an info icon with an explainer in every language', () => {

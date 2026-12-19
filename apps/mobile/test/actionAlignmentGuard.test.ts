@@ -43,11 +43,11 @@ describe('bottom tab bar', () => {
   const bar = ui('components/PillTabBar.tsx');
   const app = src('components/AppTabBar.tsx');
 
-  it('selection changes colour and weight, never size or position', () => {
+  it('selection is a filled circle and colour, never size or position', () => {
     expect(app).not.toMatch(/scale: 1 \+ focus/);
     expect(bar).not.toContain('adjustsFontSizeToFit');
-    expect(bar).toContain('fontSize: theme.typography.micro.fontSize * labelScale');
-    expect(bar).toContain('lineHeight: theme.typography.micro.lineHeight');
+    expect(bar).toContain("backgroundColor: focused ? theme.color.brandSoft : 'transparent'");
+    expect(bar).toContain('accessibilityState={{ selected: focused }}');
   });
 
   it('keeps the badge out of the flow, on the trailing corner', () => {
