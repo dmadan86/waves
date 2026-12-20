@@ -45,7 +45,7 @@ export const FACE = {
 
 /** Pixels per world unit for body bob and tail sway. */
 export const BOB_PX = 24;
-export const TAIL_PX = 60;
+export const TAIL_PX = 36;
 
 /** Ripples sit under the body: centre and how far the largest grows. */
 export const RIPPLES = { cx: 120, cy: 152, count: 3, rx: 112, ry: 14 } as const;

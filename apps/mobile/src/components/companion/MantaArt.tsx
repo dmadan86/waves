@@ -170,10 +170,11 @@ export function MantaArt({
             <Stop offset="0.45" stopColor={MANTA.blue} />
             <Stop offset="1" stopColor={MANTA.blueDark} />
           </RadialGradient>
-          <RadialGradient id="mDome" gradientUnits="userSpaceOnUse" cx="116" cy="72" r="58">
+          <RadialGradient id="mDome" gradientUnits="userSpaceOnUse" cx="116" cy="78" r="66">
             <Stop offset="0" stopColor={MANTA.dome} />
-            <Stop offset="0.4" stopColor={MANTA.blueLight} />
-            <Stop offset="1" stopColor={MANTA.blue} />
+            <Stop offset="0.35" stopColor={MANTA.blueLight} />
+            <Stop offset="0.72" stopColor={MANTA.blue} stopOpacity="0.92" />
+            <Stop offset="1" stopColor={MANTA.blue} stopOpacity="0" />
           </RadialGradient>
         </Defs>
         {[0, 1, 2].map((i) => (
@@ -196,13 +197,13 @@ export function MantaArt({
           strokeLinecap="round"
         />
         {/* The ice-blue underside, a sliver showing under the head. */}
-        <Ellipse cx={120} cy={118} rx={33} ry={5} fill={MANTA.ice} />
+        <Ellipse cx={120} cy={122} rx={36} ry={5} fill={MANTA.ice} />
         <Path d={DOME_PATH} fill="url(#mDome)" />
         {/* Two small rounded cephalic lobes hanging below the face, a lighter tip. */}
         {[-1, 1].map((side) => (
           <G key={side}>
-            <Ellipse cx={120 + side * 24} cy={122} rx={8} ry={10.5} fill={MANTA.finBlue} />
-            <Ellipse cx={120 + side * 24} cy={129} rx={5.5} ry={4} fill={MANTA.finTip} />
+            <Ellipse cx={120 + side * 31} cy={124} rx={6.5} ry={8.5} fill={MANTA.finBlue} />
+            <Ellipse cx={120 + side * 31} cy={130} rx={4.5} ry={3.4} fill={MANTA.finTip} />
           </G>
         ))}
         <AnimatedEllipse
