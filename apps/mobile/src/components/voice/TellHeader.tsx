@@ -20,6 +20,7 @@ function RoundButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      focusable={false}
       onPress={onPress}
       hitSlop={6}
       style={({ pressed }) => ({

@@ -162,6 +162,7 @@ function AskScreenBody({
     messages: AskMessage[];
   } | null>(null);
   const readOnly = viewing !== null;
+  const [openedAt] = useState(() => Date.now());
   const shown = viewing ? viewing.messages : chat.messages;
 
   const openDay = (day: string, label: string): void => {
@@ -266,6 +267,7 @@ function AskScreenBody({
             busy={chat.thinking}
             onChip={chat.askChip}
             inlineExpense={!space}
+            openedAt={openedAt}
             onFeedback={(value) => chat.feedback(item.id, value)}
             onWatchAd={() => void chat.watchAd(item.id)}
             onAddCredits={chat.addCredits}

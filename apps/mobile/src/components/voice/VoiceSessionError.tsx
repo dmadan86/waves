@@ -35,10 +35,13 @@ export function VoiceSessionError({
   kind,
   onRetry,
   onType,
+  onSettings,
 }: {
   kind: SessionError;
   onRetry: () => void;
   onType: () => void;
+  /** Permission denied for good: the system settings are the only way back. */
+  onSettings?: () => void;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -52,7 +55,11 @@ export function VoiceSessionError({
       <Text align="center">{errorLine(s, kind)}</Text>
       <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
         <Button label={s.typeInstead} variant="secondary" onPress={onType} />
-        <Button label={s.tryAgain} onPress={onRetry} />
+        {kind === 'permission' && onSettings ? (
+          <Button label={s.openSettings} onPress={onSettings} />
+        ) : (
+          <Button label={s.tryAgain} onPress={onRetry} />
+        )}
       </View>
     </View>
   );

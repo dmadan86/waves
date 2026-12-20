@@ -60,6 +60,8 @@ export interface AskAnswerCardProps {
   readOnly?: boolean;
   /** Personal chat: a spoken expense is confirmed here instead of on the voice screen. */
   inlineExpense?: boolean;
+  /** When this chat screen opened: answers before it are history, so an unsaved expense card is closed. */
+  openedAt?: number;
 }
 
 function useMoney() {
@@ -662,7 +664,7 @@ function CardBody({
   extra: Pick<
     AskAnswerCardProps,
     'onWatchAd' | 'onAddCredits' | 'onShareAgain' | 'kidsScreens' | 'inlineExpense'
-  >;
+  > & { closed?: boolean };
 }) {
   switch (card.kind) {
     case 'total':
@@ -688,7 +690,7 @@ function CardBody({
       return <PlainBody card={card} />;
     case 'action':
       return extra.inlineExpense && card.action === 'addExpense' ? (
-        <AskExpenseCard heard={card.heard} />
+        <AskExpenseCard heard={card.heard} closed={extra.closed} />
       ) : (
         <ActionBody card={card} busy={busy} />
       );
@@ -744,8 +746,13 @@ export function AskAnswerCard({
   onFeedback,
   busy,
   readOnly,
-  ...extra
+  openedAt,
+  ...rest
 }: AskAnswerCardProps) {
+  const extra = {
+    ...rest,
+    closed: Boolean(readOnly) || (openedAt !== undefined && message.at < openedAt),
+  };
   const theme = useTheme();
   const { t } = useStrings();
   const card = message.card;

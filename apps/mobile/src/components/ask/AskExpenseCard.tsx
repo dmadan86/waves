@@ -35,7 +35,10 @@ import { amountCandidates, medianMinor } from '@/lib/voice/amountCandidates';
 
 type Step = 'review' | 'saving' | 'saved' | 'discarded' | 'undone';
 
-export function AskExpenseCard({ heard }: { heard: string }) {
+/** Sentences saved from a card in this app run, so a restored card can say Saved, not Not saved. */
+const savedHeard = new Set<string>();
+
+export function AskExpenseCard({ heard, closed }: { heard: string; closed?: boolean }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
   const s = t.askWaves;
@@ -86,6 +89,10 @@ export function AskExpenseCard({ heard }: { heard: string }) {
 
   const [picked, setPicked] = useState<bigint | null | undefined>(undefined);
   if (!read) return null;
+  // A card from an earlier visit is history, never a live form to save from again.
+  if (closed && step === 'review') {
+    return <Text tone="muted">{savedHeard.has(heard) ? s.savedShort : s.discarded}</Text>;
+  }
   if (step === 'discarded' || step === 'undone') {
     return (
       <Text tone="muted" accessibilityLiveRegion="polite">
@@ -116,6 +123,7 @@ export function AskExpenseCard({ heard }: { heard: string }) {
           recurringId: null,
         }),
       });
+      savedHeard.add(heard);
       setStep('saved');
     } catch {
       setError(true);

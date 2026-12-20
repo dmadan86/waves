@@ -37,7 +37,7 @@ import { SlideToCancel } from '@/components/voice/SlideToCancel';
 import { randomUUID } from 'expo-crypto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Link, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
-import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -98,7 +98,7 @@ import { nudgeToSettle } from '@/data/api';
 import { CurrencyRate } from '@/components/CurrencyRate';
 import { tripRateFor } from '@/lib/tripRates';
 import { useAddCompanyEntry, useCompanyEntries } from '@/data/companyEntries';
-import { useUpsertPersonalRecord } from '@/data/personal';
+import { useDeletePersonalRecord, useUpsertPersonalRecord } from '@/data/personal';
 import { previewShares } from '@/lib/expenseEdit';
 import {
   activeMembers,
@@ -243,7 +243,6 @@ import {
   type WhoView,
 } from '@/lib/voice/voicePlan';
 import { AskComposerBar } from '@/components/voice/AskComposerBar';
-import { AskWavesThread } from '@/components/voice/AskWavesThread';
 import { addedLines, closeTurn, emptyThread } from '@/lib/voice/askWavesThread';
 import { ChatCard } from '@/components/chat/ChatCard';
 import { TellHeader } from '@/components/voice/TellHeader';
@@ -252,8 +251,9 @@ import { ExpenseReviewList, type ReviewRowModel } from '@/components/voice/Expen
 import { ExpenseClarification } from '@/components/voice/ExpenseClarification';
 import { EditExpenseSheet } from '@/components/voice/EditExpenseSheet';
 import { scanDoubts } from '@/lib/voice/draftDoubts';
+import { VoiceSessionError } from '@/components/voice/VoiceSessionError';
 import { SessionReceipt } from '@/components/voice/SessionReceipt';
-import { sessionTotals } from '@/lib/voice/voiceSession';
+import { sessionTotals, type Receipt } from '@/lib/voice/voiceSession';
 import { TellReady } from '@/components/voice/TellReady';
 import { ListeningActions, ListeningStage } from '@/components/ask/ListeningStage';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
@@ -503,6 +503,7 @@ export default function VoiceScreen() {
   };
   const createGroup = useCreateGroup();
   const upsertPersonal = useUpsertPersonalRecord();
+  const deletePersonal = useDeletePersonalRecord();
   // "Who is in this" for every group I am in — used to tell whether a set of
   // selected people already share a group (assign to it) or not (make one).
   const signatures = useGroupPeopleSignatures(viewerId);
@@ -599,6 +600,9 @@ export default function VoiceScreen() {
   const [idle, setIdle] = useState(false);
   // Rows whose amount may have been misheard, by draft key, with what to offer. A doubted
   // row is held back from Save until the person answers or removes it.
+  // What this session has saved, newest last; Undo of a batch lives in `undoers`.
+  const [receipts, setReceipts] = useState<Receipt[]>([]);
+  const undoers = useRef(new Map<string, () => Promise<void>>());
   const [doubts, setDoubts] = useState<Record<string, bigint[]>>({});
   // The row whose edit sheet is open.
   const [editKey, setEditKey] = useState<string | null>(null);
@@ -683,7 +687,7 @@ export default function VoiceScreen() {
   }, []);
   const consentHold =
     consentSheetOpen ||
-    (agentServerOn && !voiceConsent.ready) ||
+    (agentServerOn && !voiceConsent.ready && !statusWaitOver) ||
     (!agentStatusReady && agentLastKnown !== false && !statusWaitOver);
   // Which engine heard the capture — its pill shows only while listening.
   const [, setEngine] = useState<VoiceEngineInfo | null>(null);
@@ -1073,8 +1077,8 @@ export default function VoiceScreen() {
       landUnclear();
       return;
     }
-    setDrafts(toDraftsChecked(result));
     setDoubts({});
+    setDrafts(toDraftsChecked(result));
     setCreateReview(false);
     setGroupPicks({});
     setVoicePeopleText(result.peopleText);
@@ -1984,7 +1988,8 @@ export default function VoiceScreen() {
   // firing after a Save that half-finished) re-uses it rather than minting a
   // duplicate. Shared by the "Save as draft" button and the close-intercept, so
   // the two land the same rows.
-  const persistDraftsToInbox = useCallback(async (): Promise<void> => {
+  const persistDraftsToInbox = useCallback(async (): Promise<string[]> => {
+    const filed: string[] = [];
     const date = voiceExpenseDate ?? today();
     const fallback = t.voice.anExpense;
     // Several expenses spoken in one breath stay one thing in the inbox: they
@@ -2019,10 +2024,13 @@ export default function VoiceScreen() {
       // over, not duplicated.
       if (index === 0 && heardId.current) {
         await updateCapture.mutateAsync({ captureId: heardId.current, ...fields });
+        filed.push(heardId.current);
       } else {
         await createCapture.mutateAsync({ captureId: draft.key, ...fields });
+        filed.push(draft.key);
       }
     }
+    return filed;
   }, [
     drafts,
     dc,
@@ -2349,8 +2357,31 @@ export default function VoiceScreen() {
           write: AgentExpenseWrite | null;
         }
       | { kind: 'line'; line: string },
+    /** The expenses this save wrote, for the receipt; `undo` takes a batch back. */
+    receipt?: { ids: string[]; undo?: () => Promise<void> },
   ): void => {
     committed.current = true;
+    if (receipt && receipt.ids.length > 0) {
+      const currencies = new Set(
+        drafts.map((d) => voiceSaveCurrency(d.currency, destCurrency, dc)),
+      );
+      const only = currencies.size === 1 ? [...currencies][0] : null;
+      const total = only
+        ? drafts.reduce((sum, d) => sum + (toMinor(d.amount, only) ?? 0n), 0n)
+        : null;
+      const id = receipt.ids.join(',');
+      if (receipt.undo) undoers.current.set(id, receipt.undo);
+      setReceipts((list) => [
+        ...list,
+        {
+          count: receipt.ids.length,
+          totalMinor: total,
+          currency: only,
+          ids: receipt.ids,
+          undoable: Boolean(receipt.undo),
+        },
+      ]);
+    }
     // An expense was written (or a command done): the draft that held the sentence is promoted.
     if (dest.kind !== 'unassigned') dropHeardDraft();
     setSavedHandoff(null);
@@ -2441,10 +2472,18 @@ export default function VoiceScreen() {
 
       if (dest.kind === 'unassigned') {
         // No group chosen: keep the batch as a draft in the capture inbox.
-        await persistDraftsToInbox();
+        const filed = await persistDraftsToInbox();
         confirmSaved();
         // Kept as a draft in the inbox; said here, and the reader stays put.
-        landSaved({ kind: 'line', line: t.voiceScreen.savedForLater });
+        landSaved(
+          { kind: 'line', line: t.voiceScreen.savedForLater },
+          {
+            ids: filed,
+            undo: async () => {
+              for (const id of filed) await deleteCapture.mutateAsync(id);
+            },
+          },
+        );
         return;
       }
 
@@ -2501,6 +2540,14 @@ export default function VoiceScreen() {
           single
             ? { kind: 'expense', line, state: single, write: null }
             : { kind: 'line', line: plural(locale, drafts.length, t.voice.savedCount) },
+          {
+            ids: drafts.map((d) => d.key),
+            undo: single
+              ? undefined
+              : async () => {
+                  for (const d of drafts) await deletePersonal.mutateAsync(d.key);
+                },
+          },
         );
         return;
       }
@@ -2549,10 +2596,13 @@ export default function VoiceScreen() {
           voiceAdded.mark(dest.groupId, [draft.key]);
         }
         confirmSaved();
-        landSaved({
-          kind: 'line',
-          line: fill(t.voiceScreen.savedTo, { where: current.label }),
-        });
+        landSaved(
+          {
+            kind: 'line',
+            line: fill(t.voiceScreen.savedTo, { where: current.label }),
+          },
+          { ids: drafts.map((d) => d.key) },
+        );
         return;
       }
 
@@ -2826,6 +2876,7 @@ export default function VoiceScreen() {
                   .filter(Boolean)
                   .join(' '),
               },
+        { ids: drafts.map((d) => d.key) },
       );
     } catch (caught) {
       // The ad was skipped or closed before the reward: say what to do, not "couldn't save".
@@ -3544,6 +3595,11 @@ export default function VoiceScreen() {
     : phase === 'listening'
       ? 'start'
       : stageMicMode(stageState);
+  const capFailed =
+    listeningLive &&
+    (capStage?.status === 'permission' ||
+      capStage?.status === 'error' ||
+      capStage?.status === 'noSpeech');
   const onTopMic = (): void => {
     if (listeningLive) topStage?.onMicPress();
     else if (phase === 'listening') {
@@ -3588,7 +3644,7 @@ export default function VoiceScreen() {
   const savePrimary =
     drafts.length === 0
       ? t.askWaves.nothingReady
-      : createOnly || isDraft || !batchTotal
+      : createOnly || !batchTotal
         ? saveLabel
         : drafts.length === 1
           ? fill(t.askWaves.saveOneTotal, { amount: batchTotal })
@@ -3629,20 +3685,29 @@ export default function VoiceScreen() {
     setTypedMode(true);
   };
   // What this session has saved so far, one total when it is all one currency.
-  const receiptAmount = (() => {
-    const totals = sessionTotals(
-      sessionAdded.map((item) => ({
-        count: 1,
-        totalMinor: item.amount,
-        currency: item.currency,
-        ids: [item.id],
-        undoable: true,
-      })),
-    );
-    return totals.totalMinor !== null && totals.currency
-      ? formatMoney(money(totals.totalMinor, totals.currency), { locale, trimZeros: true })
+  const tally = sessionTotals(receipts);
+  const tallyAmount =
+    tally.totalMinor !== null && tally.currency
+      ? formatMoney(money(tally.totalMinor, tally.currency), { locale, trimZeros: true })
       : '';
-  })();
+  const lastReceipt = receipts[receipts.length - 1];
+  // Ready, with no mic: where removing the last row and an Undo both land.
+  const toReady = (): void => {
+    addAnother();
+    setIdle(true);
+  };
+  const undoLast = async (): Promise<void> => {
+    if (!lastReceipt) return;
+    const run = undoers.current.get(lastReceipt.ids.join(','));
+    try {
+      await run?.();
+    } catch {
+      setError(t.askWaves.errSave);
+      return;
+    }
+    setReceipts((list) => list.slice(0, -1));
+    toReady();
+  };
   const scrollRef = useRef<ScrollView>(null);
 
   // The one action area at the foot. It holds the same slots in every step; only
@@ -3736,14 +3801,29 @@ export default function VoiceScreen() {
       />
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         {listeningLive ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t.askWaves.tapToFinish}
-            onPress={() => capStage?.onMicPress()}
-            style={{ paddingHorizontal: theme.spacing.lg }}
-          >
-            <ListeningStage stage={capStage} />
-          </Pressable>
+          capFailed && capStage ? (
+            <VoiceSessionError
+              kind={
+                capStage.status === 'permission'
+                  ? 'permission'
+                  : capStage.status === 'noSpeech'
+                    ? 'noSpeech'
+                    : 'unavailable'
+              }
+              onRetry={() => capStage.onMicPress()}
+              onType={onComposerType}
+              onSettings={() => void Linking.openSettings()}
+            />
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.askWaves.tapToFinish}
+              onPress={() => capStage?.onMicPress()}
+              style={{ paddingHorizontal: theme.spacing.lg }}
+            >
+              <ListeningStage stage={capStage} />
+            </Pressable>
+          )
         ) : null}
         <ScrollView
           ref={scrollRef}
@@ -3768,7 +3848,11 @@ export default function VoiceScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {listeningLive ? null : <AskWavesThread thread={thread} />}
+          {receipts.length > 0 && phase !== 'saved' && !listeningLive ? (
+            <Text variant="caption" tone="muted" align="center">
+              {fill(t.askWaves.savedTally, { n: tally.count, amount: tallyAmount })}
+            </Text>
+          ) : null}
           {/* Kept mounted behind the Added tab, so a listening or saved step is not lost. */}
           <View style={{ flexGrow: 1, gap: theme.spacing.md }}>
             {phase === 'listening' && !listeningLive ? (
@@ -4009,12 +4093,12 @@ export default function VoiceScreen() {
                   />
                 ) : savedResult.kind === 'expense' ? (
                   <>
-                    {sessionAdded.length > 0 ? (
+                    {receipts.length > 0 ? (
                       <SessionReceipt
                         title={t.askWaves.allSet}
                         summary={fill(t.askWaves.savedCount, {
-                          n: sessionAdded.length,
-                          amount: receiptAmount,
+                          n: tally.count,
+                          amount: tallyAmount,
                         })}
                         undoLabel={t.askWaves.undo}
                       />
@@ -4041,6 +4125,10 @@ export default function VoiceScreen() {
                           askDelete={deleteAsk}
                           onEvent={(event) => {
                             forgetAdded(event);
+                            if (event.name === 'assistant_undo' && event.id) {
+                              const gone = event.id;
+                              setReceipts((list) => list.filter((r) => !r.ids.includes(gone)));
+                            }
                             if (event.name === 'assistant_correction') {
                               if (event.field === 'amount') trackVoiceFix('amount');
                               trackAssistant('assistant_correction', {
@@ -4053,6 +4141,13 @@ export default function VoiceScreen() {
                       )}
                     />
                   </>
+                ) : lastReceipt ? (
+                  <SessionReceipt
+                    title={t.askWaves.allSet}
+                    summary={fill(t.askWaves.savedCount, { n: tally.count, amount: tallyAmount })}
+                    undoLabel={t.askWaves.undo}
+                    onUndo={lastReceipt.undoable ? () => void undoLast() : undefined}
+                  />
                 ) : (
                   <SavedLine line={savedResult.line} theme={theme} />
                 )}
@@ -4138,6 +4233,7 @@ export default function VoiceScreen() {
                   <VoiceMicPanel
                     key={attempt}
                     onDone={handleTranscript}
+                    noSuggestions
                     // Cloud speech-to-text for everyone; only the agent (and the
                     // whole-clip fallback, which runs through it) is Pro.
                     streamLive={agentOn}
@@ -4221,7 +4317,7 @@ export default function VoiceScreen() {
             }
           />
         ) : null}
-        {listeningLive ? (
+        {listeningLive && capFailed ? null : listeningLive ? (
           <View style={{ paddingBottom: insets.bottom + theme.spacing.xs }}>
             <ListeningActions
               cancelLabel={t.askWaves.cancel}
@@ -4317,7 +4413,7 @@ export default function VoiceScreen() {
             return rest;
           });
           setEditKey(null);
-          if (last) addAnother();
+          if (last) toReady();
         }}
       >
         {editRow ? (

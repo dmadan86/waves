@@ -81,6 +81,10 @@ export interface AskWavesStrings {
   errSave: string;
   errPartial: string;
   notAnExpense: string;
+  savedShort: string;
+  /** {n}, {amount}. */
+  savedTally: string;
+  openSettings: string;
   creditsBlockedPlain: string;
   discarded: string;
   undone: string;
@@ -98,7 +102,7 @@ export const askWavesEn: AskWavesStrings = {
   listening: 'Listening',
   finishing: 'Finishing',
   hint: 'Try “{example}”',
-  hintExample: 'dinner 800 split with Ravi',
+  hintExample: 'Chai 30, auto 120',
   tapToFinish: 'Tap anywhere to finish',
   cancel: 'Cancel',
   done: 'Done',
@@ -163,6 +167,9 @@ export const askWavesEn: AskWavesStrings = {
   discarded: 'Not saved.',
   undone: 'Removed.',
   amountPlaceholder: 'Amount',
+  savedTally: '{n} saved today · {amount}',
+  openSettings: 'Open settings',
+  savedShort: 'Saved.',
   notAnExpense: 'That is not an expense. To remind someone, use Remind on their balance.',
 };
 
