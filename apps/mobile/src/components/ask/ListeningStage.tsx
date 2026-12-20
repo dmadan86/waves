@@ -31,7 +31,7 @@ export function ListeningStage({ stage }: { stage: ListeningStageState | null })
     stage?.status === 'listening'
       ? s.listening
       : stage?.status === 'processing'
-        ? s.finishing
+        ? s.gettingReady
         : s.starting;
   const words = stage?.transcript ?? '';
   return (

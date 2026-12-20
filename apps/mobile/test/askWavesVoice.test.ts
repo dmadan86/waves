@@ -40,7 +40,7 @@ describe('Ask Waves voice entry', () => {
   it('Tell Waves follows the reference flow with no space switcher', () => {
     const voice = src('app/voice.tsx');
     expect(voice).not.toContain('SpacePill');
-    expect(voice).toContain('<IdleExamples');
+    expect(voice).toContain('<TellReady');
     expect(voice).toContain('<ListeningActions');
     expect(voice).toContain('scanDoubts(');
     // Save stays off until a doubted amount is picked.

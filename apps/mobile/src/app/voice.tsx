@@ -37,7 +37,7 @@ import { SlideToCancel } from '@/components/voice/SlideToCancel';
 import { randomUUID } from 'expo-crypto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Link, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -252,7 +252,7 @@ import { ExpenseReviewList, type ReviewRowModel } from '@/components/voice/Expen
 import { ExpenseClarification } from '@/components/voice/ExpenseClarification';
 import { EditExpenseSheet } from '@/components/voice/EditExpenseSheet';
 import { scanDoubts } from '@/lib/voice/draftDoubts';
-import { IdleExamples } from '@/components/ask/IdleExamples';
+import { TellReady } from '@/components/voice/TellReady';
 import { ListeningActions, ListeningStage } from '@/components/ask/ListeningStage';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import type { MicMode as StageMicMode } from '@/components/voice/FloatingMicrophone';
@@ -3707,10 +3707,7 @@ export default function VoiceScreen() {
         onRestart={reviewing ? addAnother : undefined}
         restartLabel={t.askWaves.startOver}
       />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}
-      >
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         {listeningLive ? (
           <Pressable
             accessibilityRole="button"
@@ -3748,16 +3745,7 @@ export default function VoiceScreen() {
           {/* Kept mounted behind the Added tab, so a listening or saved step is not lost. */}
           <View style={{ flexGrow: 1, gap: theme.spacing.md }}>
             {phase === 'listening' && !listeningLive ? (
-              <IdleExamples
-                title={t.askWaves.tellIdleTitle}
-                subtitle={t.askWaves.tellIdleSub}
-                examples={t.askWaves.tellExamples}
-                onSpeak={onTopMic}
-                onExample={(example) => {
-                  captureActive.current = false;
-                  submitTyped(example);
-                }}
-              />
+              <TellReady onSpeak={onTopMic} onType={onComposerType} />
             ) : !stageSettled && !listeningLive ? (
               // The sentence is being read: "Finishing" and the words large.
               <ListeningStage
@@ -4200,7 +4188,7 @@ export default function VoiceScreen() {
           <View style={{ paddingBottom: insets.bottom + theme.spacing.xs }}>
             <ListeningActions
               cancelLabel={t.askWaves.cancel}
-              finishLabel={t.askWaves.review}
+              finishLabel={t.askWaves.finishSpeaking}
               onCancel={() => {
                 // Nothing was meant by it: the mic closes without a sentence.
                 captureActive.current = false;
