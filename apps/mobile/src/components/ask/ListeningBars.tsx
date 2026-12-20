@@ -4,7 +4,6 @@
  * looping phase and the level drive every bar on the UI thread.
  */
 
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Reanimated, {
@@ -17,8 +16,9 @@ import Reanimated, {
   type SharedValue,
 } from 'react-native-reanimated';
 
-import { iconSize, useTheme } from '@waves/ui';
+import { useTheme } from '@waves/ui';
 
+import { WavesCompanion, type CompanionMood } from '@/components/companion/WavesCompanion';
 import { useReducedMotion } from '@/lib/reducedMotion';
 
 const BARS = 13;
@@ -48,7 +48,13 @@ function Bar({
   );
 }
 
-export function ListeningBars({ level }: { level: SharedValue<number> }) {
+export function ListeningBars({
+  level,
+  mood = 'listening',
+}: {
+  level: SharedValue<number>;
+  mood?: CompanionMood;
+}) {
   const theme = useTheme();
   const reduce = useReducedMotion();
   const phase = useSharedValue(0);
@@ -87,18 +93,7 @@ export function ListeningBars({ level }: { level: SharedValue<number> }) {
       style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}
     >
       {side(false)}
-      <View
-        style={{
-          width: 76,
-          height: 76,
-          borderRadius: 38,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: theme.color.brand,
-        }}
-      >
-        <Ionicons name="water" size={iconSize.xl} color={theme.color.onBrand} />
-      </View>
+      <WavesCompanion mood={mood} level={level} size={84} />
       {side(true)}
     </View>
   );

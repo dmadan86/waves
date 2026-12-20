@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 
 import { iconSize, Text, useTheme } from '@waves/ui';
 
+import { WavesCompanion } from '@/components/companion/WavesCompanion';
 import { ListCard, ListItem } from '@/components/standard';
 import { useStrings } from '@/i18n';
 
@@ -28,18 +29,7 @@ export function IdleExamples({
   const w = t.askWaves;
   return (
     <View style={{ alignItems: 'center', gap: theme.spacing.md, paddingTop: theme.spacing.xl }}>
-      <View
-        style={{
-          width: 64,
-          height: 64,
-          borderRadius: 32,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: theme.color.brandSoft,
-        }}
-      >
-        <Ionicons name="water" size={iconSize.xl} color={theme.color.brand} />
-      </View>
+      <WavesCompanion mood="idle" size={96} />
       <Text variant="heading" align="center">
         {title}
       </Text>

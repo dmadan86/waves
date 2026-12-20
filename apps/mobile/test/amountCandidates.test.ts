@@ -42,3 +42,16 @@ describe('amountCandidates', () => {
     expect(medianMinor([5n, 1n, 3n])).toBe(3n);
   });
 });
+
+import { scanDoubts } from '../src/lib/voice/draftDoubts';
+
+describe('scanDoubts', () => {
+  it('doubts only the row whose amount could be misheard', () => {
+    const found = scanDoubts('lunch 250 and taxi 30044', [
+      { key: 'a', amountMinor: 25000n, scale: 100n, alternativeAmounts: [] },
+      { key: 'b', amountMinor: 3004400n, scale: 100n, alternativeAmounts: [] },
+    ]);
+    expect(Object.keys(found)).toEqual(['b']);
+    expect(found.b?.map((v) => v / 100n)).toEqual([30044n, 3004n, 344n]);
+  });
+});

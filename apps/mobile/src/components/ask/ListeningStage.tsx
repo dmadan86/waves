@@ -12,6 +12,8 @@ import { Button, Text, useTheme } from '@waves/ui';
 import type { SharedValue } from 'react-native-reanimated';
 import { fill, useStrings } from '@/i18n';
 
+import { WavesCompanion } from '@/components/companion/WavesCompanion';
+
 import { ListeningBars } from './ListeningBars';
 
 export interface ListeningStageState {
@@ -34,7 +36,14 @@ export function ListeningStage({ stage }: { stage: ListeningStageState | null })
   const words = stage?.transcript ?? '';
   return (
     <View style={{ alignItems: 'center', gap: theme.spacing.lg, paddingTop: theme.spacing.xl }}>
-      {stage?.level ? <ListeningBars level={stage.level} /> : null}
+      {stage?.level ? (
+        <ListeningBars
+          level={stage.level}
+          mood={stage.status === 'listening' ? 'listening' : 'idle'}
+        />
+      ) : (
+        <WavesCompanion mood={stage?.status === 'processing' ? 'processing' : 'idle'} size={84} />
+      )}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
         {stage?.status === 'listening' ? (
           <View

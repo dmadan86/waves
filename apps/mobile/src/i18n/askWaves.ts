@@ -49,6 +49,38 @@ export interface AskWavesStrings {
   foundMany: string;
   /** {n}. */
   needsChoice: string;
+  justTellMe: string;
+  readyExample: string;
+  startSpeaking: string;
+  orTypeExpense: string;
+  finishSpeaking: string;
+  gettingReady: string;
+  whichAmount: string;
+  differentAmount: string;
+  allSet: string;
+  /** {n}, {amount}. */
+  savedCount: string;
+  sayAnother: string;
+  removeExpense: string;
+  /** {category}, {date}. */
+  categoryDate: string;
+  /** {n}, {amount}. */
+  saveMany: string;
+  /** {amount}. */
+  saveOneTotal: string;
+  /** {n}. */
+  heldBack: string;
+  editExpense: string;
+  tryAgain: string;
+  typeInstead: string;
+  errPermission: string;
+  errUnavailable: string;
+  errNoSpeech: string;
+  errNetwork: string;
+  errService: string;
+  errSave: string;
+  errPartial: string;
+  notAnExpense: string;
 }
 
 export const askWavesEn: AskWavesStrings = {
@@ -97,6 +129,33 @@ export const askWavesEn: AskWavesStrings = {
   startOver: 'Start over',
   foundMany: 'Found {n} entries',
   needsChoice: '{n} needs a choice before it can be saved',
+  justTellMe: 'Just tell me.',
+  readyExample: 'Chai 30, auto 120',
+  startSpeaking: 'Start speaking',
+  orTypeExpense: 'Or type an expense',
+  finishSpeaking: 'Finish speaking',
+  gettingReady: 'Getting it ready…',
+  whichAmount: 'Which amount did you mean?',
+  differentAmount: 'Enter a different amount',
+  allSet: 'All set.',
+  savedCount: '{n} saved · {amount}',
+  sayAnother: 'Say another',
+  removeExpense: 'Remove expense',
+  categoryDate: '{category} · {date}',
+  saveMany: 'Save {n} expenses · {amount}',
+  saveOneTotal: 'Save 1 expense · {amount}',
+  heldBack: '{n} needs an answer and will not be saved yet',
+  editExpense: 'Edit expense',
+  tryAgain: 'Try again',
+  typeInstead: 'Type it instead',
+  errPermission: 'Waves needs the microphone to listen. You can allow it in Settings, or type it.',
+  errUnavailable: 'Voice is not available on this phone right now. You can type it instead.',
+  errNoSpeech: 'I did not catch anything. Try again, or type it.',
+  errNetwork: 'No connection. Your words are kept. Try again when you are back online.',
+  errService: 'Something went wrong on our side. Your words are kept. Try again in a moment.',
+  errSave: 'Could not save. Nothing was lost. Try again.',
+  errPartial: 'Some were saved and some were not. The rest are still here to try again.',
+  notAnExpense: 'That is not an expense. To remind someone, use Remind on their balance.',
 };
 
 // Translations to follow; these languages read the English until then.
