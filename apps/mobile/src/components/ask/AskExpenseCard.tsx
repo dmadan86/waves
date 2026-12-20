@@ -33,7 +33,7 @@ import { todayIso } from '@/lib/expenseForm';
 import { parseVoiceExpenses, toVoiceMinorUnits } from '@/lib/voiceExpense';
 import { amountCandidates, medianMinor } from '@/lib/voice/amountCandidates';
 
-type Step = 'review' | 'saving' | 'saved' | 'discarded';
+type Step = 'review' | 'saving' | 'saved' | 'discarded' | 'undone';
 
 export function AskExpenseCard({ heard }: { heard: string }) {
   const theme = useTheme();
@@ -85,7 +85,14 @@ export function AskExpenseCard({ heard }: { heard: string }) {
   }, [heard, dc, ledger.txns]);
 
   const [picked, setPicked] = useState<bigint | null | undefined>(undefined);
-  if (!read || step === 'discarded') return null;
+  if (!read) return null;
+  if (step === 'discarded' || step === 'undone') {
+    return (
+      <Text tone="muted" accessibilityLiveRegion="polite">
+        {step === 'undone' ? s.undone : s.discarded}
+      </Text>
+    );
+  }
   const amount = picked !== undefined ? picked : read.options ? null : read.amount;
   const show = (minor: bigint): string => formatMoney(money(minor, read.currency), { locale });
   const label = read.note || t.voice.anExpense;
@@ -127,7 +134,7 @@ export function AskExpenseCard({ heard }: { heard: string }) {
           label={s.undo}
           size="sm"
           variant="secondary"
-          onPress={() => remove.mutate(id, { onSuccess: () => setStep('discarded') })}
+          onPress={() => remove.mutate(id, { onSuccess: () => setStep('undone') })}
         />
       </View>
     );
@@ -172,7 +179,7 @@ export function AskExpenseCard({ heard }: { heard: string }) {
           onChangeText={setTyped}
           autoFocus
           keyboardType="decimal-pad"
-          placeholder={s.pickAmount}
+          placeholder={s.amountPlaceholder}
           placeholderTextColor={theme.color.textFaint}
           returnKeyType="done"
           onSubmitEditing={() => {

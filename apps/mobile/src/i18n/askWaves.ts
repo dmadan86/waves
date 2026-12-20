@@ -81,11 +81,15 @@ export interface AskWavesStrings {
   errSave: string;
   errPartial: string;
   notAnExpense: string;
+  creditsBlockedPlain: string;
+  discarded: string;
+  undone: string;
+  amountPlaceholder: string;
 }
 
 export const askWavesEn: AskWavesStrings = {
-  idleTitle: 'What did you spend?',
-  idleSub: 'Say it or type it. You check every entry before it is saved.',
+  idleTitle: 'Ask about your money',
+  idleSub: 'Ask by voice or type. Answers come from your own records.',
   tryExample: 'Try an example',
   examples: ['Chai 30, auto 120', 'Dinner 800 split with Ravi', 'How much did I spend on food?'],
   speakCta: 'Tap or hold to speak',
@@ -155,6 +159,10 @@ export const askWavesEn: AskWavesStrings = {
   errService: 'Something went wrong on our side. Your words are kept. Try again in a moment.',
   errSave: 'Could not save. Nothing was lost. Try again.',
   errPartial: 'Some were saved and some were not. The rest are still here to try again.',
+  creditsBlockedPlain: "I can't answer that one without credits. Add credits for a smarter answer.",
+  discarded: 'Not saved.',
+  undone: 'Removed.',
+  amountPlaceholder: 'Amount',
   notAnExpense: 'That is not an expense. To remind someone, use Remind on their balance.',
 };
 

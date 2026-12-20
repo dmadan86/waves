@@ -265,7 +265,14 @@ export type AskCard =
       done?: boolean;
     }
   /** Free and low on (or out of) credits: a calm line with "Add credits". `blocked`: the question needed the model. */
-  | { kind: 'credits'; level: 'low' | 'zero'; left: number; blocked?: boolean }
+  | {
+      kind: 'credits';
+      level: 'low' | 'zero';
+      left: number;
+      blocked?: boolean;
+      /** No free questions to offer (a shared space), so the line must not point at any. */
+      plain?: boolean;
+    }
   /** A file made from the chat on the phone: share it again from here. */
   | {
       kind: 'export';

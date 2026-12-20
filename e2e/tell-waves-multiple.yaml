@@ -1,0 +1,17 @@
+# Tell Waves: two expenses in one sentence become two rows and one combined Save.
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+- runFlow: assistant-open.yaml
+- runFlow:
+    file: assistant-say.yaml
+    env:
+      SENTENCE: 'chai 30 and auto 120'
+- extendedWaitUntil:
+    visible: 'Save 2 expenses.*150.*'
+    timeout: 25000
+- tapOn: 'Save 2 expenses.*'
+- extendedWaitUntil:
+    visible: 'All set\.'
+    timeout: 25000
+- assertVisible: '2 saved.*150.*'

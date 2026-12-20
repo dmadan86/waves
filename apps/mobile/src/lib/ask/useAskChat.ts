@@ -678,6 +678,7 @@ export function useAskChat(options: { space?: string; householdName?: string } =
         level: 'zero',
         left: wallet.data?.credits ?? 0,
         blocked: true,
+        plain: Boolean(space),
       };
       append(
         answerMessage(

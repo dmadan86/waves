@@ -517,6 +517,12 @@ function AskScreenBody({
                   onChangeText={(v) => setText(v.slice(0, MAX))}
                   maxLength={MAX}
                   multiline
+                  // Enter sends; the composer is one short line, not a document.
+                  submitBehavior="submit"
+                  returnKeyType="send"
+                  onSubmitEditing={() => {
+                    if (canSend) send();
+                  }}
                   editable={!chat.thinking}
                   accessibilityLabel={s.placeholder}
                   placeholder={t.askWaves.typePlaceholder}

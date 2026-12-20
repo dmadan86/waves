@@ -1,0 +1,21 @@
+# Tell Waves: Undo appears only after the save landed, and takes the expense back.
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+- runFlow: assistant-open.yaml
+- runFlow:
+    file: assistant-say.yaml
+    env:
+      SENTENCE: 'chai 30'
+- extendedWaitUntil:
+    visible: 'Save 1 expense.*'
+    timeout: 25000
+- tapOn: 'Save 1 expense.*'
+- extendedWaitUntil:
+    visible: 'All set\.'
+    timeout: 25000
+- tapOn: 'Undo'
+- extendedWaitUntil:
+    visible: 'Say another'
+    timeout: 15000
+- assertNotVisible: '1 saved.*'

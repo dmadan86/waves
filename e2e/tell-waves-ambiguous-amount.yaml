@@ -1,0 +1,21 @@
+# Tell Waves: an amount that may be misheard asks inline, holds only that row back, and saves after the answer.
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+- runFlow: assistant-open.yaml
+- runFlow:
+    file: assistant-say.yaml
+    env:
+      SENTENCE: 'taxi 30044'
+- extendedWaitUntil:
+    visible: 'Which amount did you mean\?'
+    timeout: 25000
+- assertVisible: 'Enter a different amount'
+- tapOn: '.*3,004.*'
+- extendedWaitUntil:
+    visible: 'Save 1 expense.*3,004.*'
+    timeout: 25000
+- tapOn: 'Save 1 expense.*'
+- extendedWaitUntil:
+    visible: 'All set\.'
+    timeout: 25000

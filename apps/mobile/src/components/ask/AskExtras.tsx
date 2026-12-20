@@ -96,7 +96,9 @@ export function CreditsBody({
     <View style={{ gap: theme.spacing.sm }}>
       <Text tone="muted">
         {card.blocked
-          ? s.creditsBlocked
+          ? card.plain
+            ? t.askWaves.creditsBlockedPlain
+            : s.creditsBlocked
           : card.level === 'zero'
             ? s.creditsZero
             : fill(s.creditsLow, { n: card.left })}
