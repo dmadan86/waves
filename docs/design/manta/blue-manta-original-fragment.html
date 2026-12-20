@@ -1,0 +1,193 @@
+<div id="waves-blue-manta" class="viz-dotted-background">
+<style>
+#waves-blue-manta{display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:14px}
+#waves-blue-manta *{box-sizing:border-box}
+#waves-blue-manta .phone{width:min(100%,368px);background:#151719;color:#f4f6f8;border-radius:30px;box-shadow:0 14px 42px #0003;padding:20px 18px 16px;display:flex;flex-direction:column;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#waves-blue-manta .top{display:flex;align-items:center;justify-content:space-between;padding:0 3px;font-size:18px;font-weight:650;letter-spacing:-.5px}
+#waves-blue-manta .brand{display:flex;align-items:center;gap:9px}
+#waves-blue-manta .brand svg{color:#4a9ae8;width:23px;height:23px}
+#waves-blue-manta .close{color:#a0a7af;display:grid;place-items:center}
+#waves-blue-manta .close svg{width:20px;height:20px}
+#waves-blue-manta .scene{position:relative;aspect-ratio:1.09;width:100%;margin:10px 0 0}
+#waves-blue-manta canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#waves-blue-manta .hint{text-align:center;color:#87919c;font-size:12px;margin:-8px 0 17px}
+#waves-blue-manta .status{display:flex;align-items:center;justify-content:center;gap:7px;color:#83bfff;font-size:14px;font-weight:550}
+#waves-blue-manta .dot{background:#54a7f7;width:7px;height:7px;border-radius:50%;box-shadow:0 0 12px #54a7f770}
+#waves-blue-manta h2{font-size:27px;font-weight:630;letter-spacing:-.8px;margin:10px 0 8px;text-align:center}
+#waves-blue-manta .sub{font-size:14px;line-height:1.4;color:#aeb7c1;text-align:center;margin:0 7px 17px;min-height:39px}
+#waves-blue-manta .meter{display:flex;justify-content:center;align-items:center;gap:3px;height:26px;margin:0 0 21px}
+#waves-blue-manta .meter span{width:4px;display:block;border-radius:5px;background:#2b343c}
+#waves-blue-manta .primary{min-height:54px;border:0;border-radius:15px;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;background:#0a66c2;color:#fff;font:650 16px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#waves-blue-manta .primary:disabled{opacity:.7}
+#waves-blue-manta .primary svg{width:19px;height:19px}
+#waves-blue-manta .home{width:95px;height:4px;border-radius:3px;background:#52565b;margin:17px auto 0}
+#waves-blue-manta .test{width:min(100%,368px);display:flex;flex-direction:column;gap:5px;padding:0 2px}
+#waves-blue-manta .label{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--foreground)}
+#waves-blue-manta .test input{width:100%;margin:0;accent-color:#0a66c2}
+#waves-blue-manta .note{font-size:12px;line-height:1.45;color:var(--muted-foreground);min-height:18px}
+</style>
+<div class="phone">
+ <header class="top"><span class="brand"><i data-lucide="waves" aria-hidden="true"></i> Tell Waves</span><span class="close" aria-hidden="true"><i data-lucide="x"></i></span></header>
+ <div class="scene"><canvas width="420" height="386" role="img" aria-label="A polished blue manta ray with rounded fins gliding in 3D"></canvas></div>
+ <div class="hint">Drag to rotate</div>
+ <div class="status" aria-live="polite"><span class="dot"></span><span id="blue-state">Ready to listen</span></div>
+ <h2 id="blue-title">Just tell me.</h2>
+ <p class="sub" id="blue-sub">Add one expense or several in one go.</p>
+ <div class="meter" aria-hidden="true"></div>
+ <button type="button" class="primary cursor-interaction" id="blue-mic"><i data-lucide="mic" aria-hidden="true"></i> Use microphone</button>
+ <div class="home"></div>
+</div>
+<div class="test">
+ <div class="label"><label for="blue-volume">Simulated voice level</label><output id="blue-value">30%</output></div>
+ <input class="form-range" id="blue-volume" type="range" min="0" max="100" value="30">
+ <div class="note" id="blue-note" aria-live="polite">Adjust the slider to test its swimming and sound ripples.</div>
+</div>
+<script>
+(()=>{
+ const root=document.getElementById('waves-blue-manta'),display=root.querySelector('canvas'),ctx=display.getContext('2d'),slider=root.querySelector('#blue-volume'),value=root.querySelector('#blue-value'),note=root.querySelector('#blue-note'),stateText=root.querySelector('#blue-state'),title=root.querySelector('#blue-title'),sub=root.querySelector('#blue-sub'),mic=root.querySelector('#blue-mic'),label=root.querySelector('.label label'),meter=root.querySelector('.meter');
+ const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ for(let i=0;i<29;i++)meter.appendChild(document.createElement('span'));
+ const bars=[...meter.children];let desired=.30,level=.30,stream=null,ac=null,analyser=null,samples=null,mode='demo',generation=0,disposed=false;
+ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
+ const vec=(x,y,z)=>[x,y,z],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],norm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l]};
+ const pos=[],normal=[],rgb=[],kind=[],faces=[];
+ function vert(p,c,k){const i=pos.length/3;pos.push(...p);normal.push(0,0,0);rgb.push(...c);kind.push(k);return i}
+ function tri(a,b,c){faces.push(a,b,c)}
+ // Smooth, closed cross-sections define the soft manta silhouette.
+ const NX=72,NT=44,SPAN=2.45;
+ function body(u,a){
+  const s=Math.abs(u),front=-1.12+1.38*Math.pow(s,1.46),chord=(1.99+.19*Math.sin(s*Math.PI))*Math.pow(Math.max(0,1-s),.54);
+  const z=front+chord*.5*(1-Math.cos(a));
+  const cy=.035+.51*Math.pow(s,2.6)+.040*Math.sin(a/2)*s;
+  const thickness=(.57*Math.exp(-s*s*10)+.16*Math.pow(Math.max(0,1-s),.55));
+  const y=cy+Math.sin(a)*thickness*(Math.sin(a)>0?1:.79);
+  return [u*SPAN,y,z];
+ }
+ function color(u,a){
+   const s=Math.abs(u),top=smooth(-.42,.22,Math.sin(a)),f=1-.19*s+.045*Math.cos(a);
+   const blue=[.039*f,.40*f,.761*f],belly=[.79,.90,.99];
+   return [mix(belly[0],blue[0],top),mix(belly[1],blue[1],top),mix(belly[2],blue[2],top)];
+ }
+ for(let x=0;x<=NX;x++)for(let j=0;j<=NT;j++){const u=-1+2*x/NX,a=j/NT*Math.PI*2;vert(body(u,a),color(u,a),0)}
+ for(let x=0;x<NX;x++)for(let j=0;j<NT;j++){let a=x*(NT+1)+j,b=a+NT+1,c=b+1,d=a+1;tri(a,d,b);tri(d,c,b)}
+ // Rotational ellipsoids and swept tubes create the face and tail in real 3D.
+ function ball(center,r,col,k,N=26,M=20){
+  let st=pos.length/3;for(let i=0;i<=M;i++)for(let j=0;j<=N;j++){let u=i/M*Math.PI,v=j/N*Math.PI*2;vert([center[0]+r[0]*Math.sin(u)*Math.cos(v),center[1]+r[1]*Math.cos(u),center[2]+r[2]*Math.sin(u)*Math.sin(v)],col,k)}
+  for(let i=0;i<M;i++)for(let j=0;j<N;j++){let a=st+i*(N+1)+j,b=a+N+1,c=b+1,d=a+1;tri(a,d,b);tri(d,c,b)}
+ }
+ function tube(points,radii,col,k,n=22){
+  const st=pos.length/3;
+  for(let i=0;i<points.length;i++){
+   const p=points[i],a=points[Math.max(0,i-1)],d=points[Math.min(points.length-1,i+1)],t=norm(d.map((v,j)=>v-a[j])),b=norm(cross([0,1,0],t)),up=norm(cross(t,b));
+   for(let j=0;j<n;j++){const th=j/n*Math.PI*2,co=Math.cos(th)*radii[i][0],si=Math.sin(th)*radii[i][1];vert(p.map((v,k)=>v+b[k]*co+up[k]*si),typeof col==='function'?col(i,th):col,k)}
+  }
+  for(let i=0;i<points.length-1;i++)for(let j=0;j<n;j++){let a=st+i*n+j,b=st+i*n+(j+1)%n,c=b+n,d=a+n;tri(a,b,d);tri(b,c,d)}
+ }
+ for(const sign of [-1,1]){
+  // Modest, gloss-dark eyes placed on the broad, rounded head.
+  ball([sign*.36,.305,-1.012],[.116,.139,.074],[.012,.035,.069],2);
+  ball([sign*.36-.026,.347,-1.071],[.026,.030,.014],[.98,.99,1],4,18,14);
+  ball([sign*.36+.027,.266,-1.077],[.012,.014,.007],[.54,.76,.95],4,16,12);
+  // Two neat rounded cephalic fins retain the recognizable manta character.
+  const pts=[],rs=[];for(let i=0;i<=26;i++){let u=i/26;pts.push([sign*(.44+.085*Math.sin(Math.PI*u)-.045*u),-.02-.08*Math.sin(u*Math.PI*.78),-.98-.24*u]);let r=Math.pow(Math.sin(Math.PI*u)*.96+.04,.48);rs.push([.12*r,.075*r])}
+  tube(pts,rs,(i,a)=>Math.sin(a)>0?[.17,.48,.80]:[.74,.87,.98],1,24);
+ }
+ // A shallow smile with rounded ends; no giant cartoon mouth.
+ {const p=[],r=[];for(let i=0;i<=28;i++){const f=i/28;p.push([-.17+.34*f,.063-.060*Math.sin(Math.PI*f),-1.134+.018*Math.pow(2*f-1,2)]);const w=.017*(.42+.58*Math.sin(Math.PI*f)**.35);r.push([w,w])}tube(p,r,[.014,.10,.23],1,16)}
+ {const p=[],r=[];for(let i=0;i<=38;i++){let u=i/38;p.push([.37*u*u*Math.sin(u*2.4),.045+.16*Math.sin(u*1.75),.84+1.58*u]);let w=.072*Math.pow(1-u,1.55)+.005;r.push([w,w*.78])}tube(p,r,[.045,.36,.69],3,18)}
+ ball([0,.19,.81],[.085,.13,.17],[.06,.38,.72],1);
+ // Smooth vertex normals, then average the duplicated periodic seam.
+ for(let i=0;i<faces.length;i+=3){let a=faces[i]*3,b=faces[i+1]*3,c=faces[i+2]*3;const ab=[pos[b]-pos[a],pos[b+1]-pos[a+1],pos[b+2]-pos[a+2]],ac=[pos[c]-pos[a],pos[c+1]-pos[a+1],pos[c+2]-pos[a+2]],n=cross(ab,ac);for(const q of [a,b,c])for(let j=0;j<3;j++)normal[q+j]+=n[j]}
+ for(let x=0;x<=NX;x++){let a=x*(NT+1)*3,b=(x*(NT+1)+NT)*3;for(let j=0;j<3;j++){let n=normal[a+j]+normal[b+j];normal[a+j]=normal[b+j]=n}}
+ for(let i=0;i<normal.length;i+=3){const n=norm([normal[i],normal[i+1],normal[i+2]]);normal[i]=n[0];normal[i+1]=n[1];normal[i+2]=n[2]}
+ // Dependency-free smooth 3D rasterizer. Per-pixel depth test and interpolated lighting.
+ const W=480,H=440,off=document.createElement('canvas');off.width=W;off.height=H;const ox=off.getContext('2d');
+ const img=ox.createImageData(W,H),pixels=img.data,zbuffer=new Float32Array(W*H),N=pos.length/3,proj=new Float32Array(N*3),shade=new Float32Array(N*3);
+ const L=norm([-.7,1.35,-1.3]),fill=norm([1.1,.1,-.6]),rim=norm([.4,.7,1.3]);
+ let yaw=.32,pitch=.49,drag=null,phase=0,prevTime=0,lastDraw=-100,raf;
+ const initialDistance=6.10;
+ display.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};display.setPointerCapture(e.pointerId)});
+ display.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag.x)*.013;pitch=clamp(pitch+(e.clientY-drag.y)*.009,-.30,1.15);drag={x:e.clientX,y:e.clientY}});
+ for(const e of ['pointerup','pointercancel','lostpointercapture'])display.addEventListener(e,()=>{drag=null});
+ function project(point,eye,forward,right,up,scale){
+  const xx=point[0]-eye[0],yy=point[1]-eye[1],zz=point[2]-eye[2],d=xx*forward[0]+yy*forward[1]+zz*forward[2];
+  return [W/2+(xx*right[0]+yy*right[1]+zz*right[2])*scale/d,H/2-(xx*up[0]+yy*up[1]+zz*up[2])*scale/d,d];
+ }
+ function render(t){
+  const dt=prevTime?Math.min(.065,(t-prevTime)/1000):.033;prevTime=t;
+  if(mode==='mic'&&analyser&&samples){analyser.getFloatTimeDomainData(samples);let s=0;for(let i=0;i<samples.length;i++)s+=samples[i]*samples[i];desired=clamp((Math.sqrt(s/samples.length)-.009)*6.7)}
+  level+=(desired-level)*(desired>level?.22:.11);
+  if(mode==='mic')value.textContent=Math.round(level*100)+'%';
+  phase+=REDUCE?0:dt*(1.55+level*1.35);
+  let eye=[initialDistance*Math.sin(yaw)*Math.cos(pitch),initialDistance*Math.sin(pitch),-initialDistance*Math.cos(yaw)*Math.cos(pitch)];
+  const target=[0,-.15,.20],forward=norm(target.map((x,i)=>x-eye[i])),right=norm(cross(forward,[0,1,0])),up=cross(right,forward),scale=H/(2*Math.tan(.88/2));
+  for(let i=0;i<N;i++){
+   const k=i*3,x=pos[k],y=pos[k+1],z=pos[k+2],which=kind[i],s=clamp(Math.abs(x)/SPAN),ph=phase-s*1.7+z*.40,amp=(.14+.55*level)*(REDUCE?0:1);
+   const flap=amp*Math.pow(s,1.65)*Math.sin(ph),d=amp*(1.65*Math.pow(Math.max(s,.0001),.65)*Math.sin(ph)-1.7*Math.pow(s,1.65)*Math.cos(ph))*Math.sign(x)/SPAN;
+   let py=y,px=x;
+   if(which!==3){py+=flap;if(which===2||which===4){let blink=1-.88*Math.pow(Math.max(0,Math.sin(phase*.24)),120);py=.305+(py-.305)*blink}}
+   else px+=Math.pow(clamp((z-.84)/1.6),1.3)*Math.sin(phase+z*1.2)*(.09+.18*level)*(REDUCE?0:1);
+   py+=Math.sin(phase*.45)*.06+level*.065;
+   const p=project([px,py,z],eye,forward,right,up,scale);proj.set(p,k);
+   const n=norm([normal[k]-normal[k+1]*d,normal[k+1],normal[k+2]-normal[k+1]*amp*Math.pow(s,1.65)*Math.cos(ph)*.40]);
+   const V=norm([eye[0]-px,eye[1]-py,eye[2]-z]),a=Math.max(0,dot(n,L)),b=Math.max(0,dot(n,fill)),c=Math.max(0,dot(n,rim)),half=norm([V[0]+L[0],V[1]+L[1],V[2]+L[2]]),spec=Math.pow(Math.max(0,dot(n,half)),which===2?85:23),edge=Math.pow(1-Math.max(0,dot(n,V)),3);
+   // Soft porcelain finish, broad studio lights and a rim highlight.
+   let diffuse=.37+.79*a+.20*b+.18*c,shine=spec*(which===2?.74:.22),back=edge*c*.29;if(which===0||which===1){let broad=Math.pow(Math.max(0,dot(n,half)),7.0);shine+=broad*.19;}
+   if(which===4){diffuse=1;shine=0;back=0}
+   const lightCol=[.72,.86,1];for(let j=0;j<3;j++)shade[k+j]=255*clamp(rgb[k+j]*diffuse+lightCol[j]*(shine+back));
+  }
+  pixels.fill(0);zbuffer.fill(Infinity);
+  for(let i=0;i<faces.length;i+=3){
+   const a=faces[i]*3,b=faces[i+1]*3,c=faces[i+2]*3;
+   const ax=proj[a],ay=proj[a+1],bx=proj[b],by=proj[b+1],cx=proj[c],cy=proj[c+1];
+   let area=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);if(area>=-.012)continue;
+   // Smooth surfaces use backface culling and a per-pixel depth test.
+   const minX=Math.max(0,Math.floor(Math.min(ax,bx,cx))),maxX=Math.min(W-1,Math.ceil(Math.max(ax,bx,cx)));
+   const minY=Math.max(0,Math.floor(Math.min(ay,by,cy))),maxY=Math.min(H-1,Math.ceil(Math.max(ay,by,cy)));
+   const inv=1/area,az=proj[a+2],bz=proj[b+2],cz=proj[c+2];
+   for(let yy=minY;yy<=maxY;yy++)for(let xx=minX;xx<=maxX;xx++){
+    const px=xx+.5,py=yy+.5,s=((bx-px)*(cy-py)-(by-py)*(cx-px))*inv,v=((cx-px)*(ay-py)-(cy-py)*(ax-px))*inv,w=1-s-v;
+    if(s<-.001||v<-.001||w<-.001)continue;const z=az*s+bz*v+cz*w,j=yy*W+xx;
+    if(z>=zbuffer[j])continue;zbuffer[j]=z;let q=j*4;pixels[q]=shade[a]*s+shade[b]*v+shade[c]*w;pixels[q+1]=shade[a+1]*s+shade[b+1]*v+shade[c+1]*w;pixels[q+2]=shade[a+2]*s+shade[b+2]*v+shade[c+2]*w;pixels[q+3]=255;
+   }
+  }
+  ox.putImageData(img,0,0);
+  if(display.width!==W||display.height!==H){display.width=W;display.height=H}
+  ctx.clearRect(0,0,W,H);
+  // A low, elegant shadow and voice-responsive elliptical ripples.
+  const g=ctx.createRadialGradient(W*.5,H*.52,4,W*.5,H*.52,W*.48);g.addColorStop(0,'rgba(10,102,194,.15)');g.addColorStop(.7,'rgba(10,102,194,.035)');g.addColorStop(1,'rgba(10,102,194,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  for(let q=0;q<4;q++){
+   const f=(q/4+(REDUCE?0:phase*.145))%1,r=.45+f*2.05;
+   ctx.beginPath();for(let j=0;j<=110;j++){let a=j/110*Math.PI*2,p=project([Math.cos(a)*r,-.88,Math.sin(a)*r*.72],eye,forward,right,up,scale);j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])}
+   ctx.strokeStyle='rgba(72,160,255,'+((1-f)*(.12+level*.25))+')';ctx.lineWidth=1.6;ctx.stroke();
+  }
+  ctx.drawImage(off,0,0);
+  for(let i=0;i<bars.length;i++){bars[i].style.height=(6+16*Math.sin(Math.PI*(i+.5)/bars.length))+'px';bars[i].style.background=i<level*bars.length?'#4a9cf0':'#2b343c'}
+ }
+ function loop(t){if(disposed)return;raf=requestAnimationFrame(loop);if(t-lastDraw<34)return;lastDraw=t;render(t)}
+ function icon(){if(globalThis.lucide)lucide.createIcons({attrs:{width:18,height:18}})}
+ function stop(){
+  generation++;if(stream)stream.getTracks().forEach(x=>x.stop());stream=null;analyser=null;samples=null;if(ac){ac.close().catch(()=>{});ac=null}
+  mode='demo';slider.disabled=false;desired=Number(slider.value)/100;value.textContent=slider.value+'%';label.textContent='Simulated voice level';stateText.textContent='Ready to listen';title.textContent='Just tell me.';sub.textContent='Add one expense or several in one go.';note.textContent='Adjust the slider to test its swimming and sound ripples.';mic.disabled=false;mic.innerHTML='<i data-lucide="mic" aria-hidden="true"></i> Use microphone';icon();
+ }
+ slider.oninput=()=>{desired=Number(slider.value)/100;value.textContent=slider.value+'%'};
+ mic.onclick=async()=>{
+  if(mode==='mic'){stop();return}
+  const g=++generation;mode='request';mic.disabled=true;stateText.textContent='Waiting for microphone';note.textContent='Allow microphone access when prompted.';
+  let local=null,localAudio=null;
+  try{
+   if(!navigator.mediaDevices?.getUserMedia)throw Error();
+   local=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:false}});
+   if(g!==generation||disposed){local.getTracks().forEach(x=>x.stop());return}
+   const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error();localAudio=new Audio();await localAudio.resume();
+   if(g!==generation||disposed){local.getTracks().forEach(x=>x.stop());localAudio.close();return}
+   stream=local;ac=localAudio;analyser=ac.createAnalyser();analyser.fftSize=1024;ac.createMediaStreamSource(stream).connect(analyser);samples=new Float32Array(analyser.fftSize);mode='mic';slider.disabled=true;label.textContent='Live voice level';stateText.textContent='Listening';title.textContent='I’m listening.';sub.textContent='Speak naturally.';note.textContent='Your audio amplitude stays local; no recording or speech transcription.';mic.disabled=false;mic.innerHTML='<i data-lucide="square" aria-hidden="true"></i> Stop listening';icon();
+   stream.getAudioTracks().forEach(track=>track.addEventListener('ended',()=>{if(mode==='mic')stop()},{once:true}))
+  }catch(e){if(local)local.getTracks().forEach(x=>x.stop());if(localAudio)localAudio.close().catch(()=>{});if(g!==generation||disposed)return;stop();stateText.textContent='Microphone unavailable';note.textContent='Microphone permission is unavailable here. You can test with the slider.'}
+ };
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode==='mic'||mode==='request'))stop()});
+ window.addEventListener('pagehide',()=>{disposed=true;cancelAnimationFrame(raf);stop()},{once:true});
+ render(performance.now());raf=requestAnimationFrame(loop);
+})();
+</script>
+</div>

@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  advancePhase,
+  ATTACK_RATE,
+  blinkOpen,
+  bodyBob,
+  levelFromRms,
+  MAX_DT,
+  moodDrive,
+  RELEASE_RATE,
+  ripple,
+  smoothLevel,
+  tailSway,
+  wingFlex,
+} from '../src/lib/voice/mantaMotion';
+
+const settle = (from: number, to: number, seconds: number): number => {
+  let v = from;
+  for (let t = 0; t < seconds; t += 1 / 60) v = smoothLevel(v, to, 1 / 60);
+  return v;
+};
+
+describe('amplitude to motion', () => {
+  it('reads silence as zero and clamps loud input', () => {
+    expect(levelFromRms(0)).toBe(0);
+    expect(levelFromRms(0.005)).toBe(0);
+    expect(levelFromRms(5)).toBe(1);
+    expect(levelFromRms(0.08)).toBeGreaterThan(0.3);
+  });
+
+  it('rises faster than it falls', () => {
+    expect(ATTACK_RATE).toBeGreaterThan(RELEASE_RATE);
+    const up = smoothLevel(0, 1, 0.1);
+    const down = 1 - smoothLevel(1, 0, 0.1);
+    expect(up).toBeGreaterThan(down);
+  });
+
+  it('eases to calm on silence instead of snapping, and reaches a peak within a moment', () => {
+    expect(smoothLevel(1, 0, 1 / 60)).toBeGreaterThan(0.9);
+    expect(settle(1, 0, 3)).toBeLessThan(0.01);
+    expect(settle(0, 1, 1)).toBeGreaterThan(0.99);
+  });
+
+  it('is time based: the same seconds give the same level at any frame rate', () => {
+    const at = (fps: number) => {
+      let v = 0;
+      for (let i = 0; i < fps / 2; i++) v = smoothLevel(v, 1, 1 / fps);
+      return v;
+    };
+    expect(Math.abs(at(30) - at(60))).toBeLessThan(0.005);
+  });
+
+  it('clamps a stalled frame', () => {
+    expect(smoothLevel(0, 1, 10)).toBeCloseTo(smoothLevel(0, 1, MAX_DT), 6);
+    expect(advancePhase(0, 10, 0, 1)).toBeCloseTo(advancePhase(0, MAX_DT, 0, 1), 6);
+  });
+
+  it('bends the wing tips more as it gets louder, never past the clamp', () => {
+    const peak = (level: number) => {
+      let m = 0;
+      for (let p = 0; p < 7; p += 0.05) m = Math.max(m, Math.abs(wingFlex(1, p, level, 1)));
+      return m;
+    };
+    const quiet = peak(0);
+    const mid = peak(0.5);
+    const loud = peak(1);
+    expect(quiet).toBeGreaterThan(0);
+    expect(mid).toBeGreaterThan(quiet);
+    expect(loud).toBeGreaterThan(mid);
+    expect(loud).toBeLessThanOrEqual(0.69 + 1e-9);
+    expect(peak(7)).toBeCloseTo(loud, 9);
+  });
+
+  it('flexes nothing at the body and most at the tip', () => {
+    expect(wingFlex(0, 1, 1, 1)).toBe(0);
+    let tip = 0;
+    let mid = 0;
+    for (let p = 0; p < 7; p += 0.05) {
+      tip = Math.max(tip, Math.abs(wingFlex(1, p, 0.6, 1)));
+      mid = Math.max(mid, Math.abs(wingFlex(0.5, p, 0.6, 1)));
+    }
+    expect(tip).toBeGreaterThan(mid);
+  });
+
+  it('swims faster when louder and barely moves when attentive', () => {
+    expect(advancePhase(0, 0.1, 1, 1)).toBeGreaterThan(advancePhase(0, 0.1, 0, 1));
+    expect(advancePhase(0, 0.1, 0, 0.1)).toBeLessThan(advancePhase(0, 0.1, 0, 1));
+    expect(Math.abs(wingFlex(1, 1.3, 0.5, 0.1))).toBeLessThan(Math.abs(wingFlex(1, 1.3, 0.5, 1)));
+  });
+
+  it('keeps bob and tail sway small and bounded', () => {
+    for (let p = 0; p < 20; p += 0.3) {
+      expect(Math.abs(bodyBob(p, 1, 1))).toBeLessThanOrEqual(0.125 + 1e-9);
+      expect(Math.abs(tailSway(p, 1, 1))).toBeLessThanOrEqual(0.27 + 1e-9);
+    }
+  });
+
+  it('blinks briefly and is mostly open', () => {
+    let closed = 0;
+    let min = 1;
+    for (let t = 0; t < 20; t += 0.01) {
+      const o = blinkOpen(t);
+      min = Math.min(min, o);
+      if (o < 0.9) closed++;
+    }
+    expect(min).toBeCloseTo(0.12, 1);
+    expect(closed).toBeLessThan(200);
+    expect(closed).toBeGreaterThan(0);
+  });
+
+  it('ripples grow and fade, stronger when louder', () => {
+    const quiet = ripple(0, 0, 0, 3);
+    const loud = ripple(0, 1, 0, 3);
+    expect(loud.alpha).toBeGreaterThan(quiet.alpha);
+    for (let p = 0; p < 30; p += 0.7) {
+      const r = ripple(p, 0.5, 1, 3);
+      expect(r.grow).toBeGreaterThanOrEqual(0);
+      expect(r.grow).toBeLessThan(1);
+      expect(r.alpha).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('only listening follows the microphone', () => {
+    expect(moodDrive('listening').mic).toBe(true);
+    for (const m of ['idle', 'processing', 'clarify', 'success', 'error'] as const)
+      expect(moodDrive(m).mic).toBe(false);
+    expect(moodDrive('clarify').motion).toBeLessThan(moodDrive('processing').motion);
+    expect(moodDrive('success').lift).toBe(1);
+  });
+});

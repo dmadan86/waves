@@ -8,7 +8,7 @@
  */
 
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, View } from 'react-native';
 import Reanimated, {
   cancelAnimation,
   Easing,
@@ -26,12 +26,46 @@ import { useTheme } from '@waves/ui';
 import { useReducedMotion } from '@/lib/reducedMotion';
 
 import { DropArt, type CompanionMood } from './DropArt';
+import { MantaArt } from './MantaArt';
 
 export type { CompanionMood };
 
 const LOOP_MS = 5200;
 
-export function WavesCompanion({
+/** Which mascot draws: the Blue Manta, or the original water drop. One constant swaps it. */
+export const COMPANION_ART: 'manta' | 'drop' = 'manta';
+
+export function WavesCompanion(props: {
+  mood: CompanionMood;
+  /** The microphone's eased 0..1 level while listening. */
+  level?: SharedValue<number> | null;
+  size?: number;
+}) {
+  return COMPANION_ART === 'manta' ? <MantaCompanion {...props} /> : <DropCompanion {...props} />;
+}
+
+/** The manta, wider than tall: `size` is the drop's width, so it scales with the same call sites. */
+function MantaCompanion({
+  mood,
+  level,
+  size = 120,
+}: {
+  mood: CompanionMood;
+  level?: SharedValue<number> | null;
+  size?: number;
+}) {
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ alignItems: 'center', justifyContent: 'center' }}
+    >
+      <MantaArt mood={mood} level={level} width={Math.round(size * 1.8)} />
+    </View>
+  );
+}
+
+function DropCompanion({
   mood,
   level,
   size = 120,
