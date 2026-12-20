@@ -252,6 +252,8 @@ import { ExpenseReviewList, type ReviewRowModel } from '@/components/voice/Expen
 import { ExpenseClarification } from '@/components/voice/ExpenseClarification';
 import { EditExpenseSheet } from '@/components/voice/EditExpenseSheet';
 import { scanDoubts } from '@/lib/voice/draftDoubts';
+import { SessionReceipt } from '@/components/voice/SessionReceipt';
+import { sessionTotals } from '@/lib/voice/voiceSession';
 import { TellReady } from '@/components/voice/TellReady';
 import { ListeningActions, ListeningStage } from '@/components/ask/ListeningStage';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
@@ -1770,6 +1772,16 @@ export default function VoiceScreen() {
         tryBalanceQuery(transcript))
     )
       return;
+    // A reminder or settle that could not be acted on (no one named matches, or nothing is
+    // owed) is still not an expense: say so, never draft one from "remind Joseph to pay me".
+    if (mode !== 'append' && detectMoneyIntent(transcript)?.kind === 'remind') {
+      setHeardText(transcript);
+      setNoAmount(false);
+      setError(t.askWaves.notAnExpense);
+      setPhase('listening');
+      setIdle(true);
+      return;
+    }
     if (isVoiceAssistantRequest(transcript)) {
       setHeardText(transcript);
       setNoAmount(true);
@@ -3616,6 +3628,21 @@ export default function VoiceScreen() {
     if (noAmount && heardText) setTypedDraft(heardText);
     setTypedMode(true);
   };
+  // What this session has saved so far, one total when it is all one currency.
+  const receiptAmount = (() => {
+    const totals = sessionTotals(
+      sessionAdded.map((item) => ({
+        count: 1,
+        totalMinor: item.amount,
+        currency: item.currency,
+        ids: [item.id],
+        undoable: true,
+      })),
+    );
+    return totals.totalMinor !== null && totals.currency
+      ? formatMoney(money(totals.totalMinor, totals.currency), { locale, trimZeros: true })
+      : '';
+  })();
   const scrollRef = useRef<ScrollView>(null);
 
   // The one action area at the foot. It holds the same slots in every step; only
@@ -3982,6 +4009,16 @@ export default function VoiceScreen() {
                   />
                 ) : savedResult.kind === 'expense' ? (
                   <>
+                    {sessionAdded.length > 0 ? (
+                      <SessionReceipt
+                        title={t.askWaves.allSet}
+                        summary={fill(t.askWaves.savedCount, {
+                          n: sessionAdded.length,
+                          amount: receiptAmount,
+                        })}
+                        undoLabel={t.askWaves.undo}
+                      />
+                    ) : null}
                     {savedResult.note ? <SavedLine line={savedResult.note} theme={theme} /> : null}
                     <VoiceFollowUps
                       addNow
@@ -4165,7 +4202,7 @@ export default function VoiceScreen() {
             typeLabel={t.askWaves.typeEntry}
             heading={
               phase === 'saved' || (phase === 'agent' && agentStage === 'saved')
-                ? t.askWaves.anythingElse
+                ? t.askWaves.sayAnother
                 : undefined
             }
             onType={onComposerType}

@@ -48,6 +48,6 @@ describe('Ask Waves voice entry', () => {
     expect(voice).toContain('<ExpenseReviewList');
     expect(voice).toContain('<EditExpenseSheet');
     expect(voice).toContain('t.askWaves.nothingReady');
-    expect(voice).toContain('t.askWaves.anythingElse');
+    expect(voice).toContain('t.askWaves.sayAnother');
   });
 });
