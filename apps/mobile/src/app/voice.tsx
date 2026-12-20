@@ -67,7 +67,6 @@ import {
   Button,
   Callout,
   Card,
-  Divider,
   hapticWarning as hapticUiWarning,
   iconSize,
   Row,
@@ -106,7 +105,6 @@ import {
   displayName,
   GroupType,
   hasLeft,
-  isGhost,
   isViewer,
   type GroupRow,
   type MemberRow,
@@ -189,7 +187,6 @@ import {
 import type { UndoEntry } from '@/lib/assistantUndo';
 import { personalRecordResponse, type AgentExpenseWrite } from '@/lib/voiceAgentPlan';
 import {
-  batchPlanShape,
   draftSplitFor,
   ghostGroupId,
   nextUneditedKey,
@@ -229,12 +226,7 @@ import { logVoiceAttempt } from '@/lib/voiceLog';
 import { learnedForGroup, voiceNameHints, withAliases, withGroupHints } from '@/lib/voiceNames';
 import { rememberNamePick, useVoiceNameMemory } from '@/lib/voiceNameStore';
 import { amountDisplay, DraftRow } from '@/components/voice/DraftRow';
-import { ExpenseBatchList, type BatchPerson } from '@/components/voice/ExpenseBatchList';
-import {
-  ExpensePreviewCard,
-  SplitLine,
-  type ExpensePreview,
-} from '@/components/voice/ExpensePreviewCard';
+import { SplitLine } from '@/components/voice/ExpensePreviewCard';
 import { ReviewQuestionCard } from '@/components/voice/ReviewQuestion';
 import { VoiceFooter, type FooterSpec } from '@/components/voice/VoiceFooter';
 import { VoiceScene } from '@/components/voice/VoiceScene';
@@ -256,10 +248,12 @@ import { addedLines, closeTurn, emptyThread } from '@/lib/voice/askWavesThread';
 import { ChatCard } from '@/components/chat/ChatCard';
 import { TellHeader } from '@/components/voice/TellHeader';
 import { HeardRow } from '@/components/voice/HeardRow';
-import { AmountChoiceRow } from '@/components/voice/AmountChoiceRow';
+import { ExpenseReviewList, type ReviewRowModel } from '@/components/voice/ExpenseReview';
+import { ExpenseClarification } from '@/components/voice/ExpenseClarification';
+import { EditExpenseSheet } from '@/components/voice/EditExpenseSheet';
+import { scanDoubts } from '@/lib/voice/draftDoubts';
 import { IdleExamples } from '@/components/ask/IdleExamples';
 import { ListeningActions, ListeningStage } from '@/components/ask/ListeningStage';
-import { amountCandidates } from '@/lib/voice/amountCandidates';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import type { MicMode as StageMicMode } from '@/components/voice/FloatingMicrophone';
 import { suggestionWords, type Suggestion } from '@/components/voice/VoiceSuggestions';
@@ -577,9 +571,7 @@ export default function VoiceScreen() {
   // The agent panel's own footer button (Add, Add all, or Done), reported up.
   const [panelFooter, setPanelFooter] = useState<FooterSpec | null>(null);
   // The single expense's editor is open (a tap on the preview); Save finishes it.
-  const [editingDraft, setEditingDraft] = useState(false);
   // The optional Details (category, date, place) are unfolded.
-  const [detailsOpen, setDetailsOpen] = useState(true);
   // The whole flow stays on this screen: a save lands here, on a compact
   // success state with Add another and Done, and the follow-up questions run
   // right under it. `expense` carries what the follow-ups need.
@@ -603,10 +595,14 @@ export default function VoiceScreen() {
   const [thread, setThread] = useState(emptyThread);
   // The mic was cancelled (or never started): the idle page, until the mic is tapped.
   const [idle, setIdle] = useState(false);
-  // Entries whose amount was confirmed from the "Was it A, B or C?" choice.
-  const [amountOk, setAmountOk] = useState<ReadonlySet<string>>(new Set());
-  // The recogniser's other readings of the last sentence, for that choice.
-  const [heardAlts, setHeardAlts] = useState<readonly string[]>([]);
+  // Rows whose amount may have been misheard, by draft key, with what to offer. A doubted
+  // row is held back from Save until the person answers or removes it.
+  const [doubts, setDoubts] = useState<Record<string, bigint[]>>({});
+  // The row whose edit sheet is open.
+  const [editKey, setEditKey] = useState<string | null>(null);
+  // The last sentence and the recogniser's other readings, for the doubts.
+  const heardNow = useRef('');
+  const altsNow = useRef<readonly string[]>([]);
   // Bumped when "delete the last expense" is spoken: the saved bar then asks first.
   const [deleteAsk, setDeleteAsk] = useState(0);
   // The split sheet (who paid, how it splits) over the review, and whether the
@@ -743,7 +739,6 @@ export default function VoiceScreen() {
   const [splitKey, setSplitKey] = useState<string | null>(null);
   // 'all': the review's Paid by / Split with rows set every ticked expense; 'one': a single expense.
   const [splitScope, setSplitScope] = useState<'one' | 'all'>('one');
-  const [batchEditing, setBatchEditing] = useState<'all' | string | null>(null);
   // A new group with people is waiting for its people to be settled (no expense to review yet), and
   // who each spoken name is: a candidate's index, or null for a new person.
   const [createReview, setCreateReview] = useState(false);
@@ -1018,7 +1013,6 @@ export default function VoiceScreen() {
     setCreateReview(false);
     setGroupPicks({});
     setDraftSplits({});
-    setBatchEditing(null);
     groupCreated.current = false;
     ghostMemberIds.current = null;
     autoLocated.current = false;
@@ -1077,7 +1071,8 @@ export default function VoiceScreen() {
       landUnclear();
       return;
     }
-    setDrafts(toDrafts(result));
+    setDrafts(toDraftsChecked(result));
+    setDoubts({});
     setCreateReview(false);
     setGroupPicks({});
     setVoicePeopleText(result.peopleText);
@@ -1218,6 +1213,51 @@ export default function VoiceScreen() {
       included: true,
     }));
 
+  // The new rows, each checked for an amount worth asking about; a doubted row waits unticked.
+  const toDraftsChecked = (result: VoiceParseResult): Draft[] => {
+    const made = toDrafts(result);
+    const heardAlt = altsNow.current.map((alt) => parseVoiceExpenses(alt, groupRefs));
+    const found = scanDoubts(
+      heardNow.current,
+      made.map((draft, index) => {
+        const currency = draft.currency ?? dc;
+        return {
+          key: draft.key,
+          amountMinor: toMinor(draft.amount, currency),
+          scale: minorUnitScale(currency),
+          alternativeAmounts: heardAlt.flatMap((alt) => {
+            const list = alt.parts ?? alt.items;
+            const item = list.length === made.length ? list[index] : undefined;
+            const minor = item ? toMinor(String(item.amountMajor), currency) : null;
+            return minor === null ? [] : [minor];
+          }),
+        };
+      }),
+    );
+    if (Object.keys(found).length > 0) setDoubts((current) => ({ ...current, ...found }));
+    return made.map((draft) => (found[draft.key] ? { ...draft, included: false } : draft));
+  };
+  const resolveDoubt = (key: string, minor: bigint): void => {
+    const draft = allDrafts.find((row) => row.key === key);
+    const currency = draft?.currency ?? dc;
+    editDraft(key, {
+      amount: String(Number(minor) / Number(minorUnitScale(currency))),
+      included: true,
+    });
+    setDoubts((current) => {
+      const rest = { ...current };
+      delete rest[key];
+      return rest;
+    });
+  };
+  const typeDoubt = (key: string, text: string): boolean => {
+    const draft = allDrafts.find((row) => row.key === key);
+    const minor = toMinor(text.replace(/,/g, '').trim(), draft?.currency ?? dc);
+    if (minor === null) return false;
+    resolveDoubt(key, minor);
+    return true;
+  };
+
   const editDraft = (key: string, patch: Partial<Draft>): void => {
     // Typing the amount in by hand answers the row's amount question too.
     const answered = patch.amount !== undefined ? { amountAnswered: true } : null;
@@ -1249,7 +1289,7 @@ export default function VoiceScreen() {
       setPhase('listening');
       return;
     }
-    setDrafts((current) => [...current, ...toDrafts(result)]);
+    setDrafts((current) => [...current, ...toDraftsChecked(result)]);
     // A payer or split set on the one expense stays on it (its own split), not on the new ones too.
     setWhoEdit((current) => (current?.picks ? { picks: current.picks } : null));
     if (result.peopleText) setVoicePeopleText(result.peopleText);
@@ -1601,12 +1641,11 @@ export default function VoiceScreen() {
     // double-apply.
     if (!captureActive.current) return;
     captureActive.current = false;
-    setHeardAlts(alternatives);
+    heardNow.current = transcript;
+    altsNow.current = alternatives;
     heardTyped.current = typed;
     setHeardText(transcript);
     setHeardAt(clockNow());
-    setEditingDraft(false);
-    setDetailsOpen(true);
     // "Delete the expense I just added": the last one of this session, behind a
     // confirm card. Never sent to the agent and never deleted without asking.
     if (micMode !== 'append' && !agentFollowUp && readsAsUndoLast(transcript)) {
@@ -2302,7 +2341,6 @@ export default function VoiceScreen() {
     committed.current = true;
     // An expense was written (or a command done): the draft that held the sentence is promoted.
     if (dest.kind !== 'unassigned') dropHeardDraft();
-    setEditingDraft(false);
     setSavedHandoff(null);
     if (result.kind === 'expense') rememberAdded(result.state, result.write);
     setSavedResult(result);
@@ -3019,32 +3057,6 @@ export default function VoiceScreen() {
     const sum = drafts.reduce((total, draft) => total + (toMinor(draft.amount, only) ?? 0n), 0n);
     return formatMoney(money(sum, only), { locale, trimZeros: true });
   })();
-  // Who shares, as faces on the batch's Split with row.
-  const batchPeople: BatchPerson[] =
-    dest.kind !== 'existing'
-      ? []
-      : (who
-          ? who.participantIds
-          : resolveVoiceParticipants({
-              all: targetMembers.map((member) => member.id),
-              payer: targetMembers.find((member) => member.isMe)?.id ?? targetMembers[0]?.id ?? '',
-              members: targetMembers.map((member) => ({ id: member.id, name: member.name })),
-              peopleText: voicePeopleText,
-              splitCount: voiceSplitCount,
-            })
-        ).flatMap((id) => {
-          const member = (target.members.data ?? []).find((row) => row.id === id);
-          return member
-            ? [
-                {
-                  id,
-                  name: displayName(member, viewerId),
-                  member,
-                  ghost: isGhost(member),
-                },
-              ]
-            : [];
-        });
   const splitText =
     (who ? describeSplit(who, targetMembers, splitCurrency, t) : null) ??
     (splitWith && splitWith.length > 1
@@ -3082,72 +3094,6 @@ export default function VoiceScreen() {
         onPress: canEditSplit ? () => openSplit('people') : undefined,
         onPaidBy: canEditSplit ? () => openSplit('payer') : undefined,
       }
-    : null;
-
-  // The batch rows say what the ticked expenses will really be saved with: the review's plan until
-  // a split is set, that split when they all share it, and "Custom" only when they differ.
-  const peopleFromIds = (ids: readonly string[]): BatchPerson[] =>
-    ids.flatMap((id) => {
-      const member = (target.members.data ?? []).find((row) => row.id === id);
-      return member
-        ? [{ id, name: displayName(member, viewerId), member, ghost: isGhost(member) }]
-        : [];
-    });
-  const batchOwn = drafts.map((draft) =>
-    draftSplitFor(
-      draftSplits,
-      draft.key,
-      draftMinor(draft),
-      dest.kind === 'existing' ? dest.groupId : undefined,
-    ),
-  );
-  const ownSplits = batchOwn.filter((own): own is DraftSplit => own !== null);
-  const shape = batchPlanShape(batchOwn);
-  const firstOwn = ownSplits[0];
-  const sameSplit = shape.sameSplit;
-  const samePayer = shape.samePayer;
-  const batchSplitLabel =
-    ownSplits.length === 0
-      ? (splitProps?.splitValue ??
-        t.voiceScreen.equallyPeople.replace('{count}', String(batchPeople.length)))
-      : sameSplit && firstOwn
-        ? splitRowValue(firstOwn.params, firstOwn.participants.length, {
-            equally: t.voiceScreen.equallyPeople,
-            shares: t.voiceScreen.sharesPeople,
-            percent: t.voiceScreen.percentPeople,
-            amounts: t.voiceScreen.amountsPeople,
-          })
-        : t.voiceScreen.splitCustom;
-  const batchPaidByLabel =
-    ownSplits.length === 0
-      ? (splitProps?.paidBy ?? payerName ?? t.voice.youLabel)
-      : samePayer && firstOwn
-        ? payerRowValue(
-            payerRowEntries(Object.keys(firstOwn.payers), targetMembers),
-            t.voice.youLabel,
-            t.voiceScreen.payersPeople,
-          )
-        : t.voiceScreen.splitCustom;
-  const batchPeopleShown =
-    sameSplit && firstOwn ? peopleFromIds(firstOwn.participants) : batchPeople;
-
-  // The single heard expense as a structured preview, from the parser's real
-  // output. Several expenses keep the list.
-  const preview: ExpensePreview | null = (() => {
-    if (!firstDraft || drafts.length !== 1) return null;
-    const description = firstDraft.note.trim() || t.voice.anExpense;
-    return {
-      description,
-      amountMinor: toMinor(firstDraft.amount, splitCurrency),
-      amountText: firstDraft.amount.trim(),
-      currency: splitCurrency,
-      category: firstDraft.category ?? guessCategory(description),
-    };
-  })();
-  const categoryLabel = preview?.category
-    ? (categoryCatalog.find((entry) => entry.key === preview.category)?.label ??
-      (t.categories as Record<string, string>)[preview.category] ??
-      null)
     : null;
 
   // The review asks one thing at a time: the first of these that is open is the
@@ -3337,7 +3283,6 @@ export default function VoiceScreen() {
     setWhoEdit(null);
     setWhoForced(false);
     setDraftSplits({});
-    setBatchEditing(null);
     setRequested(null);
     setDest({ kind: 'unassigned' });
     setGroupChosen(false);
@@ -3346,8 +3291,6 @@ export default function VoiceScreen() {
     setVoiceExpenseDate(null);
     setLocation(null);
     setHeardText('');
-    setEditingDraft(false);
-    setDetailsOpen(true);
     setError(null);
     setAnswer(null);
     setAgentSession(null);
@@ -3355,7 +3298,8 @@ export default function VoiceScreen() {
     setNoAmount(false);
     setTypedMode(false);
     setIdle(false);
-    setAmountOk(new Set());
+    setDoubts({});
+    setEditKey(null);
     setAgentStage('working');
     setPanelFooter(null);
     setMicMode('replace');
@@ -3598,33 +3542,46 @@ export default function VoiceScreen() {
       setTypedMode(false);
     } else onStageMic();
   };
-  // An amount that may have been misheard ("Was it 30,044, 3,004 or 344?"): asked for a
-  // single expense until one is picked, and Save waits for it.
-  const doubtDraft = drafts.length === 1 ? drafts[0] : undefined;
-  const doubtCurrency = doubtDraft?.currency ?? dc;
-  const doubtMinor = doubtDraft ? toMinor(doubtDraft.amount, doubtCurrency) : null;
-  const doubtOptions =
-    phase === 'review' && doubtDraft && doubtMinor !== null && !amountOk.has(doubtDraft.key)
-      ? amountCandidates({
-          heard: heardText,
-          amountMinor: doubtMinor,
-          scale: minorUnitScale(doubtCurrency),
-          alternativeAmounts: heardAlts
-            .map((alt) => parseVoiceExpenses(alt, groupRefs).items[0])
-            .flatMap((item) => {
-              const minor = item ? toMinor(String(item.amountMajor), doubtCurrency) : null;
-              return minor === null ? [] : [minor];
-            }),
-        })
+  const dateLabel =
+    voiceExpenseDate && voiceExpenseDate !== today()
+      ? dateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(
+          new Date(`${voiceExpenseDate}T12:00:00`),
+        )
+      : t.askWaves.today;
+  const categoryName = (key: string | null): string | null =>
+    key
+      ? (categoryCatalog.find((entry) => entry.key === key)?.label ??
+        (t.categories as Record<string, string>)[key] ??
+        null)
       : null;
-  const pickAmount = (minor: bigint): void => {
-    if (!doubtDraft) return;
-    editDraft(doubtDraft.key, {
-      amount: String(Number(minor) / Number(minorUnitScale(doubtCurrency))),
+  const reviewRows: ReviewRowModel[] = allDrafts
+    .filter((draft) => draft.included || doubts[draft.key])
+    .map((draft) => {
+      const currency = voiceSaveCurrency(draft.currency, destCurrency, dc);
+      const note = draft.note.trim() || t.voice.anExpense;
+      const category = draft.category ?? guessCategory(note);
+      const label = categoryName(category);
+      return {
+        key: draft.key,
+        category,
+        title: note,
+        secondary: label
+          ? fill(t.askWaves.categoryDate, { category: label, date: dateLabel })
+          : dateLabel,
+        amountText: amountDisplay(draft.amount, currency, locale),
+        unresolved: Boolean(doubts[draft.key]),
+      };
     });
-    setAmountOk((current) => new Set(current).add(doubtDraft.key));
-  };
-  const toCheck = (question ? 1 : 0) + (doubtOptions ? 1 : 0);
+  const held = reviewRows.filter((row) => row.unresolved).length;
+  const savePrimary =
+    drafts.length === 0
+      ? t.askWaves.nothingReady
+      : createOnly || isDraft || !batchTotal
+        ? saveLabel
+        : drafts.length === 1
+          ? fill(t.askWaves.saveOneTotal, { amount: batchTotal })
+          : fill(t.askWaves.saveMany, { n: drafts.length, amount: batchTotal });
+  const editRow = editKey ? allDrafts.find((draft) => draft.key === editKey) : undefined;
 
   // The pinned chat composer (mic + "Type instead") is there whenever no card is
   // waiting on a decision: it replaces "Ask something else" / "Add another" / Done.
@@ -3686,16 +3643,16 @@ export default function VoiceScreen() {
           : phase === 'review'
             ? {
                 note:
-                  doubtOptions || question
-                    ? fill(t.askWaves.needsChoice, { n: toCheck })
+                  held > 0 && drafts.length > 0
+                    ? fill(t.askWaves.heldBack, { n: held })
                     : undefined,
                 primary: {
                   label: saving
                     ? t.voiceScreen.statusSaving
-                    : doubtOptions || question
+                    : question
                       ? t.askWaves.nothingReady
-                      : saveLabel,
-                  disabled: !canSave || !!doubtOptions || !!question,
+                      : savePrimary,
+                  disabled: !canSave || !!question,
                   onPress: () => void save(),
                 },
               }
@@ -3891,27 +3848,6 @@ export default function VoiceScreen() {
               />
             ) : phase === 'thinking' ? null : phase === 'review' ? (
               <View style={{ gap: theme.spacing.md }}>
-                {/* Confirmation, not an edit form. One open question hides the rest of
-                  the review until it is answered; settled, the review is the
-                  expense, one plain split line, where it goes, and optional Details. */}
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                  }}
-                >
-                  <Text style={{ fontWeight: '700' }}>
-                    {allDrafts.length > 1
-                      ? fill(t.askWaves.foundMany, { n: allDrafts.length })
-                      : t.askWaves.foundOne}
-                  </Text>
-                  {toCheck > 0 ? (
-                    <Text variant="caption" tone="muted">
-                      {fill(t.askWaves.toCheck, { n: toCheck })}
-                    </Text>
-                  ) : null}
-                </View>
                 {question ? (
                   renderQuestion()
                 ) : (
@@ -3924,114 +3860,40 @@ export default function VoiceScreen() {
                         }
                       />
                     ) : null}
-                    {preview && !editingDraft && allDrafts.length === 1 ? (
-                      <ExpensePreviewCard
-                        preview={preview}
-                        locale={locale}
-                        onEdit={() => setEditingDraft(true)}
-                        split={splitProps}
-                      />
-                    ) : allDrafts.length === 0 ? null : allDrafts.length > 1 ? (
-                      <ExpenseBatchList
-                        rows={allDrafts.map((draft) => ({
-                          key: draft.key,
-                          note: draft.note,
-                          category: draft.category,
-                          included: draft.included,
-                          amountText: amountDisplay(
-                            draft.amount,
-                            voiceSaveCurrency(draft.currency, destCurrency, dc),
-                            locale,
-                          ),
-                        }))}
-                        fallbackNote={t.voice.anExpense}
-                        totalText={batchTotal}
-                        editing={batchEditing}
-                        onEditAll={() => setBatchEditing((open) => (open === 'all' ? null : 'all'))}
-                        onEditRow={(key) => setBatchEditing(key)}
-                        renderEditor={(key) => {
-                          const draft = allDrafts.find((row) => row.key === key);
-                          return draft ? (
-                            <DraftRow
-                              editing
-                              draft={draft}
-                              currency={voiceSaveCurrency(draft.currency, destCurrency, dc)}
-                              locale={locale}
-                              onEdit={editDraft}
-                              onRemove={removeDraft}
-                              fallbackNote={t.voice.anExpense}
-                              editLabel={t.common.edit}
-                              removeLabel={t.captures.delete}
-                              amountLabel={t.captures.amount}
-                              noteLabel={t.captures.description}
-                              notePlaceholder={t.captures.descriptionPlaceholder}
-                            />
-                          ) : null;
-                        }}
-                        onToggle={(key) => {
-                          const draft = allDrafts.find((row) => row.key === key);
-                          if (draft) editDraft(key, { included: !draft.included });
-                        }}
-                        onRemove={removeDraft}
-                        onSplit={canEditSplit ? (key) => openSplit('people', key) : undefined}
-                        paidBy={
-                          canEditSplit
-                            ? { value: batchPaidByLabel, onPress: () => openSplit('payer') }
-                            : undefined
-                        }
-                        split={
-                          canEditSplit && batchPeopleShown.length > 0
-                            ? {
-                                label: batchSplitLabel,
-                                people: batchPeopleShown,
-                                onPress: () => openSplit('people'),
-                              }
-                            : undefined
-                        }
-                      />
-                    ) : (
-                      <>
-                        <Card padded={false} style={{ overflow: 'hidden' }}>
-                          {drafts.map((draft, index) => (
-                            <View key={draft.key}>
-                              {index > 0 ? <Divider /> : null}
-                              <DraftRow
-                                editing={drafts.length === 1 && editingDraft ? true : undefined}
-                                draft={draft}
-                                // The currency the row shows is the one Save will persist:
-                                // the spoken one, else the group's, else the default.
-                                currency={voiceSaveCurrency(draft.currency, destCurrency, dc)}
-                                locale={locale}
-                                onEdit={editDraft}
-                                onRemove={drafts.length > 1 ? removeDraft : undefined}
-                                fallbackNote={t.voice.anExpense}
-                                editLabel={t.common.edit}
-                                removeLabel={t.captures.delete}
-                                amountLabel={t.captures.amount}
-                                noteLabel={t.captures.description}
-                                notePlaceholder={t.captures.descriptionPlaceholder}
-                              />
-                            </View>
-                          ))}
-                        </Card>
-                        {splitProps ? (
-                          <Card padded={false} style={{ overflow: 'hidden' }}>
-                            <SplitLine {...splitProps} />
-                          </Card>
-                        ) : null}
-                      </>
-                    )}
-
-                    {doubtOptions ? (
-                      <AmountChoiceRow
-                        options={doubtOptions}
-                        show={(minor) => formatMoney(money(minor, doubtCurrency), { locale })}
-                        onPick={pickAmount}
+                    {reviewRows.length > 0 ? (
+                      <ExpenseReviewList
+                        rows={reviewRows}
+                        editLabel={t.askWaves.editExpense}
+                        onOpen={setEditKey}
+                        renderQuestion={(row) => (
+                          <ExpenseClarification
+                            options={doubts[row.key] ?? []}
+                            show={(minor) =>
+                              formatMoney(
+                                money(
+                                  minor,
+                                  voiceSaveCurrency(
+                                    allDrafts.find((d) => d.key === row.key)?.currency ?? null,
+                                    destCurrency,
+                                    dc,
+                                  ),
+                                ),
+                                { locale },
+                              )
+                            }
+                            onPick={(minor) => resolveDoubt(row.key, minor)}
+                            onType={(text) => typeDoubt(row.key, text)}
+                            placeholder={t.captures.amount}
+                          />
+                        )}
                       />
                     ) : null}
+                    {held > 0 ? (
+                      <Text variant="caption" tone="muted">
+                        {fill(t.askWaves.heldBack, { n: held })}
+                      </Text>
+                    ) : null}
 
-                    {/* One destination row: "Save to · <where> · Change". The taxonomy of
-                      groups and people only appears once the reader taps it. */}
                     <Card padded={false} style={{ overflow: 'hidden' }}>
                       <Pressable
                         onPress={() => setPickerOpen(true)}
@@ -4105,43 +3967,12 @@ export default function VoiceScreen() {
                       <Callout tone="info">{t.voice.needGroupForSplit}</Callout>
                     ) : null}
 
-                    {/* Everything optional behind one row: category and date for a single
-                      expense, and the place, read once when the review opened and pinned
-                      by default (A43), which rides onto every expense saved from here. */}
-                    <Card padded={false} style={{ overflow: 'hidden' }}>
-                      <Pressable
-                        onPress={() => setDetailsOpen((open) => !open)}
-                        accessibilityRole="button"
-                        accessibilityState={{ expanded: detailsOpen }}
-                        style={({ pressed }) => ({
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          minHeight: 48,
-                          paddingHorizontal: theme.spacing.md,
-                          opacity: pressed ? 0.6 : 1,
-                        })}
-                      >
-                        <Text tone="muted" style={{ flex: 1 }}>
-                          {t.voiceScreen.details}
-                        </Text>
-                        <Ionicons
-                          name={detailsOpen ? 'chevron-up' : 'chevron-down'}
-                          size={iconSize.sm}
-                          color={theme.color.textFaint}
-                        />
-                      </Pressable>
-                      {detailsOpen && preview && firstDraft ? (
-                        <VoiceDetailRows
-                          category={preview.category}
-                          categoryLabel={categoryLabel}
-                          onCategory={(key) => editDraft(firstDraft.key, { category: key })}
-                          date={voiceExpenseDate}
-                          onDate={setVoiceExpenseDate}
-                        />
-                      ) : null}
-                    </Card>
-                    {detailsOpen ? (
-                      <LocationField value={location} onChange={handleLocationChange} compact />
+                    {amountMissing ? (
+                      <Callout tone="negative">{t.voice.confirmNeedAmount}</Callout>
+                    ) : null}
+
+                    {intent?.hasSocialDetail && dest.kind !== 'existing' ? (
+                      <Callout tone="info">{t.voice.needGroupForSplit}</Callout>
                     ) : null}
                   </>
                 )}
@@ -4446,6 +4277,67 @@ export default function VoiceScreen() {
           groups={groupRows}
         />
       </Sheet>
+
+      {/* One tapped expense: its fields in a bottom sheet, Done or Remove. */}
+      <EditExpenseSheet
+        visible={Boolean(editRow)}
+        onDone={() => setEditKey(null)}
+        onRemove={() => {
+          if (!editRow) return;
+          const last = allDrafts.length <= 1;
+          removeDraft(editRow.key);
+          setDoubts((current) => {
+            const rest = { ...current };
+            delete rest[editRow.key];
+            return rest;
+          });
+          setEditKey(null);
+          if (last) addAnother();
+        }}
+      >
+        {editRow ? (
+          <>
+            <DraftRow
+              editing
+              draft={editRow}
+              currency={voiceSaveCurrency(editRow.currency, destCurrency, dc)}
+              locale={locale}
+              onEdit={editDraft}
+              fallbackNote={t.voice.anExpense}
+              editLabel={t.common.edit}
+              removeLabel={t.captures.delete}
+              amountLabel={t.captures.amount}
+              noteLabel={t.captures.description}
+              notePlaceholder={t.captures.descriptionPlaceholder}
+            />
+            <Card padded={false} style={{ overflow: 'hidden' }}>
+              <VoiceDetailRows
+                category={editRow.category ?? guessCategory(editRow.note)}
+                categoryLabel={categoryName(editRow.category ?? guessCategory(editRow.note))}
+                onCategory={(key) => editDraft(editRow.key, { category: key })}
+                date={voiceExpenseDate}
+                onDate={setVoiceExpenseDate}
+              />
+            </Card>
+            {splitProps && canEditSplit ? (
+              <Card padded={false} style={{ overflow: 'hidden' }}>
+                <SplitLine
+                  {...splitProps}
+                  onPress={() => {
+                    setEditKey(null);
+                    openSplit('people', editRow.key);
+                  }}
+                  onPaidBy={() => {
+                    setEditKey(null);
+                    openSplit('payer');
+                  }}
+                />
+              </Card>
+            ) : null}
+            <LocationField value={location} onChange={handleLocationChange} compact />
+          </>
+        ) : null}
+      </EditExpenseSheet>
 
       {/* Who shares it, and who paid: the add-expense form's own split editor, in a
           sheet over this screen. It opens on the people (or on the payer's list,

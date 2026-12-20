@@ -42,9 +42,11 @@ describe('Ask Waves voice entry', () => {
     expect(voice).not.toContain('SpacePill');
     expect(voice).toContain('<IdleExamples');
     expect(voice).toContain('<ListeningActions');
-    expect(voice).toContain('amountCandidates({');
+    expect(voice).toContain('scanDoubts(');
     // Save stays off until a doubted amount is picked.
-    expect(voice).toContain('disabled: !canSave || !!doubtOptions || !!question');
+    expect(voice).toContain('disabled: !canSave || !!question');
+    expect(voice).toContain('<ExpenseReviewList');
+    expect(voice).toContain('<EditExpenseSheet');
     expect(voice).toContain('t.askWaves.nothingReady');
     expect(voice).toContain('t.askWaves.anythingElse');
   });
