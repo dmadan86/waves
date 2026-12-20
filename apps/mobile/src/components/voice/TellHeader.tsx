@@ -1,10 +1,10 @@
 /** Tell Waves' header: the title and, at the end, a restart icon (once there is a review) and a round close. */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { iconSize, Text, useTheme } from '@waves/ui';
+import { IconButton, iconSize, Text, useTheme } from '@waves/ui';
 
 function RoundButton({
   icon,
@@ -16,27 +16,11 @@ function RoundButton({
   onPress: () => void;
 }) {
   const theme = useTheme();
+  // The app's one round icon button: no custom pressed style, so no stray square after typing.
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      focusable={false}
-      onPress={onPress}
-      hitSlop={6}
-      style={({ pressed }) => ({
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: theme.color.surface,
-        borderWidth: 1,
-        borderColor: theme.color.border,
-        opacity: pressed ? 0.7 : 1,
-      })}
-    >
+    <IconButton label={label} onPress={onPress} repeatable>
       <Ionicons name={icon} size={iconSize.md} color={theme.color.text} />
-    </Pressable>
+    </IconButton>
   );
 }
 

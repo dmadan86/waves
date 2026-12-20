@@ -3977,7 +3977,7 @@ export default function VoiceScreen() {
                                     dc,
                                   ),
                                 ),
-                                { locale },
+                                { locale, trimZeros: true },
                               )
                             }
                             onPick={(minor) => resolveDoubt(row.key, minor)}
@@ -3986,11 +3986,6 @@ export default function VoiceScreen() {
                           />
                         )}
                       />
-                    ) : null}
-                    {held > 0 ? (
-                      <Text variant="caption" tone="muted">
-                        {fill(t.askWaves.heldBack, { n: held })}
-                      </Text>
                     ) : null}
 
                     <Card padded={false} style={{ overflow: 'hidden' }}>
@@ -4230,40 +4225,42 @@ export default function VoiceScreen() {
                     </Callout>
                   ) : null
                 ) : idle ? null : (
-                  <VoiceMicPanel
-                    key={attempt}
-                    onDone={handleTranscript}
-                    noSuggestions
-                    // Cloud speech-to-text for everyone; only the agent (and the
-                    // whole-clip fallback, which runs through it) is Pro.
-                    streamLive={agentOn}
-                    batchFallback={agentOn && streamsToCloud}
-                    agentReady={agentReady}
-                    // Once the server has answered, that answer stands (a "not Pro"
-                    // needs no consent read); before it, the phone's last answer.
-                    agentLastKnown={agentStatusReady ? agentServerOn : agentLastKnown}
-                    cloudConsent={agentServerOn ? cloudConsent : 'granted'}
-                    onEngine={setEngine}
-                    onStage={setCapStage}
-                    groupId={launchGroupId}
-                    hints={hints}
-                    groupNames={groupNames}
-                    missed={noAmount}
-                    heard={noAmount ? heardText : ''}
-                    onSuggestion={pickSuggestion}
-                    canPick={canPickSuggestion}
-                    autoStart={!noAmount && !consentHold}
-                    endSignal={hold.ended}
-                    onEndConsumed={() => pushToTalk.take()}
-                    onListen={() => {
-                      // A capture the reader actually started — mark it live so its
-                      // transcript is accepted (and a dismissed one's is not).
-                      captureActive.current = true;
-                      heardFromLink.current = false;
-                      setAgentQuotaNote(false);
-                      setNoAmount(false);
-                    }}
-                  />
+                  <View style={capFailed ? { display: 'none' } : undefined}>
+                    <VoiceMicPanel
+                      key={attempt}
+                      onDone={handleTranscript}
+                      noSuggestions
+                      // Cloud speech-to-text for everyone; only the agent (and the
+                      // whole-clip fallback, which runs through it) is Pro.
+                      streamLive={agentOn}
+                      batchFallback={agentOn && streamsToCloud}
+                      agentReady={agentReady}
+                      // Once the server has answered, that answer stands (a "not Pro"
+                      // needs no consent read); before it, the phone's last answer.
+                      agentLastKnown={agentStatusReady ? agentServerOn : agentLastKnown}
+                      cloudConsent={agentServerOn ? cloudConsent : 'granted'}
+                      onEngine={setEngine}
+                      onStage={setCapStage}
+                      groupId={launchGroupId}
+                      hints={hints}
+                      groupNames={groupNames}
+                      missed={noAmount}
+                      heard={noAmount ? heardText : ''}
+                      onSuggestion={pickSuggestion}
+                      canPick={canPickSuggestion}
+                      autoStart={!noAmount && !consentHold}
+                      endSignal={hold.ended}
+                      onEndConsumed={() => pushToTalk.take()}
+                      onListen={() => {
+                        // A capture the reader actually started — mark it live so its
+                        // transcript is accepted (and a dismissed one's is not).
+                        captureActive.current = true;
+                        heardFromLink.current = false;
+                        setAgentQuotaNote(false);
+                        setNoAmount(false);
+                      }}
+                    />
+                  </View>
                 )}
                 {/* Only while a finger is actually on the bar's mic. It says the one
                 thing a held button has to say and the tapped one does not: there

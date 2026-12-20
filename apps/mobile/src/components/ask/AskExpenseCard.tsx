@@ -101,7 +101,8 @@ export function AskExpenseCard({ heard, closed }: { heard: string; closed?: bool
     );
   }
   const amount = picked !== undefined ? picked : read.options ? null : read.amount;
-  const show = (minor: bigint): string => formatMoney(money(minor, read.currency), { locale });
+  const show = (minor: bigint): string =>
+    formatMoney(money(minor, read.currency), { locale, trimZeros: true });
   const label = read.note || t.voice.anExpense;
 
   const save = async (): Promise<void> => {
