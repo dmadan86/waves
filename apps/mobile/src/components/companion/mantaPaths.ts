@@ -9,7 +9,10 @@ export interface WingFlexPx {
   tip: number;
 }
 
-const n = (v: number): string => v.toFixed(1);
+function n(v: number): string {
+  'worklet';
+  return v.toFixed(1);
+}
 
 /** The whole body and both wings. */
 export function bodyPath(l: WingFlexPx, r: WingFlexPx): string {
