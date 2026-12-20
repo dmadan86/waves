@@ -33,7 +33,7 @@ import {
 } from '@/lib/voice/mantaMotion';
 import { useReducedMotion } from '@/lib/reducedMotion';
 
-import { bodyPath, lipPath, tailPath, type WingFlexPx } from './mantaPaths';
+import { bodyPath, DOME_PATH, rimPath, tailPath, type WingFlexPx } from './mantaPaths';
 import { BOB_PX, BOX, FACE, MANTA, RIPPLES, TAIL_PX, WING } from './mantaTheme';
 
 const AnimatedPath = Reanimated.createAnimatedComponent(Path);
@@ -130,9 +130,9 @@ export function MantaArt({
     const { l, r } = wings(pose.value);
     return { d: bodyPath(l, r) };
   });
-  const lip = useAnimatedProps(() => {
+  const rim = useAnimatedProps(() => {
     const { l, r } = wings(pose.value);
-    return { d: lipPath(l, r) };
+    return { d: rimPath(l, r) };
   });
   const tail = useAnimatedProps(() => {
     const p = pose.value;
@@ -151,27 +151,29 @@ export function MantaArt({
   });
 
   const height = (width * BOX.h) / BOX.w;
+  const y = FACE.smileY;
   const smile =
     mood === 'success'
-      ? `M 106 ${FACE.smileY - 2} Q 120 ${FACE.smileY + 11} 134 ${FACE.smileY - 2}`
+      ? `M 104 ${y - 2} Q 120 ${y + 14} 136 ${y - 2}`
       : mood === 'error'
-        ? `M 110 ${FACE.smileY + 1} Q 120 ${FACE.smileY + 2} 130 ${FACE.smileY + 1}`
+        ? `M 110 ${y + 1} Q 120 ${y + 3} 130 ${y + 1}`
         : mood === 'clarify'
-          ? `M 110 ${FACE.smileY + 1} Q 120 ${FACE.smileY + 5} 130 ${FACE.smileY + 1}`
-          : `M 108 ${FACE.smileY} Q 120 ${FACE.smileY + 8} 132 ${FACE.smileY}`;
+          ? `M 109 ${y} Q 120 ${y + 6} 131 ${y}`
+          : `M 106 ${y} Q 120 ${y + 11} 134 ${y}`;
 
   return (
     <Reanimated.View style={floatStyle}>
       <Svg width={width} height={height} viewBox={`0 0 ${BOX.w} ${BOX.h}`}>
         <Defs>
-          <RadialGradient id="mBody" gradientUnits="userSpaceOnUse" cx="120" cy="88" r="122">
+          <RadialGradient id="mWing" gradientUnits="userSpaceOnUse" cx="120" cy="92" r="128">
             <Stop offset="0" stopColor={MANTA.blueLight} />
-            <Stop offset="0.42" stopColor={MANTA.blue} />
+            <Stop offset="0.45" stopColor={MANTA.blue} />
             <Stop offset="1" stopColor={MANTA.blueDark} />
           </RadialGradient>
-          <RadialGradient id="mShine" gradientUnits="userSpaceOnUse" cx="122" cy="80" r="46">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.3" />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+          <RadialGradient id="mDome" gradientUnits="userSpaceOnUse" cx="116" cy="72" r="58">
+            <Stop offset="0" stopColor={MANTA.dome} />
+            <Stop offset="0.4" stopColor={MANTA.blueLight} />
+            <Stop offset="1" stopColor={MANTA.blue} />
           </RadialGradient>
         </Defs>
         {[0, 1, 2].map((i) => (
@@ -179,25 +181,28 @@ export function MantaArt({
         ))}
         <AnimatedPath animatedProps={tail} fill={MANTA.tail} />
         <AnimatedPath
-          animatedProps={lip}
-          fill="none"
-          stroke={MANTA.ice}
-          strokeWidth={5}
-          strokeLinecap="round"
-        />
-        <AnimatedPath
           animatedProps={body}
-          fill="url(#mBody)"
+          fill="url(#mWing)"
           stroke={MANTA.blueDeep}
-          strokeOpacity={0.5}
+          strokeOpacity={0.45}
           strokeWidth={1}
         />
-        <Ellipse cx={122} cy={80} rx={46} ry={20} fill="url(#mShine)" />
-        {/* Two small cephalic fins, ice underneath. */}
+        <AnimatedPath
+          animatedProps={rim}
+          fill="none"
+          stroke={MANTA.rim}
+          strokeOpacity={0.85}
+          strokeWidth={1.6}
+          strokeLinecap="round"
+        />
+        {/* The ice-blue underside, a sliver showing under the head. */}
+        <Ellipse cx={120} cy={118} rx={33} ry={5} fill={MANTA.ice} />
+        <Path d={DOME_PATH} fill="url(#mDome)" />
+        {/* Two small rounded cephalic lobes hanging below the face, a lighter tip. */}
         {[-1, 1].map((side) => (
           <G key={side}>
-            <Ellipse cx={120 + side * 25} cy={122} rx={9} ry={6.5} fill={MANTA.ice} />
-            <Ellipse cx={120 + side * 25} cy={119.5} rx={9} ry={6.5} fill={MANTA.finBlue} />
+            <Ellipse cx={120 + side * 24} cy={122} rx={8} ry={10.5} fill={MANTA.finBlue} />
+            <Ellipse cx={120 + side * 24} cy={129} rx={5.5} ry={4} fill={MANTA.finTip} />
           </G>
         ))}
         <AnimatedEllipse
@@ -214,11 +219,11 @@ export function MantaArt({
           fill={MANTA.eye}
           animatedProps={eyeR}
         />
-        <Circle cx={FACE.eyeL[0] - 2} cy={FACE.eyeL[1] - 3.5} r={2} fill={MANTA.eyeShine} />
-        <Circle cx={FACE.eyeR[0] - 2} cy={FACE.eyeR[1] - 3.5} r={2} fill={MANTA.eyeShine} />
-        <Circle cx={FACE.eyeL[0] + 2.5} cy={FACE.eyeL[1] + 3.5} r={1} fill={MANTA.eyeGlint} />
-        <Circle cx={FACE.eyeR[0] + 2.5} cy={FACE.eyeR[1] + 3.5} r={1} fill={MANTA.eyeGlint} />
-        <Path d={smile} fill="none" stroke={MANTA.eye} strokeWidth={2.2} strokeLinecap="round" />
+        <Circle cx={FACE.eyeL[0] - 2.6} cy={FACE.eyeL[1] - 4} r={2.8} fill={MANTA.eyeShine} />
+        <Circle cx={FACE.eyeR[0] - 2.6} cy={FACE.eyeR[1] - 4} r={2.8} fill={MANTA.eyeShine} />
+        <Circle cx={FACE.eyeL[0] + 3} cy={FACE.eyeL[1] + 4} r={1.2} fill={MANTA.eyeGlint} />
+        <Circle cx={FACE.eyeR[0] + 3} cy={FACE.eyeR[1] + 4} r={1.2} fill={MANTA.eyeGlint} />
+        <Path d={smile} fill="none" stroke={MANTA.eye} strokeWidth={2.4} strokeLinecap="round" />
       </Svg>
     </Reanimated.View>
   );
@@ -229,7 +234,7 @@ function Ripple({ index, pose }: { index: number; pose: SharedValue<Pose> }) {
   const props = useAnimatedProps(() => {
     const p = pose.value;
     const { grow, alpha } = ripple(p.phase, p.level, index, RIPPLES.count);
-    const f = 0.2 + grow * 0.8;
+    const f = (0.2 + grow * 0.8) * (0.55 + 0.45 * p.level);
     return { rx: RIPPLES.rx * f, ry: RIPPLES.ry * f, strokeOpacity: alpha };
   });
   return (
@@ -240,7 +245,7 @@ function Ripple({ index, pose }: { index: number; pose: SharedValue<Pose> }) {
       ry={RIPPLES.ry * 0.2}
       fill="none"
       stroke={MANTA.ripple}
-      strokeWidth={1.6}
+      strokeWidth={2}
       strokeOpacity={0}
       animatedProps={props}
     />

@@ -115,5 +115,5 @@ export function ripple(
 ): { grow: number; alpha: number } {
   'worklet';
   const f = (index / count + phase * 0.145) % 1;
-  return { grow: f, alpha: (1 - f) * (0.12 + clamp(level) * 0.25) };
+  return { grow: f, alpha: (1 - f) * (0.22 + clamp(level) * 0.5) };
 }

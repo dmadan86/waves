@@ -8,7 +8,7 @@
  */
 
 import { useEffect } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, useWindowDimensions, View } from 'react-native';
 import Reanimated, {
   cancelAnimation,
   Easing,
@@ -27,6 +27,7 @@ import { useReducedMotion } from '@/lib/reducedMotion';
 
 import { DropArt, type CompanionMood } from './DropArt';
 import { MantaArt } from './MantaArt';
+import { mantaWidth } from './mantaTheme';
 
 export type { CompanionMood };
 
@@ -54,13 +55,14 @@ function MantaCompanion({
   level?: SharedValue<number> | null;
   size?: number;
 }) {
+  const { width: windowWidth } = useWindowDimensions();
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={{ alignItems: 'center', justifyContent: 'center' }}
     >
-      <MantaArt mood={mood} level={level} width={Math.round(size * 1.8)} />
+      <MantaArt mood={mood} level={level} width={mantaWidth(size, windowWidth)} />
     </View>
   );
 }
