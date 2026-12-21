@@ -46,14 +46,46 @@ Waves is the money app for people who share money: friends on a trip, flatmates,
 - **Settle in your own payment app.** Waves opens UPI, PayPal or Cash App with the amount filled in. It never holds your money.
 - **Open source.** Every line is here, under AGPL-3.0.
 
-## What you can do
+## Features
 
-- Split bills and trips: equally, by amount, by shares or by percent
-- Settle up in fewer payments: Waves suggests a short list of who pays whom
-- Run a family's money together: shared bills and loans
-- Track your own spending with budgets by category
-- Run a small team's expenses: claims, advances and wages, approved in a tap
-- Import from Splitwise (CSV) and export as JSON, CSV or PDF
+**Splitting with people**
+
+- Groups for trips, flats, events and teams. Split **equally, by amount, by shares, by percent** or item by item from the bill.
+- Add people before they join: they show as "not on Waves yet" and keep their share. Invite them with a link or a QR code; on iPhone they can join from an App Clip without installing.
+- Balances that settle in **the fewest payments**: Waves suggests who pays whom, you record it, and a nudge reminds anyone who owes.
+- **Settle in your own payment app**: UPI, PayPal or Cash App opens with the amount filled in. Waves never holds money.
+- **Any currency** (ISO 4217), with the exchange rate fixed per bill, person or trip.
+- A trip's timeline and map, so you can see where and when the money went.
+
+**Adding an expense in seconds**
+
+- **Just say it**: "Dinner 1,200 with Priya and Ravi" becomes an expense, several in one sentence, and Waves asks when it isn't sure of a number.
+- **Snap the receipt** and Waves reads it for you.
+- **Paste a bank SMS**, or share one into Waves, and it lands in Review for you to pick the group.
+- Import a bank statement and tick the debits you want.
+
+**Your own money and your family's**
+
+- A **Personal** space: spending by category and by person, budgets, recurring bills and subscriptions, loans, accounts, an upcoming-bills calendar and a monthly recap.
+- **Ask Waves** about your money ("how much did I spend on food this month?") and get a plain answer.
+- A **Family** space for a household that runs one set of books: shared bills and loans for two or more people.
+- Work expenses you paid yourself become a **claim PDF** you can hand in.
+
+**Running a small team**
+
+- A **Business** space for staff expenses: claims, advances and wages, approved in a tap.
+- Staff see only their own entries unless you allow more, and owners can turn on two-step sign-in.
+
+**Your data**
+
+- **Offline-first**: everything is saved on the phone first and syncs when you're back online.
+- **Import** from Splitwise (CSV), a spreadsheet or Money Manager. **Export** as JSON, CSV or PDF, and back the personal ledger up to Google Drive.
+- In English, Hindi, Tamil and Arabic (right to left).
+
+**On every screen you use**
+
+- Apps for **iPhone and Android**, with **Apple Watch** and **Wear OS** apps, iPhone widgets, and a web app.
+- An **MCP server** so Claude, ChatGPT or Cursor can read and add expenses as you (see below), and a developer API.
 
 ## Waves for AI agents (MCP)
 
