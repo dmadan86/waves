@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import * as Notifications from 'expo-notifications';
 
-import { pendingFor } from '@waves/core';
+import { planReminderAlarms } from '@waves/core';
 
 import { useMyMemberId } from '@/data/personalWealth';
 import { e2eeSpace } from '@/e2ee/runtime';
@@ -19,6 +19,7 @@ const KEY = 'family.reminder';
 const CAP = 30;
 
 export interface ReminderAlarm {
+  /** Deterministic: the same occurrence is the same OS notification, so re-planning replaces it. */
   id: string;
   fireAt: number;
   title: string;
@@ -33,18 +34,22 @@ let queue: Promise<void> = Promise.resolve();
 async function replaceAll(): Promise<void> {
   if (!pushSupported) return;
   try {
-    const all = await Notifications.getAllScheduledNotificationsAsync();
-    for (const r of all)
-      if ((r.content.data as { key?: unknown } | undefined)?.key === KEY)
-        await Notifications.cancelScheduledNotificationAsync(r.identifier).catch(() => {});
     const next = [...plans.values()]
       .flat()
       .sort((a, b) => a.fireAt - b.fireAt)
       .slice(0, CAP);
-    if (next.length === 0 || !(await localNotificationsAllowed())) return;
+    const allowed = next.length > 0 && (await localNotificationsAllowed());
+    const keep = new Set(allowed ? next.map((a) => a.id) : []);
+    const all = await Notifications.getAllScheduledNotificationsAsync();
+    for (const r of all)
+      if ((r.content.data as { key?: unknown } | undefined)?.key === KEY && !keep.has(r.identifier))
+        await Notifications.cancelScheduledNotificationAsync(r.identifier).catch(() => {});
+    if (!allowed) return;
     await ensureAndroidChannel();
+    // Same identifier replaces the held notification, so nothing is ever doubled.
     for (const a of next)
       await Notifications.scheduleNotificationAsync({
+        identifier: a.id,
         content: { title: a.title, body: a.body, data: { key: KEY, id: a.id } },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -85,11 +90,11 @@ function GroupAlarms({ groupId }: { groupId: string }) {
   useEffect(() => {
     const store = Object.fromEntries(e2eeSpace.snapshot(groupId).map((r) => [r.id, r]));
     const alarms = memberId
-      ? pendingFor(store, memberId, Date.now()).map((row) => ({
-          id: `${row.reminder.id}:${row.date}`,
-          fireAt: row.dueMs,
-          title: row.reminder.title,
-          body: row.reminder.note || t.reminders.categories[row.reminder.category],
+      ? planReminderAlarms(store, memberId, Date.now()).map((a) => ({
+          id: a.identifier,
+          fireAt: a.fireAt,
+          title: a.title,
+          body: a.note || t.reminders.categories[a.category as keyof typeof t.reminders.categories],
         }))
       : [];
     void syncReminderNotifications(groupId, alarms);
