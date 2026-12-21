@@ -15,6 +15,12 @@ export interface E2eeTrustStrings {
   trustLoadFailed: string;
   retry: string;
   typeDigitsInput: string;
+  grantTitle: string;
+  grantHelp: string;
+  grantAll: string;
+  grantYear: string;
+  grantNone: string;
+  grantSave: string;
 }
 export const trustEn: E2eeTrustStrings = {
   safetyNumber: 'Safety number',
@@ -33,6 +39,12 @@ export const trustEn: E2eeTrustStrings = {
   trustLoadFailed: 'Security details could not be loaded.',
   retry: 'Retry',
   typeDigitsInput: 'Enter the 60 digit approval code',
+  grantTitle: 'Share past bills?',
+  grantHelp: 'They see what you pick. You cannot take it back later.',
+  grantAll: 'Everything',
+  grantYear: 'Last 12 months',
+  grantNone: 'Nothing, only new bills',
+  grantSave: 'Share',
 };
 export const trustTa: E2eeTrustStrings = {
   ...trustEn,
@@ -45,6 +57,12 @@ export const trustTa: E2eeTrustStrings = {
   trustLoadFailed: 'பாதுகாப்பு விவரங்களை ஏற்ற முடியவில்லை.',
   retry: 'மீண்டும் முயல்க',
   typeDigitsInput: '60 இலக்க அனுமதிக் குறியீட்டை உள்ளிடுங்கள்',
+  grantTitle: 'பழைய பில்களைப் பகிரவா?',
+  grantHelp: 'நீங்கள் தேர்ந்தெடுப்பதை அவர்கள் பார்ப்பார்கள். பிறகு திரும்பப் பெற முடியாது.',
+  grantAll: 'எல்லாம்',
+  grantYear: 'கடந்த 12 மாதங்கள்',
+  grantNone: 'எதுவும் இல்லை, புதிய பில்கள் மட்டும்',
+  grantSave: 'பகிர்',
   safetyNumber: 'பாதுகாப்பு எண்',
   markVerified: 'சரிபார்த்ததாகக் குறி',
   verified: 'சரிபார்க்கப்பட்டது',
@@ -64,6 +82,12 @@ export const trustHi: E2eeTrustStrings = {
   trustLoadFailed: 'सुरक्षा विवरण लोड नहीं हो सके।',
   retry: 'फिर कोशिश करें',
   typeDigitsInput: '60 अंकों का स्वीकृति कोड दर्ज करें',
+  grantTitle: 'पुराने बिल साझा करें?',
+  grantHelp: 'आप जो चुनेंगे वही वे देखेंगे। बाद में वापस नहीं लिया जा सकता।',
+  grantAll: 'सब कुछ',
+  grantYear: 'पिछले 12 महीने',
+  grantNone: 'कुछ नहीं, सिर्फ़ नए बिल',
+  grantSave: 'साझा करें',
   safetyNumber: 'सुरक्षा नंबर',
   markVerified: 'सत्यापित के रूप में चिह्नित करें',
   verified: 'सत्यापित',
@@ -83,6 +107,12 @@ export const trustAr: E2eeTrustStrings = {
   trustLoadFailed: 'تعذّر تحميل تفاصيل الأمان.',
   retry: 'إعادة المحاولة',
   typeDigitsInput: 'أدخل رمز الموافقة المكوّن من 60 رقمًا',
+  grantTitle: 'مشاركة الفواتير السابقة؟',
+  grantHelp: 'سيرون ما تختاره. لا يمكن التراجع لاحقًا.',
+  grantAll: 'كل شيء',
+  grantYear: 'آخر 12 شهرًا',
+  grantNone: 'لا شيء، الفواتير الجديدة فقط',
+  grantSave: 'مشاركة',
   safetyNumber: 'رقم الأمان',
   markVerified: 'وضع علامة تم التحقق',
   verified: 'تم التحقق',

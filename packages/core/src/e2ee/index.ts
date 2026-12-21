@@ -4,6 +4,7 @@ export * from './hlc';
 export * from './merge';
 export * from './chunk';
 export * from './shared';
+export * from './money';
 export * from './grant';
 export * from './sign';
 export * from './envelope3';
