@@ -194,7 +194,7 @@ export default async function WebsitePage({
 
   const ctr = clickThrough(traffic.clicks, traffic.views);
   return (
-    <>
+    <main className="page">
       <PageHeader
         eyebrow="Growth"
         title="Website"
@@ -278,6 +278,6 @@ export default async function WebsitePage({
 
       <Seo result={seo} />
       <Speed rows={speedRows} updating={todo.length > 0} />
-    </>
+    </main>
   );
 }

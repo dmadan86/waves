@@ -80,6 +80,9 @@ vi.mock('@/lib/cloud/tokens', () => ({
   saveTokens: async (_p: string, owner: string, tokens: unknown) =>
     void h.tokens.set(owner, tokens),
 }));
+vi.mock('@/lib/backup/useBackupExtras', () => ({
+  useBackupExtras: () => ({ bodyV2: undefined, allCaptureIds: [], hasExtras: false, tagRows: [] }),
+}));
 vi.mock('@/lib/backup/engine', () => ({
   PRIMARY_PROVIDER: 'gdrive',
   runBackup: h.runBackup,
@@ -443,7 +446,9 @@ describe('restoring', () => {
     h.scanBackup.mockResolvedValue({ ok: false, reason: 'missing' });
     const rendered = await mount();
     expect(await rendered.result.current.scan()).toEqual({ ok: false, reason: 'missing' });
-    expect(h.scanBackup).toHaveBeenCalledWith({ ownerId: 'alice', localIds: h.localIds });
+    expect(h.scanBackup).toHaveBeenCalledWith(
+      expect.objectContaining({ ownerId: 'alice', localIds: h.localIds }),
+    );
   });
 
   it('queues each planned record through the offline queue and asks it to leave', async () => {
@@ -453,6 +458,7 @@ describe('restoring', () => {
         { id: 'r1', kind: 'expense', data: { amount: '1' } },
         { id: 'r2', kind: 'income', data: { amount: '2' } },
       ],
+      extras: { tags: [], captures: [] },
     };
     const written = await rendered.result.current.applyRestore({ ok: true, plan } as never);
 
@@ -464,7 +470,7 @@ describe('restoring', () => {
       data: { amount: '1' },
     });
     expect(h.mutate).toHaveBeenCalledTimes(2);
-    expect(h.flush).toHaveBeenCalledWith([scope]);
+    expect(h.flush).toHaveBeenCalledWith([scope, 'alice', 'alice:category_tags']);
   });
 });
 

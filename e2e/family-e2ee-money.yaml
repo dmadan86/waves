@@ -1,0 +1,33 @@
+# Family money in the end-to-end encrypted store, behind the `shared_e2ee_money` flag.
+# Phone A adds an expense in the Family space "Our home"; phone B (second run, E2E_EMAIL of the other
+# member, E2E_SECOND=1) sees it and the same balance after the mailbox delivers it.
+# UNTESTED locally: Maestro cannot run on this machine. Needs the flag on for both accounts and a
+# seed with two Family members (e2e/seed-e2e.mjs extras to be added with the screen wiring).
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+
+- tapOn: 'Our home'
+- runFlow:
+    when:
+      true: ${E2E_SECOND != '1'}
+    commands:
+      - tapOn: 'Add expense'
+      - tapOn: 'Amount 0 INR'
+      - inputText: '1000'
+      - hideKeyboard
+      - tapOn: 'What was it for?'
+      - inputText: 'Family dinner'
+      - hideKeyboard
+      - tapOn: 'Save expense'
+      - assertVisible: 'Family dinner'
+- runFlow:
+    when:
+      true: ${E2E_SECOND == '1'}
+    commands:
+      # Delivered over the mailbox, not the server tables.
+      - extendedWaitUntil:
+          visible: 'Family dinner'
+          timeout: 60000
+      - tapOn: 'Balances'
+      - assertVisible: '.*500.*'

@@ -78,6 +78,7 @@ import { AutoBackup } from '@/lib/backup/AutoBackup';
 import { backendConfigured } from '@/lib/backend';
 import { CaptureNudge } from '@/lib/captureNudge/CaptureNudge';
 import { ReminderScheduler } from '@/lib/familyReminders/Scheduler';
+import { FamilyRecurringGenerator } from '@/lib/familyRecurring/Generator';
 import { PlanNudge } from '@/lib/planNudge/PlanNudge';
 import { PLAN_KEY } from '@/lib/planNudge/schedule';
 import { recordPlanOpened } from '@/lib/planNudge/settings';
@@ -410,6 +411,7 @@ function RootLayout() {
                                             <CaptureNudge />
                                             <PlanNudge />
                                             <ReminderScheduler />
+                                            <FamilyRecurringGenerator />
                                             {/* Renders nothing: opens add-expense with a photo
                                 another app shared to Waves. Inside the lock
                                 because it reads the group list from the mirror,

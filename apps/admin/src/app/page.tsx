@@ -304,37 +304,35 @@ export default async function Dashboard({
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </TableScroll>
-          )}
-          {byPerson.length === 0 ? null : (
-            <TableScroll>
-              <table>
-                <caption className="sr-only">Receipt pipeline cost by person</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">By person</th>
-                    <th scope="col" className="n">
-                      Scans
-                    </th>
-                    <th scope="col" className="n">
-                      Cost
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {byPerson.slice(0, 10).map((row) => (
-                    <tr key={`${row.profile_id}-${row.currency}`}>
-                      <th scope="row" style={{ fontWeight: 600 }}>
-                        <Link href={`/people/${row.profile_id}`}>
-                          {row.display_name || row.email || row.profile_id.slice(0, 8)}
-                        </Link>
+                {byPerson.length === 0 ? null : (
+                  // Same table, so the per-person Scans and Cost sit under the day rows'.
+                  <tbody>
+                    <tr className="subhead">
+                      <th scope="col" colSpan={2}>
+                        By person
                       </th>
-                      <td className="n">{num(row.scans)}</td>
-                      <td className="n">{amount(row.cost_minor, row.currency)}</td>
+                      <th scope="col" className="n">
+                        Scans
+                      </th>
+                      <td colSpan={2} />
+                      <th scope="col" className="n">
+                        Cost
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
+                    {byPerson.slice(0, 10).map((row) => (
+                      <tr key={`${row.profile_id}-${row.currency}`}>
+                        <th scope="row" colSpan={2}>
+                          <Link href={`/people/${row.profile_id}`}>
+                            {row.display_name || row.email || row.profile_id.slice(0, 8)}
+                          </Link>
+                        </th>
+                        <td className="n">{num(row.scans)}</td>
+                        <td colSpan={2} />
+                        <td className="n">{amount(row.cost_minor, row.currency)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                )}
               </table>
             </TableScroll>
           )}
