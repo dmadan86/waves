@@ -1,0 +1,47 @@
+# Review prompt: after the SECOND saved voice expense, "Enjoying Waves?" shows once.
+# Review prompt: after the SECOND saved voice expense, "Enjoying Waves?" shows once.
+# UNTESTED locally. The flag is seeded by the `review` extra (see run-maestro.sh). KNOWN GAP:
+# login.yaml launches with clearState, so the install clock starts at login and the 3-day rule
+# blocks the ask; the runner needs an emulator clock 4+ days ahead after login before this passes.
+# Same stub as assistant-personal-add.yaml.
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+- runFlow: assistant-open.yaml
+- runFlow:
+    file: assistant-say.yaml
+    env:
+      SENTENCE: 'add 8000 rupees to my personal expense'
+- extendedWaitUntil:
+    visible: '.*8,000.*'
+    timeout: 25000
+- tapOn: 'Confirm'
+- extendedWaitUntil:
+    visible: 'Added.*8,000.*Personal.*'
+    timeout: 15000
+# First success: no ask.
+- assertNotVisible: 'Enjoying Waves\?'
+- runFlow: assistant-intro.yaml
+- tapOn: 'Skip'
+- tapOn: 'UPI'
+- tapOn: 'Done'
+
+# Second success: the ask appears after the voice screen is left.
+- runFlow: assistant-open.yaml
+- runFlow:
+    file: assistant-say.yaml
+    env:
+      SENTENCE: 'add 300 rupees to my personal expense'
+- extendedWaitUntil:
+    visible: '.*300.*'
+    timeout: 25000
+- tapOn: 'Confirm'
+- tapOn: 'Skip'
+- tapOn: 'Done'
+- back
+- extendedWaitUntil:
+    visible: 'Enjoying Waves\?'
+    timeout: 15000
+- assertVisible: 'Not really'
+- tapOn: 'Not now'
+- assertNotVisible: 'Enjoying Waves\?'

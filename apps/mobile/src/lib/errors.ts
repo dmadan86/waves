@@ -15,6 +15,7 @@
  * where a message naming a function signature is actually useful.
  */
 
+import { markSessionError } from '@/lib/reviewPrompt/session';
 import { companyErrorText } from '@waves/core';
 
 import { familyByLanguage, familyEn } from '@/i18n/family';
@@ -48,6 +49,7 @@ export function friendlyError(
   /** The same sentence with `{s}` where the wait goes, used when the server names one. */
   tooManyWait?: string,
 ): string {
+  markSessionError();
   const error = (caught ?? {}) as Postgrestish;
   const message =
     typeof error.message === 'string' ? error.message : typeof caught === 'string' ? caught : '';

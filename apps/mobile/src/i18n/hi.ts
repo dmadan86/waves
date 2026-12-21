@@ -13,6 +13,7 @@ import { photosEn } from './photos';
 import { forecastHi } from './forecast';
 import { personalToolsHi } from './personalTools';
 import { switcherHi } from './switcher';
+import { reviewPromptHi } from './reviewPrompt';
 import { balancesSimpleHi } from './balancesSimple';
 import { askSessionsHi } from './askSessions';
 import { ledgerImportHi } from './ledgerImport';
@@ -78,6 +79,7 @@ export const hi: UiStrings = {
   photos: photosEn,
   claim: claimHi,
   switcher: switcherHi,
+  reviewPrompt: reviewPromptHi,
   balancesSimple: balancesSimpleHi,
   askSessions: askSessionsHi,
   ledgerImport: ledgerImportHi,
