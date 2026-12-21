@@ -93,12 +93,12 @@ Waves is the money app for people who share money: friends on a trip, flatmates,
 
 Where Waves keeps your data depends on the space. Groups live in the cloud, so everyone in a trip sees the same numbers. Personal and Family are private, so they are moving to your phone, with our server only passing sealed messages between devices, the way WhatsApp does.
 
-| Space | Where the data lives | How it syncs |
-| --- | --- | --- |
-| **Groups** (trips, flats, events) and **Business** | Our cloud database, with a copy on every member's phone | Offline queue to the sync server |
-| **Family** | Loans, budgets, recurring bills, rentals, vehicles, kids, dates and investments live only on the members' phones. Shared expenses and settlements are still on the server today and move to the phones next. | End-to-end encrypted, phone to phone |
-| **Personal** | On your phone, with a copy on your account today. It is moving to phone-only, synced between your own phones. | End-to-end encrypted, phone to phone |
-| **Receipt photos** | Cloud storage, linked to the expense. Not end-to-end encrypted yet. | Uploaded with the expense |
+| Space                                              | Where the data lives                                                                                                                                                                                         | How it syncs                         |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| **Groups** (trips, flats, events) and **Business** | Our cloud database, with a copy on every member's phone                                                                                                                                                      | Offline queue to the sync server     |
+| **Family**                                         | Loans, budgets, recurring bills, rentals, vehicles, kids, dates and investments live only on the members' phones. Shared expenses and settlements are still on the server today and move to the phones next. | End-to-end encrypted, phone to phone |
+| **Personal**                                       | On your phone, with a copy on your account today. It is moving to phone-only, synced between your own phones.                                                                                                | End-to-end encrypted, phone to phone |
+| **Receipt photos**                                 | Cloud storage, linked to the expense. Not end-to-end encrypted yet.                                                                                                                                          | Uploaded with the expense            |
 
 **Phone to phone, end-to-end encrypted.** Each phone has its own key. A change is sealed separately for every device that should see it, and the server stores only the sealed copy until that device collects it, then deletes it (anything never collected is purged after 30 days). The server can see who is in a space and when a message moved, never amounts, names or notes. A new phone gets its data from another member's phone, or from your backup.
 
