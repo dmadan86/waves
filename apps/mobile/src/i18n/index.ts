@@ -4451,23 +4451,13 @@ export interface UiStrings {
     micHint: string;
     /** Shown under the mic while a finger is held on the bar's button. */
     slideToCancel: string;
-    /** Hold-to-talk toast while the heard sentence is being read. */
-    holdReading: string;
-    /** Hold-to-talk toast after an add: {amount} to {where}. */
-    holdAdded: string;
-    /** Hold-to-talk toast while several held sentences wait: {count}. */
-    holdReadingMany: string;
-    /** Hold-to-talk summary after a queued run: {n} added. */
     /** The button for several actions at once: "Do all {n}". */
     actDoAll: PluralForms;
     /** The assistant line above several cards. */
     replyMany: PluralForms;
     doneMany: PluralForms;
-    holdAddedMany: PluralForms;
     /** The answer list's header count. */
     answerCount: PluralForms;
-    /** Hold-to-talk summary: {n} left as drafts in Review. */
-    holdInReview: PluralForms;
     /** Name span in the heard line: {word} as said, {name} as matched. */
     heardSpan: string;
     /** Sheet title for fixing a heard name: {word} as said. */
@@ -14389,15 +14379,10 @@ const en: UiStrings = {
     speakExpense: 'Speak an expense',
     micHint: 'Tap to open, or hold and talk',
     slideToCancel: 'Slide to cancel',
-    holdReading: 'Reading…',
-    holdAdded: 'Added {amount} to {where}',
-    holdReadingMany: 'Reading {count}…',
     actDoAll: { one: 'Do all {n}', other: 'Do all {n}' },
     replyMany: { one: "I'll do {n} thing:", other: "I'll do {n} things:" },
     doneMany: { one: 'Done — {n} thing done.', other: 'Done — {n} things done.' },
-    holdAddedMany: { one: 'Added {n} expense', other: 'Added {n} expenses' },
     answerCount: { one: '{n} expense', other: '{n} expenses' },
-    holdInReview: { one: '{n} in Review', other: '{n} in Review' },
     heardSpan: 'Heard {word}, matched {name}. Tap to change',
     heardPick: 'Who is “{word}”?',
     title: 'Tell Waves',
