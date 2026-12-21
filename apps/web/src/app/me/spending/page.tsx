@@ -8,7 +8,7 @@ import { guardWebRoute } from '@/lib/webFeatures';
 export default function Page() {
   guardWebRoute('/me/spending');
   return (
-    <AppFrame current={Section.Me}>
+    <AppFrame current={Section.Spending}>
       {({ profileId }) => <SpendingDashboard profileId={profileId} />}
     </AppFrame>
   );
