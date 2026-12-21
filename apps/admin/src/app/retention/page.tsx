@@ -92,7 +92,7 @@ function Platform({ name, report }: { name: 'Android' | 'iOS'; report: StoreRepo
 export default async function RetentionPage() {
   const [play, asc] = await Promise.all([playReport(), ascReport()]);
   return (
-    <>
+    <main className="page">
       <PageHeader eyebrow="Growth" title="Uninstalls" />
       <Lede>
         Store numbers are counts from Google Play and App Store Connect. The &quot;Probably
@@ -101,6 +101,6 @@ export default async function RetentionPage() {
       </Lede>
       <Platform name="Android" report={play} />
       <Platform name="iOS" report={asc} />
-    </>
+    </main>
   );
 }
