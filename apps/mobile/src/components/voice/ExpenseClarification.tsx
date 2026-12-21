@@ -11,6 +11,36 @@ import { Button, Text, useTheme } from '@waves/ui';
 
 import { useStrings } from '@/i18n';
 
+/**
+ * "Which amount did you mean?" when two bare amounts were read as one number: the joined amount
+ * is already chosen, the other reading splits it in two. Never holds the row back.
+ */
+export function AmountReadingHint({
+  joined,
+  split,
+  onKeep,
+  onSplit,
+}: {
+  joined: string;
+  split: string;
+  onKeep: () => void;
+  onSplit: () => void;
+}) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      <Text variant="caption" style={{ color: theme.color.textMuted }}>
+        {t.askWaves.whichAmount}
+      </Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+        <Button label={joined} size="sm" variant="primary" onPress={onKeep} />
+        <Button label={split} size="sm" variant="secondary" onPress={onSplit} />
+      </View>
+    </View>
+  );
+}
+
 export function ExpenseClarification({
   options,
   show,

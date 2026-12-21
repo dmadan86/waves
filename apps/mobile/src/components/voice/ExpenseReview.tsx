@@ -22,6 +22,8 @@ export interface ReviewRowModel {
   amountText: string;
   /** Waiting on an answer: drawn quieter, with `children` below. */
   unresolved: boolean;
+  /** A light question shown under the row without holding it back. */
+  hint?: boolean;
 }
 
 export function ExpenseReviewRow({
@@ -101,7 +103,7 @@ export function ExpenseReviewList({
           last={index === rows.length - 1}
           onPress={() => onOpen(row.key)}
         >
-          {row.unresolved ? renderQuestion(row) : null}
+          {row.unresolved || row.hint ? renderQuestion(row) : null}
         </ExpenseReviewRow>
       ))}
     </ListCard>

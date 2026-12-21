@@ -57,6 +57,8 @@ export interface AskWavesStrings {
   gettingReady: string;
   whichAmount: string;
   differentAmount: string;
+  /** {a}, {b}. */
+  twoExpenses: string;
   allSet: string;
   /** {n}, {amount}. */
   savedCount: string;
@@ -155,6 +157,7 @@ export const askWavesEn: AskWavesStrings = {
   gettingReady: 'Getting it ready…',
   whichAmount: 'Which amount did you mean?',
   differentAmount: 'Enter a different amount',
+  twoExpenses: '2 expenses: {a} + {b}',
   allSet: 'All set.',
   savedCount: '{n} saved · {amount}',
   sayAnother: 'Say another',

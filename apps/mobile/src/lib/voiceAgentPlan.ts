@@ -33,6 +33,7 @@ import {
 
 import { formatDay } from '@/lib/dates/format';
 import { itemList, largest } from '@/lib/voiceItemList';
+import { joinSpokenAmounts } from '@/lib/voice/joinSpokenAmounts';
 import { repairExpenseWords } from '@/lib/voice/repairHeardExpense';
 
 export interface AgentLocalMember {
@@ -189,6 +190,29 @@ export function mergeAgentExpenses(actions: readonly VoiceAgentAction[]): VoiceA
   });
 }
 
+/**
+ * "Three hundred forty four" heard as "300 and 44" comes back from the agent as two expenses.
+ * When the sentence is only those two bare amounts, they are one spoken number: the pair becomes
+ * one expense at the sum (the first action keeps its words and payer).
+ */
+export function joinSpokenAgentAmounts(
+  actions: readonly VoiceAgentAction[],
+  transcript: string,
+): VoiceAgentAction[] {
+  const heard = joinSpokenAmounts(transcript);
+  const [a, b] = actions;
+  if (!heard || actions.length !== 2 || !a || !b) return [...actions];
+  if (a.type !== b.type || (a.type !== 'add_expense' && a.type !== 'add_personal'))
+    return [...actions];
+  if (b.type !== a.type || a.currency !== b.currency) return [...actions];
+  const first = parseMinor(a.amountMinor);
+  const second = parseMinor(b.amountMinor);
+  if (first === null || second === null) return [...actions];
+  // Same scale as the words: 30000 + 4400 minor for 300 and 44.
+  if (first * BigInt(heard.second) !== second * BigInt(heard.first)) return [...actions];
+  return [{ ...a, amountMinor: (first + second).toString() }];
+}
+
 export function planVoiceAgentActions(
   response: VoiceAgentResponse,
   local: AgentLocalData,
@@ -197,7 +221,7 @@ export function planVoiceAgentActions(
   const groups = new Map(local.groups.map((group) => [group.id, group]));
   const cards: AgentCard[] = [];
 
-  mergeAgentExpenses(response.actions)
+  mergeAgentExpenses(joinSpokenAgentAmounts(response.actions, response.transcript))
     .map((action) => repairExpenseWords(action, response.transcript))
     .forEach((action, index) => {
       const key = `${index}:${action.type}`;

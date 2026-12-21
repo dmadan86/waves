@@ -111,7 +111,6 @@ import {
 } from '@/data/types';
 import { fill, plural, useStrings } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
-import { useViewerIdentity } from '@/lib/viewerIdentity';
 import { isWidgetSrc, WIDGET_SRC } from '@/lib/captureSource';
 import { markWidgetUsed } from '@/lib/widgetIntro';
 import { useDefaultCurrency } from '@/lib/currency';
@@ -248,7 +247,7 @@ import { ChatCard } from '@/components/chat/ChatCard';
 import { TellHeader } from '@/components/voice/TellHeader';
 import { HeardRow } from '@/components/voice/HeardRow';
 import { ExpenseReviewList, type ReviewRowModel } from '@/components/voice/ExpenseReview';
-import { ExpenseClarification } from '@/components/voice/ExpenseClarification';
+import { AmountReadingHint, ExpenseClarification } from '@/components/voice/ExpenseClarification';
 import { EditExpenseSheet } from '@/components/voice/EditExpenseSheet';
 import { scanDoubts } from '@/lib/voice/draftDoubts';
 import { VoiceSessionError } from '@/components/voice/VoiceSessionError';
@@ -372,9 +371,6 @@ function clockNow(): number {
 export default function VoiceScreen() {
   const labelOf = useGroupLabeller();
   const theme = useTheme();
-  // Your own name, for the destination row: the picker offers "me" as your
-  // portrait and name, and the folded selector has to say the same thing back.
-  const viewer = useViewerIdentity();
   // The one canonical insets: the header clears the status bar and the footer
   // clears the navigation bar, each added once, here.
   const insets = useSafeAreaInsets();
@@ -606,6 +602,8 @@ export default function VoiceScreen() {
   const undoers = useRef(new Map<string, () => Promise<void>>());
   const savedIdNow = useRef<string | null>(null);
   const [doubts, setDoubts] = useState<Record<string, bigint[]>>({});
+  // "300 and 44" read as 344: the two amounts as heard, until the owner answers.
+  const [splitHints, setSplitHints] = useState<Record<string, [number, number]>>({});
   // The row whose edit sheet is open.
   const [editKey, setEditKey] = useState<string | null>(null);
   // The last sentence and the recogniser's other readings, for the doubts.
@@ -1080,6 +1078,7 @@ export default function VoiceScreen() {
       return;
     }
     setDoubts({});
+    setSplitHints({});
     setDrafts(toDraftsChecked(result));
     setCreateReview(false);
     setGroupPicks({});
@@ -1243,6 +1242,9 @@ export default function VoiceScreen() {
       }),
     );
     if (Object.keys(found).length > 0) setDoubts((current) => ({ ...current, ...found }));
+    const heardTwo = made.length === 1 ? result.splitAlternative : undefined;
+    const only = made[0];
+    if (heardTwo && only) setSplitHints((current) => ({ ...current, [only.key]: heardTwo }));
     return made.map((draft) => (found[draft.key] ? { ...draft, included: false } : draft));
   };
   const resolveDoubt = (key: string, minor: bigint): void => {
@@ -1266,7 +1268,31 @@ export default function VoiceScreen() {
     return true;
   };
 
+  const dropSplitHint = (key: string): void =>
+    setSplitHints((current) => {
+      const rest = { ...current };
+      delete rest[key];
+      return rest;
+    });
+  // The other reading of "300 and 44": two expenses, the row replaced by one per amount.
+  const splitHeardAmounts = (key: string): void => {
+    const heard = splitHints[key];
+    dropSplitHint(key);
+    if (!heard) return;
+    setDrafts((current) =>
+      current.flatMap((draft) =>
+        draft.key === key
+          ? heard.map((amount, index) => ({
+              ...draft,
+              key: index === 0 ? draft.key : randomUUID(),
+              amount: String(amount),
+            }))
+          : [draft],
+      ),
+    );
+  };
   const editDraft = (key: string, patch: Partial<Draft>): void => {
+    if (patch.amount !== undefined) dropSplitHint(key);
     // Typing the amount in by hand answers the row's amount question too.
     const answered = patch.amount !== undefined ? { amountAnswered: true } : null;
     setDrafts((current) =>
@@ -2986,7 +3012,7 @@ export default function VoiceScreen() {
             dc,
           ));
 
-  const current = describeDest(dest, spaceRows, t, viewer.name, labelOf);
+  const current = describeDest(dest, spaceRows, t, labelOf);
 
   // The destination as the picker reads it. The picker only needs to know which
   // row carries the check, so the kinds it has no row for — a spoken settle-up,
@@ -3383,6 +3409,7 @@ export default function VoiceScreen() {
     setTypedMode(false);
     setIdle(false);
     setDoubts({});
+    setSplitHints({});
     setEditKey(null);
     setAgentStage('working');
     setPanelFooter(null);
@@ -3659,6 +3686,7 @@ export default function VoiceScreen() {
           : dateLabel,
         amountText: amountDisplay(draft.amount, currency, locale),
         unresolved: Boolean(doubts[draft.key]),
+        hint: Boolean(splitHints[draft.key]),
       };
     });
   const held = reviewRows.filter((row) => row.unresolved).length;
@@ -3996,27 +4024,47 @@ export default function VoiceScreen() {
                         rows={reviewRows}
                         editLabel={t.askWaves.editExpense}
                         onOpen={setEditKey}
-                        renderQuestion={(row) => (
-                          <ExpenseClarification
-                            options={doubts[row.key] ?? []}
-                            show={(minor) =>
-                              formatMoney(
-                                money(
-                                  minor,
-                                  voiceSaveCurrency(
-                                    allDrafts.find((d) => d.key === row.key)?.currency ?? null,
-                                    destCurrency,
-                                    dc,
-                                  ),
+                        renderQuestion={(row) =>
+                          splitHints[row.key] && !doubts[row.key] ? (
+                            <AmountReadingHint
+                              joined={row.amountText}
+                              split={fill(t.askWaves.twoExpenses, {
+                                a: amountDisplay(
+                                  String(splitHints[row.key]?.[0]),
+                                  allDrafts.find((d) => d.key === row.key)?.currency ?? dc,
+                                  locale,
                                 ),
-                                { locale, trimZeros: true },
-                              )
-                            }
-                            onPick={(minor) => resolveDoubt(row.key, minor)}
-                            onType={(text) => typeDoubt(row.key, text)}
-                            placeholder={t.captures.amount}
-                          />
-                        )}
+                                b: amountDisplay(
+                                  String(splitHints[row.key]?.[1]),
+                                  allDrafts.find((d) => d.key === row.key)?.currency ?? dc,
+                                  locale,
+                                ),
+                              })}
+                              onKeep={() => dropSplitHint(row.key)}
+                              onSplit={() => splitHeardAmounts(row.key)}
+                            />
+                          ) : (
+                            <ExpenseClarification
+                              options={doubts[row.key] ?? []}
+                              show={(minor) =>
+                                formatMoney(
+                                  money(
+                                    minor,
+                                    voiceSaveCurrency(
+                                      allDrafts.find((d) => d.key === row.key)?.currency ?? null,
+                                      destCurrency,
+                                      dc,
+                                    ),
+                                  ),
+                                  { locale, trimZeros: true },
+                                )
+                              }
+                              onPick={(minor) => resolveDoubt(row.key, minor)}
+                              onType={(text) => typeDoubt(row.key, text)}
+                              placeholder={t.captures.amount}
+                            />
+                          )
+                        }
                       />
                     ) : null}
 
@@ -4563,9 +4611,6 @@ function describeDest(
   dest: Dest,
   groups: GroupRow[],
   t: ReturnType<typeof useStrings>['t'],
-  /** What the picker calls the reader, so the folded selector agrees with the
-   *  sheet it was chosen in rather than reverting to "Just me". */
-  viewerName: string,
   /** Names an unnamed group by its members, as the picker does. */
   labelOf: (group: GroupRow) => string,
 ): { label: string; emoji?: string | null; icon: React.ComponentProps<typeof Ionicons>['name'] } {
@@ -4573,7 +4618,7 @@ function describeDest(
     return { label: t.captures.unassigned, icon: 'file-tray-full-outline' };
   }
   if (dest.kind === 'me') {
-    return { label: viewerName, icon: 'person-circle-outline' };
+    return { label: t.askWaves.personal, icon: 'person-circle-outline' };
   }
   if (dest.kind === 'create') {
     return {

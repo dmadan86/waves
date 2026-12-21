@@ -14249,7 +14249,7 @@ const en: UiStrings = {
     tryAgain: 'Try again',
     chooseGroup: 'Which group?',
     heard: 'Heard: {note}',
-    anExpense: 'an expense',
+    anExpense: 'Expense',
     noGroups: 'Make a group first, then speak an expense into it.',
     makeGroup: 'New group',
     unavailable: 'Speech isn’t available on this phone.',
@@ -15183,7 +15183,7 @@ const en: UiStrings = {
     undoNote: 'You can undo this for {days} days from Activity',
   },
   activityScreen: {
-    anExpense: 'an expense',
+    anExpense: 'Expense',
     subtitle: 'Your recent transactions and updates',
     noneForFilter: 'Nothing here for this filter yet.',
     importedHeadline: { one: 'Imported {n} expense', other: 'Imported {n} expenses' },

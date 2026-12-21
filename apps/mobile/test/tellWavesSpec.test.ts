@@ -76,7 +76,7 @@ describe('Tell Waves redesign wiring', () => {
 
   it('keeps the doubts it just found (cleared before the new rows, never after)', () => {
     const voice = read('app/voice.tsx');
-    expect(voice).toContain('setDoubts({});\n    setDrafts(toDraftsChecked(result));');
+    expect(voice).toContain('setSplitHints({});\n    setDrafts(toDraftsChecked(result));');
     expect(voice).not.toContain('setDrafts(toDraftsChecked(result));\n    setDoubts({});');
   });
   it('mounts the error state and keeps no stale thread on Tell Waves', () => {

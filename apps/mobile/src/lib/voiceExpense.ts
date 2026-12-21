@@ -14,6 +14,7 @@
  * and the group are cheap and certain here, and everyone gets them.
  */
 
+import { joinSpokenAmounts } from '@/lib/voice/joinSpokenAmounts';
 import {
   CATEGORIES,
   findAmbiguousPriceIdioms,
@@ -1132,6 +1133,8 @@ export type VoiceGroupTarget =
 /** The whole of what a spoken sentence asked for. */
 export interface VoiceParseResult {
   items: VoiceExpenseItem[];
+  /** Two bare amounts read as one spoken number (300 and 44 → 344): the amounts as heard. */
+  splitAlternative?: [number, number];
   /**
    * The same sentence read one expense per "<amount> for <thing>" clause, before the items
    * are added up into `items`. The voice review shows these as separate cards; filing to the
@@ -2474,6 +2477,20 @@ export function parseVoiceExpenses(
   transcript: string,
   groups: readonly VoiceGroupRef[],
   context: VoiceParseContext = {},
+): VoiceParseResult {
+  // "300 and 44" is one spoken 344; the two-expense reading rides along as a choice.
+  const joined = joinSpokenAmounts(normalizeTranscript(transcript));
+  if (!joined) return parseVoiceExpensesAsHeard(transcript, groups, context);
+  const merged = parseVoiceExpensesAsHeard(joined.text, groups, context);
+  return merged.items.length === 1
+    ? { ...merged, splitAlternative: [joined.first, joined.second] }
+    : parseVoiceExpensesAsHeard(transcript, groups, context);
+}
+
+function parseVoiceExpensesAsHeard(
+  transcript: string,
+  groups: readonly VoiceGroupRef[],
+  context: VoiceParseContext,
 ): VoiceParseResult {
   if (UNSUPPORTED_GLOBAL_EXPENSE_INTENT.test(transcript))
     return {
