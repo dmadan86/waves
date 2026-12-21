@@ -28,3 +28,8 @@ describe('web feature flags', () => {
     expect(redirect.mock.calls).toEqual([['/'], ['/']]);
   });
 });
+
+it('hides the spending dashboard with the rest of Me', () => {
+  expect(webHidden('/me/spending', { WEB_PERSONAL: false, WEB_SECURITY: false })).toBe(true);
+  expect(webHidden('/me/spending', { WEB_PERSONAL: true, WEB_SECURITY: false })).toBe(false);
+});
