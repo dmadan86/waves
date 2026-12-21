@@ -9,8 +9,10 @@ import {
   clearReviewPending,
   loadReviewState,
   noteWow,
+  resetReviewUpdates,
   reviewPending,
   saveReviewState,
+  updateReviewState,
   subscribeReviewPending,
 } from '@/lib/reviewPrompt/store';
 
@@ -20,6 +22,8 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   clearReviewPending();
   resetSessionError();
+  resetReviewUpdates();
+  vi.restoreAllMocks();
 });
 
 describe('review prompt store', () => {
@@ -30,7 +34,7 @@ describe('review prompt store', () => {
     await flush();
     expect(reviewPending()).toBe(true);
     expect(seen).toHaveBeenCalledTimes(1);
-    expect((await loadReviewState()).wow.voice_expense).toBe(1);
+    expect((await loadReviewState())!.wow.voice_expense).toBe(1);
     off();
   });
 
@@ -41,7 +45,7 @@ describe('review prompt store', () => {
     await flush();
     noteWow('voice_expense');
     await flush();
-    const state = await loadReviewState();
+    const state = (await loadReviewState())!;
     const ctx = { now: Date.now(), appVersion: '1.4.2', sessionHadError: false, signedIn: true };
     expect(rp.decideReviewPrompt(state, ctx)).toEqual({ ask: true });
     expect(rp.decideReviewPrompt(state, { ...ctx, sessionHadError: true })).toEqual({
@@ -52,7 +56,7 @@ describe('review prompt store', () => {
 
   it('survives corrupted storage and keeps unknown fields', async () => {
     await AsyncStorage.setItem(REVIEW_STATE_KEY, '{not json');
-    expect((await loadReviewState(5)).installedAt).toBe(5);
+    expect((await loadReviewState(5))!.installedAt).toBe(5);
     await AsyncStorage.setItem(
       REVIEW_STATE_KEY,
       JSON.stringify({ v: 1, installedAt: 1, future: 'x' }),
@@ -66,5 +70,50 @@ describe('review prompt store', () => {
     expect(sessionHadError()).toBe(false);
     markSessionError();
     expect(sessionHadError()).toBe(true);
+  });
+
+  it('a failed read is not "empty": nothing is written over the stored history', async () => {
+    const saved = JSON.stringify({ ...rp.emptyReviewState(1), optedOut: true });
+    await AsyncStorage.setItem(REVIEW_STATE_KEY, saved);
+    vi.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('read failed'));
+    expect(await loadReviewState()).toBeNull();
+    vi.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('read failed'));
+    expect(await updateReviewState((s) => s)).toBeNull();
+    expect(await AsyncStorage.getItem(REVIEW_STATE_KEY)).toBe(saved);
+  });
+
+  it('serializes overlapping updates so no count is lost', async () => {
+    await Promise.all(
+      Array.from({ length: 5 }, () => updateReviewState((s) => rp.recordWow(s, 'voice_expense'))),
+    );
+    expect((await loadReviewState())!.wow.voice_expense).toBe(5);
+    noteWow('voice_expense');
+    noteWow('voice_expense');
+    await flush();
+    expect((await loadReviewState())!.wow.voice_expense).toBe(7);
+  });
+
+  it('reports a failed write as null and keeps a retained change for the next update', async () => {
+    await saveReviewState(rp.emptyReviewState(1));
+    vi.spyOn(AsyncStorage, 'setItem').mockRejectedValueOnce(new Error('disk full'));
+    expect(await updateReviewState((s) => rp.recordWow(s, 'voice_expense'), 1, true)).toBeNull();
+    expect((await loadReviewState())!.wow.voice_expense ?? 0).toBe(0);
+    await updateReviewState((s) => s);
+    expect((await loadReviewState())!.wow.voice_expense).toBe(1);
+  });
+
+  it('does not keep a failed change that was not retained', async () => {
+    await saveReviewState(rp.emptyReviewState(1));
+    vi.spyOn(AsyncStorage, 'setItem').mockRejectedValueOnce(new Error('disk full'));
+    expect(await updateReviewState((s) => rp.recordWow(s, 'voice_expense'))).toBeNull();
+    await updateReviewState((s) => s);
+    expect((await loadReviewState())!.wow.voice_expense ?? 0).toBe(0);
+  });
+
+  it('a wow whose read failed does not mark the prompt pending', async () => {
+    vi.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('read failed'));
+    noteWow('voice_expense');
+    await flush();
+    expect(reviewPending()).toBe(false);
   });
 });

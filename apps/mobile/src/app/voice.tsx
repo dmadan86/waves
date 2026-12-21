@@ -2219,10 +2219,11 @@ export default function VoiceScreen() {
    * there is unfinished and still wants assigning, so showing the queue is the
    * point. Every path says it worked, so the jump is never the only signal.
    */
-  const confirmSaved = (): void => {
+  const confirmSaved = (wroteExpense = true): void => {
     reportCommand('confirmed', dest.kind === 'me' ? 'personal' : 'group');
     hapticSuccess();
-    noteWow('voice_expense');
+    // A draft kept for later is not an expense write: it does not count toward the review ask.
+    if (wroteExpense) noteWow('voice_expense');
   };
 
   // Who paid and who shares, once the destination group's members are known: the
@@ -2522,7 +2523,7 @@ export default function VoiceScreen() {
       if (dest.kind === 'unassigned') {
         // No group chosen: keep the batch as a draft in the capture inbox.
         await persistDraftsToInbox();
-        confirmSaved();
+        confirmSaved(false);
         // Kept as a draft in the inbox; said here, and the reader stays put.
         landSaved({ kind: 'line', line: t.voiceScreen.savedForLater });
         return;
@@ -3900,11 +3901,11 @@ export default function VoiceScreen() {
                     trackAssistant('assistant_undo', { what: event.what });
                   }
                 }}
-                onResolved={(outcome, scope) => {
+                onResolved={(outcome, scope, expense) => {
                   reportCommand(outcome, scope, agentSession.local ? 'fast' : 'agent');
                   if (outcome === 'confirmed') {
                     hapticSuccess();
-                    noteWow('voice_expense');
+                    if (expense) noteWow('voice_expense');
                     dropHeardDraft();
                   }
                 }}

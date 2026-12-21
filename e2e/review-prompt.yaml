@@ -1,7 +1,9 @@
 # Review prompt: after the SECOND saved voice expense, "Enjoying Waves?" shows once.
-# UNTESTED locally. Needs the `review_prompt` flag on for the login user, and an install at
-# least 3 days old (staging seed: set waves.reviewPrompt.v1 installedAt back, or seed via
-# E2E_SEED_EXTRAS=assistant plus the flag). Same stub as assistant-personal-add.yaml.
+# Review prompt: after the SECOND saved voice expense, "Enjoying Waves?" shows once.
+# UNTESTED locally. The flag is seeded by the `review` extra (see run-maestro.sh). KNOWN GAP:
+# login.yaml launches with clearState, so the install clock starts at login and the 3-day rule
+# blocks the ask; the runner needs an emulator clock 4+ days ahead after login before this passes.
+# Same stub as assistant-personal-add.yaml.
 appId: app.waves.mobile
 ---
 - runFlow: login.yaml

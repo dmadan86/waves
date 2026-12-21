@@ -97,6 +97,7 @@ import {
   type AgentPlan,
   type VoiceAgentText,
 } from '@/lib/voiceAgentPlan';
+import { markSessionError } from '@/lib/reviewPrompt/session';
 import { useToast } from '@/lib/toast';
 import { useAssistantAnswerer } from '@/lib/useAssistantAnswerer';
 import { useSync } from '@/sync';
@@ -143,7 +144,12 @@ export interface VoiceAgentPanelProps {
    */
   renderAfterSave?: (saved: SavedState) => ReactNode;
   /** One command has ended: how, and whether it was a personal or a group expense. */
-  onResolved?: (outcome: 'confirmed' | 'discarded', scope: 'personal' | 'group') => void;
+  onResolved?: (
+    outcome: 'confirmed' | 'discarded',
+    scope: 'personal' | 'group',
+    /** True only when at least one expense was written (not income, a bill, a group, a payment). */
+    expense: boolean,
+  ) => void;
   /** A correction or undo on the saved bar, for telemetry. */
   onSavedBarEvent?: (event: SavedBarEvent) => void;
   /** The saved expense, on the add and after each edit (the screen's Added list). */
@@ -342,6 +348,11 @@ export function VoiceAgentPanel({
     problem: card.problem,
     status: statusOf(card.key),
   }));
+  const savedExpense = cards.some(
+    (card) =>
+      statusOf(card.key) === 'done' &&
+      (card.action.type === 'add_expense' || card.action.type === 'add_personal'),
+  );
   const footer = listFooter(rows);
   const anyDone = rows.some((row) => row.status === 'done');
   // One proposed expense and nothing else: the confirmation card, with its fields
@@ -374,7 +385,7 @@ export function VoiceAgentPanel({
   // otherwise it is Add / Add all for the list, then Done and Add another.
   const finish = (): void => {
     if (anyDone) toast.show(t.voice.agentDone);
-    onResolved?.(anyDone ? 'confirmed' : 'discarded', 'group');
+    onResolved?.(anyDone ? 'confirmed' : 'discarded', 'group', savedExpense);
     onClose();
   };
   const another = (resolved: boolean): FooterSpec['secondary'] =>
@@ -382,7 +393,7 @@ export function VoiceAgentPanel({
       ? {
           label: t.voiceScreen.addAnother,
           onPress: () => {
-            if (resolved) onResolved?.('confirmed', 'group');
+            if (resolved) onResolved?.('confirmed', 'group', savedExpense);
             onAddAnother();
           },
         }
@@ -477,7 +488,7 @@ export function VoiceAgentPanel({
         onFooter={onFooter}
         onAdded={(saved) => {
           setCardStatus(first.key, 'done');
-          onResolved?.('confirmed', solo.type === 'add_personal' ? 'personal' : 'group');
+          onResolved?.('confirmed', solo.type === 'add_personal' ? 'personal' : 'group', true);
           // Pro-only by construction: this panel exists only where the agent does.
           setSavedFollowUp(saved);
           onSavedState?.(saved.state);
@@ -734,6 +745,7 @@ function ConfirmExpense({
       learnFromEdit(resolved);
       onAdded({ state: savedStateFrom(resolved, groupWrite, expenseId, today), write: groupWrite });
     } catch {
+      markSessionError();
       setFailed(true);
       setBusy(false);
     }
@@ -888,6 +900,7 @@ function AgentRow({
       }
       onStatus('done');
     } catch {
+      markSessionError();
       onStatus('failed');
     }
   };

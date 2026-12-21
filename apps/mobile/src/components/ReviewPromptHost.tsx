@@ -24,9 +24,10 @@ import {
   clearReviewPending,
   loadReviewState,
   reviewPending,
-  saveReviewState,
   subscribeReviewPending,
+  updateReviewState,
 } from '@/lib/reviewPrompt/store';
+import { usePromptSlot } from '@/lib/promptQueue';
 import { useStrings } from '@/i18n';
 
 /** A beat after the save lands, so the card never races the success toast. */
@@ -40,53 +41,94 @@ export function ReviewPromptHost() {
   const theme = useTheme();
   const { t } = useStrings();
   const pending = useSyncExternalStore(subscribeReviewPending, reviewPending);
+  // `want`: the rules said ask, waiting for the shared prompt slot. `open`: on screen.
+  const [want, setWant] = useState(false);
   const [open, setOpen] = useState(false);
   const state = useRef<rp.ReviewPromptState | null>(null);
   const signedIn = Boolean(session);
-  const inVoice = pathname.startsWith('/voice');
+  const eligible = on && signedIn && !pathname.startsWith('/voice');
+  const granted = usePromptSlot({
+    id: 'reviewPrompt',
+    priority: 40,
+    active: eligible && (want || open),
+    delayMs: SETTLE_MS,
+  });
 
   // Start the install-age clock at the first launch after this build, not at the first save.
+  // A failed read writes nothing, so valid history is never replaced.
   useEffect(() => {
-    void loadReviewState().then(saveReviewState);
+    void updateReviewState((s) => s);
   }, []);
 
+  // A voice save is pending: ask the rules once, and only then queue for the slot.
   useEffect(() => {
-    if (!on || !pending || open || inVoice) return;
-    const timer = setTimeout(() => {
-      void (async () => {
-        clearReviewPending();
-        const now = Date.now();
-        const current = await loadReviewState(now);
-        const version = buildIdentity().version ?? 'unknown';
-        const verdict = rp.decideReviewPrompt(current, {
+    if (!eligible || !pending || want || open) return;
+    let dead = false;
+    void (async () => {
+      const now = Date.now();
+      const current = await loadReviewState(now);
+      if (dead || !current) return;
+      clearReviewPending();
+      const verdict = rp.decideReviewPrompt(current, {
+        now,
+        appVersion: buildIdentity().version ?? 'unknown',
+        sessionHadError: sessionHadError(),
+        signedIn,
+      });
+      if (verdict.ask) setWant(true);
+    })().catch(() => {});
+    return () => {
+      dead = true;
+    };
+  }, [eligible, pending, want, open, signedIn]);
+
+  // The slot is ours: record the ask (re-checked against the saved state) and show it.
+  useEffect(() => {
+    if (!granted || !want || open) return;
+    let dead = false;
+    void (async () => {
+      const now = Date.now();
+      const appVersion = buildIdentity().version ?? 'unknown';
+      let asked = false;
+      const shown = await updateReviewState((s) => {
+        if (dead) return s;
+        const verdict = rp.decideReviewPrompt(s, {
           now,
-          appVersion: version,
+          appVersion,
           sessionHadError: sessionHadError(),
           signedIn,
         });
-        if (!verdict.ask) return;
-        const shown = rp.recordPromptShown(current, { now, appVersion: version });
-        state.current = shown;
-        await saveReviewState(shown);
-        trackFeature('review_prompt_shown');
-        setOpen(true);
-      })().catch(() => {});
-    }, SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, [on, pending, open, inVoice, signedIn]);
+        if (!verdict.ask) return s;
+        asked = true;
+        return rp.recordPromptShown(s, { now, appVersion });
+      }, now);
+      // Cancelled before the commit: stay queued. Not asked or not saved: do not open.
+      if (!shown || !asked) {
+        if (!dead) setWant(false);
+        return;
+      }
+      state.current = shown;
+      trackFeature('review_prompt_shown');
+      setWant(false);
+      setOpen(true);
+    })().catch(() => setWant(false));
+    return () => {
+      dead = true;
+    };
+  }, [granted, want, open, signedIn]);
 
   const answer = useCallback((outcome: rp.ReviewOutcome, event: FeatureName, then?: () => void) => {
     setOpen(false);
     trackFeature(event);
     if (state.current) {
-      const next = rp.recordPromptOutcome(state.current, outcome);
-      state.current = next;
-      void saveReviewState(next);
+      state.current = null;
+      void updateReviewState((s) => rp.recordPromptOutcome(s, outcome), Date.now(), true);
     }
     then?.();
   }, []);
 
-  if (!open) return null;
+  // Hidden (not dropped) while eligibility or the slot is lost, e.g. on entering /voice.
+  if (!open || !eligible || !granted) return null;
   const s = t.reviewPrompt;
   const notNow = (): void => answer('not_now', 'review_prompt_not_now');
   return (

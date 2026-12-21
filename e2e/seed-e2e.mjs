@@ -33,6 +33,7 @@
  *               user paid, so Sam and Priya each owe ₹300 ("who owes me").
  *   forecast    turns the `forecast` feature flag on for everyone (default off in staging), so
  *               `e2e/forecast-today-target.yaml` can set income, add a goal and see Today's target.
+ *   review      turns the `review_prompt` flag on, for `e2e/review-prompt.yaml`.
  *   reminders   turns the `family_reminders` flag on and adds a Family space "Our home" with the login user
  *               in it, for `e2e/family-reminders.yaml`.
  *   duplicate   a ₹1,200 "Dinner" in Goa trip added by the ghost Priya just now,
@@ -452,6 +453,18 @@ async function seed() {
       { onConflict: 'key' },
     );
     if (error) die('turning the forecast flag on failed', error);
+  }
+  if (EXTRAS.has('review')) {
+    const { error } = await db.from('feature_flags').upsert(
+      {
+        key: 'review_prompt',
+        description: 'Ask for a store review after the second voice expense',
+        enabled: true,
+        rollout_percent: 100,
+      },
+      { onConflict: 'key' },
+    );
+    if (error) die('turning the review_prompt flag on failed', error);
   }
   if (EXTRAS.has('reminders')) {
     const { error } = await db.from('feature_flags').upsert(

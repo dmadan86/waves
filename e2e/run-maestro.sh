@@ -92,6 +92,7 @@ ASSISTANT_FLOWS=(
   assistant-balance-question:assistant
   assistant-settings-toggle:assistant
   assistant-intro-once:assistant
+  review-prompt:assistant,review
 )
 
 # A non-blank E2E_FLOWS (space-separated) narrows the run to the named flows.
