@@ -81,6 +81,11 @@ export interface AskWavesStrings {
   errSave: string;
   errPartial: string;
   notAnExpense: string;
+  searchGroups: string;
+  recentGroups: string;
+  allGroups: string;
+  changeGroup: string;
+  noGroupMatch: string;
   savedShort: string;
   /** {n}, {amount}. */
   savedTally: string;
@@ -170,6 +175,11 @@ export const askWavesEn: AskWavesStrings = {
   savedTally: '{n} saved today · {amount}',
   openSettings: 'Open settings',
   savedShort: 'Saved.',
+  searchGroups: 'Search groups',
+  recentGroups: 'Recent',
+  allGroups: 'All groups',
+  changeGroup: 'Change',
+  noGroupMatch: 'No group matches.',
   notAnExpense: 'That is not an expense. To remind someone, use Remind on their balance.',
 };
 
