@@ -198,7 +198,7 @@ describe('personalLocal CRDT', () => {
     });
     const ab = applyPersonalOps(emptyPStore(), [put('A'), put('B')]);
     const ba = applyPersonalOps(emptyPStore(), [put('B'), put('A')]);
-    expect(ab.x.fields.m[0]).toEqual(ba.x.fields.m[0]);
+    expect(ab.x?.fields.m?.[0]).toEqual(ba.x?.fields.m?.[0]);
   });
   it('does not mutate frozen input', () => {
     const fields = Object.freeze({ a: Object.freeze([1, '1:0:a'] as const) });
