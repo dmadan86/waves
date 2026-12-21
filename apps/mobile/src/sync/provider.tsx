@@ -33,6 +33,7 @@ import { DemoWriteBlockedError, touchesDemo } from '@/demo/guard';
 import { requestDemoGate } from '@/demo/gateStore';
 import { useAuth } from '@/lib/auth';
 import { reportHandled } from '@/lib/observability';
+import { startupMark } from '@/lib/startupMarks';
 import { flushReceiptQueue } from '@/lib/receiptQueue';
 import { clearImageCache } from '@/lib/storage/imageCache';
 import { scheduleThumbPrefetch } from '@/lib/storage/thumbPrefetch';
@@ -285,7 +286,9 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       // nothing of this session's to confuse it with — and crucially before
       // `flush`, which would otherwise send the previous owner's mutations
       // under this session's token.
+      startupMark('syncEffectStart');
       if (ownerId !== null) await settleRetainedWork(ownerId);
+      startupMark('retainedSettled');
       if (cancelled) return;
       // Nothing awaits this, so anything thrown here would surface as an
       // uncaught promise rejection over whatever screen happens to be up.

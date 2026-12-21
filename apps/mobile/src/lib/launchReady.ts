@@ -17,6 +17,7 @@ let screenReady = false;
 // Home holds the splash while it decides whether launch reopens a company, so Personal never shows first.
 let held = false;
 const listeners = new Set<() => void>();
+const screenWaiters: (() => void)[] = [];
 
 function settle(): void {
   if (ready || !screenReady || held) return;
@@ -28,7 +29,25 @@ function settle(): void {
 /** Called by whichever screen is first to be worth showing. Idempotent. */
 export function markLaunchReady(): void {
   screenReady = true;
+  const waiters = screenWaiters.splice(0);
+  // One frame later, so the screen just committed paints before the waiters' work starts.
+  const release = () => waiters.forEach((resolve) => resolve());
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(release);
+  else release();
   settle();
+}
+
+/**
+ * Resolves a frame after the first screen is committed (hold or not), or after `capMs`.
+ * Startup work that would block the JS thread (the mirror read) waits for this, so the
+ * first frame is not queued behind it on a slow phone.
+ */
+export function whenScreenReady(capMs = 2000): Promise<void> {
+  if (screenReady) return Promise.resolve();
+  return new Promise((resolve) => {
+    screenWaiters.push(resolve);
+    setTimeout(resolve, capMs);
+  });
 }
 
 /** Keeps the splash up (on) until the first screen is the right one. No effect once lifted. */
@@ -60,4 +79,5 @@ export function resetLaunchReadyForTest(): void {
   screenReady = false;
   held = false;
   listeners.clear();
+  screenWaiters.length = 0;
 }

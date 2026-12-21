@@ -46,3 +46,17 @@ describe('launch ready', () => {
     expect(isLaunchReady()).toBe(true);
   });
 });
+
+describe('whenScreenReady', () => {
+  it('resolves once the first screen is marked, and at once after that', async () => {
+    const { whenScreenReady } = await import('../src/lib/launchReady');
+    let done = false;
+    void whenScreenReady(60_000).then(() => (done = true));
+    await Promise.resolve();
+    expect(done).toBe(false);
+    markLaunchReady();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(done).toBe(true);
+    await expect(whenScreenReady()).resolves.toBeUndefined();
+  });
+});

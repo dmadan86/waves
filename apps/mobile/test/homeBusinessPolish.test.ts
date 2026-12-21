@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { i18nSource } from './support/i18nSource';
 
 const read = (p: string): string => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const count = (s: string, needle: string): number => s.split(needle).length - 1;
@@ -19,7 +20,7 @@ describe('Home and Business polish guards', () => {
     const src = read('src/components/home/HomeToday.tsx');
     expect(src).toContain('<IconButton');
     expect(src).toContain('fill(h.remindName, { name: title })');
-    const i18n = read('src/i18n/index.ts');
+    const i18n = i18nSource();
     // One type line + en, ta, hi, ar.
     expect(count(i18n, '    remindName: ')).toBe(5);
   });
@@ -36,7 +37,7 @@ describe('Home and Business polish guards', () => {
     const entry = read('src/app/group/[id]/company-entry.tsx');
     expect(entry).toContain('termAdvanceBody');
     expect(entry).toContain('termBataBody');
-    const i18n = read('src/i18n/index.ts');
+    const i18n = i18nSource();
     for (const key of ['termAdvanceBody', 'termBataBody', 'termPendingBody']) {
       expect(count(i18n, `\n    ${key}:`), key).toBe(5);
     }

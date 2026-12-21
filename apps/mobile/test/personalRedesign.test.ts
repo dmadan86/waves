@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { isPersonalMode, personalActiveKey } from '../src/lib/tabBar';
+import { i18nSource } from './support/i18nSource';
 
 const read = (p: string) => readFileSync(join(__dirname, '../src', p), 'utf8');
 
@@ -90,7 +91,7 @@ describe('Personal redesign: one Settings, All actions in context', () => {
 });
 
 describe('Personal redesign: strings', () => {
-  const i18n = read('i18n/index.ts');
+  const i18n = i18nSource();
   it('has the period and menu sections in all four languages', () => {
     expect(i18n.match(/^ {2}period: \{/gm)).toHaveLength(5);
     expect(i18n.match(/^ {2}personalMenu: \{/gm)).toHaveLength(5);
@@ -98,7 +99,7 @@ describe('Personal redesign: strings', () => {
 });
 
 describe('Personal redesign 3: names, one empty state, insets', () => {
-  const i18n = read('i18n/index.ts');
+  const i18n = i18nSource();
   it('the tabs are Home / Transactions / Plan / Reports / Money', () => {
     expect(i18n).toContain("navPlanning: 'Plan',");
     expect(i18n).toContain("navAccounts: 'Money',");
@@ -149,7 +150,7 @@ describe('All actions screen', () => {
     expect(actions).not.toContain('<ListCard>');
   });
   it('every tile outside Quick has a description in all four languages', () => {
-    const i18n = read('i18n/index.ts');
+    const i18n = i18nSource();
     expect(i18n.match(/^ {2}actionDescs: \{/gm)).toHaveLength(5);
   });
 });

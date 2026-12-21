@@ -42,7 +42,7 @@ vi.mock('@/sync/rowCipher', () => ({
 
 const row = { key: 'g', title: 'G', memberLabel: '', amountText: '', directionLabel: '' };
 const snap = (viewerId: string, net = '0'): HomeSnapshot => ({
-  v: 1,
+  v: 2,
   viewerId,
   headline: { currency: 'INR', net, owed: '0', owing: '0', owedGroups: 0, owingGroups: 0 },
   needs: [],
@@ -50,6 +50,8 @@ const snap = (viewerId: string, net = '0'): HomeSnapshot => ({
   comingUp: [],
   personal: row,
   groups: [],
+  companyIds: [],
+  reviewCount: 0,
 });
 
 // The store caches per owner in module memory, so each test uses its own ids.
@@ -160,7 +162,7 @@ describe('home snapshot parsing of masked and odd rows', () => {
   });
 
   it('rejects a wrong version, missing headline, and the literal "null" / empty', () => {
-    expect(parseSnapshot(text({ v: 2 as never }), 'a')).toBeNull();
+    expect(parseSnapshot(text({ v: 1 as never }), 'a')).toBeNull();
     expect(parseSnapshot(text({ headline: undefined as never }), 'a')).toBeNull();
     expect(parseSnapshot('null', 'a')).toBeNull();
     expect(parseSnapshot('', 'a')).toBeNull();

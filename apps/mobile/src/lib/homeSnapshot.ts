@@ -36,7 +36,7 @@ export interface SnapRow {
 }
 
 export interface HomeSnapshot {
-  v: 1;
+  v: 2;
   viewerId: string;
   headline: {
     currency: string;
@@ -51,10 +51,17 @@ export interface HomeSnapshot {
   comingUp: SnapRow[];
   personal: SnapRow | null;
   groups: SnapRow[];
+  /** What the first frame reads from the mirror besides rows: company ids (cold-start space)
+   *  and the Review count (tab badge), so neither pops in after hydration. */
+  companyIds: string[];
+  reviewCount: number;
 }
 
 /** Storage key; per account, so one account's frame is never read for another. */
-export const snapshotKey = (viewerId: string): string => `home:snapshot:v1:${viewerId}`;
+export const snapshotKey = (viewerId: string): string => `home:snapshot:v2:${viewerId}`;
+
+/** The v1 key, removed on sign-out wipe so nothing of it lingers. */
+export const legacySnapshotKey = (viewerId: string): string => `home:snapshot:v1:${viewerId}`;
 
 export const serialiseSnapshot = (snapshot: HomeSnapshot): string => JSON.stringify(snapshot);
 
@@ -103,16 +110,31 @@ export function parseSnapshot(raw: string | null, viewerId: string): HomeSnapsho
   if (!raw) return null;
   try {
     const s = JSON.parse(raw) as HomeSnapshot;
-    if (s.v !== 1 || s.viewerId !== viewerId) return null;
+    if (s.v !== 2 || s.viewerId !== viewerId) return null;
     const h = s.headline;
     if (!h || typeof h.currency !== 'string' || ![h.net, h.owed, h.owing].every(isBigIntText)) {
       return null;
     }
     if (!isInt(h.owedGroups) || !isInt(h.owingGroups) || !isInt(s.needsTotal)) return null;
+    if (!isInt(s.reviewCount) || !Array.isArray(s.companyIds) || !s.companyIds.every(isStr)) {
+      return null;
+    }
     if (!isRows(s.needs) || !isRows(s.comingUp) || !isRows(s.groups)) return null;
     if (s.personal !== null && !isRow(s.personal)) return null;
     return s;
   } catch {
     return null;
   }
+}
+
+/**
+ * Paint the stored frame instead of the skeleton? Only for this account's own snapshot, and
+ * only while the live frame is not ready (mirror hydrating, or first sync pending).
+ */
+export function paintsStored(
+  stored: HomeSnapshot | null,
+  viewerId: string | null,
+  showSkeleton: boolean,
+): stored is HomeSnapshot {
+  return showSkeleton && stored !== null && viewerId !== null && stored.viewerId === viewerId;
 }

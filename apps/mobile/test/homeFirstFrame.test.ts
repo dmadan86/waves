@@ -8,11 +8,17 @@ const read = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
 // tab) for ~2s after the splash, then jumped. The first frame must already be the final layout.
 describe('Home first frame', () => {
   const home = read('src/app/(tabs)/index.tsx');
-  it('holds the splash while the mirror hydrates', () => {
-    expect(home).toMatch(/useColdStartSpace\(\s*!showSkeleton,\s*companyIds,\s*hydrating &&/);
+  it('holds the splash while the mirror hydrates, unless the stored frame paints', () => {
+    expect(home).toMatch(
+      /useColdStartSpace\(\s*coldStartReady,\s*companyIds,\s*hydrating && !hydrateGaveUp && !showStale/,
+    );
+    expect(home).toMatch(
+      /coldStartReady = !showSkeleton \|\| \(showStale && stored\.companyIds\.length === 0\)/,
+    );
   });
-  it('never draws the older snapshot body while hydrating', () => {
-    expect(home).toMatch(/showStale = showSkeleton && !hydrating && stored !== null/);
+  it('paints the stored frame in the live layout while hydrating (own account only)', () => {
+    expect(home).toMatch(/showStale = paintsStored\(stored, viewerId, showSkeleton\)/);
+    expect(home).toContain("startupMark('homeSnapshotPainted')");
   });
   it("puts Credits in Settle up's slot for Free (Pro keeps Settle up); Settle up stays in All actions", () => {
     const qa = read('src/components/home/HomeQuickActions.tsx');

@@ -21,13 +21,17 @@ import { DEFERRED_TABLES } from './deferredTables';
 import { mapYielding } from './hydrateChunk';
 import { DATABASE_NAME, migrateLegacyDatabaseFile } from './legacyDatabase';
 import {
-  decryptWith,
   destroyE2eeKey,
   destroyKey,
   encryptWith,
   isSealed,
-  loadE2eeKey,
   loadKey,
+  openRow,
+  openRows,
+  sealRow,
+  sealRows,
+  v2Available,
+  WRITE_V2,
 } from './rowCipher';
 import type { RetainedWork } from './retention';
 import { Serial } from './serial';
@@ -202,6 +206,13 @@ class SqliteStore implements LocalStore {
     await this.db();
   }
 
+  /** Called at launch, before sign-in is known: the open and the keystore read run side by side, off the serial queue. */
+  async warm(): Promise<void> {
+    await Promise.all([this.db(), loadKey().then(() => startupMark('keyLoaded'))]).catch(
+      () => undefined,
+    ); // the first real read retries and reports
+  }
+
   /**
    * The open connection, opening it once if need be.
    *
@@ -216,10 +227,13 @@ class SqliteStore implements LocalStore {
     this.opening ??= (async () => {
       // Before the open, never after: opening first would create an empty
       // `waves.db` and leave the real one stranded under its old name.
+      startupMark('dbOpenStart');
       await migrateLegacyDatabaseFile();
       const database = await SQLite.openDatabaseAsync(DATABASE_NAME);
+      startupMark('dbOpened');
       await database.execAsync(SCHEMA);
       await this.migrate(database);
+      startupMark('dbReady');
       this.database = database;
       return database;
     })();
@@ -315,7 +329,15 @@ class SqliteStore implements LocalStore {
     if (rows.length === 0) return;
     await this.serial.run(async () => {
       const database = await this.db();
-      const key = await loadKey();
+      // Sealed before the transaction opens: v2 sealing is async native work, and the
+      // transaction should hold the file only for the inserts.
+      const sealed = await sealRows(
+        'mirror',
+        rows.map((row) => ({
+          plain: JSON.stringify(row.row),
+          aad: mirrorAad(row.table, row.id, row.groupId, row.seq),
+        })),
+      );
       // One transaction: a pull is one fact, and half of it landing after a kill
       // would leave the mirror ahead of its own cursor.
       await database.withTransactionAsync(async () => {
@@ -329,17 +351,13 @@ class SqliteStore implements LocalStore {
              group_id = excluded.group_id, seq = excluded.seq, json = excluded.json`,
         );
         try {
-          for (const row of rows) {
+          for (const [i, row] of rows.entries()) {
             await upsert.executeAsync([
               row.table,
               row.id,
               row.groupId,
               row.seq,
-              encryptWith(
-                key,
-                JSON.stringify(row.row),
-                mirrorAad(row.table, row.id, row.groupId, row.seq),
-              ),
+              sealed[i] as string,
             ]);
           }
         } finally {
@@ -369,7 +387,6 @@ class SqliteStore implements LocalStore {
     return this.serial.run(async () => {
       startupMark(scope === 'deferred' ? 'deferredStart' : 'readRowsStart');
       const database = await this.db();
-      const key = await loadKey();
       const rows = await database.getAllAsync<{
         table_name: string;
         id: string;
@@ -395,16 +412,23 @@ class SqliteStore implements LocalStore {
       let firstFailure: unknown;
       let skipped = 0;
       const damagedGroups = new Set<string>();
-      const opened = await mapYielding(rows, (row): StoredRow | null => {
+      const plains = await openRows(
+        'mirror',
+        rows.map((row) => ({
+          stored: row.json,
+          aad: mirrorAad(row.table_name, row.id, row.group_id, row.seq),
+        })),
+      );
+      const opened = await mapYielding(rows, (row, i): StoredRow | null => {
         try {
+          const plain = plains[i] as string | Error;
+          if (plain instanceof Error) throw plain;
           return {
             table: row.table_name as SyncTable,
             id: row.id,
             groupId: row.group_id,
             seq: row.seq,
-            row: JSON.parse(
-              decryptWith(key, row.json, mirrorAad(row.table_name, row.id, row.group_id, row.seq)),
-            ) as MirrorRow,
+            row: JSON.parse(plain) as MirrorRow,
           };
         } catch (error) {
           skipped += 1;
@@ -464,7 +488,6 @@ class SqliteStore implements LocalStore {
   readQueue(): Promise<QueuedMutation[]> {
     return this.serial.run(async () => {
       const database = await this.db();
-      const key = await loadKey();
       const rows = await database.getAllAsync<{
         client_mutation_id: string;
         seq: number;
@@ -476,13 +499,15 @@ class SqliteStore implements LocalStore {
       const queue: QueuedMutation[] = [];
       const quarantined: string[] = [];
       let firstFailure: unknown;
-      for (const row of rows) {
+      const plains = await openRows(
+        'mirror',
+        rows.map((row) => ({ stored: row.json, aad: queueAad(row.client_mutation_id, row.seq) })),
+      );
+      for (const [i, row] of rows.entries()) {
         try {
-          queue.push(
-            JSON.parse(
-              decryptWith(key, row.json, queueAad(row.client_mutation_id, row.seq)),
-            ) as QueuedMutation,
-          );
+          const plain = plains[i] as string | Error;
+          if (plain instanceof Error) throw plain;
+          queue.push(JSON.parse(plain) as QueuedMutation);
         } catch (error) {
           quarantined.push(row.client_mutation_id);
           firstFailure ??= error;
@@ -521,25 +546,23 @@ class SqliteStore implements LocalStore {
 
   private async insertQueued(
     database: SQLite.SQLiteDatabase,
-    key: Awaited<ReturnType<typeof loadKey>>,
     mutations: readonly QueuedMutation[],
     verb: 'INSERT' | 'INSERT OR REPLACE',
   ): Promise<void> {
+    const sealed = await sealRows(
+      'mirror',
+      mutations.map((m) => ({
+        plain: JSON.stringify(m),
+        aad: queueAad(m.clientMutationId, m.seq),
+      })),
+    );
     // Compiled once for the whole queue, as `putRows` does.
     const insert = await database.prepareAsync(
       `${verb} INTO pending_mutations (client_mutation_id, seq, json) VALUES (?, ?, ?)`,
     );
     try {
-      for (const mutation of mutations) {
-        await insert.executeAsync([
-          mutation.clientMutationId,
-          mutation.seq,
-          encryptWith(
-            key,
-            JSON.stringify(mutation),
-            queueAad(mutation.clientMutationId, mutation.seq),
-          ),
-        ]);
+      for (const [i, mutation] of mutations.entries()) {
+        await insert.executeAsync([mutation.clientMutationId, mutation.seq, sealed[i] as string]);
       }
     } finally {
       // A failing finalize must not replace the insert error; the rollback is what matters.
@@ -550,10 +573,9 @@ class SqliteStore implements LocalStore {
   writeQueue(queue: readonly QueuedMutation[]): Promise<void> {
     return this.serial.run(async () => {
       const database = await this.db();
-      const key = await loadKey();
       await database.withTransactionAsync(async () => {
         await this.clearQueueRows(database);
-        await this.insertQueued(database, key, queue, 'INSERT');
+        await this.insertQueued(database, queue, 'INSERT');
       });
     });
   }
@@ -562,22 +584,20 @@ class SqliteStore implements LocalStore {
   appendQueue(mutation: QueuedMutation): Promise<void> {
     return this.serial.run(async () => {
       const database = await this.db();
-      const key = await loadKey();
-      await this.insertQueued(database, key, [mutation], 'INSERT OR REPLACE');
+      await this.insertQueued(database, [mutation], 'INSERT OR REPLACE');
     });
   }
 
   readDraft<T>(key: string): Promise<T | null> {
     return this.serial.run(async () => {
       const database = await this.db();
-      const dek = await loadKey();
       const row = await database.getFirstAsync<{ json: string }>(
         `SELECT json FROM drafts WHERE key = ?`,
         [key],
       );
       if (!row) return null;
       try {
-        return JSON.parse(decryptWith(dek, row.json, draftAad(key))) as T;
+        return JSON.parse(await openRow('mirror', row.json, draftAad(key))) as T;
       } catch (error) {
         // A draft is a convenience — an unreadable one is a form that opens
         // blank, which is exactly what it would do if it had never been saved.
@@ -590,11 +610,11 @@ class SqliteStore implements LocalStore {
   writeDraft(key: string, value: unknown): Promise<void> {
     return this.serial.run(async () => {
       const database = await this.db();
-      const dek = await loadKey();
+      const sealed = await sealRow('mirror', JSON.stringify(value), draftAad(key));
       await database.runAsync(
         `INSERT INTO drafts (key, json, saved_at) VALUES (?, ?, ?)
          ON CONFLICT (key) DO UPDATE SET json = excluded.json, saved_at = excluded.saved_at`,
-        [key, encryptWith(dek, JSON.stringify(value), draftAad(key)), new Date().toISOString()],
+        [key, sealed, new Date().toISOString()],
       );
     });
   }
@@ -609,7 +629,6 @@ class SqliteStore implements LocalStore {
   listDrafts(): Promise<{ key: string; value: unknown; savedAt: string }[]> {
     return this.serial.run(async () => {
       const database = await this.db();
-      const dek = await loadKey();
       const rows = await database.getAllAsync<{ key: string; json: string; saved_at: string }>(
         `SELECT key, json, saved_at FROM drafts ORDER BY saved_at DESC`,
       );
@@ -620,7 +639,7 @@ class SqliteStore implements LocalStore {
         try {
           drafts.push({
             key: row.key,
-            value: JSON.parse(decryptWith(dek, row.json, draftAad(row.key))) as unknown,
+            value: JSON.parse(await openRow('mirror', row.json, draftAad(row.key))) as unknown,
             savedAt: row.saved_at,
           });
         } catch (error) {
@@ -636,7 +655,10 @@ class SqliteStore implements LocalStore {
   forgetGroup(groupId: string, queue: readonly QueuedMutation[]): Promise<void> {
     return this.serial.run(async () => {
       const database = await this.db();
-      const key = await loadKey();
+      const sealed = await sealRows(
+        'mirror',
+        queue.map((m) => ({ plain: JSON.stringify(m), aad: queueAad(m.clientMutationId, m.seq) })),
+      );
       // All three in one transaction: the mirror rows, the cursor and the queue
       // are one fact — "this group is gone" — so a kill between them must not
       // leave the queue replaying against rows that no longer exist.
@@ -644,18 +666,10 @@ class SqliteStore implements LocalStore {
         await database.runAsync(`DELETE FROM mirror_rows WHERE group_id = ?`, [groupId]);
         await database.runAsync(`DELETE FROM sync_cursors WHERE group_id = ?`, [groupId]);
         await this.clearQueueRows(database);
-        for (const mutation of queue) {
+        for (const [i, mutation] of queue.entries()) {
           await database.runAsync(
             `INSERT INTO pending_mutations (client_mutation_id, seq, json) VALUES (?, ?, ?)`,
-            [
-              mutation.clientMutationId,
-              mutation.seq,
-              encryptWith(
-                key,
-                JSON.stringify(mutation),
-                queueAad(mutation.clientMutationId, mutation.seq),
-              ),
-            ],
+            [mutation.clientMutationId, mutation.seq, sealed[i] as string],
           );
         }
       });
@@ -735,39 +749,51 @@ class SqliteStore implements LocalStore {
       return Promise.resolve();
     return this.serial.run(async () => {
       const database = await this.db();
-      const key = await loadE2eeKey();
+      // Everything is sealed before the transaction opens (v2 sealing is async native work).
+      const sealedCounters = await this.sealCounters(counters);
+      const sealedRows = await sealRows(
+        'e2ee',
+        rows.map((row) => ({
+          plain: e2ee.encodeJson(row.state),
+          aad: e2eeRecordAad(row.groupId, row.id),
+        })),
+      );
+      const sealedOutbox = await sealRows(
+        'e2ee',
+        outbox.map((item) => ({
+          plain: e2ee.encodeJson(item.msg),
+          aad: e2eeOutboxAad(item.id, item.groupId),
+        })),
+      );
+      const sealedPending = await sealRows(
+        'e2ee',
+        pending.map(([groupId, operations]) => ({
+          plain: e2ee.encodeJson(operations),
+          aad: e2eePendingAad(groupId),
+        })),
+      );
       await database.withTransactionAsync(async () => {
-        await this.putCounters(database, key, counters);
-        for (const row of rows)
+        await this.putCounters(database, counters, sealedCounters);
+        for (const [i, row] of rows.entries())
           await database.runAsync(
             `INSERT INTO e2ee_records (group_id, id, kind, json) VALUES (?, ?, ?, ?)
              ON CONFLICT (group_id, id) DO UPDATE SET kind = excluded.kind, json = excluded.json`,
-            [
-              row.groupId,
-              row.id,
-              row.kind,
-              encryptWith(key, e2ee.encodeJson(row.state), e2eeRecordAad(row.groupId, row.id)),
-            ],
+            [row.groupId, row.id, row.kind, sealedRows[i] as string],
           );
-        for (const item of outbox)
+        for (const [i, item] of outbox.entries())
           await database.runAsync(
             `INSERT INTO e2ee_outbox (id, group_id, msg_json, created_at) VALUES (?, ?, ?, ?)
              ON CONFLICT (id) DO NOTHING`,
-            [
-              item.id,
-              item.groupId,
-              encryptWith(key, e2ee.encodeJson(item.msg), e2eeOutboxAad(item.id, item.groupId)),
-              item.createdAt,
-            ],
+            [item.id, item.groupId, sealedOutbox[i] as string, item.createdAt],
           );
-        for (const [groupId, operations] of pending) {
+        for (const [i, [groupId, operations]] of pending.entries()) {
           const old = await database.getFirstAsync<{ json: string }>(
             `SELECT json FROM e2ee_pending WHERE group_id = ?`,
             [groupId],
           );
           if (old) {
             try {
-              decryptWith(key, old.json, e2eePendingAad(groupId));
+              await openRow('e2ee', old.json, e2eePendingAad(groupId));
             } catch {
               await database.runAsync(
                 `INSERT OR IGNORE INTO e2ee_pending (group_id, json) VALUES (?, ?)`,
@@ -781,7 +807,7 @@ class SqliteStore implements LocalStore {
             await database.runAsync(
               `INSERT INTO e2ee_pending (group_id, json) VALUES (?, ?)
                ON CONFLICT (group_id) DO UPDATE SET json = excluded.json`,
-              [groupId, encryptWith(key, e2ee.encodeJson(operations), e2eePendingAad(groupId))],
+              [groupId, sealedPending[i] as string],
             );
           }
         }
@@ -789,24 +815,26 @@ class SqliteStore implements LocalStore {
     });
   }
 
+  private sealCounters(counters: readonly E2eeCounterRow[]): Promise<string[]> {
+    return sealRows(
+      'e2ee',
+      counters.map((c) => ({
+        plain: e2ee.encodeJson({ max: c.max, seen: c.seen }),
+        aad: e2eeCounterAad(c.groupId, c.deviceId),
+      })),
+    );
+  }
+
   private async putCounters(
     database: SQLite.SQLiteDatabase,
-    key: Awaited<ReturnType<typeof loadE2eeKey>>,
     counters: readonly E2eeCounterRow[],
+    sealed: readonly string[],
   ): Promise<void> {
-    for (const c of counters)
+    for (const [i, c] of counters.entries())
       await database.runAsync(
         `INSERT INTO e2ee_counters (group_id, device_id, json) VALUES (?, ?, ?)
          ON CONFLICT (group_id, device_id) DO UPDATE SET json = excluded.json`,
-        [
-          c.groupId,
-          c.deviceId,
-          encryptWith(
-            key,
-            e2ee.encodeJson({ max: c.max, seen: c.seen }),
-            e2eeCounterAad(c.groupId, c.deviceId),
-          ),
-        ],
+        [c.groupId, c.deviceId, sealed[i] as string],
       );
   }
 
@@ -814,26 +842,29 @@ class SqliteStore implements LocalStore {
     if (rows.length === 0) return Promise.resolve();
     return this.serial.run(async () => {
       const database = await this.db();
-      const key = await loadE2eeKey();
-      await database.withTransactionAsync(() => this.putCounters(database, key, rows));
+      const sealed = await this.sealCounters(rows);
+      await database.withTransactionAsync(() => this.putCounters(database, rows, sealed));
     });
   }
 
   readE2eeCounters(): Promise<E2eeCounterRow[]> {
     return this.serial.run(async () => {
       const database = await this.db();
-      const key = await loadE2eeKey();
       const rows = await database.getAllAsync<{
         group_id: string;
         device_id: string;
         json: string;
       }>(`SELECT group_id, device_id, json FROM e2ee_counters`);
       const out: E2eeCounterRow[] = [];
-      for (const r of rows) {
+      const plains = await openRows(
+        'e2ee',
+        rows.map((r) => ({ stored: r.json, aad: e2eeCounterAad(r.group_id, r.device_id) })),
+      );
+      for (const [i, r] of rows.entries()) {
         try {
-          const v = e2ee.decodeJson(
-            decryptWith(key, r.json, e2eeCounterAad(r.group_id, r.device_id)),
-          ) as { max: number; seen: number[] };
+          const plain = plains[i] as string | Error;
+          if (plain instanceof Error) throw plain;
+          const v = e2ee.decodeJson(plain) as { max: number; seen: number[] };
           out.push({ groupId: r.group_id, deviceId: r.device_id, max: v.max, seen: v.seen });
         } catch {
           // Unreadable counter state fails closed: nothing from that sender is accepted.
@@ -853,21 +884,22 @@ class SqliteStore implements LocalStore {
   replaceE2eeGroup(groupId: string, rows: readonly E2eeRecordRow[]): Promise<void> {
     return this.serial.run(async () => {
       const database = await this.db();
-      const key = await loadE2eeKey();
+      const sealed = await sealRows(
+        'e2ee',
+        rows.map((row) => ({
+          plain: e2ee.encodeJson(row.state),
+          aad: e2eeRecordAad(row.groupId, row.id),
+        })),
+      );
       await database.withTransactionAsync(async () => {
         await database.runAsync(`DELETE FROM e2ee_records WHERE group_id = ?`, [groupId]);
         await database.runAsync(`DELETE FROM e2ee_outbox WHERE group_id = ?`, [groupId]);
         await database.runAsync(`DELETE FROM e2ee_pending WHERE group_id = ?`, [groupId]);
-        for (const row of rows)
+        for (const [i, row] of rows.entries())
           await database.runAsync(
             `INSERT INTO e2ee_records (group_id, id, kind, json) VALUES (?, ?, ?, ?)
              ON CONFLICT (group_id, id) DO UPDATE SET kind = excluded.kind, json = excluded.json`,
-            [
-              row.groupId,
-              row.id,
-              row.kind,
-              encryptWith(key, e2ee.encodeJson(row.state), e2eeRecordAad(row.groupId, row.id)),
-            ],
+            [row.groupId, row.id, row.kind, sealed[i] as string],
           );
       });
     });
@@ -876,7 +908,6 @@ class SqliteStore implements LocalStore {
   readE2eeRecords(): Promise<E2eeRecordRow[]> {
     return this.serial.run(async () => {
       const database = await this.db();
-      const key = await loadE2eeKey();
       const rows = await database.getAllAsync<{
         group_id: string;
         id: string;
@@ -886,15 +917,19 @@ class SqliteStore implements LocalStore {
       const out: E2eeRecordRow[] = [];
       let skipped = 0;
       let firstFailure: unknown;
-      for (const row of rows) {
+      const plains = await openRows(
+        'e2ee',
+        rows.map((row) => ({ stored: row.json, aad: e2eeRecordAad(row.group_id, row.id) })),
+      );
+      for (const [i, row] of rows.entries()) {
         try {
+          const plain = plains[i] as string | Error;
+          if (plain instanceof Error) throw plain;
           out.push({
             groupId: row.group_id,
             id: row.id,
             kind: row.kind,
-            state: e2ee.decodeJson(
-              decryptWith(key, row.json, e2eeRecordAad(row.group_id, row.id)),
-            ) as e2ee.RecordState,
+            state: e2ee.decodeJson(plain) as e2ee.RecordState,
           });
         } catch (error) {
           skipped += 1;
@@ -909,7 +944,6 @@ class SqliteStore implements LocalStore {
   readE2eeOutbox(): Promise<E2eeOutboxRow[]> {
     return this.serial.run(async () => {
       const database = await this.db();
-      const key = await loadE2eeKey();
       const rows = await database.getAllAsync<{
         id: string;
         group_id: string;
@@ -919,14 +953,18 @@ class SqliteStore implements LocalStore {
       const out: E2eeOutboxRow[] = [];
       let skipped = 0;
       let firstFailure: unknown;
-      for (const row of rows) {
+      const plains = await openRows(
+        'e2ee',
+        rows.map((row) => ({ stored: row.msg_json, aad: e2eeOutboxAad(row.id, row.group_id) })),
+      );
+      for (const [i, row] of rows.entries()) {
         try {
+          const plain = plains[i] as string | Error;
+          if (plain instanceof Error) throw plain;
           out.push({
             id: row.id,
             groupId: row.group_id,
-            msg: e2ee.decodeJson(
-              decryptWith(key, row.msg_json, e2eeOutboxAad(row.id, row.group_id)),
-            ),
+            msg: e2ee.decodeJson(plain),
             createdAt: row.created_at,
           });
         } catch (error) {
@@ -942,7 +980,6 @@ class SqliteStore implements LocalStore {
   readE2eePending(): Promise<[string, e2ee.PendingOp[]][]> {
     return this.serial.run(async () => {
       const database = await this.db();
-      const key = await loadE2eeKey();
       const rows = await database.getAllAsync<{ group_id: string; json: string }>(
         `SELECT group_id, json FROM e2ee_pending`,
       );
@@ -951,7 +988,9 @@ class SqliteStore implements LocalStore {
       for (const row of rows) {
         if (row.group_id.startsWith(CORRUPT_PENDING)) continue; // kept aside by writeE2eePending
         try {
-          const value = e2ee.decodeJson(decryptWith(key, row.json, e2eePendingAad(row.group_id)));
+          const value = e2ee.decodeJson(
+            await openRow('e2ee', row.json, e2eePendingAad(row.group_id)),
+          );
           if (Array.isArray(value)) out.push([row.group_id, value as e2ee.PendingOp[]]);
         } catch {
           skipped += 1;
@@ -966,7 +1005,10 @@ class SqliteStore implements LocalStore {
   writeE2eePending(groupId: string, pending: readonly e2ee.PendingOp[]): Promise<void> {
     return this.serial.run(async () => {
       const database = await this.db();
-      const key = await loadE2eeKey();
+      const sealed =
+        pending.length === 0
+          ? ''
+          : await sealRow('e2ee', e2ee.encodeJson(pending), e2eePendingAad(groupId));
       // An unreadable row is set aside, not overwritten, so its operations are not silently lost.
       const old = await database.getFirstAsync<{ json: string }>(
         `SELECT json FROM e2ee_pending WHERE group_id = ?`,
@@ -974,7 +1016,7 @@ class SqliteStore implements LocalStore {
       );
       if (old) {
         try {
-          decryptWith(key, old.json, e2eePendingAad(groupId));
+          await openRow('e2ee', old.json, e2eePendingAad(groupId));
         } catch {
           await database.runAsync(
             `INSERT OR IGNORE INTO e2ee_pending (group_id, json) VALUES (?, ?)`,
@@ -989,7 +1031,7 @@ class SqliteStore implements LocalStore {
       await database.runAsync(
         `INSERT INTO e2ee_pending (group_id, json) VALUES (?, ?)
          ON CONFLICT (group_id) DO UPDATE SET json = excluded.json`,
-        [groupId, encryptWith(key, e2ee.encodeJson(pending), e2eePendingAad(groupId))],
+        [groupId, sealed],
       );
     });
   }
@@ -1007,11 +1049,12 @@ class SqliteStore implements LocalStore {
   updateE2eeOutbox(row: E2eeOutboxRow): Promise<void> {
     return this.serial.run(async () => {
       const database = await this.db();
-      const key = await loadE2eeKey();
-      await database.runAsync(`UPDATE e2ee_outbox SET msg_json = ? WHERE id = ?`, [
-        encryptWith(key, e2ee.encodeJson(row.msg), e2eeOutboxAad(row.id, row.groupId)),
-        row.id,
-      ]);
+      const sealed = await sealRow(
+        'e2ee',
+        e2ee.encodeJson(row.msg),
+        e2eeOutboxAad(row.id, row.groupId),
+      );
+      await database.runAsync(`UPDATE e2ee_outbox SET msg_json = ? WHERE id = ?`, [sealed, row.id]);
     });
   }
 
@@ -1027,6 +1070,117 @@ class SqliteStore implements LocalStore {
       });
       await destroyE2eeKey();
     });
+  }
+
+  /**
+   * Re-seal every v1 value as v2, in the background. Only does anything once `WRITE_V2` is on
+   * and the native AES self-test passed. Resumable and idempotent by construction: the state
+   * is the data (a row is either `v1:` or `v2:`), each chunk is one transaction, and a row
+   * changed by the app between our read and our write is left alone (compare-and-swap on the
+   * old ciphertext). A value that will not open is skipped, never rewritten.
+   */
+  async migrateSealing(
+    options: { chunk?: number; pause?: () => Promise<void>; force?: boolean } = {},
+  ): Promise<void> {
+    if (!(WRITE_V2 || options.force) || !(await v2Available())) return;
+    const chunk = options.chunk ?? 100;
+    const pause = options.pause ?? (() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+    const targets: {
+      name: string;
+      scope: 'mirror' | 'e2ee';
+      col: string;
+      pk: readonly string[];
+      aad: (row: Record<string, string>) => string;
+    }[] = [
+      {
+        name: 'mirror_rows',
+        scope: 'mirror',
+        col: 'json',
+        pk: ['table_name', 'id'],
+        aad: (r) =>
+          mirrorAad(r.table_name as string, r.id as string, r.group_id as string, Number(r.seq)),
+      },
+      {
+        name: 'pending_mutations',
+        scope: 'mirror',
+        col: 'json',
+        pk: ['client_mutation_id'],
+        aad: (r) => queueAad(r.client_mutation_id as string, Number(r.seq)),
+      },
+      {
+        name: 'drafts',
+        scope: 'mirror',
+        col: 'json',
+        pk: ['key'],
+        aad: (r) => draftAad(r.key as string),
+      },
+      {
+        name: 'e2ee_records',
+        scope: 'e2ee',
+        col: 'json',
+        pk: ['group_id', 'id'],
+        aad: (r) => e2eeRecordAad(r.group_id as string, r.id as string),
+      },
+      {
+        name: 'e2ee_outbox',
+        scope: 'e2ee',
+        col: 'msg_json',
+        pk: ['id'],
+        aad: (r) => e2eeOutboxAad(r.id as string, r.group_id as string),
+      },
+      {
+        name: 'e2ee_pending',
+        scope: 'e2ee',
+        col: 'json',
+        pk: ['group_id'],
+        aad: (r) => e2eePendingAad(r.group_id as string),
+      },
+      {
+        name: 'e2ee_counters',
+        scope: 'e2ee',
+        col: 'json',
+        pk: ['group_id', 'device_id'],
+        aad: (r) => e2eeCounterAad(r.group_id as string, r.device_id as string),
+      },
+    ];
+    for (const t of targets) {
+      let after = 0; // rowid cursor: rows that fail to open are passed over, not retried forever
+      for (;;) {
+        const done = await this.serial.run(async () => {
+          const database = await this.db();
+          const rows = await database.getAllAsync<Record<string, string | number>>(
+            `SELECT rowid AS _rid, * FROM ${t.name} WHERE ${t.col} LIKE 'v1:%' AND rowid > ? ORDER BY rowid LIMIT ?`,
+            [after, chunk],
+          );
+          if (rows.length === 0) return true;
+          after = Number(rows[rows.length - 1]?._rid);
+          const strs = rows as unknown as Record<string, string>[];
+          const aads = strs.map((r) => t.aad(r));
+          const opened = await openRows(
+            t.scope,
+            strs.map((r, i) => ({ stored: r[t.col] as string, aad: aads[i] })),
+          );
+          const todo = strs.map((r, i) => i).filter((i) => typeof opened[i] === 'string');
+          const sealed = await sealRows(
+            t.scope,
+            todo.map((i) => ({ plain: opened[i] as string, aad: aads[i] })),
+            true,
+          );
+          await database.withTransactionAsync(async () => {
+            for (const [n, i] of todo.entries()) {
+              const r = strs[i] as Record<string, string>;
+              await database.runAsync(
+                `UPDATE ${t.name} SET ${t.col} = ? WHERE ${t.pk.map((c) => `${c} = ?`).join(' AND ')} AND ${t.col} = ?`,
+                [sealed[n] as string, ...t.pk.map((c) => r[c] as string), r[t.col] as string],
+              );
+            }
+          });
+          return false;
+        });
+        if (done) break;
+        await pause();
+      }
+    }
   }
 
   readRetained(): Promise<RetainedWork | null> {

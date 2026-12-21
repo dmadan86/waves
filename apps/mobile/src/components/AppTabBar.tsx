@@ -69,6 +69,7 @@ import {
 import { useCompanySuspended } from '@/data/companyEntries';
 import { usePendingCount } from '@/lib/companyPending';
 import { useViewerCompanyIds, useViewerRole } from '@/lib/useCompanyTab';
+import { useHomeSnapshot } from '@/lib/homeSnapshotStore';
 import {
   backOrHome,
   router,
@@ -272,7 +273,10 @@ export function AppTabBar() {
   // is the whole point — a badge that disagreed with the screen it opens would
   // be worse than none.
   const captures = useCaptures();
-  const waitingCount = foldedCaptureCount(captures.data ?? []);
+  // While the mirror is still being read, the stored Home frame's count stands in (no badge pop-in).
+  const stored = useHomeSnapshot(viewerId);
+  const waitingCount =
+    captures.isLoading && stored ? stored.reviewCount : foldedCaptureCount(captures.data ?? []);
   const captureBadge = captureInboxActionState(waitingCount).badge;
 
   const personalItems = useMemo<PillTabItem[]>(

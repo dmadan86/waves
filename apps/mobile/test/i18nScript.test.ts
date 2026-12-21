@@ -7,7 +7,9 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-const SOURCE = readFileSync(join(__dirname, '../src/i18n/index.ts'), 'utf8').split('\n');
+const SOURCE = ['index', 'ta', 'hi', 'ar']
+  .flatMap((f) => readFileSync(join(__dirname, `../src/i18n/${f}.ts`), 'utf8').split('\n'))
+  .map((line) => line.replace(/^export const /, 'const '));
 const SCRIPTS: Record<string, RegExp> = {
   ta: /[஀-௿]/,
   hi: /[ऀ-ॿ]/,
