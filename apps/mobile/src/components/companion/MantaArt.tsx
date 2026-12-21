@@ -202,8 +202,8 @@ export function MantaArt({
         {[0, 1, 2].map((i) => (
           <Ripple key={i} index={i} pose={pose} />
         ))}
-        <AnimatedPath animatedProps={tail} fill={MANTA.tail} />
         <AnimatedPath animatedProps={far} fill="url(#mFar)" />
+        <AnimatedPath animatedProps={tail} fill={MANTA.tail} />
         <AnimatedPath
           animatedProps={near}
           fill="url(#mNear)"

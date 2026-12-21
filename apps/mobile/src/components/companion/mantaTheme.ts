@@ -31,17 +31,11 @@ export const BOX = { w: 240, h: 170 } as const;
  * The two wings, seen three-quarters: the near one (left) is larger and hangs lower, the far
  * one (right) is foreshortened and shorter. Each is five stations from the root (s = 0, .25,
  * .5, .75, 1) with the top and bottom edge height at rest; `px` is how far one world unit of
- * flex moves a station, so every station can bend on its own.
+ * flex moves a station, so every station can bend on its own. Top and bottom meet at the last station, so each wing ends in a soft point, never a blunt edge.
  */
 export const WINGS = {
-  near: {
-    rootX: 96,
-    tipX: 2,
-    top: [58, 64, 74, 86, 96],
-    bottom: [124, 120, 114, 107, 100],
-    px: 34,
-  },
-  far: { rootX: 134, tipX: 208, top: [58, 55, 52, 49, 46], bottom: [122, 112, 98, 78, 52], px: 22 },
+  near: { rootX: 96, tipX: 2, top: [58, 62, 72, 84, 96], bottom: [120, 120, 114, 106, 96], px: 34 },
+  far: { rootX: 134, tipX: 208, top: [58, 49, 43, 40, 38], bottom: [122, 108, 88, 60, 38], px: 22 },
 } as const;
 
 /** The face sits toward the near side (left of the body's centre); the far eye is narrower. */

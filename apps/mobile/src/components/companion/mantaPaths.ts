@@ -55,14 +55,14 @@ export function wingPath(spec: WingSpec, flex: readonly number[]): string {
 }
 
 /**
- * The thin tapered tail, an S that travels to the tip: the middle sways by `mid` pixels and
+ * The thin tapered tail, rooted under the back-centre of the body and trailing out below the far wing, an S that travels to the tip: the middle sways by `mid` pixels and
  * the tip by `tip` (a beat later), opposite ways, so it curves rather than swings.
  */
 export function tailPath(mid: number, tip: number): string {
   'worklet';
   return (
-    `M 140 104 C 160 ${n(98 - mid)} 184 ${n(126 + mid * 0.9)} 212 ${n(122 - tip)} ` +
-    `C 186 ${n(132 + mid * 0.9)} 162 ${n(110 - mid)} 146 110 Z`
+    `M 134 102 C 160 ${n(96 - mid)} 186 ${n(122 + mid)} 214 ${n(128 - tip)} ` +
+    `C 188 ${n(130 + mid)} 160 ${n(114 - mid)} 134 114 Z`
   );
 }
 

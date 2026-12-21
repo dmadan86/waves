@@ -31,4 +31,22 @@ describe('manta three-quarter pose', () => {
     expect(tailPath(10, -10)).not.toEqual(tailPath(0, 0));
     expect(tailPath(10, -10)).not.toContain('NaN');
   });
+  it('both wings end in a point inside the box, at silence and at a loud peak', () => {
+    for (const w of [WINGS.near, WINGS.far]) {
+      expect(w.top[4]).toBe(w.bottom[4]);
+      for (const level of [0, 1]) {
+        const px = [0, 1, 2, 3, 4].map((k) => {
+          let m = 0;
+          for (let p = 0; p < 7; p += 0.1) m = Math.max(m, Math.abs(wingFlex(k / 4, p, level, 1)));
+          return m * w.px;
+        });
+        const nums =
+          wingPath(w, px)
+            .match(/-?\d+\.\d/g)
+            ?.map(Number) ?? [];
+        for (const v of nums) expect(v).toBeGreaterThanOrEqual(0);
+        expect(Math.max(...nums)).toBeLessThanOrEqual(240);
+      }
+    }
+  });
 });
