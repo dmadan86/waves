@@ -76,7 +76,7 @@ Waves is the money app for people who share money: friends on a trip, flatmates,
 - A **Business** space for staff expenses: claims, advances and wages, approved in a tap.
 - Staff see only their own entries unless you allow more, and owners can turn on two-step sign-in.
 
-**Your data**
+**Import, export and backup**
 
 - **Offline-first**: everything is saved on the phone first and syncs when you're back online.
 - **Import** from Splitwise (CSV), a spreadsheet or Money Manager. **Export** as JSON, CSV or PDF, and back the personal ledger up to Google Drive.
@@ -86,6 +86,28 @@ Waves is the money app for people who share money: friends on a trip, flatmates,
 
 - Apps for **iPhone and Android**, with **Apple Watch** and **Wear OS** apps, iPhone widgets, and a web app.
 - An **MCP server** so Claude, ChatGPT or Cursor can read and add expenses as you (see below), and a developer API.
+
+## Your data
+
+Where Waves keeps your data depends on the space. Groups live in the cloud, so everyone in a trip sees the same numbers. Personal and Family are private, so they are moving to your phone, with our server only passing sealed messages between devices, the way WhatsApp does.
+
+| Space | Where the data lives | How it syncs |
+| --- | --- | --- |
+| **Groups** (trips, flats, events) and **Business** | Our cloud database, with a copy on every member's phone | Offline queue to the sync server |
+| **Family** | Loans, budgets, recurring bills, rentals, vehicles, kids, dates and investments live only on the members' phones. Shared expenses and settlements are still on the server today and move to the phones next. | End-to-end encrypted, phone to phone |
+| **Personal** | On your phone, with a copy on your account today. It is moving to phone-only, synced between your own phones. | End-to-end encrypted, phone to phone |
+| **Receipt photos** | Cloud storage, linked to the expense. Not end-to-end encrypted yet. | Uploaded with the expense |
+
+**Phone to phone, end-to-end encrypted.** Each phone has its own key. A change is sealed separately for every device that should see it, and the server stores only the sealed copy until that device collects it, then deletes it (anything never collected is purged after 30 days). The server can see who is in a space and when a message moved, never amounts, names or notes. A new phone gets its data from another member's phone, or from your backup.
+
+**Backup.** Personal and Family can be backed up, encrypted, to your own Google Drive (iCloud on iPhone). Waves cannot read the backup.
+
+### How offline sync works
+
+Everything is written to the phone first, so Waves works on a plane or in a basement and catches up later.
+
+- **Groups.** Each change is queued on the phone with its own id. When the phone is back online the queue goes to the sync server, which applies each change exactly once (sending it twice is harmless), keeps a version history for every expense, and sends the change on to the other members' phones.
+- **Personal and Family.** These use a CRDT, a data type that merges without a server deciding. Every field carries a [hybrid logical clock](packages/core/src/e2ee/hlc.ts) stamp (time, counter and device), and [the merge](packages/core/src/e2ee/merge.ts) keeps the newest stamp per field, so two people editing different fields of the same bill both keep their change. A delete is a tombstone that hides everything written before it. The merge gives the same result in any order and with duplicates, so every phone ends up with the same books.
 
 ## Waves for AI agents (MCP)
 
