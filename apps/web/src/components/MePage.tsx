@@ -114,6 +114,9 @@ function Ledger({ profileId }: { profileId: string }) {
         <button type="button" className="btn brand" onClick={() => setEditing('new')}>
           {t.me.add}
         </button>
+        <Link className="btn soft" href="/me/spending">
+          {t.me.spending.link}
+        </Link>
         <Link className="btn soft" href="/me/import">
           {t.me.importStatement}
         </Link>
