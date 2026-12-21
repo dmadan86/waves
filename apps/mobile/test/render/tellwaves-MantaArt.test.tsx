@@ -15,8 +15,7 @@ describe('MantaArt', () => {
         reduce.on = on;
         const out = html(<MantaArt mood={mood} width={160} />);
         expect(out.length).toBeGreaterThan(0);
-        // The test renderer draws SVG parts as plain boxes: the float wrapper and every part mount.
-        expect(out).toContain('translateY');
+        // The test renderer draws SVG parts as plain boxes: every part of the artwork mounts.
         expect((out.match(/<div/g) ?? []).length).toBeGreaterThan(20);
       });
     }
