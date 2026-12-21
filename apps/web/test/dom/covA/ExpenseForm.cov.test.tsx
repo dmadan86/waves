@@ -157,16 +157,22 @@ describe('ExpenseForm: editing', () => {
   it('duplicates an expense as a new one dated today', async () => {
     seedGroup();
     api.handlers.writeExpense = () => ({});
+    // Serve the expense that was asked for, so the form provably copies e2 (not a default).
+    api.handlers.expense = (id: unknown) => EXPENSES.find((e) => e.id === id);
     await render({ copyFrom: 'e2' });
     await waitFor(() =>
       expect((screen.getByLabelText('What was it?') as HTMLInputElement).value).toBe(
-        'Dinner at Zeta',
+        'Taxi to airport',
       ),
     );
+    expect(calls('expense').map((c) => c.args[0])).toEqual(['e2']);
     expect(screen.getByText('Add an expense')).toBeTruthy();
     fireEvent.click(btn('Save'));
     await waitFor(() => expect(calls('writeExpense')).toHaveLength(1));
-    expect((calls('writeExpense')[0]!.args[0] as { expenseId: string }).expenseId).not.toBe('e1');
+    const saved = (calls('writeExpense')[0]!.args[0] as { expenseId?: string }).expenseId;
+    expect(saved).toEqual(expect.any(String));
+    expect(saved).not.toBe('');
+    expect(saved).not.toBe('e2');
   });
 });
 

@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { creditKnobs } from '../src/lib/ads';
 import { UID, arg, db, installSupa, queriesOf, resetDb } from './support/supa';
@@ -647,6 +647,16 @@ describe('agent writes', () => {
 });
 
 describe('notices', () => {
+  // A blank visibleFrom means "now", and the fixture's window ends 2027-01-01 12:00, so the
+  // valid notice is only valid before then. Pin the clock (Date only) to keep it valid forever.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T00:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   const ok = {
     kind: 'maintenance',
     startsAt: '2027-01-01T10:00',

@@ -403,8 +403,12 @@ describe('packs and pack requests', () => {
     expect(await submit(actions.save, { ...fields, id: UID })).toBe('/packs?saved=1');
     expect(queriesOf('packs', 'update')).toHaveLength(1);
     expect(await submit(actions.save, { ...fields, entries: '{' })).toMatch('error=The entries');
-    expect(await submit(actions.publish, { id: UID, status: 'withdrawn' })).toMatch(/\/packs\?/);
+    expect(await submit(actions.publish, { id: UID, status: 'unlisted' })).toBe('/packs?saved=1');
+    const statusUpdate = queriesOf('packs', 'update')[1];
+    expect(arg(statusUpdate, 'update')).toMatchObject({ status: 'unlisted' });
+    expect(arg(statusUpdate, 'eq', 1)).toBe(UID);
     expect(await submit(actions.publish, { id: UID, status: 'bogus' })).toMatch('error=Status');
+    expect(queriesOf('packs', 'update')).toHaveLength(2);
   });
 
   it('pack requests: lists and decides', async () => {

@@ -58,6 +58,8 @@ describe('repeating expense editor', () => {
     }
     fireEvent.change(freq, { target: { value: freq.options[1]!.value } });
     fireEvent.change(field('Category'), { target: { value: 'food' } });
+    // The start defaults to today; pin it so the end date stays after it whatever today is.
+    fireEvent.change(field('Start date'), { target: { value: '2026-06-01' } });
     fireEvent.change(field('End date (optional)'), { target: { value: '2027-01-01' } });
     fireEvent.submit(document.querySelector('form')!);
     await waitFor(() => expect(sent.length).toBeGreaterThan(0));

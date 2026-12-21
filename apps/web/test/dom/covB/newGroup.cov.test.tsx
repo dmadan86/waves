@@ -35,7 +35,9 @@ describe('new group', () => {
     api.handlers.createGroup = () => 'g9';
     await open();
     const clone = (await screen.findByRole('combobox', { name: /Copy from/ })) as HTMLSelectElement;
-    expect([...clone.options].map((o) => o.textContent)).not.toContain('👥 Biz');
+    const values = [...clone.options].map((o) => o.value);
+    expect(values).toContain('g1');
+    expect(values).not.toContain('co');
     fireEvent.change(clone, { target: { value: 'g1' } });
     await screen.findByRole('button', { name: /Remove Bo/ });
     expect((screen.getByPlaceholderText(/Goa trip/) as HTMLInputElement).value).toBe('Goa trip');

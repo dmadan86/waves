@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { api, installDom, mount } from '../harness';
@@ -130,20 +130,40 @@ describe('Shell', () => {
     expect(api.router.push.mock.calls.length).toBe(n);
   });
 
-  it('opens the help sheet with ? and the palette with Ctrl+K', async () => {
+  it('opens the help sheet with ?, and once it is closed Ctrl+K opens the palette', async () => {
     await renderShell();
+    const dialogOf = (el: Element) => el.closest('dialog') as HTMLDialogElement;
+    const help = dialogOf(screen.getByText('Keyboard shortcuts'));
+    const palette = dialogOf(screen.getByRole('combobox', { hidden: true }));
+    expect(help.open).toBe(false);
     key('?');
-    await waitFor(() => expect(document.body.textContent).toMatch(/shortcut/i));
+    await waitFor(() => expect(help.open).toBe(true));
+    // useShortcuts ignores every key while a dialog is open, so close the help first.
+    fireEvent.click(within(help).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(document.querySelector('dialog[open]')).toBeNull());
+    expect(palette.open).toBe(false);
+    key('k', { ctrlKey: true });
+    await waitFor(() => expect(palette.open).toBe(true));
+    expect(within(palette).getByRole('combobox')).toBeTruthy();
+  });
+
+  it('with shortcuts turned off, single keys do nothing but Ctrl+K still opens the palette', async () => {
     const { setShortcutsEnabled } = await import('../../../src/lib/shortcuts');
     setShortcutsEnabled(false);
-    const n = api.router.push.mock.calls.length;
-    key('a');
-    expect(api.router.push.mock.calls.length).toBe(n);
-    setShortcutsEnabled(true);
-    key('k', { ctrlKey: true });
-    await waitFor(() =>
-      expect(document.querySelector('dialog[open], [role="dialog"]')).toBeTruthy(),
-    );
+    try {
+      await renderShell();
+      const n = api.router.push.mock.calls.length;
+      key('a');
+      key('n');
+      key('?');
+      expect(api.router.push.mock.calls.length).toBe(n);
+      expect(document.querySelector('dialog[open]')).toBeNull();
+      key('k', { ctrlKey: true });
+      const palette = screen.getByRole('combobox', { hidden: true }).closest('dialog')!;
+      await waitFor(() => expect(palette.open).toBe(true));
+    } finally {
+      setShortcutsEnabled(true);
+    }
   });
 
   it('shows a rail tooltip for a hidden label and dismisses it', async () => {

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api, installDom, mount } from '../harness';
 import { PROFILE, seedGroup } from '../fixtures';
@@ -35,6 +35,10 @@ const button = (re: RegExp) =>
   screen.getAllByRole('button').find((b) => re.test(b.textContent ?? '')) as HTMLButtonElement;
 
 describe('connected apps', () => {
+  // Fresh mocks per test: a call left over from an earlier test must not satisfy an assertion here.
+  beforeEach(() => {
+    for (const fn of Object.values(apps)) fn.mockReset();
+  });
   async function open() {
     const Page = (await import('../../../src/app/settings/connected-apps/page')).default;
     return mount(<Page />);
@@ -106,7 +110,7 @@ describe('connected apps', () => {
     await waitFor(() => expect(document.querySelector('.error')).toBeTruthy());
     vi.stubGlobal('confirm', () => true);
     fireEvent.click(screen.getByText('Disconnect'));
-    await waitFor(() => expect(apps.disconnect).toHaveBeenCalled());
+    await waitFor(() => expect(apps.disconnect).toHaveBeenCalledTimes(1));
     expect(screen.getByText('Claude')).toBeTruthy();
   });
 });

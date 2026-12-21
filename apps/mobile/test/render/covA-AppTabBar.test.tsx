@@ -15,6 +15,8 @@ const s = vi.hoisted(() => ({
   suspended: false,
   captures: [] as unknown[],
   fab: null as null | { label: string; run: () => void },
+  // Stands in for COMPANY_FAB_ENABLED (shipped false), so the FAB tests can turn it on.
+  fabEnabled: false,
   mic: { recognition: true, micGranted: true },
   release: 'send' as string,
   nav: {
@@ -30,6 +32,15 @@ const s = vi.hoisted(() => ({
   ptt: { begin: vi.fn(), release: vi.fn(), cancel: vi.fn() },
 }));
 
+vi.mock('@/lib/tabBar', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/tabBar')>();
+  return {
+    ...actual,
+    // Off: the real showFab (COMPANY_FAB_ENABLED as shipped). On: the flag flipped to true.
+    showFab: (segments: readonly string[], company: boolean) =>
+      s.fabEnabled ? actual.resolveFab(segments) : actual.showFab(segments, company),
+  };
+});
 vi.mock('expo-router', () => ({
   useSegments: () => s.segments,
   useGlobalSearchParams: () => s.params,
@@ -96,6 +107,7 @@ afterEach(async () => {
   s.suspended = false;
   s.captures = [];
   s.fab = null;
+  s.fabEnabled = false;
   s.mic = { recognition: true, micGranted: true };
   s.release = 'send';
   for (const f of Object.values(s.nav)) f.mockReset();
@@ -262,7 +274,7 @@ describe('AppTabBar', () => {
     expect(handlers).toContain(s.nav.backOrHome);
   });
 
-  it('company bar: team/payments tabs, the pending badge, and the add FAB', async () => {
+  it('company bar: team/payments tabs and the pending badge; no add FAB while the flag is off', async () => {
     s.companyIds = ['c1'];
     s.role = 'admin';
     s.segments = ['group', '[id]', 'team'];
@@ -277,14 +289,25 @@ describe('AppTabBar', () => {
       .map((c) => c[0])
       .filter(Boolean) as (() => void)[];
     for (const h of handlers) h();
-    const add = Array.from(document.body.querySelectorAll('[aria-label="Add entry"]'))[0];
-    if (add) {
-      await press(add as HTMLElement);
-      expect(s.nav.push).toHaveBeenCalledWith('/group/c1/company-entry');
-    }
+    // COMPANY_FAB_ENABLED ships false: the company bar draws no add button.
+    expect(document.body.querySelector('[aria-label="Add entry"]')).toBeNull();
   });
 
-  it('company FAB runs a screen override, and a vendor gets no add', async () => {
+  it('company add FAB (flag on) opens the entry form', async () => {
+    s.fabEnabled = true;
+    s.companyIds = ['c1'];
+    s.role = 'admin';
+    s.segments = ['group', '[id]'];
+    s.params = { id: 'c1' };
+    await mount(<AppTabBar />);
+    const add = document.body.querySelector<HTMLElement>('[aria-label="Add entry"]');
+    expect(add).not.toBeNull();
+    await press(add!);
+    expect(s.nav.push).toHaveBeenCalledWith('/group/c1/company-entry');
+  });
+
+  it('company FAB (flag on) runs a screen override; a suspended company or a vendor gets no add', async () => {
+    s.fabEnabled = true;
     const run = vi.fn();
     s.fab = { label: 'Log hours', run };
     s.companyIds = ['c1'];
@@ -292,13 +315,18 @@ describe('AppTabBar', () => {
     s.segments = ['group', '[id]'];
     s.params = { id: 'c1' };
     await mount(<AppTabBar />);
-    const add = document.body.querySelector('[aria-label="Log hours"]');
-    if (add) {
-      await press(add as HTMLElement);
-      expect(run).toHaveBeenCalled();
-    }
+    const add = document.body.querySelector<HTMLElement>('[aria-label="Log hours"]');
+    expect(add).not.toBeNull();
+    await press(add!);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(s.nav.push).not.toHaveBeenCalled();
     await cleanup();
     s.suspended = true;
+    await mount(<AppTabBar />);
+    expect(document.body.querySelector('[aria-label="Log hours"]')).toBeNull();
+    await cleanup();
+    s.suspended = false;
+    s.role = 'vendor';
     await mount(<AppTabBar />);
     expect(document.body.querySelector('[aria-label="Log hours"]')).toBeNull();
   });

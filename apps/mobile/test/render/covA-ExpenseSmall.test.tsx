@@ -115,9 +115,25 @@ describe('EditTextSheet', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('keeps save disabled when the value is unchanged or saving', async () => {
+  it('keeps save disabled while the value is unchanged', async () => {
+    const onSave = vi.fn();
+    await mount(
+      <EditTextSheet visible title="Note" value="x" multiline onSave={onSave} onClose={vi.fn()} />,
+    );
+    expect(saveButton(en.common.save).getAttribute('aria-disabled')).toBe('true');
+    await press(en.common.save);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('keeps save disabled while saving, even with a changed value', async () => {
     const onSave = vi.fn();
     const m = await mount(
+      <EditTextSheet visible title="Note" value="x" multiline onSave={onSave} onClose={vi.fn()} />,
+    );
+    await type('Note', 'y');
+    // Changed and not saving: Save is live, so the saving case below is what disables it.
+    expect(saveButton(en.common.save).getAttribute('aria-disabled')).not.toBe('true');
+    await m.rerender(
       <EditTextSheet
         visible
         title="Note"
@@ -129,12 +145,20 @@ describe('EditTextSheet', () => {
       />,
     );
     expect(m.text()).toContain(en.common.loading);
-    await m.rerender(
-      <EditTextSheet visible={false} title="Note" value="x" onSave={onSave} onClose={vi.fn()} />,
-    );
+    expect(saveButton(en.common.loading).getAttribute('aria-disabled')).toBe('true');
+    await press(en.common.loading);
     expect(onSave).not.toHaveBeenCalled();
   });
 });
+
+/** The pressable that carries this label (the Button, not its inner text node). */
+function saveButton(label: string): HTMLElement {
+  const el = find(label);
+  if (!el) throw new Error(`no ${label} button`);
+  const button = el.closest<HTMLElement>('[role="button"],button');
+  if (!button) throw new Error(`${label} is not inside a button`);
+  return button;
+}
 
 describe('EditGroupSheetBody', () => {
   const props = () => ({

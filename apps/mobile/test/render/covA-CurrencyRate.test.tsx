@@ -139,6 +139,7 @@ describe('CurrencyRate', () => {
     expect(onFxChange).toHaveBeenLastCalledWith(null);
     await type(toLabel, '900');
     // A new amount re-derives the rate from the same charge.
+    onFxChange.mockClear();
     await m.rerender(
       <CurrencyRate
         groupCurrency="INR"
@@ -149,7 +150,16 @@ describe('CurrencyRate', () => {
         sheet={{ visible: true, onClose: vi.fn() }}
       />,
     );
-    expect(onFxChange).toHaveBeenCalledTimes(onFxChange.mock.calls.length);
+    // ₹900 (90000 paise) for $20.00 (2000 cents) is 45 INR per USD.
+    expect(onFxChange).toHaveBeenCalledTimes(1);
+    const fx = onFxChange.mock.calls[0]![0] as {
+      num: string;
+      den: string;
+      from: string;
+      to: string;
+    };
+    expect(fx).toMatchObject({ from: 'USD', to: 'INR' });
+    expect(Number(fx.num) / Number(fx.den)).toBe(45);
   });
 
   it('auto-fetches for the expense date and offers a retry on failure', async () => {
