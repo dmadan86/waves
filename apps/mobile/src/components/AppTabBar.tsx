@@ -12,11 +12,7 @@
  * screens. The account is reached from the header avatar rather than a tab, so
  * it is not one of the bar's destinations.
  *
- * The bar is a floating pill (see `PillTabBar`): icon-only destinations around
- * a high-contrast capsule holding "+" (the current space's add flow) and the
- * mic. The company bar keeps its own floating round buttons instead.
- *
- * The mic takes two gestures, not one. Tap it and the
+ * The raised mic in the middle takes two gestures, not one. Tap it and the
  * voice screen opens and listens, as it always has. *Hold* it and it becomes a
  * walkie-talkie: the screen opens the instant the finger lands, you talk while
  * you hold, and lifting ends the sentence — the gesture everybody already has
@@ -25,16 +21,7 @@
  * hold-only control is no control at all to a screen reader.
  */
 
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useGlobalSearchParams, useSegments } from 'expo-router';
@@ -43,7 +30,6 @@ import Animated, {
   Easing,
   Extrapolation,
   interpolate,
-  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -52,19 +38,16 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion } from '../lib/reducedMotion';
-import { showTabBar, tabBarTucked } from '../lib/tabBarScroll';
 
 import {
   BAR_HEIGHT,
   CenterButton,
   FAB_GAP,
-  FLOAT_GAP,
   hapticLight,
   hapticWarning,
   iconSize,
   PillTabBar,
   setTabBarFab,
-  useTabBarFrameHeight,
   useTheme,
   type PillTabAction,
   type PillTabItem,
@@ -134,14 +117,6 @@ import { preloadMantaModel, warmMantaModel } from '@/lib/voice/mantaModel';
  * reaches it, near enough to be an easy flick.
  */
 const CANCEL_DISTANCE = 72;
-
-/** Whether the centre capsule carries the "+" half next to the mic. Off: mic only. */
-const CAPSULE_ADD = false;
-
-// The bar's "+" opens the dashboard's quick expense sheet; loaded on the first tap, not at launch.
-const QuickExpenseSheet = lazy(() =>
-  import('@/components/QuickExpenseSheet').then((m) => ({ default: m.QuickExpenseSheet })),
-);
 
 /**
  * Each item reads the same clock, so a stagger never schedules React work.
@@ -255,43 +230,16 @@ export function AppTabBar() {
       ? withTiming(alt ? 1 : 0, { duration: 120 })
       : withSpring(alt ? 1 : 0, { duration: 300, dampingRatio: 0.8 });
   }, [alt, reduced, p, mic]);
-  // Scrolling down slides the bar off the bottom of the screen; scrolling up
-  // slides it straight back, no bounce, the way Instagram's does (see
-  // `tabBarScroll`). The distance clears the system navigation bar even where
-  // the app's safe-area inset reads 0 under three-button navigation, and the
-  // bar fades over the last stretch so nothing can be left peeking behind it.
-  const tuck = useSharedValue(0);
-  const tuckDistance = BAR_HEIGHT + FLOAT_GAP + Math.max(insets.bottom, 48) + 32;
-  const route = segments.join('/');
-  useEffect(() => {
-    // A new screen never opens with the bar away.
-    showTabBar();
-  }, [route]);
-  useAnimatedReaction(
-    () => tabBarTucked.value,
-    (to, previous) => {
-      if (to === previous) return;
-      if (reduced) tuck.value = withTiming(to, { duration: 160 });
-      else if (to === 1)
-        tuck.value = withTiming(1, { duration: 200, easing: Easing.in(Easing.quad) });
-      else tuck.value = withTiming(0, { duration: 260, easing: Easing.out(Easing.cubic) });
-    },
-    [reduced],
-  );
-  const sharedStyle = useAnimatedStyle(() => ({
-    opacity: (1 - p.value) * interpolate(tuck.value, [0.6, 1], [1, 0], Extrapolation.CLAMP),
-    transform: [{ translateY: tuck.value * tuckDistance }],
-  }));
-  const personalStyle = useAnimatedStyle(() => ({
-    opacity: p.value * interpolate(tuck.value, [0.6, 1], [1, 0], Extrapolation.CLAMP),
-    transform: [{ translateY: tuck.value * tuckDistance }],
-  }));
+  const sharedStyle = useAnimatedStyle(() => ({ opacity: 1 - p.value }));
+  const personalStyle = useAnimatedStyle(() => ({ opacity: p.value }));
   const tintStyle = useAnimatedStyle(() => ({ opacity: p.value * 0.35 }));
+  const centerStyle = useAnimatedStyle(() => ({
+    opacity: reduced ? 1 : 1 - p.value,
+    transform: reduced ? [] : [{ scale: 1 - p.value * 0.4 }],
+  }));
   const fabStyle = useAnimatedStyle(() => ({
-    opacity: p.value * interpolate(tuck.value, [0.6, 1], [1, 0], Extrapolation.CLAMP),
-    transform: reduced
-      ? [{ translateY: tuck.value * tuckDistance }]
-      : [{ translateY: tuck.value * tuckDistance }, { scale: 0.6 + mic.value * 0.4 }],
+    opacity: p.value,
+    transform: reduced ? [] : [{ scale: 0.6 + mic.value * 0.4 }],
   }));
   // The shared bar is the same for everyone: Home · Groups · Review · Friends. Companies are
   // reached from the top space switcher, never by swapping a tab in (owner's call).
@@ -302,8 +250,6 @@ export function AppTabBar() {
       ? householdBarActiveKey(segments, params)
       : personalActiveKey(segments, params.space);
   const activeKey = alt ? altActive : sharedActive;
-  // Planning is not on the pill (4 tabs + the capsule); it opens from Money's tools, so Money lights.
-  const altShown = altActive === 'planning' ? (household ? 'money' : 'accounts') : altActive;
   // A screen can also ask the bar to stand down while it is *on* that screen —
   // Review does it while drafts are ticked, so its action bar has the bottom of
   // the phone to itself rather than stacking on top of the navigation with the
@@ -343,6 +289,17 @@ export function AppTabBar() {
         key: 'transactions',
         label: t.personal.nav.transactions,
         icon: (color) => <Ionicons name="swap-horizontal" size={iconSize.lg} color={color} />,
+      },
+      {
+        key: 'planning',
+        label: t.personalHome.navPlanning,
+        icon: (color, focused) => (
+          <Ionicons
+            name={focused ? 'calendar' : 'calendar-outline'}
+            size={iconSize.lg}
+            color={color}
+          />
+        ),
       },
       {
         key: 'reports',
@@ -642,28 +599,6 @@ export function AppTabBar() {
     ],
   );
 
-  // The capsule's "+" (off while CAPSULE_ADD is false): the add flow the current space already uses. Inside a
-  // group (shared or household) that is the group's own add-expense form; on
-  // the Personal bar a private entry; anywhere else the dashboard's quick
-  // expense sheet, which asks where the spend goes.
-  const [quickOpen, setQuickOpen] = useState(false);
-  const [quickMounted, setQuickMounted] = useState(false);
-  const quickAdd = useMemo<PillTabAction>(
-    () => ({
-      accessibilityLabel: t.addExpense,
-      onPress: () => {
-        if (personal) router.push({ pathname: '/personal/entry', params: { kind: 'expense' } });
-        else if (groupId) router.push(`/group/${groupId}/add-expense` as never);
-        else {
-          setQuickMounted(true);
-          setQuickOpen(true);
-        }
-      },
-      icon: (color: string) => <Ionicons name="add" size={iconSize.xxl} color={color} />,
-    }),
-    [groupId, personal, t.addExpense],
-  );
-
   // Company mode's round add button, in the place Personal moves the mic to.
   const fabOverride = useFabOverride();
   const add = useMemo<PillTabAction>(
@@ -686,7 +621,6 @@ export function AppTabBar() {
   // (Tell Waves) it draws nothing, the screen shows its own cancel affordance.
   const holdOnly = (hidden || suppressed) && holding;
   // Only the company bar floats buttons (Personal and household have none), so lists leave room for it alone.
-  const frameHeight = useTabBarFrameHeight();
   const fab =
     alt &&
     showBar &&
@@ -696,13 +630,7 @@ export function AppTabBar() {
     setTabBarFab(fab);
     return () => setTabBarFab(false);
   }, [fab]);
-  // Mounted once opened and kept, so it can animate closed — even after the bar hides itself.
-  const quickSheet = quickMounted ? (
-    <Suspense fallback={null}>
-      <QuickExpenseSheet visible={quickOpen} onClose={() => setQuickOpen(false)} />
-    </Suspense>
-  ) : null;
-  if (!showBar) return quickSheet;
+  if (!showBar) return null;
 
   return (
     <>
@@ -722,7 +650,7 @@ export function AppTabBar() {
               left: 0,
               right: 0,
               bottom: 0,
-              height: frameHeight,
+              height: BAR_HEIGHT + insets.bottom + 16,
             },
             mode ? personalStyle : sharedStyle,
             holdOnly ? { opacity: 0 } : null,
@@ -730,18 +658,18 @@ export function AppTabBar() {
         >
           <PillTabBar
             items={mode ? altItems : sharedItems}
-            activeKey={mode ? altShown : sharedActive}
+            activeKey={mode ? altActive : sharedActive}
             onSelect={go}
             animated={!reduced}
-            // The mic capsule on every bar but the company one, which floats
-            // its own round mic and add buttons instead. The "+" half is off
-            // for this experiment (owner's call): voice is the one way in.
-            addAction={CAPSULE_ADD && !(mode && company) ? quickAdd : undefined}
-            centerAction={mode && company ? undefined : voice}
+            reserveCenterSpace
+            centerAction={mode ? undefined : voice}
             renderItem={(content, index) => (
               <ModeItem p={p} index={index} personal={mode} reduced={reduced}>
                 {content}
               </ModeItem>
+            )}
+            renderCenterAction={(content) => (
+              <Animated.View style={centerStyle}>{content}</Animated.View>
             )}
             backgroundOverlay={
               mode ? (
@@ -768,7 +696,7 @@ export function AppTabBar() {
           style={[
             {
               position: 'absolute',
-              bottom: insets.bottom + FLOAT_GAP + BAR_HEIGHT + FAB_GAP,
+              bottom: insets.bottom + BAR_HEIGHT + FAB_GAP,
               ...(isRtl() ? { left: 16 } : { right: 16 }),
               transformOrigin: isRtl() ? 'bottom left' : 'bottom right',
             },
@@ -786,7 +714,6 @@ export function AppTabBar() {
           ) : null}
         </Animated.View>
       ) : null}
-      {quickSheet}
     </>
   );
 }

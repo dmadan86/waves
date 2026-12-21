@@ -24,7 +24,6 @@ import { fill, plural, useStrings, type PluralForms } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDefaultCurrency } from '@/lib/currency';
 import { router } from '@/lib/navigation';
-import { openPlanning } from '@/lib/openPlanning';
 import { spaceParams } from '@/lib/rentalScope';
 import {
   accountLine,
@@ -206,12 +205,6 @@ export function AccountsBody({
   ]);
 
   const personalTools: readonly MoneyTool[] = [
-    // Planning left the bottom bar (4 tabs + the add/mic capsule); this row is its way in.
-    {
-      icon: 'calendar-number-outline',
-      title: h.navPlanning,
-      onPress: () => openPlanning('recurring'),
-    },
     {
       icon: 'calendar-outline',
       title: t.comingUp.seeCalendar,

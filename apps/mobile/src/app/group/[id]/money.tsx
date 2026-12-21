@@ -11,8 +11,7 @@ import { AccountsBody, type MoneyTool } from '@/app/personal/accounts';
 import { HouseholdTabScreen } from '@/components/household/HouseholdTabScreen';
 import { useGroup } from '@/data/hooks';
 import { useStrings } from '@/i18n';
-import { barMove, householdBarRoute } from '@/lib/householdTab';
-import { router, runBarMove } from '@/lib/navigation';
+import { router } from '@/lib/navigation';
 import { planningHref } from '@/lib/openPlanning';
 import { hasGroupRentals } from '@/lib/rentalScope';
 
@@ -24,16 +23,6 @@ export default function HouseholdMoneyScreen() {
   const { group } = useGroup(groupId);
   const go = (path: string) => () => router.push(path as never);
   const tools: MoneyTool[] = [
-    // Planning left the bottom bar (4 tabs + the add/mic capsule); this row is its way in.
-    {
-      icon: 'calendar-number-outline',
-      title: t.personalHome.navPlanning,
-      // The same move the bar makes: back down to the mounted group root, not a second copy.
-      onPress: () => {
-        const href = householdBarRoute(groupId, 'planning');
-        runBarMove(barMove(['group', groupId, 'money'], href), href as never);
-      },
-    },
     {
       icon: 'calendar-outline',
       title: t.comingUp.seeCalendar,

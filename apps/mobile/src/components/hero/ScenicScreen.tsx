@@ -27,7 +27,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Row, useTabBarClearance, useTheme } from '@waves/ui';
 
 import { useHeroStatusBar } from '@/components/ScenicScreenHero';
-import { useTabBarScrollTracker } from '@/lib/tabBarScroll';
 
 /** How far down the card the scene reaches before it has faded into the page. */
 const SCENE_INTO_CARD = 0.72;
@@ -84,10 +83,6 @@ export function ScenicScreen({
   const [cardHeight, setCardHeight] = useState(280);
   const sceneHeight = headerHeight + (compact ? 0 : cardHeight * SCENE_INTO_CARD);
   const [scrollY] = useState(() => new Animated.Value(0));
-  // Tucks the bottom bar on the way down, brings it back on the way up (`tabBarScroll`).
-  const trackTabBar = useTabBarScrollTracker();
-  const onScrollTabBar = (event: NativeSyntheticEvent<NativeScrollEvent>): void =>
-    trackTabBar(event.nativeEvent.contentOffset.y);
   const [headerOpaque, setHeaderOpaque] = useState(false);
   // Which header copy takes touches. It swaps halfway through the 24px fade,
   // where both copies are clearly visible, so the copy that gets touches is never
@@ -164,7 +159,6 @@ export function ScenicScreen({
         list({
           onScroll: Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
             useNativeDriver: true,
-            listener: onScrollTabBar,
           }) as unknown as (event: NativeSyntheticEvent<NativeScrollEvent>) => void,
           top: (
             <>
@@ -187,7 +181,6 @@ export function ScenicScreen({
           showsVerticalScrollIndicator={false}
           onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
             useNativeDriver: true,
-            listener: onScrollTabBar,
           })}
           scrollEventThrottle={16}
           refreshControl={refreshControl}

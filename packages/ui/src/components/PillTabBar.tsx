@@ -1,14 +1,23 @@
-import { memo, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import {
   Animated,
   Keyboard,
   Platform,
   Pressable,
   View,
-  type GestureResponderEvent,
+  type LayoutChangeEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { sharedLabelScale } from '../labelFit';
 import { useReducedMotion } from '../reducedMotion';
 import { useTheme } from '../theme';
 import { spacing } from '../tokens';
@@ -37,8 +46,9 @@ export interface PillTabItem {
 }
 
 /**
- * A quick action on the bar: one half of the centre capsule ("+" or the mic),
- * or a round floating button. Optional: without one the bar is a plain row.
+ * A raised round button in the middle of the bar — a primary quick action that
+ * sits above the destinations rather than beside them, the way many apps lift
+ * their "+" or record button. Optional: without it the bar is a flat row.
  *
  * It can be a press-and-hold control as well as a tap one. Give it `onPressIn`
  * and the action starts the instant the finger lands, which is the only way a
@@ -87,42 +97,44 @@ export function setTabBarFab(shown: boolean): void {
   fabListeners.forEach((fn) => fn());
 }
 
-/** The floating pill's own height, above its gap and the system inset. */
-export const BAR_HEIGHT = 64;
+/** The bar's own content height, above the system inset. WhatsApp sits ~56–64. */
+export const BAR_HEIGHT = 56;
 
-/**
- * How far the pill floats above the system navigation bar. The strip under it
- * (and the margins either side of it) belongs to the screen behind: content
- * scrolls underneath the pill and stays visible and touchable around it.
- */
-export const FLOAT_GAP = spacing.md;
-
-/** The pill's margin from each side of the screen. */
-const SIDE_MARGIN = spacing.lg;
-/** The breath inside the pill's rounded ends, so the first and last icons are not jammed into the curve. */
-const PILL_PAD = spacing.sm;
-
-/** The round floating action button's diameter (the company bar's mic and add). */
+/** The raised centre button's diameter, and how far it lifts above the bar. */
 export const CENTER_SIZE = 56;
+const CENTER_RAISE = 16;
+/** How far the white cradle behind the centre button reaches past its edge. */
+const CENTER_RIM = 5;
+/**
+ * The breath left above and below the centre button when it is seated in the
+ * row — what the raise lifts it *from*. Both halves of the geometry are derived
+ * from it: where the button is drawn, and how far its touch area reaches back
+ * down to the bar's foot.
+ */
+const CENTER_SEAT = (BAR_HEIGHT - CENTER_SIZE) / 2;
 
-/** The filled circle behind the selected destination's icon. */
-const ACTIVE_DOT = 46;
+/** The rounded active indicator behind the selected icon (Material 3). */
+const INDICATOR_WIDTH = 56;
+const INDICATOR_HEIGHT = 24;
 
-/** The centre capsule: "+" on one side of a hairline, the mic on the other. */
-const CAPSULE_HEIGHT = 46;
-const CAPSULE_HALF = 52;
-const CAPSULE_DIVIDER = 22;
-/** How far a capsule half's touch reaches up and down: to the pill's own edge, never past it. */
-const CAPSULE_SLOP = (BAR_HEIGHT - CAPSULE_HEIGHT) / 2;
+/** The label's breath either side inside its column. */
+const LABEL_INSET = spacing.xs / 2;
+/** The labels grow with the system text size up to here; past it they would clip the fixed bar. */
+const LABEL_MAX_SCALE = 1.3;
+/**
+ * Wide enough that no label wraps while it is measured: the measuring copies
+ * sit in an invisible box this wide so each reports its natural one-line width.
+ */
+const MEASURE_WIDTH = 2000;
 
 /**
  * How much room a screen under the bar has to leave at its foot.
  *
- * The bar is a pill floating `FLOAT_GAP` above the system inset, so a list
- * scrolls *behind* it — and its last row has to be able to come up clear of it.
- * Derived from the pill height, its gap and the system inset — all three move
- * with the phone, which is the half a hardcoded number gets wrong — with a
- * small breath so the last row is not jammed to the pill's top edge.
+ * The bar is anchored flush to the bottom edge and is opaque, so a list has to
+ * end above it rather than scroll behind it. Derived from the bar height plus
+ * the system inset — both move with the phone, which is the half a hardcoded
+ * number gets wrong — with a small breath so the last row is not jammed to the
+ * bar's top edge.
  *
  * This is what nearly every scrolling screen wants, not just the four tabs: the
  * bar is rendered once at the root over the whole navigation stack (`AppTabBar`),
@@ -136,14 +148,16 @@ export function useTabBarClearance(): number {
   const keyboardUp = useKeyboardUp();
   // The keyboard covers the bar, so its room would only float a pinned Save over an empty strip.
   if (keyboardUp) return spacing.sm;
-  // The pill and the gap it floats on, then a breath (spacing.lg) so the last row ends above it.
-  return insets.bottom + FLOAT_GAP + BAR_HEIGHT + spacing.lg + (fab ? CENTER_SIZE + FAB_GAP : 0);
-}
-
-/** The height of the strip the bar owns at the foot of the screen, inset included. */
-export function useTabBarFrameHeight(): number {
-  const insets = useSafeAreaInsets();
-  return insets.bottom + FLOAT_GAP + BAR_HEIGHT;
+  // The raised centre button pokes CENTER_RAISE + CENTER_RIM above the bar: clear that, then leave a
+  // breath (spacing.lg) so the last row ends above the button's rim, not under it.
+  return (
+    insets.bottom +
+    BAR_HEIGHT +
+    CENTER_RAISE +
+    CENTER_RIM +
+    spacing.lg +
+    (fab ? CENTER_SIZE + FAB_GAP : 0)
+  );
 }
 
 function useKeyboardUp(): boolean {
@@ -211,22 +225,18 @@ export function useScreenClearance(base: number = spacing.xxxl): number {
 }
 
 /**
- * The bottom navigation: a rounded pill floating above the content, with side
- * margins and a gap above the system navigation bar, so the screen scrolls on
- * underneath it. Destinations are icons only — each still carries its label
- * for a screen reader — and the selected one sits on a filled circle in the
- * brand's soft tint with its icon in the brand colour; the rest are muted.
- *
- * `addAction` and `centerAction`, when given, make the high-contrast capsule
- * in the middle of the pill: "+" at its start, a hairline, the mic at its end.
- * The destinations split around it, the extra one (an odd count) at the start.
- *
- * Everything is laid out inside the pill, which is inside the frame: nothing is
- * painted outside its parent, so every pixel that looks tappable is.
+ * The bottom navigation, WhatsApp / Material 3 style: a flat opaque bar pinned
+ * to the bottom edge, a hairline along its top, and each destination drawn as
+ * an icon over its label. The selected destination wears a rounded "active
+ * indicator" pill behind its icon in the brand's soft tint, and its icon and
+ * label take the brand colour — the rest sit muted.
  *
  * `animated` gives the pressed target a small dip under the finger. It defaults
  * off so the bar is still unless a caller opts in — the tabs layout passes the
  * app's motion preference, so reduce-motion keeps the plain switch.
+ *
+ * `centerAction`, when given, is a raised round button dropped into the middle
+ * of the row: the destinations split evenly around it.
  */
 export function PillTabBar({
   items,
@@ -234,31 +244,48 @@ export function PillTabBar({
   onSelect,
   animated = false,
   centerAction,
-  addAction,
   renderItem,
   renderCenterAction,
   backgroundOverlay,
+  reserveCenterSpace = false,
 }: {
   items: readonly PillTabItem[];
   activeKey: string;
   onSelect: (key: string) => void;
   animated?: boolean;
-  /** The mic: the end half of the centre capsule. */
   centerAction?: PillTabAction;
-  /** The "+": the start half of the centre capsule. */
-  addAction?: PillTabAction;
   /** App-owned motion stays outside the shared kit and its dependencies. */
   renderItem?: (content: ReactNode, index: number) => ReactNode;
   renderCenterAction?: (content: ReactNode) => ReactNode;
   backgroundOverlay?: ReactNode;
+  /** Keep matching frames while an app cross-fades bars with and without a mic. */
+  reserveCenterSpace?: boolean;
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
 
-  const hasCapsule = centerAction != null || addAction != null;
-  const middle = hasCapsule ? Math.ceil(items.length / 2) : items.length;
+  // With a centre action the destinations split into two halves around it; the
+  // extra one, when the count is odd, sits on the left.
+  const middle = centerAction ? Math.ceil(items.length / 2) : items.length;
   const left = items.slice(0, middle);
   const right = items.slice(middle);
+
+  // Every label draws at one size: the size the widest of them needs to fit its
+  // column (see `sharedLabelScale`). Each label is measured at full size in an
+  // invisible copy below; the column's width comes from the bar's own layout.
+  const [natural, setNatural] = useState<Record<string, number>>({});
+  const [barWidth, setBarWidth] = useState(0);
+  const onBarLayout = useCallback((e: LayoutChangeEvent) => {
+    setBarWidth(e.nativeEvent.layout.width);
+  }, []);
+  const measured = useCallback((key: string, width: number) => {
+    setNatural((prev) => (prev[key] === width ? prev : { ...prev, [key]: width }));
+  }, []);
+  const columns = items.length + (centerAction ? 1 : 0);
+  const labelScale = sharedLabelScale(
+    items.map((item) => natural[item.key] ?? 0),
+    columns > 0 ? barWidth / columns - LABEL_INSET * 2 : 0,
+  );
 
   const renderTab = (item: PillTabItem): ReactNode => {
     const content = (
@@ -268,6 +295,7 @@ export function PillTabBar({
         focused={item.key === activeKey}
         animated={animated}
         onSelect={onSelect}
+        labelScale={labelScale}
       />
     );
     return renderItem ? (
@@ -279,64 +307,137 @@ export function PillTabBar({
     );
   };
 
-  const capsule = hasCapsule ? <Capsule add={addAction} mic={centerAction} key="capsule" /> : null;
+  // The bar's touch area has to be taller than its paint by exactly the raise.
+  // A view drawn outside its parent's bounds is still *painted* — neither
+  // platform clips it here — but it is never offered the touch: hit testing
+  // walks down from the root and only descends into a view that contains the
+  // point, so a circle lifted 16pt above a 60pt bar had its top 15pt visible,
+  // inviting, and completely dead. That is the part of a raised button a thumb
+  // aims at. So the bar lives inside a taller box, and the button is drawn in
+  // an overlay that fills it — nothing is outside its parent any more.
+  const raise = centerAction || reserveCenterSpace ? CENTER_RAISE : 0;
 
   return (
     <View
-      // Only the pill answers; the margins and the gap around it belong to the
-      // screen behind, which keeps scrolling and taking taps there.
+      // Only the bar and the button answer; the strip of headroom either side of
+      // the button belongs to the screen behind it, which keeps scrolling.
       pointerEvents="box-none"
       style={{
         position: 'absolute',
         left: 0,
         right: 0,
         bottom: 0,
-        height: BAR_HEIGHT + FLOAT_GAP + insets.bottom,
+        height: BAR_HEIGHT + insets.bottom + raise,
       }}
     >
+      {/* The measuring copies: invisible, out of the flow, unreachable by touch
+          or a screen reader. Bold, the heavier of the two weights, so the
+          selected tab's label is the one that fits. */}
       <View
-        accessibilityRole="tablist"
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
         style={{
           position: 'absolute',
-          left: SIDE_MARGIN,
-          right: SIDE_MARGIN,
-          bottom: insets.bottom + FLOAT_GAP,
-          height: BAR_HEIGHT,
-          borderRadius: BAR_HEIGHT / 2,
-          paddingHorizontal: PILL_PAD,
+          top: 0,
+          start: 0,
+          width: MEASURE_WIDTH,
+          opacity: 0,
+          alignItems: 'flex-start',
+        }}
+      >
+        {items.map((item) => (
+          <Text
+            key={item.key}
+            variant="micro"
+            maxFontSizeMultiplier={LABEL_MAX_SCALE}
+            numberOfLines={1}
+            style={{ fontWeight: '700' }}
+            onLayout={(e) => measured(item.key, e.nativeEvent.layout.width)}
+          >
+            {item.label}
+          </Text>
+        ))}
+      </View>
+      <View
+        accessibilityRole="tablist"
+        onLayout={onBarLayout}
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          // The inset is padding, not margin, so the bar's fill runs all the way
+          // to the screen edge behind the system navigation buttons rather than
+          // leaving a strip of content showing beneath it.
+          paddingBottom: insets.bottom,
+          height: BAR_HEIGHT + insets.bottom,
           flexDirection: 'row',
           alignItems: 'center',
           backgroundColor: theme.color.surface,
-          borderWidth: 1,
-          borderColor: theme.color.border,
-          // Lifted off the page so it reads as floating over the content.
-          shadowColor: '#000000',
-          shadowOpacity: theme.scheme === 'dark' ? 0.45 : 0.14,
-          shadowRadius: 18,
-          shadowOffset: { width: 0, height: 8 },
-          elevation: 10,
+          borderTopWidth: 1,
+          borderTopColor: theme.color.border,
         }}
       >
-        {backgroundOverlay ? (
-          <View
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              borderRadius: BAR_HEIGHT / 2,
-              overflow: 'hidden',
-            }}
-          >
-            {backgroundOverlay}
-          </View>
-        ) : null}
+        {backgroundOverlay}
         {left.map(renderTab)}
-        {capsule ? (renderCenterAction ? renderCenterAction(capsule) : capsule) : null}
+        {/* The centre button's column, held open so the destinations still split
+            evenly around it. The button itself is drawn in the overlay below. */}
+        {centerAction ? <View style={{ flex: 1 }} /> : null}
         {right.map(renderTab)}
       </View>
+
+      {centerAction ? (
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: 0,
+            bottom: 0,
+            flexDirection: 'row',
+          }}
+        >
+          {/* The same flex weights as the row beneath, so the button lands over
+              the column left open for it whichever way the writing runs — both
+              rows flip together. The flanks are inert: they lie over the
+              destinations, and a live view here would swallow their taps. */}
+          <View pointerEvents="none" style={{ flex: left.length }} />
+          <View
+            pointerEvents="box-none"
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              // Seated as it would be centred in the bar's own row — the box's
+              // extra headroom above the bar is what the raise then buys.
+              paddingTop: CENTER_SEAT,
+            }}
+          >
+            {/* The cradle: a disc of the bar's own surface a little wider than
+                the button, behind it. Below the bar's edge it disappears into
+                the bar; above it, it is the white rim around the part of the
+                button that rises clear — the bar lifting to hold it. */}
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: CENTER_SEAT - CENTER_RIM,
+                width: CENTER_SIZE + CENTER_RIM * 2,
+                height: CENTER_SIZE + CENTER_RIM * 2,
+                borderRadius: (CENTER_SIZE + CENTER_RIM * 2) / 2,
+                backgroundColor: theme.color.surface,
+              }}
+            />
+            {renderCenterAction ? (
+              renderCenterAction(<CenterButton action={centerAction} />)
+            ) : (
+              <CenterButton action={centerAction} />
+            )}
+          </View>
+          <View pointerEvents="none" style={{ flex: right.length }} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -350,11 +451,9 @@ export function PillTabBar({
  */
 const HOLD_RETENTION = { top: 140, bottom: 140, left: 200, right: 200 };
 
-/**
- * The press wiring every action button shares: a tap, or — when the action has
- * `onPressIn` — a hold that starts the moment the finger lands.
- */
-function useActionPress(action: PillTabAction) {
+/** The raised round action in the middle of the bar. */
+export const CenterButton = memo(function CenterButton({ action }: { action: PillTabAction }) {
+  const theme = useTheme();
   const holdable = action.onPressIn != null;
   // Where the finger landed, so a move can be reported as a distance rather
   // than a screen coordinate. Null between gestures.
@@ -371,56 +470,60 @@ function useActionPress(action: PillTabAction) {
   // in `handled` above.
   const tap = useSingleAction(action.onPress);
 
-  return {
-    accessibilityRole: 'button' as const,
-    accessibilityLabel: action.accessibilityLabel,
-    accessibilityHint: action.accessibilityHint,
-    onPress: () => {
-      if (handled.current) {
-        handled.current = false;
-        return;
-      }
-      tap?.();
-    },
-    onPressIn: (event: GestureResponderEvent) => {
-      const press = action.onPressIn;
-      if (!press) return;
-      handled.current = true;
-      origin.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY };
-      press();
-    },
-    onPressOut: () => {
-      origin.current = null;
-      const release = action.onPressOut;
-      if (!release) return;
-      release();
-      setTimeout(() => {
-        handled.current = false;
-      }, 0);
-    },
-    // A raw touch handler rather than the responder callbacks: Pressability
-    // owns the responder here, and anything we passed for it would be
-    // overwritten by the handlers Pressable spreads on after ours.
-    onTouchMove: (event: GestureResponderEvent) => {
-      const from = origin.current;
-      const move = action.onHoldMove;
-      if (!from || !move) return;
-      move({
-        dx: event.nativeEvent.pageX - from.x,
-        dy: event.nativeEvent.pageY - from.y,
-      });
-    },
-    pressRetentionOffset: holdable ? HOLD_RETENTION : undefined,
-  };
-}
-
-/** A round floating action — the company bar's mic and add buttons. */
-export const CenterButton = memo(function CenterButton({ action }: { action: PillTabAction }) {
-  const theme = useTheme();
-  const press = useActionPress(action);
+  // The column and the seating are the bar's business (it has to place this
+  // over the gap it left in the row); what is here is the button.
   return (
     <Pressable
-      {...press}
+      accessibilityRole="button"
+      accessibilityLabel={action.accessibilityLabel}
+      accessibilityHint={action.accessibilityHint}
+      onPress={() => {
+        if (handled.current) {
+          handled.current = false;
+          return;
+        }
+        tap?.();
+      }}
+      onPressIn={(event) => {
+        const press = action.onPressIn;
+        if (!press) return;
+        handled.current = true;
+        origin.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY };
+        press();
+      }}
+      onPressOut={() => {
+        origin.current = null;
+        const release = action.onPressOut;
+        if (!release) return;
+        release();
+        setTimeout(() => {
+          handled.current = false;
+        }, 0);
+      }}
+      // A raw touch handler rather than the responder callbacks: Pressability
+      // owns the responder here, and anything we passed for it would be
+      // overwritten by the handlers Pressable spreads on after ours.
+      onTouchMove={(event) => {
+        const from = origin.current;
+        const move = action.onHoldMove;
+        if (!from || !move) return;
+        move({
+          dx: event.nativeEvent.pageX - from.x,
+          dy: event.nativeEvent.pageY - from.y,
+        });
+      }}
+      pressRetentionOffset={holdable ? HOLD_RETENTION : undefined}
+      // The button owns its whole column of the bar. Reaching back down to the
+      // bar's foot is the point: the strip under a lifted circle reads as part
+      // of it, and left to the row beneath it answered to nothing — a hole in
+      // the middle of the bar between the two halves of the destinations. The
+      // sides stop a hair short of the neighbouring tabs.
+      hitSlop={{
+        top: CENTER_SEAT,
+        bottom: CENTER_RAISE + CENTER_SEAT,
+        left: 8,
+        right: 8,
+      }}
       style={({ pressed }) => ({
         width: CENTER_SIZE,
         height: CENTER_SIZE,
@@ -442,88 +545,19 @@ export const CenterButton = memo(function CenterButton({ action }: { action: Pil
   );
 });
 
-/**
- * The centre capsule: the text ink as its fill (near-black in light, near-white
- * in dark), so it is the highest-contrast thing on the bar in either theme, and
- * the icons and the faint hairline in the pill's own surface colour. Each half
- * is its own button.
- */
-const Capsule = memo(function Capsule({ add, mic }: { add?: PillTabAction; mic?: PillTabAction }) {
-  const theme = useTheme();
-  const ink = theme.color.surface;
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        height: CAPSULE_HEIGHT,
-        borderRadius: CAPSULE_HEIGHT / 2,
-        backgroundColor: theme.color.text,
-        marginHorizontal: spacing.xs,
-      }}
-    >
-      {add ? <CapsuleHalf action={add} ink={ink} side="start" lone={!mic} /> : null}
-      {add && mic ? (
-        <View
-          pointerEvents="none"
-          style={{
-            width: 1,
-            height: CAPSULE_DIVIDER,
-            backgroundColor: ink,
-            opacity: 0.35,
-          }}
-        />
-      ) : null}
-      {mic ? <CapsuleHalf action={mic} ink={ink} side="end" lone={!add} /> : null}
-    </View>
-  );
-});
-
-function CapsuleHalf({
-  action,
-  ink,
-  side,
-  lone,
-}: {
-  action: PillTabAction;
-  ink: string;
-  side: 'start' | 'end';
-  lone: boolean;
-}) {
-  const press = useActionPress(action);
-  const round = CAPSULE_HEIGHT / 2;
-  return (
-    <Pressable
-      {...press}
-      // Up and down to the pill's edge — inside the pill, so the slop is live.
-      hitSlop={{ top: CAPSULE_SLOP, bottom: CAPSULE_SLOP }}
-      style={({ pressed }) => ({
-        width: CAPSULE_HALF,
-        height: CAPSULE_HEIGHT,
-        alignItems: 'center',
-        justifyContent: 'center',
-        opacity: pressed ? 0.6 : 1,
-        borderTopStartRadius: side === 'start' || lone ? round : 0,
-        borderBottomStartRadius: side === 'start' || lone ? round : 0,
-        borderTopEndRadius: side === 'end' || lone ? round : 0,
-        borderBottomEndRadius: side === 'end' || lone ? round : 0,
-      })}
-    >
-      {action.icon(ink)}
-    </Pressable>
-  );
-}
-
 const TabItem = memo(function TabItem({
   item,
   focused,
   animated: animatedProp,
   onSelect,
+  labelScale,
 }: {
   item: PillTabItem;
   focused: boolean;
   animated: boolean;
   onSelect: (key: string) => void;
+  /** The row's one label size, as a share of full size (see `sharedLabelScale`). */
+  labelScale: number;
 }) {
   const theme = useTheme();
   const animated = animatedProp && !useReducedMotion();
@@ -557,61 +591,103 @@ const TabItem = memo(function TabItem({
       }}
       onPressIn={() => press(0.9)}
       onPressOut={() => press(1)}
-      // The whole column of the pill is the target, not just the circle.
-      style={{ flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center' }}
+      style={{ flex: 1, justifyContent: 'center' }}
     >
       <Animated.View
         style={{
-          width: ACTIVE_DOT,
-          height: ACTIVE_DOT,
-          borderRadius: ACTIVE_DOT / 2,
           alignItems: 'center',
           justifyContent: 'center',
-          // Selection is the filled circle and the icon's colour, never its size or position.
-          backgroundColor: focused ? theme.color.brandSoft : 'transparent',
+          gap: 2,
           transform: [{ scale }],
         }}
       >
-        {item.icon(ink, focused)}
-        {/* At the icon's trailing top corner, ringed in the pill's surface so it
-            separates from the circle behind it. Never rendered at zero — `badge`
-            is `undefined` then, not `0`. `end`, not `right`: in Arabic the
-            trailing corner is the left one. */}
-        {item.badge ? (
+        {/* `position: relative` gives the badge below a frame of its own to sit
+            outside without pushing the indicator pill's own layout around. */}
+        <View style={{ position: 'relative' }}>
           <View
             style={{
-              position: 'absolute',
-              top: 4,
-              end: 2,
-              minWidth: 16,
-              height: 16,
-              borderRadius: 8,
-              paddingHorizontal: 3,
+              width: INDICATOR_WIDTH,
+              height: INDICATOR_HEIGHT,
+              // A fixed stadium radius, larger than the box, so the ends stay
+              // fully round however the box is measured — half-the-height reads as
+              // square for the frame before layout settles the exact height.
+              borderRadius: 999,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: theme.color.negative,
-              borderWidth: 1.5,
-              borderColor: theme.color.surface,
+              overflow: 'hidden',
+              backgroundColor: 'transparent',
             }}
           >
-            <Text
-              variant="micro"
-              maxFontSizeMultiplier={BADGE_MAX_SCALE}
+            {item.icon(ink, focused)}
+          </View>
+          {/* Sits at the icon's own corner, not the wider indicator pill's — the
+              pill only exists to carry the focused tint and is nearly twice the
+              icon's width, so anchoring to it would float the badge well clear
+              of the glyph it is meant to be attached to. A negative-margin ring
+              in the bar's own surface colour separates it from whatever sits
+              behind (the bar's flat fill, or the focused pill's soft tint),
+              matching the ring `HeroCircle` draws on the dashboard for the same
+              count. Never rendered at zero — `badge` is `undefined` then, not
+              `0`, so there is no dot with nothing behind it. */}
+          {item.badge ? (
+            <View
               style={{
-                color: theme.color.onButtonPrimary,
-                fontSize: 9,
-                lineHeight: 11,
-                fontWeight: '800',
+                position: 'absolute',
+                top: -4,
+                // `end`, not `right`: the badge rides the glyph's trailing corner,
+                // which is its left one in Arabic.
+                end: INDICATOR_WIDTH / 2 - 16,
+                minWidth: 16,
+                height: 16,
+                borderRadius: 8,
+                paddingHorizontal: 3,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: theme.color.negative,
+                borderWidth: 1.5,
+                borderColor: theme.color.surface,
               }}
             >
-              {item.badge > 99 ? '99+' : String(item.badge)}
-            </Text>
-          </View>
-        ) : null}
+              <Text
+                variant="micro"
+                maxFontSizeMultiplier={LABEL_MAX_SCALE}
+                style={{
+                  color: theme.color.onButtonPrimary,
+                  fontSize: 9,
+                  lineHeight: 11,
+                  fontWeight: '800',
+                }}
+              >
+                {item.badge > 99 ? '99+' : String(item.badge)}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        {/* Selected or not, the label is the same box at the same size: only its
+            colour and weight change, so it never moves. The size is the row's
+            shared one, never this label's own shrink-to-fit, and the line height
+            stays put whatever the size, so a smaller row of words keeps every
+            icon above it on the same line. A label too long even at the floor
+            ends in an ellipsis rather than shrinking further. */}
+        <Text
+          variant="micro"
+          // The bar is a fixed height: past this the label would clip, not grow.
+          maxFontSizeMultiplier={LABEL_MAX_SCALE}
+          numberOfLines={1}
+          ellipsizeMode="tail"
+          tone={focused ? 'brand' : 'muted'}
+          align="center"
+          style={{
+            alignSelf: 'stretch',
+            paddingHorizontal: LABEL_INSET,
+            fontSize: theme.typography.micro.fontSize * labelScale,
+            lineHeight: theme.typography.micro.lineHeight,
+            fontWeight: focused ? '700' : '600',
+          }}
+        >
+          {item.label}
+        </Text>
       </Animated.View>
     </Pressable>
   );
 });
-
-/** The badge count grows with the system text size up to here; past it, it would burst its dot. */
-const BADGE_MAX_SCALE = 1.3;
