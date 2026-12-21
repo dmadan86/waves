@@ -13,7 +13,7 @@ appId: app.waves.mobile
 - assertVisible: 'Chai'
 - tapOn: 'Save 1 expense.*'
 - extendedWaitUntil:
-    visible: 'All set\.'
+    visible: 'Expense saved'
     timeout: 25000
 - assertVisible: '1 saved.*'
 - assertVisible: 'Undo'

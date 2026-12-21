@@ -101,6 +101,18 @@ export interface Receipt {
   ids: string[];
   /** Whether Undo can safely take every one back (a single, persisted expense). */
   undoable: boolean;
+  /** What each saved row shows (words, category, amount), for the confirmation list. */
+  rows?: ReceiptRow[];
+  /** Where they went: "Personal" or the group's name. */
+  where?: string;
+}
+
+export interface ReceiptRow {
+  key: string;
+  title: string;
+  category: string | null;
+  amount: bigint;
+  currency: string;
 }
 
 export interface SessionData {

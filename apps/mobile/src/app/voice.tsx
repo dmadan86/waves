@@ -252,7 +252,7 @@ import { ExpenseClarification } from '@/components/voice/ExpenseClarification';
 import { EditExpenseSheet } from '@/components/voice/EditExpenseSheet';
 import { scanDoubts } from '@/lib/voice/draftDoubts';
 import { VoiceSessionError } from '@/components/voice/VoiceSessionError';
-import { SessionReceipt } from '@/components/voice/SessionReceipt';
+import { SavedConfirmation } from '@/components/voice/SavedConfirmation';
 import { sessionTotals, type Receipt } from '@/lib/voice/voiceSession';
 import { TellReady } from '@/components/voice/TellReady';
 import { ListeningActions, ListeningStage } from '@/components/ask/ListeningStage';
@@ -2359,7 +2359,7 @@ export default function VoiceScreen() {
         }
       | { kind: 'line'; line: string },
     /** The expenses this save wrote, for the receipt; `undo` takes a batch back. */
-    receipt?: { ids: string[]; undo?: () => Promise<void> },
+    receipt?: { ids: string[]; undo?: () => Promise<void>; where?: string },
   ): void => {
     committed.current = true;
     savedIdNow.current = null;
@@ -2381,6 +2381,23 @@ export default function VoiceScreen() {
           currency: only,
           ids: receipt.ids,
           undoable: Boolean(receipt.undo),
+          where: receipt.where,
+          rows: drafts.flatMap((d) => {
+            const currency = voiceSaveCurrency(d.currency, destCurrency, dc);
+            const amount = toMinor(d.amount, currency);
+            const title = d.note.trim() || t.voice.anExpense;
+            return amount === null
+              ? []
+              : [
+                  {
+                    key: d.key,
+                    title,
+                    category: d.category ?? guessCategory(title),
+                    amount,
+                    currency,
+                  },
+                ];
+          }),
         },
       ]);
     }
@@ -2544,6 +2561,7 @@ export default function VoiceScreen() {
             : { kind: 'line', line: plural(locale, drafts.length, t.voice.savedCount) },
           {
             ids: drafts.map((d) => d.key),
+            where: t.askWaves.personal,
             undo: single
               ? undefined
               : async () => {
@@ -2878,7 +2896,7 @@ export default function VoiceScreen() {
                   .filter(Boolean)
                   .join(' '),
               },
-        { ids: drafts.map((d) => d.key) },
+        { ids: drafts.map((d) => d.key), where: current.label },
       );
     } catch (caught) {
       // The ad was skipped or closed before the reward: say what to do, not "couldn't save".
@@ -4106,16 +4124,9 @@ export default function VoiceScreen() {
                   />
                 ) : savedResult.kind === 'expense' ? (
                   <>
-                    {receipts.length > 0 ? (
-                      <SessionReceipt
-                        title={t.askWaves.allSet}
-                        summary={fill(t.askWaves.savedCount, {
-                          n: tally.count,
-                          amount: tallyAmount,
-                        })}
-                        undoLabel={t.askWaves.undo}
-                      />
-                    ) : null}
+                    <Text variant="heading" style={{ paddingTop: theme.spacing.sm }}>
+                      {t.askWaves.expenseSaved}
+                    </Text>
                     {savedResult.note ? <SavedLine line={savedResult.note} theme={theme} /> : null}
                     <VoiceFollowUps
                       addNow
@@ -4136,6 +4147,7 @@ export default function VoiceScreen() {
                           today={today()}
                           externalEntry={savedHandoff}
                           askDelete={deleteAsk}
+                          compact
                           onEvent={(event) => {
                             forgetAdded(event);
                             if (event.name === 'assistant_undo' && event.id) {
@@ -4154,10 +4166,28 @@ export default function VoiceScreen() {
                       )}
                     />
                   </>
-                ) : lastReceipt ? (
-                  <SessionReceipt
-                    title={t.askWaves.allSet}
-                    summary={fill(t.askWaves.savedCount, { n: tally.count, amount: tallyAmount })}
+                ) : lastReceipt?.rows && lastReceipt.rows.length > 0 ? (
+                  <SavedConfirmation
+                    title={fill(t.askWaves.expensesSaved, { n: lastReceipt.count })}
+                    rows={lastReceipt.rows.map((row) => ({
+                      key: row.key,
+                      category: row.category,
+                      title: row.title,
+                      secondary: `${lastReceipt.where ?? ''} · ${t.askWaves.today}`,
+                      amountText: formatMoney(money(row.amount, row.currency), {
+                        locale,
+                        trimZeros: true,
+                      }),
+                    }))}
+                    totalLabel={t.askWaves.total}
+                    totalText={
+                      lastReceipt.totalMinor !== null && lastReceipt.currency
+                        ? formatMoney(money(lastReceipt.totalMinor, lastReceipt.currency), {
+                            locale,
+                            trimZeros: true,
+                          })
+                        : null
+                    }
                     undoLabel={t.askWaves.undo}
                     onUndo={lastReceipt.undoable ? () => void undoLast() : undefined}
                   />

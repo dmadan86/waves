@@ -13,7 +13,7 @@ describe('Tell Waves redesign wiring', () => {
       '<ExpenseReviewList',
       '<ExpenseClarification',
       '<EditExpenseSheet',
-      '<SessionReceipt',
+      '<SavedConfirmation',
     ])
       expect(voice).toContain(part);
   });

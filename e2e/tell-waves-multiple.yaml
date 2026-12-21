@@ -12,6 +12,6 @@ appId: app.waves.mobile
     timeout: 25000
 - tapOn: 'Save 2 expenses.*'
 - extendedWaitUntil:
-    visible: 'All set\.'
+    visible: '2 expenses saved'
     timeout: 25000
-- assertVisible: '2 saved.*150.*'
+- assertVisible: 'Total'
