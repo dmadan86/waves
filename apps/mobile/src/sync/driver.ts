@@ -1120,6 +1120,13 @@ class SqliteStore implements LocalStore {
     });
   }
 
+  clearPersonalLocal(): Promise<void> {
+    return this.serial.run(async () => {
+      const database = await this.db();
+      await database.runAsync(`DELETE FROM personal_local WHERE 1 = 1`);
+    });
+  }
+
   /** Sign-out only. TODO(slice 5): the "back up first" prompt runs before this. */
   wipeE2ee(): Promise<void> {
     return this.serial.run(async () => {

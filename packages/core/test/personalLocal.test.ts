@@ -182,6 +182,24 @@ describe('personalLocal CRDT', () => {
     ];
     expect(applyPersonalOpsDetailed(emptyPStore(), bad).dropped).toBe(4);
   });
+  it('rejects an empty put, so delivery order cannot change a record kind', () => {
+    const empty = (kind: string) => ({ op: 'put', id: 'x', kind, schema: 1, fields: {} });
+    const r = applyPersonalOpsDetailed(emptyPStore(), [empty('pcapture'), empty('ptag')]);
+    expect(r.dropped).toBe(2);
+    expect(Object.keys(r.store)).toHaveLength(0);
+  });
+  it('nested keys named like prototype keys still tell values apart', () => {
+    const put = (v: string) => ({
+      op: 'put',
+      id: 'x',
+      kind: 'precord',
+      schema: 1,
+      fields: { m: [{ constructor: v }, '1:0:a'] },
+    });
+    const ab = applyPersonalOps(emptyPStore(), [put('A'), put('B')]);
+    const ba = applyPersonalOps(emptyPStore(), [put('B'), put('A')]);
+    expect(ab.x.fields.m[0]).toEqual(ba.x.fields.m[0]);
+  });
   it('does not mutate frozen input', () => {
     const fields = Object.freeze({ a: Object.freeze([1, '1:0:a'] as const) });
     const op = Object.freeze({

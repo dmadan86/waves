@@ -25,3 +25,15 @@ appId: app.waves.mobile
 - stopApp
 - launchApp
 - assertVisible: 'Your groups'
+- openLink: waves:///personal/transactions
+- extendedWaitUntil:
+    visible: '.*4,321.*'
+    timeout: 15000
+
+# Delete it: the row must go, and stay gone.
+- longPressOn: '.*4,321.*'
+- tapOn: 'Delete'
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    notVisible: '.*4,321.*'
+    timeout: 15000

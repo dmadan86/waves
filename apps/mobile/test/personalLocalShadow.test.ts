@@ -25,6 +25,7 @@ function setup(now = { t: 1_700_000_000_000 }) {
   const fail = { write: false };
   const store = {
     readPersonalLocal: async () => [...rows.values()],
+    clearPersonalLocal: async () => void rows.clear(),
     writePersonalLocal: async (batch: readonly PersonalLocalRow[]) => {
       if (fail.write) throw new Error('disk full');
       for (const r of batch) rows.set(r.id, JSON.parse(JSON.stringify(r)));
@@ -34,9 +35,10 @@ function setup(now = { t: 1_700_000_000_000 }) {
     getItem: async (k) => kv.get(k) ?? null,
     setItem: async (k, v) => void kv.set(k, v),
   };
-  const make = () =>
+  const make = (ownerId = 'owner-a') =>
     new PersonalLocalRuntime({
       store,
+      ownerId,
       deviceId: async () => 'dev-a',
       now: () => now.t,
       kv: kvApi,
@@ -360,6 +362,7 @@ describe('review fixes', () => {
         },
         writePersonalLocal: async () => undefined,
       },
+      ownerId: 'u',
       deviceId: async () => 'd',
       now: () => 1,
       kv: { getItem: async () => null, setItem: async () => undefined },
@@ -368,5 +371,90 @@ describe('review fixes', () => {
     await expect(a.load()).rejects.toThrow();
     boom = false;
     await expect(a.load()).resolves.toBeUndefined();
+  });
+});
+
+describe('review fixes', () => {
+  it('local mode throws a local write failure; shadow swallows it', async () => {
+    const fails: string[] = [];
+    const run = (mode: 'shadow' | 'local') =>
+      dualWrite(
+        mode,
+        async () => 'ok',
+        async () => {
+          throw new Error('disk full');
+        },
+        (side) => void fails.push(`${mode}:${side}`),
+      );
+    await expect(run('shadow')).resolves.toBe('ok');
+    await expect(run('local')).rejects.toThrow('disk full');
+    expect(fails).toEqual(['shadow:local', 'local:local']);
+  });
+
+  it('another owner never sees rows left in the table', async () => {
+    const { make } = setup();
+    const a = make('owner-a');
+    await a.upsert('r1', 'txn', { amount: '5' });
+    const b = make('owner-b');
+    await b.load();
+    expect(b.rows('owner-b', true)).toHaveLength(0);
+    const again = make('owner-a');
+    await again.load();
+    expect(again.rows('owner-a', true)).toHaveLength(0); // b cleared the table
+  });
+
+  it('the same owner reloads their own rows and keeps created_at after an edit', async () => {
+    const { make, now } = setup();
+    const a = make();
+    await a.upsert('r1', 'txn', { amount: '5' });
+    const created = a.rows('owner-a', false)[0].created_at;
+    now.t += 86_400_000;
+    await a.upsert('r1', 'txn', { amount: '6' });
+    const b = make();
+    await b.load();
+    const [row] = b.rows('owner-a', false);
+    expect(row.data).toMatchObject({ amount: '6' });
+    expect(row.created_at).toBe(created);
+  });
+
+  it('close() drains accepted writes and refuses new ones', async () => {
+    const { make, rows } = setup();
+    const a = make();
+    const first = a.upsert('r1', 'txn', { amount: '5' });
+    await a.close();
+    await first;
+    expect(rows.has('r1')).toBe(true);
+    await expect(a.upsert('r2', 'txn', { amount: '6' })).rejects.toThrow('closed');
+    expect(rows.has('r2')).toBe(false);
+  });
+
+  it('noteWriteFailure never rejects, even when loading keeps failing', async () => {
+    const r = new PersonalLocalRuntime({
+      store: {
+        readPersonalLocal: async () => {
+          throw new Error('read failed');
+        },
+        writePersonalLocal: async () => {},
+      },
+      ownerId: 'o',
+      deviceId: async () => 'd',
+      now: () => 1,
+      kv: { getItem: async () => null, setItem: async () => {} },
+    });
+    await expect(r.noteWriteFailure('local')).resolves.toBeUndefined();
+    expect(r.getDiagnostics().localWriteFailures).toBe(1);
+  });
+
+  it('compare waits for a pending local write (no false missingLocal)', async () => {
+    const { make } = setup();
+    const a = make();
+    await a.load();
+    const pending = a.upsert('r1', 'txn', { amount: '100' });
+    await a.compare(
+      [server({ id: 'r1', created_at: new Date(1_700_000_000_000).toISOString() })],
+      0,
+    );
+    await pending;
+    expect(a.getDiagnostics().missingLocal).toBe(0);
   });
 });

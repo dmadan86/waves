@@ -91,13 +91,20 @@ export function usePersonalRecords(includeDeleted = false): readonly MirrorPerso
   const { mirror, queue } = useSync();
   const { session } = useAuth();
   const ownerId = session?.user?.id ?? '';
-  const server = useMemo(
+  // Always the full set (tombstones too): the local store is seeded and compared from it.
+  const all = useMemo(
     () =>
-      ownerId ? materialisePersonalRecords(mirror, queue, { ownerId, includeDeleted }) : NO_RECORDS,
-    [mirror, queue, ownerId, includeDeleted],
+      ownerId
+        ? materialisePersonalRecords(mirror, queue, { ownerId, includeDeleted: true })
+        : NO_RECORDS,
+    [mirror, queue, ownerId],
+  );
+  const server = useMemo(
+    () => (includeDeleted ? all : all.filter((record) => record.deleted_at === null)),
+    [all, includeDeleted],
   );
   // Flag off (the default): `usePersonalShadow` hands `server` straight back.
-  return usePersonalShadow(server, ownerId, includeDeleted);
+  return usePersonalShadow(server, all, ownerId, includeDeleted);
 }
 
 /**

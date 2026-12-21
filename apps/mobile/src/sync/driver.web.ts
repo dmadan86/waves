@@ -411,6 +411,10 @@ class AsyncStorageStore implements LocalStore {
     });
   }
 
+  clearPersonalLocal(): Promise<void> {
+    return this.serial.run(() => AsyncStorage.removeItem(WEB_PERSONAL_KEY));
+  }
+
   wipeE2ee(): Promise<void> {
     return this.serial.run(() =>
       AsyncStorage.removeMany([

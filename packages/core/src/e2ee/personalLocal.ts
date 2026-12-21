@@ -51,7 +51,7 @@ function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   const o = value as Record<string, unknown>;
   return `{${Object.keys(o)
-    .filter((k) => o[k] !== undefined && !BAD_KEYS.has(k))
+    .filter((k) => o[k] !== undefined) // nested keys count too: only root keys are screened
     .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)) // code-unit order, locale-independent
     .map((k) => `${JSON.stringify(k)}:${canonical(o[k])}`)
     .join(',')}}`;
@@ -90,7 +90,8 @@ export function applyPersonalOpsDetailed(
       (raw.kind !== 'precord' && raw.kind !== 'pcapture' && raw.kind !== 'ptag') ||
       !Number.isSafeInteger(raw.schema) ||
       (raw.schema as number) < 1 ||
-      !objectRecord(raw.fields)
+      !objectRecord(raw.fields) ||
+      Object.keys(raw.fields).length === 0 // an empty put has no creation time or kind to merge on
     ) {
       dropped++;
       continue;

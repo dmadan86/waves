@@ -133,6 +133,8 @@ export interface LocalStore {
   readPersonalLocal?(): Promise<PersonalLocalRow[]>;
   /** Upsert whole records in one transaction. */
   writePersonalLocal?(rows: readonly PersonalLocalRow[]): Promise<void>;
+  /** Drop every phone-only Personal row (another owner's leftovers). */
+  clearPersonalLocal?(): Promise<void>;
 }
 
 /**

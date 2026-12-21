@@ -51,7 +51,8 @@ export function cleanData(data: Record<string, unknown>): Record<string, unknown
 /**
  * Write to the server and, in shadow/local mode, to the local store too.
  * The server's failure is the caller's (it throws, as before) but never undoes the local
- * write; a local failure is counted and swallowed so the server write still stands.
+ * write. A local failure is counted; in shadow mode it is swallowed (the server is the truth),
+ * in local mode it is thrown, because the local store is what the screens read.
  */
 export async function dualWrite<T>(
   mode: PersonalLocalMode,
@@ -66,6 +67,7 @@ export async function dualWrite<T>(
     onFail('server');
     throw s.reason;
   }
+  if (l.status === 'rejected' && mode === 'local') throw l.reason;
   return s.value;
 }
 
@@ -75,14 +77,17 @@ export interface Kv {
 }
 
 export interface RuntimeDeps {
-  store: Pick<LocalStore, 'readPersonalLocal' | 'writePersonalLocal'>;
+  store: Pick<LocalStore, 'readPersonalLocal' | 'writePersonalLocal' | 'clearPersonalLocal'>;
+  ownerId: string;
   deviceId: () => Promise<string>;
   now: () => number;
   kv: Kv;
 }
 
 const DIAG_KEY = 'waves.personalLocal.diag';
-const SEEDED_KEY = 'waves.personalLocal.seeded';
+export const SEEDED_KEY = 'waves.personalLocal.seeded';
+/** A reserved row id: whose records the table holds (the table itself has no owner column). */
+const OWNER_ROW = '__owner__';
 
 /** One owner's local Personal records, loaded once, written through to SQLite. */
 export class PersonalLocalRuntime {
@@ -106,10 +111,30 @@ export class PersonalLocalRuntime {
 
   private async loadNow(): Promise<void> {
     this.device = await this.deps.deviceId();
-    const rows = (await this.deps.store.readPersonalLocal?.()) ?? [];
+    const stored = (await this.deps.store.readPersonalLocal?.()) ?? [];
+    const mine =
+      (stored.find((row) => row.id === OWNER_ROW)?.state as { owner?: string } | undefined)
+        ?.owner === this.deps.ownerId;
+    // Rows another owner (or nobody) left behind are never read: they are cleared, and this
+    // owner's marker goes in before anything else is written.
+    if (!mine) {
+      if (stored.length > 0) await this.deps.store.clearPersonalLocal?.();
+      await this.deps.store.writePersonalLocal?.([
+        { id: OWNER_ROW, kind: 'owner', state: { owner: this.deps.ownerId } },
+      ]);
+    }
+    const rows = mine ? stored.filter((row) => row.id !== OWNER_ROW) : [];
     this.pstore = e2ee.applyPersonalOps(
       {},
       rows.flatMap((row) => stateToOps(row.state as e2ee.PState)),
+    );
+    // The merge derives creation from the oldest field clock; the stored value is the truth.
+    this.pstore = Object.fromEntries(
+      Object.entries(this.pstore).map(([id, state]) => {
+        const kept = (rows.find((row) => row.id === id)?.state as e2ee.PState | undefined)
+          ?.createdHlc;
+        return [id, kept && !hlcInvalid(kept) ? { ...state, createdHlc: kept } : state];
+      }),
     );
     for (const state of Object.values(this.pstore)) {
       for (const [, hlc] of Object.values(state.fields)) this.bump(hlc);
@@ -143,6 +168,11 @@ export class PersonalLocalRuntime {
 
   /** Commits run one at a time: each reads the state the previous one left. */
   private chain: Promise<unknown> = Promise.resolve();
+  private closed = false;
+  /** Refused at the door; a write accepted before close() still runs, and close() waits for it. */
+  private assertOpen(): void {
+    if (this.closed) throw new Error('Personal store closed');
+  }
   private commit(build: () => readonly e2ee.POp[]): Promise<void> {
     const run = this.chain.then(() => this.commitNow(build()));
     this.chain = run.catch(() => undefined);
@@ -165,8 +195,16 @@ export class PersonalLocalRuntime {
     for (const l of this.listeners) l();
   }
 
+  /** Sign-out: take no new writes, and resolve once every accepted one has settled. */
+  async close(): Promise<void> {
+    this.closed = true;
+    await this.ready?.catch(() => undefined); // writes still waiting on the load join the chain first
+    await this.chain;
+  }
+
   /** Create or edit. Keys the new data no longer has are written as null (a field delete). */
   async upsert(id: string, recordKind: string, data: Record<string, unknown>): Promise<void> {
+    this.assertOpen();
     await this.load();
     // Built inside the serialized commit, so "what the record has now" is never stale.
     await this.commit(() => {
@@ -179,6 +217,7 @@ export class PersonalLocalRuntime {
   }
 
   async remove(id: string): Promise<void> {
+    this.assertOpen();
     await this.load();
     await this.commit(() => [e2ee.buildDelOp(id, this.stamp())]);
   }
@@ -217,6 +256,7 @@ export class PersonalLocalRuntime {
    * the server's own times so any later edit on this phone wins over the seed.
    */
   async seedOnce(server: readonly MirrorPersonalRecord[]): Promise<void> {
+    this.assertOpen();
     await this.load();
     // An empty list may just be a mirror that has not pulled yet: seed when there is something.
     if (server.length === 0 || (await this.deps.kv.getItem(SEEDED_KEY)) === '1') return;
@@ -250,6 +290,7 @@ export class PersonalLocalRuntime {
   /** Compare with the server's rows and add the counts (at most once every few seconds). */
   async compare(server: readonly MirrorPersonalRecord[], minGapMs = 5000): Promise<void> {
     await this.load();
+    await this.chain; // a pending local write must land before the store is read
     const t = this.deps.now();
     if (t - this.lastCompareAt < minGapMs) return;
     this.lastCompareAt = t;
@@ -272,8 +313,13 @@ export class PersonalLocalRuntime {
     await this.persistDiag();
   }
 
+  /** Never throws: it runs in failure paths whose callers drop the promise. */
   async noteWriteFailure(side: 'local' | 'server'): Promise<void> {
-    await this.load();
+    try {
+      await this.load();
+    } catch {
+      // Counting on top of the empty counters is better than an unhandled rejection.
+    }
     if (side === 'local') this.diag.localWriteFailures += 1;
     else this.diag.serverWriteFailures += 1;
     await this.persistDiag();
@@ -287,6 +333,14 @@ export class PersonalLocalRuntime {
     }
   }
 }
+
+const hlcInvalid = (hlc: unknown): boolean => {
+  try {
+    return typeof hlc !== 'string' || e2ee.parseHlc(hlc).device.length === 0;
+  } catch {
+    return true;
+  }
+};
 
 /** A stored state back into ops, so loading goes through the same merge as everything else. */
 function stateToOps(state: e2ee.PState): e2ee.POp[] {
