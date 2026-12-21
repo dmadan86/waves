@@ -624,6 +624,13 @@ h2.section:first-of-type {
   display: block;
 }
 
+/* Cards side by side in a grid start on the same line: the stacking gap above
+   is for cards under each other, not next to each other. */
+:is(.cols-2, .cols-3, .cols-4, .cols-chart, .autofit, .tiles) > .card + .card,
+:is(.cols-2, .cols-3, .cols-4, .cols-chart, .autofit, .tiles) > .card + .stack-gap {
+  margin-top: 0;
+}
+
 /* ═══ grids ══════════════════════════════════════════════════════════════ */
 
 .cols-4,
@@ -1073,7 +1080,10 @@ thead th {
   background: var(--surface);
 }
 
-tbody td {
+/* A row's first cell is often a <th scope="row">: it gets the same padding
+   and divider as the data cells, or the row looks shifted and the line broken. */
+tbody td,
+tbody th {
   padding: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--hairline);
   white-space: nowrap;
@@ -1081,12 +1091,40 @@ tbody td {
   vertical-align: top;
 }
 
-tbody tr:last-child td {
+tbody tr:last-child td,
+tbody tr:last-child th {
   border-bottom: none;
 }
 
-tbody tr:hover td {
+tbody tr:hover td,
+tbody tr:hover th {
   background: var(--bg);
+}
+
+tbody th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* A head row inside the body (a second group under the same columns). */
+tbody tr.subhead th,
+tbody tr.subhead td {
+  padding-top: 1rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--surface);
+}
+
+/* Two tables of different shape in one card: a rule and a gap between them, so
+   the second reads as its own table instead of misaligned rows of the first. */
+.table-scroll + .table-scroll {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--line);
 }
 
 /* Numbers right, words left — set per column rather than globally, because a

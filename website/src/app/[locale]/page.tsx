@@ -12,12 +12,11 @@ import { Hero } from '@/components/hero';
 import { OpenSourceBand } from '@/components/open-source-band';
 import { OfflineBand } from '@/components/offline-band';
 import { ProofBand } from '@/components/proof-band';
-import { Showcase } from '@/components/showcase';
+import { Story } from '@/components/story';
 import { Pricing } from '@/components/pricing';
 import { PrivacyBand } from '@/components/privacy-band';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
-import { Steps } from '@/components/steps';
 import { WhoFor } from '@/components/who-for';
 import { VoiceBand } from '@/components/voice-band';
 import { WearablesBand } from '@/components/wearables-band';
@@ -120,21 +119,18 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <ExploreGrid t={t.explore} wearables={t.wearables} locale={locale} />
         </Band>
         <ProofBand t={t.proof} stores={t.stores} locale={locale} />
-        <Showcase t={t.showcase} />
-        <Band light>
-          <WhoFor t={t.whoFor} locale={locale} />
-          <Steps t={t.how} appUrl={site.appUrl} />
-          <Pricing t={t.pricing} locale={locale} />
-        </Band>
+        <Story t={t.story} agents={t.agents} stores={t.stores} openWeb={t.hero.openWeb} />
         <Band>
           <OfflineBand t={t.offline} />
           <VoiceBand t={t.voice} a={t.agents} locale={locale} />
           <WearablesBand t={t.wearables} />
         </Band>
         <Band light>
+          <WhoFor t={t.whoFor} locale={locale} />
           <PersonalBand t={t.personal} mock={t.personalMock} locale={locale} />
           <HomeBand t={t.homeBand} locale={locale} />
           <CompaniesBand t={t.companies} mock={t.companyMock} locale={locale} />
+          <Pricing t={t.pricing} locale={locale} />
         </Band>
         <Band>
           <PrivacyBand t={t.privacy} locale={locale} />

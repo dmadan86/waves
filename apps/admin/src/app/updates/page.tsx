@@ -22,7 +22,7 @@ export default async function AppUpdates({
   const all = summarise(await otaInstalls(days));
   const groups = sp.track ? all.filter((g) => trackKey(g) === sp.track) : all;
   return (
-    <>
+    <main className="page">
       <PageHeader eyebrow="Growth" title="App updates" />
       <Lede>
         Installs that asked the OTA server for an update, counted by a hashed client id (one per
@@ -111,6 +111,6 @@ export default async function AppUpdates({
           ))}
         </>
       )}
-    </>
+    </main>
   );
 }

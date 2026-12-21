@@ -10,7 +10,14 @@ import { Button, iconSize, Screen, Sheet, Text, useTheme } from '@waves/ui';
 
 import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { ListCard, ListItem, PlainHeader, RowTile } from '@/components/standard';
-import { ensureDeviceId, getActiveMailbox, getTrustGroupIds } from '@/e2ee/runtime';
+import { HistoryGrantSheet } from '@/components/HistoryGrantSheet';
+import {
+  ensureDeviceId,
+  getActiveE2eeProfileId,
+  getActiveMailbox,
+  getTrustGroupIds,
+} from '@/e2ee/runtime';
+import { useFlagEnabled } from '@/lib/flags';
 import { fill, useStrings } from '@/i18n';
 import { backend } from '@/lib/backend';
 import { useBottomClearance } from '@/lib/clearance';
@@ -50,6 +57,10 @@ export default function PhonesScreen() {
   const [approveTarget, setApproveTarget] = useState<{ groupId: string; deviceId: string } | null>(
     null,
   );
+  const moneyOn = useFlagEnabled('shared_e2ee_money');
+  const [grantTarget, setGrantTarget] = useState<{ groupId: string; profileId: string } | null>(
+    null,
+  );
   const [scanning, setScanning] = useState(false);
   const [typed, setTyped] = useState('');
   const approveWith = async (proof: string) => {
@@ -57,6 +68,14 @@ export default function PhonesScreen() {
     setTrustError(null);
     try {
       await approveDevice(approveTarget.groupId, approveTarget.deviceId, proof);
+      // Family money in the E2EE store: ask what a NEW member may see of past bills (not own phones).
+      if (moneyOn) {
+        const who = (await getActiveMailbox().groupDevices(approveTarget.groupId)).find(
+          (d) => d.deviceId === approveTarget.deviceId,
+        )?.profileId;
+        if (who && who !== getActiveE2eeProfileId())
+          setGrantTarget({ groupId: approveTarget.groupId, profileId: who });
+      }
       setApproveTarget(null);
       setTyped('');
       await queryClient.invalidateQueries({ queryKey: ['e2ee-trust'] });
@@ -237,6 +256,16 @@ export default function PhonesScreen() {
           />
         </View>
       </Sheet>
+      <HistoryGrantSheet
+        visible={grantTarget !== null}
+        onClose={() => setGrantTarget(null)}
+        onPick={(grant) => {
+          const target = grantTarget;
+          setGrantTarget(null);
+          if (target)
+            void getActiveMailbox().setHistoryGrant(target.groupId, target.profileId, grant);
+        }}
+      />
       {scanning ? (
         <Suspense fallback={null}>
           <QrScan

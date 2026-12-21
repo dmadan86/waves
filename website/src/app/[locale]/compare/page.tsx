@@ -38,6 +38,7 @@ const groups = [
       'splid',
       'spliit',
       'kittysplit',
+      'cashinator',
       'splitkaro',
       'godutch',
     ],
@@ -168,6 +169,13 @@ export default async function CompareIndex({ params }: { params: Promise<{ local
       </section>
 
       <p className="mt-6 text-sm text-ink-2">
+        <Link
+          href="/en/expense-splitting-app-comparison"
+          className="font-semibold text-blue underline"
+        >
+          Compare 8 apps in one table
+        </Link>
+        {' · '}
         <Link href="/en/best-bill-splitting-apps" className="font-semibold text-blue underline">
           See all apps in one roundup
         </Link>

@@ -506,6 +506,28 @@ export class E2eeSpace {
     });
   }
 
+  /**
+   * Create the Family expenses that recurring rules owe on `today` (a local YYYY-MM-DD), then
+   * advance each rule. Ids are deterministic, so two phones doing this at once merge to one
+   * expense. Returns how many expenses were created.
+   */
+  generateRecurring(groupId: string, me: Me, today: string): Promise<number> {
+    return this.run(async () => {
+      if (isFormer(groupId)) return 0;
+      const store = this.stores.get(groupId) ?? Object.create(null);
+      let last = lastHlc(store);
+      const { ops, generated } = e2ee.generateDueExpenses({
+        store,
+        today,
+        memberId: me.memberId,
+        nextHlc: () => (last = e2ee.tick(last, this.clock.now(), me.clockId)),
+      });
+      if (ops.length === 0) return 0;
+      await this.send(groupId, me, store, ops, [...new Set(ops.map((o) => o.id))], null);
+      return generated.length;
+    });
+  }
+
   /** Delete one record, locally first. A tombstone, so a late edit cannot bring it back. */
   del(groupId: string, me: Me, id: string): Promise<void> {
     return this.run(async () => {

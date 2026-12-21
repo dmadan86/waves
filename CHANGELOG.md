@@ -1,0 +1,49 @@
+# Changelog
+
+Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and each section is a short summary of that release (the full store notes live in `docs/release/`). New work goes under `## Unreleased` until the release is cut. Write it for the people using the app: what changed for them, short, no em dashes.
+
+## Unreleased
+
+**Phone-only Personal and Family, in progress (nothing visible yet)**
+
+- Every slice ships dark behind a flag: signed, end-to-end encrypted sync between phones, the Family money store, local recurring expenses and reminders, a local Personal store, and a fuller Personal backup. Design in `docs/specs/local-only-personal-couple.md`.
+
+## v1.4.1 (2026-12-14)
+
+- Sign-in fixes and layout fixes.
+- Fixed the "Something went wrong" screen that some signed-out people saw on the welcome screen.
+- The weekly digest email shows how much you spent.
+
+## v1.4.0 (2026-12-12)
+
+- Family replaces Couple: one space for two or more people. Existing Couple spaces become Family.
+- Family reminders (preview, not in every build yet): give a reminder to anyone in the family, who can accept it and mark it done.
+- People join a Family with a verified phone number.
+- Ask Waves keeps one chat for each space: Personal, Family and Company.
+- Newer, smoother app foundations (Expo SDK 58).
+
+## v1.3.9 (2026-12-07)
+
+- A member who was removed from a group no longer gets new shared expenses.
+
+## v1.3.8 (2026-12-05)
+
+- Pop-up and watch-nudge improvements.
+
+## v1.3.7 (2026-12-04)
+
+- Add income and add a bill by voice.
+- Company fixes and package upgrades.
+
+## v1.3.6 (2026-12-02)
+
+- Smoother OTA updates from this version onward.
+
+## v1.3.5
+
+- iOS App Clip.
+
+## v1.3.4 (2026-11-30)
+
+- Wear OS release, with the watch icon and voice fixes.
+- Faster fixes: small updates can now reach the app without a new store release.

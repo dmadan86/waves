@@ -3,9 +3,9 @@ import type { Post } from './types';
 export const post: Post = {
   slug: 'split-rent-and-bills-with-flatmates',
   title: 'Splitting rent and bills with roommates without the awkward chats',
-  seoTitle: 'Splitting rent and bills with roommates, no awkward chats',
+  seoTitle: 'Sharing rent and bills with housemates or roommates',
   description:
-    'A simple system for sharing rent and utilities: treat rent and bills differently, set up recurring bills once, remind kindly, and handle someone moving out.',
+    'A simple system for housemates and roommates sharing rent and utilities: treat rent and bills differently, set up recurring bills once, remind kindly, and handle someone moving out.',
   date: '2026-12-04',
   updated: '2026-12-12',
   author: 'The Waves team',

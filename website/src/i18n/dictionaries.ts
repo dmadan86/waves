@@ -9,11 +9,18 @@ import en from './dictionaries/en.json';
  */
 export type Dictionary = typeof en;
 
+/**
+ * English-first phase: a section added in `en` only (owed to the translation
+ * pass, e.g. `story`) falls back to English rather than leaving a hole that
+ * crashes the page. Top-level sections only; nested keys are still owed in full.
+ */
+const withEnglish = (d: object) => ({ ...en, ...d }) as Dictionary;
+
 const dictionaries: Record<Locale, () => Promise<Dictionary>> = {
   en: async () => en,
-  ta: () => import('./dictionaries/ta.json').then((m) => m.default as Dictionary),
-  hi: () => import('./dictionaries/hi.json').then((m) => m.default as Dictionary),
-  ar: () => import('./dictionaries/ar.json').then((m) => m.default as Dictionary),
+  ta: () => import('./dictionaries/ta.json').then((m) => withEnglish(m.default)),
+  hi: () => import('./dictionaries/hi.json').then((m) => withEnglish(m.default)),
+  ar: () => import('./dictionaries/ar.json').then((m) => withEnglish(m.default)),
 };
 
 export function getDictionary(locale: Locale): Promise<Dictionary> {

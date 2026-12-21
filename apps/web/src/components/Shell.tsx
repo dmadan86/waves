@@ -48,6 +48,7 @@ import {
   Settings as SettingsIcon,
   Sun,
   Wallet,
+  ChartPie,
   UserRound,
   UserRoundPlus,
   Users,
@@ -73,6 +74,7 @@ export enum Section {
   Activity = 'activity',
   Friends = 'friends',
   Me = 'me',
+  Spending = 'spending',
   Settle = 'settle',
   /**
    * The developer console and the OAuth consent screens.
@@ -130,6 +132,12 @@ export function Shell({
       { key: Section.Activity, label: t.dash.nav.activity, href: '/activity', Icon: Activity },
       { key: Section.Friends, label: t.dash.nav.friends, href: '/friends', Icon: UserRound },
       { key: Section.Me, label: t.me.nav, href: '/me', Icon: Wallet },
+      {
+        key: Section.Spending,
+        label: t.me.spending.title,
+        href: '/me/spending',
+        Icon: ChartPie,
+      },
     ] as Destination[]
   ).filter((item) => !webHidden(item.href));
   const settle: Destination = {

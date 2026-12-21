@@ -1,0 +1,233 @@
+/*
+ * The drawn watch (waves-watch.tsx). Sizes inside the display are in em off a
+ * container-relative base, so the face scales with the watch at any width.
+ * Without an ancestor [data-play] — reduced motion, no JS, off screen — the
+ * Home face shows and nothing moves.
+ */
+.wv {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 200 / 340;
+  filter: drop-shadow(0 26px 40px rgb(11 27 51 / 0.22)) drop-shadow(0 4px 8px rgb(11 27 51 / 0.12));
+}
+.wv-hw {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.wv-screen {
+  position: absolute;
+  left: 21.5%;
+  top: 24.4%;
+  width: 57%;
+  height: 51.2%;
+  overflow: hidden;
+  border-radius: 22.8% / 14.9%;
+  background: #000;
+  color: #fff;
+  font-size: 5.5cqw;
+  line-height: 1.2;
+  font-family: var(--font-sans);
+}
+.wv-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  padding: 0.8em 0.55em 0.6em;
+}
+.wv-s2,
+.wv-s3 {
+  opacity: 0;
+}
+.wv-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 0.25em 0.1em;
+  font-weight: 600;
+}
+.wv-title {
+  color: #5aa9f5;
+  font-size: 1.05em;
+}
+.wv-time {
+  font-size: 0.95em;
+  font-variant-numeric: tabular-nums;
+}
+.wv-ico {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+}
+.wv-ico-sm {
+  width: 0.85em;
+  height: 0.85em;
+}
+.wv-accent {
+  color: #5aa9f5;
+}
+.wv-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  padding: 0.75em 0.5em;
+  border-radius: 0.95em;
+  background: #0a66c2;
+  font-weight: 650;
+  font-size: 0.98em;
+  text-align: center;
+}
+.wv-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.62em 0.7em;
+  border-radius: 0.95em;
+  background: #222326;
+  font-size: 0.95em;
+}
+.wv-center {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  text-align: center;
+}
+.wv-mic {
+  display: grid;
+  place-items: center;
+  width: 3.4em;
+  height: 3.4em;
+  color: #5aa9f5;
+}
+.wv-mic .wv-ico {
+  width: 2.6em;
+  height: 2.6em;
+}
+.wv-timer {
+  color: rgb(255 255 255 / 0.6);
+  font-family: var(--font-mono);
+  font-size: 0.95em;
+}
+.wv-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  align-self: stretch;
+  padding: 0.55em;
+  border-radius: 999px;
+  background: #2a2b2f;
+  font-weight: 600;
+  font-size: 0.95em;
+}
+.wv-btn-brand {
+  background: #0a66c2;
+}
+.wv-ok {
+  width: 2.3em;
+  height: 2.3em;
+  color: #5aa9f5;
+}
+.wv-said {
+  font-weight: 600;
+  font-size: 1.02em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-play] .wv-s1 {
+    animation: wv-s1 9s infinite;
+  }
+  [data-play] .wv-s2 {
+    animation: wv-s2 9s infinite;
+  }
+  [data-play] .wv-s3 {
+    animation: wv-s3 9s infinite;
+  }
+  [data-play] .wv-mic {
+    animation: wv-level 0.9s infinite ease-in-out alternate;
+  }
+  [data-play] .wv-cta {
+    animation: wv-tap 9s infinite;
+  }
+}
+
+/* Home 0–31%, pushed off to the start; back from the start at 94–100%. */
+@keyframes wv-s1 {
+  0%,
+  30% {
+    opacity: 1;
+    transform: none;
+  }
+  34%,
+  93% {
+    opacity: 0;
+    transform: translateX(-30%);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Speak, pushed in from the end; replaced by the result at 70%. */
+@keyframes wv-s2 {
+  0%,
+  30% {
+    opacity: 0;
+    transform: translateX(40%);
+  }
+  34%,
+  69% {
+    opacity: 1;
+    transform: none;
+  }
+  73%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+/* "Added Taxi 18", then Done pops back to Home. */
+@keyframes wv-s3 {
+  0%,
+  69% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  73%,
+  93% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(40%);
+  }
+}
+@keyframes wv-level {
+  from {
+    transform: scale(0.92);
+  }
+  to {
+    transform: scale(1.28);
+  }
+}
+/* The Speak button is pressed just before Home slides away. */
+@keyframes wv-tap {
+  0%,
+  24%,
+  31%,
+  100% {
+    transform: none;
+    filter: none;
+  }
+  27% {
+    transform: scale(0.95);
+    filter: brightness(1.25);
+  }
+}

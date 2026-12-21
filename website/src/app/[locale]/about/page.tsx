@@ -16,9 +16,9 @@ export function generateStaticParams() {
   return [{ locale: 'en' }];
 }
 
-const title = 'About Waves: what it is, who it is for, how it is built';
+const title = 'What is Waves? The shared-money app, explained';
 const description =
-  'Waves is an open-source app for splitting expenses and running household money. Who it is for, how it works offline, how we handle data, and how to reach us.';
+  'Waves is a free, open-source app to split bills and run household money. Who it is for, how it works offline, how we handle data and how to contact us.';
 
 export const metadata: Metadata = socialMetadata({ title, description, path: '/about' });
 

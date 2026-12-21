@@ -59,6 +59,11 @@ export const FEATURES = [
   'watch_paired',
   // A home-screen widget, tile or control opened the app; `kind` says which.
   'widget_tap',
+  // The one-time "Enjoying Waves?" ask: shown, and which button was pressed.
+  'review_prompt_shown',
+  'review_prompt_yes',
+  'review_prompt_not_really',
+  'review_prompt_not_now',
 ] as const;
 
 export type FeatureName = (typeof FEATURES)[number];

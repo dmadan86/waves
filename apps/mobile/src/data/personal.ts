@@ -47,6 +47,9 @@ import type { GroupRecord } from '@/e2ee/space';
 import { recurringTxnLinks } from '@/lib/recurringLinks';
 import { useSync } from '@/sync';
 
+import { dualWrite } from './personalLocal';
+import { personalRuntime, usePersonalLocalMode, usePersonalShadow } from './personalLocalHooks';
+
 /** A Date as a LOCAL YYYY-MM-DD — the calendar day the person is looking at, not
  *  the UTC one. `toISOString().slice(0,10)` shifts the day for anyone east or
  *  west of UTC (a local-midnight pick in IST reads as the day before), so the
@@ -88,11 +91,20 @@ export function usePersonalRecords(includeDeleted = false): readonly MirrorPerso
   const { mirror, queue } = useSync();
   const { session } = useAuth();
   const ownerId = session?.user?.id ?? '';
-  return useMemo(
+  // Always the full set (tombstones too): the local store is seeded and compared from it.
+  const all = useMemo(
     () =>
-      ownerId ? materialisePersonalRecords(mirror, queue, { ownerId, includeDeleted }) : NO_RECORDS,
-    [mirror, queue, ownerId, includeDeleted],
+      ownerId
+        ? materialisePersonalRecords(mirror, queue, { ownerId, includeDeleted: true })
+        : NO_RECORDS,
+    [mirror, queue, ownerId],
   );
+  const server = useMemo(
+    () => (includeDeleted ? all : all.filter((record) => record.deleted_at === null)),
+    [all, includeDeleted],
+  );
+  // Flag off (the default): `usePersonalShadow` hands `server` straight back.
+  return usePersonalShadow(server, all, ownerId, includeDeleted);
 }
 
 /**
@@ -195,16 +207,25 @@ export interface UpsertPersonalInput {
 export function useUpsertPersonalRecord() {
   const { mutate } = useSync();
   const { session } = useAuth();
+  const mode = usePersonalLocalMode();
   return useMutation({
     mutationFn: async (input: UpsertPersonalInput): Promise<string> => {
       const ownerId = session?.user?.id;
       if (!ownerId) throw new Error('Sign in first');
       const recordId = input.recordId ?? randomUUID();
-      await mutate(MutationKind.PersonalUpsert, personalScope(ownerId), {
-        recordId,
-        recordKind: input.recordKind,
-        data: input.data,
-      });
+      const runtime = mode === 'off' ? null : personalRuntime(ownerId);
+      await dualWrite(
+        mode,
+        () =>
+          mutate(MutationKind.PersonalUpsert, personalScope(ownerId), {
+            recordId,
+            recordKind: input.recordKind,
+            data: input.data,
+          }),
+        () =>
+          (runtime as NonNullable<typeof runtime>).upsert(recordId, input.recordKind, input.data),
+        (side) => void runtime?.noteWriteFailure(side),
+      );
       return recordId;
     },
   });
@@ -214,11 +235,18 @@ export function useUpsertPersonalRecord() {
 export function useDeletePersonalRecord() {
   const { mutate } = useSync();
   const { session } = useAuth();
+  const mode = usePersonalLocalMode();
   return useMutation({
     mutationFn: async (recordId: string): Promise<string> => {
       const ownerId = session?.user?.id;
       if (!ownerId) throw new Error('Sign in first');
-      await mutate(MutationKind.PersonalDelete, personalScope(ownerId), { recordId });
+      const runtime = mode === 'off' ? null : personalRuntime(ownerId);
+      await dualWrite(
+        mode,
+        () => mutate(MutationKind.PersonalDelete, personalScope(ownerId), { recordId }),
+        () => (runtime as NonNullable<typeof runtime>).remove(recordId),
+        (side) => void runtime?.noteWriteFailure(side),
+      );
       return recordId;
     },
     onError: (_error, recordId) => releaseOrphanDelete(recordId),

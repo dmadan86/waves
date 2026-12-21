@@ -30,7 +30,14 @@ import { legacyKeysMigrated } from '@/lib/legacyKeys';
 import type { RetainedWork } from './retention';
 import { DEFERRED_TABLES } from './deferredTables';
 import { Serial } from './serial';
-import type { E2eeCounterRow, E2eeOutboxRow, E2eeRecordRow, LocalStore, StoredRow } from './store';
+import type {
+  E2eeCounterRow,
+  E2eeOutboxRow,
+  E2eeRecordRow,
+  LocalStore,
+  PersonalLocalRow,
+  StoredRow,
+} from './store';
 
 const WEB_KEYS = {
   rows: 'waves:mirror',
@@ -43,6 +50,7 @@ const WEB_KEYS = {
 
 /** The couple e2ee state is one value so a record and its delivery row commit together. */
 const WEB_E2EE_KEY = 'waves:e2ee:store';
+const WEB_PERSONAL_KEY = 'waves:personal:local';
 const WEB_E2EE_LEGACY_KEYS = {
   records: 'waves:e2ee:records',
   outbox: 'waves:e2ee:outbox',
@@ -101,6 +109,25 @@ class AsyncStorageStore implements LocalStore {
     }
   }
 
+  /**
+   * One of the former three keys, for the migration below. The migration deletes
+   * those keys once it has written the combined value, so a value that cannot be
+   * read is set aside first instead of becoming an empty list and then vanishing —
+   * the outbox can hold messages that exist nowhere else.
+   */
+  private async readLegacy<T extends unknown[]>(key: string): Promise<T> {
+    const raw = await AsyncStorage.getItem(key);
+    if (!raw) return [] as unknown as T;
+    try {
+      const parsed = e2ee.decodeJson(raw);
+      if (Array.isArray(parsed)) return parsed as T;
+    } catch {
+      // Falls through to setting it aside.
+    }
+    await AsyncStorage.setItem(`${key}.unreadable`, raw);
+    return [] as unknown as T;
+  }
+
   /** Reads the combined value, migrating the former three-key representation once. */
   private async e2eeStore(): Promise<WebE2eeStore> {
     const raw = await AsyncStorage.getItem(WEB_E2EE_KEY);
@@ -120,9 +147,9 @@ class AsyncStorageStore implements LocalStore {
       }
     }
     const legacy = {
-      records: await this.readJson<E2eeRecordRow[]>(WEB_E2EE_LEGACY_KEYS.records, []),
-      outbox: await this.readJson<E2eeOutboxRow[]>(WEB_E2EE_LEGACY_KEYS.outbox, []),
-      pending: await this.readJson<[string, e2ee.PendingOp[]][]>(WEB_E2EE_LEGACY_KEYS.pending, []),
+      records: await this.readLegacy<E2eeRecordRow[]>(WEB_E2EE_LEGACY_KEYS.records),
+      outbox: await this.readLegacy<E2eeOutboxRow[]>(WEB_E2EE_LEGACY_KEYS.outbox),
+      pending: await this.readLegacy<[string, e2ee.PendingOp[]][]>(WEB_E2EE_LEGACY_KEYS.pending),
       counters: [] as E2eeCounterRow[],
     };
     await AsyncStorage.setItem(WEB_E2EE_KEY, e2ee.encodeJson(legacy));
@@ -384,12 +411,37 @@ class AsyncStorageStore implements LocalStore {
     });
   }
 
+  readPersonalLocal(): Promise<PersonalLocalRow[]> {
+    return this.serial.run(async () => {
+      const raw = await AsyncStorage.getItem(WEB_PERSONAL_KEY);
+      return raw ? (e2ee.decodeJson(raw) as PersonalLocalRow[]) : [];
+    });
+  }
+
+  writePersonalLocal(rows: readonly PersonalLocalRow[]): Promise<void> {
+    if (rows.length === 0) return Promise.resolve();
+    return this.serial.run(async () => {
+      const raw = await AsyncStorage.getItem(WEB_PERSONAL_KEY);
+      const byId = new Map(
+        (raw ? (e2ee.decodeJson(raw) as PersonalLocalRow[]) : []).map((r) => [r.id, r]),
+      );
+      for (const row of rows) byId.set(row.id, row);
+      await AsyncStorage.setItem(WEB_PERSONAL_KEY, e2ee.encodeJson([...byId.values()]));
+    });
+  }
+
+  clearPersonalLocal(): Promise<void> {
+    return this.serial.run(() => AsyncStorage.removeItem(WEB_PERSONAL_KEY));
+  }
+
   wipeE2ee(): Promise<void> {
     return this.serial.run(() =>
       AsyncStorage.removeMany([
+        WEB_PERSONAL_KEY,
         WEB_E2EE_KEY,
         `${WEB_E2EE_KEY}.unreadable`,
         ...Object.values(WEB_E2EE_LEGACY_KEYS),
+        ...Object.values(WEB_E2EE_LEGACY_KEYS).map((key) => `${key}.unreadable`),
       ]),
     );
   }

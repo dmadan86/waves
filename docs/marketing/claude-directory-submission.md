@@ -29,11 +29,11 @@ Portal: claude.ai/directory/manage, "Submit new", "MCP connector" (paid Claude p
 | Rate limit           | 120 requests a minute per person and client; 429 with `Retry-After` beyond that.                                                                                                                     |
 | Request-level safety | No raw SQL tool. Writes run through the app's own database functions and the `expense-write` function, so row-level security and split maths apply. Optional `idempotencyKey` on retry-prone writes. |
 
-## Tools (30), with annotations
+## Tools (31), with annotations
 
 Every tool has a `title` and the four hints, set in one table, `apps/agent-mcp/src/toolMeta.ts`, and checked by `apps/agent-mcp/src/directoryReady.test.ts`. Registering a tool without them throws. Result of this audit: none missing, no fix needed. `openWorldHint` is false on all of them (own account only). Reads carry `readOnlyHint: true`, `destructiveHint: false`.
 
-Read-only (17): `whoami`, `list_groups`, `list_members`, `get_balances`, `settlement_plan`, `list_expenses`, `list_settlements`, `list_agent_writes`, `payment_link` (builds a link, no side effect), `confirm_expense` (shows a confirmation card, writes nothing), `company_overview`, `list_company_people`, `list_company_entries`, `list_attendance`, `list_work_tasks`, `list_clients`, `list_company_agent_writes`.
+Read-only (18): `whoami`, `list_groups`, `list_members`, `get_balances`, `settlement_plan`, `list_expenses`, `list_settlements`, `list_agent_writes`, `get_spending_summary` (totals and comparisons over shared groups), `payment_link` (builds a link, no side effect), `confirm_expense` (shows a confirmation card, writes nothing), `company_overview`, `list_company_people`, `list_company_entries`, `list_attendance`, `list_work_tasks`, `list_clients`, `list_company_agent_writes`.
 
 Additive writes (`readOnlyHint: false`, `destructiveHint: false`): `create_group`, `add_expense`, `add_expense_with_person`, `add_people` (idempotent), `invite_link` (idempotent), `add_company_entry`.
 

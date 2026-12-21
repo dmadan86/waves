@@ -47,6 +47,8 @@ export * from './watch/index';
 export * from './export/index';
 export * from './voice/index';
 export * from './reminders/index';
+export * from './reminders/plan';
 export * from './ads/placements';
 export * from './companyImport';
 export * as e2ee from './e2ee/index';
+export * as reviewPrompt from './reviewPrompt/index';
