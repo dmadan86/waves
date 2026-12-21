@@ -155,6 +155,9 @@ export class BackupOpenError extends Error {
   }
 }
 
+/** The body opens but its own checks (version, counts, digest) refuse it: a file to keep, not to replace. */
+export class BackupBodyRefusedError extends BackupOpenError {}
+
 /**
  * The associated data the body is sealed against: the format, the version and
  * the owner. It is authenticated, not encrypted, so it costs nothing to carry —
@@ -317,7 +320,7 @@ export function parseBody(plain: string, expectOwnerId: string): BackupBody {
   const tags = sanitizeTags((raw as { tags?: unknown }).tags);
   const kept = records.filter(isRecord);
   const checked = checkBody(raw, { records: kept, captures, tags, couple, files });
-  if (!checked.ok) throw new BackupOpenError(`backup body refused: ${checked.reason}`);
+  if (!checked.ok) throw new BackupBodyRefusedError(`backup body refused: ${checked.reason}`);
   const v2 = (raw as { bodyVersion?: unknown }).bodyVersion === 2;
   return {
     ownerId: body.ownerId,

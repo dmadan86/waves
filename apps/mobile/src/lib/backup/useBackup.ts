@@ -397,6 +397,7 @@ export function useBackup(): BackupState & BackupActions {
           manual: true,
           allowMobileData,
           knownBackupAt,
+          knownCaptureIds: new Set(allCaptureIds),
           replaceExisting,
           onPhase: setPhase,
           isCurrent,
@@ -446,6 +447,7 @@ export function useBackup(): BackupState & BackupActions {
       tier,
       settings.network,
       knownBackupAt,
+      allCaptureIds,
       refreshLink,
       startFresh,
       e2eeReady,
@@ -586,7 +588,13 @@ export function useBackup(): BackupState & BackupActions {
         });
       }
       // Captures and tags (body version 2) ride the same queue, tags first.
-      for (const m of extraMutations(ownerId, result.plan.extras)) {
+      // Tags that appeared since the scan are not ours to overwrite (tag.create is an upsert).
+      const nowTagIds = new Set(tagRows.map((t) => t.id));
+      const extras = {
+        ...result.plan.extras,
+        tags: result.plan.extras.tags.filter((t) => !nowTagIds.has(t.id)),
+      };
+      for (const m of extraMutations(ownerId, extras)) {
         if (!isCurrent()) return 0;
         await mutate(m.kind, m.scope, m.payload);
       }
@@ -616,7 +624,7 @@ export function useBackup(): BackupState & BackupActions {
         result.plan.extras.tags.length
       );
     },
-    [ownerId, mutate, flush, startFresh],
+    [ownerId, mutate, flush, startFresh, tagRows],
   );
 
   return {

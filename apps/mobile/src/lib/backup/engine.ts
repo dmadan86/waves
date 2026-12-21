@@ -66,6 +66,7 @@ import {
 } from './files';
 import type { BackupCapture, BackupTag } from './bodyV2';
 import {
+  BackupBodyRefusedError,
   backupAad,
   buildBody,
   serializeBody,
@@ -218,6 +219,8 @@ export interface BackupRunInput {
   readonly allowMobileData?: boolean;
   /** When this phone last backed up (epoch ms). A Drive backup newer than this came from elsewhere. */
   readonly knownBackupAt?: number | null;
+  /** Every capture id this phone holds (open, assigned, deleted), so the guard knows what is not missing. */
+  readonly knownCaptureIds?: ReadonlySet<string>;
   /** The person saw the "Drive has more" choice and picked Replace. */
   readonly replaceExisting?: boolean;
   /** Session guard for callers whose backup work spans auth changes. */
@@ -508,6 +511,7 @@ async function peekExisting(
       extras: { captures: readonly BackupCapture[]; tags: readonly BackupTag[] } | null;
     }
   | 'unreadable'
+  | 'unsupported'
 > {
   const envelope = parseFile(await provider.read(tokens, blob.remoteId, signal));
   try {
@@ -527,8 +531,9 @@ async function peekExisting(
       extras:
         body.bodyVersion === 2 ? { captures: body.captures ?? [], tags: body.tags ?? [] } : null,
     };
-  } catch {
-    return 'unreadable';
+  } catch (error) {
+    // Opens, but this build will not read it: never a file to write over without being told.
+    return error instanceof BackupBodyRefusedError ? 'unsupported' : 'unreadable';
   }
 }
 
@@ -536,8 +541,10 @@ async function peekExisting(
 function lacksExtras(
   found: { captures: readonly BackupCapture[]; tags: readonly BackupTag[] },
   local: { captures: readonly BackupCapture[]; tags: readonly BackupTag[] },
+  knownCaptureIds: ReadonlySet<string> = new Set(),
 ): boolean {
-  const c = new Set(local.captures.map((x) => x.id));
+  // `local` holds only open captures; an assigned or deleted one is still on this phone.
+  const c = new Set([...local.captures.map((x) => x.id), ...knownCaptureIds]);
   const t = new Set(local.tags.map((x) => x.id));
   return found.captures.some((x) => !c.has(x.id)) || found.tags.some((x) => !t.has(x.id));
 }
@@ -779,8 +786,17 @@ export async function runBackup(input: BackupRunInput): Promise<BackupResult> {
         );
         // A key that does not open the file on Extra would seal over somebody's
         // good backup (a wrong key typed in). Standard is the repair path.
+        if (existing === 'unsupported' && !input.replaceExisting) {
+          return {
+            ok: false,
+            refusal: 'would-overwrite',
+            existing: { records: 0, createdAt: '', local: input.records.length },
+          };
+        }
         if (existing === 'unreadable') {
           if (input.tier === BackupTier.Extra) return { ok: false, refusal: 'needs-key' };
+        } else if (existing === 'unsupported') {
+          // Replace was chosen: nothing to compare.
         } else if (
           !input.replaceExisting &&
           wouldLose(existing, input.records, input.knownBackupAt ?? null, input.couple ?? [])
@@ -795,12 +811,12 @@ export async function runBackup(input: BackupRunInput): Promise<BackupResult> {
             },
           };
         }
-        if (existing !== 'unreadable' && existing.extras) {
+        if (existing !== 'unreadable' && existing !== 'unsupported' && existing.extras) {
           if (!extras) extras = existing.extras;
           else if (
             !input.replaceExisting &&
             Date.parse(existing.createdAt) > (input.knownBackupAt ?? 0) &&
-            lacksExtras(existing.extras, extras)
+            lacksExtras(existing.extras, extras, input.knownCaptureIds)
           ) {
             return {
               ok: false,
@@ -815,6 +831,7 @@ export async function runBackup(input: BackupRunInput): Promise<BackupResult> {
         }
         if (
           existing !== 'unreadable' &&
+          existing !== 'unsupported' &&
           !input.replaceExisting &&
           (await loadFilesRestoreOpen(input.ownerId))
         ) {
@@ -1359,7 +1376,9 @@ export async function upgradeToExtra(input: UpgradeInput): Promise<UpgradeResult
             openBackup(oldKey, envelope.sealed, backupAad(input.ownerId)),
             input.ownerId,
           );
-        } catch {
+        } catch (error) {
+          // A body this build refuses is somebody's file to keep, never to swap for the live ledger.
+          if (error instanceof BackupBodyRefusedError) return stop('would-overwrite');
           // Unreadable with every key we have. Nothing is lost by sending the
           // live ledger instead — it is where those records came from — and
           // refusing here would strand somebody on Standard over a file that

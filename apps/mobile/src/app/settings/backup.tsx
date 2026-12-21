@@ -1786,9 +1786,18 @@ export default function BackupSettingsScreen() {
                 {found.size > 0 ? ` · ${formatBytes(found.size, locale)}` : ''}
               </Text>
               <Text variant="body">
-                {found.plan.restore.length === 0
+                {found.plan.restore.length +
+                  found.plan.extras.captures.length +
+                  found.plan.extras.tags.length ===
+                0
                   ? t.backup.restoreNothingNew
-                  : plural(locale, found.plan.restore.length, t.backup.restoreFound)}
+                  : plural(
+                      locale,
+                      found.plan.restore.length +
+                        found.plan.extras.captures.length +
+                        found.plan.extras.tags.length,
+                      t.backup.restoreFound,
+                    )}
               </Text>
               {found.plan.restore.length > 0 ||
               found.plan.extras.captures.length + found.plan.extras.tags.length > 0 ||
