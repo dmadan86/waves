@@ -26,6 +26,7 @@
   <a href="#get-waves">Get Waves</a> ·
   <a href="#waves-for-ai-agents-mcp">AI agents (MCP)</a> ·
   <a href="docs/backlog.md">Roadmap</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
   <a href="#documentation">Docs</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
@@ -144,6 +145,7 @@ The full stack, with Supabase locally, is in [Getting started](docs/dev/getting-
 - [Sign-in: no-browser sign-in and Sign in with Apple](docs/dev/sign-in.md)
 - [The rename and the consoles](docs/dev/rename.md)
 - [Releasing, and stopping old builds](docs/dev/releasing.md)
+- [Changelog](CHANGELOG.md)
 
 ## How Waves is built
 
