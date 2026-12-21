@@ -253,6 +253,7 @@ import { EditExpenseSheet } from '@/components/voice/EditExpenseSheet';
 import { scanDoubts } from '@/lib/voice/draftDoubts';
 import { VoiceSessionError } from '@/components/voice/VoiceSessionError';
 import { SavedConfirmation } from '@/components/voice/SavedConfirmation';
+import { traceManta } from '@/lib/voice/mantaTrace';
 import { sessionTotals, type Receipt } from '@/lib/voice/voiceSession';
 import { TellReady } from '@/components/voice/TellReady';
 import { ListeningActions, ListeningStage } from '@/components/ask/ListeningStage';
@@ -3908,7 +3909,7 @@ export default function VoiceScreen() {
             {/* What was heard heads the sheet in every step after the sentence; the
               cards below it change in place. The listening phase draws the same
               transcript inside the mic panel. */}
-            {phase === 'review' || phase === 'agent' ? (
+            {(phase === 'review' || phase === 'agent') && stageSettled ? (
               <HeardRow
                 label={t.askWaves.youSaid}
                 text={heardText}
@@ -4298,6 +4299,7 @@ export default function VoiceScreen() {
                         // A capture the reader actually started — mark it live so its
                         // transcript is accepted (and a dismissed one's is not).
                         captureActive.current = true;
+                        traceManta('mic listening');
                         heardFromLink.current = false;
                         setAgentQuotaNote(false);
                         setNoAmount(false);

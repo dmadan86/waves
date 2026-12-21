@@ -1,10 +1,11 @@
 /**
  * The listening picture shared by Tell Waves and Ask Waves: the manta over its
- * ripples (no side bars), the status (Starting, Listening with an accent dot, Finishing),
+ * ripples and a row of live voice bars, the status (Starting, Listening with an accent dot, Finishing),
  * a hint while nothing is heard, then the words large. Presentation only: the
  * capture's own stage report drives it.
  */
 
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, Text, useTheme } from '@waves/ui';
@@ -12,6 +13,7 @@ import { Button, Text, useTheme } from '@waves/ui';
 import type { SharedValue } from 'react-native-reanimated';
 import { fill, useStrings } from '@/i18n';
 
+import { ListeningBars } from './ListeningBars';
 import { WavesCompanion } from '@/components/companion/WavesCompanion';
 
 export interface ListeningStageState {
@@ -25,8 +27,12 @@ export function ListeningStage({ stage }: { stage: ListeningStageState | null })
   const theme = useTheme();
   const { t } = useStrings();
   const s = t.askWaves;
+  // Once listening has begun it stays "Listening": a relay or session restart that reports
+  // "starting" again mid-recording is not shown as a new start.
+  const [began, setBegan] = useState(false);
+  if (stage?.status === 'listening' && !began) setBegan(true);
   const status =
-    stage?.status === 'listening'
+    stage?.status === 'listening' || (began && stage?.status === 'starting')
       ? s.listening
       : stage?.status === 'processing'
         ? s.gettingReady
@@ -34,8 +40,8 @@ export function ListeningStage({ stage }: { stage: ListeningStageState | null })
   const words = stage?.transcript ?? '';
   return (
     <View style={{ alignItems: 'center', gap: theme.spacing.lg, paddingTop: theme.spacing.xl }}>
-      {/* The manta and its ripples are the feedback: no side bars. Under reduced motion the
-          status dot and word below are the (still) indicator. */}
+      {/* The manta and its ripples, then a row of live bars. Under reduced motion the bars are flat
+          and the status dot and word below are the (still) indicator. */}
       <WavesCompanion
         mood={
           stage?.status === 'listening'
@@ -47,6 +53,8 @@ export function ListeningStage({ stage }: { stage: ListeningStageState | null })
         level={stage?.level ?? null}
         size={128}
       />
+      {/* Real voice bars under the manta: flat when silent, rising with the microphone. */}
+      {stage?.level && stage.status === 'listening' ? <ListeningBars level={stage.level} /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
         {stage?.status === 'listening' ? (
           <View

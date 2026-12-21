@@ -9,39 +9,33 @@
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Asset } from 'expo-asset';
-import { File } from 'expo-file-system';
 import { GLView } from 'expo-gl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, PixelRatio, Pressable, View } from 'react-native';
-import type { SharedValue } from 'react-native-reanimated';
+import Reanimated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 
 import { iconSize, Text, useTheme } from '@waves/ui';
 
 import { useStrings } from '@/i18n';
 import { useReducedMotion } from '@/lib/reducedMotion';
 import type { MantaMood } from '@/lib/voice/mantaMotion';
+import { loadMantaModel } from '@/lib/voice/mantaModel';
+import { resetMantaTrace, traceManta } from '@/lib/voice/mantaTrace';
 import { MORPH_NAMES } from '@/lib/voice/mantaMorph';
 import { createMantaRunner, glLayout, type MantaRunner } from '@/lib/voice/mantaRunner';
 
 import { MantaRipples } from './MantaRipples';
 import { MANTA_ASPECT } from './mantaTheme';
 
-/** Reads the bundled model into three's scene graph: no network, no second copy. */
-async function loadMantaModel(): Promise<unknown> {
-  if (typeof TextDecoder === 'undefined') throw new Error('TextDecoder is not available');
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const asset = Asset.fromModule(require('../../../assets/mascot/manta/waves-blue-manta.glb'));
-  await asset.downloadAsync();
-  const uri = asset.localUri ?? asset.uri;
-  const bytes = uri.startsWith('file:')
-    ? await new File(uri).arrayBuffer()
-    : await (await fetch(uri)).arrayBuffer();
-  return new Promise((resolve, reject) => {
-    new GLTFLoader().parse(bytes, '', resolve, reject);
-  });
+/** Writes a shared value from a callback (the compiler lint treats a captured value as read-only). */
+function fadeTo(target: SharedValue<number>, value: number, ms: number): void {
+  target.value = ms > 0 ? withTiming(value, { duration: ms }) : value;
 }
 
 let warned = false;
@@ -67,6 +61,8 @@ export function Manta3D({
   const levelRef = useRef<SharedValue<number> | null>(level ?? null);
   const moodRef = useRef(mood);
   const reduceRef = useRef(reduce);
+  const fade = useSharedValue(0);
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
   const [failed, setFailed] = useState(false);
   const [debugIndex, setDebugIndex] = useState<number | null>(null);
 
@@ -81,6 +77,8 @@ export function Manta3D({
 
   useEffect(() => {
     mounted.current = true;
+    resetMantaTrace();
+    traceManta('mount');
     const sub = AppState.addEventListener('change', (s) =>
       runner.current?.setActive(s === 'active'),
     );
@@ -92,33 +90,40 @@ export function Manta3D({
     };
   }, []);
 
-  const onContextCreate = useCallback((gl: unknown) => {
-    if (!mounted.current) return;
-    const next = createMantaRunner(
-      {
-        three: THREE,
-        loadModel: loadMantaModel,
-        raf: (cb) => requestAnimationFrame(cb),
-        caf: (id) => cancelAnimationFrame(id),
-      },
-      {
-        gl,
-        getLevel: () => levelRef.current?.value ?? 0,
-        onFail: (error) => {
-          warnOnce(error);
-          if (mounted.current) setFailed(true);
+  const onContextCreate = useCallback(
+    (gl: unknown) => {
+      if (!mounted.current) return;
+      const next = createMantaRunner(
+        {
+          three: THREE,
+          loadModel: loadMantaModel,
+          raf: (cb) => requestAnimationFrame(cb),
+          caf: (id) => cancelAnimationFrame(id),
         },
-      },
-    );
-    next.setMood(moodRef.current);
-    next.setReduced(reduceRef.current);
-    next.setActive(AppState.currentState === 'active');
-    runner.current = next;
-    if (!mounted.current) {
-      next.dispose();
-      runner.current = null;
-    }
-  }, []);
+        {
+          gl,
+          getLevel: () => levelRef.current?.value ?? 0,
+          onFirstFrame: () => {
+            traceManta('first frame');
+            fadeTo(fade, 1, reduceRef.current ? 0 : 200);
+          },
+          onFail: (error) => {
+            warnOnce(error);
+            if (mounted.current) setFailed(true);
+          },
+        },
+      );
+      next.setMood(moodRef.current);
+      next.setReduced(reduceRef.current);
+      next.setActive(AppState.currentState === 'active');
+      runner.current = next;
+      if (!mounted.current) {
+        next.dispose();
+        runner.current = null;
+      }
+    },
+    [fade],
+  );
 
   // Debug only: a long-press steps through the seven morphs, one at full weight, then back to live.
   const cycleDebug = (): void => {
@@ -151,22 +156,25 @@ export function Manta3D({
       importantForAccessibility="no-hide-descendants"
       style={{ width, alignItems: 'center' }}
     >
-      {/* Just under the belly: the model's lowest point sits ~30% up from the view's bottom. */}
-      <View style={{ position: 'absolute', bottom: Math.round(width * 0.08) }}>
-        <MantaRipples level={level} listening={mood === 'listening'} width={width} />
-      </View>
-      {__DEV__ ? (
-        <Pressable onLongPress={cycleDebug} delayLongPress={500}>
-          {surface}
-        </Pressable>
-      ) : (
-        surface
-      )}
-      {__DEV__ && debugIndex !== null ? (
-        <Text variant="caption" tone="muted" style={{ position: 'absolute', top: 0 }}>
-          {MORPH_NAMES[debugIndex]}
-        </Text>
-      ) : null}
+      {/* Nothing shows (not even the ripples) until the first frame is drawn, then it fades in. */}
+      <Reanimated.View style={[{ width, alignItems: 'center' }, fadeStyle]}>
+        {/* Just under the belly: the model's lowest point sits ~30% up from the view's bottom. */}
+        <View style={{ position: 'absolute', bottom: Math.round(width * 0.08) }}>
+          <MantaRipples level={level} listening={mood === 'listening'} width={width} />
+        </View>
+        {__DEV__ ? (
+          <Pressable onLongPress={cycleDebug} delayLongPress={500}>
+            {surface}
+          </Pressable>
+        ) : (
+          surface
+        )}
+        {__DEV__ && debugIndex !== null ? (
+          <Text variant="caption" tone="muted" style={{ position: 'absolute', top: 0 }}>
+            {MORPH_NAMES[debugIndex]}
+          </Text>
+        ) : null}
+      </Reanimated.View>
     </View>
   );
 }

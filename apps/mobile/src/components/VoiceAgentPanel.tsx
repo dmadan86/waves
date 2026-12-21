@@ -16,17 +16,19 @@ import { withoutBlocked } from '@/lib/voiceAgentListPure';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { randomUUID } from 'expo-crypto';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import {
   defaultMatchIndex,
+  format as formatMoney,
   materialiseGroups,
+  money,
   materialiseMembers,
   type VoiceAgentAction,
   type VoiceAgentResponse,
 } from '@waves/core';
 import { sanitiseMinorInput } from '@waves/core';
-import { Card, Divider, IconButton, iconSize, Text, useTheme } from '@waves/ui';
+import { Button, Card, Divider, IconButton, iconSize, Sheet, Text, useTheme } from '@waves/ui';
 
 import { isFinalAgentTextAnswer } from '@/lib/voiceAnswerFollowUps';
 import { DraftRow } from '@/components/voice/DraftRow';
@@ -55,7 +57,9 @@ import {
 } from '@/data/hooks';
 import { useUpsertPersonalRecord } from '@/data/personal';
 import { GroupType, isViewer, type GroupRow, type MemberRow } from '@/data/types';
-import { useStrings, type UiStrings } from '@/i18n';
+import { fill, useStrings, type UiStrings } from '@/i18n';
+import { ExpenseReviewList } from '@/components/voice/ExpenseReview';
+import { initialFields, resolveConfirm } from '@/lib/voiceConfirmPure';
 import { useViewerId } from '@/lib/auth';
 import { sendVoiceTranscript } from '@/lib/voiceAgent';
 import type { AgentStage } from '@/lib/voiceFlowPure';
@@ -739,7 +743,57 @@ function ConfirmExpense({
     }
   };
 
-  return (
+  const { t, locale } = useStrings();
+  const theme = useTheme();
+  const [editing, setEditing] = useState(false);
+  const [sheetFooter, setSheetFooter] = useState<FooterSpec | null>(null);
+  const youLabel = t.voice.agentYou;
+  const group =
+    action.type === 'add_expense' ? local.groups.find((g) => g.id === action.groupId) : undefined;
+  // One entry reads as the same compact row as several; only an expense that still lacks its
+  // group keeps the full card, because the group is its open question.
+  const compact = action.type === 'add_personal' || !!group;
+  const fields = useMemo(() => initialFields(action, local, youLabel), [action, local, youLabel]);
+  const resolution = useMemo(
+    () => resolveConfirm(action, fields, fields, local, youLabel, t.voice.anExpense),
+    [action, fields, local, youLabel, t.voice.anExpense],
+  );
+  const amountText = (() => {
+    try {
+      return formatMoney(money(BigInt(action.amountMinor), action.currency), {
+        locale,
+        trimZeros: true,
+      });
+    } catch {
+      return action.amountMinor;
+    }
+  })();
+  const categoryLabel = fields.category
+    ? ((t.categories as Record<string, string>)[fields.category] ?? null)
+    : null;
+  const row = {
+    key: expenseId,
+    category: fields.category,
+    title: fields.description.trim() || t.voice.anExpense,
+    secondary: categoryLabel
+      ? fill(t.askWaves.categoryDate, { category: categoryLabel, date: t.askWaves.today })
+      : t.askWaves.today,
+    amountText,
+    unresolved: false,
+  };
+  useReportFooter(editing || !compact ? undefined : onFooter, {
+    primary: {
+      label: busy
+        ? t.voiceScreen.statusSaving
+        : fill(t.askWaves.saveOneTotal, { amount: amountText }),
+      disabled: !resolution.ok || busy,
+      onPress: () => {
+        if (resolution.ok) void add(resolution.action);
+      },
+    },
+  });
+
+  const card = (
     <VoiceConfirmCard
       action={action}
       transcript={transcript}
@@ -748,8 +802,41 @@ function ConfirmExpense({
       failed={failed}
       onGroupChange={(next) => setGroupId(next ?? '')}
       onAdd={(resolved) => void add(resolved)}
-      onFooter={onFooter}
+      onFooter={compact ? setSheetFooter : onFooter}
     />
+  );
+  if (!compact) return card;
+  return (
+    <View style={{ gap: theme.spacing.md }}>
+      <ExpenseReviewList
+        rows={[row]}
+        editLabel={t.askWaves.editExpense}
+        onOpen={() => setEditing(true)}
+        renderQuestion={() => null}
+      />
+      <Text variant="caption" tone="muted">
+        {group ? group.name : t.voice.agentJustYou}
+      </Text>
+      {failed ? <Text tone="muted">{t.voice.agentCouldNotRun}</Text> : null}
+      <Sheet
+        visible={editing}
+        onClose={() => setEditing(false)}
+        title={t.askWaves.editExpense}
+        closeLabel={t.common.close}
+      >
+        <ScrollView style={{ maxHeight: 460 }} keyboardShouldPersistTaps="handled">
+          {editing ? card : null}
+        </ScrollView>
+        {sheetFooter?.primary ? (
+          <Button
+            label={sheetFooter.primary.label}
+            fullWidth
+            disabled={sheetFooter.primary.disabled}
+            onPress={sheetFooter.primary.onPress}
+          />
+        ) : null}
+      </Sheet>
+    </View>
   );
 }
 

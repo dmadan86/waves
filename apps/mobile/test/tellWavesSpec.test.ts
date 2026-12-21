@@ -27,6 +27,36 @@ describe('Tell Waves redesign wiring', () => {
     expect(voice).not.toContain('t.askWaves.tapToFinish');
     expect(voice).toContain('finishLabel={t.askWaves.finishSpeaking}');
   });
+  it('the tab bar draws nothing over Tell Waves while a hold keeps the mic alive', () => {
+    const bar = read('components/AppTabBar.tsx');
+    expect(bar).toContain('const holdOnly = (hidden || suppressed) && holding;');
+    expect(bar).toContain('holdOnly ? { opacity: 0 } : null');
+    expect(bar).toContain('{holdOnly ? null : <UpdateBar />}');
+  });
+  it('listening stays "Listening" once begun, and the heard words show once', () => {
+    expect(read('components/ask/ListeningStage.tsx')).toContain(
+      "(began && stage?.status === 'starting')",
+    );
+    expect(voice).toContain("(phase === 'review' || phase === 'agent') && stageSettled");
+  });
+  it('shows live voice bars under the manta, from the real level only', () => {
+    const stage = read('components/ask/ListeningStage.tsx');
+    expect(stage).toContain("stage?.level && stage.status === 'listening' ? <ListeningBars");
+    const bars = read('components/ask/ListeningBars.tsx');
+    expect(bars).toContain('4 + level.value * MAX * reach * wobble');
+    expect(bars).toContain('reduce ? still : level');
+  });
+  it('the mic never waits for the 3D model, which loads after interactions and is cached', () => {
+    const model = read('lib/voice/mantaModel.ts');
+    expect(model).toContain('if (!ready) await afterInteractions();');
+    expect(model).toContain('parsed ??= parse()');
+    expect(read('components/AppTabBar.tsx')).toContain('warmMantaModel();');
+  });
+  it('a single agent expense reads as the compact review row', () => {
+    const panel = read('components/VoiceAgentPanel.tsx');
+    expect(panel).toContain('<ExpenseReviewList');
+    expect(panel).toContain('t.askWaves.saveOneTotal');
+  });
   it('keeps the type field above the keyboard on Android too', () => {
     expect(voice).toContain('behavior="padding"');
   });

@@ -23,6 +23,8 @@ export interface RunnerOptions {
   /** The microphone's eased 0..1 level, read once per frame. */
   getLevel: () => number;
   onFail: (error: unknown) => void;
+  /** Called once, after the first frame has been drawn (the model is on screen). */
+  onFirstFrame?: () => void;
 }
 
 export interface MantaRunner {
@@ -283,6 +285,7 @@ export function createMantaRunner(deps: RunnerDeps, opts: RunnerOptions): MantaR
         extentAt(d);
         ready = true;
         stillFrame();
+        opts.onFirstFrame?.();
         schedule();
       })
       .catch(fail);

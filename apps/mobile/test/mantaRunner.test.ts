@@ -122,8 +122,9 @@ function setup(over: { loadModel?: () => Promise<any>; reject?: boolean } = {}) 
   };
   const gl = { drawingBufferWidth: 800, drawingBufferHeight: 500, endFrameEXP: vi.fn() };
   const onFail = vi.fn();
+  const onFirstFrame = vi.fn();
   const level = { v: 0 };
-  const runner = createMantaRunner(deps, { gl, getLevel: () => level.v, onFail });
+  const runner = createMantaRunner(deps, { gl, getLevel: () => level.v, onFail, onFirstFrame });
   const frame = (t: number) => {
     const [id, cb] = [...pending][0] ?? [];
     if (cb) {
@@ -132,7 +133,7 @@ function setup(over: { loadModel?: () => Promise<any>; reject?: boolean } = {}) 
     }
   };
   const flush = () => new Promise((r) => setTimeout(r, 0));
-  return { runner, log, model, gl, onFail, level, pending, cancelled, frame, flush };
+  return { runner, log, model, gl, onFail, onFirstFrame, level, pending, cancelled, frame, flush };
 }
 
 describe('manta runner lifecycle', () => {
@@ -147,6 +148,17 @@ describe('manta runner lifecycle', () => {
     expect(renderer.render).toHaveBeenCalledTimes(3);
     expect(s.pending.size).toBe(1);
     expect(s.gl.endFrameEXP).toHaveBeenCalledTimes(3);
+    s.runner.dispose();
+  });
+
+  it('reports the first frame once, after it is drawn', async () => {
+    const s = setup();
+    expect(s.onFirstFrame).not.toHaveBeenCalled();
+    await s.flush();
+    expect(s.onFirstFrame).toHaveBeenCalledTimes(1);
+    s.frame(16);
+    s.frame(32);
+    expect(s.onFirstFrame).toHaveBeenCalledTimes(1);
     s.runner.dispose();
   });
 

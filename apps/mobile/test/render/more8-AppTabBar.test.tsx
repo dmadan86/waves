@@ -33,6 +33,10 @@ vi.mock('@/lib/voiceWarmup', () => ({ useVoiceWarmup: () => {} }));
 vi.mock('@/lib/voiceConsentStore', () => ({ useVoiceConsent: () => true }));
 vi.mock('@/lib/calmScreens', () => ({ useCalmScreens: () => false }));
 vi.mock('@/lib/reducedMotion', () => ({ useReducedMotion: () => true }));
+vi.mock('@/lib/voice/mantaModel', () => ({
+  preloadMantaModel: async () => undefined,
+  warmMantaModel: () => undefined,
+}));
 vi.mock('@/components/voice/HoldVoiceHost', () => ({ HoldVoiceHost: () => null }));
 vi.mock('@/lib/navigation', () => ({
   router: { push: vi.fn() },

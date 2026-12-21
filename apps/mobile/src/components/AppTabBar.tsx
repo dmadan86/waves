@@ -124,6 +124,7 @@ import {
 import { useHouseholdMode } from '@/lib/useHouseholdMode';
 import { useTabBarSuppressed } from '@/lib/tabBarSuppress';
 import { useVoiceWarmup } from '@/lib/voiceWarmup';
+import { preloadMantaModel, warmMantaModel } from '@/lib/voice/mantaModel';
 
 /**
  * How far the finger has to slide off the mic to call the whole thing off.
@@ -571,7 +572,13 @@ export function AppTabBar() {
   // is not a "send". Reset by the next press, never by the press-out it silences.
   const cancelled = useRef(false);
 
+  // The 3D mascot's model is read and parsed once, ahead of the first open, so Tell Waves shows it at once.
+  useEffect(() => {
+    warmMantaModel();
+  }, []);
+
   const openVoice = useCallback((): void => {
+    void preloadMantaModel().catch(() => undefined);
     // In Personal mode the mic adds a private expense: "only me" is preselected.
     if (personal) router.push({ pathname: '/voice', params: { scope: 'personal' } });
     else router.push(groupId ? { pathname: '/voice', params: { group: groupId } } : '/voice');
@@ -675,6 +682,9 @@ export function AppTabBar() {
   // screen's request too: the mic is the thing under the finger at that moment,
   // and taking it away mid-sentence would cancel what somebody is saying.
   const showBar = !((hidden || suppressed) && !holding);
+  // Mounted only to keep the held mic alive under the finger: on a screen that hides the bar
+  // (Tell Waves) it draws nothing, the screen shows its own cancel affordance.
+  const holdOnly = (hidden || suppressed) && holding;
   // Only the company bar floats buttons (Personal and household have none), so lists leave room for it alone.
   const frameHeight = useTabBarFrameHeight();
   const fab =
@@ -698,7 +708,7 @@ export function AppTabBar() {
     <>
       {/* The in-app update bar rides on the navigation: there wherever the bar
           is, gone wherever it is not. */}
-      <UpdateBar />
+      {holdOnly ? null : <UpdateBar />}
       {/* Both frames stay put: fading destinations never moves screen content. */}
       {[false, true].map((mode) => (
         <Animated.View
@@ -715,6 +725,7 @@ export function AppTabBar() {
               height: frameHeight,
             },
             mode ? personalStyle : sharedStyle,
+            holdOnly ? { opacity: 0 } : null,
           ]}
         >
           <PillTabBar
