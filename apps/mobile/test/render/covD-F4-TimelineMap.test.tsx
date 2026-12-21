@@ -169,8 +169,14 @@ describe('TimelineMap', () => {
     await d.tap(/^Bill d,/);
     expect(map.fitToCoordinates).toHaveBeenCalled();
 
-    // The unplaced chip opens the sheet.
-    await d.tap(/^Bill c/, -1).catch(() => undefined);
+    // The unplaced chip opens the sheet, and its row opens the bill.
+    expect(d.has(t.timeline.noPlaceTitle)).toBe(false);
+    await d.tap(t.timeline.noPlaceCount.one!.replace('{n}', '1'));
+    expect(d.has(t.timeline.noPlaceTitle)).toBe(true);
+    onOpen.mockClear();
+    await d.tap(/^Bill c/, -1);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 'c' }));
   }, 20_000);
 
   it('restores a saved view and focuses a placed bill', async () => {

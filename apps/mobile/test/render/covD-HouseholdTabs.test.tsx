@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { createElement, type ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   BillsTab,
@@ -114,11 +114,19 @@ const base = (over: Partial<HouseholdData> = {}): HouseholdData => ({
   ...over,
 });
 
+beforeEach(() => {
+  h.push.mockClear();
+  h.mutate.mockClear();
+  h.confirm.mockClear();
+});
+
 describe('HouseholdTabs', () => {
   it('BudgetCard with and without a limit opens the budget', async () => {
     const m = await mount(<BudgetCard data={base()} />);
-    (m.el.querySelector('[role="button"]') as HTMLElement | null)?.click();
+    await m.press(/budget/i);
+    expect(h.push).toHaveBeenCalledWith('/group/g1/budget');
     await m.unmount();
+    h.push.mockClear();
     const m2 = await mount(<BudgetCard data={base({ limit: null })} />);
     await m2.press(/budget/i);
     expect(h.push).toHaveBeenCalledWith('/group/g1/budget');

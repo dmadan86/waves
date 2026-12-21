@@ -128,15 +128,14 @@ describe('ScenicScreen', () => {
         }}
       />,
     );
-    await act(async () => {
-      try {
-        scroll?.({ nativeEvent: { contentOffset: { y: 40 } } });
-      } catch {
-        // a native-driven event may not be callable from JS here
-      }
-    });
-    // The hero hands its scroll handler to the list it wraps.
+    // The hero hands its scroll handler to the list it wraps; before a scroll the
+    // status bar stays light over the photo.
     expect(typeof scroll).toBe('function');
+    expect(st.bar.at(-1)).toBe('light');
+    await act(async () => {
+      scroll!({ nativeEvent: { contentOffset: { y: 40 } } });
+    });
+    expect(st.bar.at(-1)).toBe('dark');
     await m.unmount();
   });
 });

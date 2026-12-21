@@ -141,7 +141,7 @@ describe('ExpenseFieldSheet', () => {
     const d = await mount(s.el);
     await d.input(t.description, 'Changed');
     await d.tap(t.expense.saveChanges);
-    expect(d.has(t.couldNotSave) || d.all().length > 0).toBe(true);
+    expect(d.has(t.couldNotSave)).toBe(true);
     env.blocked = true;
     env.mutate.mockClear();
     await d.tap(t.expense.saveChanges);

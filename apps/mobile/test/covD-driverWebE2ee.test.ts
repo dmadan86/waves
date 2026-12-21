@@ -41,6 +41,15 @@ describe('web e2ee store', () => {
     expect(await store.readE2eePending()).toEqual([['g1', [{ a: 1 }]]]);
     expect(await AsyncStorage.getItem('waves:e2ee:records')).toBeNull();
     expect(await AsyncStorage.getItem(KEY)).not.toBeNull();
+
+    // A wipe leaves none of the set-aside raw bytes behind, for any of the three keys.
+    await AsyncStorage.setItem('waves:e2ee:records.unreadable', 'x');
+    await AsyncStorage.setItem('waves:e2ee:pending.unreadable', 'y');
+    await store.wipeE2ee();
+    for (const key of ['records', 'outbox', 'pending']) {
+      expect(await AsyncStorage.getItem(`waves:e2ee:${key}.unreadable`)).toBeNull();
+    }
+    expect(await AsyncStorage.getItem(KEY)).toBeNull();
   });
 
   it('sets an unreadable combined value aside instead of overwriting it', async () => {

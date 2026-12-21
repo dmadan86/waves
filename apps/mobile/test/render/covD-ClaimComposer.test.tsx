@@ -7,6 +7,7 @@ import { ClaimComposer, type ClaimCandidate } from '@/components/claim/ClaimComp
 
 import { flush, mount, type Mounted } from './covD-mount';
 import { clearBody, en, tap } from './covD-F1-util';
+import { skipTapGates } from './covD-F3-util';
 
 const s = vi.hoisted(() => ({
   share: vi.fn(async (..._a: unknown[]) => true),
@@ -121,8 +122,10 @@ beforeEach(async () => {
   s.logo = null;
   s.logoThrows = false;
   onAddPlace.mockClear();
+  photoUris.mockClear();
 });
 afterEach(async () => {
+  vi.restoreAllMocks();
   await m?.unmount();
   clearBody();
 });
@@ -197,10 +200,11 @@ describe('ClaimComposer', () => {
     expect(s.print).toHaveBeenCalled();
     const html = s.print.mock.calls[0]![0];
     expect(html).toContain('Acme');
-    expect(photoUris).not.toHaveBeenCalledWith(['ref1'], expect.anything());
+    expect(photoUris).not.toHaveBeenCalled();
   });
 
   it('says so when the share cannot run, or fails', async () => {
+    skipTapGates(); // before mount: the press gate keeps the Date.now it saw then
     m = await render();
     await tap(c.periodAll);
     s.share.mockImplementation(async () => false);
@@ -209,8 +213,11 @@ describe('ClaimComposer', () => {
     s.share.mockImplementation(async () => {
       throw new Error('x');
     });
+    s.toast.mockClear();
     await tap(new RegExp(`^${c.makePdf}`));
-    expect(s.toast).toHaveBeenLastCalledWith(expect.any(String), 'negative');
+    expect(s.share).toHaveBeenCalledTimes(2);
+    expect(s.toast).toHaveBeenCalledTimes(1);
+    expect(s.toast).toHaveBeenCalledWith(expect.any(String), 'negative');
   });
 
   it('adds and removes a logo, and reports a picker failure', async () => {

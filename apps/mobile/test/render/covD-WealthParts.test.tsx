@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   AmountSheet,
@@ -16,7 +16,7 @@ import {
 import { activeStrings } from '@/i18n';
 import { Text } from 'react-native';
 
-import { mountB } from './covD-F3-util';
+import { mountB, skipTapGates } from './covD-F3-util';
 
 const h = vi.hoisted(() => ({ hidden: false, hydrated: true, back: vi.fn() }));
 vi.mock('@/components/standard/DatePicker', () => import('./covD-F3-datepicker'));
@@ -30,6 +30,10 @@ function Money({ a }: { a: bigint }) {
   const fmt = useWealthMoney();
   return <Text>{fmt(a, 'INR')}</Text>;
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('wealth parts', () => {
   it('formats money, dropping bare decimals, and masks when hidden', async () => {
@@ -153,6 +157,9 @@ describe('wealth parts', () => {
   });
 
   it('AmountSheet saves an amount with date and note', async () => {
+    // Both Saves press the same button kind within its 600ms tap gate; the gate reads
+    // the Date.now it saw at mount, so step the clock before mounting.
+    skipTapGates();
     const onSave = vi.fn();
     const m = await mountB(
       <AmountSheet
@@ -195,6 +202,7 @@ describe('wealth parts', () => {
       />,
     );
     await m.press('Save it');
+    expect(onSave).toHaveBeenCalledTimes(2);
     expect(onSave).toHaveBeenLastCalledWith(70000n, expect.any(String), '');
     await m.unmount();
   });

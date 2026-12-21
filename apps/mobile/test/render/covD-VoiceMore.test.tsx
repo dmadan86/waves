@@ -552,10 +552,11 @@ describe('VoiceSplitSheet', () => {
 
   it('opens on the payer, and from shares; Done on the payer applies', async () => {
     const onApply = vi.fn();
+    const onClose = vi.fn();
     m = await mount(
       <VoiceSplitSheet
         visible
-        onClose={vi.fn()}
+        onClose={onClose}
         groupId="g1"
         currency="INR"
         amount={30000n}
@@ -575,7 +576,44 @@ describe('VoiceSplitSheet', () => {
     );
     expect(bodyText()).toContain('Food · ₹300');
     await tap(en.common.done);
-    expect(onApply.mock.calls.length === 1 || bodyText().includes(vs.splitWith)).toBe(true);
+    expect(onApply).toHaveBeenCalledTimes(1);
+    expect(onApply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payerId: 'm1',
+        payers: { m1: 10000n, m2: 20000n },
+        participants: ['m1', 'm2'],
+      }),
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('Done on the payer, with a split that does not add up, goes back to the people', async () => {
+    const onApply = vi.fn();
+    const onClose = vi.fn();
+    m = await mount(
+      <VoiceSplitSheet
+        visible
+        onClose={onClose}
+        groupId="g1"
+        currency="INR"
+        amount={30000n}
+        seed={
+          {
+            kind: 'percent',
+            participants: ['m1', 'm2'],
+            payerId: 'm1',
+            entries: { m1: '10', m2: '10' },
+          } as never
+        }
+        initialView="payer"
+        onApply={onApply}
+      />,
+    );
+    expect(bodyText()).not.toContain(vs.splitWith);
+    await tap(en.common.done);
+    expect(onApply).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(bodyText()).toContain(vs.splitWith);
   });
 
   it('a percent split that does not add up shows the issue', async () => {

@@ -106,7 +106,7 @@ describe('TenantFlow', () => {
     await m.unmount();
   });
 
-  it('flags an overlapping start and picks no escalation', async () => {
+  it('an overlapping start blocks Continue', async () => {
     const done = vi.fn();
     const others = [{ start: '2026-01-01', end: null }];
     const m = await mountB(
@@ -127,10 +127,43 @@ describe('TenantFlow', () => {
     await m.press(cont);
     await m.press(cont);
     await m.press(cont);
+    expect(m.text()).toContain(w.startEndQ);
     expect(m.text()).toContain(w.errOverlap);
-    await m.press(t.personalSetup.skip);
+    await m.press(cont);
+    expect(m.text()).toContain(w.startEndQ);
+    expect(m.text()).not.toContain(w.escalationQ);
+    expect(done).not.toHaveBeenCalled();
+    await m.unmount();
+  });
+
+  it('picks no escalation', async () => {
+    const done = vi.fn();
+    const m = await mountB(
+      <TenantFlow
+        currency="INR"
+        region="IN"
+        today="2026-06-01"
+        offset={0}
+        total={TENANT_STEPS}
+        onSkip={vi.fn()}
+        onDone={done}
+      />,
+    );
+    await m.type(0, 'Ann');
+    await m.press(cont);
+    await m.type(0, '100');
+    await m.press(cont);
+    await m.press(cont);
+    await m.press(cont);
+    expect(m.text()).toContain(w.startEndQ);
+    expect(m.text()).not.toContain(w.errOverlap);
+    await m.press(cont);
+    expect(m.text()).toContain(w.escalationQ);
     await m.press(w.escalationNone);
-    expect(done).toHaveBeenCalledWith(expect.objectContaining({ escalationPct: null }));
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(done).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Ann', escalationPct: null }),
+    );
     await m.unmount();
   });
 });

@@ -25,7 +25,13 @@ const rows = [
 
 const seen: LedgerMapping[] = [];
 
-function Harness({ start }: { start: LedgerMapping }) {
+function Harness({
+  start,
+  onContinue = () => undefined,
+}: {
+  start: LedgerMapping;
+  onContinue?: () => void;
+}) {
   const [mapping, setMapping] = useState(start);
   return (
     <LedgerColumnsStep
@@ -36,7 +42,7 @@ function Harness({ start }: { start: LedgerMapping }) {
         seen.push(m);
         setMapping(m);
       }}
-      onContinue={() => seen.push({ continued: true } as never)}
+      onContinue={onContinue}
       notice="Looks like a bank export"
       fallbackCurrency={'INR' as never}
       idSeed="seed"
@@ -52,7 +58,8 @@ const fieldTap = async (d: Awaited<ReturnType<typeof mount>>, label: string) =>
 
 describe('LedgerColumnsStep', () => {
   it('maps the columns through the sheets and continues', async () => {
-    const d = await mount(<Harness start={emptyLedgerMapping(0)} />);
+    const onContinue = vi.fn();
+    const d = await mount(<Harness start={emptyLedgerMapping(0)} onContinue={onContinue} />);
     expect(d.has('Looks like a bank export')).toBe(true);
     expect(d.has(s.needs)).toBe(true);
 
@@ -76,12 +83,17 @@ describe('LedgerColumnsStep', () => {
     await d.tap(/^Cur · /, -1);
     expect(seen.at(-1)).toMatchObject({ currency: 5, fixedCurrency: null });
 
-    await d.tap(s.signAllExp).catch(() => undefined);
-    await d.tap(s.twoColumns).catch(() => undefined);
-    await d.tap(s.oneColumn).catch(() => undefined);
-    await d.tap(s.monthFirst).catch(() => undefined);
-    await d.tap(s.continue).catch(() => undefined);
-    expect(seen.length).toBeGreaterThan(5);
+    await d.tap(s.signAllExp);
+    expect(seen.at(-1)?.sign).toBe('allExpense');
+    await d.tap(s.twoColumns);
+    expect(seen.at(-1)).toMatchObject({ amount: null, debit: 2, credit: null });
+    await d.tap(s.oneColumn);
+    expect(seen.at(-1)).toMatchObject({ amount: 2, debit: null, credit: null });
+    await d.tap(s.monthFirst);
+    expect(seen.at(-1)?.dateOrder).toBe('mdy');
+    expect(onContinue).not.toHaveBeenCalled();
+    await d.tap(s.continue);
+    expect(onContinue).toHaveBeenCalledTimes(1);
   });
 
   it('two-column layout and a fixed currency', async () => {

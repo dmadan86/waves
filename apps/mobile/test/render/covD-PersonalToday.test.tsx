@@ -223,23 +223,25 @@ describe('PersonalToday', () => {
         .slice(t.verdict.notNow.length + 2)}`,
     );
     expect(h.dismiss).toHaveBeenCalled();
-    // needs: show more / less
-    const more = m.find(new RegExp('^' + c.showMore.split('{n}')[0]));
-    if (more) {
-      await m.press(new RegExp('^' + c.showMore.split('{n}')[0]));
-      await m.press(c.showLess);
-    }
+    // needs: show more, and the list stays expanded for the actions below
+    await m.press(new RegExp('^' + c.showMore.split('{n}')[0]));
+    expect(m.find(c.showLess)).toBeTruthy();
     // Mark paid on a bill
     const paid = m.all(new RegExp(`^${c.markPaid}, `));
     expect(paid.length).toBeGreaterThan(0);
     await m.press(new RegExp(`^${c.markPaid}, `));
     expect(h.post).toHaveBeenCalled();
     // pick a category for the uncategorised entries
-    if (m.has(c.pickCategory)) {
-      await m.press(c.pickCategory);
-      await m.press('pick-food');
-      expect(h.mutateAsync).toHaveBeenCalled();
-    }
+    expect(h.mutateAsync).not.toHaveBeenCalled();
+    await m.press(c.pickCategory);
+    await m.press('pick-food');
+    expect(h.mutateAsync).toHaveBeenCalledTimes(1);
+    expect(h.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        recordId: 't2',
+        data: expect.objectContaining({ category: 'food' }),
+      }),
+    );
     await m.press(`${c.review}, ${p.overallBudget}`);
     expect(h.openPlanning).toHaveBeenCalledWith('budgets');
     await m.press('Lunch');

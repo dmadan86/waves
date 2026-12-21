@@ -133,6 +133,7 @@ describe('SplitEditor', () => {
     expect(onChange).toHaveBeenLastCalledWith('50');
     await d.input(0, '12.345');
     expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange).toHaveBeenLastCalledWith('12.34');
     expect(d.labels()).toContain("Kim's shares");
   });
 

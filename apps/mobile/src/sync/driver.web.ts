@@ -441,6 +441,7 @@ class AsyncStorageStore implements LocalStore {
         WEB_E2EE_KEY,
         `${WEB_E2EE_KEY}.unreadable`,
         ...Object.values(WEB_E2EE_LEGACY_KEYS),
+        ...Object.values(WEB_E2EE_LEGACY_KEYS).map((key) => `${key}.unreadable`),
       ]),
     );
   }

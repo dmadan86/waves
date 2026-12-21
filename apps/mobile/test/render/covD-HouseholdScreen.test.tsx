@@ -4,8 +4,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { HouseholdScreen } from '@/components/household/HouseholdScreen';
 
+import { STRINGS_BY_LANGUAGE } from '@/i18n';
+
 import { fakeClock } from './covD-F5-util';
 import { mount } from './covD-mount';
+
+const en = STRINGS_BY_LANGUAGE.en;
+const hs = en.hhome;
 
 const h = vi.hoisted(() => ({
   hh: undefined as string | undefined,
@@ -233,7 +238,9 @@ vi.mock('@/data/personal', () => ({
   useGroupRecords: () => NONE,
   usePersonalLedger: () => PL,
 }));
-vi.mock('@/data/blocked', () => ({ useBlockedUsers: () => ({ blockedIds: NONE }) }));
+vi.mock('@/data/blocked', () => ({
+  useBlockedUsers: () => ({ blockedIds: NONE, isBlocked: () => false }),
+}));
 vi.mock('@/data/personalWealth', () => ({
   usePersonalWealth: () => WEALTH,
 }));
@@ -397,28 +404,37 @@ describe('HouseholdScreen (mounted)', () => {
     expect(u.text()).toContain('title:');
     await u.unmount();
 
+    // Home: Income opens its local view, and Back returns to Home without leaving the route.
     h.hh = undefined;
+    h.back.mockClear();
     const o = await mount(<HouseholdScreen groupId="family-1" />);
-    // Open Income from the stats, then Bills/Planning via header back etc.
-    const income = Array.from(o.el.querySelectorAll('[aria-label]')).find((n) =>
-      /Income/i.test(n.getAttribute('aria-label') ?? ''),
-    ) as HTMLElement | undefined;
-    income?.click();
-    await o.press('hdr-bell').catch(() => undefined);
-    await o.press('hdr-back').catch(() => undefined);
-    const plan = Array.from(o.el.querySelectorAll('[aria-label]')).find((n) =>
-      /^Plan/i.test(n.getAttribute('aria-label') ?? ''),
-    ) as HTMLElement | undefined;
-    plan?.click();
-    await o.rerender(<HouseholdScreen groupId="family-1" />);
-    const rows = Array.from(o.el.querySelectorAll('[aria-label]')).filter((n) =>
-      /^(Bills|Income),/.test(n.getAttribute('aria-label') ?? ''),
-    ) as HTMLElement[];
-    for (const r of rows) {
-      r.click();
-      await o.rerender(<HouseholdScreen groupId="family-1" />);
-      await o.press('hdr-back').catch(() => undefined);
+    const onHome = () => o.text().startsWith('spent:') && !o.text().includes('title:');
+    expect(onHome()).toBe(true);
+    await o.press(/^Income /);
+    expect(o.text()).toContain(`title:${hs.tabIncome}`);
+    // The bell opens the Upcoming view in place.
+    await o.press('hdr-bell');
+    expect(o.text()).toContain(`title:${hs.tabUpcoming}`);
+    await o.press('hdr-back');
+    expect(onHome()).toBe(true);
+    expect(h.back).not.toHaveBeenCalled();
+
+    // Plan opens Planning; each of its Bills and Income rows opens that view, and Back
+    // returns to Home.
+    await o.press('Plan');
+    expect(o.text()).toContain(`title:${en.personalHome.navPlanning}`);
+    const rowLabels = Array.from(o.el.querySelectorAll('[aria-label]'))
+      .map((n) => n.getAttribute('aria-label') ?? '')
+      .filter((l) => /^(Bills|Income),/.test(l));
+    expect(rowLabels.length).toBeGreaterThan(0);
+    for (const label of rowLabels) {
+      if (!o.text().includes(`title:${en.personalHome.navPlanning}`)) await o.press('Plan');
+      await o.press(label);
+      expect(o.text()).toContain(`title:${label.startsWith('Bills') ? hs.tabBills : hs.tabIncome}`);
+      await o.press('hdr-back');
+      expect(onHome()).toBe(true);
     }
+    expect(h.back).not.toHaveBeenCalled();
     await o.unmount();
   });
 });
