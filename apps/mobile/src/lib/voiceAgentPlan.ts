@@ -123,6 +123,8 @@ export interface AgentPlan {
   /** Tappable answers to `clarify`, when the agent offered them. */
   clarifyOptions: VoiceClarifyOption[];
   quota: VoiceAgentResponse['quota'];
+  /** Two bare amounts read as one number: the amounts as the agent returned them. */
+  joinedFrom?: [string, string];
 }
 
 const fill = (template: string, values: Record<string, string>): string =>
@@ -198,30 +200,38 @@ export function mergeAgentExpenses(actions: readonly VoiceAgentAction[]): VoiceA
 export function joinSpokenAgentAmounts(
   actions: readonly VoiceAgentAction[],
   transcript: string,
-): VoiceAgentAction[] {
+): { actions: VoiceAgentAction[]; from?: [string, string] } {
+  const same = { actions: [...actions] };
   const heard = joinSpokenAmounts(transcript);
   const [a, b] = actions;
-  if (!heard || actions.length !== 2 || !a || !b) return [...actions];
-  if (a.type !== b.type || (a.type !== 'add_expense' && a.type !== 'add_personal'))
-    return [...actions];
-  if (b.type !== a.type || a.currency !== b.currency) return [...actions];
+  if (!heard || actions.length !== 2 || !a || !b) return same;
+  if (a.type !== b.type || (a.type !== 'add_expense' && a.type !== 'add_personal')) return same;
+  if (b.type !== a.type || a.currency !== b.currency) return same;
   const first = parseMinor(a.amountMinor);
   const second = parseMinor(b.amountMinor);
-  if (first === null || second === null) return [...actions];
+  if (first === null || second === null) return same;
   // Same scale as the words: 30000 + 4400 minor for 300 and 44.
-  if (first * BigInt(heard.second) !== second * BigInt(heard.first)) return [...actions];
-  return [{ ...a, amountMinor: (first + second).toString() }];
+  if (first * BigInt(heard.second) !== second * BigInt(heard.first)) return same;
+  return {
+    actions: [{ ...a, amountMinor: (first + second).toString() }],
+    from: [a.amountMinor, b.amountMinor],
+  };
 }
 
 export function planVoiceAgentActions(
   response: VoiceAgentResponse,
   local: AgentLocalData,
   text: VoiceAgentText,
+  /** The owner chose "2 expenses" for a "300 and 44" the plan had read as 344. */
+  keepSeparate = false,
 ): AgentPlan {
   const groups = new Map(local.groups.map((group) => [group.id, group]));
   const cards: AgentCard[] = [];
 
-  mergeAgentExpenses(joinSpokenAgentAmounts(response.actions, response.transcript))
+  const joined = keepSeparate
+    ? { actions: response.actions }
+    : joinSpokenAgentAmounts(response.actions, response.transcript);
+  mergeAgentExpenses(joined.actions)
     .map((action) => repairExpenseWords(action, response.transcript))
     .forEach((action, index) => {
       const key = `${index}:${action.type}`;
@@ -339,6 +349,7 @@ export function planVoiceAgentActions(
     clarify: response.clarify?.trim() ? response.clarify.trim() : null,
     clarifyOptions: response.clarify?.trim() ? [...(response.clarifyOptions ?? [])] : [],
     quota: response.quota,
+    ...('from' in joined && joined.from ? { joinedFrom: joined.from } : null),
   };
 }
 

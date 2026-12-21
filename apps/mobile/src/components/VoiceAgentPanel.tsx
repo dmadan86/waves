@@ -58,6 +58,7 @@ import {
 import { useUpsertPersonalRecord } from '@/data/personal';
 import { GroupType, isViewer, type GroupRow, type MemberRow } from '@/data/types';
 import { fill, useStrings, type UiStrings } from '@/i18n';
+import { AmountReadingHint } from '@/components/voice/ExpenseClarification';
 import { ExpenseReviewList } from '@/components/voice/ExpenseReview';
 import { initialFields, resolveConfirm } from '@/lib/voiceConfirmPure';
 import { useViewerId } from '@/lib/auth';
@@ -284,9 +285,14 @@ export function VoiceAgentPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // "300 and 44" read as one 344 until the owner picks "2 expenses".
+  const [keepSeparate, setKeepSeparate] = useState(false);
   const plan: AgentPlan | null = useMemo(
-    () => (response?.kind === 'ok' ? planVoiceAgentActions(response.response, local, text) : null),
-    [response, local, text],
+    () =>
+      response?.kind === 'ok'
+        ? planVoiceAgentActions(response.response, local, text, keepSeparate)
+        : null,
+    [response, local, text, keepSeparate],
   );
 
   const unclearRef = useRef(onUnclear);
@@ -475,6 +481,8 @@ export function VoiceAgentPanel({
     return (
       <ConfirmExpense
         action={solo}
+        joinedFrom={plan.joinedFrom}
+        onSplitJoined={() => setKeepSeparate(true)}
         transcript={plan.transcript || transcript}
         local={local}
         today={today}
@@ -666,6 +674,8 @@ function confirmable(action: VoiceAgentAction): action is ConfirmableAction {
  *  reader's Add tap: a spoken expense is never written unseen. */
 function ConfirmExpense({
   action,
+  joinedFrom,
+  onSplitJoined,
   transcript,
   local,
   today,
@@ -673,6 +683,9 @@ function ConfirmExpense({
   onFooter,
 }: {
   action: ConfirmableAction;
+  /** The two amounts read as this one: offered back as two expenses. */
+  joinedFrom?: [string, string];
+  onSplitJoined?: () => void;
   transcript: string;
   local: AgentLocalData;
   today: string;
@@ -758,16 +771,15 @@ function ConfirmExpense({
     () => resolveConfirm(action, fields, fields, local, youLabel, t.voice.anExpense),
     [action, fields, local, youLabel, t.voice.anExpense],
   );
-  const amountText = (() => {
+  const minorText = (minor: string, currency: string): string => {
     try {
-      return formatMoney(money(BigInt(action.amountMinor), action.currency), {
-        locale,
-        trimZeros: true,
-      });
+      return formatMoney(money(BigInt(minor), currency), { locale, trimZeros: true });
     } catch {
-      return action.amountMinor;
+      return minor;
     }
-  })();
+  };
+  const amountText = minorText(action.amountMinor, action.currency);
+  const [kept, setKept] = useState(false);
   const categoryLabel = fields.category
     ? ((t.categories as Record<string, string>)[fields.category] ?? null)
     : null;
@@ -780,6 +792,7 @@ function ConfirmExpense({
       : t.askWaves.today,
     amountText,
     unresolved: false,
+    hint: Boolean(joinedFrom) && !kept,
   };
   useReportFooter(editing || !compact ? undefined : onFooter, {
     primary: {
@@ -812,7 +825,19 @@ function ConfirmExpense({
         rows={[row]}
         editLabel={t.askWaves.editExpense}
         onOpen={() => setEditing(true)}
-        renderQuestion={() => null}
+        renderQuestion={() =>
+          joinedFrom && onSplitJoined && !kept ? (
+            <AmountReadingHint
+              joined={amountText}
+              split={fill(t.askWaves.twoExpenses, {
+                a: minorText(joinedFrom[0], action.currency),
+                b: minorText(joinedFrom[1], action.currency),
+              })}
+              onKeep={() => setKept(true)}
+              onSplit={onSplitJoined}
+            />
+          ) : null
+        }
       />
       <Text variant="caption" tone="muted">
         {group ? group.name : t.voice.agentJustYou}
