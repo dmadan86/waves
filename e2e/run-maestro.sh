@@ -92,6 +92,7 @@ ASSISTANT_FLOWS=(
   assistant-balance-question:assistant
   assistant-settings-toggle:assistant
   assistant-intro-once:assistant
+  personal-local-shadow:assistant
 )
 
 # A non-blank E2E_FLOWS (space-separated) narrows the run to the named flows.

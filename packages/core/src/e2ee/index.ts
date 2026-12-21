@@ -12,3 +12,4 @@ export * from './membership';
 export * from './keyring';
 export * from './safety';
 export * from './recurringGen';
+export * from './personalLocal';

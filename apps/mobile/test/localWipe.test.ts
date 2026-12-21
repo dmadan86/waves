@@ -23,7 +23,9 @@ const h = vi.hoisted(() => ({
   clearImageCache: vi.fn(),
   forgetAskSessions: vi.fn(),
   forgetAskLogSetting: vi.fn(),
+  resetPersonal: vi.fn(),
 }));
+vi.mock('@/data/personalLocalHooks', () => ({ resetPersonalRuntime: h.resetPersonal }));
 
 vi.mock('../src/sync/engine', () => ({ syncEngine: { clear: h.engineClear } }));
 vi.mock('@/lib/receiptQueue', () => ({ clearReceiptQueue: h.clearReceiptQueue }));
@@ -40,6 +42,9 @@ const { clearLocalPrivateData } = await import('../src/sync/localWipe');
 
 beforeEach(() => {
   h.calls.length = 0;
+  h.resetPersonal
+    .mockReset()
+    .mockImplementation(async (owner: string) => void h.calls.push(`resetPersonal:${owner}`));
   h.engineClear.mockReset().mockImplementation(async () => void h.calls.push('engine.clear'));
   h.clearReceiptQueue
     .mockReset()
@@ -70,6 +75,7 @@ describe('clearLocalPrivateData', () => {
     await clearLocalPrivateData('owner-1');
 
     expect(h.calls).toEqual([
+      'resetPersonal:owner-1', // before the storage wipe
       'engine.clear',
       'clearReceiptQueue',
       'forgetBankMessages:owner-1',
