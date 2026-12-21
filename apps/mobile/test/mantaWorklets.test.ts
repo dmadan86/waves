@@ -9,7 +9,7 @@ import { mantaWidth } from '../src/components/companion/mantaTheme';
  * where a plain function is a "Remote Function" and crashes. So every lowercase
  * helper in the manta's files must carry the 'worklet' directive.
  */
-const FILES = ['components/companion/mantaTransform.ts', 'lib/voice/mantaMotion.ts'];
+const FILES = ['lib/voice/mantaMotion.ts'];
 /** Runs from effects on the JS thread, never from a worklet. */
 const JS_THREAD = new Set(['assign', 'useRipple']);
 

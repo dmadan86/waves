@@ -26,15 +26,15 @@ import { useTheme } from '@waves/ui';
 import { useReducedMotion } from '@/lib/reducedMotion';
 
 import { DropArt, type CompanionMood } from './DropArt';
-import { MantaArt } from './MantaArt';
+import { Manta3D } from './Manta3D';
 import { mantaWidth } from './mantaTheme';
 
 export type { CompanionMood };
 
 const LOOP_MS = 5200;
 
-/** Which mascot draws: the Blue Manta, or the original water drop. One constant swaps it. */
-export const COMPANION_ART: 'manta' | 'drop' = 'manta';
+/** Which mascot draws: the 3D Blue Manta, or the original water drop. One constant swaps it. */
+export const COMPANION_ART: 'manta3d' | 'drop' = 'manta3d';
 
 export function WavesCompanion(props: {
   mood: CompanionMood;
@@ -42,7 +42,7 @@ export function WavesCompanion(props: {
   level?: SharedValue<number> | null;
   size?: number;
 }) {
-  return COMPANION_ART === 'manta' ? <MantaCompanion {...props} /> : <DropCompanion {...props} />;
+  return COMPANION_ART === 'manta3d' ? <MantaCompanion {...props} /> : <DropCompanion {...props} />;
 }
 
 /** The manta, wider than tall: `size` is the drop's width, so it scales with the same call sites. */
@@ -62,7 +62,7 @@ function MantaCompanion({
       importantForAccessibility="no-hide-descendants"
       style={{ alignItems: 'center', justifyContent: 'center' }}
     >
-      <MantaArt mood={mood} level={level} width={mantaWidth(size, windowWidth)} />
+      <Manta3D mood={mood} level={level} width={mantaWidth(size, windowWidth)} />
     </View>
   );
 }

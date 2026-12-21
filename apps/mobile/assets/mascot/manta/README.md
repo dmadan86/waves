@@ -14,7 +14,7 @@ look, not the reference's 3D rasteriser.
 **Where things are**
 - Colours and geometry: `src/components/companion/mantaTheme.ts` (change `MANTA.blue`
   to recolour; the light/dark shades are beside it).
-- Artwork: `src/components/companion/mantaArtwork.tsx` (the owner SVG, `docs/design/manta/waves-blue-manta.svg`, ported verbatim); pivots and crop in `mantaTheme.ts`; part transforms in `mantaTransform.ts`.
+- Model: `assets/mascot/manta/waves-blue-manta.glb` (3D, three.js on expo-gl): `src/components/companion/Manta3D.tsx`, scene and loop `src/lib/voice/mantaRunner.ts`, weights `src/lib/voice/mantaMorph.ts`. Source `.blend` and the brief are in `docs/design/manta/`.
 - Drawing and animation wiring: `src/components/companion/MantaArt.tsx`.
 - Motion maths (amplitude smoothing, wing flex, bob, tail, blink, ripples), unit
   tested: `src/lib/voice/mantaMotion.ts`.
