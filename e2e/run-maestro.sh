@@ -50,6 +50,7 @@ FLOWS=(
   home-to-add-expense
   forecast-today-target
   family-reminders
+  family-recurring-reminders
   edit-expense
   delete-restore-expense
   rename-archive-group
@@ -136,7 +137,7 @@ for flow in ${FLOWS[@]+"${FLOWS[@]}"}; do
   echo "::group::seed + ${flow}"
   # forecast-* flows need the `forecast` feature flag on in staging (off by default).
   extras=""
-  case "${flow}" in forecast-*) extras="forecast" ;; family-reminders) extras="reminders" ;; esac
+  case "${flow}" in forecast-*) extras="forecast" ;; family-reminders|family-recurring-reminders) extras="reminders" ;; esac
   if ! E2E_SEED_EXTRAS="${extras}" node e2e/seed-e2e.mjs; then
     status=1
     echo "::endgroup::"

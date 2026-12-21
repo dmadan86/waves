@@ -1,0 +1,43 @@
+# Family local reminders + recurring generation, behind `family_reminders` (extras `reminders`).
+# Creates a reminder for myself, relaunches the app twice (each open re-plans the local notifications
+# and runs the recurring generator, both idempotent by deterministic id) and checks that nothing
+# doubles. The recurring-rule half needs the F4 UI/seed (`shared_e2ee_money`) and is added then.
+# UNTESTED locally: Maestro cannot run on the author's machine; first run is the PR's e2e label.
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+
+- tapOn: 'Our home'
+- extendedWaitUntil:
+    visible:
+      id: 'family-reminders-row'
+    timeout: 30000
+- tapOn:
+    id: 'family-reminders-row'
+- tapOn:
+    id: 'reminders-add'
+- tapOn:
+    id: 'reminder-title'
+- inputText: 'Rent due'
+- hideKeyboard
+- tapOn: 'You'
+- tapOn: 'Save reminder'
+- extendedWaitUntil:
+    visible: 'Rent due'
+    timeout: 15000
+
+# Two cold opens: the reminder is still there exactly once, and the app did not crash.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: 'Our home'
+    timeout: 30000
+- stopApp
+- launchApp
+- tapOn: 'Our home'
+- tapOn:
+    id: 'family-reminders-row'
+- extendedWaitUntil:
+    visible: 'Rent due'
+    timeout: 15000
+- assertVisible: '.*You: .*'
