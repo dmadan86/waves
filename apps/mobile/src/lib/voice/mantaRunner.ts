@@ -37,7 +37,7 @@ export interface MantaRunner {
 /** The camera from the brief, and where the model sits in view. */
 export const CAMERA = { position: [1.9, 2.9, -5.1], lookAt: [0, -0.15, 0.2], fov: 30 } as const;
 /** How much of the half-view the model may fill; the rest is margin around the wingspan. */
-export const FIT_MARGIN = 0.8;
+export const FIT_MARGIN = 0.84;
 
 /**
  * The camera distance at which the model's widest projected extent is `margin` of the half
@@ -59,12 +59,16 @@ export function fitDistance(
   return d;
 }
 
-/** The GLView layout that keeps the drawing buffer at or under `cap` device pixels per point. */
+/**
+ * The GLView layout that keeps the drawing buffer at or under `cap` device pixels per point.
+ * The cap is high on purpose: a smaller view scaled up is not honoured by Android's GL surface
+ * (it drew small and soft), so only an absurd density is ever reduced.
+ */
 export function glLayout(
   width: number,
   height: number,
   devicePixelRatio: number,
-  cap = 2,
+  cap = 4,
 ): { width: number; height: number; scale: number } {
   const k = devicePixelRatio > cap ? cap / devicePixelRatio : 1;
   return { width: width * k, height: height * k, scale: 1 / k };

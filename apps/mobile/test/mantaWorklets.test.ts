@@ -48,11 +48,11 @@ describe('manta worklets', () => {
 });
 
 describe('manta size', () => {
-  it('is about 60% of a 405 wide screen on the hero screens and never clips at 320', () => {
-    expect(mantaWidth(132, 405)).toBeGreaterThanOrEqual(240);
+  it('gives the hero screens the content width and never clips at 320', () => {
+    expect(mantaWidth(132, 405)).toBe(373);
     expect(mantaWidth(84, 405)).toBeGreaterThanOrEqual(230);
-    for (const size of [72, 84, 96, 132])
-      expect(mantaWidth(size, 320)).toBeLessThanOrEqual(320 - 48);
-    expect(mantaWidth(132, 1000)).toBeLessThanOrEqual(380);
+    expect(mantaWidth(132, 320)).toBeLessThanOrEqual(320 - 32);
+    for (const size of [72, 84, 96]) expect(mantaWidth(size, 320)).toBeLessThanOrEqual(320 - 48);
+    expect(mantaWidth(132, 1000)).toBeLessThanOrEqual(420);
   });
 });

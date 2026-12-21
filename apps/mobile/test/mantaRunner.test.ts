@@ -260,11 +260,10 @@ describe('fit and layout', () => {
     const d = fitDistance((dist) => 3.2 / dist, 5, 0.8);
     expect(3.2 / d).toBeCloseTo(0.8, 2);
   });
-  it('keeps the drawing buffer at 2 pixels per point on 3x screens, scaled back up', () => {
-    const l = glLayout(300, 190, 3);
-    expect(l.width).toBeCloseTo(200, 6);
-    expect(l.height).toBeCloseTo(126.667, 2);
-    expect(l.scale).toBeCloseTo(1.5, 6);
-    expect(glLayout(300, 190, 2)).toEqual({ width: 300, height: 190, scale: 1 });
+  it('draws at full density, reducing only an absurd one', () => {
+    expect(glLayout(300, 190, 3)).toEqual({ width: 300, height: 190, scale: 1 });
+    const l = glLayout(300, 190, 5);
+    expect(l.width).toBeCloseTo(240, 6);
+    expect(l.scale).toBeCloseTo(1.25, 6);
   });
 });

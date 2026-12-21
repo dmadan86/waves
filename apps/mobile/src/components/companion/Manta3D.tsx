@@ -151,7 +151,8 @@ export function Manta3D({
       importantForAccessibility="no-hide-descendants"
       style={{ width, alignItems: 'center' }}
     >
-      <View style={{ position: 'absolute', bottom: 0 }}>
+      {/* Just under the belly: the model's lowest point sits ~30% up from the view's bottom. */}
+      <View style={{ position: 'absolute', bottom: Math.round(width * 0.08) }}>
         <MantaRipples level={level} listening={mood === 'listening'} width={width} />
       </View>
       {__DEV__ ? (
