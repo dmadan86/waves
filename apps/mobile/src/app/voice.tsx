@@ -603,6 +603,7 @@ export default function VoiceScreen() {
   // What this session has saved, newest last; Undo of a batch lives in `undoers`.
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const undoers = useRef(new Map<string, () => Promise<void>>());
+  const savedIdNow = useRef<string | null>(null);
   const [doubts, setDoubts] = useState<Record<string, bigint[]>>({});
   // The row whose edit sheet is open.
   const [editKey, setEditKey] = useState<string | null>(null);
@@ -2361,6 +2362,7 @@ export default function VoiceScreen() {
     receipt?: { ids: string[]; undo?: () => Promise<void> },
   ): void => {
     committed.current = true;
+    savedIdNow.current = null;
     if (receipt && receipt.ids.length > 0) {
       const currencies = new Set(
         drafts.map((d) => voiceSaveCurrency(d.currency, destCurrency, dc)),
@@ -3684,6 +3686,22 @@ export default function VoiceScreen() {
     if (noAmount && heardText) setTypedDraft(heardText);
     setTypedMode(true);
   };
+  // A follow-up (Split, move to a trip) re-saved the expense under a new id: the old id is
+  // swapped out of the receipts and the session list, so it is never counted or shown twice.
+  const onSavedChange = (next: SavedState): void => {
+    const was =
+      savedIdNow.current ?? (savedResult?.kind === 'expense' ? savedResult.state.id : null);
+    if (was && was !== next.id) {
+      setReceipts((list) =>
+        list.map((r) =>
+          r.ids.includes(was) ? { ...r, ids: r.ids.map((id) => (id === was ? next.id : id)) } : r,
+        ),
+      );
+      forgetAdded({ name: 'assistant_undo', what: 'expense', id: was });
+    }
+    savedIdNow.current = next.id;
+    rememberAdded(next);
+  };
   // What this session has saved so far, one total when it is all one currency.
   const tally = sessionTotals(receipts);
   const tallyAmount =
@@ -4108,7 +4126,7 @@ export default function VoiceScreen() {
                       today={today()}
                       onClose={finishVoice}
                       onUndoable={setSavedHandoff}
-                      onSavedStateChange={rememberAdded}
+                      onSavedStateChange={onSavedChange}
                       renderSavedBar={(bar) => (
                         <AssistantSavedBar
                           context={bar}
