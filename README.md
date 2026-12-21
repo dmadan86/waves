@@ -23,9 +23,10 @@
 <p align="center">Split bills with friends · Budgets and personal finance · Family money · Small-business and staff expenses · Free and offline-first</p>
 
 <p align="center">
-  <a href="#get-waves">Get Waves</a> ·
+  <a href="https://app.openwaves.ai">Web app</a> ·
   <a href="#waves-for-ai-agents-mcp">AI agents (MCP)</a> ·
   <a href="docs/backlog.md">Roadmap</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
   <a href="#documentation">Docs</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
@@ -33,10 +34,6 @@
 Waves is the money app for people who share money: friends on a trip, flatmates, a family running one home, a small team with staff expenses. Say what you spent, everyone sees it, and Waves works out who owes what. Free, with no limit on expenses or people.
 
 <img width="100%" alt="Waves app screens: split it, just say it, fair shares, bank SMS, spending, share a link" src="infra/art/store-screenshots/2026-12/readme-strip.png" />
-
-## Get Waves
-
-[App Store](https://apps.apple.com/app/id6813446645) (iPhone, Apple Watch) · [Google Play](https://play.google.com/store/apps/details?id=app.waves.mobile) (Android, Wear OS) · [Web app](https://app.openwaves.ai)
 
 ## Why use Waves?
 
@@ -144,6 +141,7 @@ The full stack, with Supabase locally, is in [Getting started](docs/dev/getting-
 - [Sign-in: no-browser sign-in and Sign in with Apple](docs/dev/sign-in.md)
 - [The rename and the consoles](docs/dev/rename.md)
 - [Releasing, and stopping old builds](docs/dev/releasing.md)
+- [Changelog](CHANGELOG.md)
 
 ## How Waves is built
 
