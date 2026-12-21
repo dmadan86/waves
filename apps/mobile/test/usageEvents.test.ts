@@ -155,6 +155,10 @@ describe('feature_used call sites', () => {
   const OTHER_SITES: Record<string, [file: string, call: string]> = {
     watch_paired: ['lib/watch/bridge.tsx', "trackFeatureDaily('watch_paired')"],
     widget_tap: ['app/+native-intent.ts', 'm.trackWidgetTap(kind)'],
+    review_prompt_shown: ['components/ReviewPromptHost.tsx', "trackFeature('review_prompt_shown')"],
+    review_prompt_yes: ['components/ReviewPromptHost.tsx', "'review_prompt_yes'"],
+    review_prompt_not_really: ['components/ReviewPromptHost.tsx', "'review_prompt_not_really'"],
+    review_prompt_not_now: ['components/ReviewPromptHost.tsx', "'review_prompt_not_now'"],
   };
 
   it('every feature word has a site, and every site a word', () => {
