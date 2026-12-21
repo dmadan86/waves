@@ -1073,7 +1073,10 @@ thead th {
   background: var(--surface);
 }
 
-tbody td {
+/* A row's first cell is often a <th scope="row">: it gets the same padding
+   and divider as the data cells, or the row looks shifted and the line broken. */
+tbody td,
+tbody th {
   padding: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--hairline);
   white-space: nowrap;
@@ -1081,12 +1084,20 @@ tbody td {
   vertical-align: top;
 }
 
-tbody tr:last-child td {
+tbody tr:last-child td,
+tbody tr:last-child th {
   border-bottom: none;
 }
 
-tbody tr:hover td {
+tbody tr:hover td,
+tbody tr:hover th {
   background: var(--bg);
+}
+
+tbody th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 /* Numbers right, words left — set per column rather than globally, because a
