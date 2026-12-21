@@ -18,7 +18,9 @@
   <a href="docs/dev/getting-started.md"><img alt="Run it yourself" src="https://img.shields.io/badge/Run_it-yourself-000000?style=for-the-badge&logo=docker&logoColor=white&labelColor=000000" height="40" /></a>
 </p>
 
-<p align="center"><b>Open source alternative to Splitwise.</b></p>
+<p align="center"><b>Open source alternative to Splitwise</b>, and one money app for personal finance, families and small businesses.</p>
+
+<p align="center">Split bills with friends · Budgets and personal finance · Family money · Small-business and staff expenses · Free and offline-first</p>
 
 <p align="center">
   <a href="#get-waves">Get Waves</a> ·
