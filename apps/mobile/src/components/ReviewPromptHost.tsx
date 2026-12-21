@@ -45,6 +45,11 @@ export function ReviewPromptHost() {
   const signedIn = Boolean(session);
   const inVoice = pathname.startsWith('/voice');
 
+  // Start the install-age clock at the first launch after this build, not at the first save.
+  useEffect(() => {
+    void loadReviewState().then(saveReviewState);
+  }, []);
+
   useEffect(() => {
     if (!on || !pending || open || inVoice) return;
     const timer = setTimeout(() => {

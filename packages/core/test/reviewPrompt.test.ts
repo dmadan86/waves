@@ -13,6 +13,7 @@ import {
   serializeReviewState,
   totalWow,
   type ReviewPromptConfig,
+  type ReviewPromptState,
 } from '../src/reviewPrompt';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -51,7 +52,7 @@ describe('review prompt decisions', () => {
     ['below_trigger', {}, { wow: { voice_expense: 1 } }, 'below_trigger'],
     ['trigger_used', {}, { wow: { voice_expense: 5 }, lastTriggerAnswered: 5 }, 'trigger_used'],
   ] as const)('returns %s', (_name, ctx, changes, reason) => {
-    const state = { ...eligible(), ...changes };
+    const state = { ...eligible(), ...changes } as ReviewPromptState;
     expect(decideReviewPrompt(state, context(ctx))).toEqual({ ask: false, reason });
   });
 
@@ -150,7 +151,7 @@ describe('review prompt decisions', () => {
       reason: 'opted_out',
     });
     expect(recordPromptOutcome(state, 'accepted').notNowCount).toBe(0);
-    let capped = { ...eligible(), promptCount: 2 };
+    let capped: ReviewPromptState = { ...eligible(), promptCount: 2 };
     capped = recordPromptShown(capped, context());
     expect(decideReviewPrompt(capped, context({ now: 100 * DAY, appVersion: '2' }))).toEqual({
       ask: false,
@@ -269,7 +270,7 @@ describe('review prompt lifecycle and properties', () => {
     fc.assert(
       fc.property(fc.array(event, { maxLength: 100 }), (events) => {
         let now = 10 * DAY;
-        let state = { ...emptyReviewState(0), installedAt: 0 };
+        let state: ReviewPromptState = { ...emptyReviewState(0), installedAt: 0 };
         for (const item of events) {
           if (item.type === 'wow') state = recordWow(state, 'voice_expense');
           if (item.type === 'shown')
