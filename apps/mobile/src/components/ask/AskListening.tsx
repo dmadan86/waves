@@ -82,6 +82,7 @@ export function AskListening({
         />
       </Pressable>
       <ListeningActions
+        hint={s.tapToFinish}
         cancelLabel={s.cancel}
         finishLabel={s.done}
         onCancel={() => {

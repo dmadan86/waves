@@ -73,20 +73,25 @@ export function ListeningStage({ stage }: { stage: ListeningStageState | null })
   );
 }
 
-/** Under the stage: "Tap anywhere to finish", Cancel and the primary action. */
+/**
+ * Under the stage: one prominent "Finish speaking". Ask Waves (which has no header
+ * close) also passes `onCancel` for a Cancel button and `hint` for "Tap anywhere to
+ * finish"; Tell Waves has the header close and tap-free stage, so it passes neither.
+ */
 export function ListeningActions({
   onCancel,
   onFinish,
   finishLabel,
   cancelLabel,
+  hint,
 }: {
-  onCancel: () => void;
+  onCancel?: () => void;
   onFinish: () => void;
   finishLabel: string;
-  cancelLabel: string;
+  cancelLabel?: string;
+  hint?: string;
 }) {
   const theme = useTheme();
-  const { t } = useStrings();
   return (
     <View
       style={{
@@ -96,11 +101,15 @@ export function ListeningActions({
         paddingTop: theme.spacing.sm,
       }}
     >
-      <Text variant="caption" tone="muted">
-        {t.askWaves.tapToFinish}
-      </Text>
+      {hint ? (
+        <Text variant="caption" tone="muted">
+          {hint}
+        </Text>
+      ) : null}
       <View style={{ flexDirection: 'row', gap: theme.spacing.sm, alignSelf: 'stretch' }}>
-        <Button label={cancelLabel} variant="secondary" onPress={onCancel} />
+        {onCancel && cancelLabel ? (
+          <Button label={cancelLabel} variant="secondary" onPress={onCancel} />
+        ) : null}
         <View style={{ flex: 1 }}>
           <Button label={finishLabel} fullWidth onPress={onFinish} />
         </View>

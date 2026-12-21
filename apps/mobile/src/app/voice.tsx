@@ -3851,14 +3851,9 @@ export default function VoiceScreen() {
               onSettings={() => void Linking.openSettings()}
             />
           ) : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t.askWaves.tapToFinish}
-              onPress={() => capStage?.onMicPress()}
-              style={{ paddingHorizontal: theme.spacing.lg }}
-            >
+            <View style={{ paddingHorizontal: theme.spacing.lg }}>
               <ListeningStage stage={capStage} />
-            </Pressable>
+            </View>
           )
         ) : null}
         <ScrollView
@@ -4365,14 +4360,7 @@ export default function VoiceScreen() {
         {listeningLive && capFailed ? null : listeningLive ? (
           <View style={{ paddingBottom: insets.bottom + theme.spacing.xs }}>
             <ListeningActions
-              cancelLabel={t.askWaves.cancel}
               finishLabel={t.askWaves.finishSpeaking}
-              onCancel={() => {
-                // Nothing was meant by it: the mic closes without a sentence.
-                captureActive.current = false;
-                interpretToken.current += 1;
-                setIdle(true);
-              }}
               onFinish={() => capStage?.onMicPress()}
             />
           </View>

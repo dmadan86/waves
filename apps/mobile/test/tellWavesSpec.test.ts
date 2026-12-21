@@ -17,6 +17,16 @@ describe('Tell Waves redesign wiring', () => {
     ])
       expect(voice).toContain(part);
   });
+  it('listening has one Finish speaking: no tap-anywhere handler, no Cancel button (header X cancels)', () => {
+    const block = voice.slice(
+      voice.indexOf('<ListeningActions'),
+      voice.indexOf('<ListeningActions') + 200,
+    );
+    expect(block).not.toContain('onCancel');
+    expect(block).not.toContain('cancelLabel');
+    expect(voice).not.toContain('t.askWaves.tapToFinish');
+    expect(voice).toContain('finishLabel={t.askWaves.finishSpeaking}');
+  });
   it('keeps the type field above the keyboard on Android too', () => {
     expect(voice).toContain('behavior="padding"');
   });
