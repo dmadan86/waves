@@ -1,6 +1,6 @@
 # Changelog
 
-Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the store release notes are that section, word for word. New work goes under `## Unreleased` until the release is cut. Write it for the people using the app: what changed for them, short, no em dashes.
+Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and each section is a short summary of that release (the full store notes live in `docs/release/`). New work goes under `## Unreleased` until the release is cut. Write it for the people using the app: what changed for them, short, no em dashes.
 
 ## Unreleased
 
@@ -17,7 +17,7 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the store 
 ## v1.4.0 (2026-12-12)
 
 - Family replaces Couple: one space for two or more people. Existing Couple spaces become Family.
-- Family reminders: give a reminder to anyone in the family, who can accept it and mark it done.
+- Family reminders (preview, not in every build yet): give a reminder to anyone in the family, who can accept it and mark it done.
 - People join a Family with a verified phone number.
 - Ask Waves keeps one chat for each space: Personal, Family and Company.
 - Newer, smoother app foundations (Expo SDK 58).
@@ -29,15 +29,15 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the store 
 ## v1.3.8 (2026-12-05)
 
 - Pop-up and watch-nudge improvements.
-- Clearer sign-in steps for the Wear OS companion.
 
 ## v1.3.7 (2026-12-04)
 
+- Add income and add a bill by voice.
 - Company fixes and package upgrades.
 
 ## v1.3.6 (2026-12-02)
 
-- Add income and add a bill by voice.
+- Smoother OTA updates from this version onward.
 
 ## v1.3.5
 
