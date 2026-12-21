@@ -1,15 +1,32 @@
-# Waves
+<p align="center">
+  <img src="infra/art/readme/hero.png" width="100%" alt="Waves: split bills, run family money. Free, offline-first and open source, on iPhone, Android, watches and the web." />
+</p>
 
-> Open source alternative to Splitwise
+<p align="center">
+  <a href="https://github.com/dmadan86/waves/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/dmadan86/waves?label=stars&logo=github&style=flat-square&labelColor=1f2328&color=0A66C2" /></a>
+  <a href="https://apps.apple.com/app/id6813446645"><img alt="Release" src="https://img.shields.io/itunes/v/6813446645?label=release&style=flat-square&labelColor=1f2328&color=0A66C2" /></a>
+  <a href="https://github.com/dmadan86/waves/actions/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/dmadan86/waves/ci.yml?branch=main&label=tests&style=flat-square&labelColor=1f2328&color=0A66C2" /></a>
+  <a href="https://codecov.io/gh/dmadan86/waves"><img alt="Coverage" src="https://img.shields.io/codecov/c/github/dmadan86/waves?label=coverage&style=flat-square&labelColor=1f2328&color=0A66C2" /></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/dmadan86/waves"><img alt="OpenSSF Scorecard" src="https://img.shields.io/ossf-scorecard/github.com/dmadan86/waves?label=openssf&style=flat-square&labelColor=1f2328&color=0A66C2" /></a>
+  <a href="./LICENSE"><img alt="License AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-0A66C2?style=flat-square&labelColor=1f2328" /></a>
+  <a href="https://mcptry.com/servers/in.co.wavs/waves"><img alt="mcptry" src="https://mcptry.com/badge/in.co.wavs/waves" height="20" /></a>
+</p>
 
-[![Stars](https://img.shields.io/github/stars/dmadan86/waves?style=flat)](https://github.com/dmadan86/waves/stargazers)
-[![App Store](https://img.shields.io/itunes/v/6813446645?label=App%20Store)](https://apps.apple.com/app/id6813446645)
-[![Google Play](https://img.shields.io/badge/Google%20Play-Android%20%2B%20Wear%20OS-34A853?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=app.waves.mobile)
-[![Tests](https://github.com/dmadan86/waves/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmadan86/waves/actions/workflows/ci.yml)
-[![AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](./LICENSE)
-[![mcptry](https://mcptry.com/badge/in.co.wavs/waves)](https://mcptry.com/servers/in.co.wavs/waves)
-[![codecov](https://codecov.io/gh/dmadan86/waves/graph/badge.svg)](https://codecov.io/gh/dmadan86/waves)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/dmadan86/waves/badge)](https://scorecard.dev/viewer/?uri=github.com/dmadan86/waves)
+<p align="center">
+  <a href="https://apps.apple.com/app/id6813446645"><img alt="Download on the App Store" src="https://img.shields.io/badge/Download_on_the-App_Store-000000?style=for-the-badge&logo=apple&logoColor=white&labelColor=000000" height="40" /></a>
+  <a href="https://play.google.com/store/apps/details?id=app.waves.mobile"><img alt="Get it on Google Play" src="https://img.shields.io/badge/Get_it_on-Google_Play-000000?style=for-the-badge&logo=googleplay&logoColor=white&labelColor=000000" height="40" /></a>
+  <a href="docs/dev/getting-started.md"><img alt="Run it yourself" src="https://img.shields.io/badge/Run_it-yourself-000000?style=for-the-badge&logo=docker&logoColor=white&labelColor=000000" height="40" /></a>
+</p>
+
+<p align="center"><b>Open source alternative to Splitwise.</b></p>
+
+<p align="center">
+  <a href="#get-waves">Get Waves</a> ·
+  <a href="#waves-for-ai-agents-mcp">AI agents (MCP)</a> ·
+  <a href="docs/backlog.md">Roadmap</a> ·
+  <a href="#documentation">Docs</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
 
 Waves is the money app for people who share money: friends on a trip, flatmates, a family running one home, a small team with staff expenses. Say what you spent, everyone sees it, and Waves works out who owes what. Free, with no limit on expenses or people.
 
