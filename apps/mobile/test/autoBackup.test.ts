@@ -67,6 +67,9 @@ vi.mock('@/e2ee/runtime', () => ({
 }));
 vi.mock('@/data/personal', () => ({ usePersonalRecords: () => h.records }));
 vi.mock('@/lib/observability', () => ({ reportHandled: h.reportHandled }));
+vi.mock('@/lib/backup/useBackupExtras', () => ({
+  useBackupExtras: () => ({ bodyV2: undefined, allCaptureIds: [], hasExtras: false, tagRows: [] }),
+}));
 vi.mock('@/lib/backup/engine', () => ({ runBackup: h.runBackup }));
 
 const NOW = Date.parse('2026-09-23T12:00:00Z');

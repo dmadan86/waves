@@ -665,6 +665,18 @@ describe('a good Drive backup is not replaced by a smaller or stranger one', () 
     expect(scan.ok && scan.plan.restore.map((r) => r.id)).toEqual(['new']);
   });
 
+  it('does not call a capture missing when this phone already holds it assigned', async () => {
+    const cap = { id: 'c', data: {}, createdAt: '2026-12-01', deletedAt: null };
+    await run(BackupTier.Standard, [row('a')], { bodyV2: { captures: [cap], tags: [] } });
+    const same = { knownBackupAt: 1, bodyV2: { captures: [], tags: [] } };
+    expect(await run(BackupTier.Standard, [row('a')], same)).toMatchObject({
+      refusal: 'would-overwrite',
+    });
+    expect(
+      (await run(BackupTier.Standard, [row('a')], { ...same, knownCaptureIds: new Set(['c']) })).ok,
+    ).toBe(true);
+  });
+
   it('still lets a phone replace its own backup after a few deletions', async () => {
     await seed();
     expect((await run(BackupTier.Standard, [row('a'), row('b')])).ok).toBe(true);
