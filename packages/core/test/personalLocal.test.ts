@@ -93,9 +93,7 @@ describe('personalLocal CRDT', () => {
           ];
           const all = replicas.flat();
           expect(canon(applyPersonalOps(emptyPStore(), all))).toBe(
-            canon(
-              applyPersonalOps(emptyPStore(), [...replicas[2], ...replicas[0], ...replicas[1]]),
-            ),
+            canon(applyPersonalOps(emptyPStore(), [...replicas].reverse().flat())),
           );
         },
       ),

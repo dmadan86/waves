@@ -52,7 +52,7 @@ function canonical(value: unknown): string {
   const o = value as Record<string, unknown>;
   return `{${Object.keys(o)
     .filter((k) => o[k] !== undefined && !BAD_KEYS.has(k))
-    .sort()
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)) // code-unit order, locale-independent
     .map((k) => `${JSON.stringify(k)}:${canonical(o[k])}`)
     .join(',')}}`;
 }
