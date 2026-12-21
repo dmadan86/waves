@@ -392,4 +392,16 @@ describe('E2EE money snapshots', () => {
       { numRuns: 100 },
     );
   });
+
+  it('refuses negative shares on write and ignores a bill whose shares do not add up on read', () => {
+    expect(() =>
+      expenseRecordData(expense('n', 100n, { [A]: 110n, [B]: -10n }, { [A]: 100n })),
+    ).toThrow(RangeError);
+    // Two phones each moved the whole share: both entries survive, total is 200 for a 100 bill.
+    const store = receiveAll([
+      put('c', 'expense', toData(expense('c', 100n, { [A]: 100n }, { [A]: 100n })), 1),
+      put('c', 'expense', { [shareField(B)]: 100n }, 2, A, false),
+    ]);
+    expect(storeToSnapshots(store).expenses).toEqual([]);
+  });
 });

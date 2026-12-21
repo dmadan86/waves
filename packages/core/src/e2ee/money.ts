@@ -42,6 +42,8 @@ const total = (values: Readonly<Record<string, bigint>>): bigint =>
 export function expenseRecordData(e: ExpenseInput): Record<string, unknown> {
   if (total(e.payers) !== e.amount || total(e.shares) !== e.amount)
     throw new RangeError('Expense payers and shares must each sum to amount');
+  if ([...Object.values(e.payers), ...Object.values(e.shares)].some((n) => n < 0n))
+    throw new RangeError('Expense payers and shares cannot be negative');
   const data: Record<string, unknown> = {
     v: SHARED_SCHEMA_VERSION,
     description: e.description,
@@ -153,6 +155,10 @@ export function storeToSnapshots(store: Store): {
       if (typeof currency !== 'string' || amount === null || !isDate(date)) continue;
       // Avoid interpreting a malformed or partially merged peer record as money.
       if ([...rawShares.values(), ...rawPayers.values()].some((n) => n < 0n)) continue;
+      // Two phones editing one bill at once can leave shares that do not add up: show no money from it
+      // (as if not yet resolved) rather than invent debt; the next edit makes it whole again.
+      const sum = (m: Map<string, bigint>): bigint => [...m.values()].reduce((a, b) => a + b, 0n);
+      if (sum(rawShares) !== amount || sum(rawPayers) !== amount) continue;
       expenses.push({
         id: rec.id,
         currency,
