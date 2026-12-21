@@ -2,6 +2,11 @@
 
 > Open source alternative to Splitwise
 
+[![Stars](https://img.shields.io/github/stars/dmadan86/waves?style=flat)](https://github.com/dmadan86/waves/stargazers)
+[![App Store](https://img.shields.io/itunes/v/6813446645?label=App%20Store)](https://apps.apple.com/app/id6813446645)
+[![Google Play](https://img.shields.io/badge/Google%20Play-Android%20%2B%20Wear%20OS-34A853?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=app.waves.mobile)
+[![Tests](https://github.com/dmadan86/waves/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmadan86/waves/actions/workflows/ci.yml)
+[![AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](./LICENSE)
 [![mcptry](https://mcptry.com/badge/in.co.wavs/waves)](https://mcptry.com/servers/in.co.wavs/waves)
 [![codecov](https://codecov.io/gh/dmadan86/waves/graph/badge.svg)](https://codecov.io/gh/dmadan86/waves)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/dmadan86/waves/badge)](https://scorecard.dev/viewer/?uri=github.com/dmadan86/waves)
