@@ -25,6 +25,17 @@
  */
 
 import { parseIndex, type DocIndex } from '../propertyDocsPure';
+import {
+  checkBody,
+  sanitizeCaptures,
+  sanitizeTags,
+  stampV2,
+  type BackupCapture,
+  type BackupTag,
+  type BodyCounts,
+  type ExtraPlan,
+  planExtras,
+} from './bodyV2';
 import { BackupTier } from './tier';
 
 /** Marks a file as ours before anything is decrypted. */
@@ -85,6 +96,15 @@ export interface BackupBody {
   readonly files?: readonly BackupFileRef[];
   /** The documents index (name, slot, date per file) that `files` entries under property-docs belong to. */
   readonly docIndex?: DocIndex;
+  /** Body version 2 only: open captures and category tags. Absent in older bodies. */
+  readonly captures?: readonly BackupCapture[];
+  readonly tags?: readonly BackupTag[];
+  /** 1 or absent: a legacy body. 2: carries `counts` and `digest`, checked on open. */
+  readonly bodyVersion?: number;
+  readonly counts?: BodyCounts;
+  readonly digest?: string;
+  /** Top-level fields this build does not know, kept so a re-seal does not drop them. */
+  readonly ext?: Record<string, unknown>;
 }
 
 /**
@@ -163,8 +183,15 @@ export function buildBody(
   couple: readonly BackupCouple[] = [],
   files: readonly BackupFileRef[] = [],
   docIndex: DocIndex = {},
+  extras?: { readonly captures: readonly BackupCapture[]; readonly tags: readonly BackupTag[] },
 ): BackupBody {
   return {
+    ...(extras
+      ? {
+          captures: [...extras.captures].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+          tags: [...extras.tags].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+        }
+      : {}),
     ownerId,
     createdAt: now.toISOString(),
     ...(couple.length > 0 ? { couple } : {}),
@@ -187,6 +214,17 @@ export function buildBody(
         deletedAt: row.deleted_at,
       })),
   };
+}
+
+/**
+ * The plain text that gets sealed. Version 2 (counts, digest, captures, tags) is
+ * written only when asked for or when the body already is version 2, so a body
+ * is never downgraded and the flag-off output is the legacy JSON, unchanged.
+ */
+export function serializeBody(body: BackupBody, v2: boolean): string {
+  const { ext, counts: _c, digest: _d, bodyVersion, ...rest } = body;
+  if (!v2 && bodyVersion !== 2) return JSON.stringify({ ...ext, ...rest });
+  return JSON.stringify(stampV2({ ...ext, ...rest }));
 }
 
 /** Wrap a sealed body in the envelope that goes to the cloud. */
@@ -275,23 +313,34 @@ export function parseBody(plain: string, expectOwnerId: string): BackupBody {
   const files = (Array.isArray(body.files) ? body.files : []).filter((f): f is BackupFileRef =>
     isFileRef(f, expectOwnerId),
   );
+  const captures = sanitizeCaptures((raw as { captures?: unknown }).captures);
+  const tags = sanitizeTags((raw as { tags?: unknown }).tags);
+  const kept = records.filter(isRecord);
+  const checked = checkBody(raw, { records: kept, captures, tags, couple, files });
+  if (!checked.ok) throw new BackupOpenError(`backup body refused: ${checked.reason}`);
+  const v2 = (raw as { bodyVersion?: unknown }).bodyVersion === 2;
   return {
     ownerId: body.ownerId,
     createdAt: typeof body.createdAt === 'string' ? body.createdAt : '',
+    ...(v2 ? { bodyVersion: 2, captures, tags } : {}),
+    ...(Object.keys(checked.ext).length > 0 ? { ext: checked.ext } : {}),
     ...(couple.length > 0 ? { couple } : {}),
     ...(files.length > 0
       ? { files, docIndex: parseIndex(JSON.stringify(body.docIndex ?? {})) }
       : {}),
-    records: records.filter(
-      (record): record is BackupRecord =>
-        typeof record?.id === 'string' &&
-        record.id.length > 0 &&
-        typeof record.kind === 'string' &&
-        record.kind.length > 0 &&
-        typeof record.data === 'object' &&
-        record.data !== null,
-    ),
+    records: kept,
   };
+}
+
+function isRecord(record: BackupRecord): boolean {
+  return (
+    typeof record?.id === 'string' &&
+    record.id.length > 0 &&
+    typeof record.kind === 'string' &&
+    record.kind.length > 0 &&
+    typeof record.data === 'object' &&
+    record.data !== null
+  );
 }
 
 /**
@@ -315,6 +364,8 @@ export interface RestorePlan {
   readonly alreadyHere: number;
   /** How many were tombstones in the backup and deliberately left alone. */
   readonly deleted: number;
+  /** Captures and tags to bring back (body version 2); empty for older bodies. */
+  readonly extras: ExtraPlan;
 }
 
 /**
@@ -325,7 +376,9 @@ export interface RestorePlan {
  */
 export function planRestore(
   localIds: ReadonlySet<string>,
-  body: Pick<BackupBody, 'records'>,
+  body: Pick<BackupBody, 'records' | 'captures' | 'tags'>,
+  localCaptureIds: ReadonlySet<string> = new Set(),
+  localTagIds: ReadonlySet<string> = new Set(),
 ): RestorePlan {
   const restore: BackupRecord[] = [];
   let alreadyHere = 0;
@@ -341,5 +394,5 @@ export function planRestore(
     }
     restore.push(record);
   }
-  return { restore, alreadyHere, deleted };
+  return { restore, alreadyHere, deleted, extras: planExtras(localCaptureIds, localTagIds, body) };
 }

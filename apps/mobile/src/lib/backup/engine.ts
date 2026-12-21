@@ -64,9 +64,11 @@ import {
   sealFile,
   type LocalFilesPort,
 } from './files';
+import type { BackupCapture, BackupTag } from './bodyV2';
 import {
   backupAad,
   buildBody,
+  serializeBody,
   buildFile,
   fileTier,
   parseBody,
@@ -180,11 +182,21 @@ export type BackupResult =
   | { readonly ok: true; readonly last: LastBackup }
   | { readonly ok: false; readonly refusal: BackupRefusal; readonly existing?: ExistingBackup };
 
+interface RunExtras {
+  readonly captures: readonly BackupCapture[];
+  readonly tags: readonly BackupTag[];
+}
+
 export interface BackupRunInput {
   readonly ownerId: string;
   readonly records: readonly SourceRecord[];
   /** Shared couple rentals held on this phone; they ride in the same sealed body. */
   readonly couple?: readonly BackupCouple[];
+  /**
+   * Write body version 2 (captures, tags, counts, digest). Set only behind the
+   * `personal_local_backup` flag; left out, the body is the legacy shape.
+   */
+  readonly bodyV2?: RunExtras;
   /** The phone-only files (photos, documents). Omitted: the backup carries none. */
   readonly files?: LocalFilesPort;
   /**
@@ -492,6 +504,8 @@ async function peekExisting(
       couple: CoupleStructure | null;
       files: readonly BackupFileRef[];
       docIndex: DocIndex;
+      /** Set when the found body is version 2. */
+      extras: { captures: readonly BackupCapture[]; tags: readonly BackupTag[] } | null;
     }
   | 'unreadable'
 > {
@@ -510,10 +524,22 @@ async function peekExisting(
       couple,
       files: body.files ?? [],
       docIndex: body.docIndex ?? {},
+      extras:
+        body.bodyVersion === 2 ? { captures: body.captures ?? [], tags: body.tags ?? [] } : null,
     };
   } catch {
     return 'unreadable';
   }
+}
+
+/** Does the found backup hold a capture or tag that this phone's copy lacks? */
+function lacksExtras(
+  found: { captures: readonly BackupCapture[]; tags: readonly BackupTag[] },
+  local: { captures: readonly BackupCapture[]; tags: readonly BackupTag[] },
+): boolean {
+  const c = new Set(local.captures.map((x) => x.id));
+  const t = new Set(local.tags.map((x) => x.id));
+  return found.captures.some((x) => !c.has(x.id)) || found.tags.some((x) => !t.has(x.id));
 }
 
 /**
@@ -740,6 +766,8 @@ export async function runBackup(input: BackupRunInput): Promise<BackupResult> {
       if (!key) return { ok: false, refusal: 'no-key' };
 
       let previous: { files: readonly BackupFileRef[]; docIndex: DocIndex } | null = null;
+      // Version 2 is never downgraded: a flag turned off later carries what is there.
+      let extras = input.bodyV2;
       if (folder.blob) {
         const existing = await peekExisting(
           provider,
@@ -766,6 +794,24 @@ export async function runBackup(input: BackupRunInput): Promise<BackupResult> {
               local: input.records.length,
             },
           };
+        }
+        if (existing !== 'unreadable' && existing.extras) {
+          if (!extras) extras = existing.extras;
+          else if (
+            !input.replaceExisting &&
+            Date.parse(existing.createdAt) > (input.knownBackupAt ?? 0) &&
+            lacksExtras(existing.extras, extras)
+          ) {
+            return {
+              ok: false,
+              refusal: 'would-overwrite',
+              existing: {
+                records: existing.ids.length,
+                createdAt: existing.createdAt,
+                local: input.records.length,
+              },
+            };
+          }
         }
         if (
           existing !== 'unreadable' &&
@@ -800,11 +846,17 @@ export async function runBackup(input: BackupRunInput): Promise<BackupResult> {
         input.couple,
         stage?.refs,
         stage?.docIndex,
+        extras,
       );
 
       input.onPhase?.('sealing');
       publishBackup({ status: 'preparing', percent: 10 });
-      const sealed = sealBackup(key, backupNonce(), JSON.stringify(body), backupAad(input.ownerId));
+      const sealed = sealBackup(
+        key,
+        backupNonce(),
+        serializeBody(body, !!extras),
+        backupAad(input.ownerId),
+      );
       const content = JSON.stringify(buildFile(sealed, body.createdAt, input.tier));
 
       input.onPhase?.('uploading');
@@ -992,6 +1044,9 @@ export interface RestoreScanInput {
   readonly ownerId: string;
   /** Every personal record id this device knows, tombstones included. */
   readonly localIds: ReadonlySet<string>;
+  /** Capture and tag ids already here, for a version 2 body. Omitted: none. */
+  readonly localCaptureIds?: ReadonlySet<string>;
+  readonly localTagIds?: ReadonlySet<string>;
 }
 
 /**
@@ -1089,7 +1144,7 @@ async function scanWith(id: CloudProviderId, input: RestoreScanInput): Promise<R
       ok: true,
       body,
       provider: id,
-      plan: planRestore(input.localIds, body),
+      plan: planRestore(input.localIds, body, input.localCaptureIds, input.localTagIds),
       size: folder.blob.size > 0 ? folder.blob.size : 0,
       tier: remoteTier,
     };
@@ -1227,6 +1282,8 @@ export interface UpgradeInput {
   /** The ledger as it stands, for the case where there is nothing to re-seal. */
   readonly records: readonly SourceRecord[];
   readonly couple?: readonly BackupCouple[];
+  /** Version 2 captures and tags, when the flag is on. */
+  readonly bodyV2?: RunExtras;
   /** The key just minted and shown to the person. Not yet stored anywhere. */
   readonly key: Uint8Array;
   readonly isCurrent?: () => boolean;
@@ -1316,7 +1373,7 @@ export async function upgradeToExtra(input: UpgradeInput): Promise<UpgradeResult
     // backup re-sends them under the new key and sweeps the old blobs.
     const outgoing = body
       ? { ...body, files: undefined, docIndex: undefined }
-      : buildBody(input.ownerId, input.records, new Date(), input.couple);
+      : buildBody(input.ownerId, input.records, new Date(), input.couple, [], {}, input.bodyV2);
 
     // The keystore, before the network. See the note in the doc comment.
     await saveRecoveryKey(input.ownerId, input.key);
@@ -1324,7 +1381,7 @@ export async function upgradeToExtra(input: UpgradeInput): Promise<UpgradeResult
     const sealed = sealBackup(
       input.key,
       backupNonce(),
-      JSON.stringify(outgoing),
+      serializeBody(outgoing, !!input.bodyV2),
       backupAad(input.ownerId),
     );
     const content = JSON.stringify(buildFile(sealed, outgoing.createdAt, BackupTier.Extra));

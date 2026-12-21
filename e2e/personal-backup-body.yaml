@@ -1,0 +1,50 @@
+# Backup body version 2: a capture and a custom tag survive a backup and restore. MANUAL ONLY, like
+# backup-files-restore.yaml: it is not in run-maestro.sh's FLOWS, because the CI emulator has no
+# linked Drive/iCloud account. Needs the `personal_local_backup` flag on for the test account
+# (the restore itself works with it off). UNTESTED LOCALLY: selectors come from the screens' copy.
+#
+#   maestro test --env E2E_EMAIL=... --env E2E_PASSWORD=... e2e/personal-backup-body.yaml
+#
+# The body logic (round trip, counts, digest, tamper refusal, older bodies) is covered by
+# apps/mobile/test/backupBodyV2.test.ts and backupBodyWiring.test.ts.
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+
+# 1. A capture (an expense with no group yet).
+- openLink: waves:///capture
+- tapOn: 'Description'
+- inputText: 'Backup body capture'
+- tapOn: 'Amount'
+- inputText: '250'
+- tapOn: 'Save'
+
+# 2. A custom tag.
+- openLink: waves:///settings/categories
+- tapOn: 'Add category'
+- inputText: 'Backup body tag'
+- tapOn: 'Save'
+
+# 3. Back up now.
+- openLink: waves:///settings/backup
+- tapOn: 'Back up now'
+- extendedWaitUntil:
+    visible: '.*Backed up.*'
+    timeout: 120000
+
+# 4. New phone: clear data, sign in again.
+- launchApp:
+    clearState: true
+- runFlow: login.yaml
+
+# 5. Restore, then both are back.
+- openLink: waves:///settings/backup
+- tapOn: 'Restore'
+- tapOn: 'Restore'
+- extendedWaitUntil:
+    visible: '.*restored.*'
+    timeout: 120000
+- openLink: waves:///captures
+- assertVisible: 'Backup body capture'
+- openLink: waves:///settings/categories
+- assertVisible: 'Backup body tag'

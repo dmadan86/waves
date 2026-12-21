@@ -18,10 +18,12 @@
  */
 
 import { coupleBridge } from './coupleBridge';
+import { extraMutations } from './extras';
+import { useBackupExtras } from './useBackupExtras';
 import { useE2eeReady } from '@/e2ee/runtime';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { MutationKind, personalScope } from '@waves/core';
+import { categoryTagsScope, MutationKind, personalScope } from '@waves/core';
 
 import { usePersonalRecordIds, usePersonalRecords } from '@/data/personal';
 import { useAuth } from '@/lib/auth';
@@ -178,6 +180,7 @@ export function useBackup(): BackupState & BackupActions {
   const { session } = useAuth();
   const { mutate, flush } = useSync();
   const ownerId = session?.user?.id ?? '';
+  const { bodyV2, allCaptureIds, tagRows } = useBackupExtras(ownerId);
   const e2eeReady = useE2eeReady(ownerId);
   const records = usePersonalRecords();
   const localIds = usePersonalRecordIds();
@@ -387,6 +390,7 @@ export function useBackup(): BackupState & BackupActions {
           ownerId,
           records,
           couple,
+          bodyV2,
           files: localFilesPort,
           tier,
           network: settings.network,
@@ -435,7 +439,17 @@ export function useBackup(): BackupState & BackupActions {
         setPhase(null);
       }
     },
-    [ownerId, records, tier, settings.network, knownBackupAt, refreshLink, startFresh, e2eeReady],
+    [
+      ownerId,
+      records,
+      bodyV2,
+      tier,
+      settings.network,
+      knownBackupAt,
+      refreshLink,
+      startFresh,
+      e2eeReady,
+    ],
   );
 
   const setFrequencyAction = useCallback(
@@ -514,7 +528,7 @@ export function useBackup(): BackupState & BackupActions {
       if (!isCurrent()) return { kind: 'refused', refusal: 'auth' };
       const couple = coupleBridge.backup();
       if (!isCurrent()) return { kind: 'refused', refusal: 'auth' };
-      const result = await upgradeToExtra({ ownerId, records, couple, key, isCurrent });
+      const result = await upgradeToExtra({ ownerId, records, couple, bodyV2, key, isCurrent });
       if (!result.ok) {
         const refused: BackupOutcome = { kind: 'refused', refusal: result.refusal };
         setOutcome(refused);
@@ -541,15 +555,20 @@ export function useBackup(): BackupState & BackupActions {
       setOutcome(done);
       return done;
     },
-    [ownerId, records, refreshLink, e2eeReady],
+    [ownerId, records, bodyV2, refreshLink, e2eeReady],
   );
 
   const scan = useCallback(async (): Promise<RestoreScan> => {
     // The key question belongs to the engine here too, and on Standard it has a
     // better answer than this hook could give: the key is in the folder next to
     // the backup, so a phone that has never held one can still open it.
-    return scanBackup({ ownerId, localIds });
-  }, [ownerId, localIds]);
+    return scanBackup({
+      ownerId,
+      localIds,
+      localCaptureIds: new Set(allCaptureIds),
+      localTagIds: new Set(tagRows.map((t) => t.id)),
+    });
+  }, [ownerId, localIds, allCaptureIds, tagRows]);
 
   const applyRestore = useCallback(
     async (result: Extract<RestoreScan, { ok: true }>): Promise<number> => {
@@ -565,6 +584,11 @@ export function useBackup(): BackupState & BackupActions {
           recordKind: record.kind,
           data: record.data,
         });
+      }
+      // Captures and tags (body version 2) ride the same queue, tags first.
+      for (const m of extraMutations(ownerId, result.plan.extras)) {
+        if (!isCurrent()) return 0;
+        await mutate(m.kind, m.scope, m.payload);
       }
       if (!isCurrent()) return 0;
       // Shared rentals go straight into the phone's couple tables, never the server queue,
@@ -584,9 +608,13 @@ export function useBackup(): BackupState & BackupActions {
         );
       }
       // Durable on disk already; this only asks the queue to leave sooner.
-      void flush([scope]);
+      void flush([scope, ownerId, categoryTagsScope(ownerId)]);
       await startFresh();
-      return result.plan.restore.length;
+      return (
+        result.plan.restore.length +
+        result.plan.extras.captures.length +
+        result.plan.extras.tags.length
+      );
     },
     [ownerId, mutate, flush, startFresh],
   );

@@ -80,6 +80,9 @@ vi.mock('@/lib/cloud/tokens', () => ({
   saveTokens: async (_p: string, owner: string, tokens: unknown) =>
     void h.tokens.set(owner, tokens),
 }));
+vi.mock('@/lib/backup/useBackupExtras', () => ({
+  useBackupExtras: () => ({ bodyV2: undefined, allCaptureIds: [], hasExtras: false, tagRows: [] }),
+}));
 vi.mock('@/lib/backup/engine', () => ({
   PRIMARY_PROVIDER: 'gdrive',
   runBackup: h.runBackup,

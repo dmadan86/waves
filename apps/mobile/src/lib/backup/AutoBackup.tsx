@@ -31,6 +31,7 @@ import { useSync } from '@/sync';
 
 import { recoverBackground } from './background';
 import { runBackup } from './engine';
+import { useBackupExtras } from './useBackupExtras';
 import { localFilesPort } from './localFiles';
 import { hasCoupleBackupData } from './autoBackupData';
 import { loadRecoveryKey } from './recoveryKey';
@@ -61,6 +62,16 @@ export function AutoBackup() {
     recordsRef.current = records;
   }, [records]);
 
+  const { bodyV2, hasExtras } = useBackupExtras(ownerId);
+  const hasExtrasRef = useRef(hasExtras);
+  useEffect(() => {
+    hasExtrasRef.current = hasExtras;
+  }, [hasExtras]);
+  const extrasRef = useRef(bodyV2);
+  useEffect(() => {
+    extrasRef.current = bodyV2;
+  }, [bodyV2]);
+
   const lastCheckRef = useRef(0);
 
   useEffect(() => {
@@ -76,7 +87,12 @@ export function AutoBackup() {
       await recoverBackground(ownerId);
       if (!alive || !isCurrent()) return;
       // Nothing to protect, and an empty seal is the one thing that must never go out.
-      if (recordsRef.current.length === 0 && !hasCoupleBackupData(coupleBridge.backup())) return;
+      if (
+        recordsRef.current.length === 0 &&
+        !(extrasRef.current && hasExtrasRef.current) &&
+        !hasCoupleBackupData(coupleBridge.backup())
+      )
+        return;
       const settings = await loadBackupSettings(ownerId);
       if (!alive || !isCurrent()) return;
       if (!isDue(settings.last?.at ?? null, settings.frequency, now)) return;
@@ -102,6 +118,7 @@ export function AutoBackup() {
         ownerId,
         records: recordsRef.current,
         couple,
+        bodyV2: extrasRef.current,
         files: localFilesPort,
         tier,
         network: settings.network,
