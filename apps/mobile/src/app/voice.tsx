@@ -1,5 +1,6 @@
 import { AdSlot } from '@/components/AdSlot';
 import { trackFeature } from '@/lib/events';
+import { noteWow } from '@/lib/reviewPrompt/store';
 import { todayIso } from '@/lib/expenseForm';
 import { useAdPlan } from '@/lib/useAdPlan';
 import { OwedCard } from '@/components/OwedCard';
@@ -2221,6 +2222,7 @@ export default function VoiceScreen() {
   const confirmSaved = (): void => {
     reportCommand('confirmed', dest.kind === 'me' ? 'personal' : 'group');
     hapticSuccess();
+    noteWow('voice_expense');
   };
 
   // Who paid and who shares, once the destination group's members are known: the
@@ -3902,6 +3904,7 @@ export default function VoiceScreen() {
                   reportCommand(outcome, scope, agentSession.local ? 'fast' : 'agent');
                   if (outcome === 'confirmed') {
                     hapticSuccess();
+                    noteWow('voice_expense');
                     dropHeardDraft();
                   }
                 }}

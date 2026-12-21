@@ -13,6 +13,7 @@ import { photosEn } from './photos';
 import { forecastAr } from './forecast';
 import { personalToolsAr } from './personalTools';
 import { switcherAr } from './switcher';
+import { reviewPromptAr } from './reviewPrompt';
 import { balancesSimpleAr } from './balancesSimple';
 import { askSessionsAr } from './askSessions';
 import { ledgerImportAr } from './ledgerImport';
@@ -83,6 +84,7 @@ export const ar: UiStrings = {
   photos: photosEn,
   claim: claimAr,
   switcher: switcherAr,
+  reviewPrompt: reviewPromptAr,
   balancesSimple: balancesSimpleAr,
   askSessions: askSessionsAr,
   ledgerImport: ledgerImportAr,

@@ -51,3 +51,4 @@ export * from './reminders/plan';
 export * from './ads/placements';
 export * from './companyImport';
 export * as e2ee from './e2ee/index';
+export * as reviewPrompt from './reviewPrompt/index';

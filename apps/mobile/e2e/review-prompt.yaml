@@ -1,0 +1,45 @@
+# Review prompt: after the SECOND saved voice expense, "Enjoying Waves?" shows once.
+# UNTESTED locally. Needs the `review_prompt` flag on for the login user, and an install at
+# least 3 days old (staging seed: set waves.reviewPrompt.v1 installedAt back, or seed via
+# E2E_SEED_EXTRAS=assistant plus the flag). Same stub as assistant-personal-add.yaml.
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+- runFlow: assistant-open.yaml
+- runFlow:
+    file: assistant-say.yaml
+    env:
+      SENTENCE: 'add 8000 rupees to my personal expense'
+- extendedWaitUntil:
+    visible: '.*8,000.*'
+    timeout: 25000
+- tapOn: 'Confirm'
+- extendedWaitUntil:
+    visible: 'Added.*8,000.*Personal.*'
+    timeout: 15000
+# First success: no ask.
+- assertNotVisible: 'Enjoying Waves\?'
+- runFlow: assistant-intro.yaml
+- tapOn: 'Skip'
+- tapOn: 'UPI'
+- tapOn: 'Done'
+
+# Second success: the ask appears after the voice screen is left.
+- runFlow: assistant-open.yaml
+- runFlow:
+    file: assistant-say.yaml
+    env:
+      SENTENCE: 'add 300 rupees to my personal expense'
+- extendedWaitUntil:
+    visible: '.*300.*'
+    timeout: 25000
+- tapOn: 'Confirm'
+- tapOn: 'Skip'
+- tapOn: 'Done'
+- back
+- extendedWaitUntil:
+    visible: 'Enjoying Waves\?'
+    timeout: 15000
+- assertVisible: 'Not really'
+- tapOn: 'Not now'
+- assertNotVisible: 'Enjoying Waves\?'

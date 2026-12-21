@@ -43,6 +43,7 @@ import { photosEn, type PhotosStrings } from './photos';
 import { forecastEn, type ForecastStrings } from './forecast';
 import { personalToolsEn, type PersonalToolStrings } from './personalTools';
 import { switcherEn, type SwitcherStrings } from './switcher';
+import { reviewPromptEn, type ReviewPromptStrings } from './reviewPrompt';
 import { balancesSimpleEn, type BalancesSimpleStrings } from './balancesSimple';
 import { askSessionsEn, type AskSessionsStrings } from './askSessions';
 import { ledgerImportEn, type LedgerImportStrings } from './ledgerImport';
@@ -268,6 +269,8 @@ export interface UiStrings {
   claim: ClaimStrings;
   /** Bringing history from another app: benefits and the switcher bonus. */
   switcher: SwitcherStrings;
+  /** The one-time "Enjoying Waves?" ask. */
+  reviewPrompt: ReviewPromptStrings;
   /** The simplified Balances tab: your cards, everyone, between others, history. */
   balancesSimple: BalancesSimpleStrings;
   /** Ask Waves day sessions: the history sheet and a past day's read-only view. */
@@ -10244,6 +10247,7 @@ const en: UiStrings = {
   photos: photosEn,
   claim: claimEn,
   switcher: switcherEn,
+  reviewPrompt: reviewPromptEn,
   balancesSimple: balancesSimpleEn,
   askSessions: askSessionsEn,
   ledgerImport: ledgerImportEn,
