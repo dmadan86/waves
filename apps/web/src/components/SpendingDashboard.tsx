@@ -196,7 +196,6 @@ export function SpendingDashboard({ profileId }: { profileId: string }) {
   const big = activePoint ? biggestSpendOn(txns, activePoint.date, currency) : null;
   const sameDay = series.previous[Math.min(series.current.length - 1, series.previous.length - 1)];
   const weekMax = week.reduce((m, d) => (d.spent > m ? d.spent : m), 0n);
-  const totalFlow = alloc.parts.reduce((m, p) => m + p.amount, 0n) + alloc.saved;
 
   return (
     <div>
@@ -341,7 +340,7 @@ export function SpendingDashboard({ profileId }: { profileId: string }) {
               />
               {alloc.overspent > 0n ? (
                 <p className="error">{fill(s.allocOver, { amount: fmt(alloc.overspent) })}</p>
-              ) : totalFlow === 0n ? null : null}
+              ) : null}
             </>
           )}
         </section>

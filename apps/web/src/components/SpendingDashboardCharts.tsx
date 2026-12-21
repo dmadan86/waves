@@ -127,8 +127,12 @@ export function LineCompareChart({
         ))}
       </svg>
       <div
-        role="group"
+        role="slider"
         aria-label={title}
+        aria-orientation="horizontal"
+        aria-valuemin={0}
+        aria-valuemax={Math.max(0, current.length - 1)}
+        aria-valuenow={activeIndex ?? 0}
         style={{ position: 'absolute', inset: 0 }}
         tabIndex={0}
         onKeyDown={(event) => {
