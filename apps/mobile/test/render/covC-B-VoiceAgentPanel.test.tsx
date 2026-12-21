@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { agentText, VoiceAgentPanel } from '@/components/VoiceAgentPanel';
+import { STRINGS_BY_LANGUAGE } from '@/i18n';
 import * as B from './covC-B-helpers';
 import * as H from './covC-harness';
 import { text } from './render';
@@ -371,19 +372,46 @@ describe('VoiceAgentPanel', () => {
       }),
       card('e', expense),
     ];
+    const en = STRINGS_BY_LANGUAGE.en;
+    const footer = () => S.props.footer?.at(-1) as { primary?: { label: string } } | undefined;
+    // `text()` keeps HTML entities, and these strings carry apostrophes.
+    const plain = (raw: string) => raw.replace(/&#x27;/g, "'");
+    const draft = () => S.props.draft?.[0] as { locked: boolean; caption: unknown } | undefined;
     S.plan = plan({ cards });
+
+    // All done: the "Done — 3 things done." reply, its next step, and Done below.
     seed({ s: 'done', g: 'done', e: 'done' });
-    await exercise();
+    let out = plain(await exercise());
+    expect(out).toContain(en.voice.doneMany.other.replace('{n}', '3'));
+    expect(out).toContain(en.voiceScreen.addAnother);
+    expect(footer()?.primary?.label).toBe(en.voiceScreen.done);
+    expect(draft()?.locked).toBe(true);
     H.reset();
+
+    // Running rows lock; a failed one stays editable and says it could not run.
     seed({ s: 'running', g: 'running', e: 'failed' });
-    await exercise();
+    out = plain(await exercise());
+    expect(out).not.toContain(en.voice.doneMany.other.replace('{n}', '3'));
+    expect(draft()).toMatchObject({
+      locked: false,
+      caption: { text: en.voice.agentCouldNotRun, negative: true },
+    });
     H.reset();
+    seed({ s: 'pending', g: 'pending', e: 'running' });
+    await exercise();
+    expect(draft()).toMatchObject({ locked: true, caption: null });
+    H.reset();
+
+    // A failed plain row carries the caption; a discarded row is not drawn.
     seed(
       { s: 'failed', g: 'pending', e: 'discarded' },
       { g: { currency: 'USD', picks: { 0: 0 } } },
       (init) => (init === false ? true : init === null ? 0 : H.NONE),
     );
-    await exercise();
+    out = plain(await exercise());
+    expect(out).toContain(en.voice.agentCouldNotRun);
+    expect(out).toContain('s head');
+    expect(S.props.draft).toBeUndefined();
     H.reset();
     // An invalid edit on an expense row.
     seed({}, {}, (init) => (init === null ? { amountText: '', description: '' } : H.NONE));

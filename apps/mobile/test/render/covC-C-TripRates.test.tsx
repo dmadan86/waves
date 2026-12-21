@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SettlesInRow, TripRatesCard, useGroupTripRateStore } from '@/components/TripRates';
 import type { TripRateStore } from '@/components/TripRates';
+import { STRINGS_BY_LANGUAGE } from '@/i18n';
 import * as H from './covC-harness';
 import { text } from './render';
 
@@ -80,12 +81,29 @@ describe('TripRates', () => {
     expect(store.set).toHaveBeenCalled();
   });
 
+  it('saves an edited rate with its number', async () => {
+    const store = makeStore();
+    // Only the second `useState(null)` (editing); the first is the EUR menu and
+    // the sheet's own `error` is a later one. Seeding those too would fire the
+    // menu's and the sheet's Remove, which also write EUR.
+    let nulls = 0;
+    H.stateRules.push((init) => (init === null && nulls++ === 1 ? 'EUR' : H.NONE));
+    text(<TripRatesCard store={store} groupCurrency="INR" canEdit embedded />);
+    const save = STRINGS_BY_LANGUAGE.en.common.save;
+    expect(await H.fire(new RegExp(`^${save}$`))).toBeGreaterThan(0);
+    expect(store.set).toHaveBeenCalledTimes(1);
+    expect(store.set).toHaveBeenCalledWith(
+      expect.objectContaining({ from: 'EUR', num: 9125n, den: 100n }),
+    );
+  });
+
   it('edits an existing rate: swap, type, fetch, remove and save', async () => {
     const store = makeStore();
     H.stateRules.push((init) => (init === null ? 'EUR' : H.NONE));
     text(<TripRatesCard store={store} groupCurrency="INR" canEdit embedded />);
     await H.fire();
-    expect(store.set).toHaveBeenCalled();
+    // The removals write EUR with no rate.
+    expect(store.set).toHaveBeenCalledWith({ from: 'EUR', num: null, den: null });
     // A failing fetch and a failing write take their error paths.
     H.reset();
     fetchFxRate.mockRejectedValue(new Error('down'));

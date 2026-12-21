@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { VendorsBody } from '@/components/VendorsBody';
+import { STRINGS_BY_LANGUAGE } from '@/i18n';
 import * as H from './covC-harness';
 import { text } from './render';
 
@@ -77,8 +78,23 @@ describe('VendorsBody', () => {
     const out = text(<VendorsBody groupId="g1" today="2026-12-21" />);
     expect(out).toContain('Florist');
     expect(out).toContain('Caterer');
+    // Pay balance alone: a blanket fire also presses every row's detail link.
+    const payFor = STRINGS_BY_LANGUAGE.en.eventOrganizer.payBalanceFor;
+    expect(await H.fire(payFor.replace('{vendor}', 'Caterer'))).toBeGreaterThan(0);
+    expect(s.pushes).toEqual([
+      {
+        pathname: '/group/g1/add-expense',
+        params: expect.objectContaining({
+          description: 'Caterer',
+          amount: '100000',
+          currency: 'INR',
+          settlesExpenseId: 'e2',
+        }),
+      },
+    ]);
+    s.pushes = [];
     await H.fire();
-    expect(s.pushes.length).toBeGreaterThan(2);
+    expect(s.pushes).toContainEqual('/group/g1/expense/e1');
   });
 
   it('says so when a filter leaves nothing', () => {

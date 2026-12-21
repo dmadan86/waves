@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ReceiptCropper } from '@/components/ReceiptCropper';
+import { STRINGS_BY_LANGUAGE } from '@/i18n';
 import * as H from './covC-harness';
 import { text } from './render';
 
@@ -81,6 +82,9 @@ describe('ReceiptCropper', () => {
   for (const mode of ['tl', 'tr', 'bl', 'br', 'move'] as const)
     it(`drags the ${mode} handle and saves the cropped region`, async () => {
       const p = props();
+      // Only the first `useState(false)` (rotated) is seeded true; the second
+      // (busy) must stay false, or `save` returns before it writes anything.
+      let falses = 0;
       H.stateRules.push((init) => {
         if (init === null)
           return {
@@ -89,7 +93,7 @@ describe('ReceiptCropper', () => {
             startX: 0.5,
             startY: 0.5,
           };
-        if (init === false) return true;
+        if (init === false) return falses++ === 0 ? true : H.NONE;
         const o = init as { w?: number; h?: number; x?: number } | null;
         if (o && typeof o === 'object' && o.x === 0 && o.w === 1)
           return { x: 0.2, y: 0.2, w: 0.5, h: 0.5 };
@@ -98,9 +102,17 @@ describe('ReceiptCropper', () => {
       });
       text(<ReceiptCropper {...p} />);
       const r = responder();
+      // Drag updates cannot persist (state setters are no-ops after a server
+      // render), so the save below uses the seeded crop, not the dragged one.
       r.onResponderMove!(at(30, 60));
       r.onResponderMove!(at(290, 590));
-      await H.fire();
+      const save = STRINGS_BY_LANGUAGE.en.common.save;
+      expect(await H.fire(new RegExp(`^${save}$`))).toBeGreaterThan(0);
+      expect(transformReceipt).toHaveBeenCalledTimes(1);
+      expect(transformReceipt).toHaveBeenCalledWith('file:///in.jpg', {
+        crop: { originX: 60, originY: 120, width: 150, height: 300 },
+      });
+      expect(p.onSave).toHaveBeenCalledWith({ uri: 'file:///out.jpg', width: 10, height: 20 });
     });
 
   it('saves a crop with a measured image once idle', async () => {

@@ -16,12 +16,19 @@ vi.mock('react-native-gesture-handler', async () =>
   (await import('./covC-harness')).gestureModule(await vi.importActual('react')),
 );
 
-const nav = vi.hoisted(() => ({ push: vi.fn(), seen: vi.fn(), ids: [] as string[], count: 0 }));
+const nav = vi.hoisted(() => ({
+  push: vi.fn(),
+  seen: vi.fn(),
+  ids: [] as string[],
+  count: 0,
+  /** Focus-effect cleanups, kept for a simulated blur instead of run on render. */
+  blur: [] as (() => void)[],
+}));
 vi.mock('@/lib/navigation', () => ({ router: { push: nav.push, back: vi.fn() } }));
 vi.mock('expo-router', () => ({
   useFocusEffect: (fn: () => (() => void) | void) => {
     const c = fn();
-    if (typeof c === 'function') c();
+    if (typeof c === 'function') nav.blur.push(c);
   },
   useRouter: () => ({ push: nav.push }),
 }));
@@ -90,6 +97,8 @@ describe('VoiceAddedStrip', () => {
   beforeEach(() => {
     H.reset();
     nav.push.mockReset();
+    nav.seen.mockReset();
+    nav.blur.length = 0;
   });
   it('hides with nothing new', () => {
     nav.count = 0;
@@ -102,8 +111,17 @@ describe('VoiceAddedStrip', () => {
     expect(html(<VoiceAddedStrip groupId="g" live={new Set(['e1'])} />)).toContain(
       'chevron-forward',
     );
+    expect(nav.seen).not.toHaveBeenCalled();
     await H.fire();
     expect(nav.push).toHaveBeenCalledWith('/group/g/expense/e1');
+    // The press itself marks the group seen, not the blur cleanup.
+    expect(nav.seen).toHaveBeenCalledWith('g');
+  });
+  it('marks the group seen on blur', () => {
+    nav.count = 3;
+    html(<VoiceAddedStrip groupId="g" />);
+    expect(nav.seen).not.toHaveBeenCalled();
+    for (const c of nav.blur) c();
     expect(nav.seen).toHaveBeenCalledWith('g');
   });
 });

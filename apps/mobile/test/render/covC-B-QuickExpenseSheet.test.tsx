@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { QuickExpenseSheet } from '@/components/QuickExpenseSheet';
+import { STRINGS_BY_LANGUAGE } from '@/i18n';
 import * as B from './covC-B-helpers';
 import * as H from './covC-harness';
 import { text } from './render';
@@ -213,10 +214,32 @@ describe('QuickExpenseSheet', () => {
     H.stateRules.push((init) => (init === '' ? 'Lunch' : H.NONE));
     const out = await exercise();
     expect(out).toContain('Group g2');
-    expect(S.write.mock.calls.length + S.capture.mock.calls.length).toBeGreaterThan(0);
     expect(S.push).toHaveBeenCalledWith(
       expect.objectContaining({ pathname: '/group/[id]/add-expense' }),
     );
+
+    // Save on its own: `exercise()` fires Draft too, whose capture would mask
+    // a Save that never writes the expense.
+    H.reset();
+    S.write.mockClear();
+    S.capture.mockClear();
+    H.stateRules.push((init) => (init === 0n ? 4800n : H.NONE));
+    H.stateRules.push((init) => (init === '' ? 'Lunch' : H.NONE));
+    text(<QuickExpenseSheet visible onClose={vi.fn()} />);
+    const save = STRINGS_BY_LANGUAGE.en.quickExpense.save;
+    expect(await H.fire(new RegExp(`^${save}$`))).toBeGreaterThan(0);
+    expect(S.write).toHaveBeenCalledTimes(1);
+    expect(S.write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: 4800n,
+        currency: 'INR',
+        description: 'Lunch',
+        payers: { m1: 4800n },
+        participants: ['m1', 'm2'],
+        splitParams: { kind: 'equal' },
+      }),
+    );
+    expect(S.capture).not.toHaveBeenCalled();
   });
 
   it('keeps a draft when the viewer is not a member, and survives a failed upload', async () => {

@@ -1,8 +1,18 @@
+import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StalledSyncBanner, SyncBanner, SyncStatusIcon } from '@/components/SyncBanner';
+import { STRINGS_BY_LANGUAGE } from '@/i18n';
 import * as H from './covC-harness';
-import { text } from './render';
+import { html, text } from './render';
+
+const en = STRINGS_BY_LANGUAGE.en;
+/** Markup with the entities `renderToString` writes for quotes turned back. */
+const markup = (node: ReactElement) =>
+  html(node)
+    .replace(/&#x27;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&');
 
 vi.mock('react', async (orig) => (await import('./covC-harness')).patchReact(await orig()));
 vi.mock('react-native', async (orig) =>
@@ -69,7 +79,7 @@ describe('SyncBanner', () => {
 
   it('renders nothing when all is sent', () => {
     expect(text(<SyncBanner />)).toBe('');
-    expect(text(<SyncStatusIcon />)).toBe('');
+    expect(html(<SyncStatusIcon />)).toBe('');
     expect(text(<StalledSyncBanner groupId="g1" />)).toBe('');
   });
 
@@ -112,17 +122,23 @@ describe('SyncBanner', () => {
   });
 
   it('picks the status icon for each state and opens the detail sheet', async () => {
-    for (const status of ['offline', 'error', 'metered', 'syncing']) {
+    const expected: Record<string, string> = {
+      offline: en.misc.offlineSaved,
+      error: en.misc.cantReachServerIdle,
+      metered: en.sync.waitingWifi,
+      syncing: en.misc.syncingCount.other.replace('{n}', '0'),
+    };
+    for (const [status, label] of Object.entries(expected)) {
       H.reset();
       s.status = status;
-      // The header glyph is an icon with no text; it renders nothing only when idle.
-      expect(text(<SyncStatusIcon onBrand />)).toBe('');
+      // The header glyph is an icon with no text: its label is what says which.
+      expect(markup(<SyncStatusIcon onBrand />)).toContain(`aria-label="${label}"`);
       await H.runEffects();
     }
     s.status = 'idle';
     s.queue = [q('g1')];
     // Queued in another group only: this group's glyph has nothing to report.
-    expect(text(<SyncStatusIcon groupId="g2" ink="#000" />)).toBe('');
+    expect(html(<SyncStatusIcon groupId="g2" ink="#000" />)).toBe('');
     s.rejected = [{ groupId: 'g1', code: 'X', clientMutationId: 'm' }];
     H.stateRules.push((init) => (init === false ? true : H.NONE));
     text(<SyncStatusIcon groupId="g1" />);

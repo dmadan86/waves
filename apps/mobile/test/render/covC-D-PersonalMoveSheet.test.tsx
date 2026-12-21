@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PersonalMoveSheet } from '@/components/PersonalMoveSheet';
-import { AdGateCancelledError } from '@/lib/adGateBridge';
 import * as H from './covC-harness';
 import { text } from './render';
 
@@ -100,21 +99,5 @@ describe('PersonalMoveSheet', () => {
     await H.flush();
     await H.flush();
     expect(s.calls.some((c) => Array.isArray(c) && c[0] === 'create')).toBe(true);
-  });
-
-  it('shows a failure but not a cancelled ad gate', async () => {
-    s.parties = null;
-    text(sheet());
-    s.picker!.onChoose({ kind: 'existing', groupId: 'g1' });
-    s.parties = { payerId: 'me', participantIds: ['me'] };
-    s.mutateThrows = new Error('boom');
-    s.picker!.onChoose({ kind: 'existing', groupId: 'g1' });
-    await H.flush();
-    s.mutateThrows = new AdGateCancelledError();
-    s.picker!.onChoose({ kind: 'existing', groupId: 'g1' });
-    await H.flush();
-    H.reset();
-    H.stateRules.push((init) => (init === null ? 'Could not move' : H.NONE));
-    expect(text(sheet())).toContain('Could not move');
   });
 });

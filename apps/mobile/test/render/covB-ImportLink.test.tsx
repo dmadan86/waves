@@ -209,6 +209,8 @@ describe('LinkMemberSheet', () => {
     await m.press(en.link.lookUp);
     await act(async () => undefined);
     expect(m.byLabel(en.link.lookUp)).toBeNull();
+    // The rejection leaves "searching" for the generic error, not a spinner.
+    expect(m.text()).toContain(en.loadError);
     await m.unmount();
   });
 
@@ -221,7 +223,8 @@ describe('LinkMemberSheet', () => {
       onClose: () => undefined,
     };
     const m = await mount(<LinkMemberSheet visible {...props} />);
-    await m.type(en.link.searchPlaceholder, 'Ash');
+    await m.type(en.link.searchPlaceholder, 'zzz');
+    expect(m.text()).not.toContain('Asha');
     await m.rerender(<LinkMemberSheet visible={false} {...props} />);
     await m.rerender(<LinkMemberSheet visible {...props} />);
     expect(m.text()).toContain('Asha');

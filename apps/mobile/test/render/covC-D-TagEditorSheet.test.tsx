@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TagEditorSheet } from '@/components/TagEditorSheet';
+import { STRINGS_BY_LANGUAGE } from '@/i18n';
 import * as H from './covC-harness';
 import { text } from './render';
 
@@ -45,7 +46,10 @@ describe('TagEditorSheet', () => {
   });
 
   it('renders nothing of the form while closed', () => {
-    expect(text(<TagEditorSheet open={false} onClose={() => {}} />)).not.toContain('Pets');
+    const heading = STRINGS_BY_LANGUAGE.en.tags.newTag;
+    expect(text(<TagEditorSheet open={false} onClose={() => {}} />)).not.toContain(heading);
+    // The positive control: the same props, open, do draw the heading.
+    expect(text(<TagEditorSheet open onClose={() => {}} />)).toContain(heading);
   });
 
   it('creates a new tag once it has a name', async () => {

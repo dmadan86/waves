@@ -128,6 +128,8 @@ describe('QuickAddSheet', () => {
     expect(out).toContain(actions[0]!.label);
     await H.fire(actions[1]!.label);
     expect(onClose).toHaveBeenCalled();
+    // Nothing navigates while the sheet is still closing.
+    expect(push).not.toHaveBeenCalled();
     const sheet = B.uiProps.find((u) => u.name === 'Sheet')!;
     (sheet.props.onClosed as () => void)();
     expect(push).toHaveBeenCalledTimes(1);
