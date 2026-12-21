@@ -33,6 +33,7 @@ import {
 
 import { formatDay } from '@/lib/dates/format';
 import { itemList, largest } from '@/lib/voiceItemList';
+import { repairExpenseWords } from '@/lib/voice/repairHeardExpense';
 
 export interface AgentLocalMember {
   id: string;
@@ -196,114 +197,116 @@ export function planVoiceAgentActions(
   const groups = new Map(local.groups.map((group) => [group.id, group]));
   const cards: AgentCard[] = [];
 
-  mergeAgentExpenses(response.actions).forEach((action, index) => {
-    const key = `${index}:${action.type}`;
-    const card = (segments: string[], problem: boolean): void => {
-      cards.push({ key, kind: action.type, action, segments, problem });
-    };
+  mergeAgentExpenses(response.actions)
+    .map((action) => repairExpenseWords(action, response.transcript))
+    .forEach((action, index) => {
+      const key = `${index}:${action.type}`;
+      const card = (segments: string[], problem: boolean): void => {
+        cards.push({ key, kind: action.type, action, segments, problem });
+      };
 
-    switch (action.type) {
-      case 'add_expense': {
-        const group = groups.get(action.groupId);
-        const minor = parseMinor(action.amountMinor);
-        const payer = group?.members.find((member) => member.id === action.paidByMemberId);
-        const shareMembers = action.split.shares.map((share) =>
-          group?.members.find((member) => member.id === share.memberId),
-        );
-        const problem =
-          !group || minor === null || !payer || shareMembers.some((member) => !member);
-        const amount = minor === null ? action.amountMinor : formatMinor(minor, action.currency);
-        const segments = [fill(text.add, { amount }), action.description];
-        segments.push(group?.name ?? text.unknownGroup);
-        segments.push(
-          payer ? fill(text.paid, { name: memberName(payer, text) }) : text.unknownPerson,
-        );
-        segments.push(splitPhrase(action, group, payer, text));
-        card(segments, problem);
-        return;
-      }
-      case 'add_personal': {
-        const minor = parseMinor(action.amountMinor);
-        const amount = minor === null ? action.amountMinor : formatMinor(minor, action.currency);
-        card([fill(text.add, { amount }), action.description, text.justYou], minor === null);
-        return;
-      }
-      case 'add_income': {
-        const minor = parseMinor(action.amountMinor);
-        const amount = minor === null ? action.amountMinor : formatMinor(minor, action.currency);
-        card([fill(text.income, { amount }), action.description, text.justYou], minor === null);
-        return;
-      }
-      case 'add_bill': {
-        const minor = parseMinor(action.amountMinor);
-        const amount = minor === null ? action.amountMinor : formatMinor(minor, action.currency);
-        card(
-          [
-            fill(text.bill, { amount }),
-            action.description,
-            fill(text.due, { date: dueLabel(action.dueDate) }),
-          ],
-          minor === null || !/^\d{4}-\d{2}-\d{2}$/.test(action.dueDate),
-        );
-        return;
-      }
-      case 'record_settlement': {
-        const group = groups.get(action.groupId);
-        const from = group?.members.find((member) => member.id === action.fromMemberId);
-        const to = group?.members.find((member) => member.id === action.toMemberId);
-        const minor = parseMinor(action.amountMinor);
-        const noRate = ratelessIn(group, action.currency);
-        card(
-          [
-            fill(text.settle, {
-              from: from ? memberName(from, text) : text.unknownPerson,
-              to: to ? memberName(to, text) : text.unknownPerson,
-              amount: minor === null ? action.amountMinor : formatMinor(minor, action.currency),
-            }),
-            group?.name ?? text.unknownGroup,
-            ...(noRate ? [text.noRateYet] : []),
-          ],
-          !group ||
-            !from ||
-            !to ||
-            minor === null ||
-            action.fromMemberId === action.toMemberId ||
-            noRate,
-        );
-        return;
-      }
-      case 'nudge': {
-        const group = groups.get(action.groupId);
-        const to = group?.members.find((member) => member.id === action.toMemberId);
-        const noRate = ratelessIn(group, action.currency);
-        card(
-          [
-            fill(text.remind, { name: to ? memberName(to, text) : text.unknownPerson }),
-            group?.name ?? text.unknownGroup,
-            ...(noRate ? [text.noRateYet] : []),
-          ],
-          !group || !to || noRate,
-        );
-        return;
-      }
-      case 'create_group': {
-        const names = action.memberNames.filter((name) => name.trim().length > 0);
-        const segments = [fill(text.createGroup, { name: action.name }), action.currency];
-        if (names.length > 0) segments.push(fill(text.withPeople, { names: names.join(', ') }));
-        card(segments, action.name.trim().length === 0);
-        return;
-      }
+      switch (action.type) {
+        case 'add_expense': {
+          const group = groups.get(action.groupId);
+          const minor = parseMinor(action.amountMinor);
+          const payer = group?.members.find((member) => member.id === action.paidByMemberId);
+          const shareMembers = action.split.shares.map((share) =>
+            group?.members.find((member) => member.id === share.memberId),
+          );
+          const problem =
+            !group || minor === null || !payer || shareMembers.some((member) => !member);
+          const amount = minor === null ? action.amountMinor : formatMinor(minor, action.currency);
+          const segments = [fill(text.add, { amount }), action.description];
+          segments.push(group?.name ?? text.unknownGroup);
+          segments.push(
+            payer ? fill(text.paid, { name: memberName(payer, text) }) : text.unknownPerson,
+          );
+          segments.push(splitPhrase(action, group, payer, text));
+          card(segments, problem);
+          return;
+        }
+        case 'add_personal': {
+          const minor = parseMinor(action.amountMinor);
+          const amount = minor === null ? action.amountMinor : formatMinor(minor, action.currency);
+          card([fill(text.add, { amount }), action.description, text.justYou], minor === null);
+          return;
+        }
+        case 'add_income': {
+          const minor = parseMinor(action.amountMinor);
+          const amount = minor === null ? action.amountMinor : formatMinor(minor, action.currency);
+          card([fill(text.income, { amount }), action.description, text.justYou], minor === null);
+          return;
+        }
+        case 'add_bill': {
+          const minor = parseMinor(action.amountMinor);
+          const amount = minor === null ? action.amountMinor : formatMinor(minor, action.currency);
+          card(
+            [
+              fill(text.bill, { amount }),
+              action.description,
+              fill(text.due, { date: dueLabel(action.dueDate) }),
+            ],
+            minor === null || !/^\d{4}-\d{2}-\d{2}$/.test(action.dueDate),
+          );
+          return;
+        }
+        case 'record_settlement': {
+          const group = groups.get(action.groupId);
+          const from = group?.members.find((member) => member.id === action.fromMemberId);
+          const to = group?.members.find((member) => member.id === action.toMemberId);
+          const minor = parseMinor(action.amountMinor);
+          const noRate = ratelessIn(group, action.currency);
+          card(
+            [
+              fill(text.settle, {
+                from: from ? memberName(from, text) : text.unknownPerson,
+                to: to ? memberName(to, text) : text.unknownPerson,
+                amount: minor === null ? action.amountMinor : formatMinor(minor, action.currency),
+              }),
+              group?.name ?? text.unknownGroup,
+              ...(noRate ? [text.noRateYet] : []),
+            ],
+            !group ||
+              !from ||
+              !to ||
+              minor === null ||
+              action.fromMemberId === action.toMemberId ||
+              noRate,
+          );
+          return;
+        }
+        case 'nudge': {
+          const group = groups.get(action.groupId);
+          const to = group?.members.find((member) => member.id === action.toMemberId);
+          const noRate = ratelessIn(group, action.currency);
+          card(
+            [
+              fill(text.remind, { name: to ? memberName(to, text) : text.unknownPerson }),
+              group?.name ?? text.unknownGroup,
+              ...(noRate ? [text.noRateYet] : []),
+            ],
+            !group || !to || noRate,
+          );
+          return;
+        }
+        case 'create_group': {
+          const names = action.memberNames.filter((name) => name.trim().length > 0);
+          const segments = [fill(text.createGroup, { name: action.name }), action.currency];
+          if (names.length > 0) segments.push(fill(text.withPeople, { names: names.join(', ') }));
+          card(segments, action.name.trim().length === 0);
+          return;
+        }
 
-      case 'add_member': {
-        const group = groups.get(action.groupId);
-        card(
-          [fill(text.addMember, { name: action.name, group: group?.name ?? text.unknownGroup })],
-          !group || action.name.trim().length === 0,
-        );
-        return;
+        case 'add_member': {
+          const group = groups.get(action.groupId);
+          card(
+            [fill(text.addMember, { name: action.name, group: group?.name ?? text.unknownGroup })],
+            !group || action.name.trim().length === 0,
+          );
+          return;
+        }
       }
-    }
-  });
+    });
 
   return {
     transcript: response.transcript,

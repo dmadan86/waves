@@ -384,6 +384,8 @@ const STOPWORDS: ReadonlySet<string> = new Set([
   'paid',
   'pay',
   'was',
+  // "Paid 500. It was for auto.": the pronoun is not part of the description.
+  'it',
   'expense',
   'my',
   'our',
