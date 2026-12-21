@@ -15,5 +15,5 @@ appId: app.waves.mobile
 - extendedWaitUntil:
     visible: 'Expense saved'
     timeout: 25000
-- assertVisible: '1 saved.*'
+- assertVisible: 'Edit expense'
 - assertVisible: 'Undo'
