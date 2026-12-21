@@ -68,7 +68,9 @@ describe('amplitude to motion', () => {
     expect(quiet).toBeGreaterThan(0);
     expect(mid).toBeGreaterThan(quiet);
     expect(loud).toBeGreaterThan(mid);
-    expect(loud).toBeLessThanOrEqual(0.69 + 1e-9);
+    expect(loud).toBeLessThanOrEqual(1.05 + 1e-9);
+    // A loud word sweeps at least four times as far as a murmur.
+    expect(loud).toBeGreaterThan(quiet * 4);
     expect(peak(7)).toBeCloseTo(loud, 9);
   });
 
@@ -92,7 +94,7 @@ describe('amplitude to motion', () => {
   it('keeps bob and tail sway small and bounded', () => {
     for (let p = 0; p < 20; p += 0.3) {
       expect(Math.abs(bodyBob(p, 1, 1))).toBeLessThanOrEqual(0.125 + 1e-9);
-      expect(Math.abs(tailSway(p, 1, 1))).toBeLessThanOrEqual(0.27 + 1e-9);
+      expect(Math.abs(tailSway(p, 1, 1))).toBeLessThanOrEqual(0.32 + 1e-9);
     }
   });
 

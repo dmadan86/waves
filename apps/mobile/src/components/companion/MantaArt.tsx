@@ -16,7 +16,16 @@ import Reanimated, {
   useSharedValue,
   type SharedValue,
 } from 'react-native-reanimated';
-import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, {
+  Circle,
+  Defs,
+  Ellipse,
+  G,
+  LinearGradient,
+  Path,
+  RadialGradient,
+  Stop,
+} from 'react-native-svg';
 
 import {
   advancePhase,
@@ -33,8 +42,8 @@ import {
 } from '@/lib/voice/mantaMotion';
 import { useReducedMotion } from '@/lib/reducedMotion';
 
-import { bodyPath, DOME_PATH, rimPath, tailPath, type WingFlexPx } from './mantaPaths';
-import { BOB_PX, BOX, FACE, MANTA, RIPPLES, TAIL_PX, WING } from './mantaTheme';
+import { DOME_PATH, tailPath, wingPath } from './mantaPaths';
+import { BOB_PX, BOX, FACE, MANTA, RIPPLES, TAIL_PX, WINGS } from './mantaTheme';
 
 const AnimatedPath = Reanimated.createAnimatedComponent(Path);
 const AnimatedEllipse = Reanimated.createAnimatedComponent(Ellipse);
@@ -58,16 +67,14 @@ function assign<T>(target: SharedValue<T>, value: T): void {
 
 const REST: Pose = { phase: STATIC_PHASE, clock: 0, level: 0, motion: STATIC_MOTION, lift: 0 };
 
-function wings(p: Pose): { l: WingFlexPx; r: WingFlexPx } {
+/** Wing flex in pixels at the five stations from root to tip; the far wing runs a beat behind. */
+function flexOf(p: Pose, offset: number, px: number): number[] {
   'worklet';
-  const px = WING.px;
-  const side = (offset: number): WingFlexPx => ({
-    a: wingFlex(0.5, p.phase, p.level, p.motion, offset) * px,
-    b: wingFlex(0.8, p.phase, p.level, p.motion, offset) * px,
-    tip: wingFlex(1, p.phase, p.level, p.motion, offset) * px,
-  });
-  // The right wing runs a beat behind the left.
-  return { l: side(0), r: side(0.35) };
+  const out: number[] = [];
+  for (let k = 0; k < 5; k++) {
+    out.push(wingFlex(k / 4, p.phase, p.level, p.motion, offset) * px);
+  }
+  return out;
 }
 
 export function MantaArt({
@@ -126,23 +133,26 @@ export function MantaArt({
     };
   }, [frame, reduce]);
 
-  const body = useAnimatedProps(() => {
-    const { l, r } = wings(pose.value);
-    return { d: bodyPath(l, r) };
-  });
-  const rim = useAnimatedProps(() => {
-    const { l, r } = wings(pose.value);
-    return { d: rimPath(l, r) };
-  });
+  const near = useAnimatedProps(() => ({
+    d: wingPath(WINGS.near, flexOf(pose.value, 0, WINGS.near.px)),
+  }));
+  const far = useAnimatedProps(() => ({
+    d: wingPath(WINGS.far, flexOf(pose.value, 0.45, WINGS.far.px)),
+  }));
   const tail = useAnimatedProps(() => {
     const p = pose.value;
-    return { d: tailPath(tailSway(p.phase, p.level, p.motion) * TAIL_PX) };
+    return {
+      d: tailPath(
+        tailSway(p.phase, p.level, p.motion) * TAIL_PX,
+        tailSway(p.phase, p.level, p.motion, 0.9) * TAIL_PX,
+      ),
+    };
   });
   const eyeL = useAnimatedProps(() => ({
-    ry: FACE.eyeRy * (0.12 + 0.88 * blinkOpen(pose.value.clock)),
+    ry: FACE.eyeLRy * (0.12 + 0.88 * blinkOpen(pose.value.clock)),
   }));
   const eyeR = useAnimatedProps(() => ({
-    ry: FACE.eyeRy * (0.12 + 0.88 * blinkOpen(pose.value.clock)),
+    ry: FACE.eyeRRy * (0.12 + 0.88 * blinkOpen(pose.value.clock)),
   }));
   const floatStyle = useAnimatedStyle(() => {
     const p = pose.value;
@@ -152,71 +162,90 @@ export function MantaArt({
 
   const height = (width * BOX.h) / BOX.w;
   const y = FACE.smileY;
+  const c = FACE.cx;
   const smile =
     mood === 'success'
-      ? `M 104 ${y - 2} Q 120 ${y + 14} 136 ${y - 2}`
+      ? `M ${c - 16} ${y - 2} Q ${c} ${y + 14} ${c + 16} ${y - 2}`
       : mood === 'error'
-        ? `M 110 ${y + 1} Q 120 ${y + 3} 130 ${y + 1}`
+        ? `M ${c - 10} ${y + 1} Q ${c} ${y + 3} ${c + 10} ${y + 1}`
         : mood === 'clarify'
-          ? `M 109 ${y} Q 120 ${y + 6} 131 ${y}`
-          : `M 106 ${y} Q 120 ${y + 11} 134 ${y}`;
+          ? `M ${c - 11} ${y} Q ${c} ${y + 6} ${c + 11} ${y}`
+          : `M ${c - 14} ${y} Q ${c} ${y + 11} ${c + 14} ${y}`;
 
   return (
     <Reanimated.View style={floatStyle}>
       <Svg width={width} height={height} viewBox={`0 0 ${BOX.w} ${BOX.h}`}>
         <Defs>
-          <RadialGradient id="mWing" gradientUnits="userSpaceOnUse" cx="120" cy="92" r="128">
+          <LinearGradient id="mNear" gradientUnits="userSpaceOnUse" x1="96" y1="58" x2="6" y2="104">
             <Stop offset="0" stopColor={MANTA.blueLight} />
-            <Stop offset="0.45" stopColor={MANTA.blue} />
+            <Stop offset="0.6" stopColor={MANTA.blue} />
+            <Stop offset="1" stopColor={MANTA.finBlue} />
+          </LinearGradient>
+          <LinearGradient
+            id="mFar"
+            gradientUnits="userSpaceOnUse"
+            x1="134"
+            y1="60"
+            x2="208"
+            y2="50"
+          >
+            <Stop offset="0" stopColor={MANTA.blue} />
             <Stop offset="1" stopColor={MANTA.blueDark} />
-          </RadialGradient>
-          <RadialGradient id="mDome" gradientUnits="userSpaceOnUse" cx="116" cy="78" r="66">
+          </LinearGradient>
+          <RadialGradient id="mDome" gradientUnits="userSpaceOnUse" cx="100" cy="74" r="76">
             <Stop offset="0" stopColor={MANTA.dome} />
-            <Stop offset="0.35" stopColor={MANTA.blueLight} />
-            <Stop offset="0.72" stopColor={MANTA.blue} stopOpacity="0.92" />
-            <Stop offset="1" stopColor={MANTA.blue} stopOpacity="0" />
+            <Stop offset="0.3" stopColor={MANTA.blueLight} />
+            <Stop offset="0.72" stopColor={MANTA.blue} />
+            <Stop offset="1" stopColor={MANTA.blueDark} />
           </RadialGradient>
         </Defs>
         {[0, 1, 2].map((i) => (
           <Ripple key={i} index={i} pose={pose} />
         ))}
         <AnimatedPath animatedProps={tail} fill={MANTA.tail} />
+        <AnimatedPath animatedProps={far} fill="url(#mFar)" />
         <AnimatedPath
-          animatedProps={body}
-          fill="url(#mWing)"
+          animatedProps={near}
+          fill="url(#mNear)"
           stroke={MANTA.blueDeep}
-          strokeOpacity={0.45}
+          strokeOpacity={0.18}
           strokeWidth={1}
         />
-        <AnimatedPath
-          animatedProps={rim}
-          fill="none"
-          stroke={MANTA.rim}
-          strokeOpacity={0.85}
-          strokeWidth={1.6}
-          strokeLinecap="round"
-        />
+        {/* Soft shade where the body meets the wings and under the belly, then the dome. */}
+        <Ellipse cx={FACE.cx} cy={118} rx={50} ry={9} fill={MANTA.blueDeep} fillOpacity={0.2} />
         {/* The ice-blue underside, a sliver showing under the head. */}
-        <Ellipse cx={120} cy={122} rx={36} ry={5} fill={MANTA.ice} />
+        <Ellipse cx={FACE.cx} cy={122} rx={34} ry={5} fill={MANTA.ice} />
         <Path d={DOME_PATH} fill="url(#mDome)" />
-        {/* Two small rounded cephalic lobes hanging below the face, a lighter tip. */}
+        {/* Two small rounded cephalic lobes under the face: the near one a little larger. */}
         {[-1, 1].map((side) => (
           <G key={side}>
-            <Ellipse cx={120 + side * 31} cy={124} rx={6.5} ry={8.5} fill={MANTA.finBlue} />
-            <Ellipse cx={120 + side * 31} cy={130} rx={4.5} ry={3.4} fill={MANTA.finTip} />
+            <Ellipse
+              cx={FACE.cx + side * 30}
+              cy={124}
+              rx={side < 0 ? 7 : 5.6}
+              ry={side < 0 ? 9 : 7.6}
+              fill={MANTA.finBlue}
+            />
+            <Ellipse
+              cx={FACE.cx + side * 30}
+              cy={130}
+              rx={side < 0 ? 4.8 : 3.8}
+              ry={3.4}
+              fill={MANTA.finTip}
+            />
           </G>
         ))}
         <AnimatedEllipse
           cx={FACE.eyeL[0]}
           cy={FACE.eyeL[1]}
-          rx={FACE.eyeRx}
+          rx={FACE.eyeLRx}
           fill={MANTA.eye}
           animatedProps={eyeL}
         />
         <AnimatedEllipse
           cx={FACE.eyeR[0]}
           cy={FACE.eyeR[1]}
-          rx={FACE.eyeRx}
+          rx={FACE.eyeRRx}
           fill={MANTA.eye}
           animatedProps={eyeR}
         />
@@ -235,7 +264,7 @@ function Ripple({ index, pose }: { index: number; pose: SharedValue<Pose> }) {
   const props = useAnimatedProps(() => {
     const p = pose.value;
     const { grow, alpha } = ripple(p.phase, p.level, index, RIPPLES.count);
-    const f = (0.2 + grow * 0.8) * (0.55 + 0.45 * p.level);
+    const f = (0.18 + grow * 0.82) * (0.28 + 0.72 * p.level);
     return { rx: RIPPLES.rx * f, ry: RIPPLES.ry * f, strokeOpacity: alpha };
   });
   return (

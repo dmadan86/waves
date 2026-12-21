@@ -27,19 +27,32 @@ export const MANTA = {
 
 export const BOX = { w: 240, h: 170 } as const;
 
-/** Wing tips at rest (they lift and taper) and how many pixels one world unit of flex moves them. */
-export const WING = {
-  leftTip: [6, 70],
-  rightTip: [234, 58],
-  /** Pixels per world unit of flex. */
-  px: 30,
+/**
+ * The two wings, seen three-quarters: the near one (left) is larger and hangs lower, the far
+ * one (right) is foreshortened and shorter. Each is five stations from the root (s = 0, .25,
+ * .5, .75, 1) with the top and bottom edge height at rest; `px` is how far one world unit of
+ * flex moves a station, so every station can bend on its own.
+ */
+export const WINGS = {
+  near: {
+    rootX: 96,
+    tipX: 2,
+    top: [58, 64, 74, 86, 96],
+    bottom: [124, 120, 114, 107, 100],
+    px: 34,
+  },
+  far: { rootX: 134, tipX: 208, top: [58, 55, 52, 49, 46], bottom: [122, 112, 98, 78, 52], px: 22 },
 } as const;
 
+/** The face sits toward the near side (left of the body's centre); the far eye is narrower. */
 export const FACE = {
-  eyeL: [103, 88],
-  eyeR: [137, 88],
-  eyeRx: 8,
-  eyeRy: 10,
+  cx: 108,
+  eyeL: [91, 88],
+  eyeR: [125, 88],
+  eyeLRx: 8.6,
+  eyeLRy: 10.6,
+  eyeRRx: 7,
+  eyeRRy: 9.4,
   smileY: 104,
 } as const;
 
@@ -48,7 +61,7 @@ export const BOB_PX = 24;
 export const TAIL_PX = 36;
 
 /** Ripples sit under the body: centre and how far the largest grows. */
-export const RIPPLES = { cx: 120, cy: 152, count: 3, rx: 112, ry: 14 } as const;
+export const RIPPLES = { cx: 112, cy: 152, count: 3, rx: 112, ry: 14 } as const;
 
 /** How wide the manta draws: about 60% of the screen on the hero screens, never clipping at 320. */
 export function mantaWidth(size: number, windowWidth: number): number {

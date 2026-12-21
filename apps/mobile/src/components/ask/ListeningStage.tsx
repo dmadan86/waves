@@ -1,6 +1,6 @@
 /**
- * The listening picture shared by Tell Waves and Ask Waves: the emblem with bars
- * either side, the status (Starting, Listening with an accent dot, Finishing),
+ * The listening picture shared by Tell Waves and Ask Waves: the manta over its
+ * ripples (no side bars), the status (Starting, Listening with an accent dot, Finishing),
  * a hint while nothing is heard, then the words large. Presentation only: the
  * capture's own stage report drives it.
  */
@@ -13,8 +13,6 @@ import type { SharedValue } from 'react-native-reanimated';
 import { fill, useStrings } from '@/i18n';
 
 import { WavesCompanion } from '@/components/companion/WavesCompanion';
-
-import { ListeningBars } from './ListeningBars';
 
 export interface ListeningStageState {
   status: string;
@@ -36,14 +34,19 @@ export function ListeningStage({ stage }: { stage: ListeningStageState | null })
   const words = stage?.transcript ?? '';
   return (
     <View style={{ alignItems: 'center', gap: theme.spacing.lg, paddingTop: theme.spacing.xl }}>
-      {stage?.level ? (
-        <ListeningBars
-          level={stage.level}
-          mood={stage.status === 'listening' ? 'listening' : 'idle'}
-        />
-      ) : (
-        <WavesCompanion mood={stage?.status === 'processing' ? 'processing' : 'idle'} size={84} />
-      )}
+      {/* The manta and its ripples are the feedback: no side bars. Under reduced motion the
+          status dot and word below are the (still) indicator. */}
+      <WavesCompanion
+        mood={
+          stage?.status === 'listening'
+            ? 'listening'
+            : stage?.status === 'processing'
+              ? 'processing'
+              : 'idle'
+        }
+        level={stage?.level ?? null}
+        size={128}
+      />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs }}>
         {stage?.status === 'listening' ? (
           <View
