@@ -1545,12 +1545,6 @@ export interface UiStrings {
     waitingWifi: string;
     /** Banner while holding the queue for mobile data. */
     waitingCellular: string;
-    /** Banner heading when a change has given up retrying (see MAX_ATTEMPTS in
-     *  @waves/core). It blocks everything queued behind it in the same group,
-     *  so it needs a person to retry it or let it go. */
-    stuckCount: PluralForms;
-    /** The line under that heading: still saved, just not sent. */
-    stuckShort: string;
     discardTitle: string;
     discardBody: string;
     stuckExplain: string;
@@ -4460,23 +4454,13 @@ export interface UiStrings {
     micHint: string;
     /** Shown under the mic while a finger is held on the bar's button. */
     slideToCancel: string;
-    /** Hold-to-talk toast while the heard sentence is being read. */
-    holdReading: string;
-    /** Hold-to-talk toast after an add: {amount} to {where}. */
-    holdAdded: string;
-    /** Hold-to-talk toast while several held sentences wait: {count}. */
-    holdReadingMany: string;
-    /** Hold-to-talk summary after a queued run: {n} added. */
     /** The button for several actions at once: "Do all {n}". */
     actDoAll: PluralForms;
     /** The assistant line above several cards. */
     replyMany: PluralForms;
     doneMany: PluralForms;
-    holdAddedMany: PluralForms;
     /** The answer list's header count. */
     answerCount: PluralForms;
-    /** Hold-to-talk summary: {n} left as drafts in Review. */
-    holdInReview: PluralForms;
     /** Name span in the heard line: {word} as said, {name} as matched. */
     heardSpan: string;
     /** Sheet title for fixing a heard name: {word} as said. */
@@ -11463,11 +11447,6 @@ const en: UiStrings = {
     selected: 'selected',
     waitingWifi: 'Saved — waiting for Wi‑Fi to sync.',
     waitingCellular: 'Saved — waiting for mobile data to sync.',
-    stuckCount: {
-      one: '{n} change is stuck',
-      other: '{n} changes are stuck',
-    },
-    stuckShort: "Saved on this phone, but it's not sent yet.",
     discardTitle: 'Discard this change?',
     discardBody: 'It is only on this phone. Once discarded, it is gone.',
     stuckExplain:
@@ -14404,15 +14383,10 @@ const en: UiStrings = {
     speakExpense: 'Speak an expense',
     micHint: 'Tap to open, or hold and talk',
     slideToCancel: 'Slide to cancel',
-    holdReading: 'Reading…',
-    holdAdded: 'Added {amount} to {where}',
-    holdReadingMany: 'Reading {count}…',
     actDoAll: { one: 'Do all {n}', other: 'Do all {n}' },
     replyMany: { one: "I'll do {n} thing:", other: "I'll do {n} things:" },
     doneMany: { one: 'Done — {n} thing done.', other: 'Done — {n} things done.' },
-    holdAddedMany: { one: 'Added {n} expense', other: 'Added {n} expenses' },
     answerCount: { one: '{n} expense', other: '{n} expenses' },
-    holdInReview: { one: '{n} in Review', other: '{n} in Review' },
     heardSpan: 'Heard {word}, matched {name}. Tap to change',
     heardPick: 'Who is “{word}”?',
     title: 'Tell Waves',

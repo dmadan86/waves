@@ -176,7 +176,9 @@ function ExpenseDetail({
       <div className="app-body">
         <div className="app-main">
           <div className="panel">
-            <h2>{t.expense.notFound}</h2>
+            {/* A failed load is not a missing expense: say what went wrong
+                (offline, couldn't load) rather than that it is gone. */}
+            {error ? <p className="error">{error}</p> : <h2>{t.expense.notFound}</h2>}
             <Link className="btn soft" href={`/g/${groupId}`} style={{ marginTop: 12 }}>
               {t.dash.openGroup}
             </Link>

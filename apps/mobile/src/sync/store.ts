@@ -50,6 +50,13 @@ export interface E2eeCounterRow {
   seen: number[];
 }
 
+/** One phone-only Personal CRDT record (`state` is a core `PState`, opaque to the store). */
+export interface PersonalLocalRow {
+  id: string;
+  kind: string;
+  state: unknown;
+}
+
 export interface LocalStore {
   ready(): Promise<void>;
   /** Open the file and fetch the key ahead of the first read, so launch does not wait for them in series. Never rejects. */
@@ -122,6 +129,12 @@ export interface LocalStore {
   deleteE2eeOutbox(ids: readonly string[]): Promise<void>;
   updateE2eeOutbox(row: E2eeOutboxRow): Promise<void>;
   wipeE2ee(): Promise<void>;
+  /** Phone-only Personal store (flag `personal_local_store`). Optional so older fakes still fit. */
+  readPersonalLocal?(): Promise<PersonalLocalRow[]>;
+  /** Upsert whole records in one transaction. */
+  writePersonalLocal?(rows: readonly PersonalLocalRow[]): Promise<void>;
+  /** Drop every phone-only Personal row (another owner's leftovers). */
+  clearPersonalLocal?(): Promise<void>;
 }
 
 /**

@@ -6,6 +6,7 @@
  * that breaks silently, so it earns a test of its own.
  */
 
+import { resetPersonalRuntime } from '@/data/personalLocalHooks';
 import { forgetAskSessions } from '@/lib/ask/sessionStore';
 import { forgetAskLogSetting } from '@/lib/askLog/setting';
 import { clearBackupState } from '@/lib/backup/engine';
@@ -35,6 +36,8 @@ import { syncEngine } from './engine';
  */
 export async function clearLocalPrivateData(ownerId: string): Promise<void> {
   const failures: unknown[] = [];
+  // First: no Personal write may land after the storage wipe below.
+  await resetPersonalRuntime(ownerId).catch((error: unknown) => failures.push(error));
   await syncEngine.clear().catch((error: unknown) => failures.push(error));
   await clearReceiptQueue().catch((error: unknown) => failures.push(error));
   // Leftovers of the removed bank-message reader: the sealed message database

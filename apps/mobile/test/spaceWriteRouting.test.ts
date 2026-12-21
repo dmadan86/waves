@@ -41,6 +41,11 @@ vi.mock('@/lib/propertyDocs', () => ({
   saveMove: vi.fn(),
 }));
 vi.mock('@/lib/vehicleMove', () => ({ runMove: vi.fn(), startMove: vi.fn() }));
+vi.mock('@/data/personalLocalHooks', () => ({
+  usePersonalLocalMode: () => 'off',
+  usePersonalShadow: (server: unknown) => server,
+  personalRuntime: () => ({}),
+}));
 vi.mock('@/lib/auth', () => ({
   useAuth: () => ({ session: { user: { id: OWNER } } }),
   useViewerId: () => 'profile-1',

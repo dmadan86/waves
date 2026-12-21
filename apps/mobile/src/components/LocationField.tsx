@@ -133,6 +133,14 @@ export function LocationField({
   useEffect(() => {
     valueRef.current = value;
   }, [value]);
+  // Hands a new place up and records it as current at once. The effect above
+  // only catches up after the owner re-renders, so a name lookup that answered
+  // before that render compared against the old pin (often null) and the name
+  // was silently dropped.
+  const commit = (next: ExpenseLocation): void => {
+    valueRef.current = next;
+    onChange(next);
+  };
 
   useEffect(() => {
     if (!autoFill || filled.current) return;
@@ -145,7 +153,7 @@ export function LocationField({
         // `live` because a fix can land after the form is gone — on a cold GPS
         // this is seconds, and the person may well have saved and left.
         if (!live || !found) return;
-        onChange(found);
+        commit(found);
         // The name is resolved separately and patched in if it beats the
         // reader to a change — never awaited, so it cannot delay this fix or
         // hold `autoReading` open. Dropped if the pin has since moved, been
@@ -154,7 +162,7 @@ export function LocationField({
         void reverseGeocode(lat, lng).then((name) => {
           if (!live || !name) return;
           const current = valueRef.current;
-          if (locationUnchanged(current, lat, lng)) onChange({ ...current, name });
+          if (locationUnchanged(current, lat, lng)) commit({ ...current, name });
         });
       })
       .finally(() => {
@@ -178,14 +186,14 @@ export function LocationField({
     try {
       const result = await captureLocation();
       if (result.ok) {
-        onChange(result.location);
+        commit(result.location);
         // Same best-effort, never-awaited name patch as the auto-fill above —
         // `working` clears right after the fix, not after this.
         const { lat, lng } = result.location;
         void reverseGeocode(lat, lng).then((name) => {
           if (!name) return;
           const current = valueRef.current;
-          if (locationUnchanged(current, lat, lng)) onChange({ ...current, name });
+          if (locationUnchanged(current, lat, lng)) commit({ ...current, name });
         });
       } else if (result.why !== LocationFailure.Unsupported) {
         setFailure(result.why);

@@ -93,6 +93,7 @@ ASSISTANT_FLOWS=(
   assistant-settings-toggle:assistant
   assistant-intro-once:assistant
   review-prompt:assistant,review
+  personal-local-shadow:assistant
 )
 
 # A non-blank E2E_FLOWS (space-separated) narrows the run to the named flows.

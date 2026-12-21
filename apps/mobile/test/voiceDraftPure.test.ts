@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   heardCaptureInput,
   heardExpenseParts,
-  leftoverCaptureInput,
   defaultVoicePayerId,
   voicePayerId,
   leaveUpdatesDraft,
@@ -123,20 +122,6 @@ describe('heardCaptureInput amount fill', () => {
         parsed: null,
       }),
     ).toBeNull();
-  });
-});
-
-describe('leftoverCaptureInput', () => {
-  it('holds only what was not added, with its total', () => {
-    const input = leftoverCaptureInput(
-      'tea 10 and 40',
-      [{ amountMajor: 40, note: '', currency: null }],
-      '2026-11-21',
-      'INR',
-    );
-    expect(input.amount).toBe(4000n);
-    expect(input.description).toBe('tea 10 and 40');
-    expect(input.rawText).toBe('tea 10 and 40');
   });
 });
 

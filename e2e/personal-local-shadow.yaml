@@ -1,0 +1,39 @@
+# P1 shadow mode for the phone-only Personal store (flag `personal_local_store`).
+# Needs the flag ON for the login user (a staging feature_flags row or allowlist entry).
+# UNTESTED LOCALLY: written without a Maestro run; the e2e label on the PR runs it.
+#
+# A personal entry added with the flag on goes to the server AND the local store. The
+# user-visible app must behave exactly as before: the entry shows, survives a relaunch,
+# and can be deleted. (Drift counts are internal; they never show in the UI.)
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+- runFlow: assistant-open.yaml
+- runFlow:
+    file: assistant-say.yaml
+    env:
+      SENTENCE: 'add 4321 rupees to my personal expense'
+- extendedWaitUntil:
+    visible: '.*4,321.*'
+    timeout: 25000
+- tapOn: 'Confirm'
+- extendedWaitUntil:
+    visible: 'Added.*4,321.*Personal.*'
+    timeout: 15000
+
+# Cold relaunch: the entry must still be there (local + server agree, nothing lost).
+- stopApp
+- launchApp
+- assertVisible: 'Your groups'
+- openLink: waves:///personal/transactions
+- extendedWaitUntil:
+    visible: '.*4,321.*'
+    timeout: 15000
+
+# Delete it: the row must go, and stay gone.
+- longPressOn: '.*4,321.*'
+- tapOn: 'Delete'
+- tapOn: 'Delete'
+- extendedWaitUntil:
+    notVisible: '.*4,321.*'
+    timeout: 15000
