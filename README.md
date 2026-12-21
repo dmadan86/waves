@@ -67,6 +67,17 @@ The full stack, with Supabase locally, is in [Getting started](docs/dev/getting-
 - [The rename and the consoles](docs/dev/rename.md)
 - [Releasing, and stopping old builds](docs/dev/releasing.md)
 
+## How Waves is built
+
+People have asked, so plainly: Waves is developed with [Claude Code](https://claude.com/claude-code), Anthropic's coding agent. A large share of the code, tests and documentation is drafted in Claude Code sessions, and the repository carries a [`CLAUDE.md`](./CLAUDE.md) and [`AGENTS.md`](./AGENTS.md) with the project context and standing rules those sessions start from.
+
+What that does and doesn't mean:
+
+- **A person decides and ships.** What goes in, what gets reviewed and merged, and every release are the maintainer's call. Changes are tested on real phones with a local build before they reach a store build or an over-the-air update.
+- **Tests hold the logic in place.** The money engine (splits, balances, settling up) is covered by unit tests, the database rules have their own suite, and pull requests run the app, web, API and MCP checks in CI, with end-to-end flows for the main journeys. That is the guard against plausible-looking code that is wrong, whoever or whatever wrote it.
+- **The core doesn't need an LLM.** Adding expenses, splitting, balances and settling up work without any AI service. AI features such as voice entry, Ask Waves, receipt scans and statement import are optional, and the MCP server only acts when you connect an agent and approve it.
+- **Community pull requests** are written by their authors, with whatever tools they like, and reviewed the same way.
+
 ## Contributing
 
 Pull requests are welcome. Start with [`CONTRIBUTING.md`](./CONTRIBUTING.md); we follow the [Code of Conduct](./CODE_OF_CONDUCT.md), and security problems go through [`SECURITY.md`](./SECURITY.md), not public issues.
