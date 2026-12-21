@@ -35,12 +35,15 @@ function hex(bytes: Uint8Array): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+// Code-unit order (what a bare sort() does), kept locale-independent so digests match across phones.
+const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
 export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
   if (value !== null && typeof value === 'object') {
     const object = value as Record<string, unknown>;
     return `{${Object.keys(object)
-      .sort()
+      .sort(byCodeUnit)
       .filter((key) => object[key] !== undefined) // JSON.stringify drops these, so the digest must too
       .map((key) => `${JSON.stringify(key)}:${canonicalJson(object[key])}`)
       .join(',')}}`;
@@ -75,7 +78,7 @@ export function digestOf(body: BodyCollections): string {
       const items = body[kind] ?? [];
       const entries = items
         .map((item) => `${identity(kind, item)}\0${hash(canonicalJson(item))}`)
-        .sort();
+        .sort(byCodeUnit);
       return `${kind}\n${entries.join('\n')}`;
     })
     .join('\n');
