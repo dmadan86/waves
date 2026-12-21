@@ -46,7 +46,7 @@ const put = (
   fields: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, [v, H(n)]])),
   ...(create ? { create: true as const } : {}),
 });
-const initial = (data = ruleFields()): Store =>
+const initial = (data: Record<string, unknown> = ruleFields()): Store =>
   applyOps({}, [put('rule', 'group_recurring', data)], A);
 const gen = (store: Store, today = '2026-04-30', by = A, device = 'a') => {
   let n = 10;
