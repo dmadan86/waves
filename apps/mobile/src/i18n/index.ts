@@ -1542,12 +1542,6 @@ export interface UiStrings {
     waitingWifi: string;
     /** Banner while holding the queue for mobile data. */
     waitingCellular: string;
-    /** Banner heading when a change has given up retrying (see MAX_ATTEMPTS in
-     *  @waves/core). It blocks everything queued behind it in the same group,
-     *  so it needs a person to retry it or let it go. */
-    stuckCount: PluralForms;
-    /** The line under that heading: still saved, just not sent. */
-    stuckShort: string;
     discardTitle: string;
     discardBody: string;
     stuckExplain: string;
@@ -11459,11 +11453,6 @@ const en: UiStrings = {
     selected: 'selected',
     waitingWifi: 'Saved — waiting for Wi‑Fi to sync.',
     waitingCellular: 'Saved — waiting for mobile data to sync.',
-    stuckCount: {
-      one: '{n} change is stuck',
-      other: '{n} changes are stuck',
-    },
-    stuckShort: "Saved on this phone, but it's not sent yet.",
     discardTitle: 'Discard this change?',
     discardBody: 'It is only on this phone. Once discarded, it is gone.',
     stuckExplain:

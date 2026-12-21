@@ -14,7 +14,6 @@ import { Animated, Easing, Pressable, View } from 'react-native';
 import {
   companyError,
   companyErrorText,
-  deadLettered,
   pendingMutations,
   RefusalReason,
   refusalReason,
@@ -68,13 +67,9 @@ export function SyncStatusIcon({
   // change would be counted twice: once as red, once as "sending…".
   const unsent = pendingMutations(queue);
   const pending = groupId ? unsent.filter((item) => item.groupId === groupId) : unsent;
-  // A mutation that has exhausted its retries is not "syncing" — it has stopped,
-  // and it blocks everything queued behind it in its group. Under the old
-  // glyph it still counted as pending, so the header said "sending 1 change…"
-  // forever while nothing was being sent. It needs the same decision a refusal
-  // does, so it gets the same red.
-  const stuck = deadLettered(pending);
-  const stopped = refused.length + stuck.length;
+  // Transport failures retry forever (#1880), so the only change that has
+  // stopped is one the server refused — and that is the red.
+  const stopped = refused.length;
 
   const [detailOpen, setDetailOpen] = useState(false);
   const spin = useState(() => new Animated.Value(0))[0];
@@ -110,10 +105,7 @@ export function SyncStatusIcon({
       ? {
           icon: 'alert-circle' as const,
           color: theme.color.negative,
-          label:
-            refused.length > 0
-              ? t.extras.oneChangeFailed
-              : plural(locale, stuck.length, t.sync.stuckCount),
+          label: t.extras.oneChangeFailed,
         }
       : status === SyncStatus.Offline
         ? { icon: 'cloud-offline-outline' as const, color: neutral, label: t.misc.offlineSaved }
@@ -194,17 +186,15 @@ export function SyncStatusIcon({
 }
 
 /**
- * The group's banner, only when one of its changes needs a person: refused,
- * stopped retrying, or waiting on two-step. The same rule the group ledger uses
+ * The group's banner, only when one of its changes needs a person: refused or
+ * waiting on two-step. The same rule the group ledger uses
  * (`stalledHere` in group/[id]/index.tsx), for screens without that ledger: a
  * company, whose own create could be refused with nothing on screen saying so.
  */
 export function StalledSyncBanner({ groupId }: { groupId: string }) {
-  const { queue, rejected, twoStepRequired } = useSync();
+  const { rejected, twoStepRequired } = useSync();
   const stalled =
-    twoStepRequired.includes(groupId) ||
-    rejected.some((item) => item.groupId === groupId) ||
-    deadLettered(pendingMutations(queue).filter((item) => item.groupId === groupId)).length > 0;
+    twoStepRequired.includes(groupId) || rejected.some((item) => item.groupId === groupId);
   return stalled ? <SyncBanner groupId={groupId} /> : null;
 }
 
@@ -221,7 +211,6 @@ export function SyncBanner({ groupId }: { groupId?: string }) {
   const unsent = pendingMutations(queue);
   const pending = groupId ? unsent.filter((item) => item.groupId === groupId) : unsent;
   const refused = groupId ? rejected.filter((item) => item.groupId === groupId) : rejected;
-  const stuck = deadLettered(pending);
 
   // Two-step comes first: it is the reason writes wait, and it has one fix.
   const gated = groupId ? twoStepRequired.filter((id) => id === groupId) : twoStepRequired;
@@ -251,33 +240,29 @@ export function SyncBanner({ groupId }: { groupId?: string }) {
     );
   }
 
-  // A refused change and a stuck one ask the same decision, so they share one
-  // compact row: what happened, why, Try again, and ✕ to let it go.
-  const stopped = refused[0] ?? stuck[0];
+  // A refused change gets one compact row: what happened, why, Try again, and
+  // ✕ to let it go.
+  const stopped = refused[0];
   if (stopped) {
-    const isRefused = refused.length > 0;
     // Trying again only helps when the cause can pass; for the rest the one
     // honest action is to let the change go.
-    const reason = refusalReason(refused[0]?.code ?? '');
+    const reason = refusalReason(stopped.code ?? '');
     // A company code with its own sentence (wages, leave, ids...) says exactly what to fix.
     // The older reasons keep their wording; this only replaces the vague ones.
     const companyWords =
       reason === RefusalReason.Generic || reason === RefusalReason.Conflict
-        ? companyErrorText(refused[0]?.code, language)
+        ? companyErrorText(stopped.code, language)
         : null;
     // A stored change that can never succeed (figures moved) is only worth letting go.
     const canRetry =
-      !isRefused ||
-      ((reason === RefusalReason.Conflict || reason === RefusalReason.Generic) &&
-        !['review', 'refetch'].includes(companyError(refused[0]?.code)?.fix ?? ''));
+      (reason === RefusalReason.Conflict || reason === RefusalReason.Generic) &&
+      !['review', 'refetch'].includes(companyError(stopped.code)?.fix ?? '');
     // Never the raw server string; a bare uncoded number gets the one friendly
     // sentence, anything else the specific reason for its code. The raw reason
     // still travels to Sentry via the sync engine.
-    const detail = !isRefused
-      ? t.sync.stuckShort
-      : isPhoneCountryError(stopped)
-        ? withDialCode(t.people.phoneNeedsCountryCode)
-        : (companyWords ?? t.sync.refusal[reason]);
+    const detail = isPhoneCountryError(stopped)
+      ? withDialCode(t.people.phoneNeedsCountryCode)
+      : (companyWords ?? t.sync.refusal[reason]);
     const letGo = async () => {
       // ✕ reads as "dismiss", but it drops data only this phone has, so ask once.
       const ok = await confirm({
@@ -304,7 +289,7 @@ export function SyncBanner({ groupId }: { groupId?: string }) {
         <Ionicons name="alert-circle" size={26} color={theme.color.negative} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text variant="body" tone="negative" numberOfLines={1} style={{ fontWeight: '700' }}>
-            {isRefused ? t.extras.oneChangeFailed : plural(locale, stuck.length, t.sync.stuckCount)}
+            {t.extras.oneChangeFailed}
           </Text>
           <Text variant="caption" tone="muted" numberOfLines={2}>
             {detail}
