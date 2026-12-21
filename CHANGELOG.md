@@ -1,46 +1,49 @@
 # Changelog
 
-All notable changes to Waves. Newest first. Versions are store releases; "native-N" is the OTA runtime a build belongs to (JS-only fixes ship as OTA inside a runtime without a new version number).
-
-Format follows [Keep a Changelog](https://keepachangelog.com/). Add new entries under **Unreleased** in the PR that makes the change.
+Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the store release notes are that section, word for word. New work goes under `## Unreleased` until the release is cut. Write it for the people using the app: what changed for them, short, no em dashes.
 
 ## Unreleased
 
-### Added
-- Phone-only Personal and Family spaces with end-to-end encrypted sync (work in progress, every slice ships dark behind a flag): v3 signed envelopes and safety numbers (`e2ee_kv3`), Family money store (`shared_e2ee_money`), local recurring and reminders, local Personal store (`personal_local_store`), Personal backup body (`personal_local_backup`). See `docs/specs/local-only-personal-couple.md`.
+**Phone-only Personal and Family, in progress (nothing visible yet)**
 
-## 1.4.1 (Android versionCode 33, runtime native-7)
-- Sign-in fixes and layout fixes for testers.
-- Welcome screen crash fix (router back-stack handling after the expo-router 58 upgrade).
-- Weekly digest shows total spent.
-- Calm screens behind a tester-only flag.
+- Every slice ships dark behind a flag: signed, end-to-end encrypted sync between phones, the Family money store, local recurring expenses and reminders, a local Personal store, and a fuller Personal backup. Design in `docs/specs/local-only-personal-couple.md`.
 
-## 1.4.0 (versionCode 32, runtime native-7)
-- Expo SDK 58 upgrade.
-- Family spaces replace Couple spaces (2 or more people; Couple converts to Family).
-- Family reminders: assign to any member, accept, mark done.
-- Members join Family with a verified phone number.
-- Ask Waves keeps one chat per space (Personal, Family, Company).
+## v1.4.1 (2026-12-14)
 
-## 1.3.9 (versionCode 31, runtime native-6)
-- Removed members no longer receive shared expenses.
-- Release made mandatory (minimum supported version 1.3.9).
+- Sign-in fixes and layout fixes.
+- Fixed the "Something went wrong" screen that some signed-out people saw on the welcome screen.
+- The weekly digest email shows how much you spent.
 
-## 1.3.8 (versionCode 30, runtime native-5)
-- Pop-up and watch-nudge changes.
-- Wear OS companion sign-in instructions for Play review.
+## v1.4.0 (2026-12-12)
 
-## 1.3.7 (versionCode 28, runtime native-4)
-- Company post-deploy fixes.
-- Expo Doctor and package upgrades.
+- Family replaces Couple: one space for two or more people. Existing Couple spaces become Family.
+- Family reminders: give a reminder to anyone in the family, who can accept it and mark it done.
+- People join a Family with a verified phone number.
+- Ask Waves keeps one chat for each space: Personal, Family and Company.
+- Newer, smoother app foundations (Expo SDK 58).
 
-## 1.3.6 (versionCode 27, runtime native-3)
-- Voice: add income and add bill by voice.
-- OTA updates from main resume for native-3 onward.
+## v1.3.9 (2026-12-07)
 
-## 1.3.5
+- A member who was removed from a group no longer gets new shared expenses.
+
+## v1.3.8 (2026-12-05)
+
+- Pop-up and watch-nudge improvements.
+- Clearer sign-in steps for the Wear OS companion.
+
+## v1.3.7 (2026-12-04)
+
+- Company fixes and package upgrades.
+
+## v1.3.6 (2026-12-02)
+
+- Add income and add a bill by voice.
+
+## v1.3.5
+
 - iOS App Clip.
 
-## 1.3.4 (versionCode 25, runtime native-2)
-- Wear OS release (target SDK 35, icon, voice guard) and iOS assistant extension fix.
-- OTA infrastructure.
+## v1.3.4 (2026-11-30)
+
+- Wear OS release, with the watch icon and voice fixes.
+- Faster fixes: small updates can now reach the app without a new store release.
