@@ -1077,25 +1077,24 @@ class SqliteStore implements LocalStore {
   readPersonalLocal(): Promise<PersonalLocalRow[]> {
     return this.serial.run(async () => {
       const database = await this.db();
-      const key = await loadE2eeKey();
       const rows = await database.getAllAsync<{ id: string; kind: string; json: string }>(
         `SELECT id, kind, json FROM personal_local`,
       );
+      const plains = await openRows(
+        'e2ee',
+        rows.map((row) => ({ stored: row.json, aad: personalLocalAad(row.id) })),
+      );
       const out: PersonalLocalRow[] = [];
       let skipped = 0;
-      let firstFailure: unknown;
-      for (const row of rows) {
+      rows.forEach((row, i) => {
+        const plain = plains[i];
         try {
-          out.push({
-            id: row.id,
-            kind: row.kind,
-            state: e2ee.decodeJson(decryptWith(key, row.json, personalLocalAad(row.id))),
-          });
-        } catch (error) {
+          if (typeof plain !== 'string') throw plain;
+          out.push({ id: row.id, kind: row.kind, state: e2ee.decodeJson(plain) });
+        } catch {
           skipped += 1;
-          firstFailure ??= error;
         }
-      }
+      });
       // A fixed cause: the real error can quote decrypted field text.
       reportQuarantine('personal_local', skipped, rows.length, skipped ? 'unreadable' : undefined);
       return out;
@@ -1106,17 +1105,16 @@ class SqliteStore implements LocalStore {
     if (rows.length === 0) return Promise.resolve();
     return this.serial.run(async () => {
       const database = await this.db();
-      const key = await loadE2eeKey();
+      const sealed = await sealRows(
+        'e2ee',
+        rows.map((row) => ({ plain: e2ee.encodeJson(row.state), aad: personalLocalAad(row.id) })),
+      );
       await database.withTransactionAsync(async () => {
-        for (const row of rows)
+        for (const [i, row] of rows.entries())
           await database.runAsync(
             `INSERT INTO personal_local (id, kind, json) VALUES (?, ?, ?)
              ON CONFLICT (id) DO UPDATE SET kind = excluded.kind, json = excluded.json`,
-            [
-              row.id,
-              row.kind,
-              encryptWith(key, e2ee.encodeJson(row.state), personalLocalAad(row.id)),
-            ],
+            [row.id, row.kind, sealed[i] as string],
           );
       });
     });
