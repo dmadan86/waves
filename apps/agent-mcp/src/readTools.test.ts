@@ -92,6 +92,7 @@ describe('the read-only server', () => {
     expect(tools.map((t) => t.name).sort()).toEqual([
       'company_overview',
       'get_balances',
+      'get_spending_summary',
       'list_agent_writes',
       'list_attendance',
       'list_clients',
