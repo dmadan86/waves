@@ -23,6 +23,11 @@ import {
 // out of a pure test of the catch-up function.
 vi.mock('expo-crypto', () => ({ randomUUID: () => 'uuid' }));
 vi.mock('@/e2ee/runtime', () => ({ useE2eeRecords: () => [], useAllE2eeRecords: () => [] }));
+vi.mock('@/data/personalLocalHooks', () => ({
+  usePersonalLocalMode: () => 'off',
+  usePersonalShadow: (server: unknown) => server,
+  personalRuntime: () => ({}),
+}));
 vi.mock('@/lib/auth', () => ({ useAuth: () => ({ session: null }) }));
 vi.mock('@/sync', () => ({ useSync: () => ({ mutate: vi.fn() }) }));
 

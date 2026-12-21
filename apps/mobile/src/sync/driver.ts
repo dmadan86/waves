@@ -31,7 +31,14 @@ import {
 } from './rowCipher';
 import type { RetainedWork } from './retention';
 import { Serial } from './serial';
-import type { E2eeCounterRow, E2eeOutboxRow, E2eeRecordRow, LocalStore, StoredRow } from './store';
+import type {
+  E2eeCounterRow,
+  E2eeOutboxRow,
+  E2eeRecordRow,
+  LocalStore,
+  PersonalLocalRow,
+  StoredRow,
+} from './store';
 
 // The mirror stores the whole ledger; every `json` payload is sealed at rest
 // (see rowCipher.ts). Bump when a step in `migrate` below needs to run again.
@@ -62,6 +69,7 @@ const e2eeCounterAad = (groupId: string, deviceId: string): string =>
 const e2eePendingAad = (groupId: string): string => ['e2ee_pending', groupId].join(AAD_SEP);
 const e2eeOutboxAad = (id: string, groupId: string): string =>
   ['e2ee_outbox', id, groupId].join(AAD_SEP);
+const personalLocalAad = (id: string): string => ['personal_local', id].join(AAD_SEP);
 
 /**
  * A row whose ciphertext will not open is skipped, not fatal.
@@ -176,6 +184,14 @@ CREATE TABLE IF NOT EXISTS e2ee_counters (
   device_id TEXT NOT NULL,
   json      TEXT NOT NULL,
   PRIMARY KEY (group_id, device_id)
+);
+
+-- The phone-only Personal store (P1, behind a flag): one versioned CRDT record per row,
+-- sealed with the e2ee key so sign-out of the mirror never makes it unreadable.
+CREATE TABLE IF NOT EXISTS personal_local (
+  id   TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  json TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS retained_work (
@@ -1015,6 +1031,54 @@ class SqliteStore implements LocalStore {
     });
   }
 
+  readPersonalLocal(): Promise<PersonalLocalRow[]> {
+    return this.serial.run(async () => {
+      const database = await this.db();
+      const key = await loadE2eeKey();
+      const rows = await database.getAllAsync<{ id: string; kind: string; json: string }>(
+        `SELECT id, kind, json FROM personal_local`,
+      );
+      const out: PersonalLocalRow[] = [];
+      let skipped = 0;
+      let firstFailure: unknown;
+      for (const row of rows) {
+        try {
+          out.push({
+            id: row.id,
+            kind: row.kind,
+            state: e2ee.decodeJson(decryptWith(key, row.json, personalLocalAad(row.id))),
+          });
+        } catch (error) {
+          skipped += 1;
+          firstFailure ??= error;
+        }
+      }
+      // A fixed cause: the real error can quote decrypted field text.
+      reportQuarantine('personal_local', skipped, rows.length, skipped ? 'unreadable' : undefined);
+      return out;
+    });
+  }
+
+  writePersonalLocal(rows: readonly PersonalLocalRow[]): Promise<void> {
+    if (rows.length === 0) return Promise.resolve();
+    return this.serial.run(async () => {
+      const database = await this.db();
+      const key = await loadE2eeKey();
+      await database.withTransactionAsync(async () => {
+        for (const row of rows)
+          await database.runAsync(
+            `INSERT INTO personal_local (id, kind, json) VALUES (?, ?, ?)
+             ON CONFLICT (id) DO UPDATE SET kind = excluded.kind, json = excluded.json`,
+            [
+              row.id,
+              row.kind,
+              encryptWith(key, e2ee.encodeJson(row.state), personalLocalAad(row.id)),
+            ],
+          );
+      });
+    });
+  }
+
   /** Sign-out only. TODO(slice 5): the "back up first" prompt runs before this. */
   wipeE2ee(): Promise<void> {
     return this.serial.run(async () => {
@@ -1024,6 +1088,7 @@ class SqliteStore implements LocalStore {
         await database.runAsync(`DELETE FROM e2ee_outbox WHERE 1 = 1`);
         await database.runAsync(`DELETE FROM e2ee_pending WHERE 1 = 1`);
         await database.runAsync(`DELETE FROM e2ee_counters WHERE 1 = 1`);
+        await database.runAsync(`DELETE FROM personal_local WHERE 1 = 1`);
       });
       await destroyE2eeKey();
     });

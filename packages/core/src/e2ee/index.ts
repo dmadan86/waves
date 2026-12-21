@@ -10,3 +10,4 @@ export * from './envelope3';
 export * from './membership';
 export * from './keyring';
 export * from './safety';
+export * from './personalLocal';

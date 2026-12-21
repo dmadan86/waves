@@ -29,6 +29,17 @@ const state = vi.hoisted(() => ({
   queue: [] as unknown[],
   session: null as { user: { id: string } } | null,
   mutate: vi.fn(async () => undefined),
+  mode: 'off' as 'off' | 'shadow' | 'local',
+  runtimeCalls: [] as string[],
+}));
+vi.mock('@/data/personalLocalHooks', () => ({
+  usePersonalLocalMode: () => state.mode,
+  usePersonalShadow: (server: unknown) => server,
+  personalRuntime: () => ({
+    upsert: async (id: string) => void state.runtimeCalls.push(`upsert:${id}`),
+    remove: async (id: string) => void state.runtimeCalls.push(`remove:${id}`),
+    noteWriteFailure: async () => undefined,
+  }),
 }));
 
 vi.mock('react', () => ({
@@ -87,6 +98,8 @@ beforeEach(() => {
   state.queue = [];
   state.session = { user: { id: OWNER } };
   state.mutate.mockClear();
+  state.mode = 'off';
+  state.runtimeCalls = [];
 });
 
 describe('localIsoDate / todayIso', () => {
@@ -281,5 +294,45 @@ describe('useUpsertPersonalRecord / useDeletePersonalRecord', () => {
     );
     await expect(del.mutationFn('t1')).rejects.toThrow('Sign in first');
     expect(state.mutate).not.toHaveBeenCalled();
+  });
+});
+
+describe('flag personal_local_store', () => {
+  it('off: the server path only, the local store is never touched', async () => {
+    const up = personal.useUpsertPersonalRecord() as unknown as MutationOptions<
+      UpsertPersonalInput,
+      string
+    >;
+    const del = personal.useDeletePersonalRecord() as unknown as MutationOptions<string, string>;
+    await up.mutationFn({ recordId: 'r1', recordKind: 'txn', data: { a: 1 } });
+    await del.mutationFn('r1');
+    expect(state.mutate).toHaveBeenCalledTimes(2);
+    expect(state.runtimeCalls).toEqual([]);
+  });
+
+  it('shadow: writes go to the server and the local store', async () => {
+    state.mode = 'shadow';
+    const up = personal.useUpsertPersonalRecord() as unknown as MutationOptions<
+      UpsertPersonalInput,
+      string
+    >;
+    const del = personal.useDeletePersonalRecord() as unknown as MutationOptions<string, string>;
+    await up.mutationFn({ recordId: 'r1', recordKind: 'txn', data: { a: 1 } });
+    await del.mutationFn('r1');
+    expect(state.mutate).toHaveBeenCalledTimes(2);
+    expect(state.runtimeCalls).toEqual(['upsert:r1', 'remove:r1']);
+  });
+
+  it('shadow: a server refusal still throws, and the local write is kept', async () => {
+    state.mode = 'shadow';
+    state.mutate.mockRejectedValueOnce(new Error('offline'));
+    const up = personal.useUpsertPersonalRecord() as unknown as MutationOptions<
+      UpsertPersonalInput,
+      string
+    >;
+    await expect(up.mutationFn({ recordId: 'r9', recordKind: 'txn', data: {} })).rejects.toThrow(
+      'offline',
+    );
+    expect(state.runtimeCalls).toEqual(['upsert:r9']);
   });
 });
