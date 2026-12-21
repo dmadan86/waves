@@ -76,7 +76,12 @@ import { useOverflowAnchor } from '@/lib/useOverflowAnchor';
 import { useVoiceNewCount } from '@/lib/voiceSpaceStore';
 import { preloadBalanceHidden, useBalanceHidden } from '@/lib/balanceHidden';
 import { SnapshotNeeds } from '@/components/home/HomeSnapshotView';
-import { serialiseSnapshot, type HomeSnapshot, type SnapRow } from '@/lib/homeSnapshot';
+import {
+  paintsStored,
+  serialiseSnapshot,
+  type HomeSnapshot,
+  type SnapRow,
+} from '@/lib/homeSnapshot';
 import { clearHomeSnapshot, saveHomeSnapshot, useHomeSnapshot } from '@/lib/homeSnapshotStore';
 
 /** Dashboard route with duplicate-safe jumps to stable primary destinations. */
@@ -214,12 +219,14 @@ function HomeScreen() {
   // Last launch's frame, drawn while the mirror and first sync are still coming
   // in; null for a new account, so those see the skeleton as before.
   const stored = useHomeSnapshot(viewerId);
-  // The stored frame fills the live layout (SpacesGrid with `stored`) for "nothing synced
-  // yet" — never for the mirror hydrating, which the splash covers below.
-  const showStale = showSkeleton && !hydrating && stored !== null;
-  // Keep the splash up until the mirror is read: the company list (tab bar, Review tile) and
-  // the groups all come from it, so the first frame the viewer sees is already the final
-  // layout. Capped, so a mirror that never answers cannot strand the launch.
+  // The stored frame fills the live layout (SpacesGrid with `stored`) while the mirror hydrates
+  // and while the first sync is out. It is the viewer's own side (per-account snapshot), so the
+  // opposite-sign problem cannot return; nothing live is computed from it.
+  const showStale = paintsStored(stored, viewerId, showSkeleton);
+  // Without a stored frame, keep the splash up until the mirror is read: the company list and the
+  // groups come from it, so the first frame is already the final layout. The stored frame carries
+  // those (companyIds, reviewCount), so it lifts the splash at once. Capped, so a mirror that
+  // never answers cannot strand the launch.
   const [hydrateGaveUp, setHydrateGaveUp] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => setHydrateGaveUp(true), 2500);
@@ -228,7 +235,17 @@ function HomeScreen() {
   useEffect(() => {
     startupMark(showSkeleton ? 'homeFirstRenderSkeleton' : 'homeFirstRender');
   }, [showSkeleton]);
-  const coldStartHold = useColdStartSpace(!showSkeleton, companyIds, hydrating && !hydrateGaveUp);
+  useEffect(() => {
+    if (showStale) startupMark('homeSnapshotPainted');
+  }, [showStale]);
+  // A remembered company needs the live list to open: that case still waits for the mirror.
+  // Otherwise (no companies stored) the stored frame is final enough to lift the splash.
+  const coldStartReady = !showSkeleton || (showStale && stored.companyIds.length === 0);
+  const coldStartHold = useColdStartSpace(
+    coldStartReady,
+    companyIds,
+    hydrating && !hydrateGaveUp && !showStale,
+  );
   const settling = !showSkeleton && summary.pendingFirstSync;
 
   // A ledger import running in the background (see `@/lib/importProgress`): its
@@ -506,7 +523,8 @@ function HomeScreen() {
     needsTotal: number;
     personal: SnapRow | null;
     groups: SnapRow[];
-  }>({ needs: [], needsTotal: 0, personal: null, groups: [] });
+    reviewCount: number;
+  }>({ needs: [], needsTotal: 0, personal: null, groups: [], reviewCount: 0 });
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSaved = useRef('');
   const frame = {
@@ -522,6 +540,10 @@ function HomeScreen() {
       owingGroups: liveOwingGroups,
     },
   };
+  const companyIdsRef = useRef(companyIds);
+  useEffect(() => {
+    companyIdsRef.current = companyIds;
+  });
   const frameRef = useRef(frame);
   useEffect(() => {
     frameRef.current = frame;
@@ -539,11 +561,12 @@ function HomeScreen() {
       const personal = parts.current.personal;
       if (!personal) return;
       const snapshot: HomeSnapshot = {
-        v: 1,
+        v: 2,
         viewerId: f.viewerId,
         headline: f.headline,
         comingUp: [], // kept in the stored shape; Home no longer draws Coming up
         ...parts.current,
+        companyIds: companyIdsRef.current,
         personal,
       };
       const text = serialiseSnapshot(snapshot);
@@ -552,7 +575,7 @@ function HomeScreen() {
       void saveHomeSnapshot(snapshot);
     }, 1200);
   }, []);
-  const headlineKey = JSON.stringify(frame.headline);
+  const headlineKey = JSON.stringify([frame.headline, companyIds]);
   useEffect(() => {
     scheduleSave();
     return () => {
@@ -751,7 +774,7 @@ function HomeScreen() {
             hidden={amountsHidden}
             personalHidden={personalHidden || (showStale && !personalReady)}
             locale={locale}
-            newUser={newUser}
+            newUser={newUser && !showStale}
             stored={showStale && stored ? stored : undefined}
             middle={
               showStale && stored ? (
@@ -761,9 +784,10 @@ function HomeScreen() {
                   ledger={todayLedger}
                   viewerId={viewerId}
                   hidden={amountsHidden}
-                  onSnapshot={(rows, total) => {
+                  onSnapshot={(rows, total, reviewCount) => {
                     parts.current.needs = rows;
                     parts.current.needsTotal = total;
+                    parts.current.reviewCount = reviewCount;
                     scheduleSave();
                   }}
                 />

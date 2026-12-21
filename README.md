@@ -1,15 +1,34 @@
-# Waves
+<p align="center">
+  <img src="infra/art/readme/hero.png" width="100%" alt="Waves: split bills, run family money. Free, offline-first and open source, on iPhone, Android, watches and the web." />
+</p>
 
-> Open source alternative to Splitwise
+<p align="center">
+  <a href="https://github.com/dmadan86/waves/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/dmadan86/waves?label=stars&logo=github&style=flat-square&labelColor=1f2328&color=0A66C2" /></a>
+  <a href="https://apps.apple.com/app/id6813446645"><img alt="Release" src="https://img.shields.io/itunes/v/6813446645?label=release&style=flat-square&labelColor=1f2328&color=0A66C2" /></a>
+  <a href="https://github.com/dmadan86/waves/actions/workflows/ci.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/dmadan86/waves/ci.yml?branch=main&label=tests&style=flat-square&labelColor=1f2328&color=0A66C2" /></a>
+  <a href="https://codecov.io/gh/dmadan86/waves"><img alt="Coverage" src="https://img.shields.io/codecov/c/github/dmadan86/waves?label=coverage&style=flat-square&labelColor=1f2328&color=0A66C2" /></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/dmadan86/waves"><img alt="OpenSSF Scorecard" src="https://img.shields.io/ossf-scorecard/github.com/dmadan86/waves?label=openssf&style=flat-square&labelColor=1f2328&color=0A66C2" /></a>
+  <a href="./LICENSE"><img alt="License AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-0A66C2?style=flat-square&labelColor=1f2328" /></a>
+  <a href="https://mcptry.com/servers/in.co.wavs/waves"><img alt="mcptry" src="https://mcptry.com/badge/in.co.wavs/waves" height="20" /></a>
+</p>
 
-[![Stars](https://img.shields.io/github/stars/dmadan86/waves?style=flat)](https://github.com/dmadan86/waves/stargazers)
-[![App Store](https://img.shields.io/itunes/v/6813446645?label=App%20Store)](https://apps.apple.com/app/id6813446645)
-[![Google Play](https://img.shields.io/badge/Google%20Play-Android%20%2B%20Wear%20OS-34A853?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=app.waves.mobile)
-[![Tests](https://github.com/dmadan86/waves/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmadan86/waves/actions/workflows/ci.yml)
-[![AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](./LICENSE)
-[![mcptry](https://mcptry.com/badge/in.co.wavs/waves)](https://mcptry.com/servers/in.co.wavs/waves)
-[![codecov](https://codecov.io/gh/dmadan86/waves/graph/badge.svg)](https://codecov.io/gh/dmadan86/waves)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/dmadan86/waves/badge)](https://scorecard.dev/viewer/?uri=github.com/dmadan86/waves)
+<p align="center">
+  <a href="https://apps.apple.com/app/id6813446645"><img alt="Download on the App Store" src="https://img.shields.io/badge/Download_on_the-App_Store-000000?style=for-the-badge&logo=apple&logoColor=white&labelColor=000000" height="40" /></a>
+  <a href="https://play.google.com/store/apps/details?id=app.waves.mobile"><img alt="Get it on Google Play" src="https://img.shields.io/badge/Get_it_on-Google_Play-000000?style=for-the-badge&logo=googleplay&logoColor=white&labelColor=000000" height="40" /></a>
+  <a href="docs/dev/getting-started.md"><img alt="Run it yourself" src="https://img.shields.io/badge/Run_it-yourself-000000?style=for-the-badge&logo=docker&logoColor=white&labelColor=000000" height="40" /></a>
+</p>
+
+<p align="center"><b>Open source alternative to Splitwise</b>, and one money app for personal finance, families and small businesses.</p>
+
+<p align="center">Split bills with friends · Budgets and personal finance · Family money · Small-business and staff expenses · Free and offline-first</p>
+
+<p align="center">
+  <a href="#get-waves">Get Waves</a> ·
+  <a href="#waves-for-ai-agents-mcp">AI agents (MCP)</a> ·
+  <a href="docs/backlog.md">Roadmap</a> ·
+  <a href="#documentation">Docs</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
 
 Waves is the money app for people who share money: friends on a trip, flatmates, a family running one home, a small team with staff expenses. Say what you spent, everyone sees it, and Waves works out who owes what. Free, with no limit on expenses or people.
 
@@ -29,14 +48,68 @@ Waves is the money app for people who share money: friends on a trip, flatmates,
 - **Settle in your own payment app.** Waves opens UPI, PayPal or Cash App with the amount filled in. It never holds your money.
 - **Open source.** Every line is here, under AGPL-3.0.
 
-## What you can do
+## Features
 
-- Split bills and trips: equally, by amount, by shares or by percent
-- Settle up in fewer payments: Waves suggests a short list of who pays whom
-- Run a family's money together: shared bills and loans
-- Track your own spending with budgets by category
-- Run a small team's expenses: claims, advances and wages, approved in a tap
-- Import from Splitwise (CSV) and export as JSON, CSV or PDF
+**Splitting with people**
+
+- Groups for trips, flats, events and teams. Split **equally, by amount, by shares, by percent** or item by item from the bill.
+- Add people before they join: they show as "not on Waves yet" and keep their share. Invite them with a link or a QR code; on iPhone they can join from an App Clip without installing.
+- Balances that settle in **the fewest payments**: Waves suggests who pays whom, you record it, and a nudge reminds anyone who owes.
+- **Settle in your own payment app**: UPI, PayPal or Cash App opens with the amount filled in. Waves never holds money.
+- **Any currency** (ISO 4217), with the exchange rate fixed per bill, person or trip.
+- A trip's timeline and map, so you can see where and when the money went.
+
+**Adding an expense in seconds**
+
+- **Just say it**: "Dinner 1,200 with Priya and Ravi" becomes an expense, several in one sentence, and Waves asks when it isn't sure of a number.
+- **Snap the receipt** and Waves reads it for you.
+- **Paste a bank SMS**, or share one into Waves, and it lands in Review for you to pick the group.
+- Import a bank statement and tick the debits you want.
+
+**Your own money and your family's**
+
+- A **Personal** space: spending by category and by person, budgets, recurring bills and subscriptions, loans, accounts, an upcoming-bills calendar and a monthly recap.
+- **Ask Waves** about your money ("how much did I spend on food this month?") and get a plain answer.
+- A **Family** space for a household that runs one set of books: shared bills and loans for two or more people.
+- Work expenses you paid yourself become a **claim PDF** you can hand in.
+
+**Running a small team**
+
+- A **Business** space for staff expenses: claims, advances and wages, approved in a tap.
+- Staff see only their own entries unless you allow more, and owners can turn on two-step sign-in.
+
+**Import, export and backup**
+
+- **Offline-first**: everything is saved on the phone first and syncs when you're back online.
+- **Import** from Splitwise (CSV), a spreadsheet or Money Manager. **Export** as JSON, CSV or PDF, and back the personal ledger up to Google Drive.
+- In English, Hindi, Tamil and Arabic (right to left).
+
+**On every screen you use**
+
+- Apps for **iPhone and Android**, with **Apple Watch** and **Wear OS** apps, iPhone widgets, and a web app.
+- An **MCP server** so Claude, ChatGPT or Cursor can read and add expenses as you (see below), and a developer API.
+
+## Your data
+
+Where Waves keeps your data depends on the space. Groups live in the cloud, so everyone in a trip sees the same numbers. Personal and Family are private, so they are moving to your phone, with our server only passing sealed messages between devices, the way WhatsApp does.
+
+| Space                                              | Where the data lives                                                                                                                                                                                         | How it syncs                         |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| **Groups** (trips, flats, events) and **Business** | Our cloud database, with a copy on every member's phone                                                                                                                                                      | Offline queue to the sync server     |
+| **Family**                                         | Loans, budgets, recurring bills, rentals, vehicles, kids, dates and investments live only on the members' phones. Shared expenses and settlements are still on the server today and move to the phones next. | End-to-end encrypted, phone to phone |
+| **Personal**                                       | On your phone, with a copy on your account today. It is moving to phone-only, synced between your own phones.                                                                                                | End-to-end encrypted, phone to phone |
+| **Receipt photos**                                 | Cloud storage, linked to the expense. Not end-to-end encrypted yet.                                                                                                                                          | Uploaded with the expense            |
+
+**Phone to phone, end-to-end encrypted.** Each phone has its own key. A change is sealed separately for every device that should see it, and the server stores only the sealed copy until that device collects it, then deletes it (anything never collected is purged after 30 days). The server can see who is in a space and when a message moved, never amounts, names or notes. A new phone gets its data from another member's phone, or from your backup.
+
+**Backup.** Personal and Family can be backed up, encrypted, to your own Google Drive (iCloud on iPhone). Waves cannot read the backup.
+
+### How offline sync works
+
+Everything is written to the phone first, so Waves works on a plane or in a basement and catches up later.
+
+- **Groups.** Each change is queued on the phone with its own id. When the phone is back online the queue goes to the sync server, which applies each change exactly once (sending it twice is harmless), keeps a version history for every expense, and sends the change on to the other members' phones.
+- **Personal and Family.** These use a CRDT, a data type that merges without a server deciding. Every field carries a [hybrid logical clock](packages/core/src/e2ee/hlc.ts) stamp (time, counter and device), and [the merge](packages/core/src/e2ee/merge.ts) keeps the newest stamp per field, so two people editing different fields of the same bill both keep their change. A delete is a tombstone that hides everything written before it. The merge gives the same result in any order and with duplicates, so every phone ends up with the same books.
 
 ## Waves for AI agents (MCP)
 

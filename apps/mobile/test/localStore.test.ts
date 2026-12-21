@@ -700,7 +700,7 @@ describe('native local store lifecycle', () => {
     expect(tail[51]).toBe('COMMIT');
   });
 
-  it('finalises the statement and rolls back when a row fails mid-pull', async () => {
+  it('writes nothing when a row cannot be sealed mid-pull (sealing happens before BEGIN)', async () => {
     const store = createLocalStore();
     await store.ready();
     const rows = [
@@ -712,7 +712,8 @@ describe('native local store lifecycle', () => {
     await expect(store.putRows(rows as never)).rejects.toThrow();
 
     expect(database.finalized).toBe(database.prepared);
-    expect(database.statements.at(-1)).toBe('ROLLBACK');
+    expect(database.statements.at(-1)).not.toBe('COMMIT');
+    expect(database.mirrorRows.has('expenses:ok')).toBe(false);
   });
 });
 

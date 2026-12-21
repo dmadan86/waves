@@ -129,7 +129,7 @@ import { ensureAndroidChannel, pushSupported, routeForNotification } from '@/lib
 import { applyStoredSessionReplayConsent } from '@/lib/sessionReplay';
 import { holdPhonesUpright } from '@/lib/phoneOrientation';
 import { AppCaptureGuard } from '@/lib/screenshots';
-import { SyncProvider, useSync } from '@/sync';
+import { SyncProvider, syncEngine, useSync } from '@/sync';
 
 // Before the first screen draws, so a phone never shows a sideways frame.
 holdPhonesUpright();
@@ -145,6 +145,10 @@ if (Platform.OS !== 'web') {
 // Before anything else renders, so a crash in the first frame is still caught.
 // Inert unless a DSN is configured.
 initObservability();
+
+// Open the local database and read its key now, beside auth restore, so the first read of the
+// mirror does not wait for either. Nothing is read or shown from it until sign-in is known.
+syncEngine.warmUp();
 
 // Brought up capturing nothing. Session replay would otherwise record other
 // people's expense descriptions, amounts and payment handles from the first

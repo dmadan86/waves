@@ -49,9 +49,8 @@ export const SPLASH_BG = '#0A66C2';
 /** The mark's drawn width, the same as the native vector's (a test pins it). */
 export const MARK_WIDTH = 140;
 
-/** The mark rests white for this long after the sweep, then the splash fades. */
-const HOLD_MS = 150;
-const FADE_MS = 200;
+/** The fade is short; there is no hold before it (the two-frame check below is the only wait). */
+const FADE_MS = 160;
 /** The W's slight scale-up as the splash fades. */
 const FADE_SCALE = 1.04;
 /** Android 12+ shows the finished mark natively; elsewhere the native half is a bare field and the mark eases in. */
@@ -86,7 +85,6 @@ export function SplashField() {
 
 export function AnimatedSplash() {
   const [done, setDone] = useState(false);
-  const [swept, setSwept] = useState(false);
   // A screen that never says it is ready must not trap the launch: past this the splash goes anyway.
   const [waitedEnough, setWaitedEnough] = useState(false);
   const reduceMotion = useReducedMotion();
@@ -110,13 +108,10 @@ export function AnimatedSplash() {
       if (!NATIVE_SHOWS_MARK) markOpacity.value = withTiming(1, { duration: MARK_IN_MS });
       if (reduceMotion) {
         sweep.value = 1;
-        setSwept(true);
         return;
       }
-      sweep.value = withTiming(1, { duration: SWEEP_MS, easing: Easing.linear }, (finished) => {
-        'worklet';
-        if (finished) runOnJS(setSwept)(true);
-      });
+      // A flourish while the app loads; it never holds the splash up once the app is ready.
+      sweep.value = withTiming(1, { duration: SWEEP_MS, easing: Easing.linear });
     };
     // Nothing starts until the native splash is off the screen, or the sweep plays to an empty room.
     SplashScreen.hideAsync().then(begin, begin);
@@ -128,8 +123,8 @@ export function AnimatedSplash() {
     };
   }, [reduceMotion, sweep, markOpacity]);
 
-  // Leave once the sweep has played and the app underneath is ready (or the cap passes).
-  const leaving = (appReady && swept) || waitedEnough;
+  // Leave as soon as the app underneath is ready (or the cap passes), mid-sweep if need be.
+  const leaving = appReady || waitedEnough;
 
   useEffect(() => {
     if (!leaving || Platform.OS === 'web') return;
@@ -137,26 +132,23 @@ export function AnimatedSplash() {
     let raf = 0;
     let guard: ReturnType<typeof setTimeout> | undefined;
     // `appReady` means the first real screen has rendered under this overlay.
-    // The hold lets it paint, and two frames confirm it before the fade starts,
-    // so the splash never lifts onto a blank frame.
-    const hold = setTimeout(() => {
+    // Two frames confirm it has painted before the fade starts, so the splash never lifts onto
+    // a blank frame.
+    raf = requestAnimationFrame(() => {
       raf = requestAnimationFrame(() => {
-        raf = requestAnimationFrame(() => {
-          // Armed here, not earlier: a busy JS thread must not unmount the overlay before the fade runs.
-          guard = setTimeout(finish, FADE_MS + 600);
-          const out = Easing.out(Easing.cubic);
-          if (!reduceMotion)
-            markScale.value = withTiming(FADE_SCALE, { duration: FADE_MS, easing: out });
-          fieldOpacity.value = withTiming(0, { duration: FADE_MS, easing: out }, (finished) => {
-            'worklet';
-            if (finished) runOnJS(finish)();
-          });
+        // Armed here, not earlier: a busy JS thread must not unmount the overlay before the fade runs.
+        guard = setTimeout(finish, FADE_MS + 600);
+        const out = Easing.out(Easing.cubic);
+        if (!reduceMotion)
+          markScale.value = withTiming(FADE_SCALE, { duration: FADE_MS, easing: out });
+        fieldOpacity.value = withTiming(0, { duration: FADE_MS, easing: out }, (finished) => {
+          'worklet';
+          if (finished) runOnJS(finish)();
         });
       });
-    }, HOLD_MS);
+    });
     // A cancelled animation never calls back, and a zero-opacity field would eat every touch (guard, above).
     return () => {
-      clearTimeout(hold);
       if (guard) clearTimeout(guard);
       cancelAnimationFrame(raf);
       cancelAnimation(fieldOpacity);

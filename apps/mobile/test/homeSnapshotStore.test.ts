@@ -27,7 +27,7 @@ vi.mock('@/sync/rowCipher', () => ({
 
 const row = { key: 'g', title: 'G', memberLabel: '', amountText: '', directionLabel: '' };
 const snap: HomeSnapshot = {
-  v: 1,
+  v: 2,
   viewerId: 'a',
   headline: { currency: 'INR', net: '0', owed: '0', owing: '0', owedGroups: 0, owingGroups: 0 },
   needs: [],
@@ -35,6 +35,8 @@ const snap: HomeSnapshot = {
   comingUp: [],
   personal: row,
   groups: [],
+  companyIds: [],
+  reviewCount: 0,
 };
 
 describe('home snapshot store', () => {

@@ -79,7 +79,7 @@ export function NeedsYouCard({
   only?: 'owed' | 'owe';
   currency?: string;
   /** Reports the rows as drawn (unmasked), for Home's stored snapshot. */
-  onSnapshot?: (rows: SnapRow[], total: number) => void;
+  onSnapshot?: (rows: SnapRow[], total: number, reviewCount: number) => void;
 }) {
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -214,7 +214,12 @@ export function NeedsYouCard({
       )
     : null;
   useEffect(() => {
-    if (rowsJson) onSnapshot?.(JSON.parse(rowsJson) as SnapRow[], total);
+    if (rowsJson)
+      onSnapshot?.(
+        JSON.parse(rowsJson) as SnapRow[],
+        total,
+        foldedCaptureCount(captures.data ?? []),
+      );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the rows' content
   }, [rowsJson, total]);
 
