@@ -2,6 +2,11 @@
 
 > Open source alternative to Splitwise
 
+[![Stars](https://img.shields.io/github/stars/dmadan86/waves?style=flat)](https://github.com/dmadan86/waves/stargazers)
+[![App Store](https://img.shields.io/itunes/v/6813446645?label=App%20Store)](https://apps.apple.com/app/id6813446645)
+[![Google Play](https://img.shields.io/badge/Google%20Play-Android%20%2B%20Wear%20OS-34A853?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=app.waves.mobile)
+[![Tests](https://github.com/dmadan86/waves/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dmadan86/waves/actions/workflows/ci.yml)
+[![AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](./LICENSE)
 [![mcptry](https://mcptry.com/badge/in.co.wavs/waves)](https://mcptry.com/servers/in.co.wavs/waves)
 [![codecov](https://codecov.io/gh/dmadan86/waves/graph/badge.svg)](https://codecov.io/gh/dmadan86/waves)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/dmadan86/waves/badge)](https://scorecard.dev/viewer/?uri=github.com/dmadan86/waves)
@@ -66,6 +71,17 @@ The full stack, with Supabase locally, is in [Getting started](docs/dev/getting-
 - [Sign-in: no-browser sign-in and Sign in with Apple](docs/dev/sign-in.md)
 - [The rename and the consoles](docs/dev/rename.md)
 - [Releasing, and stopping old builds](docs/dev/releasing.md)
+
+## How Waves is built
+
+People have asked, so plainly: Waves is developed with [Claude Code](https://claude.com/claude-code), Anthropic's coding agent. A large share of the code, tests and documentation is drafted in Claude Code sessions, and the repository carries a [`CLAUDE.md`](./CLAUDE.md) and [`AGENTS.md`](./AGENTS.md) with the project context and standing rules those sessions start from.
+
+What that does and doesn't mean:
+
+- **A person decides and ships.** What goes in, what gets reviewed and merged, and every release are the maintainer's call. Changes are tested on real phones with a local build before they reach a store build or an over-the-air update.
+- **Tests hold the logic in place.** The money engine (splits, balances, settling up) is covered by unit tests, the database rules have their own suite, and pull requests run the app, web, API and MCP checks in CI, with end-to-end flows for the main journeys. That is the guard against plausible-looking code that is wrong, whoever or whatever wrote it.
+- **The core doesn't need an LLM.** Adding expenses, splitting, balances and settling up work without any AI service. AI features such as voice entry, Ask Waves, receipt scans and statement import are optional, and the MCP server only acts when you connect an agent and approve it.
+- **Community pull requests** are written by their authors, with whatever tools they like, and reviewed the same way.
 
 ## Contributing
 

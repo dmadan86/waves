@@ -3,11 +3,11 @@
   "name": "in.co.wavs/waves",
   "title": "Waves",
   "description": "Shared expenses, balances and settle-ups for groups and teams, through your AI assistant.",
-  "version": "1.0.1",
-  "websiteUrl": "https://wavs.co.in/en/mcp",
+  "version": "1.1.0",
+  "websiteUrl": "https://openwaves.ai/en/mcp",
   "icons": [
     {
-      "src": "https://wavs.co.in/brand/waves-mark.png",
+      "src": "https://openwaves.ai/brand/waves-mark.png",
       "mimeType": "image/png",
       "sizes": ["512x512"]
     }
@@ -20,7 +20,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://app.wavs.co.in/api/mcp"
+      "url": "https://app.openwaves.ai/api/mcp"
     }
   ]
 }

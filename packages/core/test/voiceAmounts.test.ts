@@ -161,6 +161,14 @@ describe('readVoiceAmounts', () => {
     expect(disagree.ambiguity).toBe('teen-vs-ty');
     expect(disagree.options.map((option) => option.minor)).toEqual([1500n, 5000n]);
   });
+
+  it('ignores a rival that glued extra words into the number', () => {
+    // "800 for dinner": one alternative heard "8409 dinner".
+    const glued = readVoiceAmounts('800', { chosenMinor: 80000n, alternativeMinors: [840900n] });
+    expect(glued.ambiguity).toBe('none');
+    const oneTen = readVoiceAmounts('150', { chosenMinor: 15000n, alternativeMinors: [105000n] });
+    expect(oneTen.ambiguity).toBe('teen-vs-ty');
+  });
 });
 
 describe('resolveSpokenDollar', () => {
