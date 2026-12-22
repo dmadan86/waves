@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 
 import { CompareShell, comparePageUrl } from '@/components/compare-page';
 import { ArrowRight } from '@/components/icons';
-import { calculators } from '@/content/calculators';
+import { bySlug, calculatorGroups, calculators } from '@/content/calculators';
 import { isLocale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
 import { socialMetadata } from '@/lib/compare-seo';
@@ -17,7 +17,7 @@ export function generateStaticParams() {
 
 const title = 'Free calculators for splitting money and sharing a home | Waves';
 const description =
-  'Free calculators for splitting money and sharing a home: bill, rent, trip and restaurant splitters, plus used furniture, guest stay, noisy neighbour and contents insurance checks. No sign-in, any currency.';
+  'Free calculators for restaurant bills, trips, rent, power, fuel, couples, weddings and settling up, plus a currency converter and a Splitwise file viewer. No sign-in.';
 
 export const metadata: Metadata = socialMetadata({ title, description, path: '/calculators' });
 
@@ -68,22 +68,29 @@ export default async function CalculatorsIndex({
           Free tools that run in your browser, with no sign-in and any currency. Totals add up
           exactly, down to the last cent.
         </p>
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-          {calculators.map((c) => (
-            <li key={c.slug}>
-              <Link
-                href={`/en/${c.slug}`}
-                className="flex h-full items-center gap-4 rounded-xl border border-line bg-paper p-5 transition-colors hover:bg-chip"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-lg font-bold text-ink">{c.name}</span>
-                  <span className="mt-1 block text-sm leading-relaxed text-ink-2">{c.intro}</span>
-                </span>
-                <ArrowRight className="h-5 w-5 shrink-0 text-ink-2" />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {calculatorGroups.map((g) => (
+          <section key={g.title} className="mt-10">
+            <h2 className="text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">{g.title}</h2>
+            <ul className="mt-3 grid gap-4 sm:grid-cols-2">
+              {g.slugs.map(bySlug).map((c) => (
+                <li key={c.slug}>
+                  <Link
+                    href={`/en/${c.slug}`}
+                    className="flex h-full items-center gap-4 rounded-xl border border-line bg-paper p-5 transition-colors hover:bg-chip"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-lg font-bold text-ink">{c.name}</span>
+                      <span className="mt-1 block text-sm leading-relaxed text-ink-2">
+                        {c.intro}
+                      </span>
+                    </span>
+                    <ArrowRight className="h-5 w-5 shrink-0 text-ink-2" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
         <p className="mt-8 text-[0.9rem] text-ink-2">
           Splitting money every week?{' '}
           <Link href="/en/compare" className="text-blue underline">

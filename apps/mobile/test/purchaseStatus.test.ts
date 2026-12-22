@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  pricePaid,
   purchaseStatus,
   type InfoLike,
   storeKind,
@@ -53,5 +54,20 @@ describe('purchaseStatus', () => {
     expect(storeKind('PLAY_STORE')).toBe('play');
     expect(storeKind('app_store')).toBe('apple');
     expect(storeKind('PROMOTIONAL')).toBe('none');
+  });
+});
+
+describe('pricePaid', () => {
+  it("reads the stored price with the ledger's decimals, not Intl's", () => {
+    expect(pricePaid({ price_minor: 45000, currency: 'PKR' }, 'en-US')).toMatch(/\D450\.00$/);
+    expect(pricePaid({ price_minor: 4900000, currency: 'IDR' }, 'en-US')).toMatch(/49,000\.00$/);
+    expect(pricePaid({ price_minor: 7900, currency: 'INR' }, 'en-IN')).toBe('₹79.00');
+    expect(pricePaid({ price_minor: 600, currency: 'JPY' }, 'en-US')).toBe('¥600');
+  });
+
+  it('shows nothing without a price or a real currency', () => {
+    expect(pricePaid(null, 'en-US')).toBeNull();
+    expect(pricePaid({ price_minor: null, currency: 'USD' }, 'en-US')).toBeNull();
+    expect(pricePaid({ price_minor: 100, currency: '??' }, 'en-US')).toBeNull();
   });
 });

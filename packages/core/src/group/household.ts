@@ -3,6 +3,7 @@
  * it, what a bill costs per month, the month's summary and the merged
  * "upcoming" list. Pure and bigint throughout; `today` is always an argument.
  */
+import { monthlyEquivalent } from '../personal/monthly';
 import { addPlanDays } from '../personal/plan';
 import type { Cadence } from '../personal/types';
 import { isPoolGroup } from './ledgerMode';
@@ -16,30 +17,6 @@ export function hasHouseholdHome(
 ): boolean {
   if (!group) return false;
   return HOUSEHOLD_HOME_TYPES.includes(group.type ?? '') || isPoolGroup(group);
-}
-
-/** Round-half-up integer division for non-negative values. */
-function divRound(numerator: bigint, denominator: bigint): bigint {
-  return (numerator * 2n + denominator) / (denominator * 2n);
-}
-
-/** What a repeating bill costs in an average month. */
-export function monthlyEquivalent(rule: {
-  readonly amount: bigint;
-  readonly cadence: Cadence;
-  readonly interval: number;
-}): bigint {
-  const n = BigInt(Math.max(1, rule.interval));
-  switch (rule.cadence) {
-    case 'weekly':
-      return divRound(rule.amount * 52n, 12n * n);
-    case 'semimonthly':
-      return rule.amount * 2n;
-    case 'yearly':
-      return divRound(rule.amount, 12n * n);
-    default:
-      return divRound(rule.amount, n);
-  }
 }
 
 /** Sum of the monthly equivalents of the active bills in `currency`. */

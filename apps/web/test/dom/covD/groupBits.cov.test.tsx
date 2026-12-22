@@ -94,6 +94,35 @@ describe('GroupFxSection', () => {
     });
   });
 
+  it('pins the fetched rate itself, not its rounded text', async () => {
+    seedGroup();
+    api.handlers.group = () => ({ ...GROUP, fx_rates: {} });
+    fns.handlers['fx-rate'] = () => ({
+      data: {
+        from: 'VND',
+        to: 'INR',
+        num: '32845678',
+        den: '10000000000',
+        ts: '2026-01-01T00:00:00Z',
+        source: 'currency-api',
+      },
+      error: null,
+    });
+    fns.handlers.sync = syncOk();
+    await open();
+    fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'VND' } });
+    fireEvent.click(screen.getByText('Get today’s rate'));
+    await screen.findByDisplayValue('0.00328457');
+    fireEvent.click(screen.getByText('Pin rate'));
+    await waitFor(() => expect(fxWrites()).toHaveLength(1));
+    expect(fxWrites()[0]!.payload).toEqual({
+      from: 'VND',
+      num: '32845678',
+      den: '10000000000',
+      source: 'currency-api',
+    });
+  });
+
   it('pins a typed rate, fetches today’s rate, and reports failures', async () => {
     seedGroup();
     api.handlers.group = () => {

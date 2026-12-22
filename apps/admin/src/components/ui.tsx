@@ -142,16 +142,6 @@ export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: R
   return <span className={`badge${TONE_CLASS[tone]}`}>{children}</span>;
 }
 
-/** A live/off state, which is a light rather than a label. */
-export function Dot({ on, children }: { on: boolean; children: ReactNode }) {
-  return (
-    <span className="row" style={{ gap: 0 }}>
-      <span className={on ? 'dot on' : 'dot off'} aria-hidden />
-      {children}
-    </span>
-  );
-}
-
 /* ── banners ───────────────────────────────────────────────────────────── */
 
 /**

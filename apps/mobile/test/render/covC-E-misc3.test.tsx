@@ -10,10 +10,8 @@ import { RewardedAdSheet } from '@/components/RewardedAdSheet';
 import { withScenic, withScenicGroup } from '@/components/ScenicScope';
 import { SettingsSection } from '@/components/SettingsSection';
 import { SignInWall } from '@/components/SignInWall';
-import { ProviderButton, SocialTile } from '@/components/SocialTile';
 import { SplitMoney } from '@/components/SplitMoney';
 import { TourPager } from '@/components/TourPager';
-import { UnassignedCapturesCard } from '@/components/UnassignedCapturesCard';
 import { UpdateBar } from '@/components/UpdateBar';
 import * as H from './covC-harness';
 import { html, text } from './render';
@@ -31,7 +29,6 @@ const m = vi.hoisted(() => ({
   back: vi.fn(),
   guest: false,
   groupType: 'trip' as string,
-  captures: 0,
   signed: null as string | null,
   phase: { kind: 'none' } as Record<string, unknown>,
   clear: true,
@@ -56,9 +53,7 @@ vi.mock('@/lib/navigation', () => ({
 vi.mock('@/lib/auth', () => ({ useAuth: () => ({ isGuest: m.guest }) }));
 vi.mock('@/data/hooks', () => ({
   useGroup: () => ({ group: { data: { type: m.groupType } } }),
-  useCaptures: () => ({ data: [] }),
 }));
-vi.mock('@/lib/captureBatch', () => ({ foldedCaptureCount: () => m.captures }));
 vi.mock('@/lib/useSignedUrl', () => ({ useSignedUrl: () => m.signed }));
 vi.mock('@/lib/fxLine', () => ({
   rateAttribution: (fx: { source: string } | null) =>
@@ -78,30 +73,6 @@ vi.mock('@/components/DictateButton', () => ({ DictateButton: stub('Dictate') })
 beforeEach(() => {
   H.reset();
   m.seen = {};
-});
-
-describe('SocialTile', () => {
-  it('draws each provider face and fires its press', async () => {
-    const onPress = vi.fn();
-    const out = text(
-      <>
-        <ProviderButton provider="google" label="Continue with Google" onPress={onPress} />
-        <ProviderButton provider="apple" label="Continue with Apple" onPress={onPress} disabled />
-        <SocialTile provider="apple" accessibilityLabel="Apple" onPress={onPress} caption="Apple" />
-        <SocialTile provider="google" accessibilityLabel="Google" onPress={onPress} />
-        <SocialTile provider="email" accessibilityLabel="Email" onPress={onPress} field="brand" />
-        <SocialTile provider="phone" accessibilityLabel="Phone" onPress={onPress} disabled />
-      </>,
-    );
-    expect(out).toContain('Continue with Google');
-    expect(out).toContain('Apple');
-    await H.fire();
-    for (const c of H.captured)
-      if (typeof c.props.style === 'function')
-        for (const pressed of [true, false])
-          (c.props.style as (s: { pressed: boolean }) => unknown)({ pressed });
-    expect(onPress).toHaveBeenCalled();
-  });
 });
 
 describe('RewardedAdSheet', () => {
@@ -231,17 +202,6 @@ describe('TourPager', () => {
     (pager.onPageSelected as (e: unknown) => void)({ nativeEvent: { position: 2 } });
     expect(onProgress).toHaveBeenCalledWith(1.5);
     expect(onSlideChange).toHaveBeenCalledWith(2);
-  });
-});
-
-describe('UnassignedCapturesCard', () => {
-  it('hides with nothing unassigned and opens the captures inbox', async () => {
-    expect(html(<UnassignedCapturesCard />)).toBe('');
-    m.captures = 3;
-    expect(text(<UnassignedCapturesCard />)).toMatch(/3/);
-    await H.fire();
-    expect(m.push).toHaveBeenCalledWith('/captures');
-    m.captures = 0;
   });
 });
 

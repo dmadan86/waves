@@ -1,38 +1,9 @@
-/**
- * The header of a bottom-bar tab root on the personal side: the space pill at
- * the start, round hairline icon buttons at the end, all on the page colour.
- * No photo, no greeting, no back button (it is a tab). Sub-screens use
- * `ScenicHeader`.
- */
+/** The round icon button at the end of a bottom-bar tab's header. */
 
-import type { ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { iconSize, Row, useTheme } from '@waves/ui';
-
-import { useHeroStatusBar } from '@/components/ScreenHero';
-
-export function TabHeader({ left, children }: { left: ReactNode; children?: ReactNode }) {
-  const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  useHeroStatusBar(theme.scheme === 'dark' ? 'light' : 'dark');
-  return (
-    <Row
-      style={{
-        alignItems: 'center',
-        gap: theme.spacing.sm,
-        paddingTop: insets.top + theme.spacing.xs,
-        paddingBottom: theme.spacing.sm,
-        paddingHorizontal: theme.spacing.lg,
-      }}
-    >
-      <View style={{ flex: 1, minWidth: 0 }}>{left}</View>
-      {children}
-    </Row>
-  );
-}
+import { iconSize, useTheme } from '@waves/ui';
 
 /** A 40dp round button with a hairline: bell, ⋮, search. `dot` marks news. */
 export function TabIconButton({

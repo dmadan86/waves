@@ -16,7 +16,7 @@
  * cares about that the core parser does not model:
  *
  *   1. **Settlements vs expenses.** A `Category == "Payment"` row is a payment
- *      from one member to another ("Hethu paid Madan D."), not a shared cost.
+ *      from one member to another ("Bruno paid Asha K."), not a shared cost.
  *      It becomes a `settlements` row, never an `expenses` one — otherwise the
  *      history would show a dinner that never happened.
  *   2. **A real category.** Splitwise's category name, or failing that the

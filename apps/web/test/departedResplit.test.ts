@@ -39,41 +39,58 @@ const sum = (shares: { amount_minor: string }[]) =>
 describe('re-splitting a departed member', () => {
   it('moves the whole bill among who remains, exactly, above 2^53', () => {
     const { equal, custom } = classifyDepartedExpenses([bill(BIG)], 'gone', 'a', gone);
-    const item = buildResplitItem([...equal, ...custom][0]!, 'gone', 'equal')!;
+    const item = buildResplitItem([...equal, ...custom][0]!, 'equal')!;
     expect(item.shares.map((share) => share.member_id).sort()).toEqual(['a', 'b']);
     expect(sum(item.shares)).toBe(BIG);
   });
 
   it('writes nothing when the choice is to keep', () => {
     const { equal, custom } = classifyDepartedExpenses([bill(30000n)], 'gone', 'a', gone);
-    expect(buildResplitItem([...equal, ...custom][0]!, 'gone', 'keep')).toBeNull();
+    expect(buildResplitItem([...equal, ...custom][0]!, 'keep')).toBeNull();
   });
 
   it('keeps shares adding up when only their part is shared', () => {
     const { equal, custom } = classifyDepartedExpenses([bill(10001n)], 'gone', 'a', gone);
-    const item = buildResplitItem([...equal, ...custom][0]!, 'gone', 'share_equally')!;
+    const item = buildResplitItem([...equal, ...custom][0]!, 'share_equally')!;
     expect(sum(item.shares)).toBe(10001n);
   });
 });
 
-import { distributeByWeight } from '../src/lib/departedResplit';
+/** An uneven bill; the phone's test pins the same figures, so the two write the same shares. */
+function uneven(id: string): Expense {
+  const base = bill(101n);
+  const amounts = { a: '10', b: '10', gone: '81' };
+  return {
+    ...base,
+    id,
+    currentVersion: {
+      ...base.currentVersion!,
+      split_type: 'exact',
+      split_params: { kind: 'exact', amounts },
+      shares: Object.entries(amounts).map(([member_id, amount]) => ({ member_id, amount })),
+    },
+  } as Expense;
+}
 
-describe('distributeByWeight', () => {
-  it('keeps distinct shares above 2^53 exact and sums to the total', () => {
-    const big = 9007199254740993n;
-    const out = distributeByWeight(big * 2n + 1n, [
-      ['a', big],
-      ['b', big + 2n],
-    ]);
-    expect([...out.values()].reduce((x, y) => x + y, 0n)).toBe(big * 2n + 1n);
-    expect(out.get('b')! > out.get('a')!).toBe(true);
+describe('matching the phone', () => {
+  it('gives the odd paisa by the expense id, not always to the first member', () => {
+    const got = ['e1', 'e2', 'e3', 'e4', 'e5'].map((id) => {
+      const { custom } = classifyDepartedExpenses([uneven(id)], 'gone', 'a', gone);
+      const item = buildResplitItem(custom[0]!, 'proportional')!;
+      expect(sum(item.shares)).toBe(101n);
+      return item.shares.find((share) => share.member_id === 'a')!.amount_minor;
+    });
+    expect(got).toEqual(['50', '51', '50', '51', '50']);
   });
-  it('splits equally when nothing is weighted', () => {
-    const out = distributeByWeight(10n, [
-      ['a', 0n],
-      ['b', 0n],
-      ['c', 0n],
-    ]);
-    expect([...out.values()]).toEqual([4n, 3n, 3n]);
+
+  it("moves an earlier leaver's part too, so an uneven bill still adds up", () => {
+    const { custom } = classifyDepartedExpenses(
+      [uneven('e1')],
+      'gone',
+      'a',
+      new Set(['gone', 'b']),
+    );
+    const item = buildResplitItem(custom[0]!, 'share_equally')!;
+    expect(item.shares).toEqual([{ member_id: 'a', amount_minor: '101' }]);
   });
 });

@@ -13,8 +13,9 @@ import { X } from 'lucide-react';
 import {
   MutationKind,
   groupFxRate,
-  rateToDecimal,
+  toFxRecord,
   type CurrencyCode,
+  type FxRecord,
   type GroupFxRates,
 } from '@waves/core';
 
@@ -38,6 +39,8 @@ export function GroupFxSection({
   const [rates, setRates] = useState<GroupFxRates>({});
   const [from, setFrom] = useState('');
   const [text, setText] = useState('');
+  // Today's rate exactly as fetched. The text beside it is a rounded view, so this is what gets pinned.
+  const [fetched, setFetched] = useState<FxRecord | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -59,7 +62,7 @@ export function GroupFxSection({
 
   const choices = currencyOptions(locale, []).filter((option) => option.code !== groupCurrency);
   const chosen = from || choices[0]?.code || '';
-  const parsed = fxFromText(text, chosen, groupCurrency);
+  const toPin = fetched ?? fxFromText(text, chosen, groupCurrency);
 
   const write = async (code: string, num: string | null, den: string | null, source: string) => {
     setBusy(true);
@@ -78,8 +81,10 @@ export function GroupFxSection({
     setBusy(true);
     const result = await fetchFx(chosen, groupCurrency);
     setBusy(false);
-    if (result.kind === 'fresh') setText(fxToText(result.record));
-    else setProblem(p.rateUnavailable);
+    if (result.kind === 'fresh') {
+      setFetched(result.record);
+      setText(fxToText(result.record));
+    } else setProblem(p.rateUnavailable);
   };
 
   const pinned = Object.keys(rates);
@@ -101,7 +106,7 @@ export function GroupFxSection({
                   {rate
                     ? fill(p.fxPinned, {
                         from: code,
-                        rate: rateToDecimal(rate, 6),
+                        rate: fxToText(toFxRecord(rate)),
                         to: groupCurrency,
                       })
                     : code}
@@ -125,13 +130,19 @@ export function GroupFxSection({
         style={{ marginTop: 10 }}
         onSubmit={(event) => {
           event.preventDefault();
-          if (parsed) void write(chosen, parsed.num, parsed.den, 'manual');
+          if (toPin) void write(chosen, toPin.num, toPin.den, toPin.source);
         }}
       >
         <select
           aria-label={p.currencyLabel}
           value={chosen}
-          onChange={(event) => setFrom(event.target.value)}
+          disabled={busy}
+          onChange={(event) => {
+            setFrom(event.target.value);
+            // A fetched rate belongs to the currency it was fetched for.
+            if (fetched) setText('');
+            setFetched(null);
+          }}
         >
           {choices.map((option) => (
             <option key={option.code} value={option.code}>
@@ -144,12 +155,15 @@ export function GroupFxSection({
           inputMode="decimal"
           aria-label={fill(p.rateLabel, { from: chosen })}
           placeholder={fill(p.rateUnit, { to: groupCurrency })}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            setFetched(null);
+            setText(event.target.value);
+          }}
         />
         <button type="button" className="btn soft" disabled={busy} onClick={() => void today()}>
           {p.rateToday}
         </button>
-        <button type="submit" className="btn brand" disabled={busy || !parsed}>
+        <button type="submit" className="btn brand" disabled={busy || !toPin}>
           {p.fxPin}
         </button>
       </form>

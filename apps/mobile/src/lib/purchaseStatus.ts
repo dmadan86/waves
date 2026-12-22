@@ -3,6 +3,8 @@
  * row -> one status. No React, no native module (test/purchaseStatus.test.ts).
  */
 
+import { format, money } from '@waves/core';
+
 export type PurchaseStatus =
   'active' | 'trial' | 'renewsOff' | 'billingIssue' | 'expired' | 'refunded' | 'promo';
 
@@ -74,4 +76,20 @@ export function isYearly(
 ): boolean {
   const p = `${row?.period ?? ''} ${ent?.productIdentifier ?? ''}`.toLowerCase();
   return p.includes('year') || p.includes('annual');
+}
+
+/**
+ * The price on the row, as money. `price_minor` is written by the RevenueCat webhook with
+ * core's decimals for the currency, so it is read back with the same ones (not Intl's).
+ */
+export function pricePaid(
+  row: Pick<SubscriptionRow, 'price_minor' | 'currency'> | null | undefined,
+  locale: string,
+): string | null {
+  if (row?.price_minor == null || !row.currency) return null;
+  try {
+    return format(money(BigInt(row.price_minor), row.currency), { locale });
+  } catch {
+    return null;
+  }
 }

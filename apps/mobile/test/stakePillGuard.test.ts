@@ -15,7 +15,6 @@ import { describe, expect, it } from 'vitest';
 const SRC = join(process.cwd(), 'src');
 
 const ALLOWED: Record<string, string> = {
-  'components/home/HomeBalanceCard.tsx': 'the "You lent" headline summary label, not a row caption',
   'components/home/ScenicBalanceCard.tsx':
     'the "You lent" headline summary label, not a row caption',
   'app/group/[id]/index.tsx': 'directionLabel feeds the row accessibilityLabel only',

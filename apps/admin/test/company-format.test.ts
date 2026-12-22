@@ -8,6 +8,12 @@ describe('Company metadata formatting', () => {
     expect(companyMoney(123, 'JPY')).toBe('JP¥123');
     expect(companyMoney('1234', 'KWD')).toContain('1.234');
   });
+  it("uses the ledger's decimals where Intl may show none", () => {
+    expect(companyMoney(150050, 'PKR')).toMatch(/1,500\.50$/);
+    expect(companyMoney(150050, 'IDR')).toMatch(/1,500\.50$/);
+    expect(companyMoney(-150050, 'COP')).toMatch(/^-.*1,500\.50$/);
+    expect(companyMoney('1500', 'IQD')).toMatch(/1\.500$/);
+  });
   it('keeps bigint totals exact', () => {
     expect(companyMoney('9007199254740993123', 'INR')).toBe('₹90,07,19,92,54,74,09,931.23');
     expect(companyMoney('0', 'INR')).toBe('₹0.00');

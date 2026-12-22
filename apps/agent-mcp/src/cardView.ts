@@ -5,15 +5,20 @@
  * only text. It speaks the MCP Apps postMessage JSON-RPC dialect directly.
  */
 
+import { MINOR_UNIT_EXPONENTS } from './currency';
+
 export const CARDS_URI = 'ui://waves/cards.html';
 export const CARDS_MIME = 'text/html;profile=mcp-app';
 
 /** Pure helpers first so a test can run them without a DOM. */
 export const CARD_SCRIPT = String.raw`
+var EXPONENTS = ${JSON.stringify(MINOR_UNIT_EXPONENTS)};
 function formatMinor(minor, currency) {
-  var digits = 2;
+  // The ledger's decimals, never Intl's: browsers show PKR, IDR and others with none.
+  var digits = Object.prototype.hasOwnProperty.call(EXPONENTS, currency) ? EXPONENTS[currency] : 2;
+  var fmt;
   try {
-    digits = new Intl.NumberFormat(undefined, { style: 'currency', currency: currency }).resolvedOptions().maximumFractionDigits;
+    fmt = new Intl.NumberFormat(undefined, { style: 'currency', currency: currency, minimumFractionDigits: digits, maximumFractionDigits: digits });
   } catch (e) { return minor + ' ' + currency; }
   var neg = String(minor).charAt(0) === '-';
   var s = String(minor).replace('-', '');
@@ -22,7 +27,7 @@ function formatMinor(minor, currency) {
   var n = Number(whole + (digits ? '.' + frac : ''));
   // Number is exact below 2^53 major units; beyond that show digits unformatted.
   if (!Number.isSafeInteger(Number(whole))) return (neg ? '-' : '') + whole + (digits ? '.' + frac : '') + ' ' + currency;
-  return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency }).format(neg ? -n : n);
+  return fmt.format(neg ? -n : n);
 }
 if (typeof document !== 'undefined') (function () {
   var pending = {}, nextId = 1, data = null, root = document.getElementById('root');

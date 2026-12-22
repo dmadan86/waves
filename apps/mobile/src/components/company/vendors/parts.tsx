@@ -1,8 +1,7 @@
-/** Small pieces the vendor screens share: status chip, money/date formatting, PDF labels. */
+/** Small pieces the vendor screens share: pills, money/date formatting, PDF labels. */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 
-import type { VendorStatus } from '@waves/core';
 import { Text, useTheme } from '@waves/ui';
 
 import { companyInk, type CompanyInk } from '@/components/company/ink';
@@ -51,20 +50,6 @@ export function Pill({
         {label}
       </Text>
     </View>
-  );
-}
-
-export function StatusChip({ status }: { status: VendorStatus }) {
-  const { t } = useStrings();
-  const s = t.companyVendors;
-  return status === 'settled' ? (
-    <Pill label={s.settled} tone="good" />
-  ) : status === 'overdue' ? (
-    <Pill label={s.statusOverdue} tone="bad" />
-  ) : status === 'toReview' ? (
-    <Pill label={s.statusToReview} tone="warn" />
-  ) : (
-    <Pill label={s.statusToPay} />
   );
 }
 

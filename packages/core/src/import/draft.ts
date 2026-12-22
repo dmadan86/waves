@@ -400,7 +400,7 @@ export function draftFromSplitwiseTable(table: TableRead, options: DraftOptions 
 
     if ((rawCategory ?? '').toLowerCase() === 'payment') {
       // Exactly one person paid (positive net) and exactly one received
-      // (negative net), each for the whole cost: "Hethu paid Madan" has Hethu
+      // (negative net), each for the whole cost: "Bruno paid Asha" has Bruno
       // +X, Madan −X.
       const creditors = Object.entries(nets).filter(([, net]) => net > 0n);
       const debtors = Object.entries(nets).filter(([, net]) => net < 0n);

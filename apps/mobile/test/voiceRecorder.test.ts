@@ -5,6 +5,7 @@ import {
   generatePrompts,
   nextUnrecorded,
   sessionIdFor,
+  toMinor,
   upsertItem,
   type RecorderGroup,
 } from '../src/lib/voiceRecorderPure';
@@ -182,4 +183,10 @@ describe('audio helpers', () => {
     expect(view.getUint32(zip.length - 22, true)).toBe(0x06054b50);
     expect(view.getUint16(zip.length - 22 + 10, true)).toBe(1);
   });
+});
+
+it("expects amounts in the currency's own minor units", () => {
+  expect(['INR', 'JPY', 'XOF', 'KWD'].map((c) => toMinor(500, c))).toEqual([
+    50000, 500, 500, 500000,
+  ]);
 });

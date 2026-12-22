@@ -1,11 +1,10 @@
 import {
+  monthlyEquivalent,
   occurrences,
   type Occurrence,
   type PersonalRecurring,
   type PersonalTxn,
 } from '@waves/core';
-
-import { monthlyEquivalent } from './personalSetup';
 
 import { dateTimeFormat } from './dateTimeFormat';
 

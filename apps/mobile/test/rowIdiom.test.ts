@@ -39,7 +39,6 @@ const CONVERTED = [
   'app/personal/loans.tsx',
   'components/Category.tsx',
   'components/PaymentMethodPicker.tsx',
-  'components/IncomeSource.tsx',
 ];
 
 describe('a filed fact reads the same way everywhere it is stated', () => {

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   decideFirstRun,
   firstRunDisplayDecision,
+  heardMoney,
   isInviteRoute,
   nameForField,
   nameFromEmail,
@@ -82,6 +83,11 @@ describe('summariseHeard', () => {
   });
   it('gives null without an amount', () => {
     expect(summariseHeard('hello there')).toBeNull();
+  });
+  it("scales the amount by the phone currency's decimals", () => {
+    expect(heardMoney({ amount: 5000 }, 'JPY').minor).toBe(5000n);
+    expect(heardMoney({ amount: 12.5 }, 'KWD').minor).toBe(12500n);
+    expect(heardMoney({ amount: 20.05 }, 'INR').minor).toBe(2005n);
   });
 });
 

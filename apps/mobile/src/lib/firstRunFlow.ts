@@ -10,6 +10,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
+import { majorToMinor, money, type CurrencyCode, type Money } from '@waves/core';
+
 import { rememberOnboardingSeen } from '@/lib/onboardingSeen';
 import { parseVoiceExpenses } from '@/lib/voiceExpense';
 
@@ -106,6 +108,11 @@ export function summariseHeard(transcript: string): HeardExpense | null {
     amount: item.amountMajor,
     people: parsed.splitCount ?? (named > 0 ? named + 1 : null),
   };
+}
+
+/** The heard amount as money in the phone's currency, scaled by that currency's own decimals. */
+export function heardMoney(heard: Pick<HeardExpense, 'amount'>, currency: CurrencyCode): Money {
+  return money(majorToMinor(heard.amount, currency), currency);
 }
 
 const slot = (ownerId: string): string => `waves.first_run_flow_seen.${ownerId}`;

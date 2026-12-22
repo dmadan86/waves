@@ -78,7 +78,7 @@ export function DepartedResplitSheet({
   const rows = all.map((candidate) => {
     const version = candidate.expense.currentVersion!;
     const rowMode = modeOf(candidate.expense.id);
-    const item = buildResplitItem(candidate, memberId, rowMode);
+    const item = buildResplitItem(candidate, rowMode);
     return {
       candidate,
       item,
