@@ -2,7 +2,10 @@
 
 Deno + TypeScript. Anything that must not run client-side lives here (ADR-002,
 ADR-013): invite minting, ghost claim/merge, the AI receipt parse, notification
-fanout, exports and the Splitwise import, plus the `/sync` endpoint from TDR §4.
+fanout and exports, plus the `/sync` endpoint from TDR §4.
+
+Every function, its caller and its limit are listed in
+[Edge functions](../../../docs/dev/edge-functions.md). Add yours there.
 
 Rules for every function in this directory:
 
@@ -35,50 +38,27 @@ Rules for every function in this directory:
    after that line is the oracle; `fx-rate` counts _after_ the cache, because a
    cache hit reaches no upstream and costs nobody anything.
 
-   A new function is not limited because it exists — add its bucket. The one
-   exception is `notify-fanout`, which is not for clients: it refuses anything
-   that is not the service role, and rate-limiting our own cron would only ever
-   break the cron.
-
-Planned functions, by milestone:
-
-| Function               | Milestone | Purpose                                                 |
-| ---------------------- | --------- | ------------------------------------------------------- |
-| `sync`                 | M2        | Batch mutation replay + change feed (TDR §4)            |
-| `invite-mint`          | M3        | Signed, expiring, revocable invite tokens               |
-| `ghost-claim`          | M3        | Transactional ghost → real member merge                 |
-| ~~`splitwise-import`~~ | M3        | Shipped as `waves_import_splitwise` instead — see below |
-| `notify-fanout`        | M4        | Classify → resolve recipients → push/email (TDR §7.1)   |
-| `email-events`         | M4        | Resend webhook ingestion + suppression list             |
-| `email-unsubscribe`    | M4        | RFC 8058 one-click opt-out (not in the TDR — see below) |
-| `receipt-parse`        | M5        | Vision LLM itemization with quota metering              |
-| `export`               | M5        | Lossless JSON + locale-aware CSV, signed URL            |
+   A new function is not limited because it exists — add its bucket. Functions
+   that only our own server calls, such as `notify-fanout`, have none: they refuse
+   every other caller, and limiting our own cron would only ever break the cron.
 
 ## What each bucket allows
 
 Set so that somebody using the app normally never meets one. The numbers live in
-`rateLimit.ts`; this table is here so the shape is reviewable without reading it.
-
-| Bucket          | Allowance    | Counted against | Why that number                                                         |
-| --------------- | ------------ | --------------- | ----------------------------------------------------------------------- |
-| `sync`          | 120 / minute | profile         | The sync engine pushes on every mutation and pulls on every foreground  |
-| `expense-write` | 60 / minute  | profile         | Far above any human, well below a script                                |
-| `fx-rate`       | 60 / minute  | profile         | Only the calls that miss the cache and reach an upstream                |
-| `receipt-parse` | 10 / minute  | profile         | On top of the monthly quota — stops a retry loop spending it in seconds |
-| `invite-mint`   | 30 / hour    | profile         | The live-link cap is per group, so somebody in many groups had none     |
-| `invite-accept` | 30 / hour    | **IP address**  | Answers before anybody signs in; the reason this exists                 |
-| `export-data`   | 10 / hour    | profile         | Reads a whole group and builds a file                                   |
+`rateLimit.ts`, with the reason for each beside it.
 
 `invite-accept` is keyed on the client address because its preview deliberately
 answers before any identity exists (ADR-006) — there is no profile to blame yet.
-Everything else is keyed on the profile, so a café full of users behind one NAT
+`otp-send` counts against the phone number. Everything else is keyed on the profile, so a café full of users behind one NAT
 is not treated as one abuser.
 
-## The two functions with no JWT
+## The functions with no JWT
 
-Every function here verifies a Supabase JWT except `email-events` and
-`email-unsubscribe`, which are named in `supabase/config.toml` with
-`verify_jwt = false`. Both have callers that cannot possibly hold one:
+The gateway checks a Supabase JWT for every function except those named in
+`supabase/config.toml` with `verify_jwt = false`. Their callers cannot hold one, so
+each checks something else itself: a webhook signature, a shared secret, or
+nothing at all for `ota`, which only reads published updates. The
+[list](../../../docs/dev/edge-functions.md) says which. Three worth explaining:
 
 - **`email-events`** is Resend reporting what happened to a message. What stands
   in for the JWT is a Svix signature over the exact bytes of the body — checked
@@ -90,21 +70,21 @@ Every function here verifies a Supabase JWT except `email-events` and
   would be a bare `?address=` and unsubscribing a stranger would be a matter of
   typing theirs. GET renders a confirmation page and changes nothing — corporate
   scanners follow every link in every message before it is delivered.
+- **`voice-stream`**, the live-transcription relay, does verify a Supabase JWT —
+  itself, from the `jwt-<token>` subprotocol, because a WebSocket upgrade from
+  React Native or a browser cannot carry an Authorization header for the gateway
+  to check.
 
-`voice-stream` (the live-transcription WebSocket relay) and `otp-send` are the
-others. `voice-stream` does verify a Supabase JWT — itself, from the
-`jwt-<token>` subprotocol, because a WebSocket upgrade from React Native or a
-browser cannot carry an Authorization header for the gateway to check.
-
-If either is ever deployed with the default `verify_jwt = true`, both fail
+If one is ever deployed with the default `verify_jwt = true`, it fails
 silently: delivery reports are answered 401 until Resend stops sending them, and
 nobody can get off the list.
 
 ## What gets emailed, and what never does
 
 The list is in `@waves/core` (`notifications/email.ts`) and again in SQL
-(`waves_claim_email_notifications`), and it is four kinds long: settlement
-confirmations, the daily digest, and a nudge to somebody with no device. Routine
+(`waves_claim_email_notifications`), and it is short: settlement confirmations,
+the digest, a changed split after someone leaves, a sign-in from a new device, and
+a nudge or "added to a group" that push could not deliver. Routine
 ledger activity is deliberately absent. Mailing a person every time a flatmate
 buys milk is the mistake that teaches them to filter the sender, and after that
 the settlement confirmations do not arrive either.

@@ -1,12 +1,12 @@
 # The developer API (A65) — built
 
-Status: **built** (this PR). Verified against a local Postgres and the service's
+Status: **built**. Verified against a local Postgres and the service's
 own suite; **not deployed** — the migration and a new Vercel project are both
 outstanding, and the OAuth flow has never run against a real GoTrue. The one
 thing that cannot be settled from here is whether the project still accepts the
 HS256 sessions this service signs; `GET /health` answers it in one call once
 deployed, and §7 says what to do with each answer. See
-[Deploying](#deploying) for exactly what is owed.
+[Deploying](#7-deploying) for exactly what is owed.
 
 A public HTTP API third-party software calls on a Waves user's behalf: personal
 access tokens for a developer's own account, OAuth 2.1 authorization-code with
@@ -206,7 +206,7 @@ member id. `GET
 (default `by=member`, unchanged).
 
 The contract is `apps/api/openapi.yaml`, and it is the contract — the
-documentation site reads it.
+documentation site reads it. Change it in the same pull request as the route.
 
 CORS differs by surface: `/v1` and `/oauth` are open to any origin, because a
 token in a header is the entire authentication story and a permissive
@@ -214,6 +214,34 @@ token in a header is the entire authentication story and a permissive
 from `curl`. `/developer/*` is session-authenticated — real ambient authority —
 so its allowlist comes from `WAVES_API_ALLOWED_ORIGINS` and is **closed when
 unset**, the way the admin console's origin check fails closed.
+
+### Where the code does not do what the contract says
+
+Found on 2026-12-22 by comparing every route with the document and running the
+error paths through the real app. The behaviour is unchanged; the public pages
+warn about it. Remove an entry here, in `openapi.yaml` ("Known deviations") and in
+`apps/docs/docs/api/errors-and-limits.md` when it is fixed.
+
+1. **Database refusals answer 500 `internal`.** Hono 5 wraps a thrown value that
+   is not an `Error` in a new one and puts the original in `cause`. PostgREST
+   errors are plain objects, so `fromUnknown` in `src/server/errors.ts` no longer
+   sees their code. This affects refusals such as `NOT_ADMIN`,
+   `RESTORE_WINDOW_EXPIRED` and `NOT_THE_PAYEE`, and a malformed id. Reading `cause`
+   there would fix it.
+2. **`expense-write` refusals answer 500.** `describeFunctionError` in
+   `packages/api-client/src/client.ts` puts the code in `.code`, and `fromUnknown`
+   looks for it at the start of the message. This affects `SHARE_MISMATCH`,
+   `PAYER_MISMATCH`, `INVALID_AMOUNT`, `RATE_LIMITED` and the rest.
+3. **A dead token answers 403, not 401.** `waves_api_authorize_call` raises its
+   refusals with SQLSTATE 42501, and `fromUnknown` tests the SQLSTATE before the
+   `CODE:` prefix. Revoked, expired and wrong-scope all look like `forbidden`.
+4. **OAuth grant errors answer 500 `server_error`.** `asOAuthError` in
+   `src/routes/oauth.ts` calls `String()` on a plain object, so `invalid_grant` and
+   `invalid_client` are lost. Reusing a refresh token does answer correctly.
+5. **Two settlement refusals have no mapping:** `UPDATE_APP_TO_SETTLE` and
+   `IDEMPOTENCY_KEY_REUSED` answer 500.
+6. **`base_version_no` does not stop a stale edit.** It is recorded, and the later
+   write wins, as ADR-004 says. A comment in `src/routes/v1/expenses.ts` says otherwise.
 
 ## 6. No domain is written down
 

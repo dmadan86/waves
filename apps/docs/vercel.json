@@ -3,5 +3,5 @@
   "framework": "docusaurus-2",
   "regions": ["bom1"],
   "git": { "deploymentEnabled": false },
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- ':/apps/docs' ':/pnpm-lock.yaml'"
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- ':/apps/docs' ':/apps/api/openapi.yaml' ':/pnpm-lock.yaml'"
 }

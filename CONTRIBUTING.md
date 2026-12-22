@@ -8,22 +8,18 @@ You need Node 24+ (see `.nvmrc`) and pnpm 11 (`packageManager` in `package.json`
 
 ```bash
 pnpm install
+pnpm edge:build     # generated code the edge functions import
 pnpm test:core      # money engine, no services needed
 pnpm test:app       # mobile app unit tests
 pnpm test:web       # web app unit tests
-pnpm typecheck
 pnpm lint
 ```
 
-Run the apps:
-
-```bash
-pnpm --filter @waves/mobile start      # Expo dev server (also: android, ios in the same package)
-pnpm --filter @waves/web dev           # Next.js web app
-pnpm --filter @waves/admin dev         # admin, port 3100
-```
-
-`packages/db` tests need a real Postgres (Docker): `pnpm db:pg:up` starts one on port 54330, then `cp .env.example packages/db/.env`, `pnpm db:migrate`, `pnpm test:db`.
+That is enough for `packages/core` and most of the app logic. To run the apps, the
+database tests or a phone build, follow
+[Getting started](./docs/dev/getting-started.md). It lists the environment files,
+the Windows notes and the common traps.
+[Architecture](./docs/dev/architecture.md) shows how the parts fit together.
 
 ## Good first contributions
 
@@ -38,9 +34,11 @@ Add a test next to your change. Money code is tested heavily; match the style of
 
 ## Pull requests
 
+- Work on a branch and open a pull request. Nobody commits straight to `main`.
 - Keep them small and focused: one change per PR.
 - Use conventional-style titles (`fix: ...`, `feat: ...`, `docs: ...`).
-- CI must pass before review.
+- Run `pnpm format` and `pnpm lint` first. CI must pass before review.
+- Fix merge conflicts first: CI does not start on a pull request that conflicts with `main`.
 - Read the ADRs ([`waves-adr.md`](./waves-adr.md)) before changing money, sync or encryption behaviour. They are constraints.
 
 ## Licence
