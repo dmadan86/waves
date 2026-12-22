@@ -57,6 +57,47 @@ describe('mutation errors', () => {
     },
   );
 
+  it.each([
+    ['22P02', 'invalid input syntax for type uuid: "x"'],
+    ['22007', 'invalid input syntax for type date: "2026-13-01"'],
+    ['22003', 'value "99999999999999999999" is out of range for type bigint'],
+    ['22023', 'items must be an array'],
+    ['P0001', 'waves_example needs an id'],
+  ])(
+    'refuses input the database cannot read (%s), and lets the next change through',
+    async (code, message) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { session, dispatch, mutation } = setup();
+      dispatch.mockRejectedValueOnce({ code, message }).mockResolvedValue({ id: 'saved' });
+      const out = await session.apply(mutation);
+      expect(out).toMatchObject({ status: 'rejected', code: 'VALIDATION_FAILED' });
+      expect(out.message).not.toContain(message);
+      expect(await session.apply({ ...mutation, clientMutationId: 'next' } as never)).toMatchObject(
+        { status: 'applied' },
+      );
+    },
+  );
+
+  it.each([
+    ['22P02', 'VALIDATION_FAILED'],
+    ['57014', 'RATE_LIMITED'],
+  ])('answers a membership lookup that failed with %s as %s', async (sqlstate, code) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { session } = setup();
+    const error = { code: sqlstate, message: 'raw database text' };
+    (session as unknown as { caller: unknown }).caller = {
+      rpc: async () => ({ data: null, error }),
+    };
+    const out = await session.apply({
+      clientMutationId: 'lookup',
+      kind: 'group.update',
+      groupId: 'not-a-uuid',
+      payload: { units: {} },
+    } as never);
+    expect(out).toMatchObject({ status: 'rejected', code });
+    expect(out.message).not.toContain('raw');
+  });
+
   it('one failing mutation does not block another group', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { session, dispatch } = setup();
