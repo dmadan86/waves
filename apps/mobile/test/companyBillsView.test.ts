@@ -9,6 +9,7 @@ const d = (o: Partial<MirrorCompanyDoc>) =>
     customerName: 'X',
     paidMinor: 0n,
     status: 'unpaid',
+    currency: 'INR',
     ...o,
   }) as MirrorCompanyDoc;
 const docs = [
@@ -41,4 +42,6 @@ it('labels part paid with the balance', () => {
 
 it('searches amount', () => {
   expect(searchDocs(docs, '45000', fmt).map((x) => x.id)).toEqual(['2']);
+  const yen = d({ id: 'y', docType: 'bill', totalMinor: 45000n, currency: 'JPY' });
+  expect(searchDocs([yen], '45000', () => '¥45,000').map((x) => x.id)).toEqual(['y']);
 });

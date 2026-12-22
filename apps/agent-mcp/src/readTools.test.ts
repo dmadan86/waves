@@ -516,6 +516,18 @@ describe('payment_link', () => {
     expect((dinar.json as { amountMajor: string }).amountMajor).toBe('1.500');
   });
 
+  it('asks for Rs 1,500 when 150000 paisa are owed, not Rs 150,000', async () => {
+    for (const currency of ['PKR', 'IDR', 'COP', 'HUF']) {
+      const { json } = await link({
+        rail: 'paypal',
+        payeeHandle: 'm',
+        amount: '150000',
+        currency,
+      });
+      expect((json as { uri: string }).uri).toBe(`https://paypal.me/m/1500.00${currency}`);
+    }
+  });
+
   it('refuses a UPI link in anything but rupees', async () => {
     const { isError, text } = await link({ payeeVpa: 'a@upi', amount: '1500', currency: 'USD' });
     expect(isError).toBe(true);

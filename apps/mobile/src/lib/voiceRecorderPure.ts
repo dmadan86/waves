@@ -9,6 +9,8 @@
  * seed — no clock, no Math.random — so the same groups give the same session.
  */
 
+import { majorToMinor } from '@waves/core';
+
 export type PromptKind = 'name' | 'amount' | 'trap';
 
 export type PromptRole =
@@ -46,11 +48,8 @@ const TRAP_SHARE = 5;
 const ALWAYS_AMOUNTS = 4;
 const FALLBACK_CURRENCY = 'USD'; // shortcut: test-prompt generator only, not region-aware
 
-/** Currencies with no minor unit, so "500" is 500 and not 50000. */
-const ZERO_DECIMAL = new Set(['JPY', 'KRW', 'VND', 'CLP', 'ISK', 'UGX']);
-
 export function toMinor(amount: number, currency: string): number {
-  return ZERO_DECIMAL.has(currency) ? amount : amount * 100;
+  return Number(majorToMinor(amount, currency));
 }
 
 /** mulberry32: a tiny seeded generator, so a session is reproducible. */

@@ -1,7 +1,17 @@
-/** Format integer minor units without rounding bigint totals through Number. */
+import { exponentOf } from './askCosts';
+
+/**
+ * Format integer minor units without rounding bigint totals through Number. The
+ * decimals are the ledger's, never Intl's: CLDR shows PKR, IDR and others with none.
+ */
 export function companyMoney(amount: number | string, currency: string): string {
-  const formatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency });
-  const digits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
+  const digits = exponentOf(currency);
+  const formatter = new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
   const units = BigInt(amount);
   const scale = 10n ** BigInt(digits);
   const absolute = units < 0n ? -units : units;
