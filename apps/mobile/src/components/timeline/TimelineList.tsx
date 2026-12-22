@@ -310,7 +310,7 @@ function EntryRow({
             amount: formatMoney(-entry.myNet, entry.currency, locale),
           })
         : null;
-  // "You, Rvs Amirnath +2" on a group's own timeline, where the group's name
+  // "You, Tag Ashwin +2" on a group's own timeline, where the group's name
   // would say nothing; the group's name on the one that spans them all.
   const people = (() => {
     if (!showPeople || !entry.others) return entry.groupName;

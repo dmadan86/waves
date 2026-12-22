@@ -8,7 +8,7 @@ describe('shortPersonName', () => {
   });
 
   it('drops the punctuation and emoji an address book carries', () => {
-    expect(shortPersonName('.Rvs Amirnath')).toBe('Rvs');
+    expect(shortPersonName('.Tag Ashwin')).toBe('Tag');
     expect(shortPersonName('🌴 priya (college)')).toBe('Priya');
     expect(shortPersonName('  ~Arun_K  ')).toBe('Arun');
   });
@@ -25,16 +25,16 @@ describe('shortPersonName', () => {
 
 describe('shortPersonNames', () => {
   it('tells apart people who share a first name', () => {
-    expect(shortPersonNames(['.Rvs Amirnath', '.Rvs Kumar', 'Renee Brook'])).toEqual([
-      'Rvs A.',
-      'Rvs K.',
+    expect(shortPersonNames(['.Tag Ashwin', '.Tag Kumar', 'Renee Brook'])).toEqual([
+      'Tag A.',
+      'Tag K.',
       'Renee',
     ]);
   });
 
   it('reads past a shared tag when the initials collide too', () => {
-    expect(shortPersonNames(['.Rvs Amirnath', '.Rvs Arun', '.Rvs Anand', 'Renee'])).toEqual([
-      'Amirnath',
+    expect(shortPersonNames(['.Tag Ashwin', '.Tag Arun', '.Tag Anand', 'Renee'])).toEqual([
+      'Ashwin',
       'Arun',
       'Anand',
       'Renee',
