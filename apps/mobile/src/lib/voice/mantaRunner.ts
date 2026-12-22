@@ -7,7 +7,15 @@
  * the body's height move (see mantaMorph).
  */
 
-import { clamp, frameSeconds, moodDrive, smoothLevel, type MantaMood } from './mantaMotion';
+import {
+  cheerFrame,
+  CHEER_SECONDS,
+  clamp,
+  frameSeconds,
+  moodDrive,
+  smoothLevel,
+  type MantaMood,
+} from './mantaMotion';
 import { MORPH_NAMES, morphFrame, advanceSwim } from './mantaMorph';
 
 export interface RunnerDeps {
@@ -33,6 +41,8 @@ export interface MantaRunner {
   setReduced: (reduced: boolean) => void;
   /** Debug only: hold one morph at full weight (0..6) with the rest at zero; null releases it. */
   setDebugMorph: (index: number | null) => void;
+  /** A one-off show of joy: a hop for a new entry (small), a barrel roll for a save (big). */
+  cheer: (big: boolean) => void;
   dispose: () => void;
 }
 
@@ -104,6 +114,10 @@ export function createMantaRunner(deps: RunnerDeps, opts: RunnerOptions): MantaR
   let motion = 1;
   let lift = 0;
   let drive = moodDrive('idle');
+  let cheerT = -1;
+  let cheerBig = false;
+  let baseRoll = 0;
+  let baseYaw = 0;
   let renderer: any = null;
   let scene: any = null;
   let camera: any = null;
@@ -172,9 +186,21 @@ export function createMantaRunner(deps: RunnerDeps, opts: RunnerOptions): MantaR
     voice = smoothLevel(voice, target, dt);
     motion += (drive.motion - motion) * (1 - Math.exp(-4 * dt));
     lift += (drive.lift - lift) * (1 - Math.exp(-3 * dt));
-    phase = advanceSwim(phase, dt, voice, motion);
-    const f = morphFrame(phase, voice, clock, motion, lift);
-    draw(f.weights, f.bobY);
+    let joy = { hop: 0, flap: 0, roll: 0 };
+    if (cheerT >= 0) {
+      cheerT += dt;
+      joy = cheerFrame(cheerT, cheerBig);
+      if (cheerT >= (cheerBig ? CHEER_SECONDS.big : CHEER_SECONDS.small)) cheerT = -1;
+    }
+    const flapVoice = clamp(voice + joy.flap);
+    phase = advanceSwim(phase, dt, flapVoice, Math.max(motion, joy.flap));
+    const f = morphFrame(phase, flapVoice, clock, Math.max(motion, joy.flap), lift);
+    // A save twirls about the vertical axis (reads at any model orientation); a hop only tilts.
+    if (model?.rotation) {
+      model.rotation.y = baseYaw + (cheerBig ? joy.roll : 0);
+      model.rotation.z = baseRoll + (cheerBig ? 0 : joy.roll);
+    }
+    draw(f.weights, f.bobY + joy.hop);
   };
 
   /** Starts the loop, or draws the one still frame when it must not move. */
@@ -244,6 +270,8 @@ export function createMantaRunner(deps: RunnerDeps, opts: RunnerOptions): MantaR
           meshes.push({ mesh: o, index: MORPH_NAMES.map((n, i) => dict[n] ?? i) });
         });
         baseY = model.position.y;
+        baseRoll = model.rotation?.z ?? 0;
+        baseYaw = model.rotation?.y ?? 0;
         scene.updateMatrixWorld(true);
         const box = new T.Box3().setFromObject(model);
         const look = new T.Vector3(...CAMERA.lookAt);
@@ -302,6 +330,14 @@ export function createMantaRunner(deps: RunnerDeps, opts: RunnerOptions): MantaR
     },
     setReduced: (next) => {
       reduced = next;
+      schedule();
+    },
+    cheer: (big) => {
+      if (reduced) return;
+      // A big cheer is never cut short by a small one.
+      if (cheerT >= 0 && cheerBig && !big) return;
+      cheerT = 0;
+      cheerBig = big;
       schedule();
     },
     setDebugMorph: (index) => {

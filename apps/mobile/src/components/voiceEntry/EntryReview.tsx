@@ -16,6 +16,8 @@ import { DetailRow } from '@/components/DetailRows';
 import { DatePickerBlock } from '@/components/personal/DatePickerBlock';
 import { StandardCard } from '@/components/standard';
 import { useStrings } from '@/i18n';
+import { resolveCategory } from '@waves/core';
+import { EntryBadge } from './EntryParts';
 import { heardAmounts, isReady, type EntryDraft, type SavedBatch } from '@/lib/voiceEntry/entries';
 
 export interface EntryFmt {
@@ -44,9 +46,11 @@ export function EntryHeard({
   const [draft, setDraft] = useState(text);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-      <View style={{ width: 44, alignItems: 'center' }}>
-        {quiet ? null : <WavesCompanion mood="idle" size={44} />}
-      </View>
+      {quiet ? null : (
+        <View style={{ width: 70, alignItems: 'center' }}>
+          <WavesCompanion mood="idle" size={44} />
+        </View>
+      )}
       <View style={{ flex: 1 }}>
         <Text variant="micro" tone="muted">
           {s.whatYouSaid}
@@ -126,24 +130,6 @@ export function EntrySavedCard({
   );
 }
 
-function CheckCircle({ ready }: { ready: boolean }) {
-  const theme = useTheme();
-  return ready ? (
-    <Ionicons name="checkmark-circle" size={iconSize.lg} color={theme.color.brand} />
-  ) : (
-    <View
-      style={{
-        width: 22,
-        height: 22,
-        borderRadius: 11,
-        borderWidth: 1.5,
-        borderStyle: 'dashed',
-        borderColor: theme.color.textMuted,
-      }}
-    />
-  );
-}
-
 function CategoryChip({
   draft,
   fmt,
@@ -156,6 +142,8 @@ function CategoryChip({
   const theme = useTheme();
   const { t } = useStrings();
   const s = t.voiceEntry;
+  const resolved = resolveCategory(draft.category, null);
+  const tint = theme.tint[resolved.tint];
   if (draft.kind === 'income' && !draft.category) {
     return (
       <View
@@ -188,10 +176,18 @@ function CategoryChip({
           borderWidth: draft.guessed ? 1 : 0,
           borderStyle: 'dashed',
           borderColor: theme.color.textMuted,
-          backgroundColor: draft.guessed ? 'transparent' : theme.color.brandSoft,
+          backgroundColor: draft.guessed ? 'transparent' : tint.bg,
         }}
       >
-        <Text variant="caption" style={{ fontWeight: '600' }}>
+        <Ionicons
+          name={resolved.icon as keyof typeof Ionicons.glyphMap}
+          size={iconSize.sm}
+          color={draft.guessed ? theme.color.textMuted : tint.ink}
+        />
+        <Text
+          variant="caption"
+          style={{ fontWeight: '700', color: draft.guessed ? theme.color.text : tint.ink }}
+        >
           {fmt.category(draft.category) + (draft.guessed ? ' ?' : '')}
         </Text>
         {draft.guessed ? (
@@ -257,7 +253,13 @@ function EntryCard({
         <StandardCard>
           <View style={{ gap: theme.spacing.sm }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-              <CheckCircle ready={ready} />
+              <EntryBadge
+                category={draft.category}
+                note={draft.note}
+                income={draft.kind === 'income'}
+                size={44}
+                status={ready ? 'ready' : 'check'}
+              />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '700' }} numberOfLines={1}>
                   {draft.note || fmt.category(draft.category)}
@@ -266,11 +268,19 @@ function EntryCard({
                   {fmt.day(draft.date)}
                 </Text>
               </View>
-              <Text style={{ fontWeight: '700', fontSize: 16 }}>
-                {fmt.money(draft.amount, draft.currency) + (question?.kind === 'amount' ? '?' : '')}
+              <Text
+                style={{
+                  fontWeight: '800',
+                  fontSize: 18,
+                  color: draft.kind === 'income' ? theme.color.positive : theme.color.text,
+                }}
+              >
+                {(draft.kind === 'income' ? '+' : '') +
+                  fmt.money(draft.amount, draft.currency) +
+                  (question?.kind === 'amount' ? '?' : '')}
               </Text>
             </View>
-            <View style={{ paddingStart: 22 + theme.spacing.md }}>
+            <View style={{ paddingStart: 44 + theme.spacing.md }}>
               <CategoryChip draft={draft} fmt={fmt} onPress={onCategory} />
             </View>
             {question ? (

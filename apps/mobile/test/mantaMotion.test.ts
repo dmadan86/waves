@@ -13,6 +13,8 @@ import {
   smoothLevel,
   tailSway,
   wingFlex,
+  cheerFrame,
+  CHEER_SECONDS,
 } from '../src/lib/voice/mantaMotion';
 
 const settle = (from: number, to: number, seconds: number): number => {
@@ -129,5 +131,20 @@ describe('amplitude to motion', () => {
       expect(moodDrive(m).mic).toBe(false);
     expect(moodDrive('clarify').motion).toBeLessThan(moodDrive('processing').motion);
     expect(moodDrive('success').lift).toBe(1);
+  });
+});
+
+describe('cheerFrame', () => {
+  it('is still before, after and at the ends', () => {
+    for (const big of [false, true]) {
+      const dur = big ? CHEER_SECONDS.big : CHEER_SECONDS.small;
+      for (const t of [-1, 0, dur, dur + 1])
+        expect(cheerFrame(t, big)).toEqual({ hop: 0, flap: 0, roll: 0 });
+    }
+  });
+  it('hops highest mid-way; a save turns once', () => {
+    expect(cheerFrame(CHEER_SECONDS.small / 2, false).hop).toBeCloseTo(0.16);
+    expect(cheerFrame(CHEER_SECONDS.big / 2, true).hop).toBeCloseTo(0.38);
+    expect(cheerFrame(CHEER_SECONDS.big * 0.999, true).roll).toBeCloseTo(2 * Math.PI, 1);
   });
 });

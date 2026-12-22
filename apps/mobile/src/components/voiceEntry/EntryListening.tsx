@@ -7,17 +7,24 @@ import { View } from 'react-native';
 
 import { Text, useTheme } from '@waves/ui';
 
+import Reanimated from 'react-native-reanimated';
+import { settleEntering } from '@/lib/anim';
+import { useReducedMotion } from '@/lib/reducedMotion';
+import type { MantaCheer } from '@/components/companion/Manta3D';
 import { WavesCompanion } from '@/components/companion/WavesCompanion';
 import { ListeningBars } from '@/components/ask/ListeningBars';
 import type { CaptureStage } from '@/components/VoiceCapture';
 import { fill, plural, useStrings } from '@/i18n';
 
-import { RoundMic } from './EntryParts';
+import { EntryBadge, RoundMic } from './EntryParts';
 
 export interface LiveRow {
   key: string;
   label: string;
   amount: string;
+  category: string | null;
+  note: string;
+  income: boolean;
 }
 
 export function EntryListening({
@@ -25,14 +32,18 @@ export function EntryListening({
   rows,
   hold,
   onStop,
+  cheer,
 }: {
   stage: CaptureStage | null;
   rows: readonly LiveRow[];
   /** The finger is still down on the mic: "Release to review". */
   hold: boolean;
   onStop: () => void;
+  /** Bumped as entries appear: the manta hops for each one. */
+  cheer?: MantaCheer | null;
 }) {
   const theme = useTheme();
+  const reduce = useReducedMotion();
   const { t, locale } = useStrings();
   const s = t.voiceEntry;
   const status = stage?.status;
@@ -50,6 +61,7 @@ export function EntryListening({
             mood={listening ? 'listening' : finishing ? 'processing' : 'idle'}
             level={stage?.level ?? null}
             size={112}
+            cheer={cheer}
           />
           <View style={{ flex: 1, alignItems: 'flex-start' }}>
             {stage?.level && listening ? <ListeningBars level={stage.level} count={9} /> : null}
@@ -85,10 +97,12 @@ export function EntryListening({
       </View>
       <View style={{ paddingTop: theme.spacing.md }}>
         {rows.map((row) => (
-          <View
+          <Reanimated.View
             key={row.key}
+            entering={reduce ? undefined : settleEntering()}
             style={{
               flexDirection: 'row',
+              alignItems: 'center',
               justifyContent: 'space-between',
               paddingVertical: theme.spacing.sm,
               borderTopWidth: 1,
@@ -96,11 +110,19 @@ export function EntryListening({
               gap: theme.spacing.md,
             }}
           >
-            <Text tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+            <EntryBadge category={row.category} note={row.note} income={row.income} size={30} />
+            <Text numberOfLines={1} style={{ flex: 1, fontWeight: '600' }}>
               {row.label}
             </Text>
-            <Text style={{ fontWeight: '700' }}>{row.amount}</Text>
-          </View>
+            <Text
+              style={{
+                fontWeight: '700',
+                color: row.income ? theme.color.positive : theme.color.text,
+              }}
+            >
+              {(row.income ? '+' : '') + row.amount}
+            </Text>
+          </Reanimated.View>
         ))}
       </View>
       <View style={{ flex: 1 }} />

@@ -26,7 +26,7 @@ import { useTheme } from '@waves/ui';
 import { useReducedMotion } from '@/lib/reducedMotion';
 
 import { DropArt, type CompanionMood } from './DropArt';
-import { Manta3D } from './Manta3D';
+import { Manta3D, type MantaCheer } from './Manta3D';
 import { mantaWidth } from './mantaTheme';
 
 export type { CompanionMood };
@@ -41,6 +41,8 @@ export function WavesCompanion(props: {
   /** The microphone's eased 0..1 level while listening. */
   level?: SharedValue<number> | null;
   size?: number;
+  /** Manta only: bump `n` for a hop (small) or a save twirl (big). */
+  cheer?: MantaCheer | null;
 }) {
   return COMPANION_ART === 'manta3d' ? <MantaCompanion {...props} /> : <DropCompanion {...props} />;
 }
@@ -50,10 +52,12 @@ function MantaCompanion({
   mood,
   level,
   size = 120,
+  cheer,
 }: {
   mood: CompanionMood;
   level?: SharedValue<number> | null;
   size?: number;
+  cheer?: MantaCheer | null;
 }) {
   const { width: windowWidth } = useWindowDimensions();
   return (
@@ -62,7 +66,7 @@ function MantaCompanion({
       importantForAccessibility="no-hide-descendants"
       style={{ alignItems: 'center', justifyContent: 'center' }}
     >
-      <Manta3D mood={mood} level={level} width={mantaWidth(size, windowWidth)} />
+      <Manta3D mood={mood} level={level} width={mantaWidth(size, windowWidth)} cheer={cheer} />
     </View>
   );
 }

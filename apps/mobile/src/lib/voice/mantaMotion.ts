@@ -125,3 +125,23 @@ export function ripple(
   const f = (index / count + phase * 0.145) % 1;
   return { grow: f, alpha: (1 - f) * (0.14 + clamp(level) * 0.7) };
 }
+
+/** How long a cheer lasts (seconds): a quick hop for a new entry, a barrel roll for a save. */
+export const CHEER_SECONDS = { small: 0.7, big: 1.4 } as const;
+
+/**
+ * One cheer frame at `t` seconds in: an extra hop (world units), extra wing flap (0..1, added to
+ * the voice level) and a roll about the body's long axis (radians). Zero before and after.
+ */
+export function cheerFrame(t: number, big: boolean): { hop: number; flap: number; roll: number } {
+  'worklet';
+  const dur = big ? CHEER_SECONDS.big : CHEER_SECONDS.small;
+  if (!(t > 0 && t < dur)) return { hop: 0, flap: 0, roll: 0 };
+  const u = t / dur;
+  const env = Math.sin(Math.PI * u);
+  if (!big)
+    return { hop: 0.16 * env, flap: 0.8 * env, roll: 0.22 * Math.sin(2 * Math.PI * u) * env };
+  // Ease in-out one full turn, with a jump that peaks mid-roll.
+  const turn = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+  return { hop: 0.38 * env, flap: env, roll: 2 * Math.PI * turn };
+}

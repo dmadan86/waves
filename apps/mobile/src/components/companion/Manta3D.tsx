@@ -13,8 +13,10 @@ import { GLView } from 'expo-gl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, PixelRatio, Pressable, View } from 'react-native';
 import Reanimated, {
+  Easing,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -45,15 +47,75 @@ function warnOnce(error: unknown): void {
   console.warn('Manta3D: 3D unavailable, showing the plain indicator.', error);
 }
 
+export interface MantaCheer {
+  readonly n: number;
+  readonly big: boolean;
+}
+
+const BUBBLES = 12;
+
+/** A one-off burst of bubbles from the manta for a save: they rise, spread and fade. */
+function MantaBubbles({ width, height }: { width: number; height: number }) {
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', width, height }}>
+      {Array.from({ length: BUBBLES }, (_, i) => (
+        <MantaBubble key={i} index={i} width={width} height={height} />
+      ))}
+    </View>
+  );
+}
+
+function MantaBubble({ index, width, height }: { index: number; width: number; height: number }) {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.value = withDelay(
+      (index % 4) * 60,
+      withTiming(1, { duration: 1100, easing: Easing.out(Easing.cubic) }),
+    );
+  }, [index, t]);
+  const angle = (index / BUBBLES) * Math.PI * 2;
+  const size = 6 + (index % 3) * 4;
+  const reach = width * (0.28 + (index % 3) * 0.06);
+  const style = useAnimatedStyle(() => ({
+    opacity: t.value < 0.15 ? t.value / 0.15 : 1 - (t.value - 0.15) / 0.85,
+    transform: [
+      { translateX: Math.cos(angle) * reach * t.value },
+      { translateY: Math.sin(angle) * reach * 0.6 * t.value - height * 0.25 * t.value },
+      { scale: 0.4 + 0.8 * t.value },
+    ],
+  }));
+  return (
+    <Reanimated.View
+      style={[
+        {
+          position: 'absolute',
+          left: width / 2 - size / 2,
+          top: height / 2 - size / 2,
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          borderWidth: 1.5,
+          borderColor: index % 2 ? '#7cc4ff' : '#ffd36e',
+          backgroundColor: index % 2 ? 'rgba(124,196,255,0.25)' : 'rgba(255,211,110,0.35)',
+        },
+        style,
+      ]}
+    />
+  );
+}
+
 export function Manta3D({
   mood,
   level,
   width,
+  cheer,
 }: {
   mood: MantaMood;
   /** The microphone's eased 0..1 level (listening); ignored otherwise. */
   level?: SharedValue<number> | null;
   width: number;
+  /** Bump `n` for a show of joy: a hop (small) or a twirl with a bubble burst (big). */
+  cheer?: MantaCheer | null;
 }) {
   const reduce = useReducedMotion();
   const runner = useRef<MantaRunner | null>(null);
@@ -65,6 +127,11 @@ export function Manta3D({
   const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
   const [failed, setFailed] = useState(false);
   const [debugIndex, setDebugIndex] = useState<number | null>(null);
+  const cheerN = cheer?.n ?? 0;
+  const cheerBig = cheer?.big ?? false;
+  useEffect(() => {
+    if (cheerN > 0) runner.current?.cheer(cheerBig);
+  }, [cheerN, cheerBig]);
 
   // Latest props for the runner, which reads them outside React's render.
   useEffect(() => {
@@ -162,6 +229,9 @@ export function Manta3D({
         <View style={{ position: 'absolute', bottom: Math.round(width * 0.08) }}>
           <MantaRipples level={level} listening={mood === 'listening'} width={width} />
         </View>
+        {cheer?.big && cheerN > 0 && !reduce ? (
+          <MantaBubbles key={cheerN} width={width} height={height} />
+        ) : null}
         {__DEV__ ? (
           <Pressable onLongPress={cycleDebug} delayLongPress={500}>
             {surface}

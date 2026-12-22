@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { iconSize, Text, useTheme } from '@waves/ui';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WavesCompanion } from '@/components/companion/WavesCompanion';
 import { ListCard, ListItem } from '@/components/standard';
 import { useStrings } from '@/i18n';
@@ -32,10 +33,18 @@ export function EntryIdle({
   quiet?: boolean;
 }) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const { t } = useStrings();
   const s = t.voiceEntry;
   return (
-    <View style={{ flex: 1, paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
+    <View
+      style={{
+        flex: 1,
+        paddingHorizontal: theme.spacing.lg,
+        gap: theme.spacing.md,
+        paddingBottom: insets.bottom + theme.spacing.sm,
+      }}
+    >
       <View style={{ alignItems: 'center', gap: theme.spacing.xs, paddingTop: theme.spacing.md }}>
         {quiet ? <View style={{ height: 88 }} /> : <WavesCompanion mood="idle" size={88} />}
         <Text variant="title" align="center">
@@ -61,6 +70,7 @@ export function EntryIdle({
               trailing={
                 <Ionicons
                   name="arrow-up-outline"
+                  style={{ transform: [{ rotate: '45deg' }] }}
                   size={iconSize.sm}
                   color={theme.color.textFaint}
                 />

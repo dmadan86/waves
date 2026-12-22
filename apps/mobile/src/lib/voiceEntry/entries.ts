@@ -29,6 +29,10 @@ import {
   parseVoiceExpenses,
 } from '@/lib/voiceExpense';
 
+/** Spoken notes arrive lower-case; a title reads better capitalised (locale-safe for scripts without case). */
+export const capitalise = (text: string): string =>
+  text ? text.charAt(0).toLocaleUpperCase() + text.slice(1) : text;
+
 export type EntryKind = 'expense' | 'income';
 
 export interface EntryAnswer {
@@ -127,7 +131,7 @@ export function parseEntries(text: string, ctx: EntryContext): ParsedEntries {
         {
           key: ctx.newId(),
           kind: 'income',
-          note: record.note,
+          note: capitalise(record.note),
           amount: String(record.amountMajor),
           currency,
           category: record.category ?? null,
@@ -151,7 +155,7 @@ export function parseEntries(text: string, ctx: EntryContext): ParsedEntries {
     return {
       key: ctx.newId(),
       kind: 'expense',
-      note: item.note.trim(),
+      note: capitalise(item.note.trim()),
       amount: minorToDecimal(item.amountMinor, item.currency),
       currency,
       category,

@@ -24,6 +24,7 @@ import { VoiceSessionError } from '@/components/voice/VoiceSessionError';
 import { useEntryWriter, type EntrySpace } from '@/hooks/voice/useEntryWriter';
 import { useVoiceCaptureConfig } from '@/hooks/voice/useVoiceCaptureConfig';
 import { useStrings, plural } from '@/i18n';
+import { WavesCompanion } from '@/components/companion/WavesCompanion';
 import { hapticSuccess } from '@/lib/assistantHaptics';
 import { trackAssistant } from '@/lib/assistantTelemetry';
 import { useDefaultCurrency } from '@/lib/currency';
@@ -272,6 +273,9 @@ export function VoiceEntryScreen() {
           key: draft.key,
           label: draft.note || fmt.category(draft.category),
           amount: fmt.money(draft.amount, draft.currency),
+          category: draft.category,
+          note: draft.note,
+          income: draft.kind === 'income',
         }))
       : [];
     // context() is rebuilt from the values below.
@@ -361,6 +365,7 @@ export function VoiceEntryScreen() {
     phase === 'listening' &&
     (stage?.status === 'permission' || stage?.status === 'error' || stage?.status === 'noSpeech');
   const reviewing = drafts.length > 0;
+  const celebrating = !reviewing && batches.length > 0 && phase !== 'listening';
   // Nothing yet: the idle page, which also stays under the listening page so a held mic keeps its touch.
   const showIdle = !reviewing && batches.length === 0 && !heard;
   const saveLabel =
@@ -426,8 +431,18 @@ export function VoiceEntryScreen() {
                   key={heard}
                   text={heard}
                   onSubmit={ingest}
-                  quiet={phase === 'listening'}
+                  quiet={phase === 'listening' || celebrating}
                 />
+              ) : null}
+              {celebrating ? (
+                // Joy on a save: the manta twirls and bubbles burst, once per saved batch.
+                <View style={{ alignItems: 'center' }}>
+                  <WavesCompanion
+                    mood="success"
+                    size={96}
+                    cheer={{ n: batches.length, big: true }}
+                  />
+                </View>
               ) : null}
               {batches.map((batch) => (
                 <EntrySavedCard
@@ -562,6 +577,7 @@ export function VoiceEntryScreen() {
               <EntryListening
                 stage={stage}
                 rows={liveRows}
+                cheer={{ n: liveRows.length, big: false }}
                 hold={holding}
                 onStop={() => stage?.onMicPress()}
               />

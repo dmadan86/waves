@@ -6,6 +6,7 @@ import { Pressable, TextInput, View, type GestureResponderEvent } from 'react-na
 
 import { iconSize, Text, useTheme } from '@waves/ui';
 
+import { CategoryBadge } from '@/components/Category';
 import { ChoiceRow, SheetOverlay } from '@/components/expense/SheetOverlay';
 import { useStrings } from '@/i18n';
 import { cleanTyped, MAX_TYPED_CHARS } from '@/lib/assistantComposerPure';
@@ -201,6 +202,63 @@ export function SpaceChip({
             />
           ))}
         </SheetOverlay>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * The entry's colour and icon: the category's tint with an icon for what was said (a cup for
+ * chai, a car for an auto); income is always the positive green. A small mark on the corner
+ * says whether it is ready (check) or still needs a choice (?).
+ */
+export function EntryBadge({
+  category,
+  note,
+  income,
+  size = 40,
+  status,
+}: {
+  category: string | null;
+  note: string;
+  income: boolean;
+  size?: number;
+  status?: 'ready' | 'check';
+}) {
+  const theme = useTheme();
+  const mark = Math.round(size * 0.42);
+  return (
+    <View style={{ width: size, height: size }}>
+      <CategoryBadge
+        category={income ? null : category}
+        description={income ? null : note}
+        size={size}
+        shape="square"
+        accent={income ? theme.color.positive : undefined}
+        iconOverride={income ? 'trending-up' : undefined}
+      />
+      {status ? (
+        <View
+          style={{
+            position: 'absolute',
+            right: -4,
+            bottom: -4,
+            width: mark,
+            height: mark,
+            borderRadius: mark / 2,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderWidth: 2,
+            borderColor: theme.color.surface,
+            backgroundColor: status === 'ready' ? theme.color.brand : theme.color.warning,
+          }}
+        >
+          <Ionicons
+            name={status === 'ready' ? 'checkmark' : 'help'}
+            size={Math.round(mark * 0.62)}
+            color={theme.color.onBrand}
+          />
+        </View>
       ) : null}
     </View>
   );
