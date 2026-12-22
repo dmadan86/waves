@@ -51,7 +51,7 @@ export function developerApi(options: { scopes?: readonly string[] } = {}) {
     expenses: worlds.flatMap((g) => expenseRows(g)),
     settlements: worlds.flatMap((g) => settlementRows(g)),
     group_balances: worlds.flatMap((g) => balanceRows(g)),
-    profiles: Object.values(PEOPLE).map(profileRow),
+    profiles: Object.values(PEOPLE).map((person) => profileRow(person)),
   };
   backend.userOf = (token) => (token === SESSION ? { id: ME.id, aud: 'authenticated' } : null);
   backend.rpcs.waves_api_authorize_call = () => ({
