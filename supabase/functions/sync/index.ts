@@ -869,10 +869,7 @@ export class SyncSession {
       const deterministic =
         error instanceof HttpError
           ? error.status < 500
-          : RAISED_CODE.test(db?.message ?? '') ||
-            db?.code === '42501' ||
-            UNREADABLE.test(db?.code ?? '') ||
-            (!!db?.code?.startsWith('23') && db.code !== '23505');
+          : RAISED_CODE.test(db?.message ?? '') || (isFinal(db?.code) && db?.code !== '23505');
       if (!deterministic) {
         this.failedScopes.add(scope);
         console.error('sync: transient mutation error', {
@@ -3397,18 +3394,22 @@ export function dbRefusal(error: { message: string; code?: string }): HttpError 
 const SAFE_REFUSAL = 'That change could not be saved';
 
 /**
- * Input the database could not read (class 22: a bad id, date or number), or
- * that a function refused in its own words (P0). The same change fails the same
- * way every time, so it is a refusal: retried, it would hold back every later
- * change in its group for ever.
+ * Whether a database error is a refusal: it carries a code, and not a TEMPORARY
+ * one. The same change would fail the same way every time, so retrying it would
+ * only hold back every later change in its group. An error with no database code
+ * (a failed fetch, a fault of our own) says nothing either way and is retried.
  */
-const UNREADABLE = /^(?:22|P0)[0-9A-Z]{3}$/;
+function isFinal(code: unknown): boolean {
+  return (
+    typeof code === 'string' &&
+    /^(?:(?=.*[0-9])[0-9A-Z]{5}|PGRST[0-9]{3})$/.test(code) &&
+    !TEMPORARY.test(code)
+  );
+}
 
-/** A read made on the way to a write: final when the id itself is unreadable, otherwise retried. */
+/** A read made on the way to a write, under the same rule. */
 function lookupFailed(error: { message: string; code?: string }): HttpError {
-  return UNREADABLE.test(error.code ?? '')
-    ? dbRefusal(error)
-    : new HttpError(500, 'INTERNAL', error.message);
+  return isFinal(error.code) ? dbRefusal(error) : new HttpError(500, 'INTERNAL', error.message);
 }
 
 function classify(error: unknown): { code: string; message: string } {

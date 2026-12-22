@@ -31,6 +31,10 @@ describe('mutation errors', () => {
   it.each([
     { code: '57014', message: 'statement timeout' },
     { code: '23505', message: 'duplicate key from overlapping replay' },
+    { code: '40P01', message: 'deadlock detected' },
+    { code: 'PGRST003', message: 'Timed out acquiring connection from connection pool.' },
+    { code: 'EPIPE', message: 'broken pipe' },
+    new TypeError('fetch failed'),
     new HttpError(503, 'UNAVAILABLE', 'try again'),
   ])(
     'answers transient for that mutation only and permits idempotent replay: %s',
@@ -63,8 +67,12 @@ describe('mutation errors', () => {
     ['22003', 'value "99999999999999999999" is out of range for type bigint'],
     ['22023', 'items must be an array'],
     ['P0001', 'waves_example needs an id'],
+    ['54000', 'chat is full'],
+    ['42883', 'function waves_example(uuid) does not exist'],
+    ['PGRST202', 'Could not find the function in the schema cache'],
+    ['XX000', 'internal error'],
   ])(
-    'refuses input the database cannot read (%s), and lets the next change through',
+    'refuses what the database will never accept (%s), and lets the next change through',
     async (code, message) => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       const { session, dispatch, mutation } = setup();
