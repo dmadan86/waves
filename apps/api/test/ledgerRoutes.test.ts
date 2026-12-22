@@ -235,13 +235,13 @@ describe('writing expenses', () => {
     const { status } = await api.call('PATCH', `/v1/expenses/${edited.id}`, {
       ...bill,
       group_id: trip.id,
-      base_version_no: 3,
+      base_version_no: 1,
     });
     expect(status).toBe(200);
     expect(api.backend.callsTo('expense-write')[0]!.body).toMatchObject({
       groupId: flat.id,
       expenseId: edited.id,
-      baseVersionNo: 3,
+      baseVersionNo: 1,
     });
   });
 
