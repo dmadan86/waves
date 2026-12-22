@@ -20,11 +20,11 @@ set -uo pipefail
 # from `gh api repos/mobile-dev-inc/maestro/releases/tags/cli-X.Y.Z`.
 MAESTRO_VERSION=2.14.0
 MAESTRO_SHA256=8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
-maestro_zip="$(mktemp --suffix=.zip)"
+maestro_zip="$(mktemp -d)/maestro.zip"  # BSD mktemp (macOS) has no --suffix
 curl -fLsS --proto '=https' --proto-redir '=https' -o "$maestro_zip" \
   "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip" \
   || { echo "Maestro ${MAESTRO_VERSION} download failed"; exit 1; }
-echo "${MAESTRO_SHA256}  ${maestro_zip}" | sha256sum -c - || { echo "Maestro zip checksum mismatch"; exit 1; }
+echo "${MAESTRO_SHA256}  ${maestro_zip}" | shasum -a 256 -c - || { echo "Maestro zip checksum mismatch"; exit 1; }
 rm -rf "$HOME/.maestro"
 unzip -q "$maestro_zip" -d "$HOME/.maestro-unpack" || { echo "Maestro unzip failed"; exit 1; }
 mv "$HOME/.maestro-unpack/maestro" "$HOME/.maestro"
@@ -32,16 +32,25 @@ rm -rf "$HOME/.maestro-unpack" "$maestro_zip"
 export PATH="$PATH:$HOME/.maestro/bin"
 [ -x "$HOME/.maestro/bin/maestro" ] || { echo "Maestro did not install"; exit 1; }
 
-# Whole-session logcat for the artifact: the per-flow logs Maestro keeps start after launch.
-adb logcat -c; adb logcat -v time > logcat-full.txt 2>&1 &
-# A "Pixel Launcher isn't responding" ANR dialog on a loaded emulator sits on top of the
-# app and fails every flow; hide system error dialogs for the session.
-adb shell settings put global hide_error_dialogs 1
-adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk
-# Fail here, loudly, if the app did not land — not 20 flows later as "not installed".
-adb devices -l
-adb shell pm list packages -3
-adb shell pm list packages app.waves.mobile | grep -q app.waves.mobile || { echo "app.waves.mobile not installed after adb install"; exit 1; }
+# E2E_PLATFORM=ios drives a booted iOS simulator (the e2e-ios job installs the app);
+# the flows are the Android ones with the iOS bundle id swapped in.
+FLOW_DIR=e2e
+if [ "${E2E_PLATFORM:-android}" = "ios" ]; then
+  FLOW_DIR="$(mktemp -d)/e2e"
+  cp -R e2e "$FLOW_DIR"
+  sed -i '' 's/^appId: app\.waves\.mobile$/appId: app.wavs.mobile/' "$FLOW_DIR"/*.yaml
+else
+  # Whole-session logcat for the artifact: the per-flow logs Maestro keeps start after launch.
+  adb logcat -c; adb logcat -v time > logcat-full.txt 2>&1 &
+  # A "Pixel Launcher isn't responding" ANR dialog on a loaded emulator sits on top of the
+  # app and fails every flow; hide system error dialogs for the session.
+  adb shell settings put global hide_error_dialogs 1
+  adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+  # Fail here, loudly, if the app did not land — not 20 flows later as "not installed".
+  adb devices -l
+  adb shell pm list packages -3
+  adb shell pm list packages app.waves.mobile | grep -q app.waves.mobile || { echo "app.waves.mobile not installed after adb install"; exit 1; }
+fi
 
 # local-privacy-audit is not here: its route (/dev/local-privacy) exists only in
 # __DEV__ builds and this run installs the release build. Run it by hand against a
@@ -149,7 +158,7 @@ for flow in ${FLOWS[@]+"${FLOWS[@]}"}; do
   maestro test \
     --env E2E_EMAIL="${E2E_EMAIL}" \
     --env E2E_PASSWORD="${E2E_PASSWORD}" \
-    "e2e/${flow}.yaml" || status=1
+    "${FLOW_DIR}/${flow}.yaml" || status=1
   # The flow only drives the app; this reads the staging app_events rows it made.
   if [ "${flow}" = "usage-analytics" ]; then
     node e2e/usage-events.mjs "${started}" || status=1
@@ -172,7 +181,7 @@ for entry in ${ASSISTANT_FLOWS[@]+"${ASSISTANT_FLOWS[@]}"}; do
   maestro test \
     --env E2E_EMAIL="${E2E_EMAIL}" \
     --env E2E_PASSWORD="${E2E_PASSWORD}" \
-    "e2e/${flow}.yaml" || status=1
+    "${FLOW_DIR}/${flow}.yaml" || status=1
   echo "::endgroup::"
 done
 
@@ -206,9 +215,9 @@ if [ "${run_dup}" = "1" ]; then
     JOIN_TOKEN="$(echo "${inv}" | sed -n 's/^JOIN_TOKEN=//p')"
     GROUP_ID="$(echo "${inv}" | sed -n 's/^GROUP_ID=//p')"
     if ! maestro test --env B_EMAIL="${B_EMAIL}" --env JOIN_TOKEN="${JOIN_TOKEN}" \
-      --env E2E_PASSWORD="${E2E_PASSWORD}" "e2e/${joiner}.yaml"; then status=1; echo "::endgroup::"; continue; fi
+      --env E2E_PASSWORD="${E2E_PASSWORD}" "${FLOW_DIR}/${joiner}.yaml"; then status=1; echo "::endgroup::"; continue; fi
     maestro test --env E2E_EMAIL="${E2E_EMAIL}" --env E2E_PASSWORD="${E2E_PASSWORD}" \
-      --env GROUP_ID="${GROUP_ID}" "e2e/${final}.yaml" || status=1
+      --env GROUP_ID="${GROUP_ID}" "${FLOW_DIR}/${final}.yaml" || status=1
     echo "::endgroup::"
   done
 fi

@@ -46,6 +46,11 @@ on:
         description: 'Space-separated flow names to run instead of all of them'
         required: false
         default: ''
+      platform:
+        description: 'Which app to drive'
+        type: choice
+        default: both
+        options: [both, android, ios]
   pull_request:
     types: [labeled]
 
@@ -72,6 +77,7 @@ jobs:
     # manual dispatch carry no label and must not be filtered by one.
     if: >-
       ${{ vars.E2E_ENABLED == 'true'
+      && inputs.platform != 'ios'
       && (github.event_name != 'pull_request'
       || github.event.label.name == 'e2e') }}
     # Sized from the first run in which the flows actually executed. That run
@@ -211,3 +217,88 @@ jobs:
             logcat-full.txt
             ~/.maestro/tests/**
           if-no-files-found: ignore
+
+  # The same flows on an iOS simulator (release build, JS bundled, no signing). After the
+  # Android job, never beside it: both drive the one staging fixture the seeder resets.
+  e2e-ios:
+    name: e2e (Maestro, iOS)
+    needs: e2e
+    if: >-
+      ${{ always()
+      && vars.E2E_ENABLED == 'true'
+      && inputs.platform != 'android'
+      && (github.event_name != 'pull_request'
+      || github.event.label.name == 'e2e') }}
+    runs-on: xcode-27
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Select Xcode 27.2
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: pnpm install --frozen-lockfile --config.node-linker=hoisted
+      - name: Cache CocoaPods downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: pods-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pods-${{ runner.os }}-
+      - name: Point the build at staging
+        env:
+          E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+          E2E_SUPABASE_ANON_KEY: ${{ secrets.E2E_SUPABASE_ANON_KEY }}
+          PLIST_B64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        run: |
+          printf 'EXPO_PUBLIC_SUPABASE_URL=%s\nEXPO_PUBLIC_SUPABASE_ANON_KEY=%s\nEXPO_PUBLIC_ALLOW_SCREENSHOTS=1\n' \
+            "$E2E_SUPABASE_URL" "$E2E_SUPABASE_ANON_KEY" > apps/mobile/.env
+          printf '%s' "$PLIST_B64" | base64 -d > apps/mobile/GoogleService-Info.plist
+      - name: Build the simulator app
+        working-directory: apps/mobile
+        env:
+          SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+        run: |
+          pnpm exec expo prebuild --platform ios --clean
+          xcodebuild -workspace ios/Waves.xcworkspace -scheme Waves -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Boot a simulator and install
+        run: |
+          udid="$(xcrun simctl list devices available -j | node -e '
+            const d = JSON.parse(require("fs").readFileSync(0)).devices;
+            const ios = Object.keys(d).filter((k) => k.includes("iOS")).sort().reverse();
+            for (const k of ios) { const p = d[k].find((x) => /^iPhone \d+$/.test(x.name)); if (p) { console.log(p.udid); break; } }')"
+          [ -n "$udid" ] || { echo "no iPhone simulator"; exit 1; }
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/Waves.app"
+      - name: Run Maestro flows
+        env:
+          E2E_PLATFORM: ios
+          E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+          E2E_SERVICE_KEY: ${{ secrets.E2E_SERVICE_KEY }}
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+          E2E_FLOWS: ${{ inputs.flows }}
+        run: bash e2e/run-maestro.sh
+      - name: Upload Maestro report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maestro-report-ios
+          path: ~/.maestro/tests/**
+          if-no-files-found: ignore
+      - name: Scrub secrets
+        if: always()
+        run: rm -f apps/mobile/.env apps/mobile/GoogleService-Info.plist
