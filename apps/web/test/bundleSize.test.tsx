@@ -1,6 +1,7 @@
 /**
  * What must stay out of the first download. Every page once carried all four
- * languages; one plain `import` somewhere is all it takes.
+ * languages, and the export pages the whole spreadsheet library, because one
+ * plain `import` somewhere is all it takes.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -55,6 +56,10 @@ describe('what a page downloads', () => {
       'i18n-hi.ts',
       'i18n-ta.ts',
     ]);
+  });
+
+  it('ships the spreadsheet library only with the two pages that read a file', () => {
+    expect(importersOf(/^xlsx/)).toEqual(['lib/company/import.ts', 'lib/groupImport.ts']);
   });
 });
 
