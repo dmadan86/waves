@@ -284,6 +284,11 @@ export function VoiceEntryScreen() {
   const remove = (key: string): void => {
     setDrafts((list) => list.filter((d) => d.key !== key));
     setEditing((current) => (current === key ? null : current));
+    // The last one discarded with nothing saved: back to the idle page.
+    if (drafts.length === 1 && batches.length === 0) {
+      setHeard('');
+      setPhase('idle');
+    }
   };
   const restart = (): void => {
     setDrafts([]);
@@ -356,6 +361,8 @@ export function VoiceEntryScreen() {
     phase === 'listening' &&
     (stage?.status === 'permission' || stage?.status === 'error' || stage?.status === 'noSpeech');
   const reviewing = drafts.length > 0;
+  // Nothing yet: the idle page, which also stays under the listening page so a held mic keeps its touch.
+  const showIdle = !reviewing && batches.length === 0 && !heard;
   const saveLabel =
     summary.label === 'none'
       ? s.nothingReady
@@ -393,7 +400,7 @@ export function VoiceEntryScreen() {
         restartLabel={s.startOver}
       />
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-        {phase === 'idle' && batches.length === 0 ? (
+        {showIdle ? (
           <EntryIdle
             typed={typed}
             onType={setTyped}
@@ -401,6 +408,7 @@ export function VoiceEntryScreen() {
             onExample={ingest}
             onMicIn={micIn}
             onMicOut={micOut}
+            quiet={phase === 'listening'}
           />
         ) : (
           <>
@@ -413,7 +421,14 @@ export function VoiceEntryScreen() {
                 paddingBottom: theme.spacing.lg,
               }}
             >
-              {heard ? <EntryHeard key={heard} text={heard} onSubmit={ingest} /> : null}
+              {heard ? (
+                <EntryHeard
+                  key={heard}
+                  text={heard}
+                  onSubmit={ingest}
+                  quiet={phase === 'listening'}
+                />
+              ) : null}
               {batches.map((batch) => (
                 <EntrySavedCard
                   key={batch.id}

@@ -27,7 +27,16 @@ export interface EntryFmt {
 }
 
 /** "What you said": the manta, the words and a pencil that opens them for correcting. */
-export function EntryHeard({ text, onSubmit }: { text: string; onSubmit: (text: string) => void }) {
+export function EntryHeard({
+  text,
+  onSubmit,
+  quiet,
+}: {
+  text: string;
+  onSubmit: (text: string) => void;
+  /** The listening page is drawn over this one: keep a single manta alive. */
+  quiet?: boolean;
+}) {
   const theme = useTheme();
   const { t } = useStrings();
   const s = t.voiceEntry;
@@ -36,7 +45,7 @@ export function EntryHeard({ text, onSubmit }: { text: string; onSubmit: (text: 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
       <View style={{ width: 44, alignItems: 'center' }}>
-        <WavesCompanion mood="idle" size={44} />
+        {quiet ? null : <WavesCompanion mood="idle" size={44} />}
       </View>
       <View style={{ flex: 1 }}>
         <Text variant="micro" tone="muted">

@@ -20,6 +20,7 @@ export function EntryIdle({
   onExample,
   onMicIn,
   onMicOut,
+  quiet,
 }: {
   typed: string;
   onType: (text: string) => void;
@@ -27,6 +28,8 @@ export function EntryIdle({
   onExample: (text: string) => void;
   onMicIn: () => void;
   onMicOut: () => void;
+  /** The listening page is drawn over this one: keep a single manta alive. */
+  quiet?: boolean;
 }) {
   const theme = useTheme();
   const { t } = useStrings();
@@ -34,7 +37,7 @@ export function EntryIdle({
   return (
     <View style={{ flex: 1, paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md }}>
       <View style={{ alignItems: 'center', gap: theme.spacing.xs, paddingTop: theme.spacing.md }}>
-        <WavesCompanion mood="idle" size={88} />
+        {quiet ? <View style={{ height: 88 }} /> : <WavesCompanion mood="idle" size={88} />}
         <Text variant="title" align="center">
           {s.idleTitle}
         </Text>
