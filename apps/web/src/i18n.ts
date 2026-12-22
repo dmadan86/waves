@@ -274,7 +274,6 @@ export interface WebStrings {
     isOwed: string;
     owes: string;
     whoPaysWhom: string;
-    whoPaysWhomNote: string;
     /** The who-pays-whom rows, worded as the phone words them. */
     youPayName: string;
     namePaysYou: string;
@@ -283,7 +282,6 @@ export interface WebStrings {
     yourPayments: string;
     otherPayments: string;
     addAnExpense: string;
-    installNote: string;
   };
   /** Adding one expense, equally split, and nothing cleverer. */
   add: {
@@ -307,7 +305,6 @@ export interface WebStrings {
     editTitle: string;
     splitMethod: string;
     invalidSplit: string;
-    runningSum: string;
     cannotEditSplit: string;
   };
   /** Attaching where a spend happened (A43). Coordinates only on the web — the
@@ -883,11 +880,8 @@ export interface WebStrings {
     signOut: string;
     guestLabel: string;
     overviewTitle: string;
-    groupsCount: PluralForms;
-    youreOwed: string;
     youOwe: string;
     net: string;
-    activeGroups: string;
     /** The one-line answer the dashboard hero gives: are you up or down. */
     youGetBack: string;
     youNeedToPay: string;
@@ -904,7 +898,6 @@ export interface WebStrings {
     guestTitle: string;
     guestBody: string;
     guestCta: string;
-    selectGroupHint: string;
     membersCount: PluralForms;
     yourNet: string;
     openGroup: string;
@@ -966,8 +959,6 @@ export interface WebStrings {
     disputedBadge: string;
     markNeedsFix: string;
     markCorrect: string;
-    resolvedNeedsFix: string;
-    resolvedCorrect: string;
     withdrawn: string;
     splitKind: {
       equal: string;
@@ -1230,17 +1221,10 @@ export interface WebStrings {
     currency: string;
     country: string;
     paymentHandle: string;
-    paymentHandleBody: string;
     paymentRail: string;
     save: string;
     saved: string;
     notifications: string;
-    notifyInvolvesMe: string;
-    notifyDigest: string;
-    notifySettlements: string;
-    notifyNudges: string;
-    notifyWeekly: string;
-    notifyEmail: string;
     language: string;
     languageBody: string;
     guestTitle: string;
@@ -1294,7 +1278,6 @@ export interface WebStrings {
      * the oracle it exists to close.
      */
     findRow: string;
-    findRowHint: string;
     findTitle: string;
     findHint: string;
     findPlaceholder: string;
@@ -1672,16 +1655,12 @@ const en: WebStrings = {
     isOwed: 'is owed',
     owes: 'owes',
     whoPaysWhom: 'Who pays whom',
-    whoPaysWhomNote:
-      'The fewest payments that settle everybody. Nobody is made to pay somebody they never split anything with.',
     youPayName: 'You pay {name}',
     namePaysYou: '{name} pays you',
     paysWhom: '{from} pays {to}',
     yourPayments: 'Your payments',
     otherPayments: 'Between other people',
     addAnExpense: 'Add an expense',
-    installNote:
-      'Install Waves to scan receipts, settle over UPI and keep this working without a signal.',
   },
   add: {
     title: 'Add an expense',
@@ -1704,7 +1683,6 @@ const en: WebStrings = {
     editTitle: 'Edit expense',
     splitMethod: 'How to split',
     invalidSplit: 'These shares do not add up yet.',
-    runningSum: '{sum} of {total}',
     cannotEditSplit: 'This bill was split in a way the web cannot edit yet — open it in the app.',
   },
   itemize: {
@@ -2131,11 +2109,8 @@ const en: WebStrings = {
     signOut: 'Sign out',
     guestLabel: 'Guest',
     overviewTitle: 'Overview',
-    groupsCount: { one: '{n} group', other: '{n} groups' },
-    youreOwed: "You're owed",
     youOwe: 'You owe',
     net: 'Net position',
-    activeGroups: 'Active groups',
     youGetBack: 'You get back',
     youNeedToPay: 'You need to pay',
     addExpense: 'Add expense',
@@ -2150,7 +2125,6 @@ const en: WebStrings = {
     guestTitle: "You're browsing as a guest",
     guestBody: 'Sign in to keep your groups and add across more than one.',
     guestCta: 'Sign in',
-    selectGroupHint: 'Pick a group to see who owes whom.',
     membersCount: { one: '{n} member', other: '{n} members' },
     yourNet: 'Your balance',
     openGroup: 'Open group',
@@ -2198,8 +2172,6 @@ const en: WebStrings = {
     disputedBadge: 'Flagged',
     markNeedsFix: 'Agree it needs fixing',
     markCorrect: 'It is correct',
-    resolvedNeedsFix: 'Agreed it needs fixing',
-    resolvedCorrect: 'Marked correct',
     withdrawn: 'Withdrawn',
     splitKind: {
       equal: 'Split equally',
@@ -2437,17 +2409,10 @@ const en: WebStrings = {
     currency: 'Default currency',
     country: 'Country',
     paymentHandle: 'Payment handle',
-    paymentHandleBody: 'Shown to people settling up with you, so they can pay without asking.',
     paymentRail: 'Paid via',
     save: 'Save',
     saved: 'Saved',
     notifications: 'What we tell you about',
-    notifyInvolvesMe: 'Only things that involve me',
-    notifyDigest: 'A daily summary of group activity',
-    notifySettlements: 'When somebody pays me, or asks me to confirm',
-    notifyNudges: 'Reminders somebody sends me',
-    notifyWeekly: 'A weekly email',
-    notifyEmail: 'Email me at all',
     language: 'Language',
     languageBody: 'Changing this reloads the page.',
     guestTitle: 'You are a guest',
@@ -2488,7 +2453,6 @@ const en: WebStrings = {
     noneHere: '{name} is not on anything here yet.',
     squareWith: 'You are square with each other.',
     findRow: 'Find someone',
-    findRowHint: 'By their exact email address or phone number',
     findTitle: 'Find someone',
     findHint: 'Type the exact email address or phone number they use on Waves.',
     findPlaceholder: 'Email or phone',
@@ -2852,16 +2816,12 @@ const ta: WebStrings = {
     isOwed: 'பெற வேண்டியது',
     owes: 'தர வேண்டியது',
     whoPaysWhom: 'யார் யாருக்குத் தருவது',
-    whoPaysWhomNote:
-      'அனைவரையும் தீர்க்கும் மிகக் குறைந்த கொடுப்பனவுகள். எதையும் சேர்ந்து பிரிக்காத ஒருவருக்கு யாரும் பணம் தர வேண்டியதில்லை.',
     youPayName: 'நீங்கள் {name}க்குச் செலுத்துகிறீர்கள்',
     namePaysYou: '{name} உங்களுக்குச் செலுத்துகிறார்',
     paysWhom: '{from} {to}க்குச் செலுத்துகிறார்',
     yourPayments: 'உங்கள் பரிமாற்றங்கள்',
     otherPayments: 'மற்றவர்களுக்கு இடையே',
     addAnExpense: 'ஒரு செலவைச் சேர்',
-    installNote:
-      'ரசீதுகளை ஸ்கேன் செய்ய, UPI மூலம் தீர்க்க, சிக்னல் இல்லாமலும் இது வேலை செய்ய — Waves ஐ நிறுவுங்கள்.',
   },
   add: {
     title: 'ஒரு செலவைச் சேர்',
@@ -2884,7 +2844,6 @@ const ta: WebStrings = {
     editTitle: 'செலவைத் திருத்து',
     splitMethod: 'எப்படிப் பிரிப்பது',
     invalidSplit: 'இந்தப் பங்குகள் இன்னும் சரியாகக் கூடவில்லை.',
-    runningSum: '{total} இல் {sum}',
     cannotEditSplit: 'இந்த பில் இணையம் இன்னும் திருத்த முடியாத வகையில் பிரிக்கப்பட்டது — செயலியில் திறக்கவும்.',
   },
   itemize: {
@@ -3318,11 +3277,8 @@ const ta: WebStrings = {
     signOut: 'வெளியேறு',
     guestLabel: 'விருந்தினர்',
     overviewTitle: 'கண்ணோட்டம்',
-    groupsCount: { one: '{n} குழு', other: '{n} குழுக்கள்' },
-    youreOwed: 'உங்களுக்கு வர வேண்டியது',
     youOwe: 'நீங்கள் தர வேண்டியது',
     net: 'நிகர நிலை',
-    activeGroups: 'செயலில் உள்ள குழுக்கள்',
     youGetBack: 'உங்களுக்கு வர வேண்டியது',
     youNeedToPay: 'நீங்கள் தர வேண்டியது',
     addExpense: 'செலவைச் சேர்',
@@ -3337,7 +3293,6 @@ const ta: WebStrings = {
     guestTitle: 'நீங்கள் விருந்தினராக உலாவுகிறீர்கள்',
     guestBody: 'உங்கள் குழுக்களை வைத்திருக்கவும், ஒன்றுக்கு மேற்பட்டவற்றில் சேர்க்கவும் உள்நுழையவும்.',
     guestCta: 'உள்நுழை',
-    selectGroupHint: 'யார் யாருக்குத் தர வேண்டும் என்பதைக் காண ஒரு குழுவைத் தேர்ந்தெடுக்கவும்.',
     membersCount: { one: '{n} உறுப்பினர்', other: '{n} உறுப்பினர்கள்' },
     yourNet: 'உங்கள் இருப்பு',
     openGroup: 'குழுவைத் திற',
@@ -3385,8 +3340,6 @@ const ta: WebStrings = {
     disputedBadge: 'குறிக்கப்பட்டது',
     markNeedsFix: 'சரிசெய்ய வேண்டும் என ஒப்புக்கொள்',
     markCorrect: 'இது சரியானது',
-    resolvedNeedsFix: 'சரிசெய்ய வேண்டும் என ஒப்புக்கொள்ளப்பட்டது',
-    resolvedCorrect: 'சரியெனக் குறிக்கப்பட்டது',
     withdrawn: 'திரும்பப் பெறப்பட்டது',
     splitKind: {
       equal: 'சமமாகப் பிரி',
@@ -3625,17 +3578,10 @@ const ta: WebStrings = {
     currency: 'இயல்பு நாணயம்',
     country: 'நாடு',
     paymentHandle: 'பணம் பெறும் முகவரி',
-    paymentHandleBody: 'உங்களுக்குப் பணம் தருபவர்களுக்குக் காட்டப்படும், கேட்காமல் அனுப்ப.',
     paymentRail: 'எதன் மூலம் பணம்',
     save: 'சேமி',
     saved: 'சேமிக்கப்பட்டது',
     notifications: 'எதைப் பற்றி சொல்ல வேண்டும்',
-    notifyInvolvesMe: 'என்னைச் சார்ந்தவை மட்டும்',
-    notifyDigest: 'குழு நடவடிக்கைகளின் தினசரி சுருக்கம்',
-    notifySettlements: 'யாரோ பணம் தந்தால், அல்லது உறுதிப்படுத்தச் சொன்னால்',
-    notifyNudges: 'யாரோ அனுப்பும் நினைவூட்டல்கள்',
-    notifyWeekly: 'வாராந்திர மின்னஞ்சல்',
-    notifyEmail: 'மின்னஞ்சல் அனுப்பவும்',
     language: 'மொழி',
     languageBody: 'இதை மாற்றினால் பக்கம் மீண்டும் ஏற்றப்படும்.',
     guestTitle: 'நீங்கள் விருந்தினர்',
@@ -3675,7 +3621,6 @@ const ta: WebStrings = {
     noneHere: '{name} இன்னும் எந்தப் பில்லிலும் இல்லை.',
     squareWith: 'நீங்கள் இருவரும் சரியாக இருக்கிறீர்கள்.',
     findRow: 'ஒருவரைத் தேடுங்கள்',
-    findRowHint: 'அவரது சரியான மின்னஞ்சல் முகவரி அல்லது தொலைபேசி எண் மூலம்',
     findTitle: 'ஒருவரைத் தேடுங்கள்',
     findHint: 'அவர் Waves-இல் பயன்படுத்தும் மின்னஞ்சல் முகவரியையோ தொலைபேசி எண்ணையோ அப்படியே தட்டச்சு செய்யுங்கள்.',
     findPlaceholder: 'மின்னஞ்சல் அல்லது தொலைபேசி',
@@ -4035,15 +3980,12 @@ const hi: WebStrings = {
     isOwed: 'को मिलने हैं',
     owes: 'को देने हैं',
     whoPaysWhom: 'कौन किसे देगा',
-    whoPaysWhomNote:
-      'सबका हिसाब बराबर करने वाले सबसे कम भुगतान। किसी को ऐसे व्यक्ति को पैसे देने के लिए नहीं कहा जाता जिसके साथ उसने कभी कुछ बाँटा ही नहीं।',
     youPayName: 'आप {name} को भुगतान करते हैं',
     namePaysYou: '{name} आपको भुगतान करते हैं',
     paysWhom: '{from} {to} को भुगतान करते हैं',
     yourPayments: 'आपके भुगतान',
     otherPayments: 'बाकी लोगों के बीच',
     addAnExpense: 'खर्च जोड़ें',
-    installNote: 'रसीदें स्कैन करने, UPI से निपटाने और बिना सिग्नल भी यह चलाने के लिए Waves इंस्टॉल करें।',
   },
   add: {
     title: 'खर्च जोड़ें',
@@ -4065,7 +4007,6 @@ const hi: WebStrings = {
     editTitle: 'खर्च संपादित करें',
     splitMethod: 'कैसे बाँटें',
     invalidSplit: 'ये हिस्से अभी पूरे नहीं जुड़ते।',
-    runningSum: '{total} में से {sum}',
     cannotEditSplit: 'यह बिल ऐसे बाँटा गया जिसे वेब अभी संपादित नहीं कर सकता — इसे ऐप में खोलें।',
   },
   itemize: {
@@ -4486,11 +4427,8 @@ const hi: WebStrings = {
     signOut: 'साइन आउट',
     guestLabel: 'मेहमान',
     overviewTitle: 'सिंहावलोकन',
-    groupsCount: { one: '{n} समूह', other: '{n} समूह' },
-    youreOwed: 'आपको मिलने हैं',
     youOwe: 'आपको देने हैं',
     net: 'कुल स्थिति',
-    activeGroups: 'सक्रिय समूह',
     youGetBack: 'आपको मिलने हैं',
     youNeedToPay: 'आपको देने हैं',
     addExpense: 'खर्च जोड़ें',
@@ -4505,7 +4443,6 @@ const hi: WebStrings = {
     guestTitle: 'आप मेहमान के रूप में देख रहे हैं',
     guestBody: 'अपने समूह बनाए रखने और एक से ज़्यादा में जोड़ने के लिए साइन इन करें।',
     guestCta: 'साइन इन करें',
-    selectGroupHint: 'कौन किसे देगा यह देखने के लिए कोई समूह चुनें।',
     membersCount: { one: '{n} सदस्य', other: '{n} सदस्य' },
     yourNet: 'आपका हिसाब',
     openGroup: 'समूह खोलें',
@@ -4553,8 +4490,6 @@ const hi: WebStrings = {
     disputedBadge: 'चिह्नित',
     markNeedsFix: 'मानें कि सुधार चाहिए',
     markCorrect: 'यह सही है',
-    resolvedNeedsFix: 'माना गया कि सुधार चाहिए',
-    resolvedCorrect: 'सही चिह्नित',
     withdrawn: 'वापस लिया',
     splitKind: {
       equal: 'बराबर बाँटें',
@@ -4789,17 +4724,10 @@ const hi: WebStrings = {
     currency: 'डिफ़ॉल्ट मुद्रा',
     country: 'देश',
     paymentHandle: 'भुगतान पता',
-    paymentHandleBody: 'आपको भुगतान करने वालों को दिखता है, ताकि पूछना न पड़े.',
     paymentRail: 'किसके ज़रिए',
     save: 'सहेजें',
     saved: 'सहेजा गया',
     notifications: 'किस बारे में बताएँ',
-    notifyInvolvesMe: 'केवल वे बातें जिनसे मेरा वास्ता है',
-    notifyDigest: 'समूह गतिविधि का रोज़ का सारांश',
-    notifySettlements: 'जब कोई मुझे भुगतान करे या पुष्टि माँगे',
-    notifyNudges: 'किसी की भेजी याद-दिलाहट',
-    notifyWeekly: 'साप्ताहिक ईमेल',
-    notifyEmail: 'मुझे ईमेल भेजें',
     language: 'भाषा',
     languageBody: 'इसे बदलने पर पेज फिर से लोड होगा.',
     guestTitle: 'आप अतिथि हैं',
@@ -4839,7 +4767,6 @@ const hi: WebStrings = {
     noneHere: '{name} अभी किसी बिल पर नहीं हैं।',
     squareWith: 'आप दोनों बराबर हैं.',
     findRow: 'किसी को खोजें',
-    findRowHint: 'उनके ठीक ईमेल या फ़ोन नंबर से',
     findTitle: 'किसी को खोजें',
     findHint: 'वही ईमेल पता या फ़ोन नंबर लिखें जो वे Waves पर इस्तेमाल करते हैं।',
     findPlaceholder: 'ईमेल या फ़ोन',
@@ -5208,15 +5135,12 @@ const ar: WebStrings = {
     isOwed: 'له',
     owes: 'عليه',
     whoPaysWhom: 'من يدفع لمن',
-    whoPaysWhomNote:
-      'أقل عدد من الدفعات يسوّي حساب الجميع. ولا يُطلب من أحد أن يدفع لشخص لم يقسّم معه شيئًا قط.',
     youPayName: 'تدفع لـ {name}',
     namePaysYou: 'يدفع لك {name}',
     paysWhom: 'يدفع {from} لـ {to}',
     yourPayments: 'دفعاتك',
     otherPayments: 'بين أشخاص آخرين',
     addAnExpense: 'أضف مصروفًا',
-    installNote: 'ثبّت Waves لمسح الإيصالات والتسوية عبر UPI ولكي يعمل هذا دون اتصال.',
   },
   add: {
     title: 'أضف مصروفًا',
@@ -5238,7 +5162,6 @@ const ar: WebStrings = {
     editTitle: 'تعديل المصروف',
     splitMethod: 'كيفية التقسيم',
     invalidSplit: 'هذه الحصص لا تتوافق بعد.',
-    runningSum: '{sum} من {total}',
     cannotEditSplit: 'قُسّمت هذه الفاتورة بطريقة لا يمكن للويب تعديلها بعد — افتحها في التطبيق.',
   },
   itemize: {
@@ -5680,18 +5603,8 @@ const ar: WebStrings = {
     signOut: 'تسجيل الخروج',
     guestLabel: 'ضيف',
     overviewTitle: 'نظرة عامة',
-    groupsCount: {
-      zero: 'لا مجموعات',
-      one: 'مجموعة واحدة',
-      two: 'مجموعتان',
-      few: '{n} مجموعات',
-      many: '{n} مجموعة',
-      other: '{n} مجموعة',
-    },
-    youreOwed: 'لك',
     youOwe: 'عليك',
     net: 'الصافي',
-    activeGroups: 'المجموعات النشطة',
     youGetBack: 'لك',
     youNeedToPay: 'عليك',
     addExpense: 'أضف مصروفًا',
@@ -5712,7 +5625,6 @@ const ar: WebStrings = {
     guestTitle: 'أنت تتصفّح كضيف',
     guestBody: 'سجّل الدخول للاحتفاظ بمجموعاتك وللإضافة في أكثر من واحدة.',
     guestCta: 'تسجيل الدخول',
-    selectGroupHint: 'اختر مجموعة لترى من يدفع لمن.',
     membersCount: {
       zero: 'لا أعضاء',
       one: 'عضو واحد',
@@ -5767,8 +5679,6 @@ const ar: WebStrings = {
     disputedBadge: 'موسوم',
     markNeedsFix: 'أوافق أنه يحتاج إصلاحًا',
     markCorrect: 'إنه صحيح',
-    resolvedNeedsFix: 'اتُّفق أنه يحتاج إصلاحًا',
-    resolvedCorrect: 'وُسم كصحيح',
     withdrawn: 'مسحوب',
     splitKind: {
       equal: 'تقسيم بالتساوي',
@@ -6024,17 +5934,10 @@ const ar: WebStrings = {
     currency: 'العملة الافتراضية',
     country: 'الدولة',
     paymentHandle: 'عنوان الدفع',
-    paymentHandleBody: 'يظهر لمن يسدد لك، ليدفع دون أن يسأل.',
     paymentRail: 'يُدفع عبر',
     save: 'حفظ',
     saved: 'تم الحفظ',
     notifications: 'ما الذي نخبرك به',
-    notifyInvolvesMe: 'ما يخصني فقط',
-    notifyDigest: 'ملخص يومي لنشاط المجموعة',
-    notifySettlements: 'حين يدفع لي أحد أو يطلب تأكيدًا',
-    notifyNudges: 'التذكيرات التي يرسلها أحدهم',
-    notifyWeekly: 'بريد أسبوعي',
-    notifyEmail: 'راسلني بالبريد',
     language: 'اللغة',
     languageBody: 'تغيير هذا يعيد تحميل الصفحة.',
     guestTitle: 'أنت ضيف',
@@ -6075,7 +5978,6 @@ const ar: WebStrings = {
     noneHere: '{name} ليس على أي فاتورة هنا بعد.',
     squareWith: 'أنتما متعادلان.',
     findRow: 'ابحث عن شخص',
-    findRowHint: 'ببريده الإلكتروني أو رقم هاتفه بالضبط',
     findTitle: 'ابحث عن شخص',
     findHint: 'اكتب بالضبط البريد الإلكتروني أو رقم الهاتف الذي يستخدمه على Waves.',
     findPlaceholder: 'بريد إلكتروني أو هاتف',
