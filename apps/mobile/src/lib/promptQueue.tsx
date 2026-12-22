@@ -58,7 +58,7 @@ import {
 import { usePathname } from 'expo-router';
 
 /** Focused capture screens: ordinary prompts wait while a widget cold launch is active. */
-const QUIET_ROUTES = ['/voice', '/start'];
+const QUIET_ROUTES = ['/voice', '/voice-assistant', '/start'];
 
 /** Claims at or above this are full-screen surfaces, not pop-ups. */
 export const FULL_SCREEN_PRIORITY = 1000;
