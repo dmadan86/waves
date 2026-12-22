@@ -3,8 +3,8 @@
  *
  * A Splitwise export carries only each person's NET per row, yet the acceptance
  * bar for bringing a group across (TDR §10) is that the *balances* round-trip
- * exactly. This test takes a real 90-plus-row export — a two-week Vietnam trip
- * with five people, three of them member-to-member repayments — parses it,
+ * exactly. This test takes a made-up 90-row export — a two-week trip with five
+ * people, three of the rows member-to-member repayments — parses it,
  * imports it through `waves_import_ledger`, and checks that:
  *
  *   - the five people become one real member (the importing account) and four
@@ -34,20 +34,20 @@ import {
 import { SPLITWISE_EXPORT_CSV } from './fixtures/splitwiseExport.js';
 import { big, connect } from './helpers.js';
 
-/** The account the import lands in — its Splitwise column is "Madan D". */
-const USER_NAME = 'Madan D';
+/** The account the import lands in — its Splitwise column is "Asha K". */
+const USER_NAME = 'Asha K';
 
 /**
- * Splitwise's own "Total balance" row from the bottom of the export, in minor
+ * The "Total balance" row from the bottom of the export, in minor
  * units. The importer never reads this row (it is not an expense); it is the
  * independent oracle every derived balance must match.
  */
 const EXPECTED_NET: Readonly<Record<string, bigint>> = {
-  'Madan D': 2_418_242n,
-  Hethu: -41_148n,
-  'Lokesh Rangasamy': -1_517_166n,
-  Renny: -499_679n,
-  Gayathri: -360_249n,
+  'Asha K': 13_342_778n,
+  Bruno: -7_662_391n,
+  'Chitra Velan': -3_554_912n,
+  Dev: -5_106_989n,
+  Elif: 2_981_514n,
 };
 
 let client: Client;
@@ -110,7 +110,7 @@ describe('splitwise import: parsing', () => {
   });
 
   it('finds the five people, in column order', () => {
-    expect(parse.people).toEqual(['Madan D', 'Hethu', 'Lokesh Rangasamy', 'Renny', 'Gayathri']);
+    expect(parse.people).toEqual(['Asha K', 'Bruno', 'Chitra Velan', 'Dev', 'Elif']);
   });
 
   it('separates the three member-to-member payments from the expenses', () => {
