@@ -243,11 +243,10 @@ expenses.patch('/expenses/:expenseId', requireScope('expenses.write'), async (c)
   }
   const clientMutationId = mutationIdFor(me.tokenId, input.route, c.req.header('Idempotency-Key'));
 
-  // The refusal has to be made here. The ledger takes a stale base on purpose:
-  // for the app, the later edit wins and the loser is noted in the activity log
-  // (`waves_apply_expense`). An edit that lands between this check and the write
-  // below is therefore still written over; closing that gap needs the database
-  // to refuse, inside the transaction that writes.
+  // The early answer, before anything is computed. An edit that lands after this
+  // check is caught by `refuseStaleBase` below: the database then refuses inside
+  // the transaction that writes. The app does not ask for that, and its later
+  // edit wins (`waves_apply_expense`).
   if (baseVersionNo !== null && baseVersionNo !== current?.currentVersion?.version_no) {
     // A retry of an edit that landed is stale only because of itself. It goes
     // on to `expense-write`, which answers it as a replay.
@@ -276,6 +275,7 @@ expenses.patch('/expenses/:expenseId', requireScope('expenses.write'), async (c)
     payers: input.payers,
     notes: input.notes,
     baseVersionNo,
+    refuseStaleBase: baseVersionNo !== null,
     clientMutationId,
   });
 

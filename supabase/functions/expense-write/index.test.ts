@@ -229,6 +229,71 @@ describe('an assistant allowance', () => {
   });
 });
 
+describe('an edit that must not replace a newer one', () => {
+  const AT_VERSION = 'waves_apply_expense_at_version';
+  const strict = { baseVersionNo: 3, refuseStaleBase: true };
+  const landed = () => ({
+    data: { expenseId: EXPENSE, versionId: testUuid(0xe3, 1), versionNo: 4, replayed: false },
+  });
+
+  it('is written by the function that checks, and by nothing else', async () => {
+    backend.rpcs[AT_VERSION] = landed;
+    expect((await write(strict)).body).toMatchObject({ versionNo: 4 });
+    expect(backend.callsTo(AT_VERSION).map((c) => c.body)).toEqual([
+      expect.objectContaining({ p_expense_id: EXPENSE, p_base_version_no: 3 }),
+    ]);
+    expect(ledgerWrites()).toHaveLength(0);
+  });
+
+  it('is a 409 when another edit landed first, and gives the allowance back', async () => {
+    backend.rpcs[AT_VERSION] = () => ({
+      error: { code: '23514', message: 'STALE_REVISION: The expense changed since you read it.' },
+    });
+    const { status, body } = await write(strict);
+    expect(status).toBe(409);
+    expect(body.code).toBe('STALE_REVISION');
+    expect(ledgerWrites()).toHaveLength(0);
+    expect(finishes()).toEqual([expect.objectContaining({ p_action: null })]);
+  });
+
+  it('is written the old way while the database does not have that function', async () => {
+    backend.rpcs[AT_VERSION] = () => ({
+      error: {
+        code: 'PGRST202',
+        message: `Could not find the function public.${AT_VERSION}(p_amount, p_base_version_no) in the schema cache`,
+      },
+    });
+    expect((await write(strict)).status).toBe(200);
+    expect(ledgerWrites().map((c) => c.body)).toEqual([
+      expect.objectContaining({ p_base_version_no: 3 }),
+    ]);
+  });
+
+  it.each([
+    ['PGRST202', 'Could not find the function public.something_else(p_x) in the schema cache'],
+    ['42883', 'function public.waves_apply_expense(p_group_id => uuid) does not exist'],
+    ['42501', `permission denied for function ${AT_VERSION}`],
+  ])('is not written the old way for any other failure (%s: %s)', async (code, message) => {
+    backend.rpcs[AT_VERSION] = () => ({ error: { code, message } });
+    expect((await write(strict)).status).toBe(500);
+    expect(ledgerWrites()).toHaveLength(0);
+  });
+
+  it('has to say which version it means', async () => {
+    const { status, body } = await write({ refuseStaleBase: true });
+    expect(status).toBe(400);
+    expect(body.code).toBe('VALIDATION_FAILED');
+    expect(ledgerWrites()).toHaveLength(0);
+  });
+
+  it('leaves an app edit alone: with a base and no such request, the later edit wins', async () => {
+    backend.rpcs[AT_VERSION] = landed;
+    expect((await write({ baseVersionNo: 3 })).status).toBe(200);
+    expect(backend.callsTo(AT_VERSION)).toHaveLength(0);
+    expect(ledgerWrites()).toHaveLength(1);
+  });
+});
+
 it.each(['0', '-4001', '40.01', 'lots'])('refuses the amount %s', async (amount) => {
   expect((await write({ amount })).status).toBe(400);
   expect(backend.callsTo('waves_agent_reserve_write')).toHaveLength(0);

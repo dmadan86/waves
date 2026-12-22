@@ -123,8 +123,8 @@ first result back, not a second group.
   changed since, you get `409 conflict`. Read it again and decide.
 - **Expenses**: send `base_version_no` with the `version_no` you read. If the
   expense has changed since, you get `409 conflict`. Read it again and decide.
-  Without it, the later edit wins. Two edits in the same instant can still both
-  be accepted; every version is kept.
+  Of two edits sent in the same instant, one is accepted and the other gets the
+  `409`. Without `base_version_no`, the later edit wins. Every version is kept.
 
 ## Next
 
