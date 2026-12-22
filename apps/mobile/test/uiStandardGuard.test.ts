@@ -7,11 +7,12 @@
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import { adHocRowDivider, describeRules, perRowCard, type GuardRules } from './uiGuardRules';
+import { sourcePath } from './support/sourcePaths';
 
 const SRC = join(process.cwd(), 'src');
 
@@ -24,7 +25,7 @@ function sources(dir: string): string[] {
 }
 
 const files = sources(join(SRC, 'app')).map(
-  (p) => [relative(SRC, p), readFileSync(p, 'utf8')] as const,
+  (p) => [sourcePath(SRC, p), readFileSync(p, 'utf8')] as const,
 );
 
 /** A hand-drawn card: a plain View with the surface fill and a 12-24 corner. */
@@ -110,7 +111,7 @@ describe('no uppercase captions', () => {
     const all = sources(SRC).filter((p) => !p.endsWith('groupExportHtml.ts'));
     const offenders = all
       .filter((p) => /textTransform:\s*'uppercase'/.test(readFileSync(p, 'utf8')))
-      .map((p) => relative(SRC, p));
+      .map((p) => sourcePath(SRC, p));
     expect(offenders).toEqual([]);
   });
 });
@@ -165,7 +166,7 @@ const DOTS_LEGACY = [
 
 describe('⋮ buttons use OverflowMenu', () => {
   const dots = sources(SRC)
-    .map((p) => [relative(SRC, p), readFileSync(p, 'utf8')] as const)
+    .map((p) => [sourcePath(SRC, p), readFileSync(p, 'utf8')] as const)
     .filter(([, text]) => /ellipsis-vertical/.test(text) && !/OverflowMenu/.test(text));
   it('no new file draws a ⋮ without OverflowMenu', () => {
     expect(dots.map(([path]) => path).filter((path) => !DOTS_LEGACY.includes(path))).toEqual([]);
@@ -203,7 +204,7 @@ function headerScrollsUnderStatusBar(text: string): boolean {
 describe('a header that scrolls away does not leave the body under the status bar', () => {
   it('every such screen uses StatusScrollView or useStatusScrim', () => {
     const offenders = sources(SRC)
-      .map((p) => [relative(SRC, p), readFileSync(p, 'utf8')] as const)
+      .map((p) => [sourcePath(SRC, p), readFileSync(p, 'utf8')] as const)
       .filter(([, text]) => headerScrollsUnderStatusBar(text))
       .map(([path]) => path);
     expect(offenders).toEqual([]);

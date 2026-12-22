@@ -4,9 +4,11 @@
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+
+import { sourcePath } from './support/sourcePaths';
 
 const SRC = join(process.cwd(), 'src');
 
@@ -24,7 +26,7 @@ const forecastFiles = [
   join(SRC, 'app/personal/forecast.tsx'),
   join(SRC, 'app/settings/forecast-preview.tsx'),
   join(SRC, 'i18n/forecast.ts'),
-].map((p) => [relative(SRC, p), readFileSync(p, 'utf8')] as const);
+].map((p) => [sourcePath(SRC, p), readFileSync(p, 'utf8')] as const);
 
 const read = (p: string) => readFileSync(join(SRC, p), 'utf8');
 
