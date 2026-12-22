@@ -7,6 +7,9 @@ import { useTheme } from '../theme';
 import { Callout, calloutColors, type CalloutTone } from './Callout';
 import { Text } from './Text';
 
+/** How long a toast with an action stays up while a screen reader is running. */
+const SCREEN_READER_MS = 15_000;
+
 /**
  * "That worked" — said briefly, over whatever screen you have arrived at.
  *
@@ -83,9 +86,30 @@ export function Toast({
     } else {
       fade.setValue(1);
     }
-    const timer = setTimeout(onDone, durationMs);
-    return () => clearTimeout(timer);
-  }, [animated, durationMs, fade, onDone, visible]);
+  }, [animated, fade, visible]);
+
+  // With an action to reach (Undo), a screen reader user needs longer than a glance: the
+  // toast stays up for `SCREEN_READER_MS` when one is running.
+  const hasAction = Boolean(action);
+  useEffect(() => {
+    if (!visible) return;
+    const started = Date.now();
+    let timer = setTimeout(onDone, durationMs);
+    let live = true;
+    if (hasAction && durationMs < SCREEN_READER_MS) {
+      void AccessibilityInfo.isScreenReaderEnabled()
+        .then((on) => {
+          if (!live || !on) return;
+          clearTimeout(timer);
+          timer = setTimeout(onDone, SCREEN_READER_MS - (Date.now() - started));
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [durationMs, hasAction, onDone, visible]);
 
   // Said out loud once per message. `accessibilityLiveRegion` covers Android on
   // its own; iOS needs to be told, and telling both is harmless because the
@@ -154,7 +178,8 @@ export function Toast({
           }}
         >
           <View pointerEvents="none" style={{ flex: 1 }}>
-            <Callout tone={tone} style={{ backgroundColor: 'transparent' }}>
+            {/* The Toast announces its own message. */}
+            <Callout tone={tone} announce={false} style={{ backgroundColor: 'transparent' }}>
               {message}
             </Callout>
           </View>

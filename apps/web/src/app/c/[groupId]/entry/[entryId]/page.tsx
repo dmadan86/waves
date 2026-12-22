@@ -192,7 +192,11 @@ function Inner({ groupId, entryId }: { groupId: string; entryId: string }) {
           <div>
             <h2>{s.rejectTitle}</h2>
             <p className="faint">{fill(s.rejectHint, { name: ownerName })}</p>
-            <textarea value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} />
+            <textarea
+              aria-label={s.rejectTitle}
+              value={rejectNote}
+              onChange={(e) => setRejectNote(e.target.value)}
+            />
             <button
               type="button"
               className="btn brand"

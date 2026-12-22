@@ -10,6 +10,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
+import { Dialog } from '@/components/Dialog';
 import { useStrings } from '@/i18n-context';
 import { useAuth } from '@/lib/auth';
 import { needsName } from '@/lib/needsName';
@@ -72,36 +73,26 @@ export function NamePrompt() {
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="name-prompt-title"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1000,
-        display: 'grid',
-        placeItems: 'center',
-        padding: 16,
-        background: 'rgba(0,0,0,0.45)',
-      }}
-    >
+    // A skip, a press on the backdrop and Escape all mean the same thing: not now.
+    <Dialog open onClose={close} title={t.account.nameTitle}>
       <form
-        className="card"
-        style={{ width: '100%', maxWidth: 380 }}
+        style={{ display: 'grid', gap: 12 }}
         onSubmit={(event) => {
           event.preventDefault();
           void save();
         }}
       >
-        <h2 id="name-prompt-title">{t.account.nameTitle}</h2>
-        <p className="faint">{t.account.nameHint}</p>
+        <p id="name-prompt-hint" className="faint">
+          {t.account.nameHint}
+        </p>
         <input
           autoFocus
+          autoComplete="name"
           value={name}
           maxLength={60}
           placeholder={t.account.namePlaceholder}
           aria-label={t.account.nameTitle}
+          aria-describedby="name-prompt-hint"
           onChange={(event) => setName(event.target.value)}
         />
         <button type="submit" className="btn block lg" disabled={busy || !name.trim()}>
@@ -111,6 +102,6 @@ export function NamePrompt() {
           {t.account.nameSkip}
         </button>
       </form>
-    </div>
+    </Dialog>
   );
 }

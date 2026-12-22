@@ -743,7 +743,13 @@ export function ExpenseForm({
     return (
       <div className="app-body">
         <div className="app-main">
-          {error ? <p className="error">{error}</p> : <p className="muted">{t.group.loading}</p>}
+          {error ? (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          ) : (
+            <p className="muted">{t.group.loading}</p>
+          )}
         </div>
         <aside className="detail" />
       </div>
@@ -778,6 +784,8 @@ export function ExpenseForm({
   );
   const invalid = Boolean(amount && amount > 0n && participants.length > 0 && !preview);
 
+  const badAmount = amountText.trim() !== '' && amount === null;
+
   return (
     <div className="app-body">
       <div className="app-main">
@@ -804,10 +812,14 @@ export function ExpenseForm({
             inputMode="decimal"
             placeholder={fill(t.add.howMuch, { currency })}
             aria-label={fill(t.add.amountIn, { currency })}
+            aria-invalid={badAmount || undefined}
+            aria-describedby={badAmount ? 'expense-amount-error' : undefined}
             style={{ marginTop: 6 }}
           />
-          {amountText.trim() && amount === null ? (
-            <p className="error">{t.add.notAnAmount}</p>
+          {badAmount ? (
+            <p role="alert" id="expense-amount-error" className="error">
+              {t.add.notAnAmount}
+            </p>
           ) : null}
           <div className="field" style={{ marginTop: 10 }}>
             <span className="field-label">{t.parity.currencyLabel}</span>
@@ -937,7 +949,7 @@ export function ExpenseForm({
           <div className="panel-head">
             <h2>{t.add.categoryLabel}</h2>
           </div>
-          <div className="people">
+          <div className="people" role="group" aria-label={t.add.categoryLabel}>
             {(catalog ?? []).map((option) => (
               <button
                 key={option.key}
@@ -1070,7 +1082,7 @@ export function ExpenseForm({
           </div>
           <p className="faint">{t.parity.payersHint}</p>
           {payerFamily && units?.[payerFamily] ? <p>{units[payerFamily].name}</p> : null}
-          <div className="people">
+          <div className="people" role="group" aria-label={t.add.whoPaid}>
             {familiesAvail
               ? Object.entries(units ?? {}).map(([id, unit]) => {
                   const head = headOf(unit);
@@ -1160,7 +1172,12 @@ export function ExpenseForm({
           <div className="panel-head">
             <h2>{t.add.splitMethod}</h2>
           </div>
-          <div className="people" style={{ marginBottom: 12 }}>
+          <div
+            className="people"
+            role="group"
+            aria-label={t.add.splitMethod}
+            style={{ marginBottom: 12 }}
+          >
             {KINDS.map((k) => (
               <button
                 key={k}
@@ -1205,7 +1222,12 @@ export function ExpenseForm({
           ) : null}
 
           {byFamily && kind === SplitKind.Equal ? (
-            <div className="people" style={{ marginBottom: 12 }}>
+            <div
+              className="people"
+              role="group"
+              aria-label={t.families.eachFamilyPays}
+              style={{ marginBottom: 12 }}
+            >
               <span>{t.families.eachFamilyPays}</span>
               {[false, true].map((value) => (
                 <button
@@ -1224,7 +1246,7 @@ export function ExpenseForm({
             </div>
           ) : null}
           {byFamily ? (
-            <div className="list">
+            <div className="list" role="group" aria-label={t.add.splitBetween}>
               {(() => {
                 const { families, onTheirOwn } = familyRows(editorUnits, members);
                 const chip = (member: Member) => (
@@ -1287,7 +1309,7 @@ export function ExpenseForm({
               })()}
             </div>
           ) : (
-            <div className="people">
+            <div className="people" role="group" aria-label={t.add.splitBetween}>
               {members.map((member) => (
                 <button
                   key={member.id}
@@ -1379,7 +1401,7 @@ export function ExpenseForm({
           )}
 
           {invalid ? (
-            <p className="error" style={{ marginTop: 8 }}>
+            <p role="alert" className="error" style={{ marginTop: 8 }}>
               {t.add.invalidSplit}
             </p>
           ) : null}
@@ -1401,7 +1423,7 @@ export function ExpenseForm({
         </section>
 
         {error ? (
-          <p className="error">
+          <p role="alert" className="error">
             {error}
             {error === t.errors.signedOut ? (
               <>
@@ -1414,7 +1436,7 @@ export function ExpenseForm({
           </p>
         ) : null}
         {gone ? (
-          <p className="error">
+          <p role="alert" className="error">
             {t.errors.expenseDeleted}{' '}
             <button
               type="button"
