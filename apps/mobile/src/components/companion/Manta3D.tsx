@@ -1,5 +1,5 @@
 /**
- * The Blue Manta as real 3D: the supplied glTF (assets/mascot/manta/waves-blue-manta.glb)
+ * The Blue Manta as real 3D: the supplied glTF (assets/mascot/manta/gliding-manta.glb)
  * drawn by three.js on an expo-gl context. Its vertex colours, smooth normals and seven morph
  * targets are used as they came; the weights follow the microphone level the voice screen
  * already has (never a second capture). The scene and loop live in lib/voice/mantaRunner
@@ -69,7 +69,7 @@ function MantaBubble({ index, width, height }: { index: number; width: number; h
   const t = useSharedValue(0);
   useEffect(() => {
     t.value = withDelay(
-      (index % 4) * 60,
+      1300 + (index % 4) * 60, // burst as the rising manta peaks
       withTiming(1, { duration: 1100, easing: Easing.out(Easing.cubic) }),
     );
   }, [index, t]);

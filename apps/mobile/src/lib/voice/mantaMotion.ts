@@ -127,21 +127,58 @@ export function ripple(
 }
 
 /** How long a cheer lasts (seconds): a quick hop for a new entry, a barrel roll for a save. */
-export const CHEER_SECONDS = { small: 0.7, big: 1.4 } as const;
+export const CHEER_SECONDS = { small: 0.7, big: 2.85 } as const;
+
+export interface CheerFrame {
+  /** Extra height, world units (the model's half wingspan is 2.65). */
+  hop: number;
+  /** Extra wing flap, 0..1, added to the voice level. */
+  flap: number;
+  /** Small: a tilt about the long axis. Big: the turn about the vertical axis (radians). */
+  roll: number;
+  /** Big only: bank about the long axis, nose pitch, sideways drift (world units) and scale. */
+  bank: number;
+  pitch: number;
+  shift: number;
+  scale: number;
+}
+
+const STILL: CheerFrame = { hop: 0, flap: 0, roll: 0, bank: 0, pitch: 0, shift: 0, scale: 1 };
+const ease = (x: number): number => {
+  'worklet';
+  const c = clamp(x);
+  return c * c * (3 - 2 * c);
+};
 
 /**
- * One cheer frame at `t` seconds in: an extra hop (world units), extra wing flap (0..1, added to
- * the voice level) and a roll about the body's long axis (radians). Zero before and after.
+ * One cheer frame at `t` seconds in; STILL before and after. A small cheer hops and tilts; a big
+ * one (a save) rises from below the view, turns once with a bank and settles (the owner's
+ * Manta_Voice_Experience prototype, its screen units converted at 0.325 per world unit).
  */
-export function cheerFrame(t: number, big: boolean): { hop: number; flap: number; roll: number } {
+export function cheerFrame(t: number, big: boolean): CheerFrame {
   'worklet';
   const dur = big ? CHEER_SECONDS.big : CHEER_SECONDS.small;
-  if (!(t > 0 && t < dur)) return { hop: 0, flap: 0, roll: 0 };
+  if (!(t > 0 && t < dur)) return STILL;
   const u = t / dur;
   const env = Math.sin(Math.PI * u);
   if (!big)
-    return { hop: 0.16 * env, flap: 0.8 * env, roll: 0.22 * Math.sin(2 * Math.PI * u) * env };
-  // Ease in-out one full turn, with a jump that peaks mid-roll.
-  const turn = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-  return { hop: 0.38 * env, flap: env, roll: 2 * Math.PI * turn };
+    return {
+      ...STILL,
+      hop: 0.16 * env,
+      flap: 0.8 * env,
+      roll: 0.22 * Math.sin(2 * Math.PI * u) * env,
+    };
+  const rise = ease(u / 0.74);
+  const turn = ease((u - 0.06) / 0.84);
+  const settle = ease((u - 0.74) / 0.26);
+  const lift = -1.03 + (0.43 + 1.03) * rise - 0.34 * settle; // ends at 0.09, the resting lift
+  return {
+    hop: (lift - 0.09) / 0.325,
+    flap: 0.3 + 0.5 * env,
+    roll: 2 * Math.PI * turn,
+    bank: 0.43 * Math.sin(2 * Math.PI * turn) * (1 - settle),
+    pitch: 0.22 * env,
+    shift: (0.24 * Math.sin(2 * Math.PI * turn) * env) / 0.325,
+    scale: 0.76 + 0.24 * rise,
+  };
 }

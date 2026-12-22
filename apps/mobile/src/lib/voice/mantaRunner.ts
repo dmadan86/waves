@@ -41,7 +41,7 @@ export interface MantaRunner {
   setReduced: (reduced: boolean) => void;
   /** Debug only: hold one morph at full weight (0..6) with the rest at zero; null releases it. */
   setDebugMorph: (index: number | null) => void;
-  /** A one-off show of joy: a hop for a new entry (small), a barrel roll for a save (big). */
+  /** A one-off show of joy: a hop for a new entry (small), a rise and spin for a save (big). */
   cheer: (big: boolean) => void;
   dispose: () => void;
 }
@@ -115,15 +115,22 @@ export function createMantaRunner(deps: RunnerDeps, opts: RunnerOptions): MantaR
   let lift = 0;
   let drive = moodDrive('idle');
   let cheerT = -1;
+  // The model's own glide clip, when it has one: it drives the fins instead of the morph weights.
+  let mixer: any = null;
+  let holder: any = null;
   let cheerBig = false;
   let baseRoll = 0;
   let baseYaw = 0;
+  let baseX = 0;
+  let baseXPos = 0;
   let renderer: any = null;
   let scene: any = null;
   let camera: any = null;
   let model: any = null;
   let baseY = 0;
   const meshes: { mesh: any; index: number[] }[] = [];
+  // Meshes the clip animates: their fin weights are scaled by the voice after each clip step.
+  const clipMeshes: any[] = [];
 
   const stop = (): void => {
     if (rafId !== null) deps.caf(rafId);
@@ -138,6 +145,9 @@ export function createMantaRunner(deps: RunnerDeps, opts: RunnerOptions): MantaR
     disposeTree(scene);
     renderer?.dispose?.();
     meshes.length = 0;
+    clipMeshes.length = 0;
+    mixer?.stopAllAction?.();
+    mixer = holder = null;
     scene = camera = model = renderer = null;
   };
 
@@ -155,7 +165,7 @@ export function createMantaRunner(deps: RunnerDeps, opts: RunnerOptions): MantaR
       if (target)
         for (let i = 0; i < index.length; i++) target[index[i] as number] = weights[i] ?? 0;
     }
-    if (model) model.position.y = baseY + bobY;
+    if (holder) holder.position.y = baseY + bobY;
     renderer.render(scene, camera);
     gl.endFrameEXP?.();
   };
@@ -186,7 +196,7 @@ export function createMantaRunner(deps: RunnerDeps, opts: RunnerOptions): MantaR
     voice = smoothLevel(voice, target, dt);
     motion += (drive.motion - motion) * (1 - Math.exp(-4 * dt));
     lift += (drive.lift - lift) * (1 - Math.exp(-3 * dt));
-    let joy = { hop: 0, flap: 0, roll: 0 };
+    let joy = cheerFrame(-1, false);
     if (cheerT >= 0) {
       cheerT += dt;
       joy = cheerFrame(cheerT, cheerBig);
@@ -194,11 +204,22 @@ export function createMantaRunner(deps: RunnerDeps, opts: RunnerOptions): MantaR
     }
     const flapVoice = clamp(voice + joy.flap);
     phase = advanceSwim(phase, dt, flapVoice, Math.max(motion, joy.flap));
+    // The clip glides faster with the voice and with joy, slower when the mood is quiet.
+    mixer?.update(dt * (0.7 + 1.5 * flapVoice) * (0.3 + 0.7 * Math.max(motion, joy.flap)));
+    // Louder voice, deeper strokes: the clip sets absolute weights each step, so this never compounds.
+    const depth = 0.55 + 1.1 * flapVoice;
+    for (const m of clipMeshes) {
+      const w = m.morphTargetInfluences;
+      for (let i = 0; i < w.length; i++) w[i] *= depth;
+    }
     const f = morphFrame(phase, flapVoice, clock, Math.max(motion, joy.flap), lift);
     // A save twirls about the vertical axis (reads at any model orientation); a hop only tilts.
-    if (model?.rotation) {
-      model.rotation.y = baseYaw + (cheerBig ? joy.roll : 0);
-      model.rotation.z = baseRoll + (cheerBig ? 0 : joy.roll);
+    if (holder?.rotation) {
+      holder.rotation.y = baseYaw + (cheerBig ? joy.roll : 0);
+      holder.rotation.z = baseRoll + (cheerBig ? joy.bank : joy.roll);
+      holder.rotation.x = baseX + joy.pitch;
+      holder.position.x = baseXPos + joy.shift;
+      holder.scale?.setScalar?.(joy.scale);
     }
     draw(f.weights, f.bobY + joy.hop);
   };
@@ -263,15 +284,29 @@ export function createMantaRunner(deps: RunnerDeps, opts: RunnerOptions): MantaR
           return;
         }
         model = gltf.scene;
-        scene.add(model);
+        const clip = gltf.animations?.[0];
+        if (clip && T.AnimationMixer) {
+          mixer = new T.AnimationMixer(model);
+          mixer.clipAction(clip).play();
+          mixer.update(0);
+        }
+        // Bob and cheer move a holder, so they never fight a clip that animates the model's root.
+        holder = T.Group ? new T.Group() : model;
+        if (holder !== model) holder.add(model);
+        scene.add(holder);
         model.traverse((o: any) => {
           if (!o.isMesh || !o.morphTargetInfluences) return;
-          const dict = o.morphTargetDictionary ?? {};
-          meshes.push({ mesh: o, index: MORPH_NAMES.map((n, i) => dict[n] ?? i) });
+          if (mixer) clipMeshes.push(o);
+          else {
+            const dict = o.morphTargetDictionary ?? {};
+            meshes.push({ mesh: o, index: MORPH_NAMES.map((n, i) => dict[n] ?? i) });
+          }
         });
-        baseY = model.position.y;
-        baseRoll = model.rotation?.z ?? 0;
-        baseYaw = model.rotation?.y ?? 0;
+        baseY = holder.position.y;
+        baseXPos = holder.position.x ?? 0;
+        baseX = holder.rotation?.x ?? 0;
+        baseRoll = holder.rotation?.z ?? 0;
+        baseYaw = holder.rotation?.y ?? 0;
         scene.updateMatrixWorld(true);
         const box = new T.Box3().setFromObject(model);
         const look = new T.Vector3(...CAMERA.lookAt);

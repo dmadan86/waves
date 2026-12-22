@@ -139,12 +139,17 @@ describe('cheerFrame', () => {
     for (const big of [false, true]) {
       const dur = big ? CHEER_SECONDS.big : CHEER_SECONDS.small;
       for (const t of [-1, 0, dur, dur + 1])
-        expect(cheerFrame(t, big)).toEqual({ hop: 0, flap: 0, roll: 0 });
+        expect(cheerFrame(t, big)).toMatchObject({ hop: 0, flap: 0, roll: 0, scale: 1 });
     }
   });
   it('hops highest mid-way; a save turns once', () => {
     expect(cheerFrame(CHEER_SECONDS.small / 2, false).hop).toBeCloseTo(0.16);
-    expect(cheerFrame(CHEER_SECONDS.big / 2, true).hop).toBeCloseTo(0.38);
-    expect(cheerFrame(CHEER_SECONDS.big * 0.999, true).roll).toBeCloseTo(2 * Math.PI, 1);
+    // A save starts well below the view, rises above rest, and lands back at rest, turned once.
+    expect(cheerFrame(0.001, true).hop).toBeLessThan(-3);
+    expect(cheerFrame(CHEER_SECONDS.big * 0.74, true).hop).toBeGreaterThan(0.5);
+    const end = cheerFrame(CHEER_SECONDS.big * 0.999, true);
+    expect(end.roll).toBeCloseTo(2 * Math.PI, 1);
+    expect(end.hop).toBeCloseTo(0, 1);
+    expect(end.scale).toBeCloseTo(1);
   });
 });

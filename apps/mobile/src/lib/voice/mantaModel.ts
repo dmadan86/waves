@@ -1,5 +1,5 @@
 /**
- * Reads the bundled Blue Manta model (assets/mascot/manta/waves-blue-manta.glb) once per app
+ * Reads the bundled manta model (assets/mascot/manta/gliding-manta.glb) once per app
  * session: the parsed glTF is cached, and every view gets its own clone (own morph weights and
  * position; geometry and materials are shared), so reopening Tell Waves is instant. No network.
  */
@@ -16,7 +16,7 @@ let parsed: Promise<{ scene: { clone: (recursive: boolean) => unknown } }> | nul
 async function parse(): Promise<{ scene: { clone: (recursive: boolean) => unknown } }> {
   if (typeof TextDecoder === 'undefined') throw new Error('TextDecoder is not available');
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const asset = Asset.fromModule(require('../../../assets/mascot/manta/waves-blue-manta.glb'));
+  const asset = Asset.fromModule(require('../../../assets/mascot/manta/gliding-manta.glb'));
   await asset.downloadAsync();
   traceManta('asset downloaded');
   const uri = asset.localUri ?? asset.uri;
@@ -60,11 +60,12 @@ export function preloadMantaModel(): Promise<unknown> {
 }
 
 /** A fresh scene graph for one view. */
-export async function loadMantaModel(): Promise<{ scene: unknown }> {
+export async function loadMantaModel(): Promise<{ scene: unknown; animations?: unknown[] }> {
   // Not warmed yet: let the screen mount and the mic start before the (JS-thread) parse.
   if (!ready) await afterInteractions();
   const gltf = await preloadMantaModel().then(
-    (g) => g as { scene: { clone: (r: boolean) => unknown } },
+    (g) => g as { scene: { clone: (r: boolean) => unknown }; animations?: unknown[] },
   );
-  return { scene: gltf.scene.clone(true) };
+  // Clips bind by node name, so they play on the clone too.
+  return { scene: gltf.scene.clone(true), animations: gltf.animations };
 }
