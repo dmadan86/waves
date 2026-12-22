@@ -416,9 +416,21 @@ export function companyExportSheets(
       ],
     },
   ];
+  // Two sections may share a heading, and a workbook refuses two sheets of one name (ignoring case).
+  const taken = new Set(sheets.map((sheet) => sheet.name.toLowerCase()));
+  const unique = (heading: string): string => {
+    const base = heading.replace(/[\\/?*:[\]]/g, ' ').trim() || 'Report';
+    let name = base.slice(0, 31);
+    for (let n = 2; taken.has(name.toLowerCase()); n += 1) {
+      const suffix = ` ${n}`;
+      name = base.slice(0, 31 - suffix.length) + suffix;
+    }
+    taken.add(name.toLowerCase());
+    return name;
+  };
   for (const section of model.sections) {
     sheets.push({
-      name: (section.heading.replace(/[\\/?*:[\]]/g, ' ').trim() || 'Report').slice(0, 31),
+      name: unique(section.heading),
       rows: [
         [section.heading],
         [...section.columns],
