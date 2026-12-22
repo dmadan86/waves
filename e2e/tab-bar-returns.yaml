@@ -19,7 +19,8 @@
 appId: app.waves.mobile
 ---
 - runFlow: login.yaml
-- assertVisible: 'Your groups'
+- assertVisible:
+    id: 'home-dashboard'
 - assertVisible: 'Friends'
 
 # ── /capture — the dashboard's own add button ─────────────────────────────
@@ -30,7 +31,8 @@ appId: app.waves.mobile
 - assertNotVisible: 'Friends'
 - back
 - extendedWaitUntil:
-    visible: 'Your groups'
+    visible:
+      id: 'home-dashboard'
     timeout: 20000
 - assertVisible: 'Friends'
 
@@ -39,7 +41,8 @@ appId: app.waves.mobile
 - assertNotVisible: 'Friends'
 - back
 - extendedWaitUntil:
-    visible: 'Your groups'
+    visible:
+      id: 'home-dashboard'
     timeout: 20000
 - assertVisible: 'Friends'
 
@@ -66,7 +69,8 @@ appId: app.waves.mobile
 # Back out of the group too, and the bar is still the real one.
 - back
 - extendedWaitUntil:
-    visible: 'Your groups'
+    visible:
+      id: 'home-dashboard'
     timeout: 20000
 - tapOn: 'Friends'
 - assertVisible: 'Review'

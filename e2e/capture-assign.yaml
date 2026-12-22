@@ -5,7 +5,8 @@
 appId: app.waves.mobile
 ---
 - runFlow: login.yaml
-- assertVisible: 'Your groups'
+- assertVisible:
+    id: 'home-dashboard'
 
 # The full capture form (the widget's door; Home's Add expense opens the quick
 # sheet instead). Amount from the step chips: $200.
@@ -28,7 +29,8 @@ appId: app.waves.mobile
 # for the dashboard to settle back into view (the save is local-first, no
 # server round-trip needed) before switching to it.
 - extendedWaitUntil:
-    visible: 'Your groups'
+    visible:
+      id: 'home-dashboard'
     timeout: 20000
 - tapOn: 'Review'
 

@@ -17,7 +17,8 @@
 appId: app.waves.mobile
 ---
 - runFlow: login.yaml
-- assertVisible: 'Your groups'
+- assertVisible:
+    id: 'home-dashboard'
 
 # ── 1. depth: one level per press, landing where you came from ────────────
 - tapOn: 'Goa trip'
@@ -37,11 +38,13 @@ appId: app.waves.mobile
 # One level, not two: back on the expense lands on the group's ledger, never
 # straight out to the dashboard.
 - assertVisible: 'Beach shack dinner'
-- assertNotVisible: 'Your groups'
+- assertNotVisible:
+    id: 'home-dashboard'
 
 - back
 - extendedWaitUntil:
-    visible: 'Your groups'
+    visible:
+      id: 'home-dashboard'
     timeout: 20000
 - assertVisible: 'Friends'
 
@@ -72,7 +75,8 @@ appId: app.waves.mobile
 - back
 - back
 - extendedWaitUntil:
-    visible: 'Your groups'
+    visible:
+      id: 'home-dashboard'
     timeout: 20000
 
 # ── 3. every tab, there and back ──────────────────────────────────────────
@@ -91,7 +95,8 @@ appId: app.waves.mobile
 - assertVisible: 'Your own money — private to you\.'
 - tapOn: 'Home'
 - extendedWaitUntil:
-    visible: 'Your groups'
+    visible:
+      id: 'home-dashboard'
     timeout: 20000
 - assertVisible: 'Friends'
 

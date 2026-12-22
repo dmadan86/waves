@@ -7,7 +7,8 @@
 appId: app.waves.mobile
 ---
 - runFlow: login.yaml
-- assertVisible: 'Your groups'
+- assertVisible:
+    id: 'home-dashboard'
 # A screen only counts once it has been on show for about a second.
 - extendedWaitUntil:
     visible: 'no-such-text-dwell'

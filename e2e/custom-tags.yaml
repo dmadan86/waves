@@ -4,7 +4,8 @@
 appId: app.waves.mobile
 ---
 - runFlow: login.yaml
-- assertVisible: 'Your groups'
+- assertVisible:
+    id: 'home-dashboard'
 
 # Header avatar → the profile/settings list → the tag manager.
 - tapOn: 'Account'

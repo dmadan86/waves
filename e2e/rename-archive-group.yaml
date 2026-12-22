@@ -31,5 +31,6 @@ appId: app.waves.mobile
 - tapOn: 'Archive'
 
 # Back on Home, the renamed group is gone from the list.
-- assertVisible: 'Your groups'
+- assertVisible:
+    id: 'home-dashboard'
 - assertNotVisible: 'Goa 2026'

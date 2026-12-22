@@ -5,7 +5,8 @@
 appId: app.waves.mobile
 ---
 - runFlow: login.yaml
-- assertVisible: 'Your groups'
+- assertVisible:
+    id: 'home-dashboard'
 
 # Account → Language (the row sits in the settings section, may be below fold).
 - tapOn: 'Account'

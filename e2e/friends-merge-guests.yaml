@@ -10,7 +10,8 @@ appId: app.waves.mobile
 - runFlow: login.yaml
 
 # Home → Friends
-- assertVisible: 'Your groups'
+- assertVisible:
+    id: 'home-dashboard'
 - tapOn: 'Friends'
 - assertVisible: 'Friends'
 

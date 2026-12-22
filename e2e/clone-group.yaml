@@ -18,7 +18,8 @@ appId: app.waves.mobile
 - runFlow: login.yaml
 
 # Home shows the group we will clone.
-- assertVisible: 'Your groups'
+- assertVisible:
+    id: 'home-dashboard'
 - assertVisible: 'Goa trip'
 
 # Into the group, then its settings, then Duplicate.
@@ -52,6 +53,7 @@ appId: app.waves.mobile
 
 # And the original is untouched — still on Home alongside the copy.
 - tapOn: 'Home'
-- assertVisible: 'Your groups'
+- assertVisible:
+    id: 'home-dashboard'
 - assertVisible: 'Goa trip'
 - assertVisible: 'Goa trip copy'
