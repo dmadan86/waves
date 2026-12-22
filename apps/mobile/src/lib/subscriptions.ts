@@ -1,5 +1,6 @@
 import {
   detectRecurring,
+  monthlyEquivalent,
   type Cadence,
   type PersonalTxn,
   type RecurringCandidate,
@@ -18,34 +19,6 @@ export type SubscriptionRow = {
   monthly: bigint;
   confidence: RecurringCandidate['confidence'];
 };
-
-/** Convert a recurring charge to its monthly equivalent in minor units. */
-export function monthlyEquivalent(amount: bigint, cadence: Cadence, interval: number): bigint {
-  const safeInterval = BigInt(Math.max(1, Math.trunc(interval)));
-  let numerator: bigint;
-  let divisor: bigint;
-
-  switch (cadence) {
-    case 'weekly':
-      numerator = amount * 52n;
-      divisor = 12n * safeInterval;
-      break;
-    case 'semimonthly':
-      numerator = amount * 2n;
-      divisor = safeInterval;
-      break;
-    case 'monthly':
-      numerator = amount;
-      divisor = safeInterval;
-      break;
-    case 'yearly':
-      numerator = amount;
-      divisor = 12n * safeInterval;
-      break;
-  }
-
-  return (numerator + divisor / 2n) / divisor;
-}
 
 export function subscriptionRows(
   txns: readonly PersonalTxn[],
@@ -71,7 +44,7 @@ export function subscriptionRows(
       amountVaries: candidate.amountVaries,
       nextDate: candidate.nextDate,
       lastDate: candidate.lastDate,
-      monthly: monthlyEquivalent(candidate.amount, candidate.cadence, candidate.interval),
+      monthly: monthlyEquivalent(candidate),
       confidence: candidate.confidence,
     }))
     .sort(

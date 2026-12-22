@@ -282,6 +282,8 @@ describe('wealth maths', () => {
       investmentId: 'i',
     });
     expect(goingInPerMonth([r], 'INR')).toBe(1200n);
+    // 500.00 every 3 months is 166.67 a month, the same as the bills list shows.
+    expect(goingInPerMonth([{ ...r, amount: 50000n, interval: 3 }], 'INR')).toBe(16667n);
   });
   it('a raise uses two rules; each due at its own price', () => {
     const dues = rentDues(
