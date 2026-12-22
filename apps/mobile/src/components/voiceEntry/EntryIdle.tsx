@@ -56,7 +56,11 @@ export function EntryIdle({
               }
               title={example}
               trailing={
-                <Ionicons name="arrow-up-outline" size={iconSize.sm} color={theme.color.textFaint} />
+                <Ionicons
+                  name="arrow-up-outline"
+                  size={iconSize.sm}
+                  color={theme.color.textFaint}
+                />
               }
               divider={index < s.examples.length - 1}
               onPress={() => onExample(example)}
@@ -64,7 +68,9 @@ export function EntryIdle({
           ))}
         </ListCard>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+      <View
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+      >
         <Ionicons name="lock-closed-outline" size={iconSize.sm} color={theme.color.textMuted} />
         <Text variant="micro" tone="muted">
           {s.privacy}
@@ -81,7 +87,12 @@ export function EntryIdle({
         />
         <Text variant="caption">{s.speak}</Text>
       </View>
-      <TypeField value={typed} onChangeText={onType} onSubmit={onSubmit} placeholder={s.typePlaceholder} />
+      <TypeField
+        value={typed}
+        onChangeText={onType}
+        onSubmit={onSubmit}
+        placeholder={s.typePlaceholder}
+      />
     </View>
   );
 }

@@ -131,7 +131,11 @@ describe('the Save button', () => {
   });
 
   it('totals only the ready entries', () => {
-    const s = saveSummary([row({ amount: '30' }), row({ amount: '44' }), row({ questions: [open] })]);
+    const s = saveSummary([
+      row({ amount: '30' }),
+      row({ amount: '44' }),
+      row({ questions: [open] }),
+    ]);
     expect(s).toMatchObject({ count: 2, label: 'expense', minor: 7400n, currency: 'INR' });
   });
 

@@ -16,8 +16,7 @@ import { DetailRow } from '@/components/DetailRows';
 import { DatePickerBlock } from '@/components/personal/DatePickerBlock';
 import { StandardCard } from '@/components/standard';
 import { useStrings } from '@/i18n';
-import { heardAmounts, isReady, type EntryDraft } from '@/lib/voiceEntry/entries';
-import type { SavedBatch } from '@/lib/voiceEntry/entries';
+import { heardAmounts, isReady, type EntryDraft, type SavedBatch } from '@/lib/voiceEntry/entries';
 
 export interface EntryFmt {
   money: (major: string, currency: string) => string;
@@ -331,7 +330,12 @@ function EntryEditor({
           <Text variant="subheading" style={{ flex: 1 }} numberOfLines={1}>
             {s.editEntry.replace('{name}', name)}
           </Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={s.done} hitSlop={10} onPress={onDone}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={s.done}
+            hitSlop={10}
+            onPress={onDone}
+          >
             <Ionicons name="close" size={iconSize.md} color={theme.color.textMuted} />
           </Pressable>
         </View>
@@ -394,7 +398,13 @@ function EntryEditor({
             </Text>
           </View>
         ) : null}
-        <Button testID="entry-editor-done" label={s.done} variant="brand" fullWidth onPress={onDone} />
+        <Button
+          testID="entry-editor-done"
+          label={s.done}
+          variant="brand"
+          fullWidth
+          onPress={onDone}
+        />
       </View>
       {picking === 'category' ? (
         <CategorySheet

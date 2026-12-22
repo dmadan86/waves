@@ -26,7 +26,6 @@ import { useVoiceCaptureConfig } from '@/hooks/voice/useVoiceCaptureConfig';
 import { useStrings, plural } from '@/i18n';
 import { hapticSuccess } from '@/lib/assistantHaptics';
 import { trackAssistant } from '@/lib/assistantTelemetry';
-import { useViewerId } from '@/lib/auth';
 import { useDefaultCurrency } from '@/lib/currency';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { dateFrom } from '@/lib/expenseDay';
@@ -68,7 +67,6 @@ export function VoiceEntryScreen() {
   const { t, locale } = useStrings();
   const s = t.voiceEntry;
   const insets = useSafeAreaInsets();
-  const viewerId = useViewerId();
   const dc = useDefaultCurrency();
   const params = useLocalSearchParams<{
     group?: string;
@@ -174,12 +172,30 @@ export function VoiceEntryScreen() {
   useEffect(() => {
     if (isWidgetSrc(params.src)) markWidgetUsed();
   }, [params.src]);
+  // One `assistant_opened` per visit, as the assistant screen reports it.
+  useEffect(() => {
+    trackAssistant('assistant_opened', {
+      source: isWidgetSrc(params.src)
+        ? 'quick'
+        : params.heard
+          ? 'hold'
+          : launchPersonal
+            ? 'personal'
+            : 'mic',
+    });
+    // Once, from what the route said at the start.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ── hand-off: a command or a question is the assistant's business ──────────────────
   const handOff = (text: string): void => {
     const hn = randomUUID();
     issueLinkNonce(hn);
-    const launch = launchPersonal ? { scope: 'personal' } : launchGroup ? { group: launchGroup } : {};
+    const launch = launchPersonal
+      ? { scope: 'personal' }
+      : launchGroup
+        ? { group: launchGroup }
+        : {};
     router.replace({ pathname: '/voice-assistant', params: { ...launch, heard: text, hn } });
   };
 
@@ -241,12 +257,16 @@ export function VoiceEntryScreen() {
       setEnd({ seq: endSeq.current, mode: 'send' });
     }
   };
-  const backFromMic = (): void => setPhase(drafts.length > 0 || batches.length > 0 ? 'review' : 'idle');
+  const backFromMic = (): void =>
+    setPhase(drafts.length > 0 || batches.length > 0 ? 'review' : 'idle');
 
   const liveRows = useMemo(() => {
     if (phase !== 'listening' || !stage?.transcript) return [];
     let i = 0;
-    const parsed = parseEntries(stage.transcript, context(() => `live${(i += 1)}`));
+    const parsed = parseEntries(
+      stage.transcript,
+      context(() => `live${(i += 1)}`),
+    );
     return parsed.kind === 'entries'
       ? parsed.drafts.map((draft) => ({
           key: draft.key,
@@ -318,6 +338,11 @@ export function VoiceEntryScreen() {
           ),
     );
     if (left.length > 0) setError(s.errUndo);
+    // Everything taken back and nothing left to review: the idle page again, nothing stale on it.
+    else if (batches.length === 1 && drafts.length === 0) {
+      setHeard('');
+      setPhase('idle');
+    }
     setUndoing(false);
   };
 

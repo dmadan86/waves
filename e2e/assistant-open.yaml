@@ -8,7 +8,7 @@
 # sheet; "Allow" is tapped when it is there and ignored when it is not.
 appId: app.waves.mobile
 ---
-- openLink: waves:///voice?source=typed
+- openLink: waves:///voice-assistant?source=typed
 - runFlow:
     when:
       visible: 'Allow'

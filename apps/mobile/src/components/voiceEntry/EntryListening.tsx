@@ -104,7 +104,9 @@ export function EntryListening({
         ))}
       </View>
       <View style={{ flex: 1 }} />
-      <View style={{ alignItems: 'center', gap: theme.spacing.xs, paddingBottom: theme.spacing.sm }}>
+      <View
+        style={{ alignItems: 'center', gap: theme.spacing.xs, paddingBottom: theme.spacing.sm }}
+      >
         {rows.length > 0 ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <View

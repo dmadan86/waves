@@ -48,11 +48,7 @@ export function RoundMic({
         opacity: pressed ? 0.85 : 1,
       })}
     >
-      <Ionicons
-        name={icon}
-        size={Math.round(size * 0.42)}
-        color={theme.color.onBrand}
-      />
+      <Ionicons name={icon} size={Math.round(size * 0.42)} color={theme.color.onBrand} />
     </Pressable>
   );
 }

@@ -52,6 +52,7 @@ FLOWS=(
   family-reminders
   family-recurring-reminders
   edit-expense
+  voice-entry-typed
   delete-restore-expense
   rename-archive-group
   change-logo

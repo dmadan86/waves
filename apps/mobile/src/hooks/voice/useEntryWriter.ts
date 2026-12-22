@@ -9,17 +9,19 @@
 import { COMPANY_EXPENSE_CATEGORIES, encodeTxn, guessCategory, MutationKind } from '@waves/core';
 
 import { useAddCompanyEntry } from '@/data/companyEntries';
-import {
-  useGroup,
-  useWriteExpense,
-} from '@/data/hooks';
+import { useGroup, useWriteExpense } from '@/data/hooks';
 import { useDeletePersonalRecord, useUpsertPersonalRecord } from '@/data/personal';
 import { activeMembers, isViewer } from '@/data/types';
 import { useViewerId } from '@/lib/auth';
 import { trackFeature } from '@/lib/events';
 import { EQUAL } from '@/lib/voice/voicePlan';
 import { defaultVoicePayerId } from '@/lib/voiceDraftPure';
-import { draftMinor, writeTarget, type EntryDraft, type SavedWrite } from '@/lib/voiceEntry/entries';
+import {
+  draftMinor,
+  writeTarget,
+  type EntryDraft,
+  type SavedWrite,
+} from '@/lib/voiceEntry/entries';
 import { voiceExpenseAmounts } from '@/lib/voiceReviewRows';
 import { useVoiceAdded } from '@/lib/voiceSpaceStore';
 import { useSync } from '@/sync';
