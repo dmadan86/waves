@@ -6,6 +6,7 @@
 import { computeShares, splitEqually } from './computeShares';
 import { distributeProportionally } from './remainder';
 import type { ComputeSharesInput, MemberId, ShareMap, SplitParams } from './types';
+import { parseSplitParams, serialiseSplitParams } from './wire';
 
 export type ResplitMode = 'keep' | 'share_equally' | 'proportional' | 'equal';
 export const RESPLIT_MODES: readonly ResplitMode[] = [
@@ -98,4 +99,45 @@ function resplitParams(
     seed,
   );
   return { kind: 'exact', amounts: Object.fromEntries(amounts) };
+}
+
+/** The parts of a stored bill a re-split reads, as both apps hold it. */
+export interface ResplitCandidate {
+  readonly expense: {
+    readonly id: string;
+    readonly currentVersion: {
+      readonly version_no: number;
+      readonly amount: string;
+      readonly currency: string;
+      readonly split_params: unknown;
+      readonly shares: readonly { readonly member_id: MemberId; readonly amount: string }[];
+    } | null;
+  };
+  readonly remainingParticipants: readonly MemberId[];
+  readonly noneRemaining: boolean;
+}
+
+/** One bill as `waves_resplit_departed` takes it, or null for keep and for a bill nobody remains on. */
+export function buildResplitItem(candidate: ResplitCandidate, mode: ResplitMode = 'share_equally') {
+  const { expense, remainingParticipants: remaining, noneRemaining } = candidate;
+  const v = expense.currentVersion;
+  if (mode === 'keep' || noneRemaining || !v) return null;
+  const { params, shares } = resplitShares(
+    {
+      amount: BigInt(v.amount),
+      currency: v.currency,
+      params: parseSplitParams(v.split_params),
+      seed: expense.id,
+      shares: storedShares(v.shares) ?? new Map(),
+      remaining,
+    },
+    mode,
+  );
+  return {
+    expense_id: expense.id,
+    base_version_no: v.version_no,
+    split_type: params.kind,
+    split_params: serialiseSplitParams(params),
+    shares: [...shares].map(([member_id, amount]) => ({ member_id, amount_minor: String(amount) })),
+  };
 }

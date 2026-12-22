@@ -1,9 +1,7 @@
 import {
+  buildResplitItem as buildItem,
   RESPLIT_MODES,
   pairwiseForExpense,
-  parseSplitParams,
-  resplitShares,
-  serialiseSplitParams,
   storedShares,
   toLedgerSnapshots,
   type CurrencyCode,
@@ -115,32 +113,9 @@ export function classifyDepartedExpenses(
 
 export { RESPLIT_MODES, type ResplitMode };
 
-/** The write for one bill, or null for keep and for a bill nobody remains on. Maths: core's `resplitShares`. */
-export function buildResplitItem(
-  candidate: Candidate,
-  mode: ResplitMode = 'share_equally',
-): ResplitItem | null {
-  if (mode === 'keep' || candidate.noneRemaining) return null;
-  const v = candidate.expense.currentVersion!;
-  const { params, shares } = resplitShares(
-    {
-      amount: BigInt(v.amount),
-      currency: v.currency as CurrencyCode,
-      params: parseSplitParams(v.split_params),
-      seed: candidate.expense.id,
-      shares: storedShares(v.shares) ?? new Map(),
-      remaining: candidate.remainingParticipants,
-    },
-    mode,
-  );
-  return {
-    expense_id: candidate.expense.id,
-    base_version_no: v.version_no,
-    split_type: params.kind as ResplitItem['split_type'],
-    split_params: serialiseSplitParams(params),
-    shares: [...shares].map(([member_id, amount]) => ({ member_id, amount_minor: String(amount) })),
-  };
-}
+/** The write for one bill. Built in core, so the phone and the web send the same thing. */
+export const buildResplitItem = (candidate: Candidate, mode?: ResplitMode): ResplitItem | null =>
+  buildItem(candidate, mode) as ResplitItem | null;
 
 /** The same stored-FX conversion as group balances; unrelated currencies never add together. */
 export function summarizeDepartedExpenses(
