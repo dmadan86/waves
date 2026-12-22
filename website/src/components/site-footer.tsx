@@ -109,6 +109,7 @@ export function SiteFooter({
           en('About Waves', '/about'),
           en('Blog', '/blog'),
           en('Answers', '/answers'),
+          en('Free calculators', '/calculators'),
           en('Press kit', '/press'),
           { label: t.links.github, href: site.githubUrl, kind: 'external' },
           { label: t.links.markdown, href: `/${locale}/index.md`, kind: 'external' },

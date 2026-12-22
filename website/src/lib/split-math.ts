@@ -8,8 +8,22 @@
  * remainder first, ties by list order). Same input, same answer, every time.
  */
 
+/**
+ * Browsers drop the decimals of these currencies because the coins are rarely used. ISO 4217
+ * (and the app: packages/core/src/money/currency.ts) keeps them, and so do bills and exports.
+ */
+const ISO_DIGITS: Record<string, number> = {
+  IQD: 3,
+  ...Object.fromEntries(
+    'AFN ALL COP HUF IDR IRR KPW LAK LBP MGA MMK PKR SLL SOS SYP YER'
+      .split(' ')
+      .map((code) => [code, 2]),
+  ),
+};
+
 /** Digits after the decimal point for a currency code (JPY 0, USD 2, KWD 3). Unknown codes get 2. */
 export function currencyDigits(code: string): number {
+  if (code in ISO_DIGITS) return ISO_DIGITS[code];
   try {
     return new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions()
       .maximumFractionDigits as number;
