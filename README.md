@@ -134,7 +134,10 @@ The full stack, with Supabase locally, is in [Getting started](docs/dev/getting-
 
 - [Project status and decision history](docs/dev/project-status.md)
 - [Layout](docs/dev/layout.md)
-- [Getting started](docs/dev/getting-started.md)
+- [Getting started: from a clone to every app and test](docs/dev/getting-started.md)
+- [Architecture diagrams](docs/dev/architecture.md)
+- [Edge functions](docs/dev/edge-functions.md)
+- [Developer API: design](docs/developer-api.md) and [public documentation](apps/docs/docs/api/overview.md)
 - [Rules: invariants, money and monetization](docs/dev/rules.md)
 - [Ops: crash reporting, push and email](docs/dev/ops-crash-push-email.md)
 - [Features: voice, receipt scans, spending, export, Drive backup](docs/dev/features.md)

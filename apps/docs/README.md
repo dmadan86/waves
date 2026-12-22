@@ -9,7 +9,7 @@ and no `@waves/*` imports, so it builds and deploys without touching the app.
 ```
 docs/                        the English content
 docs/api/reference/          generated from the OpenAPI document — not committed
-openapi/                     the provisional OpenAPI document
+openapi/                     a copy of the API document, made at deploy time — not committed
 i18n/<locale>/               translations, one directory per language
 src/config/site.ts           every address the site prints, from env vars
 src/config/openapi.ts        rewrites the spec's server URL before generating
@@ -37,23 +37,20 @@ environment variable read at build time, so somebody self-hosting Waves
 URLs, the links back to the product, and the API base URL in the curl examples —
 at their own domain without editing a file.
 
-| Variable              | Default                             | What it sets                                                               |
-| --------------------- | ----------------------------------- | -------------------------------------------------------------------------- |
-| `DOCS_URL`            | `https://help.wavs.co.in`           | Where the docs live. Canonical URLs, sitemap, hreflang.                    |
-| `DOCS_BASE_URL`       | `/`                                 | Sub-path, for serving under `/help` on an existing host.                   |
-| `WAVES_SITE_URL`      | `https://wavs.co.in`                | The marketing site every "back to Waves" link returns to.                  |
-| `WAVES_APP_URL`       | `https://app.wavs.co.in`            | The product. Where "Open Waves" goes.                                      |
-| `WAVES_API_URL`       | `https://api.wavs.co.in`            | The API base URL, in prose, in curl examples, and in the spec's `servers`. |
-| `WAVES_SUPPORT_EMAIL` | `hello@wavs.co.in`                  | "Email us", and the address on the delete-account page.                    |
-| `DOCS_REPO_URL`       | `https://github.com/dmadan86/waves` | "Edit this page", and the repository links.                                |
-| `WAVES_OPENAPI_SPEC`  | `openapi/waves.provisional.yaml`    | The document the reference is generated from, relative to this directory.  |
+| Variable              | Default                                          | What it sets                                                               |
+| --------------------- | ------------------------------------------------ | -------------------------------------------------------------------------- |
+| `DOCS_URL`            | `https://help.wavs.co.in`                        | Where the docs live. Canonical URLs, sitemap, hreflang.                    |
+| `DOCS_BASE_URL`       | `/`                                              | Sub-path, for serving under `/help` on an existing host.                   |
+| `WAVES_SITE_URL`      | `https://wavs.co.in`                             | The marketing site every "back to Waves" link returns to.                  |
+| `WAVES_APP_URL`       | `https://app.wavs.co.in`                         | The product. Where "Open Waves" goes.                                      |
+| `WAVES_API_URL`       | `https://api.wavs.co.in`                         | The API base URL, in prose, in curl examples, and in the spec's `servers`. |
+| `WAVES_SUPPORT_EMAIL` | `hello@wavs.co.in`                               | "Email us", and the address on the delete-account page.                    |
+| `DOCS_REPO_URL`       | `https://github.com/dmadan86/waves`              | "Edit this page", and the repository links.                                |
+| `WAVES_OPENAPI_SPEC`  | `../api/openapi.yaml`, else `openapi/waves.yaml` | The document the reference is generated from, relative to this directory.  |
 
 There is deliberately no `.env.example` here: `website/` documents its variables
 the same way, in its README, because a static site's variables are build
 settings rather than secrets and there is nothing to keep out of git.
-
-One of those defaults is worth knowing before trusting it: **`WAVES_OPENAPI_SPEC`
-points at the provisional document**, not at `apps/api/openapi.yaml` — see below.
 
 ### Pointing it at a different domain
 
@@ -157,51 +154,23 @@ The pages under `docs/api/reference/` are **generated** by
 `docusaurus-plugin-openapi-docs` and are not committed — `pnpm build` regenerates
 them every time, so the reference cannot outlive the document it describes.
 
-Today it reads `openapi/waves.provisional.yaml`, a placeholder written so the
-section had something to render while the real API was built in `apps/api`.
+The document is **`apps/api/openapi.yaml`**, the same one the API is reviewed
+against. Two places are tried (`src/config/site.ts`):
 
-**`apps/api/openapi.yaml` now exists, and the swap is not yet the one-line
-change this section used to describe.** Read the next four paragraphs before
-setting the variable.
+1. `../api/openapi.yaml`, in a checkout of the repository.
+2. `openapi/waves.yaml`, for a build that has only this directory. Vercel receives
+   only `apps/docs`, so the deploy workflow copies the document there first.
 
-Whichever document it reads, its first `servers` URL is rewritten from
-`WAVES_API_URL` into a build-only copy before generation
-(`src/config/openapi.ts`), so a self-hosted help site documents its own host.
-That rewrite is a line edit, not a YAML round-trip — parsing and re-emitting
-would reformat somebody else's document for the sake of one string. It reads a
-top-level `servers:` list whose first entry has a literal `url:` line, in any
-key order, and touches only that entry.
+If neither exists the build stops and says so.
 
-The real document's first entry is a **templated** server: a literal `url:` line
-carrying `'{protocol}://{host}'`, with a `variables:` block under it supplying
-the defaults. That is the shape `apps/api` chose deliberately, for the same
-reason this site takes its own addresses from the environment — no hostname is a
-constant anywhere in that service. But it is also a literal `url:` line, so the
-rewrite matches it, does **not** fail the build, and silently replaces the
-template with one concrete host while leaving the now-meaningless `variables:`
-block behind it.
+Before generation, `src/config/openapi.ts` writes a build-only copy in which the
+first server's address is `WAVES_API_URL`, so a self-hosted help site documents
+its own host. The API's document describes that server with a `{protocol}://{host}`
+template; the template's `variables:` are dropped from the copy, because a fixed
+address has none. The rest of the document is untouched.
 
-So the paragraph that used to sit here — "a `{variable}` template fails the
-build" — is wrong for this shape, and the failure it promised is exactly the
-quiet outcome it was written to prevent. **This is a code question, not a
-configuration one**, and it is open: either the rewrite should recognise a
-templated server and leave it alone (letting the document describe its own
-host), or it should rewrite the `variables:` defaults rather than the `url:`
-line. Until that is settled, pointing `WAVES_OPENAPI_SPEC` at the real file
-produces a reference whose server block contradicts itself.
-
-**When it is settled**, the swap is:
-
-1. Set `WAVES_OPENAPI_SPEC=../api/openapi.yaml` — in this directory's
-   environment and in the Vercel project's.
-2. Delete `openapi/waves.provisional.yaml`.
-3. Remove the "provisional" warnings from `docs/api/overview.md`,
-   `docs/api/authentication.md` and `docs/api/reference-intro.md`.
-
-Meanwhile the site builds from the provisional document, which is a reference
-that can drift from the API it describes — the one thing an OpenAPI document
-exists to prevent. It is recorded here, and in `waves-tdr.md` §12 A70, rather
-than left to be discovered by somebody comparing the two files.
+The prose pages beside the reference (`docs/api/*.md`) are written by hand. When
+the API changes, check them too.
 
 ## Deploying
 
@@ -232,8 +201,11 @@ to be safe for this site: the root one no longer excludes `apps/docs`, and its
 `*.md` rule carries an exception for `apps/docs/**/*.md`, without which a help
 site made of Markdown would deploy with no pages in it.
 
+To deploy by hand with the Vercel CLI instead, copy the API document first:
+`mkdir -p openapi && cp ../api/openapi.yaml openapi/waves.yaml`.
+
 `vercel.json` carries an `ignoreCommand` so a push that did not touch this
-directory does not spend a deployment — the free tier rate-limits on a burst of
+directory or the API document does not spend a deployment — the free tier rate-limits on a burst of
 commits.
 
 The "Last updated" line under each page is read from git history. A host that

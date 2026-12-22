@@ -60,6 +60,8 @@ const sidebars: SidebarsConfig = {
   api: [
     'api/overview',
     'api/authentication',
+    'api/errors-and-limits',
+    'api/examples',
     {
       type: 'category',
       label: 'Reference',

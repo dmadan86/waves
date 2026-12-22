@@ -52,10 +52,11 @@ info:
       `false`/`0`/`no`/`off`, case-insensitively. Anything else is a 400 rather
       than a silent false.
     - Every response carries `X-Request-Id`. Quote it when reporting a problem.
-    - Every authenticated response carries `RateLimit-Limit`,
-      `RateLimit-Remaining` and `RateLimit-Reset`. All three are integers, and
-      `RateLimit-Reset` is **seconds from now**, matching `Retry-After` on the
-      429 that follows.
+    - Every response to a call that passed the token check carries
+      `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`, and so does
+      the 429. All three are integers, and `RateLimit-Reset` is **seconds from
+      now**, matching `Retry-After` on that 429. A call refused before the
+      budget is counted (401, or a missing scope) carries none of them.
     - Errors under `/v1` and `/developer` are always
       `{"error": {"code": …, "message": …, "request_id": …}}`. The `/oauth`
       endpoints are the one exception: they answer in RFC 6749's shape,
@@ -98,7 +99,8 @@ info:
     300 requests per token and 900 per account, and a deployment can change both
     (`api_rate_limit_per_minute`, `api_rate_limit_per_minute_user`). The
     per-person bucket is the one that actually bounds a caller, since minting a
-    second token takes a second.
+    second token takes a second. Expense writes also pass through the app's own
+    budget of 60 writes per minute per person.
   contact:
     name: Waves developer console
     url: https://wavs.co.in/developers
@@ -126,7 +128,7 @@ servers:
         default: api.wavs.co.in
         description: >-
           The host this deployment is served from. Override it for a self-hosted
-          instance, a preview deployment, or `localhost:3001` in development.
+          instance, a preview deployment, or `localhost:3200` in development.
 
 tags:
   - name: Identity
@@ -268,7 +270,7 @@ paths:
       summary: List the groups this person is in
       description: >-
         Newest first. Archived groups are left out unless `include_archived` is
-        the literal string `true`.
+        true.
       security:
         - bearerAuth: []
         - oauth2: [groups.read]
@@ -395,9 +397,10 @@ paths:
       operationId: deleteGroup
       summary: Delete a group
       description: >-
-        Admin-only, and only when everybody is settled — both decided
-        server-side. A tombstone rather than a row delete: the ledger stays
-        append-only.
+        Admin-only, decided server-side. Open balances do not block it, so read
+        `GET /v1/groups/{groupId}/balances` first if that matters to you. A
+        tombstone rather than a row delete: the ledger stays append-only.
+        Deleting a group that is already deleted is not an error.
       security:
         - bearerAuth: []
         - oauth2: [groups.write]
@@ -414,14 +417,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-        '422':
-          description: >-
-            `NOT_SETTLED` — somebody in the group still owes somebody else.
-            Settle up first.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalError' }
 
@@ -435,7 +430,8 @@ paths:
       description: >-
         Returns the complete list. Not paginated — a group's membership is
         bounded — so the answer is a plain `{"data": […]}` with no cursor and
-        there is nothing to loop over. Oldest first.
+        there is nothing to loop over. Oldest first. A group the caller cannot
+        see answers an empty list, not a 404.
       security:
         - bearerAuth: []
         - oauth2: [groups.read]
@@ -469,7 +465,9 @@ paths:
         that a real person can later claim through an invite. There is no way to
         add somebody else's account to a group from the API, and there should
         not be — joining is something a person does, not something done to them.
-        The member's id is derived from the `Idempotency-Key`.
+        The member's id is derived from the `Idempotency-Key`. When the group
+        already has a member with the same email or phone, that member is
+        returned instead of a second one.
       security:
         - bearerAuth: []
         - oauth2: [groups.write]
@@ -660,7 +658,8 @@ paths:
         never an instruction. That also means a new split kind or a change to
         the remainder rotation reaches this API for free.
 
-        `payers` must add up to `amount`.
+        `payers` must add up to `amount`. Business (`company`) groups do not
+        take expenses through this API.
       security:
         - bearerAuth: []
         - oauth2: [expenses.write]
@@ -723,9 +722,16 @@ paths:
       description: >-
         An edit is a new version, not a mutation of the old one, so it carries
         the whole expense rather than a patch — there is no "change only the
-        amount", because a version is a complete snapshot. Send
-        `base_version_no` with the `version_no` you read to turn a concurrent
-        edit into a refusal instead of a silent overwrite.
+        amount", because a version is a complete snapshot. An omitted
+        `category` or `notes` is cleared, and so are a location, a payment
+        method and a receipt link that were set in the app, because this body
+        has no field for them.
+
+
+        Send `base_version_no` with the `version_no` you read. If the expense
+        has changed since, the edit is refused with a 409 and nothing is
+        written. Without it the later write wins. Every version is kept either
+        way.
 
 
         There is no `group_id` in the body: the group is read off the expense
@@ -755,9 +761,8 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
           description: >-
-            The shares do not reconcile (`SHARE_MISMATCH`), or
-            `base_version_no` is not the current version (`STALE_REVISION`) —
-            somebody edited the expense after you read it.
+            The expense changed since the `base_version_no` you sent, or the
+            shares do not reconcile with the amount.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -791,8 +796,8 @@ paths:
       operationId: restoreExpense
       summary: Restore a deleted expense
       description: >-
-        Undoes a soft delete. Takes no body and no `Idempotency-Key` — it is
-        naturally idempotent.
+        Undoes a soft delete, within 30 days of it. Takes no body and no
+        `Idempotency-Key` — it is naturally idempotent.
       security:
         - bearerAuth: []
         - oauth2: [expenses.write]
@@ -863,8 +868,12 @@ paths:
       operationId: createSettlement
       summary: Record a payment
       description: >-
-        Records a claim that money moved, not the movement itself; it counts
-        against the ledger once the payee confirms it. The `Idempotency-Key`
+        Records a claim that money moved, not the movement itself. You must be
+        one of the two people. When you are the payee it is recorded as
+        `confirmed` at once; when you are the payer it is `initiated` until the
+        payee confirms it, or becomes `auto_confirmed` after 7 days without an
+        answer. The amount is not checked against what is owed. The
+        `Idempotency-Key`
         matters more here than anywhere else in the API — a retried "I paid
         them" that recorded twice would take a real debt to a negative balance,
         so this endpoint requires the header.
@@ -893,9 +902,8 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422':
           description: >-
-            `NOTHING_OWED` — there is no debt between these two people for this
-            payment to settle, or `UPDATE_APP_TO_SETTLE` — the group settles in
-            its own currency and the payment names another.
+            The group settles in its own currency and the payment names another
+            (`UPDATE_APP_TO_SETTLE`).
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -1502,6 +1510,14 @@ paths:
         Not paginated.
       security:
         - sessionAuth: []
+      parameters:
+        - name: state
+          in: query
+          required: false
+          description: >-
+            `all` (the default) includes revoked and expired tokens; `live`
+            leaves them out. Anything else is a 400.
+          schema: { type: string, enum: [all, live], default: all }
       responses:
         '200':
           description: The tokens, without their secrets.
@@ -1685,8 +1701,19 @@ paths:
       description: >-
         Mints a new secret and replaces the stored hash. The old secret stops
         working immediately, and the new one is shown once. Takes no body.
+
+
+        A public application has no secret to rotate. Giving it one makes it
+        confidential and breaks every copy already installed, so that has to be
+        asked for with `convert=true`; without it the answer is a 422.
       security:
         - sessionAuth: []
+      parameters:
+        - name: convert
+          in: query
+          required: false
+          description: The literal `true`, to turn a public application into a confidential one.
+          schema: { type: string, enum: ['true'] }
       responses:
         '200':
           description: The new client secret, shown once.
@@ -1707,6 +1734,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
         '500': { $ref: '#/components/responses/InternalError' }
 
   /developer/connections:
@@ -1924,8 +1952,8 @@ components:
       required: false
       description: >-
         How many rows to return. Defaults to 25; anything above 100 is quietly
-        capped at 100. A value below 1, or one that is not a whole number, is a
-        400.
+        capped at 100. A value below 1, or one that is not a number, is a 400.
+        Send a whole number: a fraction is cut down to one.
       schema:
         type: integer
         minimum: 1
@@ -2079,8 +2107,8 @@ components:
     Conflict:
       description: >-
         `conflict` — the write collided with the state it was based on. A stale
-        `if_revision` or `base_version_no`, shares that do not reconcile with
-        the amount, or an id that is already taken.
+        `if_revision`, shares that do not reconcile with the amount, or an id
+        that is already taken.
       headers:
         X-Request-Id: { $ref: '#/components/headers/XRequestId' }
         RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
@@ -2093,8 +2121,8 @@ components:
       description: >-
         `unprocessable` — the request is well formed and you are allowed to make
         it, but the ledger's own rules say no. A limit (the applications or live
-        tokens an account may have), a group that is not settled, the last admin
-        being demoted, a restore window that has closed, or a database CHECK
+        tokens an account may have), the last admin being demoted, a restore
+        window that has closed, or a database CHECK
         constraint.
       headers:
         X-Request-Id: { $ref: '#/components/headers/XRequestId' }
@@ -2148,6 +2176,13 @@ components:
       description: >-
         A whole number of minor units, as a decimal string, with no sign. This
         is the form every write takes: `"1250"` is ₹12.50.
+      examples: ['125000']
+
+    ExpenseMoney:
+      type: string
+      pattern: '^\d{1,15}$'
+      description: >-
+        The same form, with the smaller ceiling an expense has: up to 15 digits.
       examples: ['125000']
 
     Currency:
@@ -2223,8 +2258,11 @@ components:
 
     GroupTypeName:
       type: string
-      enum: [trip, home, couple, event, friends, other]
-      description: What kind of group this is. Presentational; it does not change the maths.
+      enum: [trip, home, event, friends, other, company]
+      description: >-
+        What kind of group this is. It does not change the maths. `company` is a
+        business space: its records are business entries, not expenses, so this
+        API refuses expenses in one.
 
     SettlementStatus:
       type: string
@@ -2601,7 +2639,7 @@ components:
           description: The total. `shares` sums to exactly this, and so does `payers`.
         split_type:
           type: string
-          enum: [equal, exact, percent, shares, adjustment, itemized]
+          enum: [equal, exact, percent, shares, units, adjustment, itemized]
           description: Which kind of split produced `shares`.
         payers:
           type: array
@@ -2643,9 +2681,8 @@ components:
         version_no:
           type: integer
           description: >-
-            Which edit this is. Send it back as `base_version_no` on a PATCH so
-            a concurrent edit is refused instead of quietly undoing somebody
-            else's work.
+            Which edit this is. Send it back as `base_version_no` on a PATCH, so
+            that your edit is refused if somebody changed the expense since.
         deleted_at:
           type: [string, 'null']
           format: date-time
@@ -2759,6 +2796,35 @@ components:
               description: Family id to a weight; absent means 1 each, so families split equally.
               additionalProperties:
                 type: number
+            mode:
+              type: string
+              enum: [weights, exact, percent]
+              default: weights
+              description: >-
+                How the amount divides across families. `exact` needs `amounts`
+                and `percent` needs `basisPoints`.
+            bySize:
+              type: boolean
+              description: >-
+                Weigh each family by its members instead of `weights`: the sum of
+                their `memberWeights`, 1 each when absent.
+            amounts:
+              type: object
+              description: With `mode` `exact`, family id to that family's part of `amount`.
+              additionalProperties:
+                $ref: '#/components/schemas/UnsignedMoney'
+            basisPoints:
+              type: object
+              description: With `mode` `percent`, family id to integer basis points summing to 10000.
+              additionalProperties:
+                type: integer
+            memberWeights:
+              type: object
+              description: Member id to a weight inside their own family, above 0 and at most 10.
+              additionalProperties:
+                type: number
+                exclusiveMinimum: 0
+                maximum: 10
         - title: Adjustment
           type: object
           required: [kind, adjustments]
@@ -3261,7 +3327,7 @@ components:
           maxLength: 200
           description: What the money was for. Cannot be empty or blank; trimmed.
         amount:
-          $ref: '#/components/schemas/UnsignedMoney'
+          $ref: '#/components/schemas/ExpenseMoney'
         expense_date:
           type: string
           format: date
@@ -3292,8 +3358,8 @@ components:
               required: [kind, mine, theirs]
               properties:
                 kind: { const: exact }
-                mine: { $ref: '#/components/schemas/UnsignedMoney' }
-                theirs: { $ref: '#/components/schemas/UnsignedMoney' }
+                mine: { $ref: '#/components/schemas/ExpenseMoney' }
+                theirs: { $ref: '#/components/schemas/ExpenseMoney' }
         category:
           type: [string, 'null']
         notes:
@@ -3343,13 +3409,13 @@ components:
           format: date
           description: A calendar date, `YYYY-MM-DD`.
         amount:
-          $ref: '#/components/schemas/UnsignedMoney'
+          $ref: '#/components/schemas/ExpenseMoney'
         payers:
           type: object
           minProperties: 1
           description: Member id to what they put in. Must sum to `amount`.
           additionalProperties:
-            $ref: '#/components/schemas/UnsignedMoney'
+            $ref: '#/components/schemas/ExpenseMoney'
         participants:
           type: array
           minItems: 1
@@ -3400,12 +3466,12 @@ components:
           type: string
           format: date
         amount:
-          $ref: '#/components/schemas/UnsignedMoney'
+          $ref: '#/components/schemas/ExpenseMoney'
         payers:
           type: object
           minProperties: 1
           additionalProperties:
-            $ref: '#/components/schemas/UnsignedMoney'
+            $ref: '#/components/schemas/ExpenseMoney'
         participants:
           type: array
           minItems: 1
@@ -3416,14 +3482,20 @@ components:
           $ref: '#/components/schemas/SplitParams'
         category:
           type: [string, 'null']
+          description: Cleared when omitted. Send back the value you read to keep it.
         notes:
           type: [string, 'null']
+          description: >-
+            Cleared when omitted. Responses do not include notes, so keep your
+            own copy if you need to preserve them.
         base_version_no:
           type: integer
           description: >-
-            The `version_no` you read and edited. Optional, and the thing to
-            send: without it a concurrent edit is silently overwritten instead
-            of refused.
+            The `version_no` you read and edited. When it is out of date the
+            answer is a 409 and nothing is written. Leave it out only if
+            replacing somebody else's edit is acceptable. The check comes just
+            before the write, so an edit made in the same instant can still be
+            replaced.
 
     CreateSettlementRequest:
       type: object
@@ -3788,7 +3860,10 @@ components:
         expires_in_days:
           type: [integer, 'null']
           minimum: 1
-          description: Omit or send null for a token that does not expire on its own.
+          description: >-
+            How long the token lives. Omit it or send null for the longest life
+            this deployment allows, 365 days unless the operator changed it.
+            Asking for longer than that is a 400.
       examples:
         - name: Nightly export job
           scopes: [groups.read, expenses.read]
@@ -3829,6 +3904,7 @@ components:
           description,
           website_url,
           client_id,
+          confidential,
           redirect_uris,
           scopes,
           disabled_at,
@@ -3848,6 +3924,9 @@ components:
         client_id:
           type: string
           examples: ['wavs_app_5f2c1d9a4b7e42f1a0c6d3e8b91f7a24']
+        confidential:
+          type: boolean
+          description: Whether the application has a client secret.
         redirect_uris:
           type: array
           items:
@@ -3949,10 +4028,12 @@ components:
         name:
           type: string
         description:
-          type: string
+          type: [string, 'null']
+          description: Null clears it.
         website_url:
-          type: string
+          type: [string, 'null']
           format: uri
+          description: Null clears it.
         redirect_uris:
           type: array
           minItems: 1
