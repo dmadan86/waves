@@ -27,7 +27,7 @@ export interface VoiceEngineInfo {
 
 /**
  * A streamed sentence ends this long after the last word... People pause to
- * think mid-sentence ("lunch… 600… split with Renny"); at 2.2 s that pause
+ * think mid-sentence ("lunch… 600… split with Renee"); at 2.2 s that pause
  * ended the take and the rest of the sentence was lost.
  */
 export const STREAM_SILENCE_MS = 3500;

@@ -25,7 +25,7 @@ const mine: SavedExpenseFacts = {
   canAttachReceipt: true,
   canSetPayment: true,
   members: [
-    { id: 'm-me', name: 'Madan', isMe: true },
+    { id: 'm-me', name: 'Vivek', isMe: true },
     { id: 'm-anu', name: 'Anu', isMe: false },
     { id: 'm-ravi', name: 'Ravi', isMe: false },
   ],

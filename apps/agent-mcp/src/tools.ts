@@ -816,7 +816,7 @@ type NameMatch =
 /**
  * Which member somebody means by a name, the way people say it: "me" is the
  * signed-in person, the whole name wins, and otherwise a unique first name —
- * "Renny" for Renny Benita. Two matches is an answer too: it means ask.
+ * "Renee" for Renee Brook. Two matches is an answer too: it means ask.
  */
 /**
  * Trimmed, single-spaced, case-folded, and with Latin accents removed ("Élise" is "elise"). Marks on other
@@ -842,7 +842,7 @@ function matchMember(
     return me ? { kind: 'one', memberId: me.memberId } : { kind: 'not-in-group' };
   }
   // The whole name first, so "Raj" is the member called Raj even when a
-  // "Raj Kumar" is in the group too; then the first name, for "Renny".
+  // "Raj Kumar" is in the group too; then the first name, for "Renee".
   let matches = known.filter((m) => foldForMatch(m.name) === said);
   if (matches.length === 0 && !/\s/.test(said)) {
     matches = known.filter((m) => foldForMatch(m.name).split(/\s+/)[0] === said);
@@ -872,8 +872,8 @@ interface ResolvedMember {
  * ever catch it.
  *
  * A name is matched the way people say it, not the way the app stores it:
- * "me" is the signed-in person, and "Renny" is the one member whose name
- * starts with Renny. Matching the stored name exactly turned both into new
+ * "me" is the signed-in person, and "Renee" is the one member whose name
+ * starts with Renee. Matching the stored name exactly turned both into new
  * ghosts — a person called "me", sharing a bill with the person who said it.
  *
  * Every name is resolved before any ghost is added, so a request that stops
@@ -1273,7 +1273,7 @@ function registerWriteTools(server: McpServer, supabase: SupabaseClient, meId: s
           .string()
           .trim()
           .min(1)
-          .describe('Who it was with, named the way the user named them, e.g. "Renny".'),
+          .describe('Who it was with, named the way the user named them, e.g. "Renee".'),
         description: Description,
         amount: PositiveMinorUnits.describe('Total of the expense, in minor units.'),
         paidBy: z

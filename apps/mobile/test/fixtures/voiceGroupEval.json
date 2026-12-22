@@ -4103,7 +4103,7 @@
   },
   {
     "id": "case-098",
-    "transcript": "Madan paid 300 rupees dinner in Goa Trip",
+    "transcript": "Vivek paid 300 rupees dinner in Goa Trip",
     "alternatives": [],
     "groups": [
       {
@@ -4139,13 +4139,13 @@
         "id": "goa"
       },
       "description": "dinner",
-      "payer": "madan",
+      "payer": "vivek",
       "split": null
     }
   },
   {
     "id": "case-099",
-    "transcript": "Renny paid 300 rupees dinner in Goa Trip",
+    "transcript": "Renee paid 300 rupees dinner in Goa Trip",
     "alternatives": [],
     "groups": [
       {
@@ -4181,7 +4181,7 @@
         "id": "goa"
       },
       "description": "dinner",
-      "payer": "renny",
+      "payer": "renee",
       "split": null
     }
   },

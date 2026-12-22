@@ -55,7 +55,7 @@ describe('the amounts people said that used to go wrong', () => {
 
   it('still refuses a third-party payer on the single reader, but reads the amount', () => {
     const parsed = parseVoiceExpense(
-      'Renny paid twelve hundred split between me Priya and Sunil',
+      'Renee paid twelve hundred split between me Priya and Sunil',
       [],
     );
     expect(parsed.amountMinor).toBeNull();
@@ -63,11 +63,11 @@ describe('the amounts people said that used to go wrong', () => {
     expect(parsed.amount?.totalMinor).toBe(120000n);
     // The review path carries the payer, so it books the amount for confirmation.
     const reviewed = parseVoiceExpenses(
-      'Renny paid twelve hundred split between me Priya and Sunil',
+      'Renee paid twelve hundred split between me Priya and Sunil',
       [],
     );
     expect(reviewed.items.map((item) => item.amountMinor)).toEqual([120000n]);
-    expect(reviewed.intent?.payer.name).toBe('renny');
+    expect(reviewed.intent?.payer.name).toBe('renee');
   });
 
   it('never reads a date, a time, a party or a label as money', () => {

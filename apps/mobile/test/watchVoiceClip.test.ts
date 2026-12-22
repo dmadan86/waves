@@ -63,12 +63,12 @@ describe('parseWatchClip', () => {
 
 describe('outcomeFromTranscript (free path)', () => {
   it('turns a spoken expense into a capture and an "added" line', () => {
-    const out = outcomeFromTranscript('8000 for Renny', ctx);
+    const out = outcomeFromTranscript('8000 for Renee', ctx);
     expect(out.captures).toHaveLength(1);
     expect(out.captures[0]?.amountMinor).toBe(800000n);
     expect(out.result.status).toBe('added');
     expect(out.result.text).toContain('8,000');
-    expect(out.rawText).toBe('8000 for Renny');
+    expect(out.rawText).toBe('8000 for Renee');
   });
 
   it('tags the capture with the group the sentence names, and only then', () => {
@@ -92,13 +92,13 @@ describe('outcomeFromTranscript (free path)', () => {
   });
 
   it("does not book money someone else paid as the wearer's", () => {
-    const out = outcomeFromTranscript('Madan paid 500 for dinner', {
+    const out = outcomeFromTranscript('Vivek paid 500 for dinner', {
       ...ctx,
       groups: [],
     });
     // Saved as the sentence with no amount: never booked as the wearer's ₹500.
     expect(out.captures).toEqual([
-      { amountMinor: 0n, currency: 'INR', note: 'Madan paid 500 for dinner' },
+      { amountMinor: 0n, currency: 'INR', note: 'Vivek paid 500 for dinner' },
     ]);
     expect(out.result.status).toBe('review');
   });
@@ -108,13 +108,13 @@ describe('outcomeFromAgent (Pro path)', () => {
   it("saves a personal spend from the agent's own fields", () => {
     const out = outcomeFromAgent(
       agent([
-        { type: 'add_personal', description: 'Renny', amountMinor: '800000', currency: 'INR' },
+        { type: 'add_personal', description: 'Renee', amountMinor: '800000', currency: 'INR' },
       ]),
       ctx,
     );
-    expect(out.captures).toEqual([{ amountMinor: 800000n, currency: 'INR', note: 'Renny' }]);
+    expect(out.captures).toEqual([{ amountMinor: 800000n, currency: 'INR', note: 'Renee' }]);
     expect(out.result.status).toBe('added');
-    expect(out.result.text).toContain('Renny');
+    expect(out.result.text).toContain('Renee');
   });
 
   it('reports a group expense as review and files it unassigned from the transcript', () => {

@@ -47,13 +47,13 @@ describe('Family sheets', () => {
     const m = await mount(
       <ForDependentSheet
         visible
-        dependents={[{ id: 'k1', name: 'Renny' } as never]}
+        dependents={[{ id: 'k1', name: 'Renee' } as never]}
         value={null}
         onPick={onPick}
         onClose={vi.fn()}
       />,
     );
-    await m.press('Renny');
+    await m.press('Renee');
     expect(onPick).toHaveBeenCalledWith('k1');
     const chips = Array.from(m.el.querySelectorAll('[role="button"]')) as HTMLElement[];
     chips[0]!.click();

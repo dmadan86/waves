@@ -21,14 +21,14 @@ const ask = (over: Partial<MemberLinkForMe>): MemberLinkForMe => ({
   group_id: 'g1',
   group_name: 'Goa',
   member_id: 'm1',
-  ghost_name: 'Renny',
+  ghost_name: 'Renee',
   requester_name: 'Asha',
   created_at: '2026-12-04T00:00:00Z',
   ...over,
 });
 
 describe('splitAsks', () => {
-  it('keeps invites apart from "you are Renny" asks, and treats a missing kind as the old ask', () => {
+  it('keeps invites apart from "you are Renee" asks, and treats a missing kind as the old ask', () => {
     const { invites, links } = splitAsks([
       ask({ id: 'a', kind: 'invite' }),
       ask({ id: 'b', kind: 'link' }),
@@ -86,8 +86,8 @@ describe('groupTypeLabel', () => {
 });
 
 describe('one person entered once is one add', () => {
-  const typed: PickedContact = { name: 'Renny', email: null, phone: null };
-  const contact: PickedContact = { name: 'Renny', email: null, phone: '+919000000001' };
+  const typed: PickedContact = { name: 'Renee', email: null, phone: null };
+  const contact: PickedContact = { name: 'Renee', email: null, phone: '+919000000001' };
 
   it('a typed name, then the same person ticked from contacts, is one entry with the number', () => {
     expect(mergePeople([typed], [contact])).toEqual([contact]);
@@ -98,11 +98,11 @@ describe('one person entered once is one add', () => {
   });
 
   it('is blind to case and spacing in the name', () => {
-    expect(mergePeople([{ ...typed, name: ' renny ' }], [contact])).toEqual([contact]);
+    expect(mergePeople([{ ...typed, name: ' renee ' }], [contact])).toEqual([contact]);
   });
 
   it('keeps two different people who share a name apart, and the same entry once', () => {
-    const other: PickedContact = { name: 'Renny', email: null, phone: '+919000000002' };
+    const other: PickedContact = { name: 'Renee', email: null, phone: '+919000000002' };
     expect(mergePeople([contact], [other, contact])).toEqual([contact, other]);
   });
 });

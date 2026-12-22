@@ -8,17 +8,17 @@ import {
 } from '../src/lib/voiceAgentHandoff';
 import { SplitKind } from '../src/lib/split';
 
-const members = ['m-me', 'm-renny', 'm-anu'];
+const members = ['m-me', 'm-renee', 'm-anu'];
 
 describe('agent proposal → full form hand-off', () => {
   it('carries the payer and an equal split through', () => {
     const params = encodeAgentSplitParams({
-      paidByMemberId: 'm-renny',
+      paidByMemberId: 'm-renee',
       split: { mode: 'equal', shares: [{ memberId: 'm-me' }, { memberId: 'm-anu' }] },
     });
     const decoded = decodeAgentSplitParams(params.payer, params.split, members);
     expect(decoded).toMatchObject({
-      payer: 'm-renny',
+      payer: 'm-renee',
       participants: ['m-me', 'm-anu'],
       splitKind: SplitKind.Equal,
     });
@@ -27,11 +27,11 @@ describe('agent proposal → full form hand-off', () => {
   it('keeps exact shares in minor units and percent/shares as typed', () => {
     const exact = decodeAgentSplitParams(
       undefined,
-      JSON.stringify({ mode: 'exact', shares: [{ memberId: 'm-renny', value: '800000' }] }),
+      JSON.stringify({ mode: 'exact', shares: [{ memberId: 'm-renee', value: '800000' }] }),
       members,
     );
     expect(exact?.splitKind).toBe(SplitKind.Exact);
-    expect(exact?.exactMinor).toEqual({ 'm-renny': 800000n });
+    expect(exact?.exactMinor).toEqual({ 'm-renee': 800000n });
     const pct = decodeAgentSplitParams(
       undefined,
       JSON.stringify({

@@ -6,7 +6,7 @@ it('measures the real device parser and its shared intent', () => {
   const hits = { amount: 0, currency: 0, group: 0, description: 0, payer: 0, split: 0 };
   let wrong = 0;
   const misses: string[] = [];
-  const members = ['Priya', 'Ravi', 'Madan', 'Renny', 'Arjun', 'Meera'].map((name) => ({
+  const members = ['Priya', 'Ravi', 'Vivek', 'Renee', 'Arjun', 'Meera'].map((name) => ({
     id: name.toLowerCase(),
     name,
     isMe: name === 'Priya',

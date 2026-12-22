@@ -128,12 +128,12 @@ describe('the message to someone not on Waves', () => {
   it('fills every placeholder, more than once', () => {
     expect(
       fillReminder('Hi {name}, {amount} for {group} on {date}. {name}?', {
-        name: 'Renny',
+        name: 'Renee',
         amount: '₹26,328.00',
         group: 'Goa',
         date: '8 Oct',
       }),
-    ).toBe('Hi Renny, ₹26,328.00 for Goa on 8 Oct. Renny?');
+    ).toBe('Hi Renee, ₹26,328.00 for Goa on 8 Oct. Renee?');
   });
 
   it('strips a phone to digits and builds the WhatsApp doors in order', () => {

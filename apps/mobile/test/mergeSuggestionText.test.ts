@@ -29,7 +29,7 @@ function person(key: string, name: string): MergeCandidate {
 }
 
 function set(signal: DuplicateSet['signal'], groupCount: number): DuplicateSet {
-  const people = [person('a', 'Renny'), person('b', 'Renny')];
+  const people = [person('a', 'Renee'), person('b', 'Renee')];
   return { key: 'a|b', people, signal, groupCount };
 }
 
@@ -38,7 +38,7 @@ const plain = (text: string): string => text.replace(/[⁦⁩]/g, '');
 
 describe('duplicateNames', () => {
   it('joins the names the way the row draws them', () => {
-    expect(duplicateNames(set({ kind: 'name' }, 2))).toBe('Renny · Renny');
+    expect(duplicateNames(set({ kind: 'name' }, 2))).toBe('Renee · Renee');
   });
 });
 

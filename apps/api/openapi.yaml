@@ -1023,7 +1023,7 @@ paths:
 
         The person is found by `name` among your one-to-one groups: the whole
         name first, then — for a single word — the first name, ignoring case
-        and accents, so `"Renny"` finds Renny Benita. When you have none with
+        and accents, so `"Renee"` finds Renee Brook. When you have none with
         them, one is made the way the app makes one: a group named after them,
         of type `other`, with them as a ghost (`created_group` is `true`).
         That needs the `groups.write` scope as well; an expense in an existing
@@ -3322,8 +3322,8 @@ components:
           minLength: 1
           maxLength: 80
           description: >-
-            Who it was with, as you would say it — `"Renny"` or
-            `"Renny Benita"`. Not you: `"me"` is refused.
+            Who it was with, as you would say it — `"Renee"` or
+            `"Renee Brook"`. Not you: `"me"` is refused.
         description:
           type: string
           minLength: 1
@@ -3388,7 +3388,7 @@ components:
               format: uuid
             name:
               type: string
-              description: Their name in the group, e.g. `"Renny Benita"` for `"Renny"`.
+              description: Their name in the group, e.g. `"Renee Brook"` for `"Renee"`.
         expense:
           $ref: '#/components/schemas/Expense'
 

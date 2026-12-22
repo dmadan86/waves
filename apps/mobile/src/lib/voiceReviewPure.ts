@@ -42,7 +42,7 @@ export interface PartyText {
 
 /**
  * A heard name the review could not fill in on its own, as a question: "Did you
- * mean Renny?" with a Yes, or "Ravi or Rajiv?" with a choice each. Null when the
+ * mean Renee?" with a Yes, or "Ravi or Rajiv?" with a choice each. Null when the
  * name is settled or has no member to offer.
  */
 export function partyQuestion(

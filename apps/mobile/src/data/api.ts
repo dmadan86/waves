@@ -1142,7 +1142,7 @@ export interface PendingMemberLink {
   created_at: string;
 }
 
-/** An ask addressed to me: "Madan says you are Renny in Goa trip". */
+/** An ask addressed to me: "Vivek says you are Renee in Goa trip". */
 export interface MemberLinkForMe {
   id: string;
   group_id: string;
@@ -1162,7 +1162,7 @@ export interface GroupInviteState {
   status: 'pending' | 'declined';
 }
 
-/** Somebody the viewer already shares a group with, offered as "who Renny is". */
+/** Somebody the viewer already shares a group with, offered as "who Renee is". */
 export interface LinkCandidate {
   profile_id: string;
   display_name: string;

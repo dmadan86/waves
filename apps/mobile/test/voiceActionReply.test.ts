@@ -77,7 +77,7 @@ const local: AgentLocalData = {
       name: 'Goa trip',
       currency: 'INR',
       members: [
-        { id: 'm0', name: 'Madan', isViewer: true },
+        { id: 'm0', name: 'Vivek', isViewer: true },
         { id: 'm1', name: 'Joseph Mathew', isViewer: false },
         { id: 'm2', name: 'Vivian Anthony', isViewer: false },
       ],
@@ -140,7 +140,7 @@ describe('people matching', () => {
     expect(found[0]?.from).toBe('Goa trip');
   });
   it('ignores the reader', () => {
-    expect(personCandidates('Madan', local)).toEqual([]);
+    expect(personCandidates('Vivek', local)).toEqual([]);
   });
   it('shows from-group or new', () => {
     const s = { from: v.personFrom, isNew: v.personNew };

@@ -410,7 +410,7 @@ const STOPWORDS: ReadonlySet<string> = new Set([
   'hmm',
   'hmmm',
   'namaste',
-  // Hindi grammar around an amount — "madan ne 500 diya dinner ka": markers and
+  // Hindi grammar around an amount — "vivek ne 500 diya dinner ka": markers and
   // verbs, never a description or a group name.
   'ka',
   'ki',
@@ -772,7 +772,7 @@ export function parseVoiceExpense(
   groups: readonly VoiceGroupRef[],
 ): ParsedVoiceExpense {
   if (isUnsupportedVoiceExpenseIntent(transcript)) {
-    // "Renny paid 1200 …" is refused here on purpose: this reader has nowhere to
+    // "Renee paid 1200 …" is refused here on purpose: this reader has nowhere to
     // keep who paid, so booking it would make it the speaker's own. The amount
     // is still read, so a screen that can show the payer can confirm it.
     const thirdParty =
@@ -2499,8 +2499,8 @@ export function parseVoiceExpenses(
 
   // Who paid, which group, how it splits. When the sentence says any of that
   // (and is not a repayment — "Ravi paid me back" stays refused), the words that
-  // said it are taken out before the amounts and the note are read, so "Madan 300
-  // Renny 200" is one split and not two expenses, and "Madan" is a payer rather
+  // said it are taken out before the amounts and the note are read, so "Vivek 300
+  // Renee 200" is one split and not two expenses, and "Vivek" is a payer rather
   // than a word in the description.
   const intent = created
     ? null
@@ -2515,7 +2515,7 @@ export function parseVoiceExpenses(
         alternatives: context.alternatives?.map(normalizeTranscript),
         learned: context.learned,
       });
-  // Money handed over ("Madan gave me 400") is not an expense at all. A
+  // Money handed over ("Vivek gave me 400") is not an expense at all. A
   // repayment ("paid me back") is already refused clause by clause below, so a
   // neighbouring safe expense in the same breath survives.
   const transfer = intent?.notes.includes('looks_like_transfer') === true;

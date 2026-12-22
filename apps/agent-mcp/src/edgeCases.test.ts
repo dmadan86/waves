@@ -20,7 +20,7 @@ const MY_MEMBER = randomUUID();
 
 function world(opts: { members?: string[]; edgeRefusal?: { code: string; message: string } } = {}) {
   const members = [
-    { id: MY_MEMBER, profile_id: ME, ghost_name: null, profile: { display_name: 'Madan' } },
+    { id: MY_MEMBER, profile_id: ME, ghost_name: null, profile: { display_name: 'Vivek' } },
     ...(opts.members ?? []).map((n) => ({
       id: randomUUID(),
       profile_id: null,

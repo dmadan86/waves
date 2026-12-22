@@ -21,11 +21,11 @@ const YOU = 'You';
 
 describe('the name', () => {
   it('is the profile name when there is one', () => {
-    expect(viewerIdentityFrom({ display_name: 'Madan' }, null, YOU).name).toBe('Madan');
+    expect(viewerIdentityFrom({ display_name: 'Vivek' }, null, YOU).name).toBe('Vivek');
   });
 
   it('trims it, so stray spaces do not read as a name', () => {
-    expect(viewerIdentityFrom({ display_name: '  Madan  ' }, null, YOU).name).toBe('Madan');
+    expect(viewerIdentityFrom({ display_name: '  Vivek  ' }, null, YOU).name).toBe('Vivek');
   });
 
   it('falls back when the name is blank rather than showing an empty chip', () => {

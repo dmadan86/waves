@@ -200,8 +200,8 @@ const EMPTY_LOCKS: ReadonlySet<MemberId> = new Set();
 /**
  * The width of one "paid by" tile.
  *
- * Fixed on purpose: the lane must be the same shape in a group of Hethus as in
- * a group of Lokesh Rangasamys. Just wide enough to clear the 44pt avatar it
+ * Fixed on purpose: the lane must be the same shape in a group of Brunos as in
+ * a group of Chitra Velans. Just wide enough to clear the 44pt avatar it
  * holds and give a long name somewhere to put its ellipsis — 76 left so much
  * slack around each avatar that four people read as four separated islands
  * rather than one row of faces.

@@ -1,7 +1,7 @@
 /**
  * Who paid, in which group, and how it is split — read out of a spoken sentence.
  *
- * "madan paid 500 rupees in goa trip group for dinner", "madan and renny split
+ * "vivek paid 500 rupees in goa trip group for dinner", "vivek and renee split
  * 500 equally", "i paid 1200 for cab split with arjun and meera": the amount and
  * description are the easy half. This reads the social half — the payer, the
  * group, the people, the way it divides — into one structured {@link VoiceIntent}
@@ -9,7 +9,7 @@
  * `now` it is given), no network, no model.
  *
  * Input is a transcript as speech-to-text hands it back: lowercase or not, no
- * punctuation, Indian English with Hindi grammar mixed in ("madan ne 500 diya
+ * punctuation, Indian English with Hindi grammar mixed in ("vivek ne 500 diya
  * dinner ka"). Spoken numbers are expected as digits already (the mobile
  * pipeline folds "five hundred" first); "2k" and "three fifty" are folded here.
  *
@@ -51,13 +51,13 @@ export type PartyStatus = 'me' | 'resolved' | 'suggested' | 'ambiguous' | 'unres
 
 export interface VoiceParty {
   readonly kind: 'me' | 'member';
-  /** As heard ("renny"), or the member's own name once resolved. */
+  /** As heard ("renee"), or the member's own name once resolved. */
   readonly name: string;
   readonly memberId?: string;
   readonly status: PartyStatus;
   /** Who it might be, when `ambiguous`; the suggestion first, when `suggested`. */
   readonly candidates?: readonly VoiceNameCandidate[];
-  /** Matched by sound rather than spelling ("rainy" for Renny). */
+  /** Matched by sound rather than spelling ("rainy" for Renee). */
   readonly fuzzy?: boolean;
   /** The words as heard, kept when `name` becomes the member's own name. */
   readonly heard?: string;
@@ -70,7 +70,7 @@ export interface VoiceParty {
 }
 
 export interface VoicePayer extends VoiceParty {
-  /** Said out loud ("madan paid"), as opposed to assumed to be the speaker. */
+  /** Said out loud ("vivek paid"), as opposed to assumed to be the speaker. */
   readonly explicit: boolean;
 }
 
@@ -724,7 +724,7 @@ const GLUED_FOR = /^(for|fer|fir|fur|far|fi|fe|fo|f)(?=[a-z]{3,}$)/;
  * - a name split into words — "so neil" for Sunil, "job in" for Jobin, "d pack"
  *   for Deepak, "a run" for Arun — is joined back when neither word is anybody
  *   on its own but the two together are;
- * - "for" heard as "full" between an amount and a name ("8000 full renny");
+ * - "for" heard as "full" between an amount and a name ("8000 full renee");
  * - "paid" heard as "p" or "pit" between a name and an amount.
  */
 function repairMisheard(tokens: string[], fit: NameFit | null): string[] {
@@ -784,8 +784,8 @@ function repairMisheard(tokens: string[], fit: NameFit | null): string[] {
 }
 
 /**
- * "8000 for renny" comes back from a recogniser as "8004 renny" (eight thousand
- * plus four) or "80004 renny" (8000 then 4): the "for" became a digit. When the
+ * "8000 for renee" comes back from a recogniser as "8004 renee" (eight thousand
+ * plus four) or "80004 renee" (8000 then 4): the "for" became a digit. When the
  * word after such a number is somebody in the group, read it as the round
  * amount and "for" again. A real 8004 before a name is far rarer than this.
  */
@@ -902,7 +902,7 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
     while (start > 0 && end - start < 3 && nameLike(start - 1)) start -= 1;
     if (start === end) return null;
     // Members known: drop leading words that are not any member's name, so
-    // "dinner madan paid" reads "madan".
+    // "dinner vivek paid" reads "vivek".
     if (memberMode) {
       while (start < end - 1 && !knownName(tok.slice(start, end).join(' '))) start += 1;
     }
@@ -931,7 +931,7 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
     return names.length > 0 ? { start, names } : null;
   };
 
-  // "madan ne 500 diya" — the Hindi subject marker.
+  // "vivek ne 500 diya" — the Hindi subject marker.
   const neIdx = tok.findIndex((t, i) => t === 'ne' && free(i) && i > 0);
   if (neIdx > 0) {
     const subject = listBefore(neIdx);
@@ -956,7 +956,7 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
     }
   }
 
-  // "paid by madan" / "payment by madan" / "paid by me"
+  // "paid by vivek" / "payment by vivek" / "paid by me"
   if (payerRaw === null && !transfer) {
     for (let i = 0; i < n - 2; i += 1) {
       if (!free(i) || !(at(i) === 'paid' || at(i) === 'payment' || at(i) === 'paying')) continue;
@@ -984,7 +984,7 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
     }
   }
 
-  // "madan paid 500", "i spent 300", "madan gave 500 for dinner"
+  // "vivek paid 500", "i spent 300", "vivek gave 500 for dinner"
   if (payerRaw === null && !transfer) {
     for (let v = 0; v < n; v += 1) {
       if (!free(v) || !PAY_VERBS.has(at(v))) continue;
@@ -1573,7 +1573,7 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
     }
   }
 
-  // "madan and renny split 500 equally" — the people come before the verb.
+  // "vivek and renee split 500 equally" — the people come before the verb.
   if (lists.length === 0) {
     for (let s = 1; s < n; s += 1) {
       if (!free(s) || !SPLIT_VERBS.has(at(s))) continue;

@@ -394,7 +394,7 @@ interface WhoEdit {
   /** Several payers set in the sheet, each with their figure (against one total). */
   payers?: Record<string, bigint>;
   participantIds?: string[];
-  /** A heard name settled with one tap ("Did you mean Renny?" → yes): its {@link nameKey} → member id. */
+  /** A heard name settled with one tap ("Did you mean Renee?" → yes): its {@link nameKey} → member id. */
   picks?: Record<string, string>;
   /** A split set in the split sheet (exact, percent, shares or equal). */
   params?: SplitParams;
@@ -2281,7 +2281,7 @@ export default function VoiceScreen() {
     };
   })();
 
-  // The reader settled a heard name: "Did you mean Renny?" → yes, a tap on one
+  // The reader settled a heard name: "Did you mean Renee?" → yes, a tap on one
   // of "Ravi or Rajiv?", or a pick in the sheet. It counts for this review at
   // once and is remembered for this group, so the same words find the same
   // person next time.

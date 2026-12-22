@@ -14597,7 +14597,7 @@ const en: UiStrings = {
       'Some sentences use the names of people in your own groups, so the recordings and the list of sentences will contain those names. Share them only with the team running the test.',
     consentAgree: 'I understand, continue',
     labelField: 'Speaker label',
-    labelPlaceholder: 'e.g. Madan · Tamil · Bangalore',
+    labelPlaceholder: 'e.g. Vivek · Tamil · Bangalore',
     backgroundField: 'Language background (optional)',
     accentField: 'Accent (optional)',
     bgEnglish: 'English',
@@ -17163,7 +17163,7 @@ const en: UiStrings = {
     groupsSub: 'Split and settle',
     company: 'Business',
     voiceTitle: 'Not sure where it is?',
-    voiceSub: 'Just say it: “add 200 for lunch with Renny”',
+    voiceSub: 'Just say it: “add 200 for lunch with Renee”',
     tiles: {
       addExpense: 'Add expense',
       scanBill: 'Scan bill',

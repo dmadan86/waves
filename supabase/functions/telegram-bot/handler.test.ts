@@ -105,7 +105,7 @@ const post = (update: TgUpdate, secret: string | null = 's3cret') =>
     body: JSON.stringify(update),
   });
 
-const say = (text: string, user = 1, name = 'Madan', updateId = 1): TgUpdate => ({
+const say = (text: string, user = 1, name = 'Vivek', updateId = 1): TgUpdate => ({
   update_id: updateId,
   message: {
     text,
@@ -165,11 +165,11 @@ describe('telegram-bot webhook', () => {
     const { store, members, expenses } = fakeStore();
     const d = deps(store);
     await handleTelegram(post(say('hi all', 2, 'Sam')), d); // chatter: no ghost yet
-    await handleTelegram(post(say('/join', 1, 'Madan', 6)), d);
+    await handleTelegram(post(say('/join', 1, 'Vivek', 6)), d);
     await handleTelegram(post(say('/join', 2, 'Sam', 6)), d);
-    await handleTelegram(post(say('I paid $300 for Airbnb', 1, 'Madan', 7)), d);
+    await handleTelegram(post(say('I paid $300 for Airbnb', 1, 'Vivek', 7)), d);
 
-    expect(members.map((m) => m.name)).toEqual(['Madan', 'Sam']);
+    expect(members.map((m) => m.name)).toEqual(['Vivek', 'Sam']);
     expect(expenses).toHaveLength(1);
     expect(expenses[0]).toMatchObject({
       groupId: 'g-100',
@@ -186,40 +186,40 @@ describe('telegram-bot webhook', () => {
 
     // Someone who writes an expense is added too, and shares the next one.
     await handleTelegram(post(say('taxi 90 usd', 3, 'Priya', 8)), d);
-    expect(members.map((m) => m.name)).toEqual(['Madan', 'Sam', 'Priya']);
+    expect(members.map((m) => m.name)).toEqual(['Vivek', 'Sam', 'Priya']);
     expect([...expenses[1]!.shares.values()]).toEqual([3000n, 3000n, 3000n]);
   });
 
   it('shows who owes whom on /balances, and /undo removes your last expense', async () => {
     const { store } = fakeStore();
     const d = deps(store);
-    await handleTelegram(post(say('/join', 1, 'Madan', 0)), d);
+    await handleTelegram(post(say('/join', 1, 'Vivek', 0)), d);
     await handleTelegram(post(say('/join', 2, 'Sam', 0)), d);
-    await handleTelegram(post(say('I paid 90 usd for taxi', 1, 'Madan', 1)), d);
+    await handleTelegram(post(say('I paid 90 usd for taxi', 1, 'Vivek', 1)), d);
     await handleTelegram(post(say('I paid 30 usd for snacks', 2, 'Sam', 2)), d);
     await handleTelegram(post(say('/balances', 2, 'Sam', 3)), d);
-    expect(sent.at(-1)?.text).toContain('Madan is owed 30 USD\nSam owes 30 USD');
+    expect(sent.at(-1)?.text).toContain('Vivek is owed 30 USD\nSam owes 30 USD');
 
     await handleTelegram(post(say('/undo', 2, 'Sam', 4)), d);
     expect(sent.at(-1)?.text).toContain('Removed: Snacks');
     await handleTelegram(post(say('/balances', 2, 'Sam', 5)), d);
-    expect(sent.at(-1)?.text).toContain('Madan is owed 45 USD\nSam owes 45 USD');
+    expect(sent.at(-1)?.text).toContain('Vivek is owed 45 USD\nSam owes 45 USD');
   });
 
   it('/settle lists payments and shows a pay handle once the payee shared one', async () => {
     const { store } = fakeStore();
     const d = deps(store);
-    await handleTelegram(post(say('/join', 1, 'Madan', 0)), d);
+    await handleTelegram(post(say('/join', 1, 'Vivek', 0)), d);
     await handleTelegram(post(say('/join', 2, 'Sam', 0)), d);
-    await handleTelegram(post(say('I paid 90 usd for taxi', 1, 'Madan', 1)), d);
+    await handleTelegram(post(say('I paid 90 usd for taxi', 1, 'Vivek', 1)), d);
     await handleTelegram(post(say('/settle', 2, 'Sam', 3)), d);
-    expect(sent.at(-1)?.text).toContain('Madan can type /payme');
+    expect(sent.at(-1)?.text).toContain('Vivek can type /payme');
 
-    await handleTelegram(post(say('/payme cashapp \$madan', 1, 'Madan', 4)), d);
+    await handleTelegram(post(say('/payme cashapp \$vivek', 1, 'Vivek', 4)), d);
     expect(sent.at(-1)?.text).toContain('Saved');
     await handleTelegram(post(say('/settle', 2, 'Sam', 6)), d);
     expect(sent.at(-1)?.text).toMatch(
-      /Sam pays Madan [\d.]+ USD\n {2}Cash App: \$madan https:\/\/cash\.app\/%24madan\/45/,
+      /Sam pays Vivek [\d.]+ USD\n {2}Cash App: \$vivek https:\/\/cash\.app\/%24vivek\/45/,
     );
     expect(sent.at(-1)?.text).toContain('I never move money');
   });
@@ -228,7 +228,7 @@ describe('telegram-bot webhook', () => {
     const { store, members } = fakeStore();
     const d = deps(store);
     await handleTelegram(post(say('I paid 10 usd for chai', 1)), d);
-    await handleTelegram(post(say('/payme bank 123456789012', 1, 'Madan', 2)), d);
+    await handleTelegram(post(say('/payme bank 123456789012', 1, 'Vivek', 2)), d);
     expect(sent.at(-1)?.text).toContain('Use: /payme');
     expect(members[0]?.handle).toBeNull();
   });
@@ -274,14 +274,14 @@ describe('telegram-bot webhook', () => {
     const { store } = fakeStore();
     await handleTelegram(post(say('/join')), deps(store, { TELEGRAM_MAX_NEW_CHATS_PER_DAY: '2' }));
     expect(store.createChat).toHaveBeenCalledTimes(1);
-    expect(sent.at(-1)?.text).toContain('Added Madan');
+    expect(sent.at(-1)?.text).toContain('Added Vivek');
   });
 
   it('replies with the busy message at the global daily cap', async () => {
     const { store } = fakeStore();
     // One existing chat means the next one reaches a cap of one.
     await handleTelegram(
-      post(say('/join', 1, 'Madan', 1)),
+      post(say('/join', 1, 'Vivek', 1)),
       deps(store, { TELEGRAM_MAX_NEW_CHATS_PER_DAY: '2' }),
     );
     const secondChat = say('/join', 2, 'Sam', 2);
@@ -295,7 +295,7 @@ describe('telegram-bot webhook', () => {
     const { store } = fakeStore();
     await handleTelegram(post(say('/join')), deps(store, { TELEGRAM_MAX_NEW_CHATS_PER_DAY: '0' }));
     expect(store.createChat).toHaveBeenCalledTimes(1);
-    expect(sent.at(-1)?.text).toContain('Added Madan');
+    expect(sent.at(-1)?.text).toContain('Added Vivek');
   });
 
   it('ends the recorded reply and /balances with a bot deep link, never a token', async () => {
@@ -325,7 +325,7 @@ describe('telegram-bot webhook', () => {
 
     it('gives the sender their own ghost link, and only theirs', async () => {
       const { store } = fakeStore();
-      await handleTelegram(post(say('/join', 1, 'Madan', 1)), deps(store, env));
+      await handleTelegram(post(say('/join', 1, 'Vivek', 1)), deps(store, env));
       await handleTelegram(post(say('/join', 2, 'Sam', 2)), deps(store, env));
       await handleTelegram(post(dm('/start claim_-100', 2)), deps(store, env));
       const text = sent.at(-1)!.text;
@@ -356,7 +356,7 @@ describe('telegram-bot webhook', () => {
 
   describe('first-party events', () => {
     const env = { CLAIM_TOKEN_SECRET: 'k', TELEGRAM_BOT_USERNAME: 'WavesBot' };
-    const startgroup = (payload: string): TgUpdate => say(`/start ${payload}`, 1, 'Madan', 5);
+    const startgroup = (payload: string): TgUpdate => say(`/start ${payload}`, 1, 'Vivek', 5);
     const names = (events: { name: string }[]) => events.map((e) => e.name);
 
     it('stores the startgroup payload as the chat source and records bot_chat_created', async () => {
@@ -409,10 +409,10 @@ describe('telegram-bot webhook', () => {
     it('records chat_created without a source, then member_joined and expense_recorded with it', async () => {
       const { store, events } = fakeStore();
       await handleTelegram(post(startgroup('hn')), deps(store));
-      await handleTelegram(post(say('/join', 1, 'Madan', 6)), deps(store));
+      await handleTelegram(post(say('/join', 1, 'Vivek', 6)), deps(store));
       await handleTelegram(post(say('/join', 2, 'Sam', 7)), deps(store));
       await handleTelegram(post(say('/join', 2, 'Sam', 8)), deps(store));
-      await handleTelegram(post(say('I paid 300 for Airbnb', 1, 'Madan', 9)), deps(store));
+      await handleTelegram(post(say('I paid 300 for Airbnb', 1, 'Vivek', 9)), deps(store));
       expect(events).toEqual([
         { name: 'bot_chat_created', props: { source: 'hn' } },
         { name: 'bot_member_joined', props: { source: 'hn', via: 'join' } },
@@ -461,8 +461,8 @@ describe('telegram-bot webhook', () => {
       failEvents();
       const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
       await handleTelegram(post(say('/join')), deps(store, env));
-      expect(sent.at(-1)?.text).toContain('Added Madan');
-      await handleTelegram(post(say('I paid 300 for Airbnb', 1, 'Madan', 2)), deps(store, env));
+      expect(sent.at(-1)?.text).toContain('Added Vivek');
+      await handleTelegram(post(say('I paid 300 for Airbnb', 1, 'Vivek', 2)), deps(store, env));
       expect(sent.at(-1)?.text).toContain('Recorded: Airbnb');
       expect(expenses).toHaveLength(1);
       expect(spy).toHaveBeenCalledWith('telegram-bot event failed', '23514');

@@ -54,7 +54,7 @@ import { PersonAvatar } from '@/components/PersonAvatar';
  *
  * The row used to carry both people's avatars, an arrow between them, *and* the
  * sentence naming them — three sayings of one fact competing for the width of a
- * phone. The sentence lost every time: every row on a real group read "Renny
+ * phone. The sentence lost every time: every row on a real group read "Renee
  * pays .Rvs …", which is the one thing this screen exists to tell you. So the
  * pair of avatars is gone and the sentence is what survives: one avatar for the
  * person the row is about, the words in full over two lines if they need them,

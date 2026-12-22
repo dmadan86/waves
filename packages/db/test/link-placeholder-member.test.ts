@@ -150,56 +150,56 @@ describe('A. merging a placeholder into a member already in the group', () => {
     const admin = id(memberIds[0], 'admin');
     const arun = id(memberIds[1], 'arun');
     const third = id(memberIds[2], 'third');
-    const renny = id(memberIds[3], 'ghost');
+    const renee = id(memberIds[3], 'ghost');
 
-    // Renny owes the admin for dinner; Renny paid for the taxi everyone took;
-    // Renny and Arun were both on the same bill, so their lines must fold.
+    // Renee owes the admin for dinner; Renee paid for the taxi everyone took;
+    // Renee and Arun were both on the same bill, so their lines must fold.
     await addEqualSplitExpense(client, {
       groupId,
       payers: { [admin]: 1200n },
-      participants: [admin, renny, third],
+      participants: [admin, renee, third],
       amount: 1200n,
       description: 'Dinner',
     });
     await addEqualSplitExpense(client, {
       groupId,
-      payers: { [renny]: 900n },
-      participants: [admin, renny, arun],
+      payers: { [renee]: 900n },
+      participants: [admin, renee, arun],
       amount: 900n,
       description: 'Taxi',
     });
     const both = await addEqualSplitExpense(client, {
       groupId,
       payers: { [arun]: 400n },
-      participants: [renny, arun],
+      participants: [renee, arun],
       amount: 400n,
       description: 'Coffee',
     });
-    // Renny paid the third member back, and once paid Arun — a payment to
+    // Renee paid the third member back, and once paid Arun — a payment to
     // themselves once they are one person.
-    await settle(groupId, renny, third, 100n);
-    const selfPayment = await settle(groupId, renny, arun, 50n);
+    await settle(groupId, renee, third, 100n);
+    const selfPayment = await settle(groupId, renee, arun, 50n);
     await client.query(
       `INSERT INTO expense_comments (group_id, expense_id, author_member_id, body)
        VALUES ($1, $2, $3, 'was this split right?')`,
-      [groupId, both.expenseId, renny],
+      [groupId, both.expenseId, renee],
     );
 
     const before = await readBalances(client, groupId);
-    const rennyBefore = before.get(renny) ?? 0n;
+    const reneeBefore = before.get(renee) ?? 0n;
     const arunBefore = before.get(arun) ?? 0n;
     expect(sum(before)).toBe(0n);
 
-    const verdict = await merge(profileIds[0], renny, arun);
+    const verdict = await merge(profileIds[0], renee, arun);
     expect(verdict).toMatchObject({ ok: true, bills: 3, settlements: 1, settlements_cancelled: 1 });
 
     const after = await readBalances(client, groupId);
     expect(sum(after)).toBe(0n);
-    expect(after.get(renny) ?? 0n).toBe(0n);
-    // The self-payment counted +50 for Renny and -50 for Arun before; cancelled,
+    expect(after.get(renee) ?? 0n).toBe(0n);
+    // The self-payment counted +50 for Renee and -50 for Arun before; cancelled,
     // the pair nets to exactly what the two of them held between them.
     // (The projection keeps no row for a zero balance, hence the fallbacks.)
-    expect(after.get(arun) ?? 0n).toBe(rennyBefore + arunBefore);
+    expect(after.get(arun) ?? 0n).toBe(reneeBefore + arunBefore);
     expect(after.get(admin) ?? 0n).toBe(before.get(admin) ?? 0n);
     expect(after.get(third) ?? 0n).toBe(before.get(third) ?? 0n);
     expect(await readTruth(client, groupId)).toEqual(after);
@@ -234,7 +234,7 @@ describe('A. merging a placeholder into a member already in the group', () => {
     );
     expect(comments[0].author_member_id).toBe(arun);
 
-    const retired = await row(renny);
+    const retired = await row(renee);
     expect(retired.left_at).not.toBeNull();
     expect(retired.merged_into_member_id).toBe(arun);
     expect(retired.ghost_name).toBe('Ghost 1');
@@ -246,7 +246,7 @@ describe('A. merging a placeholder into a member already in the group', () => {
       [groupId],
     );
     expect(activity).toHaveLength(1);
-    expect(activity[0].object_id).toBe(renny);
+    expect(activity[0].object_id).toBe(renee);
     expect(activity[0].payload).toMatchObject({ into_member_id: arun, bills: 3 });
 
     // Arun hears about it; the admin who did it does not need telling.

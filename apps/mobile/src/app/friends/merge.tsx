@@ -19,7 +19,7 @@
  *
  * Laid out suggestions-first. The screen used to list every guest with a "+" on
  * each row and a count at the bottom of picks you could not see, so even an
- * obvious pair ("Renny" twice) had to be found by eye. Now:
+ * obvious pair ("Renee" twice) had to be found by eye. Now:
  *
  * 1. **Likely duplicates** — sets the roster itself says are one person (a
  *    shared number or email, else a shared name; see `findDuplicateSets`), each

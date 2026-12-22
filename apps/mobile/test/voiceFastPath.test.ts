@@ -8,7 +8,7 @@ import {
 } from '../src/lib/voiceFastPath';
 
 const members = [
-  { id: 'm-me', name: 'Madan', isMe: true },
+  { id: 'm-me', name: 'Vivek', isMe: true },
   { id: 'm-ravi', name: 'Ravi' },
   { id: 'm-anu', name: 'Anu' },
 ];
@@ -203,7 +203,7 @@ describe('localParseIsConfident: not confident', () => {
   });
 
   it('a payer who is not in the split', () => {
-    expect(confident('Anu paid 800 for the cab in Flatmates split between Ravi and Madan')).toBe(
+    expect(confident('Anu paid 800 for the cab in Flatmates split between Ravi and Vivek')).toBe(
       false,
     );
   });
@@ -224,10 +224,10 @@ describe('localParseIsConfident: not confident', () => {
 
 describe('localParseIsConfident: names must resolve at the auto tier', () => {
   const crowd = [
-    { id: 'm-me', name: 'Madan', isMe: true },
+    { id: 'm-me', name: 'Vivek', isMe: true },
     { id: 'm-ravi', name: 'Ravi' },
     { id: 'm-rajiv', name: 'Rajiv' },
-    { id: 'm-renny', name: 'Renny' },
+    { id: 'm-renee', name: 'Renee' },
     { id: 'm-pradeep', name: 'Pradeep' },
     { id: 'm-anu', name: 'Anu' },
   ];
@@ -238,7 +238,7 @@ describe('localParseIsConfident: names must resolve at the auto tier', () => {
   };
 
   it('takes a name resolved at the auto tier', () => {
-    expect(verdict('I paid 600 for dinner split with Renny', ctx)).toEqual({
+    expect(verdict('I paid 600 for dinner split with Renee', ctx)).toEqual({
       confident: true,
       reason: 'expense',
     });
@@ -258,7 +258,7 @@ describe('localParseIsConfident: names must resolve at the auto tier', () => {
     expect(
       verdict('I paid 8000 for a room', {
         ...ctx,
-        alternatives: ['I paid eight thousand for renny'],
+        alternatives: ['I paid eight thousand for renee'],
       }),
     ).toEqual({ confident: false, reason: 'name-suggested' });
   });

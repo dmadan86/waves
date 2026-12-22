@@ -4,7 +4,7 @@ import { shortPersonName, shortPersonNames } from '@/lib/shortPersonName';
 
 describe('shortPersonName', () => {
   it('takes the first name', () => {
-    expect(shortPersonName('Renny Benita')).toBe('Renny');
+    expect(shortPersonName('Renee Brook')).toBe('Renee');
   });
 
   it('drops the punctuation and emoji an address book carries', () => {
@@ -25,19 +25,19 @@ describe('shortPersonName', () => {
 
 describe('shortPersonNames', () => {
   it('tells apart people who share a first name', () => {
-    expect(shortPersonNames(['.Rvs Amirnath', '.Rvs Kumar', 'Renny Benita'])).toEqual([
+    expect(shortPersonNames(['.Rvs Amirnath', '.Rvs Kumar', 'Renee Brook'])).toEqual([
       'Rvs A.',
       'Rvs K.',
-      'Renny',
+      'Renee',
     ]);
   });
 
   it('reads past a shared tag when the initials collide too', () => {
-    expect(shortPersonNames(['.Rvs Amirnath', '.Rvs Arun', '.Rvs Anand', 'Renny'])).toEqual([
+    expect(shortPersonNames(['.Rvs Amirnath', '.Rvs Arun', '.Rvs Anand', 'Renee'])).toEqual([
       'Amirnath',
       'Arun',
       'Anand',
-      'Renny',
+      'Renee',
     ]);
   });
 

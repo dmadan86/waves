@@ -22,7 +22,7 @@ export interface DuplicateReasonStrings {
 const LRI = '\u2066';
 const PDI = '\u2069';
 
-/** "Renny · Renny": the names in the set, joined the way the design draws them. */
+/** "Renee · Renee": the names in the set, joined the way the design draws them. */
 export function duplicateNames(set: DuplicateSet): string {
   return set.people.map((row) => row.display_name).join(' · ');
 }

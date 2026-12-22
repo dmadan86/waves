@@ -102,7 +102,7 @@ function HomeScreen() {
    * The session is restored from secure storage at launch, with no network. The
    * profile is a fetch, retried, and on a phone on mobile data it lands a good
    * second later — which is the "Hi, You" in the screenshot before it becomes
-   * "Hi, Madan D".
+   * "Hi, Vivek D".
    *
    * Reading the viewer from the profile therefore made a network round trip a
    * prerequisite for showing a number that was already on the device. Reading it
@@ -158,7 +158,7 @@ function HomeScreen() {
   const h = t.personalHome;
   const completion = profileCompletion(profile, session?.user);
   const incomplete = !isGuest && !!profile && completion.percent < 100;
-  // First word only, so a long name never truncates to "Hi, Madan Dei…".
+  // First word only, so a long name never truncates to "Hi, Vivek Dei…".
   const companyIds = useViewerCompanyIds();
 
   /**
@@ -750,7 +750,7 @@ function HomeScreen() {
         </DismissibleCallout>
       ) : null}
 
-      {/* "Madan says you are Renny in Goa trip": somebody has named this
+      {/* "Vivek says you are Renee in Goa trip": somebody has named this
               person as a placeholder in their group, and only they can say
               yes. Drawn only while something is waiting. */}
       <LinkRequestsCard enabled={session !== null && !isGuest} />

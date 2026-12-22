@@ -66,7 +66,7 @@ change an amount, `/undo` and send it again correctly.
 Type **/balances**. The bot lists who is owed and who owes, for example:
 
 ```
-Madan is owed 30 USD
+Vivek is owed 30 USD
 Sam owes 30 USD
 ```
 
@@ -75,8 +75,8 @@ Sam owes 30 USD
 Type **/settle**. The bot lists who should pay whom, with the fewest payments:
 
 ```
-Sam pays Madan 45 USD
-  Cash App: $madan https://cash.app/%24madan/45
+Sam pays Vivek 45 USD
+  Cash App: $vivek https://cash.app/%24vivek/45
 ```
 
 To be paid, each person types **/payme** once with their payment id, for example

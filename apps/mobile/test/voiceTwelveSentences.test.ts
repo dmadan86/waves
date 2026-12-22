@@ -8,8 +8,8 @@ import { explainLocalParse, parseLocally, type FastPathContext } from '../src/li
  * and the one it can ("Yesterday's dinner was 2,400") is read with its date.
  */
 const people = [
-  { id: 'm-me', name: 'Madan', isMe: true },
-  { id: 'm-mk', name: 'Madan Kumar' },
+  { id: 'm-me', name: 'Vivek', isMe: true },
+  { id: 'm-mk', name: 'Vivek Kumar' },
   { id: 'm-ravi', name: 'Ravi' },
   { id: 'm-john', name: 'John' },
 ];
@@ -29,7 +29,7 @@ describe('the twelve sentences on the fast path', () => {
     ['Coffee was 250. Actually, make it 350.', 'dropped-words'],
     ['Paid 500 for petrol and 200 for coffee.', 'many-items'],
     ['Split 1,000 between us, but John only pays 200.', 'amount-ambiguous'],
-    ['Madan paid 500 rupees.', 'third-party-payer'],
+    ['Vivek paid 500 rupees.', 'third-party-payer'],
     ['Lunch was 50 dollars.', 'amount-ambiguous'],
     ['Ravi returned 500 to me.', 'money-movement'],
     ['I paid for the kids as well.', 'no-intent'],
