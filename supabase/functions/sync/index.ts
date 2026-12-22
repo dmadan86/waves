@@ -869,9 +869,7 @@ export class SyncSession {
       const deterministic =
         error instanceof HttpError
           ? error.status < 500
-          : RAISED_CODE.test(db?.message ?? '') ||
-            db?.code === '42501' ||
-            (!!db?.code?.startsWith('23') && db.code !== '23505');
+          : RAISED_CODE.test(db?.message ?? '') || (isFinal(db?.code) && db?.code !== '23505');
       if (!deterministic) {
         this.failedScopes.add(scope);
         console.error('sync: transient mutation error', {
@@ -918,7 +916,7 @@ export class SyncSession {
     if (cached !== undefined) return cached;
 
     const { data, error } = await this.caller.rpc('waves_my_member_id', { p_group_id: groupId });
-    if (error) throw new HttpError(500, 'INTERNAL', error.message);
+    if (error) throw lookupFailed(error);
     const memberId = (data as string | null) ?? null;
     this.memberIds.set(groupId, memberId);
     return memberId;
@@ -937,7 +935,7 @@ export class SyncSession {
       .from('group_members')
       .select('id, role')
       .eq('group_id', groupId);
-    if (error) throw new HttpError(500, 'INTERNAL', error.message);
+    if (error) throw lookupFailed(error);
     const rows = (data ?? []) as { id: string; role: string }[];
     if (rows.find((row) => row.id === me)?.role !== 'admin') {
       throw new HttpError(403, 'NOT_AN_ADMIN', 'Only an admin changes the families');
@@ -973,7 +971,7 @@ export class SyncSession {
         .select('units, updated_seq')
         .eq('id', groupId)
         .maybeSingle();
-      if (error) throw new HttpError(500, 'INTERNAL', error.message);
+      if (error) throw lookupFailed(error);
       return data as { units: unknown; updated_seq: unknown } | null;
     };
 
@@ -2439,7 +2437,9 @@ export class SyncSession {
     }
     if (typeof patch.amount === 'string') {
       const amount = parseMinor(patch.amount, 'amount');
-      if (amount <= 0n) throw new HttpError(400, 'INVALID_AMOUNT', 'Amount must be more than zero');
+      // Zero is a draft with no amount yet, as in `createCapture`: a voice draft
+      // may be rewritten to a sentence that names none.
+      if (amount < 0n) throw new HttpError(400, 'INVALID_AMOUNT', 'Amount cannot be negative');
       patch.amount = amount.toString();
     }
     if (typeof patch.currency === 'string') patch.currency = patch.currency.toUpperCase();
@@ -2493,7 +2493,7 @@ export class SyncSession {
       .select('id, group_id')
       .eq('id', expenseId)
       .maybeSingle();
-    if (lookupError) throw new HttpError(500, 'INTERNAL', lookupError.message);
+    if (lookupError) throw lookupFailed(lookupError);
     if (!expense || expense.group_id !== groupId) {
       // Refused, not quietly ignored: a draft the server would not close is a
       // thing the person has to see, and rule 3 keeps this in the queue where
@@ -2651,7 +2651,7 @@ export class SyncSession {
       .select('id')
       .eq('id', packId)
       .maybeSingle();
-    if (lookupError) throw new HttpError(500, 'INTERNAL', lookupError.message);
+    if (lookupError) throw lookupFailed(lookupError);
     if (!pack) throw new HttpError(404, 'NO_SUCH_PACK', 'No such pack');
 
     const { error } = await this.caller.from('pack_installs').upsert(
@@ -3392,6 +3392,25 @@ export function dbRefusal(error: { message: string; code?: string }): HttpError 
 }
 
 const SAFE_REFUSAL = 'That change could not be saved';
+
+/**
+ * Whether a database error is a refusal: it carries a code, and not a TEMPORARY
+ * one. The same change would fail the same way every time, so retrying it would
+ * only hold back every later change in its group. An error with no database code
+ * (a failed fetch, a fault of our own) says nothing either way and is retried.
+ */
+function isFinal(code: unknown): boolean {
+  return (
+    typeof code === 'string' &&
+    /^(?:(?=.*[0-9])[0-9A-Z]{5}|PGRST[0-9]{3})$/.test(code) &&
+    !TEMPORARY.test(code)
+  );
+}
+
+/** A read made on the way to a write, under the same rule. */
+function lookupFailed(error: { message: string; code?: string }): HttpError {
+  return isFinal(error.code) ? dbRefusal(error) : new HttpError(500, 'INTERNAL', error.message);
+}
 
 function classify(error: unknown): { code: string; message: string } {
   if (error instanceof HttpError) return { code: error.code, message: error.message };

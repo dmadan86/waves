@@ -31,6 +31,10 @@ describe('mutation errors', () => {
   it.each([
     { code: '57014', message: 'statement timeout' },
     { code: '23505', message: 'duplicate key from overlapping replay' },
+    { code: '40P01', message: 'deadlock detected' },
+    { code: 'PGRST003', message: 'Timed out acquiring connection from connection pool.' },
+    { code: 'EPIPE', message: 'broken pipe' },
+    new TypeError('fetch failed'),
     new HttpError(503, 'UNAVAILABLE', 'try again'),
   ])(
     'answers transient for that mutation only and permits idempotent replay: %s',
@@ -56,6 +60,51 @@ describe('mutation errors', () => {
       expect(await fresh.session.apply(fresh.mutation)).toMatchObject({ status: 'applied' });
     },
   );
+
+  it.each([
+    ['22P02', 'invalid input syntax for type uuid: "x"'],
+    ['22007', 'invalid input syntax for type date: "2026-13-01"'],
+    ['22003', 'value "99999999999999999999" is out of range for type bigint'],
+    ['22023', 'items must be an array'],
+    ['P0001', 'waves_example needs an id'],
+    ['54000', 'chat is full'],
+    ['42883', 'function waves_example(uuid) does not exist'],
+    ['PGRST202', 'Could not find the function in the schema cache'],
+    ['XX000', 'internal error'],
+  ])(
+    'refuses what the database will never accept (%s), and lets the next change through',
+    async (code, message) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { session, dispatch, mutation } = setup();
+      dispatch.mockRejectedValueOnce({ code, message }).mockResolvedValue({ id: 'saved' });
+      const out = await session.apply(mutation);
+      expect(out).toMatchObject({ status: 'rejected', code: 'VALIDATION_FAILED' });
+      expect(out.message).not.toContain(message);
+      expect(await session.apply({ ...mutation, clientMutationId: 'next' } as never)).toMatchObject(
+        { status: 'applied' },
+      );
+    },
+  );
+
+  it.each([
+    ['22P02', 'VALIDATION_FAILED'],
+    ['57014', 'RATE_LIMITED'],
+  ])('answers a membership lookup that failed with %s as %s', async (sqlstate, code) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { session } = setup();
+    const error = { code: sqlstate, message: 'raw database text' };
+    (session as unknown as { caller: unknown }).caller = {
+      rpc: async () => ({ data: null, error }),
+    };
+    const out = await session.apply({
+      clientMutationId: 'lookup',
+      kind: 'group.update',
+      groupId: 'not-a-uuid',
+      payload: { units: {} },
+    } as never);
+    expect(out).toMatchObject({ status: 'rejected', code });
+    expect(out.message).not.toContain('raw');
+  });
 
   it('one failing mutation does not block another group', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});

@@ -283,11 +283,11 @@ describe('a captured expense', () => {
     expect(stored().amount).toBe('1500');
   });
 
-  it('cannot be written for somebody else, or with an amount of nothing', async () => {
+  it('cannot be written for somebody else, or with an amount below nothing', async () => {
     backend.tables.captures = [{ id: RECORD, status: 'open', amount: '1500' }];
     const outcomes = await apply(
       mutation('capture.create', PEOPLE.lena.id, capture()),
-      mutation('capture.update', ME.id, { captureId: RECORD, amount: '0' }),
+      mutation('capture.update', ME.id, { captureId: RECORD, amount: '-1' }),
       mutation('capture.update', ME.id, { captureId: RECORD, status: 'assigned' }),
     );
     expect(outcomes.map((o) => o.code)).toEqual([
