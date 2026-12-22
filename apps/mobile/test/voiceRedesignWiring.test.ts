@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 const src = (path: string): string => readFileSync(join(__dirname, '../src', path), 'utf8');
 
 describe('voice screen redesign wiring', () => {
-  const voice = src('app/voice.tsx');
+  const voice = src('app/voice-assistant.tsx');
   const capture = src('components/VoiceCapture.tsx');
 
   it('VW-01: double tap on Add expense is one save (single-flight gate)', () => {

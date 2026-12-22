@@ -15,7 +15,7 @@ import { canAddSharedExpense } from '@waves/core';
 
 const WRITERS = [
   'app/capture.tsx',
-  'app/voice.tsx',
+  'app/voice-assistant.tsx',
   'app/settings/import.tsx',
   'app/settings/voice-recorder.tsx',
   'app/(tabs)/captures.tsx',

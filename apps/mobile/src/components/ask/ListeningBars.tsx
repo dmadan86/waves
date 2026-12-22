@@ -25,17 +25,19 @@ const MAX = 34;
 
 function Bar({
   index,
+  count,
   level,
   phase,
   color,
 }: {
   index: number;
+  count: number;
   level: SharedValue<number>;
   phase: SharedValue<number>;
   color: string;
 }) {
   // Tallest in the middle, tapering to both ends.
-  const reach = 1 - Math.abs(index - (BARS - 1) / 2) / (BARS / 2 + 1);
+  const reach = 1 - Math.abs(index - (count - 1) / 2) / (count / 2 + 1);
   const style = useAnimatedStyle(() => {
     const wobble = 0.35 + 0.65 * Math.abs(Math.sin(phase.value * 2 + index * 1.7));
     return { height: 4 + level.value * MAX * reach * wobble };
@@ -47,7 +49,14 @@ function Bar({
   );
 }
 
-export function ListeningBars({ level }: { level: SharedValue<number> }) {
+/** `count` bars: 21 under the manta, fewer when a row of them flanks it. */
+export function ListeningBars({
+  level,
+  count = BARS,
+}: {
+  level: SharedValue<number>;
+  count?: number;
+}) {
   const theme = useTheme();
   const reduce = useReducedMotion();
   const phase = useSharedValue(0);
@@ -73,10 +82,11 @@ export function ListeningBars({ level }: { level: SharedValue<number> }) {
         height: MAX + 8,
       }}
     >
-      {Array.from({ length: BARS }, (_, i) => (
+      {Array.from({ length: count }, (_, i) => (
         <Bar
           key={i}
           index={i}
+          count={count}
           level={reduce ? still : level}
           phase={phase}
           color={theme.color.brand}

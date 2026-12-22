@@ -168,7 +168,7 @@ describe('Speak | Done', () => {
 });
 
 describe('wiring', () => {
-  const voice = src('app/voice.tsx');
+  const voice = src('app/voice-assistant.tsx');
   const ask = src('app/personal/ask.tsx');
 
   it('VL-08: both screens draw the person’s words with the one shared bubble', () => {

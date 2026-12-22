@@ -85,7 +85,7 @@ const RULES: GuardRules = {
       'app/phone.tsx': EXCEPTION,
       'app/settings/delete-account.tsx': EXCEPTION,
       'app/settings/invite.tsx': EXCEPTION,
-      'app/voice.tsx': EXCEPTION,
+      'app/voice-assistant.tsx': EXCEPTION,
       'app/welcome.tsx': EXCEPTION,
     },
   },

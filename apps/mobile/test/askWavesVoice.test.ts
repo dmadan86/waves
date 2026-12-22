@@ -38,7 +38,7 @@ describe('Ask Waves voice entry', () => {
   });
 
   it('Tell Waves follows the reference flow with no space switcher', () => {
-    const voice = src('app/voice.tsx');
+    const voice = src('app/voice-assistant.tsx');
     expect(voice).not.toContain('SpacePill');
     expect(voice).toContain('<TellReady');
     expect(voice).toContain('<ListeningActions');

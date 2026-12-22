@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 const read = (p: string): string => readFileSync(`${__dirname}/../src/${p}`, 'utf8');
 
 describe('Tell Waves redesign wiring', () => {
-  const voice = read('app/voice.tsx');
+  const voice = read('app/voice-assistant.tsx');
   it('composes the spec components on one screen', () => {
     for (const part of [
       '<TellReady',
@@ -75,12 +75,12 @@ describe('Tell Waves redesign wiring', () => {
   });
 
   it('keeps the doubts it just found (cleared before the new rows, never after)', () => {
-    const voice = read('app/voice.tsx');
+    const voice = read('app/voice-assistant.tsx');
     expect(voice).toContain('setSplitHints({});\n    setDrafts(toDraftsChecked(result));');
     expect(voice).not.toContain('setDrafts(toDraftsChecked(result));\n    setDoubts({});');
   });
   it('mounts the error state and keeps no stale thread on Tell Waves', () => {
-    const voice = read('app/voice.tsx');
+    const voice = read('app/voice-assistant.tsx');
     expect(voice).toContain('<VoiceSessionError');
     expect(voice).not.toContain('<AskWavesThread');
     expect(voice).toContain('savedTally');

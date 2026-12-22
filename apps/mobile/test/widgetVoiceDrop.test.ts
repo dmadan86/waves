@@ -144,7 +144,7 @@ describe('who may write on their own', () => {
   });
 
   it('the voice screen still files a linked-in sentence only as a draft and holds for Confirm', () => {
-    const voice = read('src/app/voice.tsx');
+    const voice = read('src/app/voice-assistant.tsx');
     expect(voice).toContain('heardFromLink.current = true;');
   });
 

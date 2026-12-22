@@ -16,7 +16,7 @@ const src = (path: string): string => readFileSync(join(__dirname, '../src', pat
 
 describe('entry points', () => {
   it('2: the voice screen has a typed composer behind the "Or type an entry" field', () => {
-    const voice = src('app/voice.tsx');
+    const voice = src('app/voice-assistant.tsx');
     expect(voice).toContain('<AssistantComposer');
     expect(voice).toContain('t.askWaves.typeEntry');
     expect(voice).toContain('typed: true');
@@ -32,7 +32,7 @@ describe('entry points', () => {
     const transactions = src('app/personal/transactions.tsx');
     expect(transactions).toContain('mic-outline');
     expect(transactions).toMatch(/pathname: '\/voice'[\s\S]{0,40}scope: 'personal'/);
-    expect(src('app/voice.tsx')).toContain("params.scope === 'personal'");
+    expect(src('app/voice-assistant.tsx')).toContain("params.scope === 'personal'");
   });
 
   it('5: the expense detail screen offers "Complete this expense" to Pro, not on a deleted bill', () => {
@@ -52,7 +52,7 @@ describe('entry points', () => {
   });
 
   it('Free sees the plain saved summary instead of the follow-ups; nothing is sold or introduced after a save', () => {
-    const voice = src('app/voice.tsx');
+    const voice = src('app/voice-assistant.tsx');
     expect(voice).toContain('renderAfterSave={isPro ? undefined : renderFreeAfterSave}');
     expect(voice).not.toContain('AssistantIntro');
     expect(voice).not.toContain('AssistantTeaser');
@@ -68,12 +68,12 @@ describe('entry points', () => {
   });
 
   it('an unknown plan is not a Free plan: the teaser waits for the entitlement read', () => {
-    expect(src('app/voice.tsx')).toContain('entitlement.isPro || entitlement.loading');
+    expect(src('app/voice-assistant.tsx')).toContain('entitlement.isPro || entitlement.loading');
   });
 });
 
 describe('telemetry is wired on the voice screen', () => {
-  const voice = src('app/voice.tsx');
+  const voice = src('app/voice-assistant.tsx');
 
   it('reports the visit, each command and each answered balance question', () => {
     expect(voice).toContain("trackAssistant('assistant_opened'");

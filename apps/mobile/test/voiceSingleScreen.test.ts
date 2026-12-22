@@ -23,7 +23,7 @@ const src = (path: string): string => readFileSync(join(__dirname, '../src', pat
 
 describe('one screen, start to saved', () => {
   const files = {
-    voice: src('app/voice.tsx'),
+    voice: src('app/voice-assistant.tsx'),
     panel: src('components/VoiceAgentPanel.tsx'),
     confirm: src('components/VoiceConfirmCard.tsx'),
     capture: src('components/VoiceCapture.tsx'),

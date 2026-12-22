@@ -20,7 +20,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-const voice = readFileSync(join(__dirname, '../src/app/voice.tsx'), 'utf8');
+const voice = readFileSync(join(__dirname, '../src/app/voice-assistant.tsx'), 'utf8');
 
 const between = (start: string, end: string): string => {
   const from = voice.indexOf(start);

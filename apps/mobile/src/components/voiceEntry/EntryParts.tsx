@@ -1,0 +1,211 @@
+/** Small pieces of the mic's entry flow: the round mic, the type field, the space chip and its sheet. */
+
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState, type ReactNode } from 'react';
+import { Pressable, TextInput, View, type GestureResponderEvent } from 'react-native';
+
+import { iconSize, Text, useTheme } from '@waves/ui';
+
+import { ChoiceRow, SheetOverlay } from '@/components/expense/SheetOverlay';
+import { useStrings } from '@/i18n';
+import { cleanTyped, MAX_TYPED_CHARS } from '@/lib/assistantComposerPure';
+
+import type { EntrySpace } from '@/hooks/voice/useEntryWriter';
+
+export function RoundMic({
+  icon,
+  label,
+  size = 64,
+  onPress,
+  onPressIn,
+  onPressOut,
+  testID,
+}: {
+  icon: 'mic' | 'stop';
+  label: string;
+  size?: number;
+  onPress?: (event: GestureResponderEvent) => void;
+  onPressIn?: () => void;
+  onPressOut?: () => void;
+  testID?: string;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
+      style={({ pressed }) => ({
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: theme.color.brand,
+        opacity: pressed ? 0.85 : 1,
+      })}
+    >
+      <Ionicons
+        name={icon}
+        size={Math.round(size * 0.42)}
+        color={theme.color.onBrand}
+      />
+    </Pressable>
+  );
+}
+
+/** One line to type an entry into; what is typed goes through the same pipeline as speech. */
+export function TypeField({
+  value,
+  onChangeText,
+  onSubmit,
+  placeholder,
+  trailing,
+  autoFocus,
+}: {
+  value: string;
+  onChangeText: (text: string) => void;
+  onSubmit: (text: string) => void;
+  placeholder: string;
+  trailing?: ReactNode;
+  autoFocus?: boolean;
+}) {
+  const theme = useTheme();
+  const send = (): void => {
+    const text = cleanTyped(value);
+    if (text) onSubmit(text);
+  };
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+      <View
+        style={{
+          flex: 1,
+          minHeight: 48,
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingHorizontal: theme.spacing.lg,
+          borderRadius: theme.radius.lg,
+          borderWidth: 1,
+          borderColor: theme.color.border,
+          backgroundColor: theme.color.surface,
+        }}
+      >
+        <TextInput
+          testID="entry-type-input"
+          value={value}
+          onChangeText={onChangeText}
+          onSubmitEditing={send}
+          placeholder={placeholder}
+          placeholderTextColor={theme.color.textFaint}
+          accessibilityLabel={placeholder}
+          returnKeyType="send"
+          maxLength={MAX_TYPED_CHARS}
+          autoFocus={autoFocus}
+          style={{ flex: 1, fontSize: 16, color: theme.color.text, paddingVertical: 10 }}
+        />
+        {cleanTyped(value) ? (
+          <Pressable
+            testID="entry-type-send"
+            accessibilityRole="button"
+            accessibilityLabel={placeholder}
+            hitSlop={10}
+            onPress={send}
+          >
+            <Ionicons name="arrow-up-circle" size={iconSize.lg} color={theme.color.brand} />
+          </Pressable>
+        ) : null}
+      </View>
+      {trailing}
+    </View>
+  );
+}
+
+/** Where the entries will be saved: a small chip that opens the list of spaces. */
+export function SpaceChip({
+  space,
+  spaces,
+  people,
+  onChange,
+}: {
+  space: EntrySpace;
+  spaces: readonly { id: string; name: string; type?: string | null }[];
+  /** Equal-split headcount shown under the chip in a group. */
+  people: number | null;
+  onChange: (next: string | null) => void;
+}) {
+  const theme = useTheme();
+  const { t } = useStrings();
+  const s = t.voiceEntry;
+  const [open, setOpen] = useState(false);
+  const name = space.kind === 'personal' ? s.personal : space.name;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+      <Pressable
+        testID="entry-space-chip"
+        accessibilityRole="button"
+        accessibilityLabel={`${s.savingTo} ${name}`}
+        onPress={() => setOpen(true)}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing.xs,
+          paddingHorizontal: theme.spacing.md,
+          minHeight: 32,
+          borderRadius: theme.radius.sm,
+          borderWidth: 1,
+          borderColor: theme.color.border,
+          backgroundColor: theme.color.surface,
+        }}
+      >
+        <Ionicons
+          name={space.kind === 'personal' ? 'person-outline' : 'people-outline'}
+          size={iconSize.sm}
+          color={theme.color.textMuted}
+        />
+        <Text variant="caption" numberOfLines={1} style={{ flexShrink: 1 }}>
+          {`${s.savingTo} ${name}`}
+        </Text>
+        <Ionicons name="chevron-down" size={iconSize.sm} color={theme.color.textMuted} />
+      </Pressable>
+      {people && people > 1 ? (
+        <Text variant="caption" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+          {s.splitEqually.replace('{n}', String(people))}
+        </Text>
+      ) : null}
+      {open ? (
+        <SheetOverlay title={s.saveTo} onClose={() => setOpen(false)}>
+          <ChoiceRow
+            leading={<Ionicons name="person-outline" size={iconSize.md} color={theme.color.text} />}
+            label={s.personal}
+            selected={space.kind === 'personal'}
+            onPress={() => {
+              setOpen(false);
+              onChange(null);
+            }}
+          />
+          {spaces.map((row) => (
+            <ChoiceRow
+              key={row.id}
+              leading={
+                <Ionicons
+                  name={row.type === 'company' ? 'business-outline' : 'people-outline'}
+                  size={iconSize.md}
+                  color={theme.color.text}
+                />
+              }
+              label={row.name}
+              selected={space.kind === 'group' && space.groupId === row.id}
+              onPress={() => {
+                setOpen(false);
+                onChange(row.id);
+              }}
+            />
+          ))}
+        </SheetOverlay>
+      ) : null}
+    </View>
+  );
+}

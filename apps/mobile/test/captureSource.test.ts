@@ -46,7 +46,7 @@ describe('where the mark is set and shown', () => {
   const read = (rel: string) => readFileSync(join(__dirname, '..', rel), 'utf8');
 
   it('the voice and capture screens stamp it only from a checked `src` param', () => {
-    expect(read('src/app/voice.tsx')).toContain('isWidgetSrc(params.src)');
+    expect(read('src/app/voice-assistant.tsx')).toContain('isWidgetSrc(params.src)');
     expect(read('src/app/capture.tsx')).toContain('isWidgetSrc(srcParam)');
   });
 
