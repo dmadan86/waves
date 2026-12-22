@@ -4,6 +4,8 @@
  * the server for more; it only re-presents what came back.
  */
 
+import { minorUnitScale } from '@waves/core';
+
 import type { AskFact } from '@/lib/spendingAsk/client';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { wholeAmount } from '@/lib/homeToday';
@@ -16,15 +18,6 @@ export interface AnswerPart {
 // "INR 1,12,750.00", "-INR 2.5", "−INR 1,000": a currency code, then a plain number.
 const AMOUNT = /([-−]?)\b([A-Z]{3}) ([-−]?)(\d[\d,]*)(?:\.(\d+))?/g;
 
-function exponentOf(code: string): number | null {
-  try {
-    return new Intl.NumberFormat('en', { style: 'currency', currency: code }).resolvedOptions()
-      .maximumFractionDigits as number;
-  } catch {
-    return null; // not a real currency code: leave the text alone
-  }
-}
-
 /**
  * The model's text with each "INR x.xx" rewritten as the app's whole-unit amount
  * (₹1,12,750), the amounts marked bold. Text that does not match is left as is.
@@ -33,14 +26,12 @@ export function answerParts(text: string, locale: string): AnswerPart[] {
   const out: AnswerPart[] = [];
   let last = 0;
   for (const m of text.matchAll(AMOUNT)) {
-    const exp = exponentOf(m[2]!);
-    if (exp === null) continue;
     const frac = m[5] ?? '';
     // Round to whole units: the fraction's first digit decides.
     const whole =
       BigInt(m[4]!.replace(/,/g, '')) + (frac[0] !== undefined && frac[0] >= '5' ? 1n : 0n);
     const neg = m[1] === '-' || m[1] === '−' || m[3] === '-' || m[3] === '−';
-    const shown = wholeAmount(whole * 10n ** BigInt(exp), m[2]!, locale);
+    const shown = wholeAmount(whole * minorUnitScale(m[2]!), m[2]!, locale);
     if (m.index > last) out.push({ text: text.slice(last, m.index), bold: false });
     out.push({ text: `${neg && whole !== 0n ? '−' : ''}${shown}`, bold: true });
     last = m.index + m[0].length;

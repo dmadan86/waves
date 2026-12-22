@@ -21,6 +21,16 @@ describe('answerParts', () => {
     ]);
     expect(p.map((x) => x.text).join('')).not.toMatch(/INR|\.00/);
   });
+  it('keeps the size of an amount in a currency Intl shows without decimals', () => {
+    const shown = (text: string) =>
+      answerParts(text, 'en-US')
+        .filter((x) => x.bold)
+        .map((x) => x.text)
+        .join();
+    expect(shown('You spent PKR 1500.00.')).toMatch(/\D1,500$/);
+    expect(shown('You spent IDR 250000.00.')).toMatch(/\D250,000$/);
+    expect(shown('You spent JPY 1500.')).toBe('¥1,500');
+  });
   it('leaves text without an amount alone', () => {
     expect(answerParts('No data.', 'en-IN')).toEqual([{ text: 'No data.', bold: false }]);
   });

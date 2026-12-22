@@ -24,7 +24,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { format, money } from '@waves/core';
+import { format } from '@waves/core';
 import { Avatar, Button, directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
 import { HOME_HERO_PHOTOS } from '@/components/home/HomeHeroBackground';
@@ -37,6 +37,7 @@ import { useAvatarEditor } from '@/lib/avatarEditor';
 import { track } from '@/lib/events';
 import {
   firstRunSeenAfter,
+  heardMoney,
   HOME_ROUTE,
   nameForField,
   sampleDinnerAmount,
@@ -307,7 +308,7 @@ export default function StartScreen() {
                   {heard.note}
                 </Text>
                 <Text variant="body" style={{ color: WHITE, marginTop: 2 }}>
-                  {format(money(BigInt(Math.round(heard.amount * 100)), currency), { locale })}
+                  {format(heardMoney(heard, currency), { locale })}
                   {heard.people ? `  ·  ${fill(s.people, { n: heard.people })}` : ''}
                 </Text>
                 <Text variant="caption" style={{ color: WHITE, opacity: 0.8, marginTop: 8 }}>

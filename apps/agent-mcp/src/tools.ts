@@ -30,6 +30,7 @@ import { headOf, rollUpByFamily, unitIdOf, unitName, type Units } from './famili
 import { buildExpenseWriteBody, expenseParticipants, type AgentSplit } from './expense';
 import { findPair, foldName, pairIds, type PairGroup } from './pair';
 import { registerCards } from './cards';
+import { currencyDigits } from './currency';
 import { registerCompanyTools } from './companyTools';
 import { registerSpendingTools } from './spending';
 import { IdempotencyKey, keyedUuid } from './idempotency';
@@ -83,13 +84,6 @@ const Currency = z
 /** Shown when a group id is unknown, deleted or someone else's — RLS makes those look the same. */
 const NO_SUCH_GROUP =
   'That group is not available to this assistant. Check the id with list_groups.';
-
-/** Digits after the point in a currency's major unit (JPY 0, KWD 3); IQD is 3 in the ledger, 0 in Intl. */
-const currencyDigits = (currency: string): number =>
-  currency === 'IQD'
-    ? 3
-    : (new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
-        .maximumFractionDigits ?? 2);
 
 const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
