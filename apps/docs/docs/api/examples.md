@@ -29,7 +29,7 @@ curl {{apiBaseUrl}}/v1/groups \
 curl {{apiBaseUrl}}/v1/groups/$GROUP_ID/members \
   -H "Authorization: Bearer $WAVES_TOKEN" \
   -H "Content-Type: application/json" \
-  -H "Idempotency-Key: goa-trip-2026-09-ravi" \
+  -H "Idempotency-Key: goa-add-ravi" \
   -d '{"name": "Ravi"}'
 ```
 
