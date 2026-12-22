@@ -1,9 +1,8 @@
 /**
  * Where money came from — the income counterpart of the spend catalog.
  *
- * `SourceRow` + `SourceSheet` mirror `CategoryRow` + `CategorySheet` one file
- * over, deliberately and to the pixel: a settings row that names the field and
- * shows what is chosen, and the sheet of options behind it. Choosing a source
+ * `SourceSheet` mirrors `CategorySheet` one file over, deliberately and to the
+ * pixel: the sheet of options behind a settings row. Choosing a source
  * is the same gesture as choosing a category, and drawing it as a different
  * kind of control would suggest it is a different kind of decision. What
  * differs is only the vocabulary — `INCOME_SOURCES` rather than the spend
@@ -29,7 +28,6 @@ import {
 } from '@waves/core';
 import { iconSize, useTheme } from '@waves/ui';
 
-import { DetailRow } from '@/components/DetailRows';
 import { ChoiceRow, SheetOverlay } from '@/components/expense/SheetOverlay';
 import { useCategoryTags } from '@/data/hooks';
 import { useStrings, type UiStrings } from '@/i18n';
@@ -78,48 +76,6 @@ export function SourceGlyph({ id, size = 40 }: { id: string | null; size?: numbe
         color={tint.ink}
       />
     </View>
-  );
-}
-
-/**
- * The chosen source as one row of a settings list: the field's name, then the
- * source's own glyph and label, then a chevron into {@link SourceSheet}.
- *
- * The sibling of `CategoryRow`, and deliberately identical to it. The private
- * ledger's form asks "what for" of an expense and "where from" of an income,
- * and those are different questions with the same shape — a short answer,
- * already filled in, changed from a sheet. Drawn as a lane of chips for one and
- * a row for the other, the same form would have looked like two forms depending
- * on which way the money went.
- *
- * Identical now down to the glyph. It used to wear {@link SourceGlyph}, the
- * filled circle a source gets in a *list*, shrunk to 24 and parked beside the
- * value; the category row beside it wore a bare mark in the tag's ink. Two rows
- * one above the other in the same card, asking the same question of the same
- * form, and only one of them had a disc behind its icon. The circle is right
- * where a source is the subject of its own row, which is the sources list, and
- * wrong where it is one answer among four.
- */
-export function SourceRow({
-  value,
-  onPress,
-}: {
-  value: string | null;
-  onPress: () => void;
-}): React.JSX.Element {
-  const theme = useTheme();
-  const { t } = useStrings();
-  const label = useSourceLabel()(value);
-  const source = incomeSource(value);
-  const tint = source ? theme.tint[source.tint] : theme.tint.mint;
-  return (
-    <DetailRow
-      icon={(source?.icon ?? 'cash-outline') as keyof typeof Ionicons.glyphMap}
-      iconColor={tint.ink}
-      label={t.personal.source}
-      value={label ?? t.personal.sources.other}
-      onPress={onPress}
-    />
   );
 }
 

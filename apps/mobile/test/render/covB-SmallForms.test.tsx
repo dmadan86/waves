@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { STRINGS_BY_LANGUAGE } from '@/i18n';
 import { GroupTagField } from '@/components/GroupTagField';
-import { SourceGlyph, SourceRow, SourceSheet, useSourceLabel } from '@/components/IncomeSource';
+import { SourceGlyph, SourceSheet, useSourceLabel } from '@/components/IncomeSource';
 import { ImportReportButton } from '@/components/ImportReportButton';
 import { GroupNotFound } from '@/components/GroupNotFound';
 import { LanguageRestartPrompt } from '@/components/LanguageRestartPrompt';
@@ -188,19 +188,10 @@ describe('IncomeSource', () => {
     await m.unmount();
   });
 
-  it('the row opens the sheet; the sheet picks built-in and custom sources', async () => {
+  it('the sheet picks built-in and custom sources', async () => {
     env.tags = [
       { id: 'tag1', label: 'Tips', axis: 'income', builtinId: null, hidden: false, sortOrder: 1 },
     ];
-    const onPress = vi.fn();
-    const r = await mount(<SourceRow value={null} onPress={onPress} />);
-    expect(r.text()).toContain(en.personal.sources.other);
-    await r.pressText(en.personal.source);
-    await r.unmount();
-    const r2 = await mount(<SourceRow value="inc.salary" onPress={onPress} />);
-    expect(r2.text()).toContain(en.personal.sources.salary);
-    await r2.unmount();
-
     const onChange = vi.fn();
     const s = await mount(
       <SourceSheet value="inc.salary" onChange={onChange} onClose={() => undefined} />,

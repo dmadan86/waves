@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PaymentMethodRow, PaymentMethodSheet } from '@/components/PaymentMethodPicker';
 import { PermissionHost } from '@/components/PermissionHost';
 import { PersonalPhotoMigration } from '@/components/PersonalPhotoMigration';
-import { PersonalSetupCard } from '@/components/PersonalSetupCard';
 import { PlanningScreen, PlanningTabs } from '@/components/PlanningTabs';
 import { DayStepper, RepeatSheet } from '@/components/RepeatPicker';
 import { SearchField, SearchToggle } from '@/components/SearchToggle';
@@ -28,7 +27,6 @@ vi.mock('react-native-gesture-handler', async () =>
 const m = vi.hoisted(() => ({
   viewer: 'me' as string | null,
   hasSynced: true,
-  setup: { started: true, done: ['income'] as string[] },
   migrationDone: false,
   pass: vi.fn(async () => undefined),
   push: vi.fn(),
@@ -62,10 +60,6 @@ vi.mock('@/lib/auth', () => ({
   useAuth: () => ({ session: m.session, profile: m.profile, updateProfile: m.updateProfile }),
 }));
 vi.mock('@/lib/navigation', () => ({ router: { push: m.push, replace: m.push } }));
-vi.mock('@/lib/personalSetup', async (orig) => ({
-  ...(await orig<object>()),
-  personalSetupAnswers: async () => m.setup,
-}));
 vi.mock('@/lib/personalPhotoMigration', () => ({
   isPhotoMigrationDone: async () => m.migrationDone,
   runPhotoMigrationPass: async (deps: Record<string, (...a: unknown[]) => unknown>) => {
@@ -168,23 +162,6 @@ describe('PersonalPhotoMigration', () => {
     html(<PersonalPhotoMigration />);
     await H.runEffects();
     m.viewer = 'me';
-  });
-});
-
-describe('PersonalSetupCard', () => {
-  it('hides until setup has started, then lists the unanswered steps', async () => {
-    expect(html(<PersonalSetupCard />)).toBe('');
-    H.stateRules.push((init) =>
-      Array.isArray(init) && init.length === 0 ? ['home', 'bills'] : H.NONE,
-    );
-    const out = text(<PersonalSetupCard />);
-    expect(out).toMatch(/\d/);
-    await H.fire();
-    expect(m.push).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/personal/setup' }));
-    m.viewer = null;
-    html(<PersonalSetupCard />);
-    m.viewer = 'me';
-    await new Promise((r) => setTimeout(r, 80));
   });
 });
 

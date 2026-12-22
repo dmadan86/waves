@@ -7,7 +7,6 @@ import {
   HomeSkeleton,
   InboxSkeleton,
   InsightsSkeleton,
-  ListScreenSkeleton,
   PeopleSkeleton,
   SkeletonCover,
   SkeletonList,
@@ -75,7 +74,6 @@ describe('Skeletons', () => {
     for (const el of [
       <HomeSkeleton key="h" />,
       <GroupSkeleton key="g" />,
-      <ListScreenSkeleton key="l" rows={2} trailing={false} />,
       <PeopleSkeleton key="p" />,
       <FeedSkeleton key="f" rows={2} />,
       <InboxSkeleton key="i" />,

@@ -33,7 +33,6 @@ import {
 import { CardTitle } from '@/components/personal/PersonalHomeParts';
 import { useUpdateGroupRecurring } from '@/data/groupRecurring';
 import type { IncomePlan } from '@/data/groupIncome';
-import { expenseTitle } from '@/data/expenseTitle';
 import { getYouLabel, type ExpenseRow } from '@/data/types';
 import { fill, plural, useStrings } from '@/i18n';
 import { billPayer, billPaysLine } from '@/lib/householdHome';
@@ -228,57 +227,6 @@ export function BudgetCard({ data }: { data: HouseholdData }) {
         </Pressable>
       )}
     </StandardCard>
-  );
-}
-
-export function RecentRow({
-  row,
-  data,
-  last,
-}: {
-  row: ExpenseRow;
-  data: HouseholdData;
-  last: boolean;
-}) {
-  const theme = useTheme();
-  const { t, locale } = useStrings();
-  const v = row.currentVersion;
-  if (!v) return null;
-  const date = dateTimeFormat(locale, {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(`${v.expense_date}T00:00:00Z`));
-  const title = expenseTitle(v.description, v.category, t);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${title}, ${date}, ${data.fmt(BigInt(v.amount))}`}
-      onPress={() => router.push(`/group/${data.groupId}/expense/${row.id}`)}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: theme.spacing.md,
-        paddingVertical: theme.spacing.sm,
-        minHeight: 52,
-        borderBottomWidth: last ? 0 : 1,
-        borderBottomColor: theme.color.border,
-        opacity: pressed ? 0.6 : 1,
-      })}
-    >
-      <CategoryBadge category={v.category} size={40} />
-      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text numberOfLines={1} style={{ fontWeight: '600' }}>
-          {title}
-        </Text>
-        <Text variant="caption" tone="muted" numberOfLines={1}>
-          {date}
-        </Text>
-      </View>
-      <Text numberOfLines={1} style={{ fontWeight: '700', color: theme.color.negative }}>
-        {data.hidden ? data.fmt(BigInt(v.amount)) : `−${data.fmt(BigInt(v.amount))}`}
-      </Text>
-    </Pressable>
   );
 }
 
