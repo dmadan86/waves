@@ -323,6 +323,12 @@ groups.patch('/groups/:groupId/members/:memberId', requireScope('groups.write'),
 
   const wantsRole = 'role' in body;
   const wantsName = 'name' in body;
+  // Everything is checked before the first write: the two fields are written
+  // separately, so a bad name found late would leave the role already changed.
+  const name = wantsName ? textOrThrow(body.name, 'name', 80) : null;
+  if (wantsRole && body.role !== 'admin' && body.role !== 'member') {
+    throw new ApiError('invalid_request', 'role is "admin" or "member".');
+  }
   if (!wantsRole && !wantsName) {
     throw new ApiError(
       'invalid_request',
@@ -350,9 +356,6 @@ groups.patch('/groups/:groupId/members/:memberId', requireScope('groups.write'),
   }
 
   if (wantsRole) {
-    if (body.role !== 'admin' && body.role !== 'member') {
-      throw new ApiError('invalid_request', 'role is "admin" or "member".');
-    }
     // Never a column a client writes: admin-only and the last-admin guard both
     // live in the RPC, and a trigger refuses the direct route.
     const { error } = await me.supabase.rpc('waves_set_member_role', {
@@ -365,7 +368,7 @@ groups.patch('/groups/:groupId/members/:memberId', requireScope('groups.write'),
   if (wantsName) {
     const { error } = await me.supabase
       .from('group_members')
-      .update({ ghost_name: textOrThrow(body.name, 'name', 80) })
+      .update({ ghost_name: name })
       .eq('id', memberId)
       .eq('group_id', groupId);
     if (error) throw error;

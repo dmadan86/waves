@@ -40,7 +40,7 @@ import {
   verifyCredential,
 } from '../server/credentials';
 import { publicBaseUrl, readConfig, trimSlash } from '../server/env';
-import { ApiError } from '../server/errors';
+import { ApiError, refusalOf } from '../server/errors';
 import { parseScopes, SCOPES, SCOPE_SUMMARY } from '../server/scopes';
 import { bearerOf, clientFor, profileFromSession, signUserJwt } from '../server/session';
 
@@ -68,10 +68,10 @@ class OAuthError extends Error {
 /** Map the database's own refusals onto the vocabulary OAuth clients know. */
 function asOAuthError(caught: unknown): OAuthError {
   if (caught instanceof OAuthError) return caught;
-  const raw = caught instanceof Error ? caught.message : String(caught);
-  const code = /^([A-Z][A-Z0-9_]+):\s*(.+)$/.exec(raw.trim());
-  const sentence = code ? (code[2] as string) : 'The request could not be completed.';
-  switch (code?.[1]) {
+  // What the RPCs refuse with is a plain object, not an Error.
+  const refusal = refusalOf(caught);
+  const sentence = refusal?.sentence ?? 'The request could not be completed.';
+  switch (refusal?.code) {
     case 'UNKNOWN_CLIENT':
     case 'BAD_CLIENT_SECRET':
       return new OAuthError('invalid_client', sentence, 401);
@@ -84,7 +84,10 @@ function asOAuthError(caught: unknown): OAuthError {
     case 'NOT_SIGNED_IN':
       return new OAuthError('invalid_grant', sentence, 401);
     default:
-      console.error('unhandled oauth error:', raw);
+      console.error(
+        'unhandled oauth error:',
+        (caught as { message?: string } | null)?.message ?? 'no message',
+      );
       return new OAuthError('server_error', 'Something went wrong on our side.', 500);
   }
 }
@@ -291,9 +294,15 @@ function clientCredentials(
   const header = request.headers.get('authorization');
   const basic = header && /^basic\s+/i.test(header) ? header.replace(/^basic\s+/i, '') : null;
   if (basic) {
-    let decoded = '';
+    const decoded = Buffer.from(basic, 'base64').toString('utf8');
+    const split = decoded.indexOf(':');
     try {
-      decoded = Buffer.from(basic, 'base64').toString('utf8');
+      if (split < 1) throw new Error('no client id');
+      // Throws on a stray `%`: each half is meant to be form-encoded.
+      return {
+        clientId: decodeURIComponent(decoded.slice(0, split)),
+        secret: decodeURIComponent(decoded.slice(split + 1)),
+      };
     } catch {
       throw new OAuthError(
         'invalid_client',
@@ -301,18 +310,6 @@ function clientCredentials(
         401,
       );
     }
-    const split = decoded.indexOf(':');
-    if (split < 1) {
-      throw new OAuthError(
-        'invalid_client',
-        'That Authorization header is not valid Basic auth.',
-        401,
-      );
-    }
-    return {
-      clientId: decodeURIComponent(decoded.slice(0, split)),
-      secret: decodeURIComponent(decoded.slice(split + 1)),
-    };
   }
 
   const clientId = form.get('client_id');
