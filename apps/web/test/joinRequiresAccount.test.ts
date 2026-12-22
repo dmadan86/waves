@@ -14,7 +14,8 @@ import { describe, expect, it } from 'vitest';
 import { createWavesClient } from '@waves/api-client';
 import { isRemovedFromGroup, JoinGate, joinGate, shouldAutoJoin } from '@waves/core';
 
-import { fill, LANGUAGES, STRINGS_BY_LANGUAGE } from '../src/i18n';
+import { fill, LANGUAGES } from '../src/i18n';
+import { STRINGS_BY_LANGUAGE } from '../src/i18n-all';
 import { queueJoinAfterSignIn, takeAfterSignIn, type KeyValue } from '../src/lib/guestSwitch';
 
 function memory(): KeyValue {
