@@ -426,6 +426,8 @@ const paid = (
   }));
 
 const expectSquare = (net: NetBalances): void => {
+  // Nobody dropped: a member missing from the result would look settled.
+  expect(net.size).toBeGreaterThan(0);
   for (const perMember of net.values()) {
     for (const balance of perMember.values()) expect(balance).toBe(0n);
   }
