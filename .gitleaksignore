@@ -10,3 +10,6 @@
 
 # Test URL with a port in netLogCore.test.ts (https://api.example.com:8443/...): not a key.
 e00f67edb36f9175463fb31a29f913c7deeeca17:apps/mobile/test/netLogCore.test.ts:generic-api-key:361
+
+# Idempotency-Key header in a documentation example: a request label, not a credential.
+ecb1b743b6b65b70202f98d75a3c04be71db7fdb:apps/docs/docs/api/examples.md:generic-api-key:32
