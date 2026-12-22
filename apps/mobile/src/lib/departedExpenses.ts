@@ -1,11 +1,13 @@
 import {
-  computeShares,
+  RESPLIT_MODES,
   pairwiseForExpense,
   parseSplitParams,
+  resplitShares,
   serialiseSplitParams,
+  storedShares,
   toLedgerSnapshots,
   type CurrencyCode,
-  type SplitParams,
+  type ResplitMode,
   fallbackCurrency,
 } from '@waves/core';
 import type { ExpenseRow, ExpenseVersionRow } from '../data/types';
@@ -89,7 +91,8 @@ export function classifyDepartedExpenses(
       paid.push(expense);
       continue;
     }
-    const shares = computed(expense);
+    const shares = storedShares(version.shares);
+    if (!shares) continue;
     const memberShare = shares.get(memberId) ?? 0n;
     if (memberShare === 0n) continue;
     const remainingParticipants = [...shares]
@@ -110,92 +113,32 @@ export function classifyDepartedExpenses(
   return { equal, custom, paid };
 }
 
-function computed(expense: Expense): Map<string, bigint> {
-  const v = expense.currentVersion!;
-  return computeShares({
-    amount: BigInt(v.amount),
-    currency: v.currency as CurrencyCode,
-    params: parseSplitParams(v.split_params),
-    participants: v.shares.map((s) => s.member_id),
-    seed: expense.id,
-  });
-}
+export { RESPLIT_MODES, type ResplitMode };
 
-export type ResplitMode = 'keep' | 'share_equally' | 'proportional' | 'equal';
-export const RESPLIT_MODES: readonly ResplitMode[] = [
-  'keep',
-  'share_equally',
-  'proportional',
-  'equal',
-];
-
-/**
- * keep: no write. share_equally: only their part, equally among the rest.
- * proportional: their part follows the rest's existing ratio; percent and shares
- * bills stay percent and shares. equal: the whole bill equally among the rest.
- * All amounts come from computeShares, so they always add up to the bill.
- */
+/** The write for one bill, or null for keep and for a bill nobody remains on. Maths: core's `resplitShares`. */
 export function buildResplitItem(
   candidate: Candidate,
-  memberId: string,
   mode: ResplitMode = 'share_equally',
 ): ResplitItem | null {
   if (mode === 'keep' || candidate.noneRemaining) return null;
-  const { expense, remainingParticipants } = candidate;
-  const v = expense.currentVersion!;
-  const original = computed(expense);
-  const base = {
-    amount: BigInt(v.amount),
-    currency: v.currency as CurrencyCode,
-    participants: remainingParticipants,
-    seed: expense.id,
-  };
-  const params = parseSplitParams(v.split_params);
-  let next: SplitParams;
-  let amounts: Map<string, bigint>;
-  if (v.split_type === 'equal' || mode === 'equal') {
-    next = { kind: 'equal' };
-    amounts = computeShares({ ...base, params: next });
-  } else if (mode === 'share_equally') {
-    const extra = computeShares({
-      ...base,
-      amount: original.get(memberId) ?? 0n,
-      params: { kind: 'equal' },
-    });
-    amounts = new Map(
-      remainingParticipants.map((id) => [id, (original.get(id) ?? 0n) + (extra.get(id) ?? 0n)]),
-    );
-    next = { kind: 'exact', amounts: Object.fromEntries(amounts) };
-  } else {
-    const weights = (from: Readonly<Record<string, number | bigint>>) =>
-      Object.fromEntries(remainingParticipants.map((id) => [id, Number(from[id] ?? 0)]));
-    if (params.kind === 'percent') {
-      const bp = computeShares({
-        ...base,
-        amount: 10000n,
-        params: { kind: 'shares', weights: weights(params.basisPoints) },
-      });
-      next = {
-        kind: 'percent',
-        basisPoints: Object.fromEntries([...bp].map(([id, n]) => [id, Number(n)])),
-      };
-    } else if (params.kind === 'shares') {
-      next = { kind: 'shares', weights: weights(params.weights) };
-    } else {
-      next = { kind: 'shares', weights: weights(Object.fromEntries(original)) };
-    }
-    amounts = computeShares({ ...base, params: next });
-    // Anything but percent or shares was a fixed amount, and stays one.
-    if (next.kind === 'shares' && params.kind !== 'shares')
-      next = { kind: 'exact', amounts: Object.fromEntries(amounts) };
-  }
-  const kept = [...amounts].filter(([, amount]) => amount !== 0n);
+  const v = candidate.expense.currentVersion!;
+  const { params, shares } = resplitShares(
+    {
+      amount: BigInt(v.amount),
+      currency: v.currency as CurrencyCode,
+      params: parseSplitParams(v.split_params),
+      seed: candidate.expense.id,
+      shares: storedShares(v.shares) ?? new Map(),
+      remaining: candidate.remainingParticipants,
+    },
+    mode,
+  );
   return {
-    expense_id: expense.id,
+    expense_id: candidate.expense.id,
     base_version_no: v.version_no,
-    split_type: next.kind as ResplitItem['split_type'],
-    split_params: serialiseSplitParams(next),
-    shares: kept.map(([member_id, amount]) => ({ member_id, amount_minor: String(amount) })),
+    split_type: params.kind as ResplitItem['split_type'],
+    split_params: serialiseSplitParams(params),
+    shares: [...shares].map(([member_id, amount]) => ({ member_id, amount_minor: String(amount) })),
   };
 }
 

@@ -59,7 +59,7 @@ describe('departed expenses', () => {
     for (const id of ['one', 'two', 'three', 'four']) {
       const bill = expense(id, { kind: 'exact', amounts: { a: 21n, b: 30n, c: 50n } });
       const candidate = classifyDepartedExpenses([bill], 'a').custom[0]!;
-      const item = buildResplitItem(candidate, 'a', 'share_equally')!;
+      const item = buildResplitItem(candidate, 'share_equally')!;
       const extra = computeShares({
         amount: 21n,
         currency: 'INR',
@@ -84,16 +84,16 @@ describe('departed expenses', () => {
     const c = classifyDepartedExpenses([expense('single', { kind: 'equal' }, ['a', 'b'])], 'a', 'b')
       .equal[0]!;
     expect(c.onlyViewerRemains).toBe(true);
-    expect(buildResplitItem(c, 'a')!.shares).toEqual([{ member_id: 'b', amount_minor: '101' }]);
-    expect(buildResplitItem(c, 'a')!.split_type).toBe('equal');
+    expect(buildResplitItem(c)!.shares).toEqual([{ member_id: 'b', amount_minor: '101' }]);
+    expect(buildResplitItem(c)!.split_type).toBe('equal');
   });
 
   it('offers only Keep when no positive-share participant remains', () => {
     const c = classifyDepartedExpenses([expense('alone', { kind: 'equal' }, ['a'])], 'a')
       .custom[0]!;
     expect(c.noneRemaining).toBe(true);
-    expect(buildResplitItem(c, 'a')).toBeNull();
-    expect(buildResplitItem(c, 'a', 'keep')).toBeNull();
+    expect(buildResplitItem(c)).toBeNull();
+    expect(buildResplitItem(c, 'keep')).toBeNull();
   });
 
   it('summarizes each currency separately and selects the group currency', () => {
@@ -136,7 +136,7 @@ describe('departed screen calculations', () => {
         'a',
       ).totals.get('INR'),
     ).toBe(21n);
-    expect(selected.map((candidate) => buildResplitItem(candidate, 'a')!.expense_id)).toEqual([
+    expect(selected.map((candidate) => buildResplitItem(candidate)!.expense_id)).toEqual([
       'custom',
     ]);
     expect(
