@@ -101,31 +101,6 @@ info:
     per-person bucket is the one that actually bounds a caller, since minting a
     second token takes a second. Expense writes also pass through the app's own
     budget of 60 writes per minute per person.
-
-    ## Known deviations
-
-    This document describes the intended contract. Version 1.0.0 of the service
-    answers some refusals with a less precise status than the one listed on the
-    operation. Nothing is written in any of these cases.
-
-    - A token that is revoked or expired, belongs to a disabled application, or
-      lacks the scope is answered `403 forbidden` with
-      `WWW-Authenticate: Bearer realm="waves", error="invalid_token"`, not
-      `401 invalid_token` or `403 insufficient_scope`. A malformed or forged
-      token does get `401 invalid_token`.
-    - Rule refusals raised by the database or by the expense writer are
-      answered `500 internal`, not the listed 400, 403, 404, 409, 422 or 429.
-      Examples are payers that do not add up to `amount`, an expense write over
-      its own budget, a member change by somebody who is not an admin, a
-      confirmation by somebody who is not the payee, a malformed id in a path,
-      and a retried `POST /v1/categories`.
-    - `/oauth/token` answers `500 server_error` where it should answer
-      `400 invalid_grant` for a spent or expired code, or `401 invalid_client`
-      for an unknown client. Replaying a spent refresh token is answered
-      `400 invalid_grant` as documented.
-
-    Until this is fixed, check your input before you retry a 500, and always
-    retry a write with the same `Idempotency-Key`.
   contact:
     name: Waves developer console
     url: https://wavs.co.in/developers
@@ -753,10 +728,10 @@ paths:
         has no field for them.
 
 
-        A concurrent edit is not refused: the later write wins, and every
-        version is kept. Send `base_version_no` with the `version_no` you read,
-        so that the group's activity records when your edit replaced one you
-        had not seen.
+        Send `base_version_no` with the `version_no` you read. If the expense
+        has changed since, the edit is refused with a 409 and nothing is
+        written. Without it the later write wins. Every version is kept either
+        way.
 
 
         There is no `group_id` in the body: the group is read off the expense
@@ -786,8 +761,8 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
           description: >-
-            The shares do not reconcile with the amount (`SHARE_MISMATCH`). An
-            out-of-date `base_version_no` is not a conflict.
+            The expense changed since the `base_version_no` you sent, or the
+            shares do not reconcile with the amount.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -925,6 +900,13 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '422':
+          description: >-
+            The group settles in its own currency and the payment names another
+            (`UPDATE_APP_TO_SETTLE`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalError' }
 
@@ -2699,9 +2681,8 @@ components:
         version_no:
           type: integer
           description: >-
-            Which edit this is. Send it back as `base_version_no` on a PATCH so
-            the group's activity records it if your edit replaces one you had
-            not seen.
+            Which edit this is. Send it back as `base_version_no` on a PATCH, so
+            that your edit is refused if somebody changed the expense since.
         deleted_at:
           type: [string, 'null']
           format: date-time
@@ -3510,9 +3491,11 @@ components:
         base_version_no:
           type: integer
           description: >-
-            The `version_no` you read and edited. It does not make the write
-            conditional. When it is out of date the write still lands, and the
-            group's activity records that it replaced a newer edit.
+            The `version_no` you read and edited. When it is out of date the
+            answer is a 409 and nothing is written. Leave it out only if
+            replacing somebody else's edit is acceptable. The check comes just
+            before the write, so an edit made in the same instant can still be
+            replaced.
 
     CreateSettlementRequest:
       type: object

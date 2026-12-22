@@ -190,12 +190,13 @@ export interface ExpenseResource {
   created_at: string;
 }
 
-export function toExpense(row: Expense): ExpenseResource | null {
-  const version = row.currentVersion;
+/** Null for no row at all too: a query for an id the caller cannot see finds none. */
+export function toExpense(row: Expense | undefined): ExpenseResource | null {
+  const version = row?.currentVersion;
   // An expense with no current version is a row mid-write, not a resource. RLS
   // can also return the shell without the version if the version is not
   // readable, and half an expense is worse than none.
-  if (!version) return null;
+  if (!row || !version) return null;
   return {
     id: row.id,
     group_id: row.group_id,

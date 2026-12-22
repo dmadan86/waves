@@ -36,7 +36,7 @@ of every response.
 | 409    | `conflict`           | It changed since you read it, or the shares do not add up          |
 | 422    | `unprocessable`      | A rule says no, such as removing a group's last admin              |
 | 429    | `rate_limited`       | Too many requests; wait and retry                                  |
-| 500    | `internal`           | A failure on our side, with one known exception below              |
+| 500    | `internal`           | A failure on our side                                              |
 | 500    | `misconfigured`      | This deployment is missing a setting; see `GET /health`            |
 
 The `/oauth` endpoints use the standard OAuth shape instead, with `error` as a
@@ -45,22 +45,6 @@ plain string:
 ```json
 { "error": "invalid_grant", "error_description": "..." }
 ```
-
-### Known deviations
-
-Version 1.0.0 answers some refusals with a less precise code than the table.
-Nothing is written in any of these cases.
-
-- **`403 forbidden` can mean the token itself.** A revoked or expired token, or
-  one without the scope, is answered `403 forbidden`. The header
-  `WWW-Authenticate: Bearer realm="waves", error="invalid_token"` tells it apart
-  from a refusal about the group. Check the token's expiry and scopes.
-- **`500 internal` can mean your request broke a rule.** Payers that do not add
-  up to the amount, a malformed id in the path, or a change only an admin may
-  make are answered `500` today. If the same request keeps failing, check your
-  input before you retry again.
-- **`/oauth/token` can answer `500 server_error`** for a code that has expired or
-  was already used, or an unknown client id. Start the sign-in again.
 
 ## Rate limits
 
@@ -135,9 +119,10 @@ first result back, not a second group.
 
 - **Groups**: send `if_revision` with the `revision` you read. If the group has
   changed since, you get `409 conflict`. Read it again and decide.
-- **Expenses**: the later edit wins, and the group's activity keeps both. Send
-  `base_version_no` with the `version_no` you read, so the activity shows when
-  your edit replaced one you had not seen.
+- **Expenses**: send `base_version_no` with the `version_no` you read. If the
+  expense has changed since, you get `409 conflict`. Read it again and decide.
+  Without it, the later edit wins. Two edits in the same instant can still both
+  be accepted; every version is kept.
 
 ## Next
 
