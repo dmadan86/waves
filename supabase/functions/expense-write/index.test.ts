@@ -218,6 +218,35 @@ describe('an assistant allowance', () => {
     expect(finishes()).toEqual([expect.objectContaining({ p_action: null })]);
   });
 
+  it.each([
+    ['other details', { amount: '1' }, 'IDEMPOTENCY_KEY_REUSED'],
+    ['another member', { author_member_id: fatima }, 'MUTATION_ID_CONFLICT'],
+  ])(
+    'is given back when the winner of the race had %s, and that is a 409',
+    async (_, won, code) => {
+      // Nothing is stored at the first look; the other request lands during the write.
+      backend.rpcs.waves_apply_expense = () => {
+        backend.tables.expense_versions!.push({
+          id: testUuid(0xe3, 1),
+          expense_id: EXPENSE,
+          version_no: 1,
+          author_member_id: aiko,
+          amount: bill.amount,
+          description: bill.description,
+          client_mutation_id: KEY,
+          ...won,
+        });
+        return {
+          data: { expenseId: EXPENSE, versionId: testUuid(0xe3, 1), versionNo: 1, replayed: true },
+        };
+      };
+      const { status, body } = await write();
+      expect(status).toBe(409);
+      expect(body.code).toBe(code);
+      expect(finishes()).toEqual([expect.objectContaining({ p_action: null })]);
+    },
+  );
+
   it('stops the write when it is used up', async () => {
     backend.rpcs.waves_agent_reserve_write = () => ({
       error: { message: 'AGENT_CAP_DAILY: Daily limit reached' },

@@ -145,25 +145,32 @@ serveWithCors(async (request) => {
 
     await enforceRateLimit(service, request, 'expense-write', profileId);
 
-    // Replay of a mutation we already applied: return what we wrote before.
-    const { data: existing } = await service
-      .from('expense_versions')
-      .select('id, expense_id, version_no, author_member_id, amount, description')
-      .eq('client_mutation_id', body.clientMutationId)
-      .maybeSingle();
-    if (existing) {
+    // What this mutation id already wrote, if anything.
+    const landed = async () => {
+      const { data } = await service
+        .from('expense_versions')
+        .select('id, expense_id, version_no, author_member_id, amount, description')
+        .eq('client_mutation_id', body.clientMutationId)
+        .maybeSingle();
+      if (!data) return null;
       // Another member's mutation id is not ours to replay (and its ids stay unleaked).
-      if (existing.author_member_id !== memberId) {
+      if (data.author_member_id !== memberId) {
         throw new HttpError(409, 'MUTATION_ID_CONFLICT', 'That clientMutationId is already in use');
       }
       // Same key, different payload: an agent that changed its mind would otherwise believe the new amount was saved.
-      if (replayDiffers(existing, body)) {
+      if (replayDiffers(data, body)) {
         throw new HttpError(
           409,
           'IDEMPOTENCY_KEY_REUSED',
           'That retry key was already used for a different expense. Use a new key for a new expense, or the same details to retry.',
         );
       }
+      return data;
+    };
+
+    // Replay of a mutation we already applied: return what we wrote before.
+    const existing = await landed();
+    if (existing) {
       return json({
         expenseId: existing.expense_id,
         versionId: existing.id,
@@ -318,8 +325,11 @@ serveWithCors(async (request) => {
     // The ledger has it; note who really asked for it. A no-op for the app.
     // Agents send their own expenseId on a new expense too (idempotency), so only the version says it was an edit.
     // A replayed loser wrote nothing, so its reservation is released instead.
-    if (result.replayed) await release();
-    else {
+    if (result.replayed) {
+      // Two requests with one key can both pass the first look; the loser may carry other details.
+      await landed();
+      await release();
+    } else {
       await finishAgentWrite(
         service,
         profileId,
