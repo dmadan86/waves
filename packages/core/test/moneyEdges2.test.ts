@@ -497,11 +497,12 @@ describe('spending digest recurring detection', () => {
     );
   });
 
-  it('monthly equivalents: weekly x52/12 and yearly /12, truncated', () => {
+  it('monthly equivalents: weekly x52/12 and yearly /12, rounded half up', () => {
     const base = { merchant: 'm', lastDate: '2026-10-01', occurrences: 3 };
     expect(monthlyEquivalentMinor({ ...base, amountMinor: '1200', cadence: 'weekly' })).toBe(5200n);
     expect(monthlyEquivalentMinor({ ...base, amountMinor: '1000', cadence: 'weekly' })).toBe(4333n);
     expect(monthlyEquivalentMinor({ ...base, amountMinor: '1000', cadence: 'yearly' })).toBe(83n);
+    expect(monthlyEquivalentMinor({ ...base, amountMinor: '500', cadence: 'yearly' })).toBe(42n);
     expect(monthlyEquivalentMinor({ ...base, amountMinor: '777', cadence: 'monthly' })).toBe(777n);
   });
 });

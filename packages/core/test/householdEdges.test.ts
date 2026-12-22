@@ -9,7 +9,6 @@ import {
   hasHouseholdHome,
   householdSummary,
   mergeHouseholdUpcoming,
-  monthlyEquivalent,
   monthlySpend,
   nextDayOfMonth,
   normaliseBillPresetId,
@@ -18,6 +17,7 @@ import {
   shiftMonthKey,
   type BillPresetId,
 } from '../src/group/household';
+import { monthlyEquivalent } from '../src/personal/monthly';
 import { poolExpensePayload, poolSplit } from '../src/group/ledgerMode';
 
 describe('legacy bill preset aliases', () => {
@@ -111,12 +111,23 @@ describe('monthlyEquivalent', () => {
     expect(eq(1200n, 'weekly')).toBe(5200n);
     expect(eq(1200n, 'weekly', 2)).toBe(2600n);
   });
-  it('semimonthly is twice a month', () => {
+  it('semimonthly is twice a month, whatever the interval says', () => {
     expect(eq(5000n, 'semimonthly')).toBe(10000n);
+    expect(eq(5000n, 'semimonthly', 3)).toBe(10000n);
   });
   it('yearly is a twelfth; every 2 years a twenty-fourth', () => {
     expect(eq(120000n, 'yearly')).toBe(10000n);
     expect(eq(240000n, 'yearly', 2)).toBe(10000n);
+  });
+  it('is the yearly amount over 12, rounded half up once, for every cadence and interval', () => {
+    const perYear = { weekly: 52n, monthly: 12n, yearly: 1n } as const;
+    for (const cadence of ['weekly', 'monthly', 'yearly'] as const)
+      for (let interval = 1; interval <= 60; interval += 1)
+        for (const amount of [1n, 100n, 1001n, 99999n, 9007199254740993n]) {
+          const twelfths = amount * perYear[cadence];
+          const by = 12n * BigInt(interval);
+          expect(eq(amount, cadence, interval)).toBe((twelfths * 2n + by) / (by * 2n));
+        }
   });
   it('treats a zero or negative interval as 1 and never divides by zero', () => {
     expect(eq(500n, 'monthly', 0)).toBe(500n);

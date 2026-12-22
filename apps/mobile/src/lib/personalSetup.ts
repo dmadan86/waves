@@ -21,6 +21,7 @@ import {
   encodeRecurring,
   IncomeSourceId,
   minorUnitScale,
+  monthlyEquivalent,
   nextRecurring,
   personalBudgetProgress,
   type PersonalBudget,
@@ -415,21 +416,6 @@ export function answersToRecords(a: SetupAnswers, ctx: SetupContext): SetupRecor
   }
   if (a.cap !== undefined && a.cap > 0n) out.push(budget(ctx, 'budget:overall', null, a.cap));
   return out;
-}
-
-/** A rule's cost per month: quarterly ÷ 3, yearly ÷ 12, weekly × 52 ÷ 12, twice a month × 2. */
-export function monthlyEquivalent(r: PersonalRecurring): bigint {
-  const every = BigInt(Math.max(1, r.interval));
-  switch (r.cadence) {
-    case 'semimonthly':
-      return r.amount * 2n;
-    case 'weekly':
-      return (r.amount * 52n) / (12n * every);
-    case 'yearly':
-      return r.amount / (12n * every);
-    default:
-      return r.amount / every;
-  }
 }
 
 export interface SetupSummary {

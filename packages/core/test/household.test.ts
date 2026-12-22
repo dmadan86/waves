@@ -8,12 +8,12 @@ import {
   incomeByMember,
   incomeTotal,
   mergeHouseholdUpcoming,
-  monthlyEquivalent,
   monthlySpend,
   nextDayOfMonth,
   perDayLeft,
   savablePicks,
 } from '../src/group/household';
+import { monthlyEquivalent } from '../src/personal/monthly';
 
 const rule = (
   amount: bigint,

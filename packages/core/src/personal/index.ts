@@ -8,6 +8,7 @@ export * from './budgetContext';
 export * from './syncedLoan';
 export * from './services/index';
 export * from './digest';
+export * from './monthly';
 export * from './askContext';
 export * from './paymentMethod';
 export * from './dates';

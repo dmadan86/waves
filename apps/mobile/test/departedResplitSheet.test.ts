@@ -66,7 +66,7 @@ describe('departed re-split sheet helpers', () => {
     });
     const { equal: eq, custom: cu } = classifyDepartedExpenses([equal, custom], 'gone', 'me');
     const rows = [...eq, ...cu].map((c) => {
-      const item = buildResplitItem(c, 'gone')!;
+      const item = buildResplitItem(c)!;
       return { currency: 'INR', ...resplitRowFigures(c, item, 'me') };
     });
     // Equal bill: 900 over me + x = 450 each (up from 300). Custom: their 300 split 150/150.

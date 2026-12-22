@@ -36,9 +36,16 @@ export function fxFromText(
   }
 }
 
-/** The rate as it is typed back into the field. */
+/**
+ * The rate as it is typed back into the field: six decimals, and for a rate below one
+ * six significant digits, so 1 VND = 0.0000379123 USD is not cut to 0.000038. Text only:
+ * keep the record itself for the rate that is stored.
+ */
 export function fxToText(record: FxRecord): string {
-  return rateToDecimal(fromFxRecord(record), 6);
+  const rate = fromFxRecord(record);
+  let places = 6;
+  for (let scaled = rate.num * 10n; scaled < rate.den && places < 18; scaled *= 10n) places += 1;
+  return rateToDecimal(rate, places);
 }
 
 /** The group's pinned rate for this pair, as a record, or null. */

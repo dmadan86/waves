@@ -5,6 +5,7 @@
 import type { CurrencyCode } from '../money/currency';
 import { minorUnitScale } from '../money/currency';
 import { dayDelta, monthKey, stepOccurrence } from './compute';
+import { monthlyEquivalent } from './monthly';
 import { addPlanDays } from './plan';
 import { isInvestmentCategory } from './sources';
 import type { PersonalInvestment, PersonalRecurring, PersonalTxn } from './types';
@@ -35,18 +36,13 @@ export function linkedPersonalTxnIds(
     .map((txn) => txn.id);
 }
 
-/** What the active schedules put into the investment each month (weekly and
- *  fortnightly rules are scaled by 52/12, rounded down). */
+/** What the active schedules put into the investment each month. */
 export function goingInPerMonth(rules: readonly PersonalRecurring[], currency: string): bigint {
   let sum = 0n;
   for (const r of rules) {
     if (!r.active || !r.investmentId || r.currency !== currency || r.txnKind !== 'expense')
       continue;
-    const n = BigInt(r.interval);
-    if (r.cadence === 'weekly') sum += (r.amount * 52n) / (12n * n);
-    else if (r.cadence === 'semimonthly') sum += r.amount * 2n;
-    else if (r.cadence === 'monthly') sum += r.amount / n;
-    else sum += r.amount / (12n * n);
+    sum += monthlyEquivalent(r);
   }
   return sum;
 }
