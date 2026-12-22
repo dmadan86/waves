@@ -138,6 +138,47 @@ describe('capture.create arriving twice', () => {
   });
 });
 
+describe('what a capture may leave out', () => {
+  const send = (over: Record<string, unknown>, options: CallerOptions = {}) => {
+    const scoped = caller(options);
+    const session = new SyncSession(scoped.client, service().client, OWNER);
+    const base = createCapture('mutation-5') as { payload: Record<string, unknown> };
+    const outcome = session.apply({ ...base, payload: { ...base.payload, ...over } } as never);
+    return { scoped, session, outcome };
+  };
+
+  it.each(['cash', 'upi', 'credit', 'debit', 'forex'])('keeps %s as the method', async (method) => {
+    const { scoped, outcome } = send({ paymentMethod: method });
+    expect(await outcome).toMatchObject({ status: 'applied' });
+    expect(scoped.insert).toHaveBeenCalledWith(expect.objectContaining({ payment_method: method }));
+  });
+
+  it('drops a method nobody knows rather than refusing the capture', async () => {
+    const { scoped, outcome } = send({ paymentMethod: 'barter' });
+    expect(await outcome).toMatchObject({ status: 'applied' });
+    expect(scoped.insert).toHaveBeenCalledWith(expect.objectContaining({ payment_method: null }));
+  });
+
+  it('refuses one without a currency, and does not hold back the next change', async () => {
+    const { session, outcome } = send({ currency: undefined });
+    expect(await outcome).toMatchObject({ status: 'rejected', code: 'VALIDATION_FAILED' });
+    expect(await session.apply(createCapture('mutation-6'))).toMatchObject({ status: 'applied' });
+  });
+
+  it('takes an amount of nothing: words heard with no amount in them are a draft too', async () => {
+    expect(await send({ amount: '0' }).outcome).toMatchObject({ status: 'applied' });
+  });
+
+  it('does not call an id taken when it could not look', async () => {
+    const { scoped, outcome } = send({}, { insertError: DUPLICATE_KEY });
+    scoped.maybeSingle.mockResolvedValue({
+      data: null,
+      error: { code: '57014', message: 'canceling statement due to statement timeout' },
+    } as never);
+    expect(await outcome).toMatchObject({ status: 'rejected', code: 'RATE_LIMITED' });
+  });
+});
+
 /**
  * Closing a draft is what takes a spend out of somebody's inbox, and the expense
  * it closes against is a *different mutation in a different scope* — written
