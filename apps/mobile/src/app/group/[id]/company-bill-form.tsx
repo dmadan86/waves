@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import {
+  percentToMinor,
   computeDocTotals,
   docNumberLabel,
   format,
@@ -41,7 +42,6 @@ import { fill, useStrings } from '@/i18n';
 import { decideBillPayment, type BillPayChoice } from '@/lib/billPayment';
 import { useBottomClearance } from '@/lib/clearance';
 import { renderCompanyDocHtml } from '@/lib/companyDocPdf';
-import { percentToMinor } from '@/lib/discount';
 import { dateFrom, isoDate, showDate } from '@/lib/expenseDay';
 import { router } from '@/lib/navigation';
 import { printAvailable, printHtml } from '@/lib/print';

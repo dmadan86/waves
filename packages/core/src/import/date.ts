@@ -13,6 +13,8 @@
  *      and the result is flagged as ambiguous so a screen can show the choice.
  */
 
+import { daysInMonth } from '../time/calendar';
+
 export type ImportDateOrder = 'dmy' | 'mdy';
 
 /** How the order was settled, strongest evidence first. */
@@ -76,10 +78,6 @@ type RawDate =
   | { readonly t: 'bad' };
 
 const pad = (n: number, width = 2): string => String(n).padStart(width, '0');
-
-function daysInMonth(year: number, month: number): number {
-  return new Date(Date.UTC(year, month, 0)).getUTCDate();
-}
 
 function validIso(y: number, m: number, d: number): string | null {
   if (m < 1 || m > 12 || d < 1 || y < 1900 || y > 2200) return null;

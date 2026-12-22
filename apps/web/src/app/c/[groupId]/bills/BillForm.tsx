@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import {
+  minorInputOrZero,
+  percentToMinor,
   computeDocTotals,
   docNumberLabel,
   formatMinorInput,
@@ -18,7 +20,6 @@ import {
 
 import { CompanyPage, useCompanyText } from '@/components/CompanyPage';
 import { decideBillPayment, type BillPayChoice } from '@/lib/company/billPayment';
-import { percentToMinor } from '@/lib/company/discount';
 import {
   docPaymentPayload,
   docSavePayload,
@@ -146,13 +147,7 @@ function Form({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const safeMinor = (text: string): bigint => {
-    try {
-      return text.trim() ? parseMinorInput(text, currency) : 0n;
-    } catch {
-      return 0n;
-    }
-  };
+  const safeMinor = (text: string): bigint => minorInputOrZero(text, currency);
   // A typo in an amount must stop the save, not quietly become zero.
   const unreadable = (text: string): boolean => {
     try {

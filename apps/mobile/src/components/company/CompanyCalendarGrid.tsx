@@ -1,3 +1,4 @@
+import { daysInMonth } from '@waves/core';
 import { Pressable, View } from 'react-native';
 import { Text, useTheme } from '@waves/ui';
 import { withAlpha } from '@/components/company/dashboard/overviewKit';
@@ -38,7 +39,7 @@ export function CompanyCalendarGrid({
   const first = new Date(Date.UTC(year, month - 1, 1));
   const start = firstWeekday(locale, deviceCountry());
   const lead = (first.getUTCDay() - start + 7) % 7;
-  const count = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const count = daysInMonth(year, month);
   const monthTitle = dateTimeFormat(locale, {
     month: 'long',
     year: 'numeric',

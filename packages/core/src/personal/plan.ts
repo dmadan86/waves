@@ -21,6 +21,7 @@ import {
   type CategorySpend,
   type UpcomingRecurring,
 } from './compute';
+import { startOfWeek, weekdayOf } from '../time/calendar';
 import { matchService } from './services/catalog';
 import type { PersonalBudget, PersonalRecurring, PersonalTxn } from './types';
 
@@ -45,10 +46,10 @@ export function addPlanDays(date: string, n: number): string {
   return new Date(toUtc(date) + n * DAY_MS).toISOString().slice(0, 10);
 }
 /** 0 = Monday … 6 = Sunday. */
-const mondayIndex = (date: string): number => (new Date(toUtc(date)).getUTCDay() + 6) % 7;
+const mondayIndex = (date: string): number => (weekdayOf(date) + 6) % 7;
 /** The Monday of the week `date` falls in. */
 export function weekStartOf(date: string): string {
-  return addPlanDays(date, -mondayIndex(date));
+  return startOfWeek(date);
 }
 
 function spentBetween(

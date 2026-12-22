@@ -18,6 +18,8 @@ import {
 } from 'react-native';
 
 import {
+  minorFromDigits,
+  typedAmountText,
   computeShares,
   currencySymbol,
   format,
@@ -198,13 +200,13 @@ function ItemizeScreen() {
   // zero-decimal currency (JPY, scale 1) has no fraction, so a decimal point is
   // malformed there; currencies with digits > 0 keep their fractional parse.
   const toMinor = (text: string): bigint | null => {
-    const trimmed = text.trim();
+    const trimmed = typedAmountText(text, currency);
     if (trimmed === '') return 0n;
     const pattern = digits === 0 ? /^(\d+)$/ : new RegExp(`^(\\d+)(?:\\.(\\d{1,${digits}}))?$`);
     const match = pattern.exec(trimmed);
     if (!match) return null;
     const [, whole = '0', fraction = ''] = match;
-    return BigInt(whole) * scale + BigInt(fraction.padEnd(digits, '0') || '0');
+    return minorFromDigits(whole, fraction, digits);
   };
 
   /**

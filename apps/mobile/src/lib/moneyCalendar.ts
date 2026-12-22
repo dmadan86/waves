@@ -4,6 +4,8 @@
  */
 
 import {
+  daysInMonth,
+  weekdayOf,
   byCodeUnit,
   addPlanDays,
   minorUnitScale,
@@ -270,11 +272,8 @@ export function monthGrid(
   items: readonly DueItem[],
   weekStart = 1,
 ): (DayCell | null)[] {
-  const first = `${month}-01`;
-  const lead = (new Date(`${first}T00:00:00Z`).getUTCDay() - weekStart + 7) % 7;
-  const days = new Date(
-    Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0),
-  ).getUTCDate();
+  const lead = (weekdayOf(`${month}-01`) - weekStart + 7) % 7;
+  const days = daysInMonth(Number(month.slice(0, 4)), Number(month.slice(5, 7)));
   const cells: (DayCell | null)[] = Array.from({ length: lead }, () => null);
   for (let day = 1; day <= days; day += 1) {
     const date = `${month}-${String(day).padStart(2, '0')}`;

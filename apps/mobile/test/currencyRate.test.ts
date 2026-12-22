@@ -88,6 +88,16 @@ describe('parseMinor (the charged amount)', () => {
     expect(parseMinor('1,23,456.78', 'INR')).toBe(12_345_678n);
   });
 
+  // A phone set to German types the decimal point as a comma: this read ₹1,250, a rate 100x out.
+  it('reads a lone decimal comma as the expense amount does, and localised digits', () => {
+    expect(parseMinor('12,50', 'EUR')).toBe(1250n);
+    expect(parseMinor('12,5', 'EUR')).toBe(1250n);
+    expect(parseMinor('1,250', 'EUR')).toBe(125_000n);
+    expect(parseMinor('1,250', 'KWD')).toBe(1250n);
+    expect(parseMinor('1,500', 'JPY')).toBe(1500n);
+    expect(parseMinor('١٢٫٥٠', 'EUR')).toBe(1250n);
+  });
+
   it('uses the currency’s own exponent', () => {
     expect(parseMinor('1500', 'JPY')).toBe(1_500n);
     expect(parseMinor('1.234', 'KWD')).toBe(1_234n);

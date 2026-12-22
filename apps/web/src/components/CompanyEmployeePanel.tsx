@@ -4,6 +4,7 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
+  daysInMonth,
   EMPLOYEE_ID_MAX,
   format,
   leavingSettlement,
@@ -750,7 +751,7 @@ function AttendanceMonth({ groupId, memberId }: { groupId: string; memberId: str
   const thisMonth = todayIso().slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
   const [y, m] = month.split('-').map(Number);
-  const days = new Date(Date.UTC(y!, m!, 0)).getUTCDate();
+  const days = daysInMonth(y!, m!);
   const label = { present: s.present, half: s.half, absent: s.absent } as const;
   const rows = Array.from({ length: days }, (_, i) => {
     const day = `${month}-${String(i + 1).padStart(2, '0')}`;

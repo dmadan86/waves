@@ -1,6 +1,12 @@
 /** The Today week strip: seven days, each ring = that day's spend against the daily budget pace. */
 
-import { monthlySpendEntries, type CurrencyCode, type PersonalTxn } from '@waves/core';
+import {
+  daysInMonth as daysIn,
+  monthlySpendEntries,
+  startOfWeek,
+  type CurrencyCode,
+  type PersonalTxn,
+} from '@waves/core';
 
 const DAY_MS = 864e5;
 const toUtc = (d: string): number => Date.parse(`${d}T00:00:00Z`);
@@ -9,13 +15,7 @@ export const addDays = (d: string, n: number): string =>
 
 /** Days in a YYYY-MM month. */
 export const daysInMonth = (month: string): number =>
-  new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
-
-/** The first day of the week containing `today`; `weekStart` is 0 (Sunday) … 6 (Saturday). */
-export function weekStartDate(today: string, weekStart: number): string {
-  const dow = new Date(toUtc(today)).getUTCDay();
-  return addDays(today, -((dow - weekStart + 7) % 7));
-}
+  daysIn(Number(month.slice(0, 4)), Number(month.slice(5, 7)));
 
 /** One day's budget: the monthly cap spread evenly over its days. Null without a budget. */
 export function dailyPace(monthlyLimit: bigint | null, month: string): bigint | null {
@@ -78,7 +78,7 @@ export function weekDays(input: {
   pace: bigint | null;
   dueDates: ReadonlySet<string>;
 }): WeekDay[] {
-  const first = weekStartDate(input.today, input.weekStart);
+  const first = startOfWeek(input.today, input.weekStart);
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDays(first, i);
     const state = date < input.today ? 'past' : date === input.today ? 'today' : 'future';

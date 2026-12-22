@@ -7,6 +7,7 @@
  */
 
 import {
+  clampedDate,
   addPlanDays,
   isCurrencyCode,
   monthKey,
@@ -215,8 +216,7 @@ export function startBefore(dueDate: string, months: number, today: string): str
   const total = y * 12 + (m - 1) - months;
   const sy = Math.floor(total / 12);
   const sm = (total % 12) + 1;
-  const last = new Date(Date.UTC(sy, sm, 0)).getUTCDate();
-  const iso = `${sy}-${String(sm).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
+  const iso = clampedDate(sy, sm, d);
   return iso < today ? (today < dueDate ? today : dueDate) : iso;
 }
 

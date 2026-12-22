@@ -1,6 +1,12 @@
 /** Pure helpers behind the employee detail screen: month counts, pay-due total, history check, shown dates. */
 
-import { buildReimbursementPreview, isReimbursable, type CompanyEntry } from '@waves/core';
+import {
+  daysInMonth,
+  weekdayOf,
+  buildReimbursementPreview,
+  isReimbursable,
+  type CompanyEntry,
+} from '@waves/core';
 
 import type { MirrorAttendance, MirrorWorkTask } from '@/data/companyWorkday';
 
@@ -18,20 +24,20 @@ export function monthCounts(
   month: string,
 ): MonthCounts {
   const [y, m] = month.split('-').map(Number);
-  const daysInMonth = new Date(Date.UTC(y!, m!, 0)).getUTCDate();
+  const days = daysInMonth(y!, m!);
   const c = { present: 0, half: 0, absent: 0 };
-  for (let d = 1; d <= daysInMonth; d++) {
+  for (let d = 1; d <= days; d++) {
     const status = marks.get(`${memberId}|${month}-${String(d).padStart(2, '0')}`)?.status;
     if (status) c[status] += 1;
   }
-  return { ...c, daysInMonth };
+  return { ...c, daysInMonth: days };
 }
 
 /** The month's calendar cells: empty cells before the 1st (for a week starting on `start`, 0 = Sunday), then every date as YYYY-MM-DD. */
 export function monthCells(month: string, start: number): (string | null)[] {
   const [y, m] = month.split('-').map(Number);
-  const first = new Date(Date.UTC(y!, m! - 1, 1)).getUTCDay();
-  const days = new Date(Date.UTC(y!, m!, 0)).getUTCDate();
+  const first = weekdayOf(`${month}-01`);
+  const days = daysInMonth(y!, m!);
   const lead = (first - start + 7) % 7;
   return [
     ...Array<null>(lead).fill(null),

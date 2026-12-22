@@ -16,6 +16,8 @@ const noop = () => {};
 describe('voice helpers', () => {
   it('amountDisplay formats a valid amount and echoes bad input with the currency', () => {
     expect(amountDisplay('1,250', 'INR', 'en-IN')).toMatch(/1,250/);
+    // The figure Save writes, not a hundredfold of it.
+    expect(amountDisplay('12,50', 'EUR', 'en-US')).toMatch(/12\.50/);
     expect(amountDisplay('abc', 'INR', 'en-IN')).toBe('abc INR');
     expect(amountDisplay('0', 'USD', 'en-US')).toBe('0 USD');
   });

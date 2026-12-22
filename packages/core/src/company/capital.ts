@@ -10,6 +10,7 @@
  * and manager float movements (the spend itself is the expense).
  */
 
+import { clampedDate, startOfWeek } from '../time/calendar';
 import type { CompanyEntry, CompanyPolicies } from './index';
 import type { VendorLine } from './vendors';
 
@@ -65,14 +66,13 @@ export function capWindow(
   const ms = toMs(on);
   if (period === 'days') return { from: toIso(ms - (Math.max(1, days) - 1) * DAY), to: on };
   if (period === 'week') {
-    const back = (new Date(ms).getUTCDay() + 6) % 7;
-    return { from: toIso(ms - back * DAY), to: toIso(ms - back * DAY + 6 * DAY) };
+    const from = startOfWeek(on);
+    return { from, to: toIso(toMs(from) + 6 * DAY) };
   }
   if (period === 'month') {
-    const last = new Date(Date.UTC(+on.slice(0, 4), +on.slice(5, 7), 0)).getUTCDate();
     return {
       from: `${on.slice(0, 7)}-01`,
-      to: `${on.slice(0, 7)}-${String(last).padStart(2, '0')}`,
+      to: clampedDate(+on.slice(0, 4), +on.slice(5, 7), 31),
     };
   }
   return { from: `${on.slice(0, 4)}-01-01`, to: `${on.slice(0, 4)}-12-31` };

@@ -13,6 +13,8 @@ import { randomUUID } from 'expo-crypto';
 import { Platform, Pressable, Share, View } from 'react-native';
 
 import {
+  companyPeriodRange,
+  type CompanyPeriod,
   billDue,
   buildReimbursementPreview,
   companyStatement,
@@ -42,7 +44,6 @@ import { useReimburseCompany, type CompanyView } from '@/data/companyEntries';
 import { todayIso } from '@/data/personal';
 import { displayName, type MemberRow } from '@/data/types';
 import { fill, plural, useStrings, type UiStrings } from '@/i18n';
-import { periodRange, type CompanyPeriod } from '@/lib/companyPeriod';
 import { useCompanyTags } from '@/data/companyTags';
 import { friendlyError } from '@/lib/errors';
 import { dateFrom, isoDate, showDate } from '@/lib/expenseDay';
@@ -134,7 +135,7 @@ export function CompanyStatementView({
   const mine = view.me?.id === member.id;
 
   const statement = useMemo(() => {
-    const { from, to } = periodRange(period, todayIso());
+    const { from, to } = companyPeriodRange(period, todayIso());
     return companyStatement(view.entries, { memberId: member.id, from, to });
   }, [view.entries, member.id, period]);
 

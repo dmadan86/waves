@@ -1,4 +1,5 @@
 import {
+  startOfWeek,
   attendanceHoursText,
   rowTerms,
   startingRow,
@@ -34,10 +35,8 @@ export type EarnedThisWeek =
  * hourly pay; it leaves out bata, advance recovery and deductions, and the wage run is the truth.
  */
 export function earnedThisWeek(input: EarnedWeekInput): EarnedThisWeek | null {
-  const date = new Date(`${input.today}T00:00:00Z`);
-  if (!Number.isFinite(date.getTime())) return null;
-  const back = (date.getUTCDay() - input.firstWeekday + 7) % 7;
-  const start = new Date(date.getTime() - back * 86_400_000).toISOString().slice(0, 10);
+  if (!Number.isFinite(Date.parse(`${input.today}T00:00:00Z`))) return null;
+  const start = startOfWeek(input.today, input.firstWeekday);
   const marks = [...input.marks];
   const daysText = workedDaysText(marks, input.memberId, start, input.today, input.rule);
   const h = attendanceHoursText(marks, input.memberId, start, input.today);

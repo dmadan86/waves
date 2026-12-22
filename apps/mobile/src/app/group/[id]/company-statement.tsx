@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import {
+  type CompanyPeriod,
   EMPLOYEE_ID_MAX,
   normaliseEmployeeId,
   format,
@@ -70,7 +71,6 @@ import { distanceLabels } from '@/lib/distanceUnit';
 import { showDate } from '@/lib/expenseDay';
 import { measureAnchor } from '@/lib/measureAnchor';
 import { router, useGoBack } from '@/lib/navigation';
-import type { CompanyPeriod } from '@/lib/companyPeriod';
 import { StatusScrollView } from '@/components/standard/StatusScrollView';
 
 export default function CompanyStatementScreen() {

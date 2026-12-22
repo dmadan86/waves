@@ -14,6 +14,7 @@
  */
 
 import { CategoryId, guessCategory } from '../category/categories';
+import { daysInMonth } from '../time/calendar';
 
 export const SCREENSHOT_IMAGE_KINDS = [
   'expense_list',
@@ -118,8 +119,7 @@ function validIsoDate(value: unknown): string | null {
   const month = Number(match[2]);
   const day = Number(match[3]);
   if (year < 1990 || year > 2100 || month < 1 || month > 12 || day < 1) return null;
-  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  return day <= daysInMonth ? value : null;
+  return day <= daysInMonth(year, month) ? value : null;
 }
 
 function safeMinor(value: unknown): number | null {

@@ -9,7 +9,7 @@ import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { decimalToMinor, format, money } from '@waves/core';
+import { minorInputOrZero, format, money } from '@waves/core';
 import { Divider, IconButton, iconSize, Row, Text, useTheme } from '@waves/ui';
 
 import { CategoryBadge } from '@/components/Category';
@@ -24,8 +24,9 @@ export interface DraftRowValue {
 /** Locale formatted amount when the text is a number, else the text and currency as typed. */
 export function amountDisplay(amount: string, currency: string, locale: string): string {
   const text = amount.trim();
-  const minor = decimalToMinor(text.replace(/,/g, ''), currency);
-  if (minor === null || minor <= 0n) return `${text} ${currency}`.trim();
+  // The parser Save uses, so the row never shows a figure other than the one it writes.
+  const minor = minorInputOrZero(text, currency);
+  if (minor <= 0n) return `${text} ${currency}`.trim();
   return format(money(minor, currency), { locale, trimZeros: true });
 }
 

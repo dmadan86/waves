@@ -26,7 +26,7 @@
  * multiplying a float. Pure — no clock, no network, no locale lookup.
  */
 
-import { isCurrencyCode, minorUnitExponent } from '../money/currency';
+import { isCurrencyCode, minorFromDigits, minorUnitExponent } from '../money/currency';
 
 export type VoiceAmountRole = 'total' | 'each' | 'count' | 'percent' | 'date-ish' | 'quantity';
 
@@ -86,8 +86,7 @@ export function decimalToMinor(value: string, currency: string | null | undefine
   if (!match) return null;
   const exponent = exponentOf(currency);
   const fraction = match[2] ?? '';
-  const kept = fraction.slice(0, exponent).padEnd(exponent, '0');
-  let minor = BigInt(match[1] ?? '0') * 10n ** BigInt(exponent) + (kept ? BigInt(kept) : 0n);
+  let minor = minorFromDigits(match[1]!, fraction, exponent);
   if (fraction.length > exponent && Number(fraction[exponent]) >= 5) minor += 1n;
   return minor;
 }

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
+  nextDateOnDay,
   budgetDailyPace,
   decodeBudget,
   decodeRecurring,
@@ -14,7 +15,6 @@ import {
   answersToRecords,
   eatOutMonthly,
   eatOutPresets,
-  nextDayOfMonth,
   personalSetupAnswers,
   regionHint,
   rememberSetup,
@@ -217,10 +217,10 @@ describe('helpers', () => {
   });
 
   it('picks the next day of the month, clamped', () => {
-    expect(nextDayOfMonth('2026-11-21', 25)).toBe('2026-11-25');
-    expect(nextDayOfMonth('2026-11-21', 5)).toBe('2026-12-05');
-    expect(nextDayOfMonth('2027-01-29', 30)).toBe('2027-01-30');
-    expect(nextDayOfMonth('2027-02-10', 31)).toBe('2027-02-28');
+    expect(nextDateOnDay('2026-11-21', 25)).toBe('2026-11-25');
+    expect(nextDateOnDay('2026-11-21', 5)).toBe('2026-12-05');
+    expect(nextDateOnDay('2027-01-29', 30)).toBe('2027-01-30');
+    expect(nextDateOnDay('2027-02-10', 31)).toBe('2027-02-28');
   });
 
   it('computes eat-out as times x 4.3 x amount on the budget grid', () => {

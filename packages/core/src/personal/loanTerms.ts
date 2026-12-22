@@ -1,3 +1,4 @@
+import { daysInMonth } from '../time/calendar';
 import { addToDate } from './compute';
 import type { PersonalLoan } from './types';
 
@@ -82,9 +83,7 @@ export interface ScheduleRow {
 function validDate(date: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
   const [year, month, day] = date.split('-').map(Number) as [number, number, number];
-  return (
-    month >= 1 && month <= 12 && day >= 1 && new Date(Date.UTC(year, month, 0)).getUTCDate() >= day
-  );
+  return month >= 1 && month <= 12 && day >= 1 && daysInMonth(year, month) >= day;
 }
 
 export function loanSchedule(principal: bigint, terms: LoanTerms): ScheduleRow[] {

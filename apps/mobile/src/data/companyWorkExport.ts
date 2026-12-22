@@ -4,6 +4,7 @@
  * Pure: no photos, no ids, only what is printed.
  */
 
+import { addDays, monthRange, startOfWeek } from '@waves/core';
 import type { CompanyExportModel, CompanyCell } from '@/data/companyExport';
 import { isRtlLocale } from '@/data/groupExport';
 import type { MirrorAttendance, MirrorWorkTask } from '@/data/companyWorkday';
@@ -34,17 +35,9 @@ const dayNumber = (iso: string): number => Date.parse(`${iso}T00:00:00Z`) / 86_4
 
 /** Monday to Sunday around `today`, or the calendar month of it. */
 export function workRange(preset: 'week' | 'month', today: string): { from: string; to: string } {
-  const date = new Date(`${today}T00:00:00Z`);
-  if (preset === 'month') {
-    const last = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0));
-    return { from: `${today.slice(0, 8)}01`, to: last.toISOString().slice(0, 10) };
-  }
-  const back = (date.getUTCDay() + 6) % 7;
-  const start = new Date(date.getTime() - back * 86_400_000);
-  return {
-    from: start.toISOString().slice(0, 10),
-    to: new Date(start.getTime() + 6 * 86_400_000).toISOString().slice(0, 10),
-  };
+  if (preset === 'month') return monthRange(today.slice(0, 7))!;
+  const from = startOfWeek(today);
+  return { from, to: addDays(from, 6) };
 }
 
 export function buildWorkReport(input: {

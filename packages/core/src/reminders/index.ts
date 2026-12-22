@@ -1,6 +1,7 @@
 import { compareHlc } from '../e2ee/hlc';
 import { materialise, type RecordState, type Store } from '../e2ee/merge';
 import { dec, enc } from '../e2ee/shared';
+import { daysInMonth } from '../time/calendar';
 
 export const REMINDER_CATEGORIES = ['medicine', 'school', 'exam', 'trip', 'bill', 'other'] as const;
 export type ReminderCategory = (typeof REMINDER_CATEGORIES)[number];
@@ -135,7 +136,6 @@ const parts = (s: string) => {
 };
 const iso = (y: number, m: number, d: number) =>
   `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 const weekday = (y: number, m: number, d: number) => new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 export function occurrenceDates(r: Reminder, fromDate: string, toDate: string): string[] {
   const start = parts(r.at.slice(0, 10)),
@@ -155,7 +155,7 @@ export function occurrenceDates(r: Reminder, fromDate: string, toDate: string): 
       hit = (r.weekdays.length ? r.weekdays : [weekday(start.y, start.m, start.d)]).includes(
         weekday(p.y, p.m, p.d),
       );
-    else hit = p.d === Math.min(start.d, daysIn(p.y, p.m));
+    else hit = p.d === Math.min(start.d, daysInMonth(p.y, p.m));
     if (hit) out.push(cur);
     const next = new Date(ms + 86400000);
     cur = iso(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate());

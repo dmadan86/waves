@@ -27,7 +27,7 @@
  * shape for the screens and scripts that already use it.
  */
 
-import { minorUnitExponent, type CurrencyCode } from '../money/currency';
+import { minorFromDigits, minorUnitExponent, type CurrencyCode } from '../money/currency';
 import type { ExactParams } from '../split/types';
 import { draftFromSplitwise, draftProblems, type DraftOptions } from './draft';
 import type { ImportProblem } from './problem';
@@ -114,9 +114,7 @@ export function parseCsvAmount(text: string, currency: CurrencyCode): bigint | n
   const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(cleaned);
   if (!match) return null;
 
-  const exponent = minorUnitExponent(currency);
-  const fraction = (match[3] ?? '') + '0'.repeat(exponent);
-  const minor = BigInt((match[2] ?? '0') + fraction.slice(0, exponent));
+  const minor = minorFromDigits(match[2]!, match[3] ?? '', minorUnitExponent(currency));
   return match[1] === '-' ? -minor : minor;
 }
 

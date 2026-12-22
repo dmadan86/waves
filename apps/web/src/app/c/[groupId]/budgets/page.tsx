@@ -3,10 +3,15 @@
 import { useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 
-import { materialiseCompanyProjects, MutationKind, validPoolReason } from '@waves/core';
+import {
+  minorInputOrZero,
+  materialiseCompanyProjects,
+  MutationKind,
+  validPoolReason,
+} from '@waves/core';
 
 import { CompanyFrame } from '@/components/CompanyFrame';
-import { ErrorLine, Page, toMinor, useAction, useMoney } from '@/components/company/Bits';
+import { ErrorLine, Page, useAction, useMoney } from '@/components/company/Bits';
 import { useStrings } from '@/i18n-context';
 import { b58 } from '@/lib/company/b58Strings';
 import { useLocalized } from '@/lib/company/localized';
@@ -58,7 +63,7 @@ function ManagerRow({
 
   const give = (): Promise<boolean> =>
     action.run(async () => {
-      const minor = toMinor(amount, view.currency);
+      const minor = minorInputOrZero(amount, view.currency);
       if (minor <= 0n) throw new Error('amount');
       if (needsReason && !validPoolReason(note)) throw new Error('reason');
       await mutate(MutationKind.CompanyPoolPost, groupId, {
@@ -223,7 +228,7 @@ function Budgets({ groupId }: { groupId: string }) {
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              const minor = budget ? toMinor(budget, view.currency) : 0n;
+              const minor = budget ? minorInputOrZero(budget, view.currency) : 0n;
               void saveSite(
                 crypto.randomUUID(),
                 name,

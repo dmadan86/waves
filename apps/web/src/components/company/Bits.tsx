@@ -3,7 +3,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 
-import { parseMinorInput, type CompanyEntry, type CurrencyCode } from '@waves/core';
+import type { CompanyEntry } from '@waves/core';
 
 import { useStrings } from '@/i18n-context';
 import { friendlyError } from '@/lib/errors';
@@ -113,13 +113,4 @@ export function ErrorLine({ message }: { message: string | null }) {
       {message}
     </p>
   ) : null;
-}
-
-/** "12.50" to minor units in the company's currency; 0n for anything unreadable. */
-export function toMinor(text: string, currency: string): bigint {
-  try {
-    return parseMinorInput(text, currency as CurrencyCode);
-  } catch {
-    return 0n;
-  }
 }

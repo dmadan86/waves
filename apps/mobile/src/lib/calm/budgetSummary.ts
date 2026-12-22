@@ -1,5 +1,7 @@
 /** The calm Budgets summary: the verdict sentence and the most-over-first category order. */
 
+import { daysInMonth } from './weekPace';
+
 export interface CategoryLine {
   readonly id: string;
   readonly spent: bigint;
@@ -34,6 +36,5 @@ export const topOver = <T extends CategoryLine>(rows: readonly T[]): T[] =>
 /** Days left in the browsed month after today; null for any month but the current one. */
 export function daysLeftInMonth(month: string, today: string): number | null {
   if (month !== today.slice(0, 7)) return null;
-  const last = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0));
-  return last.getUTCDate() - Number(today.slice(8, 10));
+  return daysInMonth(month) - Number(today.slice(8, 10));
 }

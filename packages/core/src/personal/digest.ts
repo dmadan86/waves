@@ -18,7 +18,7 @@
  * Dates are 'YYYY-MM-DD' strings handled on the UTC calendar, never a local one.
  */
 
-import { minorUnitExponent, type CurrencyCode } from '../money/currency';
+import { minorFromDigits, minorUnitExponent, type CurrencyCode } from '../money/currency';
 import { parseNarration } from '../statement/narration';
 import { dayDelta, monthKey } from './compute';
 import { monthlyEquivalent } from './monthly';
@@ -368,7 +368,7 @@ function toMinor(written: string, exp: number): bigint | null {
   const plain = written.replace(/,/g, '');
   const [whole = '0', frac = ''] = plain.split('.');
   if (frac.length > exp) return null;
-  return BigInt(whole + frac.padEnd(exp, '0'));
+  return minorFromDigits(whole, frac, exp);
 }
 
 /**

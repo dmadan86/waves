@@ -5,11 +5,17 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 
-import { companyStatement, dashboardStats, MutationKind, poolBalance } from '@waves/core';
+import {
+  minorInputOrZero,
+  companyStatement,
+  dashboardStats,
+  MutationKind,
+  poolBalance,
+} from '@waves/core';
 
 import { ActivityRows } from '@/components/company/Activity';
 import { LeaveBalanceCard } from '@/components/company/LeaveBalances';
-import { EntryRow, ErrorLine, Page, toMinor, useAction, useMoney } from '@/components/company/Bits';
+import { EntryRow, ErrorLine, Page, useAction, useMoney } from '@/components/company/Bits';
 import { ComingUp, HomeTop, QuickActions, TaskBoard } from '@/components/company/HomeBoard';
 import {
   AttendanceCard,
@@ -109,7 +115,7 @@ function AdminHome({ groupId, manager = false }: { groupId: string; manager?: bo
   const sendAsk = (): Promise<boolean> =>
     ask.run(async () => {
       if (!me) return;
-      const minor = toMinor(amount, view.currency);
+      const minor = minorInputOrZero(amount, view.currency);
       if (minor <= 0n) throw new Error('amount');
       await mutate(MutationKind.CompanyPoolPost, groupId, {
         entryId: crypto.randomUUID(),

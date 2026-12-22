@@ -28,7 +28,7 @@
 
 import { categoriseMerchant } from '../category/merchant';
 import { CategoryId } from '../category/categories';
-import { minorUnitExponent, type CurrencyCode } from '../money/currency';
+import { minorFromDigits, minorUnitExponent, type CurrencyCode } from '../money/currency';
 import { money } from '../money/money';
 import {
   dedupeKey,
@@ -120,11 +120,8 @@ const expandYear = (raw: string | undefined): string =>
 /** "1,23,456.78" → minor units for the currency, by digits. No float (ADR-003). */
 function toMinor(text: string, currency: CurrencyCode): bigint {
   const cleaned = text.replace(/,/g, '');
-  const exponent = minorUnitExponent(currency);
   const [whole = '0', fraction = ''] = cleaned.split('.');
-  const padded = (fraction + '0'.repeat(exponent)).slice(0, exponent);
-  const digits = (whole + padded).replace(/\D/g, '');
-  return digits ? BigInt(digits) : 0n;
+  return minorFromDigits(whole, fraction, minorUnitExponent(currency));
 }
 
 function markerToCode(marker: string): CurrencyCode {

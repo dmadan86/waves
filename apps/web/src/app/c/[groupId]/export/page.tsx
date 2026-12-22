@@ -5,6 +5,8 @@ import { useParams } from 'next/navigation';
 import * as XLSX from 'xlsx';
 
 import {
+  companyPeriodRange,
+  type CompanyPeriod,
   companyTagLabel,
   materialiseAttendance,
   materialiseCompanyProjects,
@@ -24,7 +26,6 @@ import {
 } from '@/lib/company/export';
 import { exportFormatLabel } from '@/lib/company/b510Strings';
 import { printHtml, downloadText } from '@/lib/company/print';
-import { periodRange, type CompanyPeriod } from '@/lib/company/period';
 import { parseCompanyTags } from '@/lib/company/settings';
 import { buildAttendanceReport, buildWorkReport } from '@/lib/company/workExport';
 import { memberName, todayIso, useCompanyView } from '@/lib/company/view';
@@ -150,7 +151,7 @@ export default function CompanyExportPage() {
     try {
       const { from, to } =
         period !== 'custom'
-          ? periodRange(period, todayIso())
+          ? companyPeriodRange(period, todayIso())
           : custom.from <= custom.to
             ? custom
             : { from: custom.to, to: custom.from };

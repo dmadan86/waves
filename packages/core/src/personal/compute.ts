@@ -7,6 +7,7 @@
 
 import { deterministicId } from '../ids';
 import type { CurrencyCode } from '../money/currency';
+import { clampedDate, daysInMonth } from '../time/calendar';
 import { isInvestmentCategory } from './sources';
 import type {
   Cadence,
@@ -46,11 +47,6 @@ function fmtYmd(y: number, m: number, d: number): string {
   return `${y}-${pad(m)}-${pad(d)}`;
 }
 
-/** Days in month `m` (1-12) of year `y`, leap years handled. */
-function daysInMonth(y: number, m: number): number {
-  return new Date(Date.UTC(y, m, 0)).getUTCDate();
-}
-
 /**
  * `date` advanced by `interval` cadence units. Month/year steps clamp the day to
  * the target month's length (Jan 31 + 1 month → Feb 28/29), so a rule anchored
@@ -71,13 +67,13 @@ export function addToDate(date: string, cadence: Cadence, interval: number): str
   }
   if (cadence === 'yearly') {
     const y = p.y + step;
-    return fmtYmd(y, p.m, Math.min(p.d, daysInMonth(y, p.m)));
+    return clampedDate(y, p.m, p.d);
   }
   // monthly, and semimonthly without the rule to say where its other day is
   const total = p.m - 1 + (cadence === 'semimonthly' ? 1 : step);
   const y = p.y + Math.floor(total / 12);
   const m = (total % 12) + 1;
-  return fmtYmd(y, m, Math.min(p.d, daysInMonth(y, m)));
+  return clampedDate(y, m, p.d);
 }
 
 /**

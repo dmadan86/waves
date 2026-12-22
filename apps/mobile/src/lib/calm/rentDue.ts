@@ -8,6 +8,7 @@ import type {
   RentLine,
 } from '@waves/core';
 
+import { daysInMonth } from '@/lib/calm/weekPace';
 import { fullPaymentOf, outstandingRent } from '@/lib/rentalScope';
 import { daysBetween } from '@/lib/personalUpcoming';
 import { nextDueOnOrAfter, propertyView } from '@/lib/wealthPlan';
@@ -33,8 +34,7 @@ export interface RentItem {
 
 /** Days to look ahead so everything still unsettled this month is seen; at least a week. */
 export function monthHorizon(today: string, min = 7): number {
-  const last = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0));
-  return Math.max(min, last.getUTCDate() - Number(today.slice(8, 10)));
+  return Math.max(min, daysInMonth(today.slice(0, 7)) - Number(today.slice(8, 10)));
 }
 
 /**
