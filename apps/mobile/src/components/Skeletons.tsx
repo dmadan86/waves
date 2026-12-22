@@ -135,43 +135,6 @@ export function GroupSkeleton() {
 }
 
 /**
- * A back-headed content screen — the inbox, plan, member list. A header with a
- * back button and a title, a section heading, then a list.
- */
-export function ListScreenSkeleton({
-  rows = 5,
-  trailing = true,
-}: {
-  rows?: number;
-  trailing?: boolean;
-}) {
-  const theme = useTheme();
-  return (
-    <Screen>
-      <LoadingRegion
-        style={{
-          flex: 1,
-          paddingHorizontal: theme.spacing.xl,
-          gap: theme.spacing.xl,
-        }}
-      >
-        <Row style={{ paddingTop: theme.spacing.md }}>
-          <Skeleton width={40} height={40} radius={theme.radius.pill} />
-          <View style={{ flex: 1, alignItems: 'center' }}>
-            <Skeleton width="40%" height={18} />
-          </View>
-          <View style={{ width: 40 }} />
-        </Row>
-        <View style={{ gap: theme.spacing.md }}>
-          <Skeleton width="35%" height={16} />
-          <SkeletonList rows={rows} trailing={trailing} />
-        </View>
-      </LoadingRegion>
-    </Screen>
-  );
-}
-
-/**
  * The friends tab list, mid-load.
  *
  * The loaded list is one bordered card of hairline-divided avatar rows under the

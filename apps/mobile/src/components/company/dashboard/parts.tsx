@@ -8,7 +8,7 @@
 import { useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -78,86 +78,6 @@ export function DashBody({ children }: { children: ReactNode }) {
     <View style={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.md, paddingTop: 4 }}>
       {children}
     </View>
-  );
-}
-
-/** The pill tabs under the hero: the picked one filled violet, the rest soft lavender. */
-export function TabPills<T extends string>({
-  options,
-  value,
-  onChange,
-}: {
-  /** `count` shows as a small badge inside the pill (omit to hide it). */
-  options: readonly { value: T; label: string; count?: number }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  const theme = useTheme();
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{
-        paddingHorizontal: theme.spacing.lg,
-        paddingVertical: theme.spacing.sm,
-        gap: theme.spacing.sm,
-      }}
-    >
-      {options.map((o) => {
-        const on = o.value === value;
-        return (
-          <Pressable
-            key={o.value}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            hitSlop={{ top: 6, bottom: 6 }}
-            onPress={() => onChange(o.value)}
-            style={{
-              height: 36,
-              paddingHorizontal: 14,
-              borderRadius: theme.radius.sm,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-              backgroundColor: on ? theme.color.buttonPrimary : theme.color.brandSoft,
-            }}
-          >
-            <Text
-              variant="caption"
-              style={{
-                fontWeight: '600',
-                color: on ? theme.color.onButtonPrimary : theme.color.textMuted,
-              }}
-            >
-              {o.label}
-            </Text>
-            {o.count === undefined ? null : (
-              <View
-                style={{
-                  minWidth: 20,
-                  height: 20,
-                  paddingHorizontal: 6,
-                  borderRadius: 10,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: on ? 'rgba(255,255,255,0.22)' : theme.color.surface,
-                }}
-              >
-                <Text
-                  variant="micro"
-                  style={{
-                    fontWeight: '700',
-                    color: on ? theme.color.onButtonPrimary : theme.color.textMuted,
-                  }}
-                >
-                  {o.count}
-                </Text>
-              </View>
-            )}
-          </Pressable>
-        );
-      })}
-    </ScrollView>
   );
 }
 
@@ -704,52 +624,6 @@ export function QuickActions({
         </Pressable>
       ))}
     </StandardCard>
-  );
-}
-
-/** The cream "Invite your team" banner: three faces, one line, a chevron. */
-export function InviteBanner({
-  title,
-  body,
-  onPress,
-}: {
-  title: string;
-  body: string;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  if (useRouteCompanySuspended()) return null;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        padding: 8,
-        paddingEnd: 12,
-        borderRadius: theme.radius.lg,
-        borderWidth: 1,
-        borderColor: theme.color.border,
-        backgroundColor: theme.color.surface,
-      }}
-    >
-      <Ionicons name="people-outline" size={iconSize.xl} color={theme.color.brand} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="body" style={{ fontWeight: '700', fontSize: 14 }}>
-          {title}
-        </Text>
-        <Text variant="caption" tone="muted" style={SMALL}>
-          {body}
-        </Text>
-      </View>
-      <Ionicons
-        name={directionalIcon('chevron-forward')}
-        size={iconSize.md}
-        color={theme.color.textMuted}
-      />
-    </Pressable>
   );
 }
 

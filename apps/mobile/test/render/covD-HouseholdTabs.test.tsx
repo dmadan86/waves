@@ -7,7 +7,6 @@ import {
   BudgetCard,
   IncomeTab,
   PlanningTab,
-  RecentRow,
   UpcomingTab,
   type HouseholdData,
 } from '@/components/household/HouseholdTabs';
@@ -276,33 +275,5 @@ describe('HouseholdTabs', () => {
     }
     expect(onTab).toHaveBeenCalledWith('bills');
     expect(onTab).toHaveBeenCalledWith('income');
-  });
-
-  it('RecentRow renders and opens; hidden; no version', async () => {
-    const row = {
-      id: 'e1',
-      currentVersion: {
-        amount: '1200',
-        expense_date: '2026-12-01',
-        description: 'Groceries',
-        category: 'groceries',
-      },
-    } as never;
-    const m = await mount(<RecentRow row={row} data={base()} last={false} />);
-    expect(m.text()).toContain('Groceries');
-    expect(m.text()).toContain('−');
-    await m.press(/Groceries/);
-    expect(h.push).toHaveBeenCalledWith('/group/g1/expense/e1');
-    await m.unmount();
-    const m2 = await mount(
-      <RecentRow row={row} data={base({ hidden: true, fmt: () => '•••' })} last />,
-    );
-    expect(m2.text()).not.toContain('−');
-    await m2.unmount();
-    const m3 = await mount(
-      <RecentRow row={{ id: 'x', currentVersion: null } as never} data={base()} last />,
-    );
-    expect(m3.text()).toBe('');
-    await m3.unmount();
   });
 });

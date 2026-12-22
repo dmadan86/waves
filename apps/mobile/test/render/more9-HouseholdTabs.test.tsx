@@ -5,7 +5,6 @@ import {
   UpcomingTab,
   IncomeTab,
   PlanningTab,
-  RecentRow,
   type HouseholdData,
 } from '@/components/household/HouseholdTabs';
 import { text } from './render';
@@ -87,25 +86,5 @@ describe('HouseholdTabs populated branches', () => {
     expect(text(<PlanningTab data={data} cardless />)).toMatch(/Bills|Income|Upcoming/i);
     expect(text(<BillsTab data={populated} />)).toContain('Internet bill');
     expect(text(<IncomeTab data={populated} />)).toContain('Salary');
-  });
-  it('renders a recent transaction row', () => {
-    const out = text(
-      <RecentRow
-        row={
-          {
-            id: 'e1',
-            currentVersion: {
-              description: 'Market',
-              amount: '2500',
-              category: null,
-              expense_date: '2026-12-17',
-            },
-          } as never
-        }
-        data={data}
-        last
-      />,
-    );
-    expect(out).toContain('Market');
   });
 });

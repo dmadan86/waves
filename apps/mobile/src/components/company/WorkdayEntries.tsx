@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 import { Text, useTheme } from '@waves/ui';
 import { ActionTile } from '@/components/company/dashboard/parts';
@@ -11,32 +10,6 @@ import { router } from '@/lib/navigation';
 export { useWorkdayCounts } from '@/data/companyWorkday';
 
 type Props = { groupId: string };
-export function AttendanceRow({ groupId }: Props) {
-  const access = useWorkdayAccess(groupId);
-  const { t } = useStrings();
-  const theme = useTheme();
-  if (!access.enabled || (!access.canManage && !access.isEmployee)) return null;
-  return (
-    <ListRow
-      title={access.isEmployee ? t.company.attendanceMine : t.company.attendanceTitle}
-      leading={<Ionicons name="calendar-outline" size={22} color={theme.color.brand} />}
-      onPress={() => router.push(`/group/${groupId}/company-attendance`)}
-    />
-  );
-}
-export function WorkRow({ groupId }: Props) {
-  const access = useWorkdayAccess(groupId);
-  const { t } = useStrings();
-  const theme = useTheme();
-  if (!access.enabled) return null;
-  return (
-    <ListRow
-      title={access.isEmployee ? t.company.workMine : t.company.workTitle}
-      leading={<Ionicons name="checkbox-outline" size={22} color={theme.color.brand} />}
-      onPress={() => router.push(`/group/${groupId}/company-work`)}
-    />
-  );
-}
 export function WorkdayTiles({ groupId }: Props) {
   const access = useWorkdayAccess(groupId);
   const { t } = useStrings();

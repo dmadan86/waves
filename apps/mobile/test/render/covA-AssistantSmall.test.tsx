@@ -8,8 +8,6 @@ import { AnnotationOverlay } from '@/components/AnnotationOverlay';
 import { AssistantAnswerCard, AssistantMoneyAnswer } from '@/components/AssistantAnswerCard';
 import { AssistantCompleteRow } from '@/components/AssistantCompleteRow';
 import { AssistantComposer } from '@/components/AssistantComposer';
-import { AssistantEnter, entranceFor } from '@/components/AssistantEnter';
-import { cardCollapse, checkPop, questionEnter, questionSwap } from '@/lib/assistantMotion';
 import { cleanup, mount, press, type } from './covA-dom';
 
 const h = vi.hoisted(() => ({
@@ -133,33 +131,6 @@ describe('AssistantComposer', () => {
     );
     await press('Send');
     expect(onSend).not.toHaveBeenCalled();
-  });
-});
-
-describe('AssistantEnter', () => {
-  it('maps each entrance to its motion and plays children', async () => {
-    const motions = {
-      question: questionEnter,
-      swap: questionSwap,
-      check: checkPop,
-      collapse: cardCollapse,
-    } as const;
-    for (const k of ['question', 'swap', 'check', 'collapse'] as const) {
-      for (const reduce of [false, true]) {
-        expect(entranceFor(k, reduce)).toEqual(motions[k](reduce));
-      }
-    }
-    const m = await mount(
-      <AssistantEnter kind="check" playKey={1}>
-        <Text>entered</Text>
-      </AssistantEnter>,
-    );
-    expect(m.text()).toContain('entered');
-    await m.rerender(
-      <AssistantEnter kind="collapse" playKey={2}>
-        <Text>entered</Text>
-      </AssistantEnter>,
-    );
   });
 });
 

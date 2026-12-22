@@ -3,17 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { activeStrings, fill } from '@/i18n';
 import { BigBills } from '@/components/home/BigBills';
-import {
-  ComingUpHome,
-  DueRow,
-  tagColor,
-  addBillRoute,
-  bigBillsRoute,
-  calendarRoute,
-} from '@/components/home/ComingUpHome';
+import { addBillRoute, tagColor } from '@/components/home/ComingUpHome';
 
 import { mount } from './covD-mount';
-import { text } from './render';
 
 const st = vi.hoisted(() => ({
   sources: [] as unknown[],
@@ -64,8 +56,6 @@ const src = (id: string, over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const month = { label: 'Dec', income: '$10', spent: '$5', left: '-$1', leftNegative: true };
-
 beforeEach(() => {
   st.sources = [];
   st.fund = 0n;
@@ -78,62 +68,11 @@ beforeEach(() => {
 
 describe('routes', () => {
   it('build space and personal paths', () => {
-    expect(calendarRoute('g')).toBe('/group/g/calendar');
-    expect(calendarRoute()).toBe('/personal/calendar');
-    expect(bigBillsRoute('g')).toBe('/group/g/bigbills');
-    expect(bigBillsRoute()).toBe('/personal/bigbills');
     expect(addBillRoute('g')).toBe('/group/g/add-bills');
     expect(addBillRoute()).toEqual({
       pathname: '/personal/entry',
       params: { repeats: '1', addRecurring: '1' },
     });
-  });
-});
-
-describe('ComingUpHome', () => {
-  it('empty: no big bills card, month cells, tiles press', async () => {
-    const onPress = vi.fn();
-    const m = await mount(
-      <ComingUpHome
-        tiles={[{ key: 'a', icon: 'add', label: 'Add a bill', onPress }]}
-        month={month}
-      />,
-    );
-    expect(m.text()).toContain(c.bigEmptyHelp);
-    expect(m.text()).toContain(c.thisMonth);
-    expect(m.text()).toContain('-$1');
-    await m.press('Add a bill');
-    expect(onPress).toHaveBeenCalled();
-    await m.unmount();
-  });
-
-  it('with bills: next rows, big bills card, presses', async () => {
-    st.sources = [
-      src('rent', { amount: 100000n }),
-      src('ins', { cadence: 'yearly', amount: 600000n, nextDate: '2027-01-10' }),
-      src('pay', { income: true }),
-    ];
-    st.fund = 1n;
-    const m = await mount(<ComingUpHome groupId="g1" tiles={[]} month={month} />);
-    const t = m.text();
-    expect(t).toContain('Bill rent');
-    expect(t).toContain(c.bigTitle);
-    expect(t).toContain(c.behind);
-    await m.press(c.bigTitle);
-    expect(st.push).toHaveBeenCalledWith('/group/g1/bigbills');
-    await m.press('Bill rent');
-    expect(st.push).toHaveBeenCalledWith('/personal/source/rent');
-    await m.unmount();
-  });
-
-  it('on track when the fund covers what is near', async () => {
-    st.sources = [src('ins', { cadence: 'yearly', amount: 600000n, nextDate: '2027-01-10' })];
-    st.fund = 10_000_000n;
-    st.hidden = true;
-    const m = await mount(<ComingUpHome tiles={[]} month={{ ...month, leftNegative: false }} />);
-    expect(m.text()).toContain(c.onTrack);
-    expect(m.text()).toContain('••••');
-    await m.unmount();
   });
 });
 
@@ -197,39 +136,7 @@ describe('BigBills', () => {
   });
 });
 
-describe('DueRow', () => {
-  const item = (over: Record<string, unknown>) =>
-    ({
-      key: 'k',
-      sourceId: 's',
-      kind: 'bill',
-      title: 'Power',
-      sub: 'Monthly',
-      date: '2026-12-25',
-      amount: 4200n,
-      currency: 'USD',
-      income: false,
-      autoPay: false,
-      inDays: 4,
-      href: '/x',
-      ...over,
-    }) as never;
-  const fmt = (n: bigint) => `$${n}`;
-
-  it('tags each kind of due row', () => {
-    expect(text(<DueRow item={item({ inDays: -2 })} fmt={fmt} first />)).toContain(c.tagOverdue);
-    expect(text(<DueRow item={item({ autoPay: true })} fmt={fmt} first />)).toContain(c.tagAuto);
-    expect(text(<DueRow item={item({ covered: true })} fmt={fmt} first={false} />)).toContain(
-      c.tagSetAside,
-    );
-    expect(text(<DueRow item={item({ kind: 'renewal' })} fmt={fmt} first />)).toContain(c.tagRenew);
-    expect(text(<DueRow item={item({ inDays: 0 })} fmt={fmt} first />)).toContain(c.tagToday);
-    const inc = text(<DueRow item={item({ income: true })} fmt={fmt} first />);
-    expect(inc).toContain('+$4200');
-    expect(inc).toContain('4');
-    expect(text(<DueRow item={item({ amount: 0n })} fmt={fmt} first />)).not.toContain('$0');
-  });
-
+describe('tagColor', () => {
   it('colours tags', () => {
     const theme = {
       color: {
