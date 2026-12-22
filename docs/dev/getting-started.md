@@ -119,11 +119,18 @@ pnpm edge:serve              # builds the core bundle and serves the functions
 `apps/mobile/.env` and `apps/web/.env.local`. On a phone, `127.0.0.1` is the phone
 itself: use your computer's address on the network.
 
-Guest sign-in needs nothing more. **Email and phone codes do**: in
-`supabase/config.toml` the two Auth hooks point at the maintainer's hosted
-functions, which refuse your local server. In your own copy, set `enabled = false`
+Guest sign-in needs nothing more. **Email codes do**: in `supabase/config.toml` the
+Auth hooks point at the maintainer's hosted functions, which refuse your local
+server. In your own copy, set `enabled = false`
 under `[auth.hook.send_email]` and `[auth.email.smtp]`, so that codes arrive in the
 local mail inbox whose address `supabase start` prints. Do not commit that change.
+
+Phone sign-in is more work, so use email or a guest unless you are changing it. It
+needs `[auth.hook.send_sms]` pointed at your own `otp-send`, the same signing secret
+in `SEND_SMS_HOOK_SECRETS` (`supabase/.env`) and `SEND_SMS_HOOK_SECRET`
+(`supabase/functions/.env`), your own Twilio settings, and `FIREBASE_PROJECT_ID` for
+`phone-verify`, which relies on that same hook. The comments above the hook list the
+Twilio settings.
 
 What each function does is in [Edge functions](./edge-functions.md).
 

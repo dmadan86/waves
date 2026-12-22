@@ -93,8 +93,8 @@ with no cursor.
 
 ## Retrying a write
 
-Send an `Idempotency-Key` header, 8 to 200 characters of your choice, on every
-create and edit:
+Send an `Idempotency-Key` header, 8 to 200 characters of your choice, when
+you create something or edit an expense:
 
 ```bash
 curl {{apiBaseUrl}}/v1/groups \
@@ -109,6 +109,8 @@ first result back, not a second group.
 
 - A key belongs to one token and one endpoint. Use a new key for each new write,
   and never reuse one with a different body.
+- Other edits, such as `PATCH /v1/groups/{id}`, ignore the header. Sending one again
+  applies it again.
 - `POST /v1/settlements` **requires** the header, because a payment recorded
   twice would be wrong by the whole amount.
 - `POST /v1/categories` is refused on a retry instead of returning the first

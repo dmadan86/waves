@@ -63,6 +63,16 @@ describe('reading groups', () => {
 });
 
 describe('changing a group', () => {
+  it('gives back the member already there when the phone or email matches', async () => {
+    api.backend.rpcs.waves_add_ghost_member = () => ({ data: trip.m.maya });
+    const { status, body } = await api.call('POST', `/v1/groups/${trip.id}/members`, {
+      name: 'Maya',
+      email: 'maya@example.com',
+    });
+    expect(status).toBe(201);
+    expect(body.id).toBe(trip.m.maya);
+  });
+
   it('makes one group for a retried create', async () => {
     api.backend.rpcs.waves_create_group = (args) => {
       const groups = api.backend.tables.groups!;

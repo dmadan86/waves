@@ -44,7 +44,8 @@ info:
       `cursor`, and follow `next_cursor` until it is `null`. Never count rows to
       decide whether there is a next page — a page can come back shorter than
       `limit` and still have one.
-    - Writes accept an `Idempotency-Key` header. A retry with the same key
+    - Creates, and edits of an expense, accept an `Idempotency-Key` header. A
+      retry with the same key
       returns the original write rather than making a second one — except
       `POST /v1/categories`, where the retry is refused with a 409 rather than
       adding a second tag. Either way you never end up with a duplicate.
@@ -730,8 +731,9 @@ paths:
 
         Send `base_version_no` with the `version_no` you read. If the expense
         has changed since, the edit is refused with a 409 and nothing is
-        written. Without it the later write wins. Every version is kept either
-        way.
+        written. The check comes just before the write, so an edit made in the
+        same instant can still be replaced. Without it the later write wins.
+        Every version is kept either way.
 
 
         There is no `group_id` in the body: the group is read off the expense
@@ -2682,7 +2684,8 @@ components:
           type: integer
           description: >-
             Which edit this is. Send it back as `base_version_no` on a PATCH, so
-            that your edit is refused if somebody changed the expense since.
+            that your edit is refused if somebody changed the expense since. An
+            edit made in the same instant can still be replaced.
         deleted_at:
           type: [string, 'null']
           format: date-time

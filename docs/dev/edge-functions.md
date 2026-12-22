@@ -17,6 +17,11 @@ rules for writing one are in
 | Server             | `CRON_SECRET` when it is set, otherwise the service-role key (`_shared/cronAuth.ts`)                                      |
 | Signed             | No session. The function checks a signature or shared secret itself, and `supabase/config.toml` sets `verify_jwt = false` |
 
+`CRON_SECRET` replaces the service-role key only when it has at least 32 characters.
+Before setting it, change the two callers that still send the service-role key, or
+they get a 401: the image worker (`infra/r2-image-worker`) and the database trigger
+that starts `notify-fanout`, which reads `service_role_key` from the Vault.
+
 Limits are per person unless noted, counted in Postgres, and set in
 [`_shared/rateLimit.ts`](../../supabase/functions/_shared/rateLimit.ts). If the
 counter cannot be reached, `sync` carries on and every other function refuses with
@@ -62,16 +67,16 @@ Most also spend a monthly allowance or credits, counted in the database.
 
 ## Accounts and sign-in
 
-| Function                 | Does                                                         | Caller                             | Limit                   |
-| ------------------------ | ------------------------------------------------------------ | ---------------------------------- | ----------------------- |
-| `account-delete`         | Finishes deleting an account                                 | Person                             | 5 an hour               |
-| `contact-unlink`         | Removes a phone or email from an account                     | Person                             | 10 an hour              |
-| `phone-verify`           | Turns a number Firebase verified into a session, or links it | A Firebase token; a person to link | None of its own         |
-| `otp-send`               | Sends a sign-in code by WhatsApp or SMS                      | Signed: Supabase Auth hook         | 3 a day for each number |
-| `auth-email-send`        | Sends the sign-in emails                                     | Signed: Supabase Auth hook         | None of its own         |
-| `two-step-trust`         | Trusts a phone for two-step business sign-in                 | Person, from the genuine app       | 10 in 10 minutes        |
-| `two-step-verify`        | Accepts a code on the web                                    | Person                             | 10 in 10 minutes        |
-| `two-step-authenticator` | Adds an authenticator app                                    | Person                             | 10 in 10 minutes        |
+| Function                 | Does                                                         | Caller                             | Limit                                     |
+| ------------------------ | ------------------------------------------------------------ | ---------------------------------- | ----------------------------------------- |
+| `account-delete`         | Finishes deleting an account                                 | Person                             | 5 an hour                                 |
+| `contact-unlink`         | Removes a phone or email from an account                     | Person                             | 10 an hour                                |
+| `phone-verify`           | Turns a number Firebase verified into a session, or links it | A Firebase token; a person to link | Shares the `otp-send` limit               |
+| `otp-send`               | Sends a sign-in code by WhatsApp or SMS                      | Signed: Supabase Auth hook         | 3 a day for each number (`otp_daily_cap`) |
+| `auth-email-send`        | Sends the sign-in emails                                     | Signed: Supabase Auth hook         | None of its own                           |
+| `two-step-trust`         | Trusts a phone for two-step business sign-in                 | Person, from the genuine app       | 10 in 10 minutes                          |
+| `two-step-verify`        | Accepts a code on the web                                    | Person                             | 10 in 10 minutes                          |
+| `two-step-authenticator` | Adds an authenticator app                                    | Person                             | 10 in 10 minutes                          |
 
 The three `two-step-*` functions share one limit.
 

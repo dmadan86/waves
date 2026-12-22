@@ -6,7 +6,7 @@ sidebar_position: 4
 ---
 
 This follows one dinner from start to settled. It needs a token with
-`groups.read`, `groups.write`, `expenses.read`, `expenses.write`,
+`identity.read`, `groups.read`, `groups.write`, `expenses.read`, `expenses.write`,
 `settlements.read` and `settlements.write`. The ids are made up and the responses
 are shortened.
 
