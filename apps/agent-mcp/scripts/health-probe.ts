@@ -33,7 +33,8 @@ const EMAIL = process.env.HEALTH_EMAIL ?? 'wavesapp.hq+demo-health@gmail.com';
 if (!/^wavesapp\.hq\+demo-[a-z0-9-]+@gmail\.com$/i.test(EMAIL))
   throw new Error(`refusing: ${EMAIL} is not a demo address`);
 
-// Keep in step with the `edge:deploy` list in the root package.json.
+// Keep in step with the `edge:deploy` list in the root package.json
+// (supabase/functions/_shared/deployList.test.ts fails when they differ).
 const FUNCTIONS = [
   'expense-write',
   'sync',
@@ -65,6 +66,10 @@ const FUNCTIONS = [
   'two-step-trust',
   'two-step-verify',
   'two-step-authenticator',
+  'telegram-bot',
+  'import-report',
+  'revenuecat-webhook',
+  'admob-ssv',
 ];
 const DOWN_STATUS = new Set([502, 503, 504, 546]);
 const DOWN_CODE = /BOOT_ERROR|WORKER_ERROR|WORKER_LIMIT|Function failed to start/i;
