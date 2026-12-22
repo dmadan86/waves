@@ -15,6 +15,7 @@ import { forecastTa } from './forecast';
 import { personalToolsTa } from './personalTools';
 import { switcherTa } from './switcher';
 import { reviewPromptTa } from './reviewPrompt';
+import { voiceEntryTa } from './voiceEntry';
 import { balancesSimpleTa } from './balancesSimple';
 import { askSessionsTa } from './askSessions';
 import { ledgerImportTa } from './ledgerImport';
@@ -97,6 +98,7 @@ export const ta: UiStrings = {
   claim: claimTa,
   switcher: switcherTa,
   reviewPrompt: reviewPromptTa,
+  voiceEntry: voiceEntryTa,
   balancesSimple: balancesSimpleTa,
   askSessions: askSessionsTa,
   ledgerImport: ledgerImportTa,

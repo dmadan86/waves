@@ -45,6 +45,7 @@ import { forecastEn, type ForecastStrings } from './forecast';
 import { personalToolsEn, type PersonalToolStrings } from './personalTools';
 import { switcherEn, type SwitcherStrings } from './switcher';
 import { reviewPromptEn, type ReviewPromptStrings } from './reviewPrompt';
+import { voiceEntryEn, type VoiceEntryStrings } from './voiceEntry';
 import { balancesSimpleEn, type BalancesSimpleStrings } from './balancesSimple';
 import { askSessionsEn, type AskSessionsStrings } from './askSessions';
 import { ledgerImportEn, type LedgerImportStrings } from './ledgerImport';
@@ -273,6 +274,7 @@ export interface UiStrings {
   switcher: SwitcherStrings;
   /** The one-time "Enjoying Waves?" ask. */
   reviewPrompt: ReviewPromptStrings;
+  voiceEntry: VoiceEntryStrings;
   /** The simplified Balances tab: your cards, everyone, between others, history. */
   balancesSimple: BalancesSimpleStrings;
   /** Ask Waves day sessions: the history sheet and a past day's read-only view. */
@@ -10235,6 +10237,7 @@ const en: UiStrings = {
   claim: claimEn,
   switcher: switcherEn,
   reviewPrompt: reviewPromptEn,
+  voiceEntry: voiceEntryEn,
   balancesSimple: balancesSimpleEn,
   askSessions: askSessionsEn,
   ledgerImport: ledgerImportEn,

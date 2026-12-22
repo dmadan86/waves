@@ -15,6 +15,7 @@ import { forecastAr } from './forecast';
 import { personalToolsAr } from './personalTools';
 import { switcherAr } from './switcher';
 import { reviewPromptAr } from './reviewPrompt';
+import { voiceEntryAr } from './voiceEntry';
 import { balancesSimpleAr } from './balancesSimple';
 import { askSessionsAr } from './askSessions';
 import { ledgerImportAr } from './ledgerImport';
@@ -87,6 +88,7 @@ export const ar: UiStrings = {
   claim: claimAr,
   switcher: switcherAr,
   reviewPrompt: reviewPromptAr,
+  voiceEntry: voiceEntryAr,
   balancesSimple: balancesSimpleAr,
   askSessions: askSessionsAr,
   ledgerImport: ledgerImportAr,
