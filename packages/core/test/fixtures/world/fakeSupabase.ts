@@ -125,8 +125,9 @@ function filtered(rows: readonly Row[], query: URLSearchParams): Row[] {
       return 0;
     });
   }
+  const from = Number(query.get('offset') ?? 0);
   const limit = query.get('limit');
-  return limit ? out.slice(0, Number(limit)) : out;
+  return out.slice(from, limit ? from + Number(limit) : undefined);
 }
 
 const reply = (body: unknown, status = 200): Response =>
@@ -207,9 +208,11 @@ export function fakeSupabase(): FakeSupabase {
       const upsert = resolution.includes('resolution=merge-duplicates');
       const ignore = resolution.includes('resolution=ignore-duplicates');
       const target = query.get('on_conflict')?.split(',') ?? ['id'];
-      touched = (Array.isArray(body) ? body : [body]) as Row[];
+      // What is stored, not what was sent: an upsert keeps columns it was not given.
+      touched = [];
+      const before = rows.length;
       const unique = fake.unique[table];
-      for (const row of touched) {
+      for (const row of (Array.isArray(body) ? body : [body]) as Row[]) {
         row.id ??= testUuid(0xfff, (created += 1));
         const existing = rows.find(
           (r) =>
@@ -217,9 +220,14 @@ export function fakeSupabase(): FakeSupabase {
             (unique !== undefined && r[unique] === row[unique]),
         );
         if (existing && ignore) continue;
-        if (existing && !upsert) return reply({ code: '23505', message: 'duplicate key' }, 409);
-        if (existing) Object.assign(existing, row, sequence);
-        else rows.push({ ...row, ...sequence });
+        if (existing && !upsert) {
+          rows.length = before; // one bad row refuses the whole insert
+          return reply({ code: '23505', message: 'duplicate key' }, 409);
+        }
+        const stored = existing ?? {};
+        Object.assign(stored, row, sequence);
+        if (!existing) rows.push(stored);
+        if (!touched.includes(stored)) touched.push(stored);
       }
     } else if (request.method === 'DELETE') {
       touched = filtered(rows, query);

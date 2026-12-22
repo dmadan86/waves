@@ -3,7 +3,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { computeNetBalances } from '../../../src/balances/index.js';
-import { generateExpenses, PEOPLE, snapshotsOf, WORLD, type TestExpense } from './index.js';
+import {
+  fakeSupabase,
+  generateExpenses,
+  PEOPLE,
+  snapshotsOf,
+  WORLD,
+  type TestExpense,
+} from './index.js';
 
 const sum = (map: Readonly<Record<string, bigint>>) =>
   Object.values(map).reduce((a, b) => a + b, 0n);
@@ -69,4 +76,37 @@ it('generates the same sound bills for the same seed', () => {
     make(7),
     WORLD.trip.members.map((m) => m.id),
   );
+});
+
+it('pages, upserts and refuses rows as the database does', async () => {
+  const fake = fakeSupabase();
+  fake.tables.things = [
+    { id: 1, value: 1, kept: 'x' },
+    { id: 2, value: 1 },
+  ];
+  const send = (query: string, body?: unknown, prefer = '') =>
+    fake.fetch(`${fake.url}/rest/v1/things${query}`, {
+      method: body ? 'POST' : 'GET',
+      headers: { prefer },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+
+  const page = await send('?order=id.asc&offset=1&limit=1');
+  expect(await page.json()).toEqual([{ id: 2, value: 1 }]);
+
+  const merged = await send(
+    '',
+    [{ id: 1, value: 2 }],
+    'resolution=merge-duplicates,return=representation',
+  );
+  expect(await merged.json()).toEqual([{ id: 1, value: 2, kept: 'x' }]);
+  const ignored = await send(
+    '',
+    [{ id: 1, value: 9 }],
+    'resolution=ignore-duplicates,return=representation',
+  );
+  expect(await ignored.json()).toEqual([]);
+
+  expect((await send('', [{ id: 3 }, { id: 2 }])).status).toBe(409);
+  expect(fake.tables.things.map((row) => row.id)).toEqual([1, 2]);
 });
