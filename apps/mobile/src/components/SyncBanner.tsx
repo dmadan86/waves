@@ -288,7 +288,13 @@ export function SyncBanner({ groupId }: { groupId?: string }) {
       >
         <Ionicons name="alert-circle" size={26} color={theme.color.negative} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="body" tone="negative" numberOfLines={1} style={{ fontWeight: '700' }}>
+          <Text
+            accessibilityRole="alert"
+            variant="body"
+            tone="negative"
+            numberOfLines={1}
+            style={{ fontWeight: '700' }}
+          >
             {t.extras.oneChangeFailed}
           </Text>
           <Text variant="caption" tone="muted" numberOfLines={2}>

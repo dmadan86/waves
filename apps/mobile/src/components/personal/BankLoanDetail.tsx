@@ -228,7 +228,7 @@ function EventSheet({
     }
   };
   return (
-    <Sheet visible onClose={onClose}>
+    <Sheet closeLabel={t.common.close} visible onClose={onClose}>
       <View style={{ gap: theme.spacing.md }}>
         <Text variant="heading">{type === 'prepay' ? lt.prepay : lt.rateChange}</Text>
         <DetailRow

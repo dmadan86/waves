@@ -263,7 +263,11 @@ function Inner({ groupId, vendorId }: { groupId: string; vendorId: string }) {
           </button>
         </p>
       ) : null}
-      {action.error ? <p className="error">{action.error}</p> : null}
+      {action.error ? (
+        <p role="alert" className="error">
+          {action.error}
+        </p>
+      ) : null}
       {rename ? (
         <div className="panel">
           <h2>{s.rename}</h2>

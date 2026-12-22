@@ -85,7 +85,12 @@ function Places({ groupId }: { groupId: string }) {
   const places = useMemo(() => placesOf(expenses), [expenses]);
 
   if (!ready) return <SkeletonRows rows={5} />;
-  if (failed) return <p className="error">{failed}</p>;
+  if (failed)
+    return (
+      <p role="alert" className="error">
+        {failed}
+      </p>
+    );
 
   return (
     <div>

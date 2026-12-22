@@ -117,7 +117,11 @@ function FindPerson() {
           </button>
         </form>
 
-        {error ? <p className="error">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        ) : null}
 
         {/* One sentence for both refusals, because the server gives one answer. */}
         {outcome.state === 'none' ? (

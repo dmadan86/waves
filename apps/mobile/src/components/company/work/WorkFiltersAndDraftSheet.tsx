@@ -465,7 +465,11 @@ export function WorkFiltersAndDraftSheet({
             canAdd={false}
             canRemove={(uploader) => canManage || uploader === meId}
           />
-          {error ? <Text tone="negative">{t.company.workSaveError}</Text> : null}
+          {error ? (
+            <Text accessibilityRole="alert" tone="negative">
+              {t.company.workSaveError}
+            </Text>
+          ) : null}
           <Button
             label={t.company.taskSave}
             fullWidth

@@ -235,7 +235,7 @@ export function InquirySheet({
           />
         ) : null}
         {failed ? (
-          <Text variant="caption" tone="negative">
+          <Text accessibilityRole="alert" variant="caption" tone="negative">
             {s.saveFailed}
           </Text>
         ) : null}
@@ -318,7 +318,7 @@ export function AssigneeSheet({
           );
         })}
         {failed ? (
-          <Text variant="caption" tone="negative">
+          <Text accessibilityRole="alert" variant="caption" tone="negative">
             {s.saveFailed}
           </Text>
         ) : null}

@@ -188,7 +188,11 @@ function Inner({ groupId, vendorId }: { groupId: string; vendorId: string }) {
         </p>
         <p className="faint">{s.orderNotBill}</p>
       </div>
-      {action.error ? <p className="error">{action.error}</p> : null}
+      {action.error ? (
+        <p role="alert" className="error">
+          {action.error}
+        </p>
+      ) : null}
       <button
         type="button"
         className="btn brand"

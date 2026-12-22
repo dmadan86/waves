@@ -104,7 +104,12 @@ function MonthDrill({ myProfileId }: { myProfileId: string }) {
   const total = drillTotal(rows);
 
   if (!ready) return <SkeletonRows rows={5} />;
-  if (failed) return <p className="error">{failed}</p>;
+  if (failed)
+    return (
+      <p role="alert" className="error">
+        {failed}
+      </p>
+    );
 
   // A link somebody typed, shortened or kept from an older build. Formatting
   // money in a currency `Intl` has never heard of throws a RangeError, which

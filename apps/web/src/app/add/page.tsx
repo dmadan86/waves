@@ -108,7 +108,9 @@ function Picker({ profileId }: { profileId: string }) {
 
         <section className="panel">
           {error ? (
-            <p className="error">{error}</p>
+            <p role="alert" className="error">
+              {error}
+            </p>
           ) : groups.length === 0 ? (
             <p className="muted">{t.dash.noGroups}</p>
           ) : (

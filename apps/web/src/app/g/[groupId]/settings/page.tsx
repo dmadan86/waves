@@ -414,7 +414,11 @@ function GroupSettings({ profileId }: { profileId: string }) {
           </button>
         </section>
 
-        {error ? <p className="error">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        ) : null}
 
         <section className="panel">
           <GroupExtraFields
@@ -426,7 +430,7 @@ function GroupSettings({ profileId }: { profileId: string }) {
             disabled={busy}
           />
           {datesBad ? (
-            <p className="error">
+            <p role="alert" className="error">
               {datesCheck === DatesCheck.Order
                 ? t.groupsDepth.datesOrder
                 : t.groupsDepth.datesIncomplete}

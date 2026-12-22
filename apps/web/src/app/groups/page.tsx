@@ -173,7 +173,9 @@ function Groups({ query, profileId }: { query: string; profileId: string }) {
             <SkeletonRows rows={5} />
           ) : error ? (
             <>
-              <p className="error">{error}</p>
+              <p role="alert" className="error">
+                {error}
+              </p>
               <button
                 type="button"
                 className="btn soft"

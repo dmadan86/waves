@@ -124,7 +124,12 @@ function Insights({ groupId, myProfileId }: { groupId: string; myProfileId: stri
   const currencies = useMemo(() => spendingCurrencies(rows, groupCurrency), [rows, groupCurrency]);
 
   if (!ready) return <SkeletonRows rows={6} />;
-  if (failed) return <p className="error">{failed}</p>;
+  if (failed)
+    return (
+      <p role="alert" className="error">
+        {failed}
+      </p>
+    );
 
   return (
     <div>

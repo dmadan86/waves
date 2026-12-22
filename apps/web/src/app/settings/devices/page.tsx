@@ -104,7 +104,12 @@ function Devices() {
   };
 
   if (!ready) return <SkeletonRows rows={4} />;
-  if (failed) return <p className="error">{failed}</p>;
+  if (failed)
+    return (
+      <p role="alert" className="error">
+        {failed}
+      </p>
+    );
 
   const live = devices.filter((device) => !device.revokedAt);
 
@@ -117,7 +122,11 @@ function Devices() {
         </div>
       </div>
 
-      {error ? <p className="error">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      ) : null}
       {signedOut !== null ? (
         <p className="meta">{plural(locale, signedOut, t.devices.signedOutAll)}</p>
       ) : null}

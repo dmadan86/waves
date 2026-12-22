@@ -239,7 +239,12 @@ function GroupImport({ groupId, profileId }: { groupId: string; profileId: strin
   };
 
   if (!ready) return <SkeletonRows rows={4} />;
-  if (!group) return <p className="error">{error ?? t.errors.couldNotLoad}</p>;
+  if (!group)
+    return (
+      <p role="alert" className="error">
+        {error ?? t.errors.couldNotLoad}
+      </p>
+    );
 
   const header = table && layout ? (table.rows[layout.headerRow] ?? []) : [];
   const peopleNames = draft?.people ?? [];
@@ -301,7 +306,11 @@ function GroupImport({ groupId, profileId }: { groupId: string; profileId: strin
                 </select>
               </label>
             ))}
-            {!layoutIsReadable(layout) ? <p className="error">{s.columnsNeeded}</p> : null}
+            {!layoutIsReadable(layout) ? (
+              <p role="alert" className="error">
+                {s.columnsNeeded}
+              </p>
+            ) : null}
             <div style={{ display: 'flex', gap: 10 }}>
               <button
                 type="button"
@@ -322,7 +331,11 @@ function GroupImport({ groupId, profileId }: { groupId: string; profileId: strin
           <section className="panel">
             <h2>{s.peopleTitle}</h2>
             <p className="faint">{s.peopleBody}</p>
-            {peopleNames.length === 0 ? <p className="error">{s.noPeople}</p> : null}
+            {peopleNames.length === 0 ? (
+              <p role="alert" className="error">
+                {s.noPeople}
+              </p>
+            ) : null}
             {peopleNames.map((name) => (
               <label key={name} className="field">
                 <span className="field-label">{name}</span>

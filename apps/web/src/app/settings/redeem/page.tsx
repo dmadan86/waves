@@ -99,7 +99,11 @@ function Redeem() {
           </button>
         </form>
 
-        {error ? <p className="error">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        ) : null}
 
         {outcome?.ok ? (
           <div className="promo-result">
@@ -115,7 +119,11 @@ function Redeem() {
 
         {/* Each refusal is its own sentence, because each sends somebody to
             check a different thing. */}
-        {outcome && !outcome.ok ? <p className="error">{refusal(outcome.reason, t)}</p> : null}
+        {outcome && !outcome.ok ? (
+          <p role="alert" className="error">
+            {refusal(outcome.reason, t)}
+          </p>
+        ) : null}
       </section>
     </div>
   );

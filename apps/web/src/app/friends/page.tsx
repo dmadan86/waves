@@ -146,7 +146,11 @@ function Friends({ query }: { query: string }) {
         ) : null}
 
         <section className="panel">
-          {remindError ? <p className="error">{remindError}</p> : null}
+          {remindError ? (
+            <p role="alert" className="error">
+              {remindError}
+            </p>
+          ) : null}
           {loading ? (
             <SkeletonRows rows={6} />
           ) : shown.length === 0 ? (

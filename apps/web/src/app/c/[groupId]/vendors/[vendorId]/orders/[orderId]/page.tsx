@@ -112,7 +112,11 @@ function Inner({
           >{`${f.orderStatus[e.status]} · ${new Date(e.at).toLocaleDateString(locale)}`}</p>
         ))}
       </div>
-      {action.error ? <p className="error">{action.error}</p> : null}
+      {action.error ? (
+        <p role="alert" className="error">
+          {action.error}
+        </p>
+      ) : null}
       <p>
         {actions.includes('accepted') ? (
           <button

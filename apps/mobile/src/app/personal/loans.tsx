@@ -1034,7 +1034,13 @@ function LoanEditor({
 
   return (
     <>
-      <Sheet visible onClose={onClose} padded={false} style={{ maxHeight: '92%', flexShrink: 1 }}>
+      <Sheet
+        closeLabel={t.common.close}
+        visible
+        onClose={onClose}
+        padded={false}
+        style={{ maxHeight: '92%', flexShrink: 1 }}
+      >
         <View
           style={{
             paddingHorizontal: theme.spacing.xl,
@@ -1678,12 +1684,12 @@ function PaymentSheet({
     }
   };
   return (
-    <Sheet visible onClose={onClose}>
+    <Sheet closeLabel={t.common.close} visible onClose={onClose}>
       <View style={{ gap: theme.spacing.md }}>
         <Text variant="heading">{t.personal.recordPayment}</Text>
         <AmountField currency={loan.currency as CurrencyCode} value={amount} onChange={setAmount} />
         {error ? (
-          <Text variant="caption" tone="negative">
+          <Text accessibilityRole="alert" variant="caption" tone="negative">
             {error}
           </Text>
         ) : null}
@@ -1736,7 +1742,7 @@ function ShareLoanSheet({
   };
 
   return (
-    <Sheet visible onClose={onClose}>
+    <Sheet closeLabel={t.common.close} visible onClose={onClose}>
       <View style={{ gap: theme.spacing.md }}>
         <Text style={{ fontSize: 20, fontWeight: '800', color: ink }}>{t.personal.shareTitle}</Text>
         <Text style={{ fontSize: 14, lineHeight: 20, color: muted }}>

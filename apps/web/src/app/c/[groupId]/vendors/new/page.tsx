@@ -138,7 +138,11 @@ function Inner({ groupId }: { groupId: string }) {
         >
           {mode === 'link' ? s.useLink : s.findId}
         </button>
-        {note ? <p className="error">{note}</p> : null}
+        {note ? (
+          <p role="alert" className="error">
+            {note}
+          </p>
+        ) : null}
       </div>
       <div className="panel">
         <h2>{s.enterManually}</h2>
@@ -170,7 +174,11 @@ function Inner({ groupId }: { groupId: string }) {
             ))}
           </datalist>
         </label>
-        {save.error ? <p className="error">{save.error}</p> : null}
+        {save.error ? (
+          <p role="alert" className="error">
+            {save.error}
+          </p>
+        ) : null}
         <button type="button" className="btn brand" disabled={!valid} onClick={submit}>
           {s.saveVendor}
         </button>
