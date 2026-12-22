@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import {
   Choice,
@@ -215,8 +215,9 @@ function FixedAndUsage<T extends string>({
 
   let shares: number[] | null = null;
   let note: string | undefined;
-  if (totalM === null || fixedM === null) note = 'Enter the amounts as plain numbers.';
-  else if (!m) shares = splitEqual(totalM, people.names.length);
+  // The fixed part is hidden, and not used, when splitting equally.
+  if (totalM === null || (m && fixedM === null)) note = 'Enter the amounts as plain numbers.';
+  else if (!m || fixedM === null) shares = splitEqual(totalM, people.names.length);
   else {
     const w = people.names.map((_, i) => parseMinor(val(i) || '0', 2));
     if (w.some((x) => x === null)) note = `Enter ${m.what} as a plain number for everyone.`;
@@ -252,7 +253,12 @@ function FixedAndUsage<T extends string>({
           placeholder={m?.placeholder}
         />
         {m ? <p className={hint}>{m.hint}</p> : null}
-        <PeopleButtons people={people} />
+        <PeopleButtons
+          people={people}
+          onRemove={(i) =>
+            setVals(Object.fromEntries(Object.entries(vals).map(([k, v]) => [k, v.slice(0, i)])))
+          }
+        />
       </div>
       <Results note={note} rows={shares ? shareRows(people, shares, cur.fmt) : []} />
     </div>
@@ -604,7 +610,7 @@ export function IncomeSplitCalculator() {
           what="take-home pay"
           placeholder="Pay"
         />
-        <PeopleButtons people={people} />
+        <PeopleButtons people={people} onRemove={(i) => setPay(pay.slice(0, i))} />
       </div>
       <Results
         note={
@@ -740,7 +746,7 @@ export function CurrencyConverter({ data }: { data: Rates | null }) {
   const [to, setTo] = useState('EUR');
   const [own, setOwn] = useState('');
   const [fee, setFee] = useState('');
-  const codes = Object.keys(data?.rates ?? {}).sort();
+  const codes = Object.keys(data?.rates ?? {}).sort((a, b) => a.localeCompare(b));
 
   const fromDigits = currencyDigits(from);
   const toDigits = currencyDigits(to);
@@ -766,7 +772,11 @@ export function CurrencyConverter({ data }: { data: Rates | null }) {
         list="rate-currencies"
         value={value}
         maxLength={3}
-        onChange={(e) => set(e.target.value.toUpperCase())}
+        onChange={(e) => {
+          set(e.target.value.toUpperCase());
+          // A typed rate belongs to the pair it was typed for.
+          setOwn('');
+        }}
       />
     </label>
   );
@@ -1108,7 +1118,14 @@ export function TripWrappedCalculator() {
         <PersonRows people={people} />
         <PeopleButtons
           people={people}
-          onRemove={(i) => setRows(rows.map((r) => ({ ...r, paidBy: Math.min(r.paidBy, i - 1) })))}
+          onRemove={(i) =>
+            setRows(
+              rows.map((r) =>
+                // Nobody else paid the removed person's expenses; blank them rather than move them.
+                r.paidBy >= i ? { ...r, amount: '', paidBy: 0 } : r,
+              ),
+            )
+          }
         />
         <p className={`${label} mt-5`}>What you paid for</p>
         <ul className="mt-1 space-y-3">
@@ -1274,14 +1291,19 @@ export function SplitwiseViewer() {
   const [error, setError] = useState('');
   const [code, setCode] = useState('');
   const book = file?.books.find((b) => b.currency === code) ?? file?.books[0];
+  // Counts the files picked, so a slow earlier one cannot replace a later one.
+  const latest = useRef(0);
 
   const open = async (f: File | undefined) => {
     if (!f) return;
+    const mine = ++latest.current;
     setFile(null);
     setError('');
     if (f.size > MAX_FILE) return setError('This file is over 5 MB. Export one group at a time.');
     try {
-      const read = readSplitwise(await f.text());
+      const text = await f.text();
+      if (mine !== latest.current) return;
+      const read = readSplitwise(text);
       if (!read)
         setError(
           'This does not look like a Splitwise export in English. It should start with Date, Description, Category, Cost and Currency, then one column per person.',
@@ -1292,7 +1314,7 @@ export function SplitwiseViewer() {
         setCode(read.books[0].currency);
       }
     } catch {
-      setError('This file could not be read. Try exporting it again.');
+      if (mine === latest.current) setError('This file could not be read. Try exporting it again.');
     }
   };
 

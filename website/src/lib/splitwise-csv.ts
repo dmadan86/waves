@@ -86,8 +86,13 @@ export function readSplitwise(text: string): SplitwiseFile | null {
 
   for (const r of rows) {
     const [date, what, category, cost, code] = r;
-    // The closing "Total balance" row would double every balance. Its label can be in either column.
-    if (/^total balance$/i.test(date) || /^total balance$/i.test(what ?? '')) continue;
+    // The closing "Total balance" row would double every balance. Its label can be in either
+    // column; an expense that happens to have that name still has a category and a cost.
+    if (
+      /^total balance$/i.test(date) ||
+      (/^total balance$/i.test(what ?? '') && !category && !cost)
+    )
+      continue;
     const currency = (code ?? '').toUpperCase();
     const digits = currencyDigits(currency);
     const amount = parseMinor(cost ?? '', digits);

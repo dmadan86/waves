@@ -13,10 +13,13 @@ export interface Family {
   paid: number;
 }
 
-/** Each family's share of everything paid: an adult counts 100, a child `kidPercent`. */
+/** Each family's share of everything paid: an adult counts 100%, a child `kidPercent`. */
 export function familyTrip(families: Family[], kidPercent: number) {
   const total = sum(families.map((f) => f.paid));
-  const weights = families.map((f) => f.adults * 100 + f.kids * kidPercent);
+  const weights = families.map((f) =>
+    // Hundredths of a percent, because splitWeighted needs whole weights.
+    Math.round(f.adults * 10000 + f.kids * kidPercent * 100),
+  );
   if (sum(weights) <= 0) return null;
   const shares = splitWeighted(total, weights);
   return { total, shares, net: families.map((f, i) => f.paid - shares[i]) };
@@ -163,11 +166,11 @@ export function tripWrapped(n: number, expenses: WrappedExpense[]) {
     total,
     count: list.length,
     perPerson: Math.round(total / n),
-    biggest: list.reduce((a, b) => (b.amount > a.amount ? b : a)),
+    biggest: list.reduce((a, b) => (b.amount > a.amount ? b : a), list[0]),
     topPayer: top(paid),
     topPaid: Math.max(...paid),
     mostOften: top(times),
     mostTimes: Math.max(...times),
-    topKind: [...kinds].reduce((a, b) => (b[1] > a[1] ? b : a)),
+    topKind: [...kinds].reduce((a, b) => (b[1] > a[1] ? b : a), ['', 0]),
   };
 }

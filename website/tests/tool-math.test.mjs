@@ -41,6 +41,14 @@ test('family trip: children count for part of an adult and the balances sum to z
   assert.equal(sum(odd.shares), 1);
   assert.equal(sum(odd.net), 0);
   assert.equal(familyTrip([{ adults: 0, kids: 2, paid: 100 }], 0), null);
+  const third = familyTrip(
+    [
+      { adults: 1, kids: 1, paid: 10000 },
+      { adults: 1, kids: 0, paid: 0 },
+    ],
+    33.33,
+  );
+  assert.deepEqual(third.shares, [5714, 4286]);
 });
 
 test('fixed part is equal, the rest follows use, and nothing is lost', () => {
@@ -130,6 +138,14 @@ const FILE = `\uFEFFDate,Description,Category,Cost,Currency,Ana,Ben
 2026-02-11,Total balance, , ,USD,-485.00,485.00
 Total balance,,,0.00,USD,-485.00,485.00
 `;
+
+test('splitwise file: an expense that is really called Total balance is kept', () => {
+  const r = readSplitwise(
+    'Date,Description,Category,Cost,Currency,Ana,Ben\n2026-03-01,Total balance,General,10.00,USD,5.00,-5.00\n',
+  );
+  assert.equal(r.books[0].spent, 1000);
+  assert.deepEqual(r.books[0].balances, [500, -500]);
+});
 
 test('splitwise file: currencies apart, payments not spending, total row ignored', () => {
   const r = readSplitwise(FILE);
