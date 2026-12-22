@@ -128,7 +128,8 @@ There are two things you might mean by running this yourself.
 **The stdio server, on your own machine.** This is the supported way. Clone
 the repository, install with `pnpm install`, then follow "Signing in" and "Run"
 above: `pnpm mcp:login` stores a session for your own account, and your MCP
-client starts the server with the host config above. Set `WAVES_MCP_READONLY=1` to register only the read
+client starts the server with the host config above, **without its `env` block**:
+a token set there, even a placeholder, is used instead of the stored session. Set `WAVES_MCP_READONLY=1` to register only the read
 tools. It needs Node 24 or newer and the Supabase URL and publishable key of
 the Waves backend you have an account on. It acts as you, through the same RLS
 and RPCs as the app, so it can do nothing that you cannot.

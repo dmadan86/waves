@@ -289,16 +289,17 @@ groups.post('/groups/:groupId/members', requireScope('groups.write'), async (c) 
     `POST /v1/groups/${groupId}/members`,
     c.req.header('Idempotency-Key'),
   );
-  const memberId = derivedId(mutationId, 'member');
 
   // A ghost: a name in the group, with expenses filed against it, that a real
   // person can later claim through an invite (ADR-006). There is no way to add
   // somebody else's *account* to a group from here, and there should not be —
   // joining is something a person does, not something done to them.
-  const { error } = await me.supabase.rpc('waves_add_ghost_member', {
+  // The id that comes back is the one to read: when the phone or email matches
+  // somebody already in the group, it is theirs and not the one sent.
+  const { data: memberId, error } = await me.supabase.rpc('waves_add_ghost_member', {
     p_group_id: groupId,
     p_name: name,
-    p_member_id: memberId,
+    p_member_id: derivedId(mutationId, 'member'),
     p_email: typeof body.email === 'string' ? body.email.trim() || null : null,
     p_phone: typeof body.phone === 'string' ? body.phone.trim() || null : null,
   });

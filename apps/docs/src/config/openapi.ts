@@ -77,10 +77,14 @@ function withServerUrl(source: string, specPath: string, url: string): string {
    */
   let urlLine = -1;
   let items = 0;
+  let itemIndent = -1;
   let entryEnd = end;
   for (let i = start + 1; i < end; i += 1) {
     const line = lines[i] as string;
-    if (/^\s*-\s/.test(line)) {
+    // Only dashes at the first server's own depth start a server; deeper ones
+    // are lists inside it, such as a variable's `enum`.
+    if (/^\s*-\s/.test(line) && (itemIndent === -1 || line.search(/\S/) === itemIndent)) {
+      itemIndent = line.search(/\S/);
       items += 1;
       if (items > 1) {
         entryEnd = i;
