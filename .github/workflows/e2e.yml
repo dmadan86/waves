@@ -268,7 +268,9 @@ jobs:
         working-directory: apps/mobile
         env:
           SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+        # The watch app is not under test, and its icon set has nothing for the simulator SDK.
         run: |
+          rm -rf targets/watch
           pnpm exec expo prebuild --platform ios --clean
           xcodebuild -workspace ios/Waves.xcworkspace -scheme Waves -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
