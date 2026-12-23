@@ -1,3 +1,4 @@
+import { addDays, startOfWeek } from '@waves/core';
 import type { AttendanceStatus, MirrorAttendance } from '@/data/companyWorkday';
 import { isoDate } from '@/lib/expenseDay';
 
@@ -21,14 +22,8 @@ export function pickedDay(picked: Date): string {
 }
 
 export function weekDays(iso: string): string[] {
-  const date = new Date(`${iso}T00:00:00Z`);
-  const mondayOffset = (date.getUTCDay() + 6) % 7;
-  date.setUTCDate(date.getUTCDate() - mondayOffset);
-  return Array.from({ length: 7 }, (_, i) => {
-    const day = new Date(date);
-    day.setUTCDate(date.getUTCDate() + i);
-    return day.toISOString().slice(0, 10);
-  });
+  const monday = startOfWeek(iso);
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 }
 
 export function stepIso(iso: string, amount: number, unit: 'day' | 'month') {

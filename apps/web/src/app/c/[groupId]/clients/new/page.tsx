@@ -4,6 +4,7 @@ import { Suspense, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 
 import {
+  minorInputOrZero,
   CLIENT_SOURCES,
   formatMinorInput,
   type ClientPriority,
@@ -18,7 +19,7 @@ import {
   clientSetPayload,
   inquirySetPayload,
 } from '@/lib/company/clients';
-import { CompanyPage, minorFrom, useSourceLabel } from '@/lib/company/ClientParts';
+import { CompanyPage, useSourceLabel } from '@/lib/company/ClientParts';
 import { useCompanyClients, useCompanyWrite } from '@/lib/company/useClients';
 import { addDays } from '@waves/core';
 import { fill } from '@/i18n';
@@ -113,7 +114,7 @@ function Form() {
 
   const submit = async () => {
     if (busy || !name.trim() || emailBad) return;
-    const minor = minorFrom(value, co.currency);
+    const minor = minorInputOrZero(value, co.currency);
     const valueMinor = minor > 0n ? minor.toString() : null;
     const saved = attached
       ? { clientId: attached, payload: null }

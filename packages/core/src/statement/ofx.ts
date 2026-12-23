@@ -14,6 +14,7 @@
 
 import { parseLooseAmount } from '../import/amount';
 import { isCurrencyCode, type CurrencyCode } from '../money/currency';
+import { daysInMonth } from '../time/calendar';
 import { normaliseRef } from './narration';
 import type { StatementRow } from './types';
 
@@ -87,7 +88,7 @@ function ofxDate(value: string | null): string | null {
   if (!match) return null;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
   if (month < 1 || month > 12 || day < 1) return null;
-  if (day > new Date(Date.UTC(year, month, 0)).getUTCDate()) return null;
+  if (day > daysInMonth(year, month)) return null;
   return `${match[1]}-${match[2]}-${match[3]}`;
 }
 

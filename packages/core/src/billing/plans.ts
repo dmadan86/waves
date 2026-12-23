@@ -136,7 +136,7 @@ export function statementPreviewMonthlyLimit(tier: PlanTier): number {
  *
  * Not a conversion of one number — each market is priced at what it will bear.
  * ₹79 is about $0.95, and charging that in the United States would leave most
- * of the revenue on the floor; charging $4.99 in India would sell nothing.
+ * of the revenue on the floor; charging $1.49 in India would sell nothing.
  * That is the whole reason this is a table rather than an exchange rate.
  */
 const PRICES: Readonly<Record<string, Readonly<Record<BillingPeriod, Price>>>> = {
@@ -159,8 +159,8 @@ const PRICES: Readonly<Record<string, Readonly<Record<BillingPeriod, Price>>>> =
     [BillingPeriod.TripPass]: { minor: 2900n, currency: 'SAR' },
   },
   US: {
-    [BillingPeriod.Monthly]: { minor: 499n, currency: 'USD' },
-    [BillingPeriod.Yearly]: { minor: 3999n, currency: 'USD' },
+    [BillingPeriod.Monthly]: { minor: 149n, currency: 'USD' },
+    [BillingPeriod.Yearly]: { minor: 1399n, currency: 'USD' },
     [BillingPeriod.Lifetime]: { minor: 9999n, currency: 'USD' },
     [BillingPeriod.TripPass]: { minor: 799n, currency: 'USD' },
   },

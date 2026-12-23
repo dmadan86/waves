@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
+  companyPeriodRange,
+  type CompanyPeriod,
   buildReimbursementPreview,
   companyStatement,
   reimbursementOutcome,
@@ -17,14 +19,7 @@ import { SegmentedTabs } from '@/components/SegmentedTabs';
 import { SkeletonRows } from '@/components/Skeleton';
 import { useEntryActions } from '@/lib/company/entryActions';
 import { employeeDue } from '@/lib/company/employee';
-import {
-  kindLabel,
-  periodRange,
-  saveText,
-  statementCsv,
-  statementText,
-  type StatementPeriod,
-} from '@/lib/company/statementData';
+import { kindLabel, saveText, statementCsv, statementText } from '@/lib/company/statementData';
 import { memberName, todayIso, useCompanyView } from '@/lib/company/view';
 import { fillText } from '@/lib/company/wagesStrings';
 import { useWagesStrings } from '@/lib/company/useCompanyStrings';
@@ -38,7 +33,7 @@ export default function CompanyStatementPage() {
   const { groupId, memberId } = useParams<{ groupId: string; memberId: string }>();
   const view = useCompanyView(groupId);
   const actions = useEntryActions(groupId);
-  const [period, setPeriod] = useState<StatementPeriod>('all');
+  const [period, setPeriod] = useState<CompanyPeriod>('all');
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [through, setThrough] = useState('');
@@ -56,7 +51,7 @@ export default function CompanyStatementPage() {
   const fmt = (minor: bigint): string => money(minor, view.currency);
 
   const statement = useMemo(() => {
-    const { from, to } = periodRange(period, todayIso());
+    const { from, to } = companyPeriodRange(period, todayIso());
     return companyStatement(view.entries, { memberId, from, to });
   }, [view.entries, memberId, period]);
 

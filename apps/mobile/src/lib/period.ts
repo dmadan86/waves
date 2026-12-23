@@ -4,7 +4,9 @@
  * Weeks begin on the caller's `weekStart` (0 = Sunday); the app passes the region's.
  */
 
-import { addDays, daysInMonth, weekStartDate } from '@/lib/calm/weekPace';
+import { startOfWeek } from '@waves/core';
+
+import { addDays, daysInMonth } from '@/lib/calm/weekPace';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 export type PeriodKind = 'day' | 'week' | 'month' | 'year';
@@ -28,7 +30,7 @@ export function periodOf(kind: PeriodKind, anchor: string, weekStart: number): P
     case 'day':
       return { kind, from: anchor, to: anchor };
     case 'week': {
-      const from = weekStartDate(anchor, weekStart);
+      const from = startOfWeek(anchor, weekStart);
       return { kind, from, to: addDays(from, 6) };
     }
     case 'month':

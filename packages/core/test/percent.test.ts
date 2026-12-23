@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePercentBps, percentToMinor } from '../src/lib/discount';
+import { parsePercentBps, percentToMinor } from '../src/money/percent';
 
 describe('percent discount', () => {
   it('parses up to two decimals within 0-100', () => {

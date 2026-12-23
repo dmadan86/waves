@@ -21,6 +21,7 @@
  */
 
 import { digestMerchant, type GroundingExtra } from './digest';
+import { nextAnnualDate } from '../time/calendar';
 import { dayDelta } from './compute';
 import {
   decodeBudget,
@@ -233,18 +234,6 @@ export interface RecordsDigest {
   readonly omitted: Readonly<Record<string, number>>;
 }
 
-function nextAnnual(today: string, month: number, day: number): string {
-  const m = YMD.exec(today);
-  const y = m ? Number(m[1]) : 1970;
-  const at = (year: number): string => {
-    // 29 Feb in a non-leap year falls on 28 Feb.
-    const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
-    return `${year}-${String(month).padStart(2, '0')}-${String(Math.min(day, last)).padStart(2, '0')}`;
-  };
-  const thisYear = at(y);
-  return thisYear >= today ? thisYear : at(y + 1);
-}
-
 const obj = (v: unknown): Record<string, unknown> | null =>
   v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 
@@ -426,7 +415,7 @@ export function buildRecordsDigest(
           id: r.id,
           label: d.label,
           name: askText(d.name),
-          nextDate: nextAnnual(today, d.month, d.day),
+          nextDate: nextAnnualDate(today, d.month, d.day),
         });
         break;
       }

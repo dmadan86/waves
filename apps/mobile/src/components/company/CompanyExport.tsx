@@ -14,7 +14,7 @@ import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { ActivityIndicator, Platform, Pressable, ScrollView, View } from 'react-native';
 
-import { reimbursedOn } from '@waves/core';
+import { companyPeriodRange, type CompanyPeriod, reimbursedOn } from '@waves/core';
 import { Button, Callout, iconSize, Screen, Sheet, Text, useTheme } from '@waves/ui';
 
 import { kindLabel } from '@/components/company/CompanyStatementView';
@@ -34,7 +34,6 @@ import { todayIso } from '@/data/personal';
 import { displayName } from '@/data/types';
 import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
-import { periodRange, type CompanyPeriod } from '@/lib/companyPeriod';
 import { friendlyError } from '@/lib/errors';
 import { renamePrintedPdf } from '@/lib/namedPdf';
 import { printAvailable, printHtmlToFile } from '@/lib/print';
@@ -158,7 +157,7 @@ export function CompanyExport({ groupId }: { groupId: string }) {
       // A reversed custom range reads as the same days the other way round.
       const { from, to } =
         period !== 'custom'
-          ? periodRange(period, todayIso())
+          ? companyPeriodRange(period, todayIso())
           : custom.from <= custom.to
             ? custom
             : { from: custom.to, to: custom.from };

@@ -22,6 +22,8 @@
  * next due on the 28th/29th of February, not the 2nd or 3rd of March.
  */
 
+import { daysInMonth } from '@waves/core';
+
 export enum BackupFrequency {
   Off = 'off',
   Daily = 'daily',
@@ -53,8 +55,7 @@ function addMonths(from: Date, months: number): Date {
   // (31 Jan + 1 month = 2 Mar) never happens, then clamp the day back on.
   shifted.setDate(1);
   shifted.setMonth(shifted.getMonth() + months);
-  const lastDay = new Date(shifted.getFullYear(), shifted.getMonth() + 1, 0).getDate();
-  shifted.setDate(Math.min(day, lastDay));
+  shifted.setDate(Math.min(day, daysInMonth(shifted.getFullYear(), shifted.getMonth() + 1)));
   return shifted;
 }
 

@@ -10,7 +10,6 @@ export interface WealthStrings {
   investments: string;
   rentals: string;
   invested: string;
-  investedNotSpending: string;
   goingIn: string;
   investedSoFar: string;
   /** {invested} {value} {date} */
@@ -39,19 +38,12 @@ export interface WealthStrings {
   leaseEndOptional: string;
   savePropertyBtn: string;
   thisMonth: string;
-  receivedLabel: string;
-  expectedLabel: string;
-  percentReceived: string;
-  receivedOfExpected: string;
-  propertiesCount: string;
   rentBalance: string;
   addShort: string;
   tenantRow: string;
   leaseRow: string;
-  currentRentDue: string;
   refundableDepositHeld: string;
   thisYear: string;
-  propertyExpenses: string;
   receiptsBtn: string;
   goPro: string;
   freeInvestmentLimit: string;
@@ -59,10 +51,8 @@ export interface WealthStrings {
   types: Record<InvestmentType, string>;
   propertyTypes: Record<PropertyType, string>;
   frequencies: Record<RentFrequency, string>;
-  invWhatQ: string;
   invNameQ: string;
   invNamePlaceholder: string;
-  invHowMuchQ: string;
   invDayQ: string;
   invAutoQ: string;
   invAutoYes: string;
@@ -97,8 +87,6 @@ export interface WealthStrings {
   updateValueTitle: string;
   withdrawal: string;
   // rentals
-  propWhatQ: string;
-  propNameQ: string;
   propNamePlaceholder: string;
   payMonthly: string;
   payQuarterly: string;
@@ -115,11 +103,9 @@ export interface WealthStrings {
   noIncrease: string;
   tenantOptional: string;
   tenantPhoneLabel: string;
-  rentedNowQ: string;
   tenantNameQ: string;
   tenantPhone: string;
   rentQ: string;
-  rentFrequencyQ: string;
   depositQ: string;
   /** The lower-case noun used inside a sentence. */
   depositNouns: Record<
@@ -138,16 +124,11 @@ export interface WealthStrings {
   escalationNone: string;
   /** {pct} */
   escalationPct: string;
-  emptyRentals: string;
-  /** {received} {due} */
-  receivedOf: string;
   statusPaid: string;
   statusPart: string;
   statusOverdue: string;
   statusDue: string;
   statusVacant: string;
-  /** {amount} */
-  rentOwed: string;
   /** {amount} {term} */
   depositLine: string;
   /** {paid} {due} {left} */
@@ -156,7 +137,6 @@ export interface WealthStrings {
   leaseEndsIn: string;
   documents: string;
   attachDoc: string;
-  attachPhoto: string;
   attachFile: string;
   docsLocalNote: string;
   readOnlyCopy: string;
@@ -248,15 +228,12 @@ export interface WealthStrings {
   dueThisMonthCap: string;
   addExpense: string;
   expenseNote: string;
-  yearlyIncome: string;
-  yearlyExpense: string;
   last12: string;
   /** {name} {amount} {unit} */
   confirmQ: string;
   yesReceived: string;
   notYet: string;
   partPayment: string;
-  rentReceived: string;
   tenantLeft: string;
   /** {term} */
   settleQ: string;
@@ -340,7 +317,6 @@ export const wealthEn: WealthStrings = {
   investments: 'Investments',
   rentals: 'Rentals',
   invested: 'Invested',
-  investedNotSpending: 'Invested, not spending',
   goingIn: 'Going in each month',
   investedSoFar: 'Invested so far',
   valueLine: 'Invested so far {invested}. Value you entered {value} on {date}.',
@@ -368,19 +344,12 @@ export const wealthEn: WealthStrings = {
   leaseEndOptional: 'Lease end date (optional)',
   savePropertyBtn: 'Save property',
   thisMonth: 'This month',
-  receivedLabel: 'Received',
-  expectedLabel: 'Expected',
-  percentReceived: '{pct}% received',
-  receivedOfExpected: '{received} of {expected}',
-  propertiesCount: 'Properties ({n})',
   rentBalance: 'Rent balance',
   addShort: 'Add',
   tenantRow: 'Tenant',
   leaseRow: 'Lease',
-  currentRentDue: 'Current month rent due',
   refundableDepositHeld: 'Refundable deposit (held)',
   thisYear: 'This year',
-  propertyExpenses: 'Property expenses',
   receiptsBtn: 'Receipts',
   goPro: 'Go Pro',
   freeInvestmentLimit: 'The free plan tracks 3 investments. Pro has no limit.',
@@ -415,10 +384,8 @@ export const wealthEn: WealthStrings = {
     yearly: 'Yearly',
     custom: 'Other',
   },
-  invWhatQ: 'What is it?',
   invNameQ: 'What do you call it?',
   invNamePlaceholder: 'Name',
-  invHowMuchQ: 'How much, and how often?',
   invDayQ: 'Which day?',
   invAutoQ: 'Does the bank take it automatically?',
   invAutoYes: 'Yes, it is automatic',
@@ -453,8 +420,6 @@ export const wealthEn: WealthStrings = {
   tookOutTitle: 'How much did you take out?',
   updateValueTitle: 'What is it worth now?',
   withdrawal: 'Money taken out',
-  propWhatQ: 'What do you rent out?',
-  propNameQ: 'What do you call it?',
   propNamePlaceholder: 'e.g. Home, Shop 2',
   rentDetails: 'Rent details',
   currentlyRented: 'Currently rented',
@@ -470,11 +435,9 @@ export const wealthEn: WealthStrings = {
   payYearly: 'Yearly',
   increasePerYear: '{pct}% a year',
   leaseEnd: 'Lease end',
-  rentedNowQ: 'Is someone renting it now?',
   tenantNameQ: "Tenant's name",
   tenantPhone: 'Phone (optional)',
   rentQ: 'How much rent?',
-  rentFrequencyQ: 'How often is it paid?',
   depositQ: 'How much {term} do you hold?',
   depositNouns: {
     depositAdvance: 'advance',
@@ -493,20 +456,16 @@ export const wealthEn: WealthStrings = {
   escalationQ: 'Does rent go up each year?',
   escalationNone: 'No',
   escalationPct: 'Yes, {pct}%',
-  emptyRentals: 'Add a property to track rent, the deposit you hold and what is still due.',
-  receivedOf: 'Received {received} of {due} this month',
   statusPaid: 'Paid',
   statusPart: 'Part paid',
   statusOverdue: 'Overdue',
   statusDue: 'Due',
   statusVacant: 'Vacant',
-  rentOwed: 'Balance due {amount}',
   depositLine: 'You hold {amount} as {term}. It goes back when the tenant leaves.',
   partLine: 'Part paid: {paid} of {due}. {left} still due.',
   leaseEndsIn: 'Lease ends in {n} days',
   documents: 'Documents',
   attachDoc: 'Attach',
-  attachPhoto: 'Photo',
   attachFile: 'File (PDF)',
   docsLocalNote: 'Kept only on this phone, never uploaded.',
   readOnlyCopy: 'Read-only copy from a Family you left.',
@@ -599,14 +558,11 @@ export const wealthEn: WealthStrings = {
   dueThisMonthCap: 'Due this month',
   addExpense: 'Add expense',
   expenseNote: 'Repair or tax',
-  yearlyIncome: 'Rent received this year',
-  yearlyExpense: 'Spent on this property this year',
   last12: 'Last 12 months',
   confirmQ: 'Did {name} pay {amount} for {unit}?',
   yesReceived: 'Yes, received',
   notYet: 'Not yet',
   partPayment: 'Part payment',
-  rentReceived: 'Rent received',
   tenantLeft: 'Tenant left',
   settleQ: 'How much of the {term} goes back?',
   returned: 'Goes back',
@@ -698,7 +654,6 @@ export const wealthTa: WealthStrings = {
   investments: 'முதலீடுகள்',
   rentals: 'வாடகை சொத்துகள்',
   invested: 'முதலீடு',
-  investedNotSpending: 'முதலீடு, செலவு அல்ல',
   goingIn: 'மாதந்தோறும் செல்வது',
   investedSoFar: 'இதுவரை முதலீடு',
   valueLine: 'இதுவரை முதலீடு {invested}. நீங்கள் {date} அன்று கொடுத்த மதிப்பு {value}.',
@@ -726,19 +681,12 @@ export const wealthTa: WealthStrings = {
   leaseEndOptional: 'குத்தகை முடிவு தேதி (விருப்பம்)',
   savePropertyBtn: 'சொத்தைச் சேமி',
   thisMonth: 'இந்த மாதம்',
-  receivedLabel: 'பெற்றது',
-  expectedLabel: 'எதிர்பார்ப்பு',
-  percentReceived: '{pct}% பெறப்பட்டது',
-  receivedOfExpected: '{expected} இல் {received}',
-  propertiesCount: 'சொத்துகள் ({n})',
   rentBalance: 'வாடகை நிலுவை',
   addShort: 'சேர்',
   tenantRow: 'குடியிருப்பவர்',
   leaseRow: 'குத்தகை',
-  currentRentDue: 'இந்த மாத வாடகை நிலுவை',
   refundableDepositHeld: 'திரும்பப் பெறும் முன்பணம் (வைத்திருப்பது)',
   thisYear: 'இந்த ஆண்டு',
-  propertyExpenses: 'சொத்து செலவுகள்',
   receiptsBtn: 'ரசீதுகள்',
   goPro: 'Pro-ஆக மாறு',
   freeInvestmentLimit: 'இலவச திட்டத்தில் 3 முதலீடுகள் மட்டுமே. Pro-ல் வரம்பு இல்லை.',
@@ -773,10 +721,8 @@ export const wealthTa: WealthStrings = {
     yearly: 'வருடந்தோறும்',
     custom: 'வேறு',
   },
-  invWhatQ: 'என்ன வகை?',
   invNameQ: 'என்ன பெயர் வைக்கிறீர்கள்?',
   invNamePlaceholder: 'பெயர்',
-  invHowMuchQ: 'எவ்வளவு, எத்தனை முறை?',
   invDayQ: 'எந்த நாள்?',
   invAutoQ: 'வங்கி தானாக எடுக்கிறதா?',
   invAutoYes: 'ஆம், தானாக நடக்கும்',
@@ -810,8 +756,6 @@ export const wealthTa: WealthStrings = {
   tookOutTitle: 'எவ்வளவு எடுத்தீர்கள்?',
   updateValueTitle: 'இப்போது என்ன மதிப்பு?',
   withdrawal: 'எடுத்த பணம்',
-  propWhatQ: 'என்ன வாடகைக்கு விடுகிறீர்கள்?',
-  propNameQ: 'என்ன பெயர் வைக்கிறீர்கள்?',
   propNamePlaceholder: 'எ.கா. வீடு, கடை 2',
   rentDetails: 'வாடகை விவரங்கள்',
   currentlyRented: 'தற்போது வாடகைக்கு',
@@ -827,11 +771,9 @@ export const wealthTa: WealthStrings = {
   payYearly: 'ஆண்டுதோறும்',
   increasePerYear: 'ஆண்டுக்கு {pct}%',
   leaseEnd: 'குத்தகை முடிவு',
-  rentedNowQ: 'இப்போது யாரேனும் வாடகைக்கு இருக்கிறார்களா?',
   tenantNameQ: 'குத்தகைதாரர் பெயர்',
   tenantPhone: 'போன் (விருப்பமானால்)',
   rentQ: 'வாடகை எவ்வளவு?',
-  rentFrequencyQ: 'எத்தனை நாட்களுக்கு ஒரு முறை?',
   depositQ: '{term} எவ்வளவு வைத்திருக்கிறீர்கள்?',
   depositNouns: {
     depositAdvance: 'முன்பணம்',
@@ -850,20 +792,16 @@ export const wealthTa: WealthStrings = {
   escalationQ: 'வாடகை ஒவ்வொரு வருடமும் உயருகிறதா?',
   escalationNone: 'இல்லை',
   escalationPct: 'ஆம், {pct}%',
-  emptyRentals: 'வாடகை, முன்பணம் மற்றும் நிலுவை தொகைகளை கண்காணிக்க சொத்தைச் சேருங்கள்.',
-  receivedOf: 'இந்த மாதம் {due}-இல் {received} கிடைத்தது',
   statusPaid: 'செலுத்தியது',
   statusPart: 'பகுதி செலுத்தியது',
   statusOverdue: 'தாமதம்',
   statusDue: 'செலுத்தவேண்டியது',
   statusVacant: 'காலி',
-  rentOwed: 'நிலுவை {amount}',
   depositLine: 'நீங்கள் {term} ஆக {amount} வைத்திருக்கிறீர்கள். குத்தகைதாரர் போகும்போது திரும்பி போகும்.',
   partLine: 'பகுதி செலுத்தியது: {due}-இல் {paid}. {left} இன்னும் வரவேண்டும்.',
   leaseEndsIn: 'குத்தகை {n} நாட்களில் முடிகிறது',
   documents: 'ஆவணங்கள்',
   attachDoc: 'இணை',
-  attachPhoto: 'புகைப்படம்',
   attachFile: 'கோப்பு (PDF)',
   docsLocalNote: 'இந்த போனில் மட்டும் வைக்கப்படும்; பதிவேற்றப்படாது.',
   readOnlyCopy: 'நீங்கள் விலகிய குடும்பத்தின் படிக்க மட்டும் நகல்.',
@@ -957,14 +895,11 @@ export const wealthTa: WealthStrings = {
   dueThisMonthCap: 'இந்த மாதம் வர வேண்டியது',
   addExpense: 'செலவு சேர்',
   expenseNote: 'பழுது அல்லது வரி',
-  yearlyIncome: 'இந்த ஆண்டு வந்த வாடகை',
-  yearlyExpense: 'இந்த ஆண்டு இந்த சொத்தில் செலவு',
   last12: 'கடந்த 12 மாதங்கள்',
   confirmQ: '{name} {unit}-க்கு {amount} கொடுத்தார்களா?',
   yesReceived: 'ஆம், கிடைத்தது',
   notYet: 'இன்னும் இல்லை',
   partPayment: 'பகுதி தொகை',
-  rentReceived: 'வாடகை பெறப்பட்டது',
   tenantLeft: 'குத்தகைதாரர் போய்விட்டார்',
   settleQ: '{term}-இல் எவ்வளவு திரும்பி போகும்?',
   returned: 'திரும்பி போவது',
@@ -1056,7 +991,6 @@ export const wealthHi: WealthStrings = {
   investments: 'निवेश',
   rentals: 'किराया',
   invested: 'निवेश किया',
-  investedNotSpending: 'निवेश, खर्च नहीं',
   goingIn: 'हर महीने जाने वाला',
   investedSoFar: 'अब तक निवेश',
   valueLine: 'अब तक निवेश {invested}। आपने {date} को {value} दर्ज किया था।',
@@ -1084,19 +1018,12 @@ export const wealthHi: WealthStrings = {
   leaseEndOptional: 'लीज़ समाप्ति तिथि (वैकल्पिक)',
   savePropertyBtn: 'संपत्ति सहेजें',
   thisMonth: 'इस महीने',
-  receivedLabel: 'मिला',
-  expectedLabel: 'अपेक्षित',
-  percentReceived: '{pct}% मिला',
-  receivedOfExpected: '{expected} में से {received}',
-  propertiesCount: 'संपत्तियाँ ({n})',
   rentBalance: 'किराया बकाया',
   addShort: 'जोड़ें',
   tenantRow: 'किरायेदार',
   leaseRow: 'लीज़',
-  currentRentDue: 'इस महीने का किराया बाकी',
   refundableDepositHeld: 'वापसी योग्य जमा राशि (रखी हुई)',
   thisYear: 'इस साल',
-  propertyExpenses: 'संपत्ति के खर्च',
   receiptsBtn: 'रसीदें',
   goPro: 'Pro लें',
   freeInvestmentLimit: 'फ्री प्लान में 3 निवेश ट्रैक होते हैं। Pro में कोई सीमा नहीं।',
@@ -1131,10 +1058,8 @@ export const wealthHi: WealthStrings = {
     yearly: 'हर साल',
     custom: 'अन्य',
   },
-  invWhatQ: 'यह क्या है?',
   invNameQ: 'आप इसे क्या कहते हैं?',
   invNamePlaceholder: 'नाम',
-  invHowMuchQ: 'कितना, और कितनी बार?',
   invDayQ: 'कौन सा दिन?',
   invAutoQ: 'क्या बैंक खुद काटता है?',
   invAutoYes: 'हाँ, अपने आप होता है',
@@ -1168,8 +1093,6 @@ export const wealthHi: WealthStrings = {
   tookOutTitle: 'कितने पैसे निकाले?',
   updateValueTitle: 'अभी इसकी कीमत क्या है?',
   withdrawal: 'निकाले गए पैसे',
-  propWhatQ: 'आप क्या किराये पर दे रहे हैं?',
-  propNameQ: 'आप इसे क्या कहते हैं?',
   propNamePlaceholder: 'जैसे घर, दुकान 2',
   rentDetails: 'किराये का विवरण',
   currentlyRented: 'अभी किराये पर',
@@ -1185,11 +1108,9 @@ export const wealthHi: WealthStrings = {
   payYearly: 'वार्षिक',
   increasePerYear: 'साल में {pct}%',
   leaseEnd: 'लीज़ की समाप्ति',
-  rentedNowQ: 'क्या अभी कोई किराये पर है?',
   tenantNameQ: 'किरायेदार का नाम',
   tenantPhone: 'फोन (वैकल्पिक)',
   rentQ: 'किराया कितना है?',
-  rentFrequencyQ: 'किराया कितने समय पर मिलता है?',
   depositQ: '{term} कितना रखा है?',
   depositNouns: {
     depositAdvance: 'अग्रिम',
@@ -1208,20 +1129,16 @@ export const wealthHi: WealthStrings = {
   escalationQ: 'क्या किराया हर साल बढ़ता है?',
   escalationNone: 'नहीं',
   escalationPct: 'हाँ, {pct}%',
-  emptyRentals: 'किराया, जमा राशि और बकाया ट्रैक करने के लिए संपत्ति जोड़ें।',
-  receivedOf: 'इस महीने {due} में से {received} मिला',
   statusPaid: 'मिल गया',
   statusPart: 'आंशिक मिला',
   statusOverdue: 'देरी',
   statusDue: 'बाकी है',
   statusVacant: 'खाली',
-  rentOwed: 'बकाया {amount}',
   depositLine: 'आपने {term} के रूप में {amount} रखा है। किरायेदार जाने पर वापस मिलेगा।',
   partLine: 'आंशिक मिला: {due} में से {paid}। {left} अभी बाकी है।',
   leaseEndsIn: 'किरायानामा {n} दिनों में खत्म होगा',
   documents: 'दस्तावेज़',
   attachDoc: 'जोड़ें',
-  attachPhoto: 'फ़ोटो',
   attachFile: 'फ़ाइल (PDF)',
   docsLocalNote: 'सिर्फ़ इसी फ़ोन में रहता है, अपलोड नहीं होता।',
   readOnlyCopy: 'आपके छोड़े हुए परिवार की केवल-पढ़ने वाली प्रति।',
@@ -1313,14 +1230,11 @@ export const wealthHi: WealthStrings = {
   dueThisMonthCap: 'इस महीने बाकी',
   addExpense: 'खर्च जोड़ें',
   expenseNote: 'मरम्मत या टैक्स',
-  yearlyIncome: 'इस साल मिला किराया',
-  yearlyExpense: 'इस साल इस संपत्ति पर खर्च',
   last12: 'पिछले 12 महीने',
   confirmQ: 'क्या {name} ने {unit} के लिए {amount} दिया?',
   yesReceived: 'हाँ, मिल गया',
   notYet: 'अभी नहीं',
   partPayment: 'आंशिक भुगतान',
-  rentReceived: 'किराया मिला',
   tenantLeft: 'किरायेदार चला गया',
   settleQ: '{term} में से कितना वापस जाएगा?',
   returned: 'वापस जाएगा',
@@ -1412,7 +1326,6 @@ export const wealthAr: WealthStrings = {
   investments: 'الاستثمارات',
   rentals: 'الإيجارات',
   invested: 'مستثمر',
-  investedNotSpending: 'مستثمر، وليس إنفاقًا',
   goingIn: 'يُضاف كل شهر',
   investedSoFar: 'المستثمر حتى الآن',
   valueLine: 'المستثمر حتى الآن {invested}. القيمة التي أدخلتها {value} بتاريخ {date}.',
@@ -1440,19 +1353,12 @@ export const wealthAr: WealthStrings = {
   leaseEndOptional: 'تاريخ انتهاء العقد (اختياري)',
   savePropertyBtn: 'احفظ العقار',
   thisMonth: 'هذا الشهر',
-  receivedLabel: 'المستلَم',
-  expectedLabel: 'المتوقَّع',
-  percentReceived: 'تم استلام {pct}%',
-  receivedOfExpected: '{received} من {expected}',
-  propertiesCount: 'العقارات ({n})',
   rentBalance: 'رصيد الإيجار',
   addShort: 'إضافة',
   tenantRow: 'المستأجر',
   leaseRow: 'العقد',
-  currentRentDue: 'إيجار الشهر الحالي المستحق',
   refundableDepositHeld: 'التأمين المسترد (محتجز)',
   thisYear: 'هذا العام',
-  propertyExpenses: 'مصروفات العقار',
   receiptsBtn: 'الإيصالات',
   goPro: 'اشترك في Pro',
   freeInvestmentLimit: 'الخطة المجانية تتابع 3 استثمارات فقط. Pro بلا حدود.',
@@ -1487,10 +1393,8 @@ export const wealthAr: WealthStrings = {
     yearly: 'سنويًا',
     custom: 'أخرى',
   },
-  invWhatQ: 'ما نوعه؟',
   invNameQ: 'ماذا تسمّيه؟',
   invNamePlaceholder: 'الاسم',
-  invHowMuchQ: 'كم المبلغ؟ وكم مرة؟',
   invDayQ: 'أي يوم؟',
   invAutoQ: 'هل يخصمه البنك تلقائيًا؟',
   invAutoYes: 'نعم، يتم تلقائيًا',
@@ -1524,8 +1428,6 @@ export const wealthAr: WealthStrings = {
   tookOutTitle: 'كم سحبت؟',
   updateValueTitle: 'ما قيمته الآن؟',
   withdrawal: 'مبلغ مسحوب',
-  propWhatQ: 'ماذا تؤجّر؟',
-  propNameQ: 'ماذا تسمّيه؟',
   propNamePlaceholder: 'مثل: المنزل، محل 2',
   rentDetails: 'تفاصيل الإيجار',
   currentlyRented: 'مؤجَّر حاليًا',
@@ -1541,11 +1443,9 @@ export const wealthAr: WealthStrings = {
   payYearly: 'سنويًا',
   increasePerYear: '{pct}% في السنة',
   leaseEnd: 'نهاية العقد',
-  rentedNowQ: 'هل يسكنه مستأجر الآن؟',
   tenantNameQ: 'اسم المستأجر',
   tenantPhone: 'الهاتف (اختياري)',
   rentQ: 'كم الإيجار؟',
-  rentFrequencyQ: 'كم مرة يُدفع؟',
   depositQ: 'كم لديك من {term}؟',
   depositNouns: {
     depositAdvance: 'دفعة مقدمة',
@@ -1564,20 +1464,16 @@ export const wealthAr: WealthStrings = {
   escalationQ: 'هل يرتفع الإيجار كل سنة؟',
   escalationNone: 'لا',
   escalationPct: 'نعم، {pct}%',
-  emptyRentals: 'أضف عقارًا لمتابعة الإيجار والتأمين والمبالغ المستحقة.',
-  receivedOf: 'استلمت {received} من {due} هذا الشهر',
   statusPaid: 'مدفوع',
   statusPart: 'مدفوع جزئيًا',
   statusOverdue: 'متأخر',
   statusDue: 'مستحق',
   statusVacant: 'شاغر',
-  rentOwed: 'المتبقي {amount}',
   depositLine: 'لديك {amount} كـ{term}. يُعاد للمستأجر عند مغادرته.',
   partLine: 'مدفوع جزئيًا: {paid} من {due}. {left} لا يزال مستحقًا.',
   leaseEndsIn: 'ينتهي العقد خلال {n} أيام',
   documents: 'المستندات',
   attachDoc: 'إرفاق',
-  attachPhoto: 'صورة',
   attachFile: 'ملف (PDF)',
   docsLocalNote: 'تبقى على هذا الهاتف فقط ولا يتم رفعها.',
   readOnlyCopy: 'نسخة للقراءة فقط من عائلة غادرتها.',
@@ -1669,14 +1565,11 @@ export const wealthAr: WealthStrings = {
   dueThisMonthCap: 'مستحق هذا الشهر',
   addExpense: 'أضف مصروفًا',
   expenseNote: 'صيانة أو ضريبة',
-  yearlyIncome: 'الإيجار المحصّل هذا العام',
-  yearlyExpense: 'المصروف على هذا العقار هذا العام',
   last12: 'آخر 12 شهرًا',
   confirmQ: 'هل دفع {name} مبلغ {amount} عن {unit}؟',
   yesReceived: 'نعم، تم الاستلام',
   notYet: 'ليس بعد',
   partPayment: 'دفع جزئي',
-  rentReceived: 'إيجار مستلم',
   tenantLeft: 'غادر المستأجر',
   settleQ: 'كم يُرد من {term}؟',
   returned: 'يُرد',

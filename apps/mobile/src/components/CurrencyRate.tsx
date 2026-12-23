@@ -22,6 +22,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Image, Pressable, TextInput, View } from 'react-native';
 
 import {
+  minorFromDigits,
+  typedAmountText,
   convert,
   convertWithRecord,
   currencySymbol,
@@ -735,11 +737,12 @@ export function CurrencyRate({
 }
 
 /**
- * "4562.50" → 456250 minor units. Parsed as digits, never as a float.
+ * "4562.50" → 456250 minor units. Parsed as digits, never as a float. A lone comma is the decimal
+ * point where the expense amount reads it as one: "12,50" once meant 1250 here, a rate 100x out.
  * Exported only so `test/currencyRate.test.ts` can reach it.
  */
 export function parseMinor(text: string, currency: string): bigint {
-  const trimmed = text.trim().replace(/,/g, '');
+  const trimmed = typedAmountText(text, currency).replace(/,/g, '');
   if (!/^\d+(\.\d+)?$/.test(trimmed)) throw new Error('not an amount');
   const exponent = minorUnitExponent(currency);
   const [whole = '0', fraction = ''] = trimmed.split('.');
@@ -747,8 +750,7 @@ export function parseMinor(text: string, currency: string): bigint {
   // built from "10.999" read as 10.99 is a rate for a figure nobody typed.
   // Trailing zeros are harmless ("1500.00" JPY is ¥1500).
   if (/[1-9]/.test(fraction.slice(exponent))) throw new Error('not an amount');
-  const padded = (fraction + '0'.repeat(exponent)).slice(0, exponent);
-  return BigInt(whole + padded);
+  return minorFromDigits(whole, fraction, exponent);
 }
 
 function inputStyle(theme: ReturnType<typeof useTheme>) {

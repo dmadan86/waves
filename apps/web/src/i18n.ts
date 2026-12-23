@@ -235,7 +235,6 @@ export interface WebStrings {
     isOwed: string;
     owes: string;
     whoPaysWhom: string;
-    whoPaysWhomNote: string;
     /** The who-pays-whom rows, worded as the phone words them. */
     youPayName: string;
     namePaysYou: string;
@@ -244,7 +243,6 @@ export interface WebStrings {
     yourPayments: string;
     otherPayments: string;
     addAnExpense: string;
-    installNote: string;
   };
   /** Adding one expense, equally split, and nothing cleverer. */
   add: {
@@ -268,7 +266,6 @@ export interface WebStrings {
     editTitle: string;
     splitMethod: string;
     invalidSplit: string;
-    runningSum: string;
     cannotEditSplit: string;
   };
   /** Attaching where a spend happened (A43). Coordinates only on the web — the
@@ -844,11 +841,8 @@ export interface WebStrings {
     signOut: string;
     guestLabel: string;
     overviewTitle: string;
-    groupsCount: PluralForms;
-    youreOwed: string;
     youOwe: string;
     net: string;
-    activeGroups: string;
     /** The one-line answer the dashboard hero gives: are you up or down. */
     youGetBack: string;
     youNeedToPay: string;
@@ -865,7 +859,6 @@ export interface WebStrings {
     guestTitle: string;
     guestBody: string;
     guestCta: string;
-    selectGroupHint: string;
     membersCount: PluralForms;
     yourNet: string;
     openGroup: string;
@@ -927,8 +920,6 @@ export interface WebStrings {
     disputedBadge: string;
     markNeedsFix: string;
     markCorrect: string;
-    resolvedNeedsFix: string;
-    resolvedCorrect: string;
     withdrawn: string;
     splitKind: {
       equal: string;
@@ -1191,17 +1182,10 @@ export interface WebStrings {
     currency: string;
     country: string;
     paymentHandle: string;
-    paymentHandleBody: string;
     paymentRail: string;
     save: string;
     saved: string;
     notifications: string;
-    notifyInvolvesMe: string;
-    notifyDigest: string;
-    notifySettlements: string;
-    notifyNudges: string;
-    notifyWeekly: string;
-    notifyEmail: string;
     language: string;
     languageBody: string;
     guestTitle: string;
@@ -1255,7 +1239,6 @@ export interface WebStrings {
      * the oracle it exists to close.
      */
     findRow: string;
-    findRowHint: string;
     findTitle: string;
     findHint: string;
     findPlaceholder: string;
@@ -1638,16 +1621,12 @@ export const en: WebStrings = {
     isOwed: 'is owed',
     owes: 'owes',
     whoPaysWhom: 'Who pays whom',
-    whoPaysWhomNote:
-      'The fewest payments that settle everybody. Nobody is made to pay somebody they never split anything with.',
     youPayName: 'You pay {name}',
     namePaysYou: '{name} pays you',
     paysWhom: '{from} pays {to}',
     yourPayments: 'Your payments',
     otherPayments: 'Between other people',
     addAnExpense: 'Add an expense',
-    installNote:
-      'Install Waves to scan receipts, settle over UPI and keep this working without a signal.',
   },
   add: {
     title: 'Add an expense',
@@ -1670,7 +1649,6 @@ export const en: WebStrings = {
     editTitle: 'Edit expense',
     splitMethod: 'How to split',
     invalidSplit: 'These shares do not add up yet.',
-    runningSum: '{sum} of {total}',
     cannotEditSplit: 'This bill was split in a way the web cannot edit yet — open it in the app.',
   },
   itemize: {
@@ -2097,11 +2075,8 @@ export const en: WebStrings = {
     signOut: 'Sign out',
     guestLabel: 'Guest',
     overviewTitle: 'Overview',
-    groupsCount: { one: '{n} group', other: '{n} groups' },
-    youreOwed: "You're owed",
     youOwe: 'You owe',
     net: 'Net position',
-    activeGroups: 'Active groups',
     youGetBack: 'You get back',
     youNeedToPay: 'You need to pay',
     addExpense: 'Add expense',
@@ -2116,7 +2091,6 @@ export const en: WebStrings = {
     guestTitle: "You're browsing as a guest",
     guestBody: 'Sign in to keep your groups and add across more than one.',
     guestCta: 'Sign in',
-    selectGroupHint: 'Pick a group to see who owes whom.',
     membersCount: { one: '{n} member', other: '{n} members' },
     yourNet: 'Your balance',
     openGroup: 'Open group',
@@ -2164,8 +2138,6 @@ export const en: WebStrings = {
     disputedBadge: 'Flagged',
     markNeedsFix: 'Agree it needs fixing',
     markCorrect: 'It is correct',
-    resolvedNeedsFix: 'Agreed it needs fixing',
-    resolvedCorrect: 'Marked correct',
     withdrawn: 'Withdrawn',
     splitKind: {
       equal: 'Split equally',
@@ -2403,17 +2375,10 @@ export const en: WebStrings = {
     currency: 'Default currency',
     country: 'Country',
     paymentHandle: 'Payment handle',
-    paymentHandleBody: 'Shown to people settling up with you, so they can pay without asking.',
     paymentRail: 'Paid via',
     save: 'Save',
     saved: 'Saved',
     notifications: 'What we tell you about',
-    notifyInvolvesMe: 'Only things that involve me',
-    notifyDigest: 'A daily summary of group activity',
-    notifySettlements: 'When somebody pays me, or asks me to confirm',
-    notifyNudges: 'Reminders somebody sends me',
-    notifyWeekly: 'A weekly email',
-    notifyEmail: 'Email me at all',
     language: 'Language',
     languageBody: 'Changing this reloads the page.',
     guestTitle: 'You are a guest',
@@ -2454,7 +2419,6 @@ export const en: WebStrings = {
     noneHere: '{name} is not on anything here yet.',
     squareWith: 'You are square with each other.',
     findRow: 'Find someone',
-    findRowHint: 'By their exact email address or phone number',
     findTitle: 'Find someone',
     findHint: 'Type the exact email address or phone number they use on Waves.',
     findPlaceholder: 'Email or phone',

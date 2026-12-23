@@ -350,24 +350,35 @@ export function fallbackCurrency(): CurrencyCode {
   return typeof deviceCurrency === 'function' ? deviceCurrency() : deviceCurrency;
 }
 
-/** First day of the week by region (CLDR): 0 = Sunday, 1 = Monday, 6 = Saturday. */
-const WEEK_START_SUNDAY = new Set(['US', 'IN', 'CA', 'JP', 'BR', 'MX', 'IL', 'PH', 'ZA', 'SG']);
-const WEEK_START_SATURDAY = new Set([
-  'SA',
-  'QA',
-  'KW',
-  'BH',
-  'OM',
-  'EG',
-  'IQ',
-  'JO',
-  'DZ',
-  'LY',
-  'SY',
-  'AF',
-  'IR',
-]);
-export function weekStartForRegion(countryCode: string | null | undefined): 0 | 1 | 6 {
+/** A weekday a region's week can open on: 0 = Sunday, 1 = Monday, 5 = Friday, 6 = Saturday. */
+export type WeekStart = 0 | 1 | 5 | 6;
+
+/**
+ * Where a week does not open on Monday, from CLDR 48, for an engine with no week data (Hermes, so
+ * the phone app). CLDR moves: Saudi Arabia now opens on Sunday and the UAE on Monday.
+ * `calendar.test.ts` compares this with the engine's own answer for every region.
+ */
+const WEEK_START_BY_REGION: ReadonlyMap<string, WeekStart> = new Map(
+  (
+    [
+      [5, 'MV'],
+      [6, 'AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY'],
+      [
+        0,
+        'AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN IS JM JP KE KH KR LA MH MM MO ' +
+          'MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW',
+      ],
+    ] as const
+  ).flatMap(([day, regions]) => regions.split(' ').map((region) => [region, day] as const)),
+);
+
+/** The table's answer alone, never the engine's; Monday for a region it does not list. */
+export function weekStartFromTable(countryCode: string | null | undefined): WeekStart {
+  return WEEK_START_BY_REGION.get((countryCode ?? '').trim().toUpperCase()) ?? 1;
+}
+
+/** First day of the week by region: the engine's CLDR data where it has it, else the table. */
+export function weekStartForRegion(countryCode: string | null | undefined): WeekStart {
   const country = (countryCode ?? '').trim().toUpperCase();
   try {
     // `getWeekInfo` (or the older `weekInfo`) where the engine has it; 7 = Sunday.
@@ -376,13 +387,11 @@ export function weekStartForRegion(countryCode: string | null | undefined): 0 | 
       weekInfo?: { firstDay: number };
     };
     const first = (locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay;
-    if (country && first !== undefined) return first === 7 ? 0 : first === 6 ? 6 : 1;
+    if (country && first !== undefined) return (first % 7) as WeekStart;
   } catch {
     // fall through to the table
   }
-  if (WEEK_START_SUNDAY.has(country)) return 0;
-  if (WEEK_START_SATURDAY.has(country)) return 6;
-  return 1; // AE moved to Monday-start; GB, AU and the rest of Europe too
+  return weekStartFromTable(country);
 }
 
 /** The device's own IANA zone, for a group or day with no stored zone; UTC if unreadable. */

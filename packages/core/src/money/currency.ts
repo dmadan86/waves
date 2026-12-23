@@ -89,6 +89,15 @@ export function minorUnitScale(currency: CurrencyCode): bigint {
   return 10n ** BigInt(minorUnitExponent(currency));
 }
 
+/**
+ * Whole and fractional digit strings to minor units, exactly: the step every amount parser ends in.
+ * Fraction digits past `exponent` are dropped here; whether that is right, or should be refused or
+ * rounded, is each parser's own rule and is decided before the call.
+ */
+export function minorFromDigits(whole: string, fraction: string, exponent: number): bigint {
+  return BigInt((whole || '0') + fraction.slice(0, exponent).padEnd(exponent, '0'));
+}
+
 export enum MoneyErrorCode {
   InvalidCurrency = 'INVALID_CURRENCY',
   CurrencyMismatch = 'CURRENCY_MISMATCH',

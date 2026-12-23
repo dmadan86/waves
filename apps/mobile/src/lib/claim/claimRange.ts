@@ -1,25 +1,19 @@
 /** Quick date ranges for picking claim entries, and the PDF's file name. Pure; dates are YYYY-MM-DD. */
+import { startOfWeek, type WeekStart } from '@waves/core';
+
 export type ClaimRangeKind = 'today' | 'week' | 'month' | 'all';
 
-function shift(iso: string, days: number): string {
-  const d = new Date(`${iso}T00:00:00.000Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
-/** `weekStart` is 0 (Sunday), 1 (Monday) or 6 (Saturday), as `weekStartForRegion` gives. */
+/** `weekStart` is what `weekStartForRegion` gives. */
 export function claimRange(
   kind: ClaimRangeKind,
   today: string,
-  weekStart: 0 | 1 | 6,
+  weekStart: WeekStart,
 ): { from: string; to: string } {
   switch (kind) {
     case 'today':
       return { from: today, to: today };
-    case 'week': {
-      const day = new Date(`${today}T00:00:00.000Z`).getUTCDay();
-      return { from: shift(today, -((day - weekStart + 7) % 7)), to: today };
-    }
+    case 'week':
+      return { from: startOfWeek(today, weekStart), to: today };
     case 'month':
       return { from: `${today.slice(0, 7)}-01`, to: today };
     case 'all':
