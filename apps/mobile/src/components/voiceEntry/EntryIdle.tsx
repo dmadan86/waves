@@ -22,6 +22,7 @@ import { Text, useTheme } from '@waves/ui';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WavesCompanion } from '@/components/companion/WavesCompanion';
+import { MANTA_ASPECT, mantaWidth } from '@/components/companion/mantaTheme';
 import { useStrings } from '@/i18n';
 import { useReducedMotion } from '@/lib/reducedMotion';
 
@@ -54,7 +55,7 @@ function IdleWave() {
     for (let i = 0; i <= 48; i++) {
       const u = i / 48;
       const env = Math.pow(Math.sin(Math.PI * u), 2);
-      const y = WAVE_H / 2 - env * (WAVE_H * 0.4) * Math.sin(u * 3 * 2 * Math.PI - phase.value);
+      const y = WAVE_H / 2 - env * (WAVE_H * 0.3) * Math.sin(u * 3 * 2 * Math.PI - phase.value);
       d += `${i === 0 ? 'M' : 'L'}${(u * WAVE_W).toFixed(1)} ${y.toFixed(1)} `;
     }
     return { d };
@@ -70,8 +71,8 @@ function IdleWave() {
       </Defs>
       <AnimatedPath
         animatedProps={props}
-        stroke={WAVE}
-        strokeOpacity={0.25}
+        stroke="url(#idleWave)"
+        strokeOpacity={0.3}
         strokeWidth={6}
         fill="none"
       />
@@ -102,7 +103,8 @@ export function EntryIdle({
   const { t } = useStrings();
   const s = t.voiceEntry;
   const [typing, setTyping] = useState(false);
-  const manta = Math.min(220, width * 0.55);
+  // A mid size: about 45% of the screen wide, as in the mockup (120+ would fill the width).
+  const manta = 72;
   return (
     <View
       style={{
@@ -115,7 +117,7 @@ export function EntryIdle({
         style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.spacing.lg }}
       >
         {quiet ? (
-          <View style={{ height: manta * 0.6 }} />
+          <View style={{ height: mantaWidth(manta, width) * MANTA_ASPECT }} />
         ) : (
           <WavesCompanion mood="idle" size={manta} />
         )}
