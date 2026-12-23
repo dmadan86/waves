@@ -54,12 +54,10 @@ import { isWidgetSrc } from '@/lib/captureSource';
 import { markWidgetUsed } from '@/lib/widgetIntro';
 
 import { EntryIdle } from './EntryIdle';
-import { EntryListening } from './EntryListening';
 import { RoundMic, SpaceChip, TypeField } from './EntryParts';
 import { EntryHeard, EntryList, EntrySavedCard, type EntryFmt } from './EntryReview';
 
 /** Held at least this long, a press is a hold: letting go finishes. Shorter is a tap. */
-const HOLD_MS = 400;
 
 type Phase = 'idle' | 'listening' | 'review';
 
@@ -158,14 +156,10 @@ export function VoiceEntryScreen() {
   const [typed, setTyped] = useState('');
   const [stage, setStage] = useState<CaptureStage | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [end, setEnd] = useState<{ seq: number; mode: 'send' | 'cancel' } | null>(null);
-  const [holding, setHolding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [undoing, setUndoing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const endSeq = useRef(0);
-  const pressedAt = useRef(0);
 
   useEffect(() => {
     warmVoiceCapture();
@@ -241,22 +235,8 @@ export function VoiceEntryScreen() {
   const begin = (): void => {
     setError(null);
     setStage(null);
-    setEnd(null);
     setAttempt((current) => current + 1);
     setPhase('listening');
-  };
-  const micIn = (): void => {
-    pressedAt.current = Date.now();
-    setHolding(true);
-    begin();
-  };
-  const micOut = (): void => {
-    setHolding(false);
-    // A long press finished by letting go; a tap stays open until tapped again.
-    if (Date.now() - pressedAt.current >= HOLD_MS) {
-      endSeq.current += 1;
-      setEnd({ seq: endSeq.current, mode: 'send' });
-    }
   };
   const backFromMic = (): void =>
     setPhase(drafts.length > 0 || batches.length > 0 ? 'review' : 'idle');
@@ -365,6 +345,15 @@ export function VoiceEntryScreen() {
     phase === 'listening' &&
     (stage?.status === 'permission' || stage?.status === 'error' || stage?.status === 'noSpeech');
   const reviewing = drafts.length > 0;
+  const live =
+    phase === 'listening' && !capFailed
+      ? {
+          stage,
+          rows: liveRows,
+          cheer: { n: liveRows.length, big: false },
+          onStop: () => stage?.onMicPress(),
+        }
+      : null;
   const celebrating = !reviewing && batches.length > 0 && phase !== 'listening';
   // Nothing yet: the idle page, which also stays under the listening page so a held mic keeps its touch.
   const showIdle = !reviewing && batches.length === 0 && !heard;
@@ -410,19 +399,8 @@ export function VoiceEntryScreen() {
             typed={typed}
             onType={setTyped}
             onSubmit={ingest}
-            onMicIn={micIn}
-            onMicOut={micOut}
-            live={
-              phase === 'listening' && !capFailed
-                ? {
-                    stage,
-                    rows: liveRows,
-                    cheer: { n: liveRows.length, big: false },
-                    hold: holding,
-                    onStop: () => stage?.onMicPress(),
-                  }
-                : null
-            }
+            onStart={begin}
+            live={live}
           />
         ) : (
           <>
@@ -570,7 +548,7 @@ export function VoiceEntryScreen() {
                     right: 0,
                     bottom: 0,
                     backgroundColor: theme.color.bg,
-                    paddingBottom: insets.bottom,
+                    paddingBottom: capFailed ? insets.bottom : 0,
                   }
             }
           >
@@ -588,12 +566,13 @@ export function VoiceEntryScreen() {
                 onSettings={() => void Linking.openSettings()}
               />
             ) : showIdle ? null : (
-              <EntryListening
-                stage={stage}
-                rows={liveRows}
-                cheer={{ n: liveRows.length, big: false }}
-                hold={holding}
-                onStop={() => stage?.onMicPress()}
+              // After a save ("Anything else?"), listening looks exactly like the first page.
+              <EntryIdle
+                typed={typed}
+                onType={setTyped}
+                onSubmit={ingest}
+                onStart={begin}
+                live={live}
               />
             )}
             <VoiceMicPanel
@@ -603,8 +582,6 @@ export function VoiceEntryScreen() {
               groupId={space.kind === 'group' ? space.groupId : null}
               {...captureConfig}
               onStage={setStage}
-              endSignal={end}
-              onEndConsumed={() => setEnd(null)}
               onDone={(text, info) => {
                 const said = text.trim();
                 if (said) ingest(said, info.alternatives ?? []);

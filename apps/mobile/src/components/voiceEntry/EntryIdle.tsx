@@ -2,12 +2,12 @@
  * The mic page, as the owner's mockup: a manta over its ripples, "Just say it.", a glowing wave,
  * one line of help, and a wide Start speaking pill. Listening happens on this same page (no page
  * change): the wave follows the voice, the words and the entries found so far replace the help
- * line, and the pill becomes the finish button. A tap starts and a second tap stops; a held press
- * finishes on release. "Type instead" opens the keyboard when speaking out loud is not possible.
+ * line, and the pill becomes the finish button: one tap starts, the next tap stops. "Type instead"
+ * opens the keyboard when speaking out loud is not possible.
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Reanimated, {
   cancelAnimation,
@@ -31,7 +31,6 @@ import { settleEntering } from '@/lib/anim';
 import { useReducedMotion } from '@/lib/reducedMotion';
 
 import { EntryBadge, TypeField } from './EntryParts';
-import type { LiveRow } from './EntryListening';
 
 /** The mockup's colours; this screen is always dark. */
 const PILL = '#9AD4FF';
@@ -90,13 +89,20 @@ function IdleWave({ level }: { level?: SharedValue<number> | null }) {
   );
 }
 
+export interface LiveRow {
+  key: string;
+  label: string;
+  amount: string;
+  category: string | null;
+  note: string;
+  income: boolean;
+}
+
 /** While listening: what the capture reports, the entries found so far, and how to finish. */
 export interface EntryLive {
   stage: CaptureStage | null;
   rows: readonly LiveRow[];
   cheer: MantaCheer;
-  /** The finger is still down on the pill: "Release to review". */
-  hold: boolean;
   onStop: () => void;
 }
 
@@ -104,15 +110,13 @@ export function EntryIdle({
   typed,
   onType,
   onSubmit,
-  onMicIn,
-  onMicOut,
+  onStart,
   live,
 }: {
   typed: string;
   onType: (text: string) => void;
   onSubmit: (text: string) => void;
-  onMicIn: () => void;
-  onMicOut: () => void;
+  onStart: () => void;
   /** Set while listening: the same page shows the live words instead of the help line. */
   live?: EntryLive | null;
 }) {
@@ -122,15 +126,12 @@ export function EntryIdle({
   const { t, locale } = useStrings();
   const s = t.voiceEntry;
   const [typing, setTyping] = useState(false);
-  // The press that started listening also ends it when held; a later tap is the finish.
-  const began = useRef(false);
   // A mid size: about 45% of the screen wide, as in the mockup (120+ would fill the width).
   const manta = 72;
   const status = live?.stage?.status;
   const listening = status === 'listening';
   const finishing = status === 'processing';
   const words = live?.stage?.transcript ?? '';
-  const finishLabel = live?.hold ? s.releaseToReview : s.tapToFinish;
   return (
     <View
       style={{
@@ -217,22 +218,8 @@ export function EntryIdle({
         <Pressable
           testID={live ? 'entry-stop' : 'entry-mic'}
           accessibilityRole="button"
-          accessibilityLabel={live ? finishLabel : s.speak}
-          onPressIn={() => {
-            if (live) return;
-            began.current = true;
-            onMicIn();
-          }}
-          onPressOut={() => {
-            if (began.current) onMicOut();
-          }}
-          onPress={() => {
-            if (began.current) {
-              began.current = false;
-              return;
-            }
-            live?.onStop();
-          }}
+          accessibilityLabel={live ? s.tapToFinish : s.speak}
+          onPress={live ? live.onStop : onStart}
           style={({ pressed }) => ({
             minHeight: 56,
             borderRadius: 28,
@@ -246,7 +233,7 @@ export function EntryIdle({
         >
           <Ionicons name={live ? 'stop' : 'mic-outline'} size={22} color={PILL_INK} />
           <Text variant="subheading" style={{ color: PILL_INK }}>
-            {live ? finishLabel : s.speak}
+            {live ? s.tapToFinish : s.speak}
           </Text>
         </Pressable>
         {live ? (

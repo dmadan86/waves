@@ -19,7 +19,6 @@ export interface VoiceEntryStrings {
   hint: string;
   hintExample: string;
   entriesSoFar: PluralForms;
-  releaseToReview: string;
   tapToFinish: string;
   checkBeforeSaving: string;
   reviewOne: string;
@@ -98,7 +97,6 @@ export const voiceEntryEn: VoiceEntryStrings = {
   hint: 'Try “{example}”',
   hintExample: 'coffee 30, cab 120',
   entriesSoFar: { one: '{n} entry so far', other: '{n} entries so far' },
-  releaseToReview: 'Release to review',
   tapToFinish: 'Tap to finish',
   checkBeforeSaving: 'You can check each entry before saving.',
   reviewOne: 'Review entry',
@@ -166,7 +164,6 @@ export const voiceEntryHi: VoiceEntryStrings = {
   hint: 'कहकर देखें “{example}”',
   hintExample: 'कॉफ़ी 30, कैब 120',
   entriesSoFar: { one: 'अब तक {n} एंट्री', other: 'अब तक {n} एंट्री' },
-  releaseToReview: 'देखने के लिए छोड़ें',
   tapToFinish: 'पूरा करने के लिए टैप करें',
   checkBeforeSaving: 'सेव करने से पहले हर एंट्री जाँच सकते हैं।',
   reviewOne: 'एंट्री देखें',
@@ -234,7 +231,6 @@ export const voiceEntryTa: VoiceEntryStrings = {
   hint: 'இப்படிச் சொல்லுங்கள் “{example}”',
   hintExample: 'காபி 30, கேப் 120',
   entriesSoFar: { one: 'இதுவரை {n} பதிவு', other: 'இதுவரை {n} பதிவுகள்' },
-  releaseToReview: 'பார்க்க விடுங்கள்',
   tapToFinish: 'முடிக்க தட்டவும்',
   checkBeforeSaving: 'சேமிக்கும் முன் ஒவ்வொரு பதிவையும் சரிபார்க்கலாம்.',
   reviewOne: 'பதிவைப் பாருங்கள்',
@@ -306,7 +302,6 @@ export const voiceEntryAr: VoiceEntryStrings = {
     two: 'إدخالان حتى الآن',
     other: '{n} إدخالات حتى الآن',
   },
-  releaseToReview: 'ارفع إصبعك للمراجعة',
   tapToFinish: 'اضغط للإنهاء',
   checkBeforeSaving: 'يمكنك فحص كل إدخال قبل الحفظ.',
   reviewOne: 'مراجعة الإدخال',
