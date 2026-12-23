@@ -13,6 +13,7 @@ import {
   clamp,
   frameSeconds,
   moodDrive,
+  moodPose,
   smoothLevel,
   type MantaMood,
 } from './mantaMotion';
@@ -114,6 +115,9 @@ export function createMantaRunner(deps: RunnerDeps, opts: RunnerOptions): MantaR
   let motion = 1;
   let lift = 0;
   let drive = moodDrive('idle');
+  let mood: MantaMood = 'idle';
+  // The posture eases toward each mood's pose, so a change of mood never snaps.
+  const pose = { yaw: 0, roll: 0, pitch: 0, rise: 0 };
   let cheerT = -1;
   // The model's own glide clip, when it has one: it drives the fins instead of the morph weights.
   let mixer: any = null;
@@ -213,15 +217,21 @@ export function createMantaRunner(deps: RunnerDeps, opts: RunnerOptions): MantaR
       for (let i = 0; i < w.length; i++) w[i] *= depth;
     }
     const f = morphFrame(phase, flapVoice, clock, Math.max(motion, joy.flap), lift);
+    const want = moodPose(mood, clock);
+    const k = 1 - Math.exp(-3.5 * dt);
+    pose.yaw += (want.yaw - pose.yaw) * k;
+    pose.roll += (want.roll - pose.roll) * k;
+    pose.pitch += (want.pitch - pose.pitch) * k;
+    pose.rise += (want.rise - pose.rise) * k;
     // A save twirls about the vertical axis (reads at any model orientation); a hop only tilts.
     if (holder?.rotation) {
-      holder.rotation.y = baseYaw + (cheerBig ? joy.roll : 0);
-      holder.rotation.z = baseRoll + (cheerBig ? joy.bank : joy.roll);
-      holder.rotation.x = baseX + joy.pitch;
+      holder.rotation.y = baseYaw + pose.yaw + (cheerBig ? joy.roll : 0);
+      holder.rotation.z = baseRoll + pose.roll + (cheerBig ? joy.bank : joy.roll);
+      holder.rotation.x = baseX + pose.pitch + joy.pitch;
       holder.position.x = baseXPos + joy.shift;
       holder.scale?.setScalar?.(joy.scale);
     }
-    draw(f.weights, f.bobY + joy.hop);
+    draw(f.weights, f.bobY + joy.hop + pose.rise);
   };
 
   /** Starts the loop, or draws the one still frame when it must not move. */
@@ -355,8 +365,9 @@ export function createMantaRunner(deps: RunnerDeps, opts: RunnerOptions): MantaR
   }
 
   return {
-    setMood: (mood) => {
-      drive = moodDrive(mood);
+    setMood: (next) => {
+      mood = next;
+      drive = moodDrive(next);
     },
     setActive: (next) => {
       active = next;

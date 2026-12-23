@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  moodPose,
   advancePhase,
   ATTACK_RATE,
   blinkOpen,
@@ -142,14 +143,35 @@ describe('cheerFrame', () => {
         expect(cheerFrame(t, big)).toMatchObject({ hop: 0, flap: 0, roll: 0, scale: 1 });
     }
   });
-  it('hops highest mid-way; a save turns once', () => {
+  it('hops highest mid-way; a save dips, climbs spinning, and lands still', () => {
     expect(cheerFrame(CHEER_SECONDS.small / 2, false).hop).toBeCloseTo(0.16);
-    // A save starts well below the view, rises above rest, and lands back at rest, turned once.
-    expect(cheerFrame(0.001, true).hop).toBeLessThan(-3);
-    expect(cheerFrame(CHEER_SECONDS.big * 0.74, true).hop).toBeGreaterThan(0.5);
-    const end = cheerFrame(CHEER_SECONDS.big * 0.999, true);
-    expect(end.roll).toBeCloseTo(2 * Math.PI, 1);
-    expect(end.hop).toBeCloseTo(0, 1);
-    expect(end.scale).toBeCloseTo(1);
+    const big = (u: number) => cheerFrame(CHEER_SECONDS.big * u, true);
+    expect(big(0.14).hop).toBeLessThan(-0.15); // the dip
+    expect(big(0.56).hop).toBeGreaterThan(0.4); // the climb, nose up
+    expect(big(0.56).pitch).toBeGreaterThan(0.5);
+    // Spin has stopped (two whole rolls) well before it lands, at rest and full size.
+    expect(big(0.75).bank).toBeCloseTo(4 * Math.PI, 3);
+    const end = big(0.999);
+    expect(end.bank).toBeCloseTo(4 * Math.PI, 3);
+    expect(end.hop).toBeCloseTo(0, 2);
+    expect(end.pitch).toBeCloseTo(0, 2);
+    expect(end.scale).toBeCloseTo(1, 2);
+  });
+});
+
+describe('moodPose', () => {
+  it('gives each mood its own posture', () => {
+    const at = (m: Parameters<typeof moodPose>[0]) => moodPose(m, 0.4);
+    expect(at('error').pitch).toBeLessThan(0);
+    expect(at('error').rise).toBeLessThan(0);
+    expect(at('clarify').roll).toBeGreaterThan(0.2);
+    expect(at('listening').pitch).toBeGreaterThan(0);
+    // happy bounces: never below rest, and up at some point
+    const lifts = [0.1, 0.3, 0.5].map((c) => moodPose('success', c).rise);
+    expect(Math.min(...lifts)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...lifts)).toBeGreaterThan(0.08);
+    // thinking looks around: yaw swings both ways
+    expect(moodPose('processing', 1.7).yaw).toBeGreaterThan(0.2);
+    expect(moodPose('processing', 5.2).yaw).toBeLessThan(-0.2);
   });
 });

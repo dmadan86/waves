@@ -1,5 +1,5 @@
 /**
- * Reads the bundled manta model (assets/mascot/manta/gliding-manta.glb) once per app
+ * Reads the bundled manta model (assets/mascot/manta/ocean-manta.glb) once per app
  * session: the parsed glTF is cached, and every view gets its own clone (own morph weights and
  * position; geometry and materials are shared), so reopening Tell Waves is instant. No network.
  */
@@ -16,7 +16,7 @@ let parsed: Promise<{ scene: { clone: (recursive: boolean) => unknown } }> | nul
 async function parse(): Promise<{ scene: { clone: (recursive: boolean) => unknown } }> {
   if (typeof TextDecoder === 'undefined') throw new Error('TextDecoder is not available');
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const asset = Asset.fromModule(require('../../../assets/mascot/manta/gliding-manta.glb'));
+  const asset = Asset.fromModule(require('../../../assets/mascot/manta/ocean-manta.glb'));
   await asset.downloadAsync();
   traceManta('asset downloaded');
   const uri = asset.localUri ?? asset.uri;
@@ -32,6 +32,8 @@ async function parse(): Promise<{ scene: { clone: (recursive: boolean) => unknow
     },
   );
   traceManta('parsed');
+  // The Ocean Manta faces +Z; the runner's camera looks from -Z, so turn it to show its face.
+  (gltf.scene as { rotation?: { y: number } }).rotation!.y = Math.PI;
   ready = true;
   return gltf;
 }

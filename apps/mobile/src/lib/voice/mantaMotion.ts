@@ -134,9 +134,9 @@ export interface CheerFrame {
   hop: number;
   /** Extra wing flap, 0..1, added to the voice level. */
   flap: number;
-  /** Small: a tilt about the long axis. Big: the turn about the vertical axis (radians). */
+  /** Small only: a tilt about the long axis (radians). */
   roll: number;
-  /** Big only: bank about the long axis, nose pitch, sideways drift (world units) and scale. */
+  /** Big only: spin about the long axis, nose pitch, sideways drift (world units) and scale. */
   bank: number;
   pitch: number;
   shift: number;
@@ -151,9 +151,10 @@ const ease = (x: number): number => {
 };
 
 /**
- * One cheer frame at `t` seconds in; STILL before and after. A small cheer hops and tilts; a big
- * one (a save) rises from below the view, turns once with a bank and settles (the owner's
- * Manta_Voice_Experience prototype, its screen units converted at 0.325 per world unit).
+ * One cheer frame at `t` seconds in; STILL before and after. A small cheer hops and tilts. A big
+ * one (a save, a payment) flies like a stunt plane: a short dip, a steep climb toward the top of
+ * the view spinning twice about its own long axis, then a glide back down as the spin slows to a
+ * stop. Units are the model's (its half wingspan is about 0.58).
  */
 export function cheerFrame(t: number, big: boolean): CheerFrame {
   'worklet';
@@ -168,17 +169,63 @@ export function cheerFrame(t: number, big: boolean): CheerFrame {
       flap: 0.8 * env,
       roll: 0.22 * Math.sin(2 * Math.PI * u) * env,
     };
-  const rise = ease(u / 0.74);
-  const turn = ease((u - 0.06) / 0.84);
-  const settle = ease((u - 0.74) / 0.26);
-  const lift = -1.03 + (0.43 + 1.03) * rise - 0.34 * settle; // ends at 0.09, the resting lift
+  const dip = ease(u / 0.14) * (1 - ease((u - 0.14) / 0.18));
+  const climb = ease((u - 0.14) / 0.42);
+  const fall = ease((u - 0.56) / 0.44);
+  const up = climb * (1 - fall);
   return {
-    hop: (lift - 0.09) / 0.325,
-    flap: 0.3 + 0.5 * env,
-    roll: 2 * Math.PI * turn,
-    bank: 0.43 * Math.sin(2 * Math.PI * turn) * (1 - settle),
-    pitch: 0.22 * env,
-    shift: (0.24 * Math.sin(2 * Math.PI * turn) * env) / 0.325,
-    scale: 0.76 + 0.24 * rise,
+    hop: -0.22 * dip + 0.5 * up,
+    flap: 0.3 + 0.6 * env,
+    roll: 0,
+    // Two full barrel rolls; ease-out, so the spin slows and stops before it lands.
+    bank: 4 * Math.PI * ease((u - 0.16) / 0.56),
+    pitch: -0.3 * dip + 0.75 * up,
+    shift: 0.14 * Math.sin(Math.PI * climb) * (1 - fall),
+    scale: 1 - 0.22 * up,
   };
+}
+
+export interface MoodPose {
+  /** Turn about the vertical axis (looking left and right), radians. */
+  yaw: number;
+  /** Tilt about the long axis (a head tilt), radians. */
+  roll: number;
+  /** Nose up (+) or down (-), radians. */
+  pitch: number;
+  /** Extra height, world units (negative sinks). */
+  rise: number;
+}
+
+/**
+ * Body language per mood, like a voice assistant's orb: the manta has no face to move, so each
+ * mood reads through its posture. Thinking looks slowly around, a question tilts its head and
+ * nods, happy bounces and waggles, an error droops and shakes its head. `clock` is seconds.
+ */
+export function moodPose(mood: MantaMood, clock: number): MoodPose {
+  'worklet';
+  const s = Math.sin;
+  switch (mood) {
+    case 'listening':
+      return { yaw: 0, roll: 0.04 * s(clock * 0.8), pitch: 0.12, rise: 0.04 };
+    case 'processing':
+      return {
+        yaw: 0.34 * s(clock * 0.9),
+        roll: 0.12 * s(clock * 0.9 + 1.1),
+        pitch: 0.05 + 0.05 * s(clock * 1.8),
+        rise: 0.03 * s(clock * 1.8),
+      };
+    case 'clarify':
+      return { yaw: 0.1, roll: 0.24, pitch: 0.06 + 0.07 * s(clock * 2.6), rise: 0 };
+    case 'success':
+      return {
+        yaw: 0,
+        roll: 0.14 * s(clock * 6.4),
+        pitch: 0.12,
+        rise: 0.14 * Math.abs(s(clock * 3.2)),
+      };
+    case 'error':
+      return { yaw: 0.14 * s(clock * 2.2), roll: 0, pitch: -0.22, rise: -0.12 };
+    default:
+      return { yaw: 0.07 * s(clock * 0.5), roll: 0.03 * s(clock * 0.7), pitch: 0, rise: 0 };
+  }
 }
