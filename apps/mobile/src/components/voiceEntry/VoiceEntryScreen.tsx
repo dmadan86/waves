@@ -412,7 +412,17 @@ export function VoiceEntryScreen() {
             onSubmit={ingest}
             onMicIn={micIn}
             onMicOut={micOut}
-            quiet={phase === 'listening'}
+            live={
+              phase === 'listening' && !capFailed
+                ? {
+                    stage,
+                    rows: liveRows,
+                    cheer: { n: liveRows.length, big: false },
+                    hold: holding,
+                    onStop: () => stage?.onMicPress(),
+                  }
+                : null
+            }
           />
         ) : (
           <>
@@ -549,15 +559,20 @@ export function VoiceEntryScreen() {
         )}
         {phase === 'listening' ? (
           <View
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              backgroundColor: theme.color.bg,
-              paddingBottom: insets.bottom,
-            }}
+            // From the first page, listening stays on that page: this layer only hosts the mic.
+            style={
+              showIdle && !capFailed
+                ? { position: 'absolute', width: 0, height: 0, overflow: 'hidden' }
+                : {
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    backgroundColor: theme.color.bg,
+                    paddingBottom: insets.bottom,
+                  }
+            }
           >
             {capFailed ? (
               <VoiceSessionError
@@ -572,7 +587,7 @@ export function VoiceEntryScreen() {
                 onType={backFromMic}
                 onSettings={() => void Linking.openSettings()}
               />
-            ) : (
+            ) : showIdle ? null : (
               <EntryListening
                 stage={stage}
                 rows={liveRows}
