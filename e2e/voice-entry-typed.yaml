@@ -8,10 +8,12 @@ appId: app.waves.mobile
 - runFlow: login.yaml
 - openLink: waves:///voice
 - extendedWaitUntil:
-    visible: 'What did you spend\?'
+    visible: 'Just say it.'
     timeout: 20000
 
 # Type it: the same pipeline a spoken sentence takes.
+- tapOn:
+    id: 'entry-type-instead'
 - tapOn: 'Or type an entry'
 - inputText: '300 and 44 for lunch'
 - pressKey: Enter
@@ -50,7 +52,7 @@ appId: app.waves.mobile
 - tapOn:
     id: 'entry-undo'
 - extendedWaitUntil:
-    visible: 'What did you spend\?'
+    visible: 'Just say it.'
     timeout: 10000
 - assertNotVisible: 'Saved 1 entry'
 - openLink: waves:///personal/transactions

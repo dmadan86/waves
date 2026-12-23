@@ -8,11 +8,9 @@ export interface VoiceEntryStrings {
   startOver: string;
   idleTitle: string;
   idleSub: string;
-  tryExample: string;
-  examples: readonly [string, string, string];
-  /** True of every speech path: on-device, or streamed and not stored. */
-  privacy: string;
   speak: string;
+  /** The small link under the mic that opens the keyboard. */
+  typeInstead: string;
   typePlaceholder: string;
   starting: string;
   listening: string;
@@ -89,12 +87,10 @@ export const voiceEntryEn: VoiceEntryStrings = {
   title: 'Say it',
   close: 'Close',
   startOver: 'Start over',
-  idleTitle: 'What did you spend?',
-  idleSub: 'Speak naturally. You can review every entry before saving.',
-  tryExample: 'Try an example',
-  examples: ['Lunch 250', 'Chai 30, samosa 40, auto 60', 'Got salary 52000'],
-  privacy: "Waves doesn't keep your audio.",
-  speak: 'Tap or hold to speak',
+  idleTitle: 'Just say it.',
+  idleSub: 'Tell me what you spent.',
+  speak: 'Start speaking',
+  typeInstead: 'Type instead',
   typePlaceholder: 'Or type an entry',
   starting: 'Starting',
   listening: 'Listening',
@@ -159,12 +155,10 @@ export const voiceEntryHi: VoiceEntryStrings = {
   title: 'बोलिए',
   close: 'बंद करें',
   startOver: 'फिर से शुरू करें',
-  idleTitle: 'आपने क्या खर्च किया?',
-  idleSub: 'आराम से बोलिए। सेव करने से पहले हर एंट्री देख सकते हैं।',
-  tryExample: 'एक उदाहरण आज़माएँ',
-  examples: ['दोपहर का खाना 250', 'चाय 30, समोसा 40, ऑटो 60', 'सैलरी मिली 52000'],
-  privacy: 'Waves आपकी आवाज़ की रिकॉर्डिंग नहीं रखता।',
-  speak: 'बोलने के लिए टैप करें या दबाए रखें',
+  idleTitle: 'बस बोल दीजिए।',
+  idleSub: 'बताइए आपने क्या खर्च किया।',
+  speak: 'बोलना शुरू करें',
+  typeInstead: 'टाइप करें',
   typePlaceholder: 'या एंट्री टाइप करें',
   starting: 'शुरू हो रहा है',
   listening: 'सुन रहा है',
@@ -229,12 +223,10 @@ export const voiceEntryTa: VoiceEntryStrings = {
   title: 'சொல்லுங்கள்',
   close: 'மூடு',
   startOver: 'மீண்டும் தொடங்கு',
-  idleTitle: 'என்ன செலவு செய்தீர்கள்?',
-  idleSub: 'இயல்பாகப் பேசுங்கள். சேமிக்கும் முன் ஒவ்வொரு பதிவையும் பார்க்கலாம்.',
-  tryExample: 'ஒரு எடுத்துக்காட்டு',
-  examples: ['மதிய உணவு 250', 'டீ 30, சமோசா 40, ஆட்டோ 60', 'சம்பளம் கிடைத்தது 52000'],
-  privacy: 'Waves உங்கள் குரல் பதிவை வைத்துக்கொள்ளாது.',
-  speak: 'பேச தட்டவும் அல்லது அழுத்திப் பிடிக்கவும்',
+  idleTitle: 'சொன்னால் போதும்.',
+  idleSub: 'என்ன செலவு செய்தீர்கள் என்று சொல்லுங்கள்.',
+  speak: 'பேசத் தொடங்குங்கள்',
+  typeInstead: 'தட்டச்சு செய்யுங்கள்',
   typePlaceholder: 'அல்லது பதிவை தட்டச்சு செய்யுங்கள்',
   starting: 'தொடங்குகிறது',
   listening: 'கேட்கிறது',
@@ -299,12 +291,10 @@ export const voiceEntryAr: VoiceEntryStrings = {
   title: 'قُل',
   close: 'إغلاق',
   startOver: 'ابدأ من جديد',
-  idleTitle: 'ماذا أنفقت؟',
-  idleSub: 'تحدّث بشكل طبيعي. يمكنك مراجعة كل إدخال قبل الحفظ.',
-  tryExample: 'جرّب مثالًا',
-  examples: ['غداء 250', 'شاي 30، سمبوسة 40، تاكسي 60', 'استلمت الراتب 52000'],
-  privacy: 'لا يحتفظ Waves بتسجيل صوتك.',
-  speak: 'اضغط أو استمر بالضغط للتحدث',
+  idleTitle: 'فقط قلها.',
+  idleSub: 'أخبرني بما أنفقت.',
+  speak: 'ابدأ التحدث',
+  typeInstead: 'اكتب بدلًا من ذلك',
   typePlaceholder: 'أو اكتب إدخالًا',
   starting: 'جارٍ البدء',
   listening: 'يستمع',

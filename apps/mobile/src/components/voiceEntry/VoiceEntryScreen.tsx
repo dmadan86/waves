@@ -410,7 +410,6 @@ export function VoiceEntryScreen() {
             typed={typed}
             onType={setTyped}
             onSubmit={ingest}
-            onExample={ingest}
             onMicIn={micIn}
             onMicOut={micOut}
             quiet={phase === 'listening'}
