@@ -45,12 +45,15 @@ export function AmountField({
   showSymbol = true,
   align = 'default',
   label = 'Amount',
+  testID,
 }: {
   currency: CurrencyCode;
   value: bigint;
   onChange: (amount: bigint) => void;
   /** The spoken name of the field; the app passes a translated one. */
   label?: string;
+  /** For end-to-end flows. */
+  testID?: string;
   /**
    * Wrap the field in a well — a soft fill and a bottom rule that goes solid on
    * focus — so an editable amount reads as a field rather than a printed number.
@@ -241,6 +244,7 @@ export function AmountField({
       ) : null}
       <TextInput
         ref={inputRef}
+        testID={testID}
         value={text}
         onChangeText={onType}
         keyboardType={amountKeyboard(currency)}

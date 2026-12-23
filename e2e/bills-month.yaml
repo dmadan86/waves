@@ -1,0 +1,65 @@
+# "Bills this month" on the Personal calendar. Personal data is phone-only, so the flow makes its own
+# bill: a monthly rule that starts today, then walks the bill card: the month summary, a day marker,
+# Add a pay link (a bad link is refused), Mark paid, and the paid receipt + "n of m paid" going up.
+# Pay itself is not driven: it opens another app (the pay link), which Maestro cannot assert on.
+# UNTESTED LOCALLY: written without a Maestro run; the e2e label on the PR runs it.
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+
+# A repeating bill for today.
+- openLink: waves:///personal/entry?repeats=1
+- tapOn:
+    id: 'entry-amount'
+- inputText: '1240'
+- hideKeyboard
+- tapOn: 'What for'
+- inputText: 'Electricity'
+- hideKeyboard
+- tapOn: 'Save.*'
+
+# The calendar opens on this month: summary + the bill in the list.
+- openLink: waves:///personal/calendar
+- extendedWaitUntil:
+    visible:
+      id: 'bills-summary'
+    timeout: 20000
+- assertVisible: '0 of 1 paid'
+- assertVisible: 'Bills this month'
+- assertVisible: 'Electricity.*'
+
+# The bill card: no link saved, so Mark paid is the main action and a quiet "Add a pay link" sits under it.
+- tapOn: 'Electricity.*'
+- assertVisible: 'Add a pay link'
+- tapOn:
+    id: 'bill-pay-link-edit'
+- tapOn:
+    id: 'bill-pay-link-input'
+- inputText: 'javascript:alert(1)'
+- hideKeyboard
+- tapOn:
+    id: 'bill-pay-link-save'
+- assertVisible: 'Use a web link that starts with https://'
+- tapOn:
+    id: 'bill-pay-link-input'
+- eraseText: 40
+- inputText: 'https://biller.example/pay'
+- hideKeyboard
+- tapOn:
+    id: 'bill-pay-link-save'
+
+# With a link saved, Pay shows next to Mark paid.
+- extendedWaitUntil:
+    visible:
+      id: 'bill-pay'
+    timeout: 10000
+
+# Mark paid: the card turns into the receipt and the month summary counts it.
+- tapOn: 'Mark paid'
+- extendedWaitUntil:
+    visible: 'Electricity paid.*1,240.*'
+    timeout: 15000
+- pressKey: Back
+- extendedWaitUntil:
+    visible: '1 of 1 paid'
+    timeout: 15000

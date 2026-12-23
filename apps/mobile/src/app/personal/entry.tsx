@@ -886,6 +886,7 @@ function AmountCard({
         <View style={{ width: 1.5, height: 28, backgroundColor: accentOf(theme), opacity: 0.6 }} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <AmountField
+            testID="entry-amount"
             currency={currency as CurrencyCode}
             value={amount}
             onChange={(next) => {

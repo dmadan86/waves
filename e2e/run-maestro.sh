@@ -49,6 +49,7 @@ adb shell pm list packages app.waves.mobile | grep -q app.waves.mobile || { echo
 FLOWS=(
   home-to-add-expense
   forecast-today-target
+  bills-month
   family-reminders
   family-recurring-reminders
   edit-expense
