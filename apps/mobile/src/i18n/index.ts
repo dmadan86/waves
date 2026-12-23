@@ -39,6 +39,7 @@ import { claimEn, type ClaimStrings } from './claim';
 import { importReportEn, type ImportReportStrings } from './importReport';
 import { loanTermsEn, type LoanTermsStrings } from './loanTerms';
 import { remindersEn, type ReminderStrings } from './reminders';
+import { billsEn, type BillsStrings } from './bills';
 import { photosEn, type PhotosStrings } from './photos';
 import { forecastEn, type ForecastStrings } from './forecast';
 import { personalToolsEn, type PersonalToolStrings } from './personalTools';
@@ -264,6 +265,7 @@ export interface UiStrings {
   forecast: ForecastStrings;
   loanTerms: LoanTermsStrings;
   reminders: ReminderStrings;
+  bills: BillsStrings;
   /** A group's Photos tab (A88). English in every language until the translation pass. */
   photos: PhotosStrings;
   claim: ClaimStrings;
@@ -10228,6 +10230,7 @@ const en: UiStrings = {
   forecast: forecastEn,
   loanTerms: loanTermsEn,
   reminders: remindersEn,
+  bills: billsEn,
   photos: photosEn,
   claim: claimEn,
   switcher: switcherEn,

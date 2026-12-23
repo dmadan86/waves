@@ -17,6 +17,8 @@ export function MarkPaidButton({
   today,
   onPosted,
   compact = false,
+  full = false,
+  variant = 'primary',
 }: {
   rule: PersonalRecurring;
   date: string;
@@ -24,6 +26,9 @@ export function MarkPaidButton({
   onPosted?: () => void;
   /** The small row pill instead of the full button (a row where width is tight). */
   compact?: boolean;
+  /** The primary full-width button (the bill card). */
+  full?: boolean;
+  variant?: 'primary' | 'secondary';
 }) {
   const { t, locale } = useStrings();
   const toast = useToast();
@@ -45,6 +50,8 @@ export function MarkPaidButton({
   };
   return compact ? (
     <ListPill label={label} disabled={isPending} onPress={onPress} />
+  ) : full ? (
+    <Button variant={variant} label={label} fullWidth disabled={isPending} onPress={onPress} />
   ) : (
     <Button size="sm" variant="secondary" label={label} disabled={isPending} onPress={onPress} />
   );

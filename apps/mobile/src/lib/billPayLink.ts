@@ -15,7 +15,8 @@ export function parsePayLink(input: string, currency: string): string | null {
   const text = input.trim();
   if (!text || text.length > 500) return null;
   if (WEB.test(text) || UPI.test(text)) return text;
-  if (currency === 'INR' && VPA.test(text)) return `upi://pay?pa=${encodeURIComponent(text)}&cu=INR`;
+  if (currency === 'INR' && VPA.test(text))
+    return `upi://pay?pa=${encodeURIComponent(text)}&cu=INR`;
   return null;
 }
 

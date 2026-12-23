@@ -4,11 +4,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { activeStrings } from '@/i18n';
 import { MoneyCalendar, dotColor } from '@/components/home/MoneyCalendar';
 
+import { recurringOccurrenceId } from '@waves/core';
+
 import { mount } from './covD-mount';
 
 const st = vi.hoisted(() => ({
   sources: [] as unknown[],
   ledgerRules: [] as unknown[],
+  txns: [] as unknown[],
   groupRules: [] as unknown[],
   post: vi.fn(async () => undefined),
   markGroup: vi.fn(async () => undefined),
@@ -17,13 +20,22 @@ const st = vi.hoisted(() => ({
 }));
 
 vi.mock('@/data/useComingUp', () => ({
+  personalSource: (r: { note: string }) => ({ title: r.note }),
   useComingUp: () => ({
     sources: st.sources,
     dc: 'USD',
     today: '2026-12-17',
     ledgerRules: st.ledgerRules,
+    txns: st.txns,
     groupRules: st.groupRules,
   }),
+}));
+vi.mock('@waves/ui', async (load) => ({
+  ...(await load<typeof import('@waves/ui')>()),
+  Sheet: ({ children }: { children: React.ReactNode }) => children,
+}));
+vi.mock('@/data/personal', () => ({
+  useUpsertPersonalRecord: () => ({ mutateAsync: vi.fn(async () => 'id') }),
 }));
 vi.mock('@/data/groupRecurring', () => ({ useMarkBillPaid: () => st.markGroup }));
 vi.mock('@/data/postRecurring', () => ({ usePostRecurring: () => ({ post: st.post }) }));
@@ -57,6 +69,7 @@ const src = (id: string, over: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   st.sources = [];
   st.ledgerRules = [];
+  st.txns = [];
   st.groupRules = [];
   for (const f of [st.post, st.markGroup, st.push, st.toast]) f.mockClear();
 });
@@ -109,6 +122,42 @@ describe('MoneyCalendar', () => {
     // months
     await m.press(activeStrings().personal.nextMonth);
     await m.press(activeStrings().personal.prevMonth);
+    await m.unmount();
+  });
+
+  it('personal bills: paid count, a card per bill, Mark paid from the card', async () => {
+    const rule = (id: string, nextDate: string, anchorDate: string) => ({
+      id,
+      txnKind: 'expense',
+      amount: 5000n,
+      currency: 'USD',
+      category: null,
+      note: id,
+      cadence: 'monthly',
+      interval: 1,
+      secondDay: null,
+      anchorDate,
+      nextDate,
+      endDate: null,
+      autoPost: false,
+      active: true,
+    });
+    // Power was paid on the 5th (next is January); water is still due on the 20th.
+    st.ledgerRules = [
+      rule('Power', '2027-01-05', '2026-12-05'),
+      rule('Water', '2026-12-20', '2026-12-20'),
+    ];
+    st.txns = [
+      { id: recurringOccurrenceId('Power', '2026-12-05'), amount: 4900n, currency: 'USD' },
+    ];
+    const m = await mount(<MoneyCalendar />);
+    const b = activeStrings().bills;
+    expect(m.text()).toContain(b.summary.replace('{paid}', '1').replace('{total}', '2'));
+    expect(m.text()).toContain(b.listTitle);
+    await m.press(/^Water, /);
+    expect(m.text()).toContain(b.addPayLink);
+    await m.press(activeStrings().personalHome.markPaid);
+    expect(st.post).toHaveBeenCalledWith(expect.objectContaining({ id: 'Water' }), '2026-12-20');
     await m.unmount();
   });
 

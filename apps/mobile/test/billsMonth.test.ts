@@ -89,7 +89,11 @@ describe('billsOfMonth', () => {
   });
 
   it('stops at the end date', () => {
-    const r = rule('once', { nextDate: '2026-12-10', anchorDate: '2026-12-10', endDate: '2026-12-10' });
+    const r = rule('once', {
+      nextDate: '2026-12-10',
+      anchorDate: '2026-12-10',
+      endDate: '2026-12-10',
+    });
     expect(billsOfMonth([r], [], '2027-01', '2026-12-23')).toEqual([]);
     expect(isOneOff(r)).toBe(true);
     expect(isOneOff(rule('m'))).toBe(false);

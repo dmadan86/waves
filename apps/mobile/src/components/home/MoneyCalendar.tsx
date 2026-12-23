@@ -7,6 +7,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { directionalIcon, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { addBillRoute, tagColor, useDueMoney, useTagText } from '@/components/home/ComingUpHome';
+import { BillSheet } from '@/components/personal/BillSheet';
 import {
   ListCard,
   ListPill,
@@ -17,10 +18,10 @@ import {
   SectionHeader,
   StandardCard,
 } from '@/components/standard';
-import { useComingUp } from '@/data/useComingUp';
+import { personalSource, useComingUp } from '@/data/useComingUp';
 import { useMarkBillPaid } from '@/data/groupRecurring';
 import { usePostRecurring } from '@/data/postRecurring';
-import { plural, useStrings } from '@/i18n';
+import { fill, plural, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { router } from '@/lib/navigation';
 import { useToast } from '@/lib/toast';
@@ -39,6 +40,9 @@ import {
   type DueKind,
 } from '@/lib/moneyCalendar';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
+import { billsOfMonth, dayStatus, summarizeBills, type BillStatus } from '@/lib/billsMonth';
+import { dueCaption } from '@/lib/dueCaption';
+import { nextDateLabel } from '@/lib/recurringList';
 
 /** The mockup's green "Due today" pill: the calm theme's positive token is blue. */
 const GREEN = '#16A34A';
@@ -82,7 +86,7 @@ export function MoneyCalendar({
   const c = t.comingUp;
   const clearance = useBottomClearance();
   const toast = useToast();
-  const { sources, dc, today, ledgerRules, groupRules } = useComingUp({
+  const { sources, dc, today, ledgerRules, groupRules, txns } = useComingUp({
     groupId,
     ledgerGroupId,
     currency,
@@ -94,20 +98,33 @@ export function MoneyCalendar({
   const [month, setMonth] = useState(current);
   const [filter, setFilter] = useState<DueFilter>('all');
   const [picked, setPicked] = useState<string | null>(null);
+  const [openBill, setOpenBill] = useState<string | null>(null);
 
-  const monthItems = useMemo(
+  // Personal only: this month's bills with paid / due status. Spaces keep their own due list.
+  const bills = useMemo(
+    () => (groupId ? [] : billsOfMonth(ledgerRules, txns, month, today)),
+    [groupId, ledgerRules, txns, month, today],
+  );
+  const billSummary = summarizeBills(bills, dc);
+  const billRuleIds = useMemo(() => new Set(bills.map((b) => b.rule.id)), [bills]);
+  const allItems = useMemo(
     () =>
       expandDue(sources, today, `${month}-31`).filter(
         (i) => i.date.slice(0, 7) === month || (month === current && i.date < today),
       ),
     [sources, today, month, current],
   );
+  // Bills get their own list and markers; the rest (renewals, income, rent) stay as before.
+  const monthItems = useMemo(
+    () => allItems.filter((i) => !billRuleIds.has(i.sourceId)),
+    [allItems, billRuleIds],
+  );
   const weekStart = WEEK_START;
   const grid = useMemo(
     () => monthGrid(month, monthItems, weekStart),
     [month, monthItems, weekStart],
   );
-  const next = nextUp(monthItems, today, dc);
+  const next = bills.length ? null : nextUp(monthItems, today, dc);
   const selected = picked ?? (month === current ? today : `${month}-01`);
   const filtered = filterItems(monthItems, filter);
   // Biggest first within the day, as in the design.
@@ -128,6 +145,50 @@ export function MoneyCalendar({
   const label = dateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(
     new Date(`${month}-01T00:00:00`),
   );
+
+  const billTitle = (b: (typeof bills)[number]): string => personalSource(b.rule, t).title;
+  const billIcon = (title: string): keyof typeof Ionicons.glyphMap =>
+    (billGlyph(title)?.icon as keyof typeof Ionicons.glyphMap | undefined) ?? 'receipt-outline';
+  const statusInk = (s: BillStatus): string =>
+    s === 'overdue'
+      ? theme.color.negativeText
+      : s === 'soon'
+        ? theme.color.warning
+        : s === 'paid'
+          ? theme.color.brand
+          : theme.color.textMuted;
+  const shownBills = picked ? bills.filter((b) => b.date === picked) : bills;
+  const openOcc = bills.find((b) => b.key === openBill) ?? null;
+  const renderBill = (b: (typeof bills)[number], index: number) => {
+    const title = billTitle(b);
+    const caption = b.status === 'paid' ? t.bills.paid : dueCaption(locale, b.inDays, t.moneyRows);
+    return (
+      <ListItem
+        key={b.key}
+        divider={index > 0}
+        accessibilityLabel={`${title}, ${fmt(b.amount, b.currency)}, ${caption}`}
+        onPress={() => setOpenBill(b.key)}
+        leading={
+          <RowTile tint={theme.color.brandSoft}>
+            <Ionicons
+              name={b.status === 'paid' ? 'checkmark' : billIcon(title)}
+              size={iconSize.lg}
+              color={theme.color.brand}
+            />
+          </RowTile>
+        }
+        title={title}
+        subtitle={nextDateLabel(b.date, locale, today)}
+        amount={fmt(b.amount, b.currency)}
+        caption={
+          <Text variant="micro" style={{ fontWeight: '700', color: statusInk(b.status) }}>
+            {caption}
+          </Text>
+        }
+        chevron
+      />
+    );
+  };
 
   const run = (item: DueItem): void => {
     const action = actionFor(item);
@@ -319,8 +380,20 @@ export function MoneyCalendar({
                           hitSlop={{ top: 2, bottom: 2 }}
                           accessibilityRole="button"
                           accessibilityState={{ selected: on }}
-                          accessibilityLabel={`${cell.day}, ${cell.kinds.length} ${c.calendarTitle}`}
-                          onPress={() => setPicked(cell.date)}
+                          accessibilityLabel={(() => {
+                            const day = bills.filter((b) => b.date === cell.date);
+                            const st = dayStatus(day);
+                            const word = st
+                              ? ` ${st === 'paid' ? t.bills.dayPaid : st === 'overdue' ? t.bills.dayOverdue : st === 'soon' ? t.bills.daySoon : ''}`
+                              : '';
+                            return `${cell.day}, ${cell.kinds.length + day.length} ${c.calendarTitle}${word}`;
+                          })()}
+                          onPress={() => {
+                            setPicked(cell.date);
+                            // One bill on the day: open its card straight away.
+                            const day = bills.filter((b) => b.date === cell.date);
+                            if (day.length === 1 && day[0]) setOpenBill(day[0].key);
+                          }}
                           style={{
                             minHeight: 38,
                             borderRadius: 12,
@@ -343,7 +416,32 @@ export function MoneyCalendar({
                           >
                             {cell.day}
                           </Text>
-                          <Row style={{ gap: 3, height: 6 }}>
+                          <Row style={{ gap: 3, height: 8, alignItems: 'center' }}>
+                            {bills
+                              .filter((b) => b.date === cell.date)
+                              .slice(0, 3)
+                              .map((b) =>
+                                b.status === 'paid' ? (
+                                  <Ionicons
+                                    key={b.key}
+                                    name="checkmark-circle"
+                                    size={9}
+                                    color={on ? theme.color.onBrand : theme.color.brand}
+                                  />
+                                ) : (
+                                  <View
+                                    key={b.key}
+                                    style={{
+                                      width: 6,
+                                      height: 6,
+                                      borderRadius: 3,
+                                      backgroundColor: statusInk(b.status),
+                                      borderWidth: on ? 1 : 0,
+                                      borderColor: theme.color.onBrand,
+                                    }}
+                                  />
+                                ),
+                              )}
                             {monthItems
                               .filter((it) => it.date === cell.date)
                               .slice(0, 3)
@@ -370,6 +468,36 @@ export function MoneyCalendar({
               </Row>
             ))}
           </View>
+          {bills.length ? (
+            <View
+              testID="bills-summary"
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: theme.spacing.sm,
+                paddingHorizontal: theme.spacing.md,
+                minHeight: 52,
+                borderRadius: theme.radius.md,
+                backgroundColor: theme.color.brandSoft,
+              }}
+            >
+              <Text
+                style={{ fontSize: 15, fontWeight: '700', color: theme.color.brand, flexShrink: 1 }}
+              >
+                {fill(t.bills.summary, {
+                  paid: String(billSummary.paid),
+                  total: String(billSummary.total),
+                })}
+              </Text>
+              <Text variant="caption" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+                {fill(t.bills.summaryAmounts, {
+                  paid: fmt(billSummary.paidAmount),
+                  total: fmt(billSummary.totalAmount),
+                })}
+              </Text>
+            </View>
+          ) : null}
           {next ? (
             <Pressable
               accessibilityRole="button"
@@ -469,6 +597,18 @@ export function MoneyCalendar({
           })}
         </Row>
 
+        {bills.length > 0 ? (
+          <View style={{ gap: theme.spacing.sm }}>
+            <SectionHeader
+              title={t.bills.listTitle}
+              action={
+                picked ? { label: t.bills.wholeMonth, onPress: () => setPicked(null) } : undefined
+              }
+            />
+            <ListCard>{shownBills.map(renderBill)}</ListCard>
+          </View>
+        ) : null}
+
         {overdueEarlier.length > 0 ? (
           <View style={{ gap: theme.spacing.sm }}>
             <SectionHeader title={c.tagOverdue} />
@@ -476,34 +616,44 @@ export function MoneyCalendar({
           </View>
         ) : null}
 
-        <View style={{ gap: theme.spacing.sm }}>
-          <SectionHeader
-            title={dateTimeFormat(locale, {
-              weekday: 'short',
-              month: 'short',
-              day: 'numeric',
-              year: 'numeric',
-              timeZone: 'UTC',
-            }).format(new Date(`${selected}T00:00:00Z`))}
-            trailing={
-              <Text variant="caption" tone="muted" style={{ flexShrink: 0 }}>
-                {plural(locale, shown.length, c.dayItems).replace('{n}', String(shown.length))}
-                {' \u2022 '}
-                <Text variant="caption" style={{ fontWeight: '800' }}>
-                  {fmt(dayTotal)}
+        {bills.length > 0 && shown.length === 0 ? null : (
+          <View style={{ gap: theme.spacing.sm }}>
+            <SectionHeader
+              title={dateTimeFormat(locale, {
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+                timeZone: 'UTC',
+              }).format(new Date(`${selected}T00:00:00Z`))}
+              trailing={
+                <Text variant="caption" tone="muted" style={{ flexShrink: 0 }}>
+                  {plural(locale, shown.length, c.dayItems).replace('{n}', String(shown.length))}
+                  {' \u2022 '}
+                  <Text variant="caption" style={{ fontWeight: '800' }}>
+                    {fmt(dayTotal)}
+                  </Text>
                 </Text>
+              }
+            />
+            {shown.length === 0 ? (
+              <Text tone="muted">
+                {monthItems.length === 0 ? c.nothingThisMonth : c.nothingThisDay}
               </Text>
-            }
-          />
-          {shown.length === 0 ? (
-            <Text tone="muted">
-              {monthItems.length === 0 ? c.nothingThisMonth : c.nothingThisDay}
-            </Text>
-          ) : (
-            <ListCard>{shown.map(renderItem)}</ListCard>
-          )}
-        </View>
+            ) : (
+              <ListCard>{shown.map(renderItem)}</ListCard>
+            )}
+          </View>
+        )}
       </ScrollView>
+      <BillSheet
+        occ={openOcc}
+        title={openOcc ? billTitle(openOcc) : ''}
+        icon={openOcc ? billIcon(billTitle(openOcc)) : 'receipt-outline'}
+        today={today}
+        dc={dc}
+        onClose={() => setOpenBill(null)}
+      />
     </Screen>
   );
 }

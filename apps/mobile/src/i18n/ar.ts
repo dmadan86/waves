@@ -9,6 +9,7 @@ import { claimAr } from './claim';
 import { importReportAr } from './importReport';
 import { loanTermsAr } from './loanTerms';
 import { remindersAr } from './reminders';
+import { billsAr } from './bills';
 import { photosEn } from './photos';
 import { forecastAr } from './forecast';
 import { personalToolsAr } from './personalTools';
@@ -81,6 +82,7 @@ export const ar: UiStrings = {
   forecast: forecastAr,
   loanTerms: loanTermsAr,
   reminders: remindersAr,
+  bills: billsAr,
   photos: photosEn,
   claim: claimAr,
   switcher: switcherAr,
