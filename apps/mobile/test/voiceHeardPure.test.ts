@@ -10,21 +10,21 @@ import {
 } from '../src/lib/voiceHeardPure';
 
 const members = [
-  { id: 'me', name: 'Madan', isMe: true },
-  { id: 'ren', name: 'Renny' },
+  { id: 'me', name: 'Vivek', isMe: true },
+  { id: 'ren', name: 'Renee' },
   { id: 'rav', name: 'Ravindra' },
   { id: 'pri', name: 'Priya Shah' },
 ];
 
 describe('findHeardNames', () => {
   it('finds the words that named each person, never the viewer', () => {
-    const said = 'Madan paid 500 for dinner with Renny and Priya Shah';
+    const said = 'Vivek paid 500 for dinner with Renee and Priya Shah';
     const names = findHeardNames(said, members, ['me', 'ren', 'pri']);
     expect(names.map((n) => [n.text, n.memberId])).toEqual([
-      ['Renny', 'ren'],
+      ['Renee', 'ren'],
       ['Priya Shah', 'pri'],
     ]);
-    expect(said.slice(names[0]!.start, names[0]!.end)).toBe('Renny');
+    expect(said.slice(names[0]!.start, names[0]!.end)).toBe('Renee');
   });
 
   it('follows a learned correction for a mishearing', () => {
@@ -38,17 +38,17 @@ describe('findHeardNames', () => {
   });
 
   it('has nothing for somebody the sentence does not name', () => {
-    expect(findHeardNames('lunch 200 with Renny', members, ['rav'])).toEqual([]);
+    expect(findHeardNames('lunch 200 with Renee', members, ['rav'])).toEqual([]);
   });
 });
 
 describe('heardSegments', () => {
   it('cuts the sentence around the spans', () => {
-    const said = 'dinner with Renny today';
+    const said = 'dinner with Renee today';
     const names = findHeardNames(said, members, ['ren']);
     expect(heardSegments(said, names).map((s) => [s.text, !!s.name])).toEqual([
       ['dinner with ', false],
-      ['Renny', true],
+      ['Renee', true],
       [' today', false],
     ]);
   });

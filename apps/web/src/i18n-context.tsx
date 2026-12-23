@@ -11,40 +11,33 @@
  * Guessing twice is the bug this avoids: the server would render Arabic and the
  * client would re-render English on a phone whose browser UI language differs
  * from what it sends, and the page would visibly change its mind.
+ *
+ * English is part of every page. Each other language is its own download, named
+ * in the server's HTML, so nobody fetches the three they do not read. The server
+ * still renders the full text in the reader's language: `dynamic` without a
+ * `loading` keeps that HTML on screen until the strings arrive and hydrate it.
  */
 
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 
-import { stringsFor, type Language, type WebStrings } from '@/i18n';
-import { setErrorLanguage } from '@/lib/errorLanguage';
+import { en, Language } from '@/i18n';
+import { StringsValue, type StringsProps } from '@/i18n-value';
 
-interface Value {
-  language: Language;
-  locale: string;
-  t: WebStrings;
-}
+export { useStrings } from '@/i18n-value';
 
-const StringsContext = createContext<Value | null>(null);
+const TamilStrings = dynamic(() => import('@/i18n-provider-ta'));
+const HindiStrings = dynamic(() => import('@/i18n-provider-hi'));
+const ArabicStrings = dynamic(() => import('@/i18n-provider-ar'));
 
-export function StringsProvider({
-  language,
-  locale,
-  children,
-}: {
-  language: Language;
-  locale: string;
-  children: ReactNode;
-}) {
-  setErrorLanguage(language);
-  const value = useMemo<Value>(
-    () => ({ language, locale, t: stringsFor(language) }),
-    [language, locale],
-  );
-  return <StringsContext.Provider value={value}>{children}</StringsContext.Provider>;
-}
-
-export function useStrings(): Value {
-  const value = useContext(StringsContext);
-  if (!value) throw new Error('useStrings must be used inside StringsProvider');
-  return value;
+export function StringsProvider(props: StringsProps) {
+  switch (props.language) {
+    case Language.Ta:
+      return <TamilStrings {...props} />;
+    case Language.Hi:
+      return <HindiStrings {...props} />;
+    case Language.Ar:
+      return <ArabicStrings {...props} />;
+    default:
+      return <StringsValue {...props} t={en} />;
+  }
 }

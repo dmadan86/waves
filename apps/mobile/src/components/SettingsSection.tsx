@@ -10,7 +10,7 @@
  * A row is a glyph in a soft circle, a title, an optional second line, and one
  * of two things at the end: a chevron when it leads somewhere, or the value it
  * currently holds when it is a setting you can read off the list. The value is
- * what makes this usable for an account screen: "Name · Madan" says what it is
+ * what makes this usable for an account screen: "Name · Vivek" says what it is
  * set to without opening anything, which is the whole point of a list over a
  * page of form fields.
  */

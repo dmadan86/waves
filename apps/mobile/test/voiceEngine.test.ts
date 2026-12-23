@@ -108,7 +108,7 @@ describe('pause allowance', () => {
   });
 
   it('keeps the normal pause once the sentence sounds complete', () => {
-    for (const text of ['dinner 900 split with Renny', 'coffee 250', '', 'Goa trip.']) {
+    for (const text of ['dinner 900 split with Renee', 'coffee 250', '', 'Goa trip.']) {
       expect(soundsUnfinished(text)).toBe(false);
       expect(pauseAllowanceMs(text, STREAM_SILENCE_MS)).toBe(STREAM_SILENCE_MS);
     }

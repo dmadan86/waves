@@ -33,7 +33,7 @@ function context(): VoiceContext {
         group_id: 'g-goa',
         profile_id: ME,
         ghost_name: null,
-        profile: { display_name: 'Madan' },
+        profile: { display_name: 'Vivek' },
       },
       {
         id: 'm-anu',
@@ -48,7 +48,7 @@ function context(): VoiceContext {
         group_id: 'g-home',
         profile_id: ME,
         ghost_name: null,
-        profile: { display_name: 'Madan' },
+        profile: { display_name: 'Vivek' },
       },
       { id: 'm-sam', group_id: 'g-home', profile_id: null, ghost_name: 'Sam', profile: null },
     ],
@@ -71,7 +71,7 @@ describe('buildContext / contextText / keyterms', () => {
     const c = context();
     expect(c.groups.map((g) => g.id)).toEqual(['g-goa', 'g-home']);
     expect(c.currentGroupId).toBe('g-goa');
-    expect(c.groups[0]?.members[0]).toEqual({ id: 'm-me', name: 'Madan', me: true });
+    expect(c.groups[0]?.members[0]).toEqual({ id: 'm-me', name: 'Vivek', me: true });
     expect(c.groups[0]?.members.map((m) => m.name)).toContain('Ravi');
   });
 
@@ -97,7 +97,7 @@ describe('buildContext / contextText / keyterms', () => {
     expect(text).toContain('Today: 2026-10-07');
     expect(text).toContain('GROUP g-goa "Goa trip" INR');
     expect(text).toContain('[CURRENT]');
-    expect(text).toContain('m-me Madan (me)');
+    expect(text).toContain('m-me Vivek (me)');
     expect(text).toContain('Anu -125000');
     expect(text.length).toBeLessThan(900);
     expect(systemPrompt(context())).toContain(text);
@@ -143,7 +143,7 @@ describe('buildContext / contextText / keyterms', () => {
     expect(terms[0]).toBe('Goa trip');
     expect(terms).toEqual([
       'Goa trip',
-      'Madan',
+      'Vivek',
       'Anu',
       'Ravi',
       'Flat 4B',
@@ -206,7 +206,7 @@ describe('companies', () => {
           group_id: 'g-goa',
           profile_id: ME,
           ghost_name: null,
-          profile: { display_name: 'Madan' },
+          profile: { display_name: 'Vivek' },
         },
         { id: 'c-me', group_id: 'c-sri', profile_id: ME, ghost_name: null, profile: null },
         { id: 'c-kumar', group_id: 'c-sri', profile_id: null, ghost_name: 'Kumar', profile: null },
@@ -514,11 +514,11 @@ describe('userMessage', () => {
   it('frames a follow-up as the answer to the earlier question', () => {
     expect(
       userMessage({
-        cloud: 'the Renny group',
-        followUp: { transcript: '8000 for Renny', question: 'Which group?' },
+        cloud: 'the Renee group',
+        followUp: { transcript: '8000 for Renee', question: 'Which group?' },
       }),
     ).toBe(
-      'Earlier command: 8000 for Renny\nYou asked: Which group?\nTheir answer:\nthe Renny group',
+      'Earlier command: 8000 for Renee\nYou asked: Which group?\nTheir answer:\nthe Renee group',
     );
   });
 });

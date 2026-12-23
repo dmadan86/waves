@@ -20,8 +20,8 @@ import {
 
 const MEMBERS = [
   { id: 'm-me', name: 'Priya', isMe: true },
-  { id: 'm-madan', name: 'Madan' },
-  { id: 'm-renny', name: 'Renny' },
+  { id: 'm-vivek', name: 'Vivek' },
+  { id: 'm-renee', name: 'Renee' },
   { id: 'm-arjun', name: 'Arjun' },
   { id: 'm-meera', name: 'Meera' },
   { id: 'm-rose', name: 'Rose' },
@@ -85,22 +85,22 @@ function groupLabel(intent: VoiceIntent): string {
 const ROWS: Row[] = [
   // ── the three customer examples ────────────────────────────────────────
   {
-    say: 'Madan paid 500 rupees in Goa trip group for dinner',
+    say: 'Vivek paid 500 rupees in Goa trip group for dinner',
     amount: 500,
     currency: 'INR',
     desc: 'dinner',
-    payer: 'Madan',
+    payer: 'Vivek',
     explicit: true,
     group: 'Goa Trip',
     mode: 'equal',
     social: true,
   },
   {
-    say: 'Madan and Renny split 500 equally',
+    say: 'Vivek and Renee split 500 equally',
     amount: 500,
     payer: 'me',
     explicit: false,
-    who: ['Madan', 'Renny'],
+    who: ['Vivek', 'Renee'],
     mode: 'equal',
     notes: ['payer_not_in_split'],
   },
@@ -148,19 +148,19 @@ const ROWS: Row[] = [
     social: false,
   },
   {
-    say: 'madan ne 500 diya dinner ka',
+    say: 'vivek ne 500 diya dinner ka',
     amount: 500,
     desc: 'dinner',
-    payer: 'Madan',
+    payer: 'Vivek',
     explicit: true,
   },
   { say: 'main ne 700 diya taxi ke liye', amount: 700, desc: 'taxi', payer: 'me', explicit: true },
-  { say: 'renny paid 250 for snacks', amount: 250, desc: 'snacks', payer: 'Renny', explicit: true },
-  { say: 'rainy paid 250 for snacks', payer: 'Renny', notes: ['name_fuzzy:rainy->Renny'] },
-  { say: 'reni paid 250', payer: 'Renny', amount: 250 },
+  { say: 'renee paid 250 for snacks', amount: 250, desc: 'snacks', payer: 'Renee', explicit: true },
+  { say: 'rainy paid 250 for snacks', payer: 'Renee', notes: ['name_fuzzy:rainy->Renee'] },
+  { say: 'reni paid 250', payer: 'Renee', amount: 250 },
   {
-    say: 'madan and meera paid 600 for hotel',
-    payer: '?madan and meera',
+    say: 'vivek and meera paid 600 for hotel',
+    payer: '?vivek and meera',
     notes: ['multiple_payers'],
   },
   {
@@ -170,9 +170,9 @@ const ROWS: Row[] = [
     notes: ['name_unresolved:kiran'],
   },
   { say: 'i will pay 500 for dinner', payer: 'me', explicit: true, amount: 500 },
-  { say: 'madan will pay 500', payer: 'Madan', explicit: true, amount: 500 },
+  { say: 'vivek will pay 500', payer: 'Vivek', explicit: true, amount: 500 },
   { say: 'priya paid 100 for tea', payer: 'me', explicit: true },
-  { say: 'add expense madan paid 500 for dinner', payer: 'Madan', amount: 500, desc: 'dinner' },
+  { say: 'add expense vivek paid 500 for dinner', payer: 'Vivek', amount: 500, desc: 'dinner' },
 
   // ── group targeting ───────────────────────────────────────────────────
   { say: 'dinner 500 in goa trip', amount: 500, group: 'Goa Trip', desc: 'dinner' },
@@ -223,9 +223,9 @@ const ROWS: Row[] = [
     amount: 300,
   },
   {
-    say: 'madan paid 900 split with renny',
-    payer: 'Madan',
-    who: ['Madan', 'me', 'Renny'],
+    say: 'vivek paid 900 split with renee',
+    payer: 'Vivek',
+    who: ['Vivek', 'me', 'Renee'],
     notes: ['me_included_by_with'],
   },
   {
@@ -297,7 +297,7 @@ const ROWS: Row[] = [
     desc: 'dinner',
   },
   { say: 'all on meera 500 dinner', amount: 500, who: ['Meera'], mode: 'full_on', desc: 'dinner' },
-  { say: 'full amount on renny 300', amount: 300, who: ['Renny'], mode: 'full_on' },
+  { say: 'full amount on renee 300', amount: 300, who: ['Renee'], mode: 'full_on' },
   {
     say: '500 for arjun i owe nothing',
     amount: 500,
@@ -333,10 +333,10 @@ const ROWS: Row[] = [
   { say: 'paid rs 1,200 for cab', amount: 1200, currency: 'INR', desc: 'cab' },
   { say: '2k for rent', amount: 2000, desc: 'rent' },
   {
-    say: 'kal 300 ka petrol madan ne diya',
+    say: 'kal 300 ka petrol vivek ne diya',
     amount: 300,
     desc: 'petrol',
-    payer: 'Madan',
+    payer: 'Vivek',
     date: '2026-10-04',
     notes: ['date_kal_assumed_yesterday'],
   },
@@ -353,8 +353,8 @@ const ROWS: Row[] = [
     notes: ['multiple_amounts'],
   },
   {
-    say: 'madan paid 500 for dinner and 200 for cab in goa trip group',
-    payer: 'Madan',
+    say: 'vivek paid 500 for dinner and 200 for cab in goa trip group',
+    payer: 'Vivek',
     group: 'Goa Trip',
     items: [
       [500, 'dinner'],
@@ -369,7 +369,7 @@ const ROWS: Row[] = [
   { say: 'sunny paid 100 for tea', payer: 'Sunny', desc: 'tea' },
 
   // ── odd input ─────────────────────────────────────────────────────────
-  { say: 'madan paid for dinner', amount: null, payer: 'Madan' },
+  { say: 'vivek paid for dinner', amount: null, payer: 'Vivek' },
   { say: 'paid me back 500', notes: ['looks_like_transfer'], payer: 'me' },
   { say: '', amount: null, payer: 'me', group: 'none' },
 ];
@@ -432,7 +432,7 @@ describe('parseVoiceIntent — details the table cannot say', () => {
   });
 
   it('keeps the person-and-group words out of the remainder the amount parser reads', () => {
-    const intent = parseVoiceIntent('Madan paid 500 rupees in Goa trip group for dinner', CTX);
+    const intent = parseVoiceIntent('Vivek paid 500 rupees in Goa trip group for dinner', CTX);
     expect(intent.remainder).toBe('500 rupees for dinner');
   });
 
@@ -442,8 +442,8 @@ describe('parseVoiceIntent — details the table cannot say', () => {
   });
 
   it('puts the payer in the remainder-free sentence regardless of case and punctuation', () => {
-    const intent = parseVoiceIntent('MADAN, paid 500.', CTX);
-    expect(intent.payer.name).toBe('Madan');
+    const intent = parseVoiceIntent('VIVEK, paid 500.', CTX);
+    expect(intent.payer.name).toBe('Vivek');
   });
 
   it('is not fooled by a description that merely sounds like several expenses', () => {
@@ -453,19 +453,19 @@ describe('parseVoiceIntent — details the table cannot say', () => {
   });
 
   it('classes a bare third-party payer as social detail but a plain sentence as not', () => {
-    expect(parseVoiceIntent('madan paid 100', CTX).hasSocialDetail).toBe(true);
+    expect(parseVoiceIntent('vivek paid 100', CTX).hasSocialDetail).toBe(true);
     expect(parseVoiceIntent('i paid 100 for tea', CTX).hasSocialDetail).toBe(false);
   });
 
   it('works without any members: names stay as heard', () => {
-    const intent = parseVoiceIntent('Madan paid 500 split with Arjun and Meera', {});
+    const intent = parseVoiceIntent('Vivek paid 500 split with Arjun and Meera', {});
     expect(intent.payer).toMatchObject({
       kind: 'member',
-      name: 'madan',
+      name: 'vivek',
       status: 'unresolved',
       explicit: true,
     });
-    expect(intent.participants?.map((p) => p.name)).toEqual(['madan', 'me', 'arjun', 'meera']);
+    expect(intent.participants?.map((p) => p.name)).toEqual(['vivek', 'me', 'arjun', 'meera']);
   });
 
   it('works without any groups: a "… group" phrase is kept as a name to check', () => {
@@ -490,8 +490,8 @@ describe('resolveIntentPeople — the same words in another group', () => {
     expect(heard.payer.status).toBe('unresolved');
 
     const resolved = resolveIntentPeople(heard, MEMBERS);
-    expect(resolved.payer).toMatchObject({ status: 'resolved', memberId: 'm-renny', fuzzy: true });
-    expect(resolved.participants?.map((p) => p.memberId)).toEqual(['m-renny', 'm-me', 'm-arjun']);
+    expect(resolved.payer).toMatchObject({ status: 'resolved', memberId: 'm-renee', fuzzy: true });
+    expect(resolved.participants?.map((p) => p.memberId)).toEqual(['m-renee', 'm-me', 'm-arjun']);
   });
 
   it('leaves a name nobody matches unresolved and says so', () => {
@@ -536,10 +536,10 @@ describe('resolveSpokenName', () => {
   });
 
   it.each([
-    ['renny', false],
+    ['renee', false],
     ['rainy', true],
     ['reni', true],
-    ['RENNY', false],
+    ['RENEE', false],
     ['arjun bhai', false],
     ['arjan', true],
     ['meera', false],
@@ -552,7 +552,7 @@ describe('resolveSpokenName', () => {
 
   it('keeps the right person for a close pair', () => {
     expect(resolve('arjun')).toMatchObject({ id: 'm-arjun' });
-    expect(resolve('renny')).toMatchObject({ id: 'm-renny' });
+    expect(resolve('renee')).toMatchObject({ id: 'm-renee' });
   });
 
   it('does not stretch a short word into a name', () => {
@@ -633,9 +633,9 @@ describe('buildVoiceSplit — what can be saved', () => {
   });
 
   it('puts a named payer and a named group of people on the expense', () => {
-    const result = plan('madan paid 900 split with renny');
-    expect(result.payerId).toBe('m-madan');
-    expect(result.participants).toEqual(['m-madan', 'm-me', 'm-renny']);
+    const result = plan('vivek paid 900 split with renee');
+    expect(result.payerId).toBe('m-vivek');
+    expect(result.participants).toEqual(['m-vivek', 'm-me', 'm-renee']);
     expect(result.problems).toEqual([]);
   });
 
@@ -690,8 +690,8 @@ describe('buildVoiceSplit — what can be saved', () => {
   });
 
   it('refuses a payer who is not in the group the expense is going to', () => {
-    const result = buildVoiceSplit(parseVoiceIntent('madan paid 300', CTX), {
-      memberIds: ['m-me', 'm-renny'],
+    const result = buildVoiceSplit(parseVoiceIntent('vivek paid 300', CTX), {
+      memberIds: ['m-me', 'm-renee'],
       meMemberId: 'm-me',
       amountMinor: 30000n,
     });
@@ -699,7 +699,7 @@ describe('buildVoiceSplit — what can be saved', () => {
   });
 
   it('wants an amount', () => {
-    expect(plan('madan paid for dinner').problems).toContainEqual({ code: 'no_amount' });
+    expect(plan('vivek paid for dinner').problems).toContainEqual({ code: 'no_amount' });
   });
 });
 
@@ -726,31 +726,31 @@ describe('a split list said without commas, and a closing payer', () => {
       sharing: intent.participants?.map((person) => person.memberId ?? person.name),
     };
   };
-  it('"between me Madan and Renny" is three people', () => {
-    expect(people('split 2400 between me Madan and Renny')).toEqual({
+  it('"between me Vivek and Renee" is three people', () => {
+    expect(people('split 2400 between me Vivek and Renee')).toEqual({
       payer: 'm-me',
-      sharing: ['m-me', 'm-madan', 'm-renny'],
+      sharing: ['m-me', 'm-vivek', 'm-renee'],
     });
   });
-  it('"..., Madan paid" at the end names one payer, not three', () => {
+  it('"..., Vivek paid" at the end names one payer, not three', () => {
     for (const say of [
-      'split 2400 between me Madan and Renny, Madan paid',
-      'split 2400 between me Madan and Renny Madan paid',
-      'dinner 2400 split between me Madan and Renny and Madan paid',
+      'split 2400 between me Vivek and Renee, Vivek paid',
+      'split 2400 between me Vivek and Renee Vivek paid',
+      'dinner 2400 split between me Vivek and Renee and Vivek paid',
     ]) {
       const intent = parseVoiceIntent(say, CTX);
       expect(intent.amountMinor).toBe(240000n);
-      expect(intent.payer.memberId).toBe('m-madan');
+      expect(intent.payer.memberId).toBe('m-vivek');
       expect(intent.participants?.map((person) => person.memberId ?? person.name)).toEqual([
         'm-me',
-        'm-madan',
-        'm-renny',
+        'm-vivek',
+        'm-renee',
       ]);
     }
   });
   it('still reads two people who paid together', () => {
-    expect(parseVoiceIntent('Madan and Renny paid 500 for dinner', CTX).payer.name).toBe(
-      'madan and renny',
+    expect(parseVoiceIntent('Vivek and Renee paid 500 for dinner', CTX).payer.name).toBe(
+      'vivek and renee',
     );
   });
 });

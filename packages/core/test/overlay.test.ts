@@ -273,13 +273,13 @@ describe('members', () => {
       seq: 1,
       row: { id, group_id: GROUP, profile_id: null, ghost_name: id, left_at },
     });
-    const mirror = reconcile(emptyMirror(), [row('Renny', AT), row('Asha', null)]).state;
+    const mirror = reconcile(emptyMirror(), [row('Renee', AT), row('Asha', null)]).state;
     expect(materialiseMembers(mirror, [], { groupId: GROUP }).map((m) => m.id)).toEqual(['Asha']);
     expect(
       materialiseMembers(mirror, [], { groupId: GROUP, includeLeft: true })
         .map((m) => m.id)
         .sort(),
-    ).toEqual(['Asha', 'Renny']);
+    ).toEqual(['Asha', 'Renee']);
   });
 
   it('does not duplicate somebody the server has since confirmed', () => {

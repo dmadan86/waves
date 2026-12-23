@@ -2,7 +2,6 @@
 
 /** Team > Work > Export: a period, one of the phone's four task reports, PDF (print) or Excel. Only the tasks the viewer already sees. */
 import { useState } from 'react';
-import * as XLSX from 'xlsx';
 import { materialiseCompanyProjects, type MirrorWorkTask } from '@waves/core';
 
 import { useStrings } from '@/i18n-context';
@@ -37,6 +36,7 @@ export function WorkExportPanel({
   const [preset, setPreset] = useState<'week' | 'month'>('week');
   const [report, setReport] = useState<WorkReport>('list');
   const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
   const today = todayIso();
   const names: Record<WorkReport, string> = {
     list: w.layoutList,
@@ -45,7 +45,7 @@ export function WorkExportPanel({
     overdue: w.layoutOverdue,
   };
 
-  const make = (format: 'pdf' | 'xlsx') => {
+  const make = async (format: 'pdf' | 'xlsx') => {
     setError(false);
     try {
       const projects = materialiseCompanyProjects(mirror, NO_QUEUE, { groupId });
@@ -93,6 +93,9 @@ export function WorkExportPanel({
       });
       if (format === 'pdf') printHtml(renderCompanyExportHtml(model, e.none));
       else {
+        // The spreadsheet writer is half a megabyte: fetched when a spreadsheet is asked for.
+        setBusy(true);
+        const XLSX = await import('xlsx');
         const book = XLSX.utils.book_new();
         for (const sheet of companyExportSheets(model))
           XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(sheet.rows), sheet.name);
@@ -101,6 +104,8 @@ export function WorkExportPanel({
       onClose();
     } catch {
       setError(true);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -155,7 +160,12 @@ export function WorkExportPanel({
         <button type="button" className="btn brand" onClick={() => make('pdf')}>
           {e.print}
         </button>{' '}
-        <button type="button" className="btn soft" onClick={() => make('xlsx')}>
+        <button
+          type="button"
+          className="btn soft"
+          disabled={busy}
+          onClick={() => void make('xlsx')}
+        >
           {e.g_excel}
         </button>{' '}
         <button type="button" className="btn soft" onClick={onClose}>

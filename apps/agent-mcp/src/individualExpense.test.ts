@@ -1,7 +1,7 @@
 /**
- * Individual expenses: "I paid ₹1,000 for dinner with Renny", with no group.
+ * Individual expenses: "I paid ₹1,000 for dinner with Renee", with no group.
  *
- * Two layers. `findPair` is the rule for which group is "you and Renny", tested
+ * Two layers. `findPair` is the rule for which group is "you and Renee", tested
  * on its own. Then the tool, end to end through a real MCP client over a small
  * Waves with several groups, where what matters is which group the expense
  * lands in, whether a new one was made, and that nothing is written when the
@@ -25,7 +25,7 @@ const pair = (groupId: string, them: string, extra: Partial<PairGroup> = {}): Pa
   groupName: them,
   currency: 'INR',
   members: [
-    { memberId: `${groupId}-me`, profileId: ME, name: 'Madan Deivasigmani' },
+    { memberId: `${groupId}-me`, profileId: ME, name: 'Vivek Sundaram' },
     { memberId: `${groupId}-them`, profileId: null, name: them },
   ],
   ...extra,
@@ -33,33 +33,33 @@ const pair = (groupId: string, them: string, extra: Partial<PairGroup> = {}): Pa
 
 describe('findPair', () => {
   it('finds the group with just you and them', () => {
-    const found = findPair([pair('g1', 'Renny Benita')], ME, 'Renny Benita');
+    const found = findPair([pair('g1', 'Renee Brook')], ME, 'Renee Brook');
     expect(found).toMatchObject({ kind: 'found', group: { groupId: 'g1' } });
   });
 
   it('matches a first name, any case, and folds accents', () => {
-    expect(findPair([pair('g1', 'Renny Benita')], ME, 'renny')).toMatchObject({ kind: 'found' });
+    expect(findPair([pair('g1', 'Renee Brook')], ME, 'renee')).toMatchObject({ kind: 'found' });
     expect(findPair([pair('g1', 'Renée')], ME, 'renee')).toMatchObject({ kind: 'found' });
-    expect(foldName('  Renée   Benita ')).toBe('renee benita');
+    expect(foldName('  Renée   Brook ')).toBe('renee brook');
   });
 
   it('does not treat a group of three as a pair, even when the name matches', () => {
     const trip: PairGroup = {
-      ...pair('trip', 'Renny'),
-      members: [...pair('trip', 'Renny').members, { memberId: 'x', profileId: null, name: 'Matt' }],
+      ...pair('trip', 'Renee'),
+      members: [...pair('trip', 'Renee').members, { memberId: 'x', profileId: null, name: 'Matt' }],
     };
-    expect(findPair([trip], ME, 'Renny')).toEqual({ kind: 'none' });
+    expect(findPair([trip], ME, 'Renee')).toEqual({ kind: 'none' });
   });
 
   it("does not treat two other people's group as yours", () => {
     const theirs: PairGroup = {
-      ...pair('g1', 'Renny'),
+      ...pair('g1', 'Renee'),
       members: [
         { memberId: 'a', profileId: 'someone-else', name: 'Matt' },
-        { memberId: 'b', profileId: null, name: 'Renny' },
+        { memberId: 'b', profileId: null, name: 'Renee' },
       ],
     };
-    expect(findPair([theirs], ME, 'Renny')).toEqual({ kind: 'none' });
+    expect(findPair([theirs], ME, 'Renee')).toEqual({ kind: 'none' });
   });
 
   it('prefers the whole name over a first name', () => {
@@ -68,23 +68,23 @@ describe('findPair', () => {
   });
 
   it('returns every candidate instead of choosing between two pairs', () => {
-    const found = findPair([pair('g1', 'Renny Benita'), pair('g2', 'Renny Joseph')], ME, 'Renny');
+    const found = findPair([pair('g1', 'Renee Brook'), pair('g2', 'Renee Joseph')], ME, 'Renee');
     expect(found).toEqual({
       kind: 'ambiguous',
       candidates: [
-        { groupId: 'g1', name: 'Renny Benita', groupName: 'Renny Benita' },
-        { groupId: 'g2', name: 'Renny Joseph', groupName: 'Renny Joseph' },
+        { groupId: 'g1', name: 'Renee Brook', groupName: 'Renee Brook' },
+        { groupId: 'g2', name: 'Renee Joseph', groupName: 'Renee Joseph' },
       ],
     });
   });
 
   it('is not ambiguous when one of them is called exactly that', () => {
-    const found = findPair([pair('g1', 'Renny Benita'), pair('g2', 'Renny')], ME, 'Renny');
+    const found = findPair([pair('g1', 'Renee Brook'), pair('g2', 'Renee')], ME, 'Renee');
     expect(found).toMatchObject({ kind: 'found', group: { groupId: 'g2' } });
   });
 
   it('does not guess from part of a longer name', () => {
-    expect(findPair([pair('g1', 'Renny Benita')], ME, 'Renny B')).toEqual({ kind: 'none' });
+    expect(findPair([pair('g1', 'Renee Brook')], ME, 'Renee B')).toEqual({ kind: 'none' });
   });
 });
 
@@ -123,7 +123,7 @@ function waves(
           id: me,
           profile_id: ME,
           ghost_name: null,
-          profile: { display_name: 'Madan Deivasigmani' },
+          profile: { display_name: 'Vivek Sundaram' },
         },
         ...g.others.map((n) => ({
           id: randomUUID(),
@@ -200,7 +200,7 @@ function waves(
               id: String(args.p_creator_member_id),
               profile_id: ME,
               ghost_name: null,
-              profile: { display_name: 'Madan Deivasigmani' },
+              profile: { display_name: 'Vivek Sundaram' },
             },
           ],
         });
@@ -263,15 +263,15 @@ function waves(
   return { say, writes, state, memberNamed, myMember };
 }
 
-describe('"₹1,000 for dinner with Renny, she paid"', () => {
-  it('lands in my one-to-one with Renny, not the trip she is also on', async () => {
+describe('"₹1,000 for dinner with Renee, she paid"', () => {
+  it('lands in my one-to-one with Renee, not the trip she is also on', async () => {
     const w = waves([
-      { id: 'trip', others: ['Renny', 'Matt', 'Lokesh'] },
-      { id: 'pair', others: ['Renny Benita'] },
+      { id: 'trip', others: ['Renee', 'Matt', 'Chitra'] },
+      { id: 'pair', others: ['Renee Brook'] },
     ]);
 
     const { isError, json } = await w.say({
-      person: 'Renny',
+      person: 'Renee',
       description: 'Dinner',
       amount: '100000',
       paidBy: 'them',
@@ -281,15 +281,15 @@ describe('"₹1,000 for dinner with Renny, she paid"', () => {
     expect(json).toMatchObject({
       groupId: 'pair',
       createdGroup: false,
-      person: { name: 'Renny Benita' },
+      person: { name: 'Renee Brook' },
     });
     expect(w.writes.groups).toHaveLength(0);
     const [expense] = w.writes.expenses;
-    const renny = w.memberNamed('pair', 'Renny Benita');
+    const renee = w.memberNamed('pair', 'Renee Brook');
     expect(expense).toMatchObject({ groupId: 'pair', amount: '100000', currency: 'INR' });
-    expect(expense!.payers).toEqual({ [renny]: '100000' });
+    expect(expense!.payers).toEqual({ [renee]: '100000' });
     expect(new Set(expense!.participants as string[])).toEqual(
-      new Set([w.myMember.get('pair'), renny]),
+      new Set([w.myMember.get('pair'), renee]),
     );
     expect(expense!.splitParams).toEqual({ kind: 'equal' });
   });
@@ -330,10 +330,10 @@ describe('"₹1,000 for dinner with Renny, she paid"', () => {
   });
 
   it('"I had ₹700 of it" sends exact shares keyed to the right people', async () => {
-    const w = waves([{ id: 'pair', others: ['Renny Benita'] }]);
+    const w = waves([{ id: 'pair', others: ['Renee Brook'] }]);
 
     await w.say({
-      person: 'Renny',
+      person: 'Renee',
       description: 'Dinner',
       amount: '100000',
       split: { kind: 'exact', mine: '70000', theirs: '30000' },
@@ -343,7 +343,7 @@ describe('"₹1,000 for dinner with Renny, she paid"', () => {
       kind: 'exact',
       amounts: {
         [w.myMember.get('pair')!]: '70000',
-        [w.memberNamed('pair', 'Renny Benita')]: '30000',
+        [w.memberNamed('pair', 'Renee Brook')]: '30000',
       },
     });
   });
@@ -357,29 +357,29 @@ describe('individual expenses that should stop before anything is written', () =
   };
 
   it('refuses a zero amount', async () => {
-    const w = waves([{ id: 'g1', others: ['Renny Benita'] }]);
+    const w = waves([{ id: 'g1', others: ['Renee Brook'] }]);
 
-    const { isError, text } = await w.say({ person: 'Renny', description: 'Dinner', amount: '0' });
+    const { isError, text } = await w.say({ person: 'Renee', description: 'Dinner', amount: '0' });
 
     expect(isError).toBe(true);
     expect(text).toContain('more than zero');
     nothingWritten(w);
   });
 
-  it('asks which Renny when two one-to-ones answer to the name', async () => {
+  it('asks which Renee when two one-to-ones answer to the name', async () => {
     const w = waves([
-      { id: 'g1', others: ['Renny Benita'] },
-      { id: 'g2', others: ['Renny Joseph'] },
+      { id: 'g1', others: ['Renee Brook'] },
+      { id: 'g2', others: ['Renee Joseph'] },
     ]);
 
     const { isError, text } = await w.say({
-      person: 'Renny',
+      person: 'Renee',
       description: 'Dinner',
       amount: '100000',
     });
 
     expect(isError).toBe(true);
-    expect(text).toContain('2 one-to-one groups with "Renny"');
+    expect(text).toContain('2 one-to-one groups with "Renee"');
     expect(text).toContain('groupId g1');
     expect(text).toContain('groupId g2');
     nothingWritten(w);
@@ -475,7 +475,7 @@ describe('making a one-to-one survives retries and races', () => {
           id: half.myMemberId,
           profile_id: ME,
           ghost_name: null,
-          profile: { display_name: 'Madan' },
+          profile: { display_name: 'Vivek' },
         },
       ],
     });
@@ -497,7 +497,7 @@ describe('making a one-to-one survives retries and races', () => {
           id: taken.myMemberId,
           profile_id: ME,
           ghost_name: null,
-          profile: { display_name: 'Madan' },
+          profile: { display_name: 'Vivek' },
         },
         { id: 'raj', profile_id: null, ghost_name: 'Raj', profile: null },
         { id: 'arun', profile_id: null, ghost_name: 'Arun', profile: null },
@@ -520,7 +520,7 @@ describe('making a one-to-one survives retries and races', () => {
           id: gone.myMemberId,
           profile_id: ME,
           ghost_name: null,
-          profile: { display_name: 'Madan' },
+          profile: { display_name: 'Vivek' },
         },
       ],
     });

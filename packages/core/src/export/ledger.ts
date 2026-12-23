@@ -29,7 +29,7 @@ export function splitMethodLabel(splitType: string | null | undefined): string {
   return SPLIT_LABELS[splitType ?? ''] ?? splitType ?? '';
 }
 
-/** "Madan 400.00, Renny 200.00" — or joined with "; " for one CSV cell. */
+/** "Vivek 400.00, Renee 200.00" — or joined with "; " for one CSV cell. */
 export function memberAmounts(
   rows: readonly MemberAmount[] | null | undefined,
   currency: string,

@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
-import * as XLSX from 'xlsx';
 
 import {
   companyPeriodRange,
@@ -47,6 +46,7 @@ export default function CompanyExportPage() {
   const [format, setFormat] = useState<Format>('pdf');
   const [custom, setCustom] = useState(() => ({ from: todayIso(), to: todayIso() }));
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const tags = useMemo(
     () => parseCompanyTags((view.group as { company_tags?: unknown } | null)?.company_tags),
@@ -145,7 +145,7 @@ export default function CompanyExportPage() {
     ],
   };
 
-  const run = () => {
+  const run = async () => {
     if (!view.me || !view.ready) return;
     setError(null);
     try {
@@ -293,6 +293,9 @@ export default function CompanyExportPage() {
         if (format === 'csv') {
           downloadText(`waves-${slug}-${report}.csv`, buildCompanyExportCsv(model), 'text/csv');
         } else {
+          // The spreadsheet writer is half a megabyte: fetched when a spreadsheet is asked for.
+          setBusy(true);
+          const XLSX = await import('xlsx');
           const book = XLSX.utils.book_new();
           for (const sheet of companyExportSheets(model))
             XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(sheet.rows), sheet.name);
@@ -301,6 +304,8 @@ export default function CompanyExportPage() {
       }
     } catch {
       setError(e.g_exportFailed);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -390,7 +395,7 @@ export default function CompanyExportPage() {
               {error}
             </p>
           ) : null}
-          <button type="button" className="btn brand" onClick={run}>
+          <button type="button" className="btn brand" disabled={busy} onClick={() => void run()}>
             {format === 'pdf' ? e.print : e.download}
           </button>
         </section>

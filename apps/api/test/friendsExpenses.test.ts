@@ -132,7 +132,7 @@ const fakeClient = {
             id: String(args.p_creator_member_id),
             profile_id: ME,
             ghost_name: null,
-            profile: { display_name: 'Madan Deivasigmani' },
+            profile: { display_name: 'Vivek Sundaram' },
           },
         ],
       });
@@ -198,7 +198,7 @@ function post(body: unknown, headers: Record<string, string> = {}): Promise<Resp
 }
 
 const DINNER = {
-  name: 'Renny',
+  name: 'Renee',
   description: 'Dinner',
   amount: '100000',
   expense_date: '2026-09-26',
@@ -211,7 +211,7 @@ function group(id: string, others: string[], currency = 'INR'): Group {
     name: others.join(', '),
     default_currency: currency,
     members: [
-      { id: `${id}-me`, profile_id: ME, ghost_name: null, profile: { display_name: 'Madan D' } },
+      { id: `${id}-me`, profile_id: ME, ghost_name: null, profile: { display_name: 'Vivek D' } },
       ...others.map((name) => ({
         id: `${id}-${foldName(name).replace(/\W/g, '')}`,
         profile_id: null,
@@ -243,8 +243,8 @@ afterEach(() => {
 });
 
 describe('POST /v1/friends/expenses', () => {
-  it('files it in the one-to-one with Renny, with Renny paying', async () => {
-    backend.groups = [group('trip', ['Renny', 'Matt']), group('pair', ['Renny Benita'])];
+  it('files it in the one-to-one with Renee, with Renee paying', async () => {
+    backend.groups = [group('trip', ['Renee', 'Matt']), group('pair', ['Renee Brook'])];
 
     const response = await post(DINNER);
 
@@ -253,15 +253,15 @@ describe('POST /v1/friends/expenses', () => {
     expect(body).toMatchObject({
       group_id: 'pair',
       created_group: false,
-      person: { member_id: 'pair-rennybenita', name: 'Renny Benita' },
+      person: { member_id: 'pair-reneebrook', name: 'Renee Brook' },
       expense: { group_id: 'pair', amount: '100000', currency: 'INR' },
     });
     expect(backend.rpcs).toEqual([]);
     const [written] = backend.expenses;
     expect(written).toMatchObject({
       groupId: 'pair',
-      participants: ['pair-me', 'pair-rennybenita'],
-      payers: { 'pair-rennybenita': 100000n },
+      participants: ['pair-me', 'pair-reneebrook'],
+      payers: { 'pair-reneebrook': 100000n },
       splitParams: { kind: 'equal' },
     });
   });
@@ -312,18 +312,18 @@ describe('POST /v1/friends/expenses', () => {
   });
 
   it('turns "mine" and "theirs" into exact shares for the right members', async () => {
-    backend.groups = [group('pair', ['Renny Benita'])];
+    backend.groups = [group('pair', ['Renee Brook'])];
 
     await post({ ...DINNER, split: { kind: 'exact', mine: '70000', theirs: '30000' } });
 
     expect(backend.expenses[0]!.splitParams).toEqual({
       kind: 'exact',
-      amounts: { 'pair-me': '70000', 'pair-rennybenita': '30000' },
+      amounts: { 'pair-me': '70000', 'pair-reneebrook': '30000' },
     });
   });
 
   it('answers 409 with both groups when two one-to-ones answer to the name', async () => {
-    backend.groups = [group('g1', ['Renny Benita']), group('g2', ['Renny Joseph'])];
+    backend.groups = [group('g1', ['Renee Brook']), group('g2', ['Renee Joseph'])];
 
     const response = await post(DINNER);
 
@@ -346,14 +346,14 @@ describe('POST /v1/friends/expenses', () => {
     );
     expect(backend.rpcs).toHaveLength(0);
 
-    backend.groups = [group('pair', ['Renny Benita'])];
+    backend.groups = [group('pair', ['Renee Brook'])];
     expect((await post(DINNER)).status).toBe(201);
   });
 
   it.each([
     [{ name: 'me' }, 'name'],
     [{ amount: '1000.50' }, 'amount'],
-    [{ paid_by: 'Renny' }, 'paid_by'],
+    [{ paid_by: 'Renee' }, 'paid_by'],
     [{ split: { kind: 'shares' } }, 'split'],
     [{ expense_date: undefined }, 'expense_date'],
   ])('refuses %j before writing anything', async (change, field) => {
@@ -372,19 +372,19 @@ describe('findPair, the API twin of the MCP rule', () => {
     groupName: them,
     currency: 'INR',
     members: [
-      { memberId: 'me', profileId: ME, name: 'Madan' },
+      { memberId: 'me', profileId: ME, name: 'Vivek' },
       { memberId: 'them', profileId: null, name: them },
     ],
   });
 
   it('agrees with the MCP server on every rule', () => {
-    expect(findPair([pair('g', 'Renny Benita')], ME, 'renny').kind).toBe('found');
+    expect(findPair([pair('g', 'Renee Brook')], ME, 'renee').kind).toBe('found');
     expect(findPair([pair('g', 'Renée')], ME, 'Renee').kind).toBe('found');
     expect(findPair([pair('a', 'Raj'), pair('b', 'Raj Kumar')], ME, 'Raj')).toMatchObject({
       group: { groupId: 'a' },
     });
-    expect(findPair([pair('g', 'Renny Benita')], ME, 'Renny B').kind).toBe('none');
-    expect(findPair([pair('a', 'Renny Benita'), pair('b', 'Renny Joseph')], ME, 'Renny').kind).toBe(
+    expect(findPair([pair('g', 'Renee Brook')], ME, 'Renee B').kind).toBe('none');
+    expect(findPair([pair('a', 'Renee Brook'), pair('b', 'Renee Joseph')], ME, 'Renee').kind).toBe(
       'ambiguous',
     );
   });

@@ -49,7 +49,7 @@ export interface LocalParse {
   addMember: { names: string[] } | null;
   /**
    * Why the single-sentence reader refuses the sentence, when it does. A
-   * third-party payer ("Renny paid 1200 …") is flagged here and is never taken
+   * third-party payer ("Renee paid 1200 …") is flagged here and is never taken
    * on the fast path.
    */
   refused: 'unsupported' | 'third-party-payer' | null;
@@ -214,7 +214,7 @@ function balanceVerdict(local: LocalParse, context: FastPathContext): FastPathVe
 
 /**
  * Only the resolver's "auto" tier counts: a name it would merely suggest ("Did
- * you mean Renny?"), one it would ask to choose between ("Ravi or Rajiv?"), or
+ * you mean Renee?"), one it would ask to choose between ("Ravi or Rajiv?"), or
  * one only another hypothesis heard, is a question for the reader.
  */
 function partyProblem(party: VoiceParty): string | null {
@@ -320,7 +320,7 @@ export function explainLocalParse(local: LocalParse, context: FastPathContext): 
   // the parser's own refusals are never confident.
   if (local.addMember) return no('add-member');
   if (local.parse.group?.kind === 'create') return no('creates-group');
-  // "Renny paid 1200 …": the single-sentence reader refuses a third-party payer.
+  // "Renee paid 1200 …": the single-sentence reader refuses a third-party payer.
   if (local.refused === 'third-party-payer') return no('third-party-payer');
   // Any amount the review would ask about ("₹15 or ₹50?") — whatever the intent.
   if (local.parse.items.length > 0 && !amountIsUnambiguous(local.parse))

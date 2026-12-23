@@ -19,17 +19,17 @@ import {
 const GROUP: VoiceNameCandidate[] = [
   { id: 'ravi', name: 'Ravi' },
   { id: 'rajiv', name: 'Rajiv' },
-  { id: 'renny', name: 'Renny' },
+  { id: 'renee', name: 'Renee' },
   { id: 'anu', name: 'Anu' },
   { id: 'murugan', name: 'Murugan' },
-  { id: 'me', name: 'Madan', isMe: true },
+  { id: 'me', name: 'Vivek', isMe: true },
 ];
 
 describe('tiers', () => {
   it('fills in a name said clearly in a person slot', () => {
-    expect(resolveSpokenName('renny', GROUP, { span: 'strong' })).toMatchObject({
+    expect(resolveSpokenName('renee', GROUP, { span: 'strong' })).toMatchObject({
       status: 'resolved',
-      id: 'renny',
+      id: 'renee',
     });
   });
 
@@ -45,7 +45,7 @@ describe('tiers', () => {
   it('suggests a near match in a slot a description fits too', () => {
     expect(resolveSpokenName('rainy', GROUP, { span: 'weak' })).toMatchObject({
       status: 'suggested',
-      id: 'renny',
+      id: 'renee',
     });
   });
 
@@ -59,7 +59,7 @@ describe('tiers', () => {
     const group = [
       { id: 'swetha', name: 'Swetha' },
       { id: 'shwetha', name: 'Shwetha' },
-      { id: 'me', name: 'Madan', isMe: true },
+      { id: 'me', name: 'Vivek', isMe: true },
     ];
     expect(confusablePairs(group).get('swetha')?.has('shwetha')).toBe(true);
     expect(resolveSpokenName('swetta', group).status).not.toBe('resolved');
@@ -95,10 +95,10 @@ describe('several hypotheses', () => {
 
   it('counts near-copies of one hearing as one vote', () => {
     // Five spellings of the same sound do not outvote anything; they are one hearing.
-    const result = resolveSpokenName('renny', GROUP, {
-      alternatives: ['reni', 'rennie', 'renni', 'renny'],
+    const result = resolveSpokenName('renee', GROUP, {
+      alternatives: ['reni', 'rennie', 'renni', 'renee'],
     });
-    expect(result).toMatchObject({ status: 'resolved', id: 'renny' });
+    expect(result).toMatchObject({ status: 'resolved', id: 'renee' });
   });
 
   it('reads the n-best list through the sentence parser', () => {
@@ -116,7 +116,7 @@ describe('learned corrections', () => {
     { id: 'pradeep', name: 'Pradeep' },
     { id: 'rakesh', name: 'Rakesh' },
     { id: 'rajeesh', name: 'Rajeesh' },
-    { id: 'me', name: 'Madan', isMe: true },
+    { id: 'me', name: 'Vivek', isMe: true },
   ];
 
   it('suggests after one confirmation and fills in after two', () => {
@@ -166,7 +166,7 @@ describe('aliases', () => {
   const group: VoiceNameCandidate[] = [
     { id: 'ravindra', name: 'Ravindra Reddy', aliases: ['Ravi'] },
     { id: 'anu', name: 'Anu' },
-    { id: 'me', name: 'Madan', isMe: true },
+    { id: 'me', name: 'Vivek', isMe: true },
   ];
 
   it('finds a person by a confirmed alias', () => {
@@ -234,7 +234,7 @@ describe('a person, or a phrase that sounds like one', () => {
   };
 
   it('finds a name at the start of the sentence', () => {
-    expect(parse('Renny paid 500').payer).toMatchObject({ status: 'resolved', memberId: 'renny' });
+    expect(parse('Renee paid 500').payer).toMatchObject({ status: 'resolved', memberId: 'renee' });
   });
 
   it('does not turn an everyday phrase into a person', () => {
@@ -251,7 +251,7 @@ describe('a person, or a phrase that sounds like one', () => {
 
   it('still reads a person at the end of a "for"', () => {
     expect(people('8000 for murugan')).toEqual(['resolved:murugan']);
-    expect(people('500 for renny and me')).toEqual(['resolved:renny']);
+    expect(people('500 for renee and me')).toEqual(['resolved:renee']);
     expect(people('500 for ravi for dinner')).toEqual(['resolved:ravi']);
   });
 

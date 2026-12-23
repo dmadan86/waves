@@ -46,7 +46,7 @@ async function connect(supabase: SupabaseClient, readOnly = false) {
 }
 
 const members = [
-  { id: M_ME, ghost_name: null, profile_id: 'profile-me', profile: { display_name: 'Madan' } },
+  { id: M_ME, ghost_name: null, profile_id: 'profile-me', profile: { display_name: 'Vivek' } },
 ];
 
 describe('view models', () => {
@@ -98,11 +98,11 @@ describe('view models', () => {
 
   it('confirm: resolves names, defaults payer to you, carries args only while pending', () => {
     const input = { groupId: GROUP, description: 'Chai', amount: '20000', participants: [M_ME] };
-    const ctx = { group: 'Goa', currency: 'inr', names: { [M_ME]: 'Madan' } };
+    const ctx = { group: 'Goa', currency: 'inr', names: { [M_ME]: 'Vivek' } };
     const pending = confirmModel(input, ctx, 'pending');
     expect(pending).toMatchObject({
       payer: 'You',
-      people: ['Madan'],
+      people: ['Vivek'],
       currency: 'INR',
       group: 'Goa',
     });
@@ -155,7 +155,7 @@ describe('over MCP', () => {
 
     const bal = await client.callTool({ name: 'get_balances', arguments: { groupId: GROUP } });
     expect(JSON.parse((bal.content as { text: string }[])[0]!.text)[0]).toMatchObject({
-      name: 'Madan',
+      name: 'Vivek',
     });
     expect(bal.structuredContent).toMatchObject({ card: 'balances', settled: false });
 

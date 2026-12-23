@@ -17,22 +17,22 @@ describe('offline Personal Home identity', () => {
     };
     expect(
       personalHomeIdentity(
-        { display_name: 'Madan Das', default_currency: '' },
+        { display_name: 'Vivek Das', default_currency: '' },
         [txn],
         [],
         'USD',
         'You',
       ),
-    ).toEqual({ name: 'Madan Das', currency: 'INR' });
+    ).toEqual({ name: 'Vivek Das', currency: 'INR' });
     expect(
       personalHomeIdentity(
-        { display_name: 'Madan Das', default_currency: 'INR' },
+        { display_name: 'Vivek Das', default_currency: 'INR' },
         [txn],
         [],
         'USD',
         'You',
       ),
-    ).toEqual({ name: 'Madan Das', currency: 'INR' });
+    ).toEqual({ name: 'Vivek Das', currency: 'INR' });
     expect(personalHomeIdentity(null, [txn], [], 'USD', 'You')).toEqual({
       name: 'You',
       currency: 'INR',

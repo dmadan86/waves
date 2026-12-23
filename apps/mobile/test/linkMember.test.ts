@@ -22,21 +22,21 @@ const t = STRINGS_BY_LANGUAGE[Language.En];
 
 describe('channelFor', () => {
   it('reads an address as email and six or more digits as a phone', () => {
-    expect(channelFor('renny@example.com')).toBe('email');
+    expect(channelFor('renee@example.com')).toBe('email');
     expect(channelFor(' +91 98765 43210 ')).toBe('phone');
     expect(channelFor('98765')).toBeNull();
-    expect(channelFor('Renny')).toBeNull();
+    expect(channelFor('Renee')).toBeNull();
     expect(channelFor('@')).toBeNull();
   });
 });
 
 describe('matchPeople', () => {
-  const people = [{ name: 'Arun Kumar' }, { name: 'Renny' }, { name: 'Priya' }];
+  const people = [{ name: 'Arun Kumar' }, { name: 'Renee' }, { name: 'Priya' }];
   it('filters by name, case-blind, and returns everyone for an empty box', () => {
     expect(matchPeople('', people)).toEqual(people);
     expect(matchPeople('  ', people)).toEqual(people);
     expect(matchPeople('ARUN', people)).toEqual([{ name: 'Arun Kumar' }]);
-    expect(matchPeople('nn', people)).toEqual([{ name: 'Renny' }]);
+    expect(matchPeople('ene', people)).toEqual([{ name: 'Renee' }]);
     expect(matchPeople('zed', people)).toEqual([]);
   });
 });
@@ -47,7 +47,7 @@ describe('membersAsPeople', () => {
       id: 'me',
       profile_id: 'p-me',
       left_at: null,
-      profile: { display_name: 'Madan', avatar_url: null },
+      profile: { display_name: 'Vivek', avatar_url: null },
     },
     {
       id: 'm-arun',

@@ -69,7 +69,7 @@ const failure = (error: string, rawText = ''): ClipOutcome => ({
   result: { status: 'error', text: '', error },
 });
 
-/** "₹8,000 · Renny" — or "2 expenses · ₹1,300" when several were heard. */
+/** "₹8,000 · Renee" — or "2 expenses · ₹1,300" when several were heard. */
 export function describeCaptures(captures: readonly ClipCapture[], locale: string): string {
   const fmt = (c: ClipCapture): string => {
     try {
@@ -89,7 +89,7 @@ export function describeCaptures(captures: readonly ClipCapture[], locale: strin
 function capturesFromTranscript(transcript: string, ctx: ClipContext): ClipCapture[] {
   const result = parseVoiceExpenses(transcript, ctx.groups);
   const target = result.group?.kind === 'existing' ? { targetGroupId: result.group.groupId } : {};
-  // "Madan paid 500": a capture cannot hold who paid, so it is not booked as
+  // "Vivek paid 500": a capture cannot hold who paid, so it is not booked as
   // the wearer's own amount — it goes to Review as the sentence, like any
   // sentence with no amount. Nothing said on the wrist is dropped.
   const someoneElsePaid = result.intent?.payer.explicit && result.intent.payer.kind === 'member';

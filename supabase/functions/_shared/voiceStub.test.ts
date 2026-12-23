@@ -134,7 +134,7 @@ describe('VOICE_AGENT_STUB gate', () => {
 });
 
 describe('canned tool calls', () => {
-  // The fixture context: Goa trip (Madan, Anu, Ravi), Flat 4B (Madan, Sam).
+  // The fixture context: Goa trip (Vivek, Anu, Ravi), Flat 4B (Vivek, Sam).
   const context = (name?: Parameters<typeof fixtureContext>[0]) =>
     `Context:\n${contextText(fixtureContext(name))}`;
   const run = (sentence: string, ctx = context()) => {

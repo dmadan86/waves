@@ -137,7 +137,7 @@ describe('waves_remind_settlement_confirm', () => {
   it('only stamps the cooldown for a payee who is not on Waves', async () => {
     const f = await fixture();
     await client.query(
-      `UPDATE group_members SET profile_id = NULL, ghost_name = 'Renny' WHERE id = $1`,
+      `UPDATE group_members SET profile_id = NULL, ghost_name = 'Renee' WHERE id = $1`,
       [f.memberIds[2]],
     );
     expect(await remind(f.payer, f.settlementId)).toBe('external');

@@ -1561,8 +1561,8 @@ function ExpenseDetailScreen() {
                                 // reasoning that every share is money owed. That held only
                                 // while one person could pay. On a bill several people put
                                 // money into, the biggest contributor was shown in owe-red
-                                // for their share — Lokesh paying ₹5,000 of a ₹10,000 bill
-                                // and owing ₹2,000 read as "Lokesh owes ₹2,000" when he is
+                                // for their share — Chitra paying ₹5,000 of a ₹10,000 bill
+                                // and owing ₹2,000 read as "Chitra owes ₹2,000" when she is
                                 // owed ₹3,000.
                                 //
                                 // The net says it correctly for everyone at once, with no

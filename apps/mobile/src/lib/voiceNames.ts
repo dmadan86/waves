@@ -7,7 +7,7 @@
  * different groups):
  *
  * - corrections: a heard phrase the owner confirmed or corrected to a member on
- *   the voice review ("rainy" → Renny). The resolver takes them as strong but
+ *   the voice review ("rainy" → Renee). The resolver takes them as strong but
  *   bounded evidence — never over somebody else whose name was clearly said.
  * - aliases: a phrase confirmed for the same member twice becomes a name they
  *   answer to ("Ravi" for Ravindra) and is offered to the recogniser — unless

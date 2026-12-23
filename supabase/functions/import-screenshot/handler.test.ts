@@ -127,7 +127,7 @@ const goodBody = (over: Record<string, unknown> = {}) => ({
   images: [{ base64: JPEG, mimeType: 'image/jpeg' }],
   hints: {
     currency: 'INR',
-    members: ['Asha Rao', 'Madan'],
+    members: ['Asha Rao', 'Vivek'],
     today: '2026-10-12',
     locale: 'en-IN',
     country: 'IN',

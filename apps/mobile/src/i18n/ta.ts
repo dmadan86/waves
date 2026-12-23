@@ -4442,7 +4442,7 @@ export const ta: UiStrings = {
       'சில வாக்கியங்கள் உங்கள் குழுக்களில் உள்ளவர்களின் பெயர்களைப் பயன்படுத்தும்; எனவே பதிவுகளிலும் வாக்கியப் பட்டியலிலும் அந்தப் பெயர்கள் இருக்கும். சோதனையை நடத்தும் குழுவிடம் மட்டுமே பகிருங்கள்.',
     consentAgree: 'புரிந்தது, தொடர்க',
     labelField: 'பேசுபவர் குறிப்பு',
-    labelPlaceholder: 'எ.கா. Madan · Tamil · Bangalore',
+    labelPlaceholder: 'எ.கா. Vivek · Tamil · Bangalore',
     backgroundField: 'மொழிப் பின்னணி (விருப்பம்)',
     accentField: 'உச்சரிப்பு (விருப்பம்)',
     bgEnglish: 'ஆங்கிலம்',
@@ -7053,7 +7053,7 @@ export const ta: UiStrings = {
     groupsSub: 'பிரித்துத் தீர்க்க',
     company: 'வணிகம்',
     voiceTitle: 'எங்கே இருக்கிறது என்று தெரியவில்லையா?',
-    voiceSub: 'சொல்லுங்கள்: “ரென்னியுடன் மதிய உணவுக்கு 200 சேர்”',
+    voiceSub: 'சொல்லுங்கள்: “ரெனேயுடன் மதிய உணவுக்கு 200 சேர்”',
     tiles: {
       addExpense: 'செலவு சேர்',
       scanBill: 'பில் ஸ்கேன்',

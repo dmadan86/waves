@@ -66,8 +66,8 @@ function bridgeVoiceAdd(raw: unknown, groups: readonly VoiceGroupRef[]) {
 const noGroups: VoiceGroupRef[] = [];
 
 describe('speaking an expense into the watch', () => {
-  it('does not book "Madan paid 500" as the wearer\'s own expense', () => {
-    const result = bridgeVoiceAdd(watchSaid('Madan paid 500 rupees for dinner'), noGroups);
+  it('does not book "Vivek paid 500" as the wearer\'s own expense', () => {
+    const result = bridgeVoiceAdd(watchSaid('Vivek paid 500 rupees for dinner'), noGroups);
     expect(result).toMatchObject({ ack: false, error: 'no-amount' });
   });
 

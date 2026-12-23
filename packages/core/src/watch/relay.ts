@@ -111,7 +111,7 @@ export type PhoneToWatch =
     }
   | { t: 'ack'; ok: boolean; error?: string }
   // The outcome of a voice clip, keyed by the clip's id. `text` is preformatted
-  // on the phone ("₹8,000 · Renny") so the watch needs no money formatting; a failure
+  // on the phone ("₹8,000 · Renee") so the watch needs no money formatting; a failure
   // carries a short `error` code the watch words itself.
   | { t: 'voiceResult'; id: string; status: WatchVoiceStatus; text: string; error?: string };
 

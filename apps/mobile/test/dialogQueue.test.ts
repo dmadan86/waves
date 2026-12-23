@@ -56,7 +56,7 @@ describe('which surface a request is drawn on', () => {
     expect(
       presentationFor(
         ask({
-          rows: [{ key: 'a', label: 'Lokesh owes Madan', amount: { minor: 1n, currency: 'INR' } }],
+          rows: [{ key: 'a', label: 'Chitra owes Vivek', amount: { minor: 1n, currency: 'INR' } }],
         }),
       ),
     ).toBe('sheet');

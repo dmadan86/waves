@@ -51,8 +51,8 @@ const only = (people: readonly string[], test: (person: string) => boolean): str
 
 /**
  * The name in the file that is confidently the signed-in person, or null. Only
- * this may be pre-selected: every word of the name agrees ("Madan D" and
- * "Madan Dhanapal" do; "Madan D" and "Madan K" do not), and exactly one name in
+ * this may be pre-selected: every word of the name agrees ("Vivek D" and
+ * "Vivek Dhawan" do; "Vivek D" and "Vivek K" do not), and exactly one name in
  * the file does. A wrong silent pick would file a stranger's history as yours.
  */
 export function suggestSelf(

@@ -1611,7 +1611,7 @@ function LedgerGroupScreen() {
           />
           {/* The name gets the row's width. It used to share its line with an
               admin badge while the Remind chip and the amount sat beside it,
-              which left "Renn…" of "Renny Benita". Who is an admin is a
+              which left "Rene…" of "Renee Brook". Who is an admin is a
               Members-screen fact, not a balance; Remind is on the "pays you"
               card above. */}
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>

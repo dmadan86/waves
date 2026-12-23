@@ -285,7 +285,7 @@ function MemberScreen() {
   /** The relationship picker (Family groups, A87). */
   const [relationOpen, setRelationOpen] = useState(false);
   const setRelationship = useSetRelationship(groupId);
-  /** The "Who is Renny?" sheet. */
+  /** The "Who is Renee?" sheet. */
   const [linking, setLinking] = useState(false);
   /** Whether the sheet was opened for Friends already: once per visit. */
   const [autoLinked, setAutoLinked] = useState(false);
@@ -1350,7 +1350,7 @@ function MemberScreen() {
         </View>
       </ScrollView>
 
-      {/* "Who is Renny?" — picks a person; what the pick means is decided
+      {/* "Who is Renee?" — picks a person; what the pick means is decided
           above (`pickPerson`). */}
       {ghost ? (
         <LinkMemberSheet

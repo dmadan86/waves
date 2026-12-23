@@ -24,7 +24,7 @@ const M_MATT = '22222222-2222-4222-8222-222222222222';
 const M_RAJ = '33333333-3333-4333-8333-333333333333';
 
 const MEMBERS = [
-  { id: M_ME, profile_id: ME, ghost_name: null, profile: { display_name: 'Madan' } },
+  { id: M_ME, profile_id: ME, ghost_name: null, profile: { display_name: 'Vivek' } },
   {
     id: M_MATT,
     profile_id: null,
@@ -167,7 +167,7 @@ describe('"Who should pay whom to settle Goa?"', () => {
       settled: false,
       transfers: [
         {
-          from: { memberId: M_ME, name: 'Madan', isYou: true },
+          from: { memberId: M_ME, name: 'Vivek', isYou: true },
           to: {
             memberId: M_MATT,
             name: 'Matt Hardy',
@@ -197,7 +197,7 @@ describe('"Who should pay whom to settle Goa?"', () => {
     expect(json.transfers).toHaveLength(1);
     expect(json.transfers[0]).toMatchObject({
       from: { name: 'Raj' },
-      to: { name: 'Madan', isYou: true },
+      to: { name: 'Vivek', isYou: true },
       amount: '5000',
     });
     expect(queries.find((q) => q.table === 'pairwise_balances')!.filters).toContainEqual([
@@ -239,7 +239,7 @@ describe('"Who should pay whom to settle Goa?"', () => {
     expect(json.pending).toEqual([
       expect.objectContaining({
         settlementId: 's-1',
-        from: { memberId: M_ME, name: 'Madan', isYou: true },
+        from: { memberId: M_ME, name: 'Vivek', isYou: true },
         to: { memberId: M_MATT, name: 'Matt Hardy', isYou: false },
         status: 'initiated',
       }),
@@ -308,7 +308,7 @@ describe('"Did I already record paying Matt?"', () => {
     expect(json).toEqual([
       {
         settlementId: 's-2',
-        from: { memberId: M_ME, name: 'Madan', isYou: true },
+        from: { memberId: M_ME, name: 'Vivek', isYou: true },
         to: { memberId: M_MATT, name: 'Matt Hardy', isYou: false },
         amount: '2500',
         currency: 'INR',
@@ -444,7 +444,7 @@ describe('"Matt paid me ₹100 in cash"', () => {
     });
     expect(json).toMatchObject({
       from: { name: 'Matt Hardy' },
-      to: { name: 'Madan', isYou: true },
+      to: { name: 'Vivek', isYou: true },
       status: 'initiated',
     });
   });
@@ -517,7 +517,7 @@ describe('"Matt paid me ₹100 in cash"', () => {
     const { isError } = await call(client, 'record_settlement', {
       groupId: GROUP,
       from: 'me',
-      to: 'Madan',
+      to: 'Vivek',
       amount: '500',
     });
     expect(isError).toBe(true);

@@ -36,7 +36,7 @@ const local: AgentLocalData = {
       name: 'Goa trip',
       currency: 'INR',
       members: [
-        { id: 'm-me', name: 'Madan', isViewer: true },
+        { id: 'm-me', name: 'Vivek', isViewer: true },
         { id: 'm-ravi', name: 'Ravi', isViewer: false },
         { id: 'm-anu', name: 'Anu', isViewer: false },
       ],
@@ -46,7 +46,7 @@ const local: AgentLocalData = {
       name: 'Flat 4B',
       currency: 'INR',
       members: [
-        { id: 'h-me', name: 'Madan', isViewer: true },
+        { id: 'h-me', name: 'Vivek', isViewer: true },
         { id: 'h-sam', name: 'Sam', isViewer: false },
       ],
     },

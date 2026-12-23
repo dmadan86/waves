@@ -218,10 +218,16 @@ unset**, the way the admin console's origin check fails closed.
 ### Stale expense edits
 
 `PATCH /v1/expenses/:id` compares `base_version_no` with the current version and
-answers 409 when they differ. The check is in the route, not in the database:
-`waves_apply_expense` accepts a stale base on purpose, because in the app the later
-edit wins (ADR-004). An edit that lands between the check and the write is still
-written over. Closing that gap needs a migration.
+answers 409 when they differ. An edit that lands after that check is refused by the
+database: the route sends `refuseStaleBase` to `expense-write`, which then writes
+through `waves_apply_expense_at_version`. That function calls `waves_apply_expense`
+and rolls back with `STALE_REVISION` unless the new version is exactly
+`base_version_no` + 1.
+
+`waves_apply_expense` itself still accepts a stale base on purpose, because in the
+app and in `/sync` the later edit wins (ADR-004). On a database that does not have
+the new function yet, `expense-write` falls back to it, and only the route's check
+applies.
 
 ## 6. No domain is written down
 

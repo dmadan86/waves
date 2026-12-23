@@ -43,7 +43,7 @@ const local: AgentLocalData = {
       name: 'Goa trip',
       currency: 'INR',
       members: [
-        { id: 'm1', name: 'Madan', isViewer: true },
+        { id: 'm1', name: 'Vivek', isViewer: true },
         { id: 'm2', name: 'Ravi', isViewer: false },
         { id: 'm3', name: 'Anu', isViewer: false },
       ],
@@ -273,7 +273,7 @@ describe('expenseWriteFromAction', () => {
     const byFamily = { ...dinner, split: { ...dinner.split, mode: 'units' as const } };
     const write = expenseWriteFromAction(byFamily, families, 'e1', '2026-10-07');
     expect(write?.splitParams.kind).toBe('units');
-    // Madan alone is one family, Ravi and Anu the other: half each.
+    // Vivek alone is one family, Ravi and Anu the other: half each.
     expect(write?.expectedShares.m1).toBe(25000n);
     expect((write?.expectedShares.m2 ?? 0n) + (write?.expectedShares.m3 ?? 0n)).toBe(25000n);
     // Without families it falls back to equal per person.

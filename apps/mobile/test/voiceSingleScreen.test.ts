@@ -154,15 +154,15 @@ describe('confirmation split override', () => {
         name: 'Vietnam',
         currency: 'INR',
         members: [
-          { id: 'm1', name: 'Madan', isViewer: true },
-          { id: 'm2', name: 'Renny', isViewer: false },
+          { id: 'm1', name: 'Vivek', isViewer: true },
+          { id: 'm2', name: 'Renee', isViewer: false },
         ],
       },
       {
         id: 'g2',
         name: 'Goa',
         currency: 'INR',
-        members: [{ id: 'n1', name: 'Madan', isViewer: true }],
+        members: [{ id: 'n1', name: 'Vivek', isViewer: true }],
       },
     ],
   } as AgentLocalData;
@@ -243,7 +243,7 @@ describe('confirmation split override', () => {
     const result = resolveConfirm(
       action,
       initial,
-      { ...initial, personText: 'Renny' },
+      { ...initial, personText: 'Renee' },
       local,
       'You',
       'x',

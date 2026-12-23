@@ -76,13 +76,13 @@
   {
     "id": "EV-04",
     "lang": "en",
-    "text": "500 for Renny",
+    "text": "500 for Renee",
     "context": "default",
     "expect": {
       "tool": "add_expense",
       "args": {
         "groupId": "g-goa",
-        "description": "Renny",
+        "description": "Renee",
         "amountMinor": "50000",
         "currency": "INR",
         "paidByMemberId": "m-me",
@@ -1610,8 +1610,8 @@
       }
     },
     "followUp": {
-      "transcript": "500 for Renny",
-      "question": "Who is Renny?"
+      "transcript": "500 for Renee",
+      "question": "Who is Renee?"
     },
     "loose": ["description"]
   },
@@ -2042,7 +2042,7 @@
               "memberId": "m-o-me"
             },
             {
-              "memberId": "m-o-madank"
+              "memberId": "m-o-vivekk"
             },
             {
               "memberId": "m-o-john"
@@ -2075,7 +2075,7 @@
               "memberId": "m-o-me"
             },
             {
-              "memberId": "m-o-madank"
+              "memberId": "m-o-vivekk"
             },
             {
               "memberId": "m-o-priya"
@@ -2105,7 +2105,7 @@
               "memberId": "m-o-me"
             },
             {
-              "memberId": "m-o-madank"
+              "memberId": "m-o-vivekk"
             },
             {
               "memberId": "m-o-john"
@@ -2188,7 +2188,7 @@
               "memberId": "m-o-me"
             },
             {
-              "memberId": "m-o-madank"
+              "memberId": "m-o-vivekk"
             },
             {
               "memberId": "m-o-ravi"
@@ -2224,7 +2224,7 @@
               "memberId": "m-o-me"
             },
             {
-              "memberId": "m-o-madank"
+              "memberId": "m-o-vivekk"
             },
             {
               "memberId": "m-o-ravi"
@@ -2261,7 +2261,7 @@
                 "memberId": "m-o-me"
               },
               {
-                "memberId": "m-o-madank"
+                "memberId": "m-o-vivekk"
               },
               {
                 "memberId": "m-o-ravi"
@@ -2291,7 +2291,7 @@
                 "memberId": "m-o-me"
               },
               {
-                "memberId": "m-o-madank"
+                "memberId": "m-o-vivekk"
               },
               {
                 "memberId": "m-o-ravi"
@@ -2329,7 +2329,7 @@
                 "memberId": "m-o-me"
               },
               {
-                "memberId": "m-o-madank"
+                "memberId": "m-o-vivekk"
               },
               {
                 "memberId": "m-o-ravi"
@@ -2359,7 +2359,7 @@
                 "memberId": "m-o-me"
               },
               {
-                "memberId": "m-o-madank"
+                "memberId": "m-o-vivekk"
               },
               {
                 "memberId": "m-o-ravi"
@@ -2396,7 +2396,7 @@
               "memberId": "m-o-me"
             },
             {
-              "memberId": "m-o-madank"
+              "memberId": "m-o-vivekk"
             },
             {
               "memberId": "m-o-ravi"
@@ -2433,7 +2433,7 @@
               "memberId": "m-o-me"
             },
             {
-              "memberId": "m-o-madank"
+              "memberId": "m-o-vivekk"
             },
             {
               "memberId": "m-o-ravi"
@@ -2471,7 +2471,7 @@
               "value": "20000"
             },
             {
-              "memberId": "m-o-madank",
+              "memberId": "m-o-vivekk",
               "value": "20000"
             },
             {
@@ -2508,7 +2508,7 @@
                   "memberId": "m-o-me"
                 },
                 {
-                  "memberId": "m-o-madank"
+                  "memberId": "m-o-vivekk"
                 },
                 {
                   "memberId": "m-o-ravi"
@@ -2597,43 +2597,43 @@
   {
     "id": "EV-109",
     "lang": "clarify",
-    "text": "Madan paid 500 rupees.",
+    "text": "Vivek paid 500 rupees.",
     "context": "office",
     "expect": {
       "tool": "ask_clarification",
       "args": {
-        "question": "Which Madan?"
+        "question": "Which Vivek?"
       }
     }
   },
   {
     "id": "EV-110",
     "lang": "clarify",
-    "text": "Madan paid 300 for lunch",
+    "text": "Vivek paid 300 for lunch",
     "context": "office",
     "expect": {
       "tool": "ask_clarification",
       "args": {
-        "question": "Which Madan?"
+        "question": "Which Vivek?"
       }
     }
   },
   {
     "id": "EV-111",
     "lang": "clarify",
-    "text": "Madan ne 500 diye",
+    "text": "Vivek ne 500 diye",
     "context": "office",
     "expect": {
       "tool": "ask_clarification",
       "args": {
-        "question": "Which Madan?"
+        "question": "Which Vivek?"
       }
     }
   },
   {
     "id": "EV-112",
     "lang": "en",
-    "text": "Madan Kumar paid 500 rupees.",
+    "text": "Vivek Kumar paid 500 rupees.",
     "context": "office",
     "expect": {
       "tool": "add_expense",
@@ -2642,7 +2642,7 @@
         "description": "expense",
         "amountMinor": "50000",
         "currency": "INR",
-        "paidByMemberId": "m-o-madank",
+        "paidByMemberId": "m-o-vivekk",
         "split": {
           "mode": "equal",
           "shares": [
@@ -2650,7 +2650,7 @@
               "memberId": "m-o-me"
             },
             {
-              "memberId": "m-o-madank"
+              "memberId": "m-o-vivekk"
             },
             {
               "memberId": "m-o-ravi"
@@ -2687,7 +2687,7 @@
               "memberId": "m-o-me"
             },
             {
-              "memberId": "m-o-madank"
+              "memberId": "m-o-vivekk"
             },
             {
               "memberId": "m-o-ravi"
@@ -2723,7 +2723,7 @@
               "memberId": "m-o-me"
             },
             {
-              "memberId": "m-o-madank"
+              "memberId": "m-o-vivekk"
             },
             {
               "memberId": "m-o-ravi"
@@ -2759,7 +2759,7 @@
               "memberId": "m-o-me"
             },
             {
-              "memberId": "m-o-madank"
+              "memberId": "m-o-vivekk"
             },
             {
               "memberId": "m-o-ravi"

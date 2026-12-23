@@ -416,9 +416,15 @@ export class SyncEngine {
     }
     if (epoch !== this.hydrateEpoch) return;
     const tables = { ...this.state.mirror.tables } as Record<SyncTable, Record<string, MirrorRow>>;
+    // Each table is copied once, not once per row: a copy per row is quadratic, and the activity
+    // log alone is thousands of rows on a busy account (seconds of frozen JS after every launch).
+    const copied = new Set<SyncTable>();
     for (const row of rows) {
+      if (!copied.has(row.table)) {
+        tables[row.table] = { ...tables[row.table] };
+        copied.add(row.table);
+      }
       // Never overwrites: a row already in memory came from a newer write.
-      tables[row.table] = { ...tables[row.table] };
       tables[row.table][row.id] ??= row.row;
     }
     this.set({ deferredLoaded: true, mirror: { ...this.state.mirror, tables } });

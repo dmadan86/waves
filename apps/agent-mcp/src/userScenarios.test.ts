@@ -34,7 +34,7 @@ function world(opts: {
   edgeRefusal?: { code?: string; message?: string };
   rpcError?: Record<string, string>;
 }) {
-  const members: Member[] = (opts.members ?? [{ name: 'Madan', you: true }]).map((m) => ({
+  const members: Member[] = (opts.members ?? [{ name: 'Vivek', you: true }]).map((m) => ({
     id: randomUUID(),
     profile_id: m.you ? ME_PROFILE : null,
     ghost_name: m.you ? null : m.name,
@@ -141,7 +141,7 @@ const nothingWritten = (writes: ReturnType<typeof world>['writes']) => {
 
 describe('"Split ₹600 for dinner with Raj and Priya"', () => {
   it('adds Priya, who is new, and puts all three on it with me paying', async () => {
-    const w = world({ members: [{ name: 'Madan', you: true }, { name: 'Raj' }] });
+    const w = world({ members: [{ name: 'Vivek', you: true }, { name: 'Raj' }] });
 
     const { isError, json } = await w.say('add_expense', {
       description: 'Dinner',
@@ -154,15 +154,15 @@ describe('"Split ₹600 for dinner with Raj and Priya"', () => {
     expect(json.addedToGroup).toEqual(['Priya']);
     const [expense] = w.writes.expenses;
     expect(new Set(expense!.participants as string[])).toEqual(
-      new Set([w.idOf('Madan'), w.idOf('Raj'), w.idOf('Priya')]),
+      new Set([w.idOf('Vivek'), w.idOf('Raj'), w.idOf('Priya')]),
     );
-    expect(expense!.payers).toEqual({ [w.idOf('Madan')]: '60000' });
+    expect(expense!.payers).toEqual({ [w.idOf('Vivek')]: '60000' });
     expect(expense!.currency).toBe('INR');
     expect(expense!.splitParams).toEqual({ kind: 'equal' });
   });
 
   it('finds Raj however the name is typed, rather than adding a second Raj', async () => {
-    const w = world({ members: [{ name: 'Madan', you: true }, { name: 'Raj' }] });
+    const w = world({ members: [{ name: 'Vivek', you: true }, { name: 'Raj' }] });
 
     await w.say('add_expense', { description: 'Dinner', amount: '60000', people: ['  raj '] });
 
@@ -171,7 +171,7 @@ describe('"Split ₹600 for dinner with Raj and Priya"', () => {
   });
 
   it('stops and asks which Raj when two members share the name', async () => {
-    const w = world({ members: [{ name: 'Madan', you: true }, { name: 'Raj' }, { name: 'Raj' }] });
+    const w = world({ members: [{ name: 'Vivek', you: true }, { name: 'Raj' }, { name: 'Raj' }] });
 
     const { isError, text } = await w.say('add_expense', {
       description: 'Dinner',
@@ -185,12 +185,12 @@ describe('"Split ₹600 for dinner with Raj and Priya"', () => {
   });
 
   it('counts me once when I name myself as well', async () => {
-    const w = world({ members: [{ name: 'Madan', you: true }, { name: 'Raj' }] });
+    const w = world({ members: [{ name: 'Vivek', you: true }, { name: 'Raj' }] });
 
     await w.say('add_expense', {
       description: 'Dinner',
       amount: '60000',
-      people: ['Madan', 'Raj'],
+      people: ['Vivek', 'Raj'],
     });
 
     expect(w.writes.expenses[0]!.participants).toHaveLength(2);
@@ -212,24 +212,24 @@ describe('"Split ₹600 for dinner with Raj and Priya"', () => {
 
 describe('who paid, how much, and when', () => {
   it('"Matt paid ₹200 for chai" puts the debt on me, not Matt', async () => {
-    const w = world({ members: [{ name: 'Madan', you: true }, { name: 'Matt' }] });
+    const w = world({ members: [{ name: 'Vivek', you: true }, { name: 'Matt' }] });
 
     await w.say('add_expense', {
       description: 'Chai',
       amount: '20000',
       paidBy: w.idOf('Matt'),
-      participants: [w.idOf('Madan')],
+      participants: [w.idOf('Vivek')],
     });
 
     const [expense] = w.writes.expenses;
     expect(expense!.payers).toEqual({ [w.idOf('Matt')]: '20000' });
     expect(new Set(expense!.participants as string[])).toEqual(
-      new Set([w.idOf('Madan'), w.idOf('Matt')]),
+      new Set([w.idOf('Vivek'), w.idOf('Matt')]),
     );
   });
 
   it('"I paid $30" in a rupee group keeps the dollars', async () => {
-    const w = world({ members: [{ name: 'Madan', you: true }, { name: 'Raj' }] });
+    const w = world({ members: [{ name: 'Vivek', you: true }, { name: 'Raj' }] });
 
     await w.say('add_expense', {
       description: 'Museum',
@@ -242,7 +242,7 @@ describe('who paid, how much, and when', () => {
   });
 
   it("uses the group's own currency when none is said", async () => {
-    const w = world({ currency: 'EUR', members: [{ name: 'Madan', you: true }, { name: 'Raj' }] });
+    const w = world({ currency: 'EUR', members: [{ name: 'Vivek', you: true }, { name: 'Raj' }] });
 
     await w.say('add_expense', { description: 'Pizza', amount: '1500', people: ['Raj'] });
 
@@ -250,7 +250,7 @@ describe('who paid, how much, and when', () => {
   });
 
   it('"yesterday\'s taxi" keeps the date it is given, and today is the default', async () => {
-    const w = world({ members: [{ name: 'Madan', you: true }, { name: 'Raj' }] });
+    const w = world({ members: [{ name: 'Vivek', you: true }, { name: 'Raj' }] });
 
     await w.say('add_expense', {
       description: 'Taxi',
@@ -265,8 +265,8 @@ describe('who paid, how much, and when', () => {
   });
 
   it('"I had ₹150 of it, Raj ₹50" sends the exact split for the server to check', async () => {
-    const w = world({ members: [{ name: 'Madan', you: true }, { name: 'Raj' }] });
-    const amounts = { [w.idOf('Madan')]: '15000', [w.idOf('Raj')]: '5000' };
+    const w = world({ members: [{ name: 'Vivek', you: true }, { name: 'Raj' }] });
+    const amounts = { [w.idOf('Vivek')]: '15000', [w.idOf('Raj')]: '5000' };
 
     await w.say('add_expense', {
       description: 'Groceries',
@@ -332,7 +332,7 @@ describe('requests that should stop before anything is written', () => {
 
   it('a split the server refuses comes back with its reason, not a generic failure', async () => {
     const w = world({
-      members: [{ name: 'Madan', you: true }, { name: 'Raj' }],
+      members: [{ name: 'Vivek', you: true }, { name: 'Raj' }],
       edgeRefusal: { code: 'SPLIT_MISMATCH', message: 'Exact amounts must add up to the total' },
     });
 
@@ -348,7 +348,7 @@ describe('requests that should stop before anything is written', () => {
   });
 
   it('nothing at all on a read-only server', async () => {
-    const w = world({ members: [{ name: 'Madan', you: true }, { name: 'Raj' }] });
+    const w = world({ members: [{ name: 'Vivek', you: true }, { name: 'Raj' }] });
 
     const { isError } = await w.say(
       'add_expense',
@@ -364,7 +364,7 @@ describe('requests that should stop before anything is written', () => {
 
 describe('"Actually dinner was ₹700"', () => {
   it('edits against the version it read, keeping the same expense', async () => {
-    const w = world({ members: [{ name: 'Madan', you: true }, { name: 'Raj' }] });
+    const w = world({ members: [{ name: 'Vivek', you: true }, { name: 'Raj' }] });
     const expenseId = randomUUID();
 
     const { isError, json } = await w.say('edit_expense', {
@@ -372,8 +372,8 @@ describe('"Actually dinner was ₹700"', () => {
       baseVersionNo: 1,
       description: 'Dinner',
       amount: '70000',
-      paidBy: w.idOf('Madan'),
-      participants: [w.idOf('Madan'), w.idOf('Raj')],
+      paidBy: w.idOf('Vivek'),
+      participants: [w.idOf('Vivek'), w.idOf('Raj')],
     });
 
     expect(isError).toBe(false);
@@ -383,7 +383,7 @@ describe('"Actually dinner was ₹700"', () => {
 
   it('says so when somebody else edited it first, instead of overwriting them', async () => {
     const w = world({
-      members: [{ name: 'Madan', you: true }, { name: 'Raj' }],
+      members: [{ name: 'Vivek', you: true }, { name: 'Raj' }],
       edgeRefusal: { code: 'VERSION_CONFLICT', message: 'This expense changed since you read it' },
     });
 
@@ -392,7 +392,7 @@ describe('"Actually dinner was ₹700"', () => {
       baseVersionNo: 1,
       description: 'Dinner',
       amount: '70000',
-      paidBy: w.idOf('Madan'),
+      paidBy: w.idOf('Vivek'),
       participants: [w.idOf('Raj')],
     });
 
@@ -417,18 +417,18 @@ describe('settling up', () => {
     w.writes.rpcs.find((r) => r.fn === 'waves_record_settlement')!.args;
 
   it('"Matt paid me back ₹100 in cash" records cash, and says no money moved', async () => {
-    const w = world({ members: [{ name: 'Madan', you: true }, { name: 'Matt' }] });
+    const w = world({ members: [{ name: 'Vivek', you: true }, { name: 'Matt' }] });
 
     const { json } = await w.say('record_settlement', {
       fromMemberId: w.idOf('Matt'),
-      toMemberId: w.idOf('Madan'),
+      toMemberId: w.idOf('Vivek'),
       amount: '10000',
       rail: 'cash',
     });
 
     expect(settlement(w)).toMatchObject({
       p_from_member_id: w.idOf('Matt'),
-      p_to_member_id: w.idOf('Madan'),
+      p_to_member_id: w.idOf('Vivek'),
       p_amount: '10000',
       p_method: 'cash',
       p_rail: 'cash',
@@ -437,10 +437,10 @@ describe('settling up', () => {
   });
 
   it('"I paid Matt on PayPal" keeps the rail, filed under an "other" method', async () => {
-    const w = world({ members: [{ name: 'Madan', you: true }, { name: 'Matt' }] });
+    const w = world({ members: [{ name: 'Vivek', you: true }, { name: 'Matt' }] });
 
     await w.say('record_settlement', {
-      fromMemberId: w.idOf('Madan'),
+      fromMemberId: w.idOf('Vivek'),
       toMemberId: w.idOf('Matt'),
       amount: '10000',
       rail: 'paypal',
@@ -450,11 +450,11 @@ describe('settling up', () => {
   });
 
   it('defaults to UPI when no rail is said', async () => {
-    const w = world({ members: [{ name: 'Madan', you: true }, { name: 'Matt' }] });
+    const w = world({ members: [{ name: 'Vivek', you: true }, { name: 'Matt' }] });
 
     await w.say('record_settlement', {
       fromMemberId: w.idOf('Matt'),
-      toMemberId: w.idOf('Madan'),
+      toMemberId: w.idOf('Vivek'),
       amount: '10000',
     });
 
@@ -463,7 +463,7 @@ describe('settling up', () => {
 
   it('passes on the refusal when I am not one of the two people', async () => {
     const w = world({
-      members: [{ name: 'Madan', you: true }, { name: 'Matt' }, { name: 'Raj' }],
+      members: [{ name: 'Vivek', you: true }, { name: 'Matt' }, { name: 'Raj' }],
       rpcError: { waves_record_settlement: 'You must be a party to the settlement' },
     });
 
@@ -480,7 +480,7 @@ describe('settling up', () => {
 
 describe('"Add Raj and Priya to the group"', () => {
   it('adds only the one who is new, and asking again adds nobody', async () => {
-    const w = world({ members: [{ name: 'Madan', you: true }, { name: 'Raj' }] });
+    const w = world({ members: [{ name: 'Vivek', you: true }, { name: 'Raj' }] });
 
     const first = await w.say('add_people', { names: ['Raj', 'Priya'] });
     const again = await w.say('add_people', { names: ['Raj', 'Priya'] });
@@ -537,9 +537,9 @@ describe('naming people the way people do', () => {
   const group = () =>
     world({
       members: [
-        { name: 'Madan Deivasigmani', you: true },
+        { name: 'Vivek Sundaram', you: true },
         { name: 'Matt' },
-        { name: 'Renny Benita' },
+        { name: 'Renee Brook' },
         { name: 'Arun Mill' },
         { name: 'Arun T' },
       ],
@@ -551,7 +551,7 @@ describe('naming people the way people do', () => {
       await w.say('add_expense', { description: 'Chai', amount: '20000', people: [self, 'Matt'] });
       expect(w.writes.ghosts, self).toEqual([]);
       expect(new Set(w.writes.expenses[0]!.participants as string[]), self).toEqual(
-        new Set([w.idOf('Madan Deivasigmani'), w.idOf('Matt')]),
+        new Set([w.idOf('Vivek Sundaram'), w.idOf('Matt')]),
       );
     }
   });
@@ -562,18 +562,18 @@ describe('naming people the way people do', () => {
     await w.say('add_expense', {
       description: 'Chai',
       amount: '30000',
-      people: ['Madan', 'renny', 'Matt'],
+      people: ['Vivek', 'renee', 'Matt'],
     });
 
     expect(w.writes.ghosts).toEqual([]);
     expect(new Set(w.writes.expenses[0]!.participants as string[])).toEqual(
-      new Set([w.idOf('Madan Deivasigmani'), w.idOf('Renny Benita'), w.idOf('Matt')]),
+      new Set([w.idOf('Vivek Sundaram'), w.idOf('Renee Brook'), w.idOf('Matt')]),
     );
   });
 
   it('prefers the member called exactly that over one whose first name it is', async () => {
     const w = world({
-      members: [{ name: 'Madan', you: true }, { name: 'Raj' }, { name: 'Raj Kumar' }],
+      members: [{ name: 'Vivek', you: true }, { name: 'Raj' }, { name: 'Raj Kumar' }],
     });
 
     await w.say('add_expense', { description: 'Chai', amount: '20000', people: ['Raj'] });
@@ -612,9 +612,9 @@ describe('naming people the way people do', () => {
   it('does not guess from part of a longer name', async () => {
     const w = group();
 
-    const { json } = await w.say('add_people', { names: ['Renny B'] });
+    const { json } = await w.say('add_people', { names: ['Renee B'] });
 
-    expect(json.added).toEqual(['Renny B']);
+    expect(json.added).toEqual(['Renee B']);
   });
 
   it('refuses "me" in a group I am not in, instead of adding someone called "me"', async () => {
@@ -639,7 +639,7 @@ describe('naming people the way people do', () => {
 
     expect(json.added).toEqual([]);
     expect((json.members as { memberId: string }[]).map((m) => m.memberId)).toEqual([
-      w.idOf('Madan Deivasigmani'),
+      w.idOf('Vivek Sundaram'),
       w.idOf('Matt'),
     ]);
   });

@@ -1,5 +1,5 @@
 /**
- * "Who is Renny?" — the sheet behind "Link to a Waves user" on a placeholder's
+ * "Who is Renee?" — the sheet behind "Link to a Waves user" on a placeholder's
  * page (link_placeholder_member).
  *
  * One box and two lists. The box filters by name as you type; an address or a

@@ -123,10 +123,10 @@ function makeDeps(
               : t === 'group_members'
                 ? [
                     {
-                      id: 'm-renny',
+                      id: 'm-renee',
                       group_id: 'g1',
                       profile_id: null,
-                      ghost_name: 'Renny',
+                      ghost_name: 'Renee',
                       profile: null,
                     },
                   ]
@@ -352,7 +352,7 @@ describe('runRelay: the gate', () => {
     const [url, key] = connectUpstream.mock.calls[0] as [string, string];
     expect(key).toBe('dg-key');
     expect(url).toMatch(/^wss:\/\/api\.deepgram\.com\/v1\/listen\?/);
-    expect(url).toContain('keyterm=Renny');
+    expect(url).toContain('keyterm=Renee');
     expect(new URL(url).searchParams.get('tag')).toMatch(/^vst-[0-9a-f]{12}$/);
   });
 

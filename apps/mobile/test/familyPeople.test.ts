@@ -32,8 +32,8 @@ describe('relationshipLabel', () => {
 });
 
 describe('withRelationship', () => {
-  it('joins the member line and the label: "Renny Benita · Wife"', () => {
-    expect(withRelationship('Renny Benita', 'wife', familyPeopleEn)).toBe('Renny Benita · Wife');
+  it('joins the member line and the label: "Renee Brook · Wife"', () => {
+    expect(withRelationship('Renee Brook', 'wife', familyPeopleEn)).toBe('Renee Brook · Wife');
   });
 
   it('keeps either part alone, and nothing when both are empty', () => {

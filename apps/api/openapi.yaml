@@ -731,9 +731,8 @@ paths:
 
         Send `base_version_no` with the `version_no` you read. If the expense
         has changed since, the edit is refused with a 409 and nothing is
-        written. The check comes just before the write, so an edit made in the
-        same instant can still be replaced. Without it the later write wins.
-        Every version is kept either way.
+        written, even when the other edit is made in the same instant. Without
+        it the later write wins. Every version is kept either way.
 
 
         There is no `group_id` in the body: the group is read off the expense
@@ -1023,7 +1022,7 @@ paths:
 
         The person is found by `name` among your one-to-one groups: the whole
         name first, then — for a single word — the first name, ignoring case
-        and accents, so `"Renny"` finds Renny Benita. When you have none with
+        and accents, so `"Renee"` finds Renee Brook. When you have none with
         them, one is made the way the app makes one: a group named after them,
         of type `other`, with them as a ghost (`created_group` is `true`).
         That needs the `groups.write` scope as well; an expense in an existing
@@ -2684,8 +2683,7 @@ components:
           type: integer
           description: >-
             Which edit this is. Send it back as `base_version_no` on a PATCH, so
-            that your edit is refused if somebody changed the expense since. An
-            edit made in the same instant can still be replaced.
+            that your edit is refused if somebody changed the expense since.
         deleted_at:
           type: [string, 'null']
           format: date-time
@@ -3322,8 +3320,8 @@ components:
           minLength: 1
           maxLength: 80
           description: >-
-            Who it was with, as you would say it — `"Renny"` or
-            `"Renny Benita"`. Not you: `"me"` is refused.
+            Who it was with, as you would say it — `"Renee"` or
+            `"Renee Brook"`. Not you: `"me"` is refused.
         description:
           type: string
           minLength: 1
@@ -3388,7 +3386,7 @@ components:
               format: uuid
             name:
               type: string
-              description: Their name in the group, e.g. `"Renny Benita"` for `"Renny"`.
+              description: Their name in the group, e.g. `"Renee Brook"` for `"Renee"`.
         expense:
           $ref: '#/components/schemas/Expense'
 
@@ -3496,9 +3494,7 @@ components:
           description: >-
             The `version_no` you read and edited. When it is out of date the
             answer is a 409 and nothing is written. Leave it out only if
-            replacing somebody else's edit is acceptable. The check comes just
-            before the write, so an edit made in the same instant can still be
-            replaced.
+            replacing somebody else's edit is acceptable.
 
     CreateSettlementRequest:
       type: object

@@ -7,30 +7,30 @@ import { importGate, maybeSelf, suggestSelf } from '@/lib/importSelf';
 
 describe('suggestSelf', () => {
   it('matches the same name ignoring case, spacing and Latin accents', () => {
-    expect(suggestSelf(['Asha', 'MADAN  d'], 'Madan D')).toBe('MADAN  d');
+    expect(suggestSelf(['Asha', 'VIVEK  d'], 'Vivek D')).toBe('VIVEK  d');
     expect(suggestSelf(['José', 'Asha'], 'Jose')).toBe('José');
     expect(suggestSelf(['Jose'], 'José')).toBe('Jose');
   });
 
   it('lets a trailing initial stand for the same surname only', () => {
-    expect(suggestSelf(['Madan Dhanapal'], 'Madan D')).toBe('Madan Dhanapal');
-    expect(suggestSelf(['Madan D'], 'Madan Dhanapal')).toBe('Madan D');
-    expect(suggestSelf(['Madan K'], 'Madan D')).toBeNull();
-    expect(suggestSelf(['Madan Kumar'], 'Madan D')).toBeNull();
+    expect(suggestSelf(['Vivek Dhawan'], 'Vivek D')).toBe('Vivek Dhawan');
+    expect(suggestSelf(['Vivek D'], 'Vivek Dhawan')).toBe('Vivek D');
+    expect(suggestSelf(['Vivek K'], 'Vivek D')).toBeNull();
+    expect(suggestSelf(['Vivek Kumar'], 'Vivek D')).toBeNull();
   });
 
   it('never selects on first name or initials alone', () => {
-    expect(suggestSelf(['Madan', 'Asha'], 'Madan D')).toBeNull();
-    expect(suggestSelf(['MD', 'Asha'], 'Madan D')).toBeNull();
+    expect(suggestSelf(['Vivek', 'Asha'], 'Vivek D')).toBeNull();
+    expect(suggestSelf(['VD', 'Asha'], 'Vivek D')).toBeNull();
     expect(suggestSelf(['MD'], 'Mary Davis')).toBeNull();
   });
 
   it('suggests nothing when two names match', () => {
-    expect(suggestSelf(['Madan D', 'madan d'], 'Madan D')).toBeNull();
+    expect(suggestSelf(['Vivek D', 'vivek d'], 'Vivek D')).toBeNull();
   });
 
   it('suggests nothing without a name or a match', () => {
-    expect(suggestSelf(['Asha', 'Ravi'], 'Madan D')).toBeNull();
+    expect(suggestSelf(['Asha', 'Ravi'], 'Vivek D')).toBeNull();
     expect(suggestSelf(['Asha'], null)).toBeNull();
     expect(suggestSelf(['Asha'], '   ')).toBeNull();
   });
@@ -45,13 +45,13 @@ describe('suggestSelf', () => {
 
 describe('maybeSelf', () => {
   it('hints on first name or initials, never as a confident match', () => {
-    expect(maybeSelf(['Madan K', 'Asha'], 'Madan D')).toBe('Madan K');
-    expect(maybeSelf(['MD', 'Asha'], 'Madan D')).toBe('MD');
+    expect(maybeSelf(['Vivek K', 'Asha'], 'Vivek D')).toBe('Vivek K');
+    expect(maybeSelf(['VD', 'Asha'], 'Vivek D')).toBe('VD');
   });
   it('stays quiet when confident, ambiguous or unrelated', () => {
-    expect(maybeSelf(['Madan D', 'Madan K'], 'Madan D')).toBeNull();
-    expect(maybeSelf(['Madan K', 'Madan R'], 'Madan D')).toBeNull();
-    expect(maybeSelf(['Asha'], 'Madan D')).toBeNull();
+    expect(maybeSelf(['Vivek D', 'Vivek K'], 'Vivek D')).toBeNull();
+    expect(maybeSelf(['Vivek K', 'Vivek R'], 'Vivek D')).toBeNull();
+    expect(maybeSelf(['Asha'], 'Vivek D')).toBeNull();
   });
 });
 

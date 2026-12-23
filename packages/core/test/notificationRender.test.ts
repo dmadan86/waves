@@ -159,7 +159,7 @@ describe('an older app reading a newer server', () => {
   it('never shows a raw placeholder when the expense had no description or group name', () => {
     // An expense saved without a description, in a 1:1 group nobody named:
     // the push read "{description} · ₹100.00 in {group}".
-    const bare = { counterparty: 'Madan', amount: '10000', currency: 'INR' };
+    const bare = { counterparty: 'Vivek', amount: '10000', currency: 'INR' };
     const en = renderNotification('expense_added', bare, 'en-IN');
     expect(en.body).toBe('An expense · ₹100.00 in your group');
     for (const lang of SPOKEN) {

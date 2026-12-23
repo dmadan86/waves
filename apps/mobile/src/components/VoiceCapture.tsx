@@ -1048,7 +1048,7 @@ export function VoiceCapture({
         lang: listenIn,
         interimResults: true,
         // The n-best list: names are scored across every hypothesis, so an
-        // engine that heard "rainy" first and "Renny" second still finds her.
+        // engine that heard "rainy" first and "Renee" second still finds her.
         maxAlternatives: MAX_ALTERNATIVES,
         // One sentence, then it settles — the same shape a note dictation uses.
         continuous: false,

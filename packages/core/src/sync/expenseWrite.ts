@@ -116,6 +116,9 @@ export interface ExpenseWriteBodyInput {
    * absence on the direct path was the parity hole this shared builder closes.
    */
   readonly baseVersionNo?: number | null;
+  /** Refuse the edit (STALE_REVISION) when `baseVersionNo` is no longer current.
+   *  The developer API asks for this; the app does not, so its later edit wins. */
+  readonly refuseStaleBase?: boolean;
   /** Which sub-event this spend belongs to (`event-organizer.md`); null for an
    *  untagged expense. */
   readonly subEventId?: string | null;
@@ -160,6 +163,8 @@ export interface ExpenseWriteBody {
   readonly receiptId: string | null;
   readonly fx: FxRecord | null;
   readonly baseVersionNo: number | null;
+  /** Only sent when asked for. */
+  readonly refuseStaleBase?: true;
   readonly subEventId: string | null;
   readonly isDeposit: boolean;
   readonly balanceDueMinor: string | null;
@@ -203,6 +208,7 @@ export function buildExpenseWriteBody(input: ExpenseWriteBodyInput): ExpenseWrit
     receiptId: input.receiptId ?? null,
     fx: input.fx ?? null,
     baseVersionNo: input.baseVersionNo ?? null,
+    ...(input.refuseStaleBase ? { refuseStaleBase: true as const } : {}),
     subEventId: input.subEventId ?? null,
     isDeposit: input.isDeposit ?? false,
     balanceDueMinor: input.balanceDueMinor == null ? null : input.balanceDueMinor.toString(),

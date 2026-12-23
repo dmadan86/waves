@@ -4652,7 +4652,7 @@ export const ar: UiStrings = {
       'تستخدم بعض الجمل أسماء أشخاص من مجموعاتك أنت، لذا ستحتوي التسجيلات وقائمة الجمل على تلك الأسماء. شاركها فقط مع الفريق الذي يُجري الاختبار.',
     consentAgree: 'فهمت، تابع',
     labelField: 'تسمية المتحدث',
-    labelPlaceholder: 'مثال: Madan · Tamil · Bangalore',
+    labelPlaceholder: 'مثال: Vivek · Tamil · Bangalore',
     backgroundField: 'الخلفية اللغوية (اختياري)',
     accentField: 'اللهجة (اختياري)',
     bgEnglish: 'الإنجليزية',
@@ -7471,7 +7471,7 @@ export const ar: UiStrings = {
     groupsSub: 'قسّم وسدّد',
     company: 'المنشأة',
     voiceTitle: 'لا تعرف أين هو؟',
-    voiceSub: 'قلها فقط: «أضف 200 للغداء مع ريني»',
+    voiceSub: 'قلها فقط: «أضف 200 للغداء مع رينيه»',
     tiles: {
       addExpense: 'إضافة مصروف',
       scanBill: 'مسح فاتورة',

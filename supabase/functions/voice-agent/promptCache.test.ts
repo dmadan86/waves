@@ -38,7 +38,7 @@ const tables: Record<string, unknown[]> = {
       group_id: 'g1',
       profile_id: ME,
       ghost_name: null,
-      profile: { display_name: 'Madan' },
+      profile: { display_name: 'Vivek' },
     },
     { id: 'm-anu', group_id: 'g1', profile_id: null, ghost_name: 'Anu', profile: null },
   ],

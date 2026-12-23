@@ -264,6 +264,26 @@ describe('editing from a version that is no longer current', () => {
     expect(writes().map((c) => c.body.baseVersionNo ?? null)).toEqual([3, null]);
   });
 
+  it('is still a conflict when the other edit lands after the check', async () => {
+    // The read above the write saw 3; by the time of the write the expense is at 4.
+    answers['expense-write'] = ({ body }) =>
+      body.refuseStaleBase
+        ? {
+            status: 409,
+            body: {
+              code: 'STALE_REVISION',
+              message: 'STALE_REVISION: The expense changed since you read it.',
+            },
+          }
+        : { body: { expenseId: EXPENSE, versionId: 'v', versionNo: 5 } };
+    expect(await edit(3)).toMatchObject({
+      status: 409,
+      error: { code: 'conflict', message: 'The expense changed since you read it.' },
+    });
+    // Without a base the caller accepted replacing it.
+    expect((await call('PATCH', `/v1/expenses/${EXPENSE}`, bill)).status).toBe(200);
+  });
+
   it('lets a retry of the edit that made it stale through', async () => {
     const key = { 'idempotency-key': 'edit-once' };
     await edit(3, key);

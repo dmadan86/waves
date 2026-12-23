@@ -21,6 +21,31 @@ describe('company export/import workbook IO', () => {
     expect(companyExportSheets(model)[1]?.rows[2]?.[0]).toBe(amount);
   });
 
+  it('gives every sheet its own name, so a workbook with repeated headings can be written', () => {
+    const section = (heading: string) => ({ heading, columns: ['Amount'], rows: [] });
+    const long = 'A heading that is longer than a sheet name may be';
+    const model: CompanyExportModel = {
+      title: 'Report',
+      subtitle: '',
+      generatedOn: '2026-12-07',
+      headline: [],
+      sections: ['Entries', 'entries', 'Summary', long, long].map(section),
+      isRtl: false,
+      footer: '',
+    };
+    const book = XLSX.utils.book_new();
+    for (const sheet of companyExportSheets(model))
+      XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(sheet.rows), sheet.name);
+    expect(book.SheetNames).toEqual([
+      'Summary',
+      'Entries',
+      'entries 2',
+      'Summary 2',
+      long.slice(0, 31),
+      `${long.slice(0, 29)} 2`,
+    ]);
+  });
+
   it('reads the first workbook sheet into the same table shape as CSV', () => {
     const book = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(

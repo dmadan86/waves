@@ -4383,7 +4383,7 @@ export const hi: UiStrings = {
       'कुछ वाक्यों में आपके अपने ग्रुप के लोगों के नाम होते हैं, इसलिए रिकॉर्डिंग और वाक्यों की सूची में वे नाम होंगे। इन्हें सिर्फ़ टेस्ट चलाने वाली टीम के साथ शेयर करें।',
     consentAgree: 'समझ गया, आगे बढ़ें',
     labelField: 'बोलने वाले का लेबल',
-    labelPlaceholder: 'जैसे Madan · Tamil · Bangalore',
+    labelPlaceholder: 'जैसे Vivek · Tamil · Bangalore',
     backgroundField: 'भाषा की पृष्ठभूमि (वैकल्पिक)',
     accentField: 'लहजा (वैकल्पिक)',
     bgEnglish: 'अंग्रेज़ी',
@@ -6913,7 +6913,7 @@ export const hi: UiStrings = {
     groupsSub: 'बाँटें और चुकाएँ',
     company: 'बिज़नेस',
     voiceTitle: 'पता नहीं कहाँ है?',
-    voiceSub: 'बस बोलिए: “रेनी के साथ लंच के 200 जोड़ो”',
+    voiceSub: 'बस बोलिए: “रेने के साथ लंच के 200 जोड़ो”',
     tiles: {
       addExpense: 'खर्च जोड़ें',
       scanBill: 'बिल स्कैन',
