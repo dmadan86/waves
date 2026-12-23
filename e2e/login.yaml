@@ -23,9 +23,6 @@ appId: app.waves.mobile
 - tapOn: 'Sign in'
 - tapOn: 'Email or phone number'
 - inputText: '${E2E_EMAIL}'
-# Reveal first: on iOS, typing into the secure field is dropped (the field
-# stays empty and sign-in fails); a revealed field takes the text.
-- tapOn: 'Show password'
 - tapOn: 'Password'
 - inputText: '${E2E_PASSWORD}'
 - hideKeyboard

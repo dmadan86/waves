@@ -294,6 +294,17 @@ jobs:
           E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
           E2E_FLOWS: ${{ inputs.flows }}
         run: bash e2e/run-maestro.sh
+      # Sign-in fails on iOS only: say whether the bundle points at staging, and what the app logged.
+      - name: Why sign-in failed
+        if: always()
+        env:
+          E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+        run: |
+          app="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/Waves.app"
+          host="${E2E_SUPABASE_URL#https://}"
+          if grep -aq "$host" "$app/main.jsbundle"; then echo "bundle: points at staging"; else echo "bundle: does NOT contain the staging URL"; fi
+          xcrun simctl spawn booted log show --last 4h --style compact --predicate 'process == "Waves"' 2>/dev/null \
+            | grep -iE "auth|supabase|sign.?in|fetch|network|ssl|error" | grep -viE "password|token|bearer|apikey" | tail -150 || true
       - name: Upload Maestro report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
