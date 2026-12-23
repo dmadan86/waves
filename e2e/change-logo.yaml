@@ -10,7 +10,7 @@ appId: app.waves.mobile
 - assertVisible: '1. Choose an icon'
 - tapOn: 'See all'
 - tapOn: 'Search icons'
-- inputText: 'Camping'
+- inputText: 'camp'
 - hideKeyboard
 - tapOn: 'Camping'
 - tapOn: 'Done'
@@ -21,7 +21,7 @@ appId: app.waves.mobile
 - tapOn: 'Group cover'
 - tapOn: 'See all'
 - tapOn: 'Search icons'
-- inputText: 'Camping'
+- inputText: 'camp'
 - hideKeyboard
 - assertVisible:
     text: 'Camping'

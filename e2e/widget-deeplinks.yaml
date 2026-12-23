@@ -15,7 +15,7 @@ appId: app.waves.mobile
 
 # Voice widget → /voice
 - openLink: waves:///voice
-- assertVisible: 'Speak an expense'
+- assertVisible: 'Tell Waves'
 # The scan-receipt widget (waves:///capture?scan=1) is deliberately not driven
 # here: it opens the capture screen and immediately hands off to the OS document
 # scanner, which lives outside the app and cannot be driven or asserted by

@@ -2,10 +2,11 @@
 #
 # It used to be a wordmark and two buttons that both landed on a form. It is a
 # Headway-shaped door now: a headline, one primary provider button, a row of
-# tiles (the other provider, phone, email), a "Skip" pill for the guest way in
-# (ADR-006), and "Sign in" for a returning member. This asserts the door renders
-# those and that Skip reaches the guest doorway — it taps no provider, which
-# would need a real IdP round-trip and belongs to a manual device pass.
+# tiles (the other provider, phone, email), a "Continue as guest" pill for the guest
+# way in (ADR-006, id welcome-skip), and "Sign in" for a returning member. This asserts
+# the door renders those and that the guest pill signs a guest straight in (there is no
+# guest doorway screen any more). It taps no provider: that needs a real IdP round-trip and
+# belongs to a manual device pass.
 appId: app.waves.mobile
 ---
 - launchApp:
@@ -17,11 +18,22 @@ appId: app.waves.mobile
     id: 'auth-email'
 - assertVisible:
     id: 'auth-phone'
-- assertVisible: 'Skip'
+- assertVisible:
+    id: 'welcome-skip'
 - assertVisible: 'Sign in'
 
-# Skip is the guest way in: it navigates to the guest doorway (no session yet).
-- tapOn: 'Skip'
+# The guest pill signs in at once (no session yet before it) and lands on the intro or Home.
+- tapOn:
+    id: 'welcome-skip'
 - extendedWaitUntil:
-    visible: 'Start splitting with.*'
-    timeout: 10000
+    visible:
+      id: 'intro-skip'
+    timeout: 20000
+    optional: true
+- tapOn:
+    id: 'intro-skip'
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: 'home-dashboard'
+    timeout: 20000

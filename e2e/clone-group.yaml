@@ -42,7 +42,8 @@ appId: app.waves.mobile
     direction: DOWN
 - tapOn: 'Remove Priya'
 - assertNotVisible: 'Remove Priya'
-- hideKeyboard
+# No hideKeyboard here: nothing opened a keyboard, and on Android it then sends Back, which left
+# the duplicate screen and put the flow on the original group's settings.
 
 # Make the group. It lands on the new group's own screen.
 - scrollUntilVisible:

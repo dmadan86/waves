@@ -37,10 +37,15 @@ appId: app.waves.mobile
 - hideKeyboard
 - tapOn:
     id: 'goal-save'
-- assertVisible: 'Gold'
+# The goal row (dynamic id) is there once the sheet has closed.
+- extendedWaitUntil:
+    visible:
+      id: 'forecast-goal-.*'
+    timeout: 10000
 
-# Back to Personal Home: the compact card shows Today's target.
-- pressKey: Back
+# Back to Personal Home: the compact card shows Today's target. The Home tab is always on screen
+# (a Back key press was swallowed by the closing sheet).
+- tapOn: 'Home'
 - tapOn: '.*Switch space'
 - tapOn: 'Personal'
 - extendedWaitUntil:

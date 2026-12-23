@@ -92,7 +92,7 @@ appId: app.waves.mobile
 - tapOn: 'Home'
 - tapOn: '.*Switch space'
 - tapOn: 'Personal'
-- assertVisible: 'Your own money — private to you\.'
+- assertVisible: 'Private to you · Not shared with groups'
 - tapOn: 'Home'
 - extendedWaitUntil:
     visible:

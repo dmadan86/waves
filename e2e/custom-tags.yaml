@@ -12,6 +12,8 @@ appId: app.waves.mobile
 - scrollUntilVisible:
     element: 'Tags & categories'
     direction: DOWN
+    # The row first counts as visible while it is still under the bottom bar, where a tap misses.
+    centerElement: true
 - tapOn: 'Tags & categories'
 - assertVisible: 'Tags & categories'
 # A built-in is present in the ordered list (proof the catalog rendered).

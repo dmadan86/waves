@@ -40,11 +40,12 @@ appId: app.waves.mobile
 
 # A sheet asks which details the merged person keeps; its button carries the count.
 - tapOn: 'Merge 2 people'
-# The sheet warns that a merge cannot be undone and asks once more.
-- tapOn: 'Merge 2 people'
+# One tap merges now (the old second confirm is gone); the sheet that follows offers a join link
+# per group.
+- assertVisible: 'Invite to groups'
+- assertVisible: 'Diwali dinner'
 
 # Close the optional invitation to finish without sharing a link.
-- assertVisible: 'Invite Reeya\?'
 - tapOn: 'Close'
 
 # Back on Friends, still a working screen.

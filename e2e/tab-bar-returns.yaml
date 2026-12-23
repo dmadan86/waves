@@ -60,7 +60,9 @@ appId: app.waves.mobile
 - tapOn: 'Add expense'
 - assertVisible: 'What was it for?'
 - assertNotVisible: 'Friends'
-- back
+# The amount field is focused on entry, so a Back key press only closes the keyboard (and the
+# placeholder 'Beach shack dinner' is on this screen too): use the header's back button.
+- tapOn: 'Back'
 - extendedWaitUntil:
     visible: 'Beach shack dinner'
     timeout: 20000
