@@ -51,7 +51,10 @@ appId: app.waves.mobile
 
 # With no description, the selected tag names the expense.
 - tapOn: 'Category, .*'
-- assertVisible: 'Client dinner'
+# Custom tags sit after the ten built-ins, below the fold.
+- scrollUntilVisible:
+    element: 'Client dinner'
+    direction: DOWN
 - tapOn: 'Client dinner'
 - tapOn: 'Save expense'
 

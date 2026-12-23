@@ -50,6 +50,10 @@ appId: app.waves.mobile
     element: 'Create group'
     direction: DOWN
 - tapOn: 'Create group'
+# A new group can ask for your phone number first; not what this flow tests.
+- tapOn:
+    text: 'Later'
+    optional: true
 - assertVisible: 'Goa trip copy'
 
 # And the original is untouched — still on Home alongside the copy.

@@ -93,6 +93,9 @@ appId: app.waves.mobile
 - tapOn: '.*Switch space'
 - tapOn: 'Personal'
 - assertVisible: 'Private to you · Not shared with groups'
+# Back to the shared space: Home stays in whichever space was picked last.
+- tapOn: '.*Switch space'
+- tapOn: 'With people'
 - tapOn: 'Home'
 - extendedWaitUntil:
     visible:

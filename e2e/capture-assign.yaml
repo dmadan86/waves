@@ -41,8 +41,13 @@ appId: app.waves.mobile
 - tapOn: 'Add to a group'
 - tapOn: 'Goa trip'
 
-# Assigning opens add-expense — its description prompt ("What was it for?")
-# differs from the capture form's, so it proves we navigated off the inbox
-# before we check the captured note carried over as the prefill.
-- assertVisible: 'What was it for\?'
-- assertVisible: 'Auto to airport'
+# Picking the group files it straight away: the Review tab empties, and the bill
+# is in the group's ledger under the captured note.
+- extendedWaitUntil:
+    visible: 'All caught up'
+    timeout: 20000
+- tapOn: 'Groups'
+- tapOn: 'Goa trip'
+- extendedWaitUntil:
+    visible: 'Auto to airport'
+    timeout: 20000
