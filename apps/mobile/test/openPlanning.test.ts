@@ -1,9 +1,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { openPlanning, PLANNING_ROUTE, planningHref } from '@/lib/openPlanning';
+
+import { sourcePath } from './support/sourcePaths';
 
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/navigation', () => ({ router: { navigate } }));
@@ -66,7 +68,7 @@ describe('Planning links guard', () => {
   it('no code names a Planning route directly; use openPlanning(segment)', () => {
     const offenders: string[] = [];
     for (const path of sources(SRC)) {
-      const rel = relative(SRC, path);
+      const rel = sourcePath(SRC, path);
       if (ALLOWED.has(rel)) continue;
       readFileSync(path, 'utf8')
         .split('\n')

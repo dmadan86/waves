@@ -8,9 +8,11 @@
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+
+import { sourcePath } from './support/sourcePaths';
 
 const SRC = join(process.cwd(), 'src');
 
@@ -30,7 +32,7 @@ function sources(dir: string): string[] {
 }
 
 const LONG = /\b(youLent|youBorrowed)\b/;
-const files = sources(SRC).map((p) => [relative(SRC, p), readFileSync(p, 'utf8')] as const);
+const files = sources(SRC).map((p) => [sourcePath(SRC, p), readFileSync(p, 'utf8')] as const);
 
 describe('stake rows use the Lent / Borrowed pill', () => {
   it('only allowlisted files reference the long youLent / youBorrowed strings', () => {

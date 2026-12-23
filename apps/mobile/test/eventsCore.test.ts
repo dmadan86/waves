@@ -12,6 +12,7 @@ import {
   isRouteTemplate,
   screenTemplate,
 } from '../src/lib/eventsCore';
+import { sourcePath } from './support/sourcePaths';
 
 const ID = '3f2b8c1e-5d4a-4e7b-9c6a-1b2c3d4e5f60';
 
@@ -250,14 +251,14 @@ describe('screenTemplate', () => {
 
   it('every route file in src/app yields a clean template', async () => {
     const { readdirSync, statSync } = await import('node:fs');
-    const { join, relative } = await import('node:path');
+    const { join } = await import('node:path');
     const root = join(__dirname, '../src/app');
     const files: string[] = [];
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {
         const full = join(dir, name);
         if (statSync(full).isDirectory()) walk(full);
-        else if (/\.tsx?$/.test(name)) files.push(relative(root, full).replace(/\.tsx?$/, ''));
+        else if (/\.tsx?$/.test(name)) files.push(sourcePath(root, full).replace(/\.tsx?$/, ''));
       }
     };
     walk(root);

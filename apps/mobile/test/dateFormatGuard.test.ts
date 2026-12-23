@@ -11,9 +11,11 @@
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+
+import { sourcePath } from './support/sourcePaths';
 
 const SRC = join(process.cwd(), 'src');
 
@@ -29,7 +31,7 @@ function sources(dir: string): string[] {
 }
 
 const files = sources(SRC)
-  .map((p) => [relative(SRC, p).replace(/\\/g, '/'), readFileSync(p, 'utf8')] as const)
+  .map((p) => [sourcePath(SRC, p), readFileSync(p, 'utf8')] as const)
   .filter(([p]) => !HOME.has(p) && p !== 'i18n/index.ts');
 
 const RULES: readonly [string, RegExp][] = [

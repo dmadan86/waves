@@ -106,6 +106,8 @@ Two traps:
 
 - A stale `_shared/core.js` stops every function that imports it from starting.
   Always run `pnpm edge:build` first.
-- The `pnpm edge:deploy` list leaves out `revenuecat-webhook` and `admob-ssv`.
-  Deploy those two by name. A new function has to be added to the list, and to
-  `supabase/config.toml` if it takes callers without a session.
+- A new function has to be added to the `edge:deploy` list in the root
+  `package.json` and to the health probe's list
+  (`apps/agent-mcp/scripts/health-probe.ts`); a test in `pnpm test:edge` fails
+  if either is missing. If its caller has no session, it also needs
+  `verify_jwt = false` in `supabase/config.toml`.

@@ -5,9 +5,10 @@
  * LEGACY predate the rule; each must still offend (a migrated file leaves the list).
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 
 import { adHocRowDivider, describeRules, perRowCard, type GuardRules } from './uiGuardRules';
+import { sourcePath } from './support/sourcePaths';
 
 const SRC = join(process.cwd(), 'src');
 const walk = (d: string): string[] =>
@@ -17,11 +18,11 @@ const walk = (d: string): string[] =>
   });
 const files = [
   ...walk(join(SRC, 'components/company')),
-  ...walk(join(SRC, 'app/group/[id]')).filter((p) => /company-/.test(relative(SRC, p))),
+  ...walk(join(SRC, 'app/group/[id]')).filter((p) => /company-/.test(sourcePath(SRC, p))),
 ]
   // The overview hero and its cards are being rebuilt by the hero PR; cover them once it lands.
-  .filter((p) => !relative(SRC, p).startsWith('components/company/dashboard/'))
-  .map((p) => [relative(SRC, p), readFileSync(p, 'utf8')] as const);
+  .filter((p) => !sourcePath(SRC, p).startsWith('components/company/dashboard/'))
+  .map((p) => [sourcePath(SRC, p), readFileSync(p, 'utf8')] as const);
 
 const RULES: GuardRules = {
   'hand-drawn tab pills (use SegmentedPills)': {

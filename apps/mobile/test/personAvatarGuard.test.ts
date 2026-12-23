@@ -8,9 +8,11 @@
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+
+import { sourcePath } from './support/sourcePaths';
 
 const SRC = join(process.cwd(), 'src');
 
@@ -40,7 +42,7 @@ const BARE_IMPORT = /import\s*\{[^}]*\bAvatar(Stack)?\b[^}]*\}\s*from\s*'@waves\
 const LOCAL_PERSON_AVATAR = /function PersonAvatar\b/;
 
 describe('people render through PersonAvatar', () => {
-  const files = sources(SRC).map((path) => [relative(SRC, path), readFileSync(path, 'utf8')]);
+  const files = sources(SRC).map((path) => [sourcePath(SRC, path), readFileSync(path, 'utf8')]);
 
   it('no screen outside the allowlist imports the bare Avatar', () => {
     const offenders = files
