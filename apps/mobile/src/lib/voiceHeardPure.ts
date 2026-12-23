@@ -5,7 +5,7 @@
  * are found again from the sentence with the same resolver the reader used. A
  * span is kept only when it points at somebody who is in the expense. When that
  * somebody is swapped for another, the swap answers the span: "raining" was
- * Renny, now it is Ravi, so "raining" is learned as Ravi (`voiceNames`).
+ * Renee, now it is Ravi, so "raining" is learned as Ravi (`voiceNames`).
  */
 
 import {

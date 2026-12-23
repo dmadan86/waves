@@ -17,8 +17,8 @@ const groups: VoiceGroupRef[] = [
 
 const members = [
   { id: 'm-me', name: 'Priya', isMe: true },
-  { id: 'm-madan', name: 'Madan' },
-  { id: 'm-renny', name: 'Renny' },
+  { id: 'm-vivek', name: 'Vivek' },
+  { id: 'm-renee', name: 'Renee' },
   { id: 'm-arjun', name: 'Arjun' },
   { id: 'm-meera', name: 'Meera' },
 ];
@@ -29,25 +29,25 @@ const parse = (say: string, withMembers = true) =>
   parseVoiceExpenses(say, groups, { members: withMembers ? members : undefined, now: NOW });
 
 describe('the three sentences customers say', () => {
-  it('"Madan paid 500 rupees in Goa trip group for dinner"', () => {
-    const result = parse('Madan paid 500 rupees in Goa trip group for dinner');
+  it('"Vivek paid 500 rupees in Goa trip group for dinner"', () => {
+    const result = parse('Vivek paid 500 rupees in Goa trip group for dinner');
     expect(result.items).toHaveLength(1);
     expect(result.items[0]).toMatchObject({ amountMajor: 500, currency: 'INR', note: 'dinner' });
     expect(result.group).toEqual({ kind: 'existing', groupId: 'g-goa' });
     expect(result.intent?.payer).toMatchObject({
       status: 'resolved',
-      memberId: 'm-madan',
+      memberId: 'm-vivek',
       explicit: true,
     });
     expect(voiceAutoAction(result)).toBeNull();
   });
 
-  it('"Madan and Renny split 500 equally"', () => {
-    const result = parse('Madan and Renny split 500 equally');
+  it('"Vivek and Renee split 500 equally"', () => {
+    const result = parse('Vivek and Renee split 500 equally');
     expect(result.items.map((item) => item.amountMajor)).toEqual([500]);
     expect(result.intent?.participants?.map((person) => person.memberId)).toEqual([
-      'm-madan',
-      'm-renny',
+      'm-vivek',
+      'm-renee',
     ]);
     expect(result.intent?.splitMode).toBe('equal');
     // The sentence names no group, so one still has to be chosen.
@@ -67,46 +67,46 @@ describe('the three sentences customers say', () => {
 });
 
 describe('parseVoiceExpenses with a payer, people and a split', () => {
-  it('keeps "Madan 300 Renny 200" as one split, not two expenses', () => {
-    const result = parse('split 500 Madan 300 Renny 200');
+  it('keeps "Vivek 300 Renee 200" as one split, not two expenses', () => {
+    const result = parse('split 500 Vivek 300 Renee 200');
     expect(result.items.map((item) => item.amountMajor)).toEqual([500]);
     expect(result.intent?.splitMode).toBe('exact');
   });
 
   it('adds the exact shares up when no total is said', () => {
-    const result = parse('Madan 300 Renny 200 dinner');
+    const result = parse('Vivek 300 Renee 200 dinner');
     expect(result.items.map((item) => item.amountMajor)).toEqual([500]);
     expect(result.items[0].note).toBe('dinner');
   });
 
   it('gives the one expense made of several items the payer and people', () => {
-    const result = parse('Madan paid 500 for dinner and 200 for cab split with Arjun');
+    const result = parse('Vivek paid 500 for dinner and 200 for cab split with Arjun');
     expect(result.items.map((item) => [item.amountMajor, item.note])).toEqual([
       [700, 'dinner 500, cab 200'],
     ]);
-    expect(result.intent?.payer.memberId).toBe('m-madan');
+    expect(result.intent?.payer.memberId).toBe('m-vivek');
     expect(result.intent?.participants?.map((person) => person.memberId)).toEqual([
-      'm-madan',
+      'm-vivek',
       'm-me',
       'm-arjun',
     ]);
   });
 
   it('reads Hinglish: the "ne … diya … ka" frame', () => {
-    const result = parse('Madan ne 500 diya dinner ka');
+    const result = parse('Vivek ne 500 diya dinner ka');
     expect(result.items[0]).toMatchObject({ amountMajor: 500, note: 'dinner' });
-    expect(result.intent?.payer.memberId).toBe('m-madan');
+    expect(result.intent?.payer.memberId).toBe('m-vivek');
   });
 
   it('reads a Hinglish day word as the date', () => {
-    const result = parse('kal 300 ka petrol Madan ne diya');
+    const result = parse('kal 300 ka petrol Vivek ne diya');
     expect(result.expenseDate).toBe('2026-10-04');
     expect(result.items[0].note).toBe('petrol');
   });
 
-  it('understands a recogniser\'s "rainy" as Renny, and says it was a guess', () => {
+  it('understands a recogniser\'s "rainy" as Renee, and says it was a guess', () => {
     const result = parse('rainy paid 250 for snacks');
-    expect(result.intent?.payer).toMatchObject({ memberId: 'm-renny', fuzzy: true });
+    expect(result.intent?.payer).toMatchObject({ memberId: 'm-renee', fuzzy: true });
   });
 
   it('hands an unknown payer to the review as unresolved', () => {
@@ -133,7 +133,7 @@ describe('parseVoiceExpenses with a payer, people and a split', () => {
   });
 
   it('puts the group the mic was opened in on the intent when none is spoken', () => {
-    const result = parseVoiceExpenses('Madan paid 400 for cab', groups, {
+    const result = parseVoiceExpenses('Vivek paid 400 for cab', groups, {
       members,
       currentGroupId: 'g-flat',
     });
@@ -142,22 +142,22 @@ describe('parseVoiceExpenses with a payer, people and a split', () => {
   });
 
   it('plans a save that matches what was said', () => {
-    const result = parse('Madan paid 900 for dinner split with Renny');
+    const result = parse('Vivek paid 900 for dinner split with Renee');
     const plan = buildVoiceSplit(result.intent!, {
       memberIds: members.map((member) => member.id),
       meMemberId: 'm-me',
       amountMinor: result.items[0].amountMinor,
     });
-    expect(plan.payerId).toBe('m-madan');
-    expect(plan.participants).toEqual(['m-madan', 'm-me', 'm-renny']);
+    expect(plan.payerId).toBe('m-vivek');
+    expect(plan.participants).toEqual(['m-vivek', 'm-me', 'm-renee']);
     expect(plan.problems).toEqual([]);
   });
 });
 
 describe('what stays as it was', () => {
   it('still refuses a repayment, with or without a name', () => {
-    expect(parse('Madan paid me back 500').items).toEqual([]);
-    expect(parse('Madan gave me 400').items).toEqual([]);
+    expect(parse('Vivek paid me back 500').items).toEqual([]);
+    expect(parse('Vivek gave me 400').items).toEqual([]);
   });
 
   it('does not treat a plain "I paid" as anything to review', () => {
@@ -172,7 +172,7 @@ describe('what stays as it was', () => {
   });
 
   it('never acts alone on a sentence that names a payer', () => {
-    expect(voiceAutoAction(parse('Madan paid 500 rupees in Goa trip group for dinner'))).toBeNull();
+    expect(voiceAutoAction(parse('Vivek paid 500 rupees in Goa trip group for dinner'))).toBeNull();
     expect(voiceAutoAction(parse('500 rupees dinner in Goa trip split with Arjun'))).toBeNull();
   });
 });

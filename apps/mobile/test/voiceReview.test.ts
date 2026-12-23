@@ -56,7 +56,7 @@ describe('a heard name as a question', () => {
     whichOf: '{names} or {last}?',
   };
   const members: VoiceNameCandidate[] = [
-    { id: 'm1', name: 'Madan', isMe: true },
+    { id: 'm1', name: 'Vivek', isMe: true },
     { id: 'm2', name: 'Ravi', isMe: false },
     { id: 'm3', name: 'Rajiv', isMe: false },
   ];

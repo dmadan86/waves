@@ -29,7 +29,7 @@ follow-up turns, company or comparison cases. Compare against the previous run, 
 against the bars.
 
 `context` names: `default`, `noGroups`, `followup:*` (a just-saved expense), and `office` /
-`office:recent` (one group with two Madans, for the name-clash and "same people as before"
+`office:recent` (one group with two Viveks, for the name-clash and "same people as before"
 sentences; `recent` is what the server reads for such a sentence).
 
 When you add a sentence, keep ids sequential and update the counts in `evals.test.ts`.

@@ -1,8 +1,8 @@
 /**
  * A person's name as it should read in a tight spot — under a face on the
  * "Suggested" row: their first name, without the punctuation and emoji a
- * phone's address book or an imported group can carry. ".Rvs Amirnath" reads
- * "Rvs", never ".Rvs Am…". Callers keep the whole, untouched name for what is
+ * phone's address book or an imported group can carry. ".Tag Ashwin" reads
+ * "Tag", never ".Tag As…". Callers keep the whole, untouched name for what is
  * saved and what is spoken; this is only what is drawn.
  */
 export function shortPersonName(raw: string): string {
@@ -18,9 +18,9 @@ export function shortPersonName(raw: string): string {
 /**
  * Short names for a row of people, told apart. A first name that two people
  * share takes the initial of the next name ("Priya S.", "Priya N."). Where even
- * that repeats — contacts that all start with the same tag, ".Rvs Amirnath",
- * ".Rvs Arun" — the shared first word is not a name at all, so the second word
- * stands in for it ("Amirnath", "Arun"). Anything still reading the same after
+ * that repeats — contacts that all start with the same tag, ".Tag Ashwin",
+ * ".Tag Arun" — the shared first word is not a name at all, so the second word
+ * stands in for it ("Ashwin", "Arun"). Anything still reading the same after
  * that takes its first two names; only the same name twice is left as it is.
  */
 export function shortPersonNames(raws: readonly string[]): string[] {

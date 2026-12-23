@@ -138,14 +138,14 @@ describe('LinkMemberSheet', () => {
       <LinkMemberSheet
         visible
         groupId="g"
-        placeholderName="Renny"
+        placeholderName="Renee"
         inGroup={inGroup}
         onPick={onPick}
         onClose={() => undefined}
       />,
     );
     await flushAll();
-    expect(m.text()).toContain('Renny');
+    expect(m.text()).toContain('Renee');
     expect(m.text()).toContain(en.link.peopleYouKnow);
     await m.pressText('Bala');
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ profileId: 'p2' }));

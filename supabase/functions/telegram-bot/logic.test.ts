@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { equalShares, memberNameFrom, planExpense } from './logic.ts';
 
 const members = [
-  { id: 'm-me', name: 'Madan' },
+  { id: 'm-me', name: 'Vivek' },
   { id: 'm-sam', name: 'Sam' },
   { id: 'm-priya', name: 'Priya' },
 ];

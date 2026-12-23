@@ -16,7 +16,7 @@ export function relationshipLabel(
   return known ? strings.relationships[known] : null;
 }
 
-/** "Renny Benita · Wife": the member's line with their relationship, when set. */
+/** "Renee Brook · Wife": the member's line with their relationship, when set. */
 export function withRelationship(
   base: string | undefined,
   relationship: string | null | undefined,

@@ -226,13 +226,13 @@ describe('useGroupLabeller', () => {
       [SyncTable.Groups]: [groupRow('g-pair', { name: null }), groupRow('g-named')],
       [SyncTable.GroupMembers]: [
         memberRow('m-me', 'g-pair', OWNER),
-        memberRow('m-renny', 'g-pair', 'p-renny', {
-          profile: { id: 'p-renny', display_name: 'Renny Benita', avatar_url: null },
+        memberRow('m-renee', 'g-pair', 'p-renee', {
+          profile: { id: 'p-renee', display_name: 'Renee Brook', avatar_url: null },
         }),
       ],
     });
     const labelOf = render(() => hooks.useGroupLabeller());
-    expect(labelOf({ id: 'g-pair', name: null })).toContain('Renny Benita');
+    expect(labelOf({ id: 'g-pair', name: null })).toContain('Renee Brook');
     expect(labelOf({ id: 'g-named', name: 'Group g-named' })).toBe('Group g-named');
   });
 });

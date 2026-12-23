@@ -30,9 +30,9 @@ const members = [
     group_id: 'g1',
     profile_id: ME,
     ghost_name: null,
-    profile: { display_name: 'Madan' },
+    profile: { display_name: 'Vivek' },
   },
-  { id: 'm-mk', group_id: 'g1', profile_id: null, ghost_name: 'Madan Kumar', profile: null },
+  { id: 'm-mk', group_id: 'g1', profile_id: null, ghost_name: 'Vivek Kumar', profile: null },
   { id: 'm-ravi', group_id: 'g1', profile_id: null, ghost_name: 'Ravi', profile: null },
   { id: 'm-john', group_id: 'g1', profile_id: null, ghost_name: 'John', profile: null },
 ];
@@ -65,18 +65,18 @@ describe('nameClash', () => {
     return parsed.actions;
   };
 
-  it('asks which Madan, with the speaker marked and an answer that names them', () => {
-    const clash = nameClash('Madan paid 500 rupees.', actions('m-mk'), context);
-    expect(clash?.question).toBe('Which Madan?');
-    expect(clash?.options.map((o) => o.label)).toEqual(['Madan (me)', 'Madan Kumar']);
+  it('asks which Vivek, with the speaker marked and an answer that names them', () => {
+    const clash = nameClash('Vivek paid 500 rupees.', actions('m-mk'), context);
+    expect(clash?.question).toBe('Which Vivek?');
+    expect(clash?.options.map((o) => o.label)).toEqual(['Vivek (me)', 'Vivek Kumar']);
     expect(clash?.options.map((o) => o.answer)).toEqual([
       'me paid 500 rupees.',
-      'Madan Kumar paid 500 rupees.',
+      'Vivek Kumar paid 500 rupees.',
     ]);
   });
 
   it('does not ask when the full name was said, or the name is unique', () => {
-    expect(nameClash('Madan Kumar paid 500 rupees', actions('m-mk'), context)).toBeNull();
+    expect(nameClash('Vivek Kumar paid 500 rupees', actions('m-mk'), context)).toBeNull();
     expect(nameClash('Ravi paid 500 rupees', actions('m-ravi'), context)).toBeNull();
     expect(nameClash('lunch 500', actions('m-me'), context)).toBeNull();
   });
@@ -84,7 +84,7 @@ describe('nameClash', () => {
   it('does not ask for two members with the very same name (voice cannot tell them apart)', () => {
     const twins = buildContext({
       groups: [group],
-      members: [members[0], { ...members[1], ghost_name: 'Madan' }],
+      members: [members[0], { ...members[1], ghost_name: 'Vivek' }],
       balances: [],
       meProfileId: ME,
       currentGroupId: 'g1',
@@ -95,7 +95,7 @@ describe('nameClash', () => {
       twins,
     );
     if (!parsed.ok) throw new Error(parsed.reason);
-    expect(nameClash('Madan paid 500', parsed.actions, twins)).toBeNull();
+    expect(nameClash('Vivek paid 500', parsed.actions, twins)).toBeNull();
   });
 
   it('gives each option its own answer for a name with a non-ASCII edge (José)', () => {
@@ -144,7 +144,7 @@ describe('prompt rules for the 12 sentences', () => {
     'Several items in one sentence',
     "yesterday's dinner was 2,400",
     'John only pays 200',
-    'Madan paid 500',
+    'Vivek paid 500',
     '"50 dollars" or "$50" is USD',
     'Ravi returned 500 to me',
     'I paid for the kids as well',
@@ -163,7 +163,7 @@ describe('prompt rules for the 12 sentences', () => {
       ],
     });
     expect(text).toContain('RECENT EXPENSES (newest first');
-    expect(text).toContain('2026-10-20 "dinner" shared by m-me Madan; m-john John');
+    expect(text).toContain('2026-10-20 "dinner" shared by m-me Vivek; m-john John');
   });
 
   it('refuses delete_expense outside a follow-up (it can never delete silently)', () => {
@@ -237,12 +237,12 @@ const send = (body: Record<string, unknown>) =>
   });
 
 describe('handleVoiceAgent: never guess', () => {
-  it('turns a guessed Madan into a question with options, spending no action', async () => {
+  it('turns a guessed Vivek into a question with options, spending no action', async () => {
     const { deps } = makeDeps([{ name: 'add_expense', input: expense('m-mk') }]);
-    const res = await handleVoiceAgent(send({ transcript: 'Madan paid 500 rupees.' }), deps);
+    const res = await handleVoiceAgent(send({ transcript: 'Vivek paid 500 rupees.' }), deps);
     const body = await res.json();
     expect(body.actions).toEqual([]);
-    expect(body.clarify).toBe('Which Madan?');
+    expect(body.clarify).toBe('Which Vivek?');
     expect(body.clarifyOptions).toHaveLength(2);
   });
 
@@ -250,8 +250,8 @@ describe('handleVoiceAgent: never guess', () => {
     const { deps } = makeDeps([{ name: 'add_expense', input: expense('m-mk') }]);
     const res = await handleVoiceAgent(
       send({
-        transcript: 'Madan Kumar',
-        followUp: { transcript: 'Madan paid 500 rupees.', question: 'Which Madan?' },
+        transcript: 'Vivek Kumar',
+        followUp: { transcript: 'Vivek paid 500 rupees.', question: 'Which Vivek?' },
       }),
       deps,
     );
@@ -292,7 +292,7 @@ describe('handleVoiceAgent: same people as before', () => {
     const sent = sentToModel(fetchMock);
     expect(sent).toContain('RECENT EXPENSES (newest first');
     // The whole RECENT line: Ravi's zero share is left out, wherever the line ends.
-    expect(sent).toMatch(/shared by m-me Madan; m-john John(?!;)/);
+    expect(sent).toMatch(/shared by m-me Vivek; m-john John(?!;)/);
     expect(sent).not.toMatch(/shared by [^"\\]*m-ravi/);
   });
 

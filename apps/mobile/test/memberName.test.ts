@@ -32,7 +32,7 @@ const options = { viewerId: 'me', someone: 'Someone', leftLabel: LEFT };
 const roster = new Map(
   [
     member({ id: 'active', ghost_name: 'Asha' }),
-    member({ id: 'ghost-left', ghost_name: 'Renny Hethu', left_at: '2026-10-01T00:00:00Z' }),
+    member({ id: 'ghost-left', ghost_name: 'Renee Bruno', left_at: '2026-10-01T00:00:00Z' }),
     member({
       id: 'account-left',
       profile_id: 'p-guest',
@@ -55,19 +55,19 @@ describe('memberNameById', () => {
         'self',
         member({
           profile_id: 'me',
-          profile: { display_name: 'Madan' } as MemberRow['profile'],
+          profile: { display_name: 'Vivek' } as MemberRow['profile'],
         }),
       ],
     ]);
     expect(memberNameById(lookup, 'self', options)).toBe('You');
-    expect(memberNameById(lookup, 'self', { ...options, forExport: true })).toBe('Madan');
+    expect(memberNameById(lookup, 'self', { ...options, forExport: true })).toBe('Vivek');
   });
   it('names an active member plainly', () => {
     expect(memberNameById(roster, 'active', options)).toBe('Asha');
   });
 
   it('keeps the name of a ghost who left, marked as left', () => {
-    expect(memberNameById(roster, 'ghost-left', options)).toBe('Renny Hethu (left)');
+    expect(memberNameById(roster, 'ghost-left', options)).toBe('Renee Bruno (left)');
   });
 
   it('keeps the display name of an account that left, marked as left', () => {
@@ -75,7 +75,7 @@ describe('memberNameById', () => {
   });
 
   it('leaves the mark off for an avatar, which takes the bare name', () => {
-    expect(memberNameById(roster, 'ghost-left', { ...options, bare: true })).toBe('Renny Hethu');
+    expect(memberNameById(roster, 'ghost-left', { ...options, bare: true })).toBe('Renee Bruno');
   });
 
   it('keeps "You" and a block mask untagged', () => {

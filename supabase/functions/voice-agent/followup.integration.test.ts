@@ -333,7 +333,7 @@ describe('follow-up handler integration', () => {
           cache_creation_input_tokens: 80,
         }),
     });
-    await run(deps, { transcript: 'Madan at Blue Tokai with Anu' });
+    await run(deps, { transcript: 'Vivek at Blue Tokai with Anu' });
     expect(logs()[0].anthropic).toEqual({
       inputTokens: 100,
       outputTokens: 20,
@@ -342,7 +342,7 @@ describe('follow-up handler integration', () => {
       costUsd: 0.00032,
     });
     expect(JSON.stringify(vi.mocked(console.log).mock.calls)).not.toMatch(
-      /Madan|Blue Tokai|Anu|transcript/,
+      /Vivek|Blue Tokai|Anu|transcript/,
     );
   });
   it.skipIf(!WS2_LANDED)(

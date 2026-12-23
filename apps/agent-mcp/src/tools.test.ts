@@ -178,7 +178,7 @@ const WRITE_CALLS: { name: string; arguments: Record<string, unknown> }[] = [
   },
   {
     name: 'add_expense_with_person',
-    arguments: { person: 'Renny', description: 'Dinner', amount: '100000', paidBy: 'them' },
+    arguments: { person: 'Renee', description: 'Dinner', amount: '100000', paidBy: 'them' },
   },
   { name: 'delete_expense', arguments: { expenseId: randomUUID() } },
   {

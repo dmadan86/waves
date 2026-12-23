@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { profileCompletion } from '@/lib/profileCompletion';
 
 const full = {
-  display_name: 'Madan',
+  display_name: 'Vivek',
   avatar_url: 'a/b.jpg',
   country_code: 'IN',
   payment_handle: 'm@upi',

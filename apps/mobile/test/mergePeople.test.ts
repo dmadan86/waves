@@ -561,8 +561,8 @@ describe('mergeErrorMessage', () => {
 
 describe('duplicateNameKey', () => {
   it('trims and case-folds, the same key the Friends duplicate strip uses', () => {
-    expect(duplicateNameKey('  Renny ')).toBe('renny');
-    expect(duplicateNameKey('RENNY')).toBe(duplicateNameKey('renny'));
+    expect(duplicateNameKey('  Renee ')).toBe('renee');
+    expect(duplicateNameKey('RENEE')).toBe(duplicateNameKey('renee'));
     expect(duplicateNameKey('   ')).toBe('');
   });
 });
@@ -570,9 +570,9 @@ describe('duplicateNameKey', () => {
 describe('findDuplicateSets', () => {
   it('suggests two guests sharing a name, with the groups they span between them', () => {
     const sets = findDuplicateSets([
-      candidate({ person_key: 'a', display_name: 'Renny', group_ids: ['g1'] }),
-      candidate({ person_key: 'b', display_name: 'renny ', group_ids: ['g2'] }),
-      candidate({ person_key: 'c', display_name: 'Hethu', group_ids: ['g1'] }),
+      candidate({ person_key: 'a', display_name: 'Renee', group_ids: ['g1'] }),
+      candidate({ person_key: 'b', display_name: 'renee ', group_ids: ['g2'] }),
+      candidate({ person_key: 'c', display_name: 'Bruno', group_ids: ['g1'] }),
     ]);
     expect(sets).toHaveLength(1);
     expect(sets[0]?.people.map((p) => p.person_key)).toEqual(['a', 'b']);
@@ -583,8 +583,8 @@ describe('findDuplicateSets', () => {
 
   it('counts a group two of them share once', () => {
     const sets = findDuplicateSets([
-      candidate({ person_key: 'a', display_name: 'Renny', group_ids: ['g1', 'g2'] }),
-      candidate({ person_key: 'b', display_name: 'Renny', group_ids: ['g2'] }),
+      candidate({ person_key: 'a', display_name: 'Renee', group_ids: ['g1', 'g2'] }),
+      candidate({ person_key: 'b', display_name: 'Renee', group_ids: ['g2'] }),
     ]);
     expect(sets[0]?.groupCount).toBe(2);
   });
@@ -632,8 +632,8 @@ describe('findDuplicateSets', () => {
   it('leaves out anybody still waiting to sync', () => {
     expect(
       findDuplicateSets([
-        candidate({ person_key: 'a', display_name: 'Renny' }),
-        candidate({ person_key: 'b', display_name: 'Renny', pending: true }),
+        candidate({ person_key: 'a', display_name: 'Renee' }),
+        candidate({ person_key: 'b', display_name: 'Renee', pending: true }),
       ]),
     ).toEqual([]);
   });
@@ -642,7 +642,7 @@ describe('findDuplicateSets', () => {
     expect(
       findDuplicateSets([
         candidate({ person_key: 'a', display_name: 'Anandh' }),
-        candidate({ person_key: 'b', display_name: 'Gayathri' }),
+        candidate({ person_key: 'b', display_name: 'Elif' }),
         candidate({ person_key: 'c', display_name: ' ' }),
         candidate({ person_key: 'd', display_name: '' }),
       ]),
@@ -662,8 +662,8 @@ describe('keepNameOptions', () => {
   });
 
   it('drops blank names and offers nothing for nobody', () => {
-    expect(keepNameOptions([row({ display_name: '  ' }), row({ display_name: 'Renny ' })])).toEqual(
-      ['Renny'],
+    expect(keepNameOptions([row({ display_name: '  ' }), row({ display_name: 'Renee ' })])).toEqual(
+      ['Renee'],
     );
     expect(keepNameOptions([])).toEqual([]);
   });

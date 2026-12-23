@@ -352,11 +352,11 @@ describe('declining', () => {
 describe('one person entered once is one row', () => {
   it('a name, then the same name with a Waves number: one placeholder, one invite', async () => {
     const asha = await person('Asha');
-    const renny = await person('Renny');
+    const renee = await person('Renee');
     const g = await group(asha.id, 'friends');
 
-    const first = await add(asha.id, g, { name: 'Renny' });
-    const second = await add(asha.id, g, { name: 'Renny', phone: `+${renny.phone}` });
+    const first = await add(asha.id, g, { name: 'Renee' });
+    const second = await add(asha.id, g, { name: 'Renee', phone: `+${renee.phone}` });
 
     expect(second).toBe(first);
     const { rows } = await client.query(
@@ -364,9 +364,9 @@ describe('one person entered once is one row', () => {
       [g, asha.id],
     );
     expect(rows).toHaveLength(1);
-    expect(rows[0].invite_phone).toBe(`+${renny.phone}`);
+    expect(rows[0].invite_phone).toBe(`+${renee.phone}`);
     expect((await invite(first)).status).toBe('pending');
-    expect(await kinds(renny.id, g)).toEqual(['group_invite']);
+    expect(await kinds(renee.id, g)).toEqual(['group_invite']);
   });
 
   it('never hands a placeholder somebody was already asked about to a second person', async () => {

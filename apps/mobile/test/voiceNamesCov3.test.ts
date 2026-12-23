@@ -19,7 +19,7 @@ describe('voice name memory', () => {
   });
   it('learns a repeated one-word correction as an alias', () => {
     const pick = {
-      heard: 'Renny',
+      heard: 'Renee',
       memberId: 'm',
       groupId: 'g',
       now: 2,
@@ -28,6 +28,6 @@ describe('voice name memory', () => {
     const once = recordNamePick(EMPTY_NAME_MEMORY, pick);
     const twice = recordNamePick(once, { ...pick, now: 3 });
     expect(twice.corrections[0]?.count).toBe(2);
-    expect(twice.aliases).toEqual([{ alias: 'Renny', memberId: 'm', groupId: 'g' }]);
+    expect(twice.aliases).toEqual([{ alias: 'Renee', memberId: 'm', groupId: 'g' }]);
   });
 });

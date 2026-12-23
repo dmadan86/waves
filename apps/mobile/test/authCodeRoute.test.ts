@@ -14,8 +14,8 @@ import { CodeRoute, codeRouteFor, looksLikeEmail, looksLikePhone } from '@/lib/a
 
 describe('telling one kind of identifier from the other', () => {
   it('reads an address as an address', () => {
-    expect(looksLikeEmail('madan@example.com')).toBe(true);
-    expect(looksLikeEmail('  madan@example.co.in  ')).toBe(true);
+    expect(looksLikeEmail('vivek@example.com')).toBe(true);
+    expect(looksLikeEmail('  vivek@example.co.in  ')).toBe(true);
   });
 
   it('does not read a number as an address', () => {
@@ -35,8 +35,8 @@ describe('telling one kind of identifier from the other', () => {
   });
 
   it('does not read an address, a word, or an essay as a number', () => {
-    expect(looksLikePhone('madan@example.com')).toBe(false);
-    expect(looksLikePhone('madan')).toBe(false);
+    expect(looksLikePhone('vivek@example.com')).toBe(false);
+    expect(looksLikePhone('vivek')).toBe(false);
     expect(looksLikePhone('')).toBe(false);
     // Too short to be a number anywhere.
     expect(looksLikePhone('12345')).toBe(false);
@@ -47,8 +47,8 @@ describe('telling one kind of identifier from the other', () => {
 
 describe('where the code link goes', () => {
   it('mails a code to an address, on any build', () => {
-    expect(codeRouteFor('madan@example.com', true)).toBe(CodeRoute.Email);
-    expect(codeRouteFor('madan@example.com', false)).toBe(CodeRoute.Email);
+    expect(codeRouteFor('vivek@example.com', true)).toBe(CodeRoute.Email);
+    expect(codeRouteFor('vivek@example.com', false)).toBe(CodeRoute.Email);
   });
 
   it('carries a number to the phone screen instead of refusing it', () => {
@@ -65,7 +65,7 @@ describe('where the code link goes', () => {
   });
 
   it('refuses what is neither', () => {
-    expect(codeRouteFor('madan', true)).toBe(CodeRoute.Nothing);
+    expect(codeRouteFor('vivek', true)).toBe(CodeRoute.Nothing);
     expect(codeRouteFor('', true)).toBe(CodeRoute.Nothing);
     expect(codeRouteFor('   ', true)).toBe(CodeRoute.Nothing);
   });

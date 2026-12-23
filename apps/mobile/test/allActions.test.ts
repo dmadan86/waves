@@ -30,9 +30,9 @@ describe('buildActionSections', () => {
   it('shows Family for a Family space, with its name and routes', () => {
     const s = buildActionSections({
       ...base,
-      family: [{ id: 'c1', type: 'home', name: 'Renny' }],
+      family: [{ id: 'c1', type: 'home', name: 'Renee' }],
     }).find((x) => x.id === 'family:c1');
-    expect(s?.sub).toBe('Renny');
+    expect(s?.sub).toBe('Renee');
     expect(s?.tiles.map((t) => t.key).slice(-2)).toEqual(['familyGroup', 'dates']);
     expect(s?.tiles.find((t) => t.key === 'rentals')?.target).toEqual({
       kind: 'route',
@@ -91,7 +91,7 @@ describe('buildActionSections', () => {
 
 describe('filterActionSections', () => {
   const sections = buildActionSections({
-    family: [{ id: 'c1', type: 'home', name: 'Renny' }],
+    family: [{ id: 'c1', type: 'home', name: 'Renee' }],
     companies: [{ id: 'a', name: 'Acme', role: 'admin' }],
     companiesEnabled: true,
   });
@@ -128,7 +128,7 @@ describe('Family mirrors Personal', () => {
   const ctx: ActionsContext = {
     ...base,
     family: [
-      { id: 'c1', type: 'home', name: 'Renny' },
+      { id: 'c1', type: 'home', name: 'Renee' },
       { id: 'h1', type: 'home', name: 'Home' },
     ],
   };

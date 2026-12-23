@@ -72,9 +72,9 @@ describe('Deepgram alternatives', () => {
 
   it('turn channel.alternatives[1..] into whole-sentence hypotheses, best first', () => {
     let state = applyMessage(EMPTY_TRANSCRIPT, ranked(['paid fifteen', 'paid fifty'], true));
-    state = applyMessage(state, ranked(['to Renny', 'to rainy', 'to Renny'], true));
-    expect(fullText(state)).toBe('paid fifteen to Renny');
-    expect(streamAlternatives(state)).toEqual(['paid fifty to Renny', 'paid fifteen to rainy']);
+    state = applyMessage(state, ranked(['to Renee', 'to rainy', 'to Renee'], true));
+    expect(fullText(state)).toBe('paid fifteen to Renee');
+    expect(streamAlternatives(state)).toEqual(['paid fifty to Renee', 'paid fifteen to rainy']);
   });
 
   it('follow the interim tail and drop a spent one', () => {

@@ -61,7 +61,7 @@ describe('nameForField', () => {
   it('treats Guest as empty', () => {
     expect(nameForField('Guest')).toBe('');
     expect(nameForField(null)).toBe('');
-    expect(nameForField(' Madan ')).toBe('Madan');
+    expect(nameForField(' Vivek ')).toBe('Vivek');
   });
 });
 

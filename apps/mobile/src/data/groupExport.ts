@@ -49,7 +49,7 @@ export const INCLUDE_ALL: ExportInclude = { balances: true, expenses: true, sett
  */
 export interface ExportMemberInput {
   readonly id: string;
-  /** Already-resolved name for a shared document ("Madan", "Priya", …). */
+  /** Already-resolved name for a shared document ("Vivek", "Priya", …). */
   readonly name: string;
   readonly role: 'admin' | 'member';
   /** A ghost has not joined yet — surfaced so the sheet can note it. */

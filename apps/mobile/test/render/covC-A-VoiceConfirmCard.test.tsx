@@ -96,7 +96,7 @@ const local = {
       currency: 'INR',
       members: [
         { id: 'me', name: 'Asha', isViewer: true },
-        { id: 'r', name: 'Renny Joseph' },
+        { id: 'r', name: 'Renee Joseph' },
         { id: 'k', name: 'Kiran' },
       ],
     },
@@ -171,7 +171,7 @@ describe('VoiceConfirmCard interactions', () => {
     os.value = 'ios';
     H.stateRules.push((init) => (init === false ? true : H.NONE));
     const out = html(card({ busy: true }));
-    expect(out).toContain('Renny Joseph');
+    expect(out).toContain('Renee Joseph');
     await H.fire();
     const split = stub.split as { onApply: (r: unknown) => void };
     split.onApply({

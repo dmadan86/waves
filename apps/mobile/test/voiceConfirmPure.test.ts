@@ -19,8 +19,8 @@ const local: AgentLocalData = {
       name: 'Vietnam',
       currency: 'INR',
       members: [
-        { id: 'm1', name: 'Madan', isViewer: true },
-        { id: 'm2', name: 'Renny Joseph', isViewer: false },
+        { id: 'm1', name: 'Vivek', isViewer: true },
+        { id: 'm2', name: 'Renee Joseph', isViewer: false },
         { id: 'm3', name: 'Anu', isViewer: false },
       ],
     },
@@ -29,15 +29,15 @@ const local: AgentLocalData = {
       name: 'Goa',
       currency: 'INR',
       members: [
-        { id: 'n1', name: 'Madan', isViewer: true },
-        { id: 'n2', name: 'Renny', isViewer: false },
+        { id: 'n1', name: 'Vivek', isViewer: true },
+        { id: 'n2', name: 'Renee', isViewer: false },
       ],
     },
     {
       id: 'g3',
       name: 'Office',
       currency: 'INR',
-      members: [{ id: 'o1', name: 'Madan', isViewer: true }],
+      members: [{ id: 'o1', name: 'Vivek', isViewer: true }],
     },
   ],
 };
@@ -73,7 +73,7 @@ describe('voice confirmation fields', () => {
       personal: false,
       groupId: 'g1',
       amountText: '1000',
-      personText: 'Renny Joseph',
+      personText: 'Renee Joseph',
       description: 'Dinner',
       note: '',
       category: 'food',
@@ -107,7 +107,7 @@ describe('voice confirmation fields', () => {
     expect(resolve({ groupId: 'g3' })).toEqual({
       ok: false,
       reason: 'person',
-      name: 'Renny Joseph',
+      name: 'Renee Joseph',
     });
     expect(resolve({ groupId: null })).toEqual({ ok: false, reason: 'group' });
   });
@@ -143,7 +143,7 @@ describe('voice confirmation fields', () => {
 
   it('matches a first name uniquely and understands "me"', () => {
     const group = local.groups[0]!;
-    expect(matchMember(group, 'renny', 'You')?.id).toBe('m2');
+    expect(matchMember(group, 'renee', 'You')?.id).toBe('m2');
     expect(matchMember(group, 'You', 'You')?.id).toBe('m1');
     expect(matchMember(group, 'zed', 'You')).toBeNull();
   });
@@ -167,7 +167,7 @@ describe('a personal proposal', () => {
   });
 
   it('moved into a group, is paid by you and shared with the names given', () => {
-    const result = resolveP({ personal: false, groupId: 'g2', personText: 'Renny' });
+    const result = resolveP({ personal: false, groupId: 'g2', personText: 'Renee' });
     expect(result).toEqual({
       ok: true,
       action: {

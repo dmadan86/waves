@@ -46,7 +46,7 @@ function norm(value: string): string {
   return value.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
 }
 
-/** The names in a typed list: "Renny, Anu and Bo" → three. */
+/** The names in a typed list: "Renee, Anu and Bo" → three. */
 export function namesIn(text: string): string[] {
   return text
     .split(/,|&|\band\b|\+/i)

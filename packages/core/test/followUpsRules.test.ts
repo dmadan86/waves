@@ -21,7 +21,7 @@ import {
 
 const NOW = Date.UTC(2026, 9, 21, 12);
 const members = [
-  { id: 'm-me', name: 'Madan', isMe: true },
+  { id: 'm-me', name: 'Vivek', isMe: true },
   { id: 'm-anu', name: 'Anu', isMe: false },
   { id: 'm-ravi', name: 'Ravi', isMe: false },
 ];

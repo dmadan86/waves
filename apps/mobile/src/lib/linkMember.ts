@@ -37,7 +37,7 @@ export function matchPeople<T extends { name: string }>(query: string, people: r
 }
 
 /**
- * The members of this group who could be "who Renny is": real accounts, still
+ * The members of this group who could be "who Renee is": real accounts, still
  * here, not the viewer (that is "This is me") and not the placeholder itself.
  */
 export function membersAsPeople(
@@ -80,7 +80,7 @@ export function linkableGroups<
   return groups.filter((group) => group.viewerIsAdmin && group.otherIsGhost && !group.otherHasLeft);
 }
 
-/** The placeholder's member page, with "Who is Renny?" already open. */
+/** The placeholder's member page, with "Who is Renee?" already open. */
 export function linkMemberRoute(group: { groupId: string; otherMemberId: string }): string {
   return `/group/${group.groupId}/member/${group.otherMemberId}?link=1`;
 }

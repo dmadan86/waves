@@ -10,7 +10,7 @@
 import type { GroupInviteState, MemberLinkForMe } from '@/data/api';
 import type { UiStrings } from '@/i18n';
 
-/** Invites (somebody added me) and link asks (an admin says "you are Renny"), apart. */
+/** Invites (somebody added me) and link asks (an admin says "you are Renee"), apart. */
 export function splitAsks(rows: readonly MemberLinkForMe[]): {
   invites: MemberLinkForMe[];
   links: MemberLinkForMe[];

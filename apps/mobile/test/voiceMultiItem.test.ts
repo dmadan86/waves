@@ -17,7 +17,7 @@ const groups = [
   { id: 'g2', name: 'QA Goa Trip 2', currency: 'INR' },
 ];
 const members = [
-  { id: 'm-me', name: 'Madan', isMe: true },
+  { id: 'm-me', name: 'Vivek', isMe: true },
   { id: 'm-alice', name: 'Alice' },
 ];
 
