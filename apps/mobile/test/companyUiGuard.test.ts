@@ -4,9 +4,11 @@
  * Files in SKIP keep deliberate left/centred buttons (empty states, header chips).
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+
+import { sourcePath } from './support/sourcePaths';
 
 const SRC = join(process.cwd(), 'src');
 const walk = (d: string): string[] =>
@@ -16,10 +18,10 @@ const walk = (d: string): string[] =>
   });
 const files = [
   ...walk(join(SRC, 'components/company')),
-  ...walk(join(SRC, 'app/group/[id]')).filter((p) => /company-/.test(relative(SRC, p))),
+  ...walk(join(SRC, 'app/group/[id]')).filter((p) => /company-/.test(sourcePath(SRC, p))),
   join(SRC, 'app/new-company.tsx'),
   join(SRC, 'app/companies.tsx'),
-].map((p) => [relative(SRC, p), readFileSync(p, 'utf8')] as const);
+].map((p) => [sourcePath(SRC, p), readFileSync(p, 'utf8')] as const);
 
 /** Stacked buttons that must be full-width; found by the audit and fixed. */
 const MUST = [

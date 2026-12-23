@@ -4,8 +4,10 @@
  * node suite cannot mount.
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+
+import { sourcePath } from './support/sourcePaths';
 
 const SRC = join(__dirname, '..', 'src');
 
@@ -18,7 +20,7 @@ function files(dir: string): string[] {
 }
 
 const ALL = files(SRC).map((path) => ({
-  rel: relative(SRC, path),
+  rel: sourcePath(SRC, path),
   text: readFileSync(path, 'utf8'),
 }));
 

@@ -7,10 +7,12 @@
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 
 import { darkTheme, lightTheme, type Theme } from '@waves/ui/themes';
 import { describe, expect, it } from 'vitest';
+
+import { sourcePath } from './support/sourcePaths';
 
 function lum(hex: string): number {
   const c = [1, 3, 5]
@@ -81,7 +83,7 @@ function sources(dir: string): string[] {
     return /\.tsx$/.test(name) ? [path] : [];
   });
 }
-const files = sources(SRC).map((p) => [relative(SRC, p), readFileSync(p, 'utf8')] as const);
+const files = sources(SRC).map((p) => [sourcePath(SRC, p), readFileSync(p, 'utf8')] as const);
 
 /** Opening tag text and body of every `<Pressable ...>...</Pressable>`. */
 function pressables(text: string): { tag: string; body: string; line: number }[] {

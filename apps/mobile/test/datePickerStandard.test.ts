@@ -1,13 +1,14 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import { darkTheme, lightTheme } from '../../../packages/ui/src/themes';
 import { pickerThemeProps } from '../src/components/standard/pickerTheme';
+import { sourcePath } from './support/sourcePaths';
 
 const SRC = join(process.cwd(), 'src');
-const SHARED = join('components', 'standard', 'DatePicker.tsx');
+const SHARED = 'components/standard/DatePicker.tsx';
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -20,7 +21,7 @@ function sources(dir: string): string[] {
 describe('one date picker', () => {
   it('nothing imports the native picker except the shared component', () => {
     const offenders = sources(SRC)
-      .map((p) => relative(SRC, p))
+      .map((p) => sourcePath(SRC, p))
       .filter((p) => p !== SHARED)
       .filter((p) =>
         /from\s+'@react-native-community\/datetimepicker'/.test(readFileSync(join(SRC, p), 'utf8')),

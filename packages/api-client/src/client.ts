@@ -1934,6 +1934,7 @@ export function createWavesClient({ supabase, r2Enabled = false }: WavesClientOp
           receiptId: input.receiptId ?? null,
           fx: input.fx ?? null,
           baseVersionNo: input.baseVersionNo ?? null,
+          refuseStaleBase: input.refuseStaleBase,
           // The idempotency key. A guest on a flaky phone browser is exactly who
           // double-taps Save, and this is what makes the second one harmless.
           clientMutationId: input.clientMutationId,
@@ -1977,6 +1978,9 @@ export interface WriteExpenseInput {
   /** The version this edit is based on (ADR-004 / TDR §4.4); set only for an
    *  edit, so the server can detect a concurrent edit instead of overwriting. */
   baseVersionNo?: number | null;
+  /** Refuse the edit when `baseVersionNo` is no longer current, instead of
+   *  letting the later edit win. */
+  refuseStaleBase?: boolean;
   clientMutationId: string;
 }
 

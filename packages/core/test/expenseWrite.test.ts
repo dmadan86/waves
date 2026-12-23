@@ -249,6 +249,23 @@ describe('buildExpenseWriteBody — the client → edge contract', () => {
     expect(body.reimbursable).toBeNull();
   });
 
+  it('asks for a stale base to be refused only when the caller did', () => {
+    const input = {
+      groupId: 'g',
+      description: 'Dinner',
+      expenseDate: '2026-11-01',
+      currency: 'INR',
+      amount: 100n,
+      splitParams: { kind: 'equal' },
+      participants: ['m1'],
+      payers: { m1: 100n },
+      baseVersionNo: 3,
+      clientMutationId: 'mut-3',
+    };
+    expect(buildExpenseWriteBody(input)).not.toHaveProperty('refuseStaleBase');
+    expect(buildExpenseWriteBody({ ...input, refuseStaleBase: true }).refuseStaleBase).toBe(true);
+  });
+
   it('carries the vendor-deposit fields and stringifies the balance (event-organizer.md)', () => {
     const body = buildExpenseWriteBody({
       groupId: 'g',

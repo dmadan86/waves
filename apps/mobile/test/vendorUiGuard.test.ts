@@ -11,8 +11,10 @@
  * entry point that uses vendor UI and never thought about the group type.
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+
+import { sourcePath } from './support/sourcePaths';
 
 const SRC = join(__dirname, '..', 'src');
 
@@ -68,7 +70,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 const files = sourceFiles(SRC).map((path) => ({
-  rel: relative(SRC, path).split('\\').join('/'),
+  rel: sourcePath(SRC, path),
   text: readFileSync(path, 'utf8'),
 }));
 const usesVendorUi = (text: string): boolean => MARKERS.some((marker) => marker.test(text));

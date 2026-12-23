@@ -3,6 +3,8 @@ import { dirname, join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { sourcePath } from './support/sourcePaths';
+
 const SRC = resolve(__dirname, '../src');
 
 function files(dir: string): string[] {
@@ -107,7 +109,7 @@ describe('cold-start import graph', () => {
   });
 
   it('keeps the heavy, screen-only modules out of the cold-start path', () => {
-    const modules = [...graph(join(SRC, 'app/_layout.tsx'))];
+    const modules = [...graph(join(SRC, 'app/_layout.tsx'))].map((f) => sourcePath(SRC, f));
     const heavy = modules.filter((f) => /pdfReaderHtml\.generated|statementImport\//.test(f));
     expect(heavy).toEqual([]);
   });

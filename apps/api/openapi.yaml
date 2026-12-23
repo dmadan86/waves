@@ -731,9 +731,8 @@ paths:
 
         Send `base_version_no` with the `version_no` you read. If the expense
         has changed since, the edit is refused with a 409 and nothing is
-        written. The check comes just before the write, so an edit made in the
-        same instant can still be replaced. Without it the later write wins.
-        Every version is kept either way.
+        written, even when the other edit is made in the same instant. Without
+        it the later write wins. Every version is kept either way.
 
 
         There is no `group_id` in the body: the group is read off the expense
@@ -2684,8 +2683,7 @@ components:
           type: integer
           description: >-
             Which edit this is. Send it back as `base_version_no` on a PATCH, so
-            that your edit is refused if somebody changed the expense since. An
-            edit made in the same instant can still be replaced.
+            that your edit is refused if somebody changed the expense since.
         deleted_at:
           type: [string, 'null']
           format: date-time
@@ -3496,9 +3494,7 @@ components:
           description: >-
             The `version_no` you read and edited. When it is out of date the
             answer is a 409 and nothing is written. Leave it out only if
-            replacing somebody else's edit is acceptable. The check comes just
-            before the write, so an edit made in the same instant can still be
-            replaced.
+            replacing somebody else's edit is acceptable.
 
     CreateSettlementRequest:
       type: object
