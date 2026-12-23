@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
-import * as XLSX from 'xlsx';
 import { isSettled, type SettlementStatus } from '@waves/core';
 import { computeLedger } from '@waves/api-client';
 import { AppFrame } from '@/components/AppFrame';
@@ -155,6 +154,8 @@ function ExportGroup() {
         return;
       }
       if (format === 'xlsx') {
+        // The spreadsheet writer is half a megabyte: fetched when a spreadsheet is asked for.
+        const XLSX = await import('xlsx');
         const sheet = XLSX.utils.json_to_sheet(safeRows(rows));
         const book = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(book, sheet, t.groupsIo.sheetName);
