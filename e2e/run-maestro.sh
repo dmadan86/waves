@@ -65,7 +65,6 @@ FLOWS=(
   rename-archive-group
   change-logo
   capture-assign
-  review-selection-back
   tab-bar-returns
   back-through-the-stack
   custom-tags
