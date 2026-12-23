@@ -254,6 +254,7 @@ describe('merge', () => {
           active: true,
           investmentId: 'i',
           tenancyId: 't',
+          payLink: 'https://biller.example/pay',
         } as never),
       ],
       [

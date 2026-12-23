@@ -203,6 +203,17 @@ describe('wealth codecs', () => {
     expect(rule.carried).toBeUndefined();
     expect(encodeRecurring(rule)).toMatchObject({ tenancyId: 't', investmentId: 'i' });
   });
+
+  it('round-trips a bill pay link and leaves it out when absent', () => {
+    const rule = decodeRecurring('r', { payLink: 'upi://pay?pa=a@b' });
+    expect(rule.payLink).toBe('upi://pay?pa=a@b');
+    expect(rule.carried).toBeUndefined();
+    expect(encodeRecurring(rule)).toMatchObject({ payLink: 'upi://pay?pa=a@b' });
+    // An older blob has no link: the field stays off the record and off the wire.
+    const old = decodeRecurring('r', {});
+    expect('payLink' in old).toBe(false);
+    expect('payLink' in encodeRecurring(old)).toBe(false);
+  });
 });
 
 import { monthlySummary, personalBudgetProgress, categoryBreakdown } from '../src/personal/compute';

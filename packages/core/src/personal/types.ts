@@ -146,6 +146,9 @@ export interface PersonalRecurring {
   readonly investmentId?: string | null;
   /** The tenancy this rent rule belongs to, if any. */
   readonly tenancyId?: string | null;
+  /** Where this bill is really paid: an http(s) page or a `upi:` link. Opened
+   *  by the Bills screen's Pay; the app never moves money itself. */
+  readonly payLink?: string | null;
   /** Fields from the stored blob this version of the app did not recognise,
    *  kept so that editing a record here never deletes something a newer
    *  version wrote. Re-emitted by the encoder; see the note at the top. */
@@ -436,6 +439,7 @@ const KNOWN_RECURRING = [
   'active',
   'investmentId',
   'tenancyId',
+  'payLink',
 ];
 const KNOWN_LOAN = [
   'direction',
@@ -661,6 +665,7 @@ export function decodeRecurring(id: string, data: Record<string, unknown>): Pers
     active: data.active === undefined ? true : bool(data.active),
     ...(str(data.investmentId) !== null ? { investmentId: str(data.investmentId) } : {}),
     ...(str(data.tenancyId) !== null ? { tenancyId: str(data.tenancyId) } : {}),
+    ...(str(data.payLink) !== null ? { payLink: str(data.payLink) } : {}),
     carried: carry(data, KNOWN_RECURRING),
   };
 }
@@ -956,6 +961,7 @@ export function encodeRecurring(rule: Omit<PersonalRecurring, 'id'>): Record<str
       active: rule.active,
       ...(rule.investmentId ? { investmentId: rule.investmentId } : {}),
       ...(rule.tenancyId ? { tenancyId: rule.tenancyId } : {}),
+      ...(rule.payLink ? { payLink: rule.payLink } : {}),
     },
     rule.carried,
   );

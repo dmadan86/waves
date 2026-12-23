@@ -323,6 +323,7 @@ const FIELDS: Record<string, ReadonlySet<string>> = {
     'active',
     'investmentId',
     'tenancyId',
+    'payLink',
   ]),
   loan: new Set([
     'direction',
