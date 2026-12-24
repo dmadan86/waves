@@ -44,6 +44,8 @@ export interface MantaRunner {
   setDebugMorph: (index: number | null) => void;
   /** A one-off show of joy: a hop for a new entry (small), a rise and spin for a save (big). */
   cheer: (big: boolean) => void;
+  /** Draws the rest pose without presenting it, so a snapshot can read it (the next frame presents). */
+  drawStill: () => void;
   dispose: () => void;
 }
 
@@ -162,7 +164,7 @@ export function createMantaRunner(deps: RunnerDeps, opts: RunnerOptions): MantaR
     opts.onFail(error);
   };
 
-  const draw = (weights: number[], bobY: number): void => {
+  const draw = (weights: number[], bobY: number, present = true): void => {
     if (disposed || !renderer) return;
     for (const { mesh, index } of meshes) {
       const target = mesh.morphTargetInfluences;
@@ -171,7 +173,7 @@ export function createMantaRunner(deps: RunnerDeps, opts: RunnerOptions): MantaR
     }
     if (holder) holder.position.y = baseY + bobY;
     renderer.render(scene, camera);
-    gl.endFrameEXP?.();
+    if (present) gl.endFrameEXP?.();
   };
 
   const stillFrame = (): void => {
@@ -365,6 +367,11 @@ export function createMantaRunner(deps: RunnerDeps, opts: RunnerOptions): MantaR
   }
 
   return {
+    drawStill: () => {
+      if (!ready) return;
+      const f = morphFrame(1.2, 0, 0, 0.5, 0);
+      draw(f.weights, f.bobY, false);
+    },
     setMood: (next) => {
       mood = next;
       drive = moodDrive(next);

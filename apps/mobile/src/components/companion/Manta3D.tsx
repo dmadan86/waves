@@ -11,6 +11,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { GLView } from 'expo-gl';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { File, Paths } from 'expo-file-system';
 import { AppState, PixelRatio, Pressable, View } from 'react-native';
 import Reanimated, {
   Easing,
@@ -38,6 +39,34 @@ import { MANTA_ASPECT } from './mantaTheme';
 /** Writes a shared value from a callback (the compiler lint treats a captured value as read-only). */
 function fadeTo(target: SharedValue<number>, value: number, ms: number): void {
   target.value = ms > 0 ? withTiming(value, { duration: ms }) : value;
+}
+
+/**
+ * A picture of the manta's first frame, saved on this phone, shown the instant a manta mounts and
+ * blended into the live 3D one on its first frame (the GL context and model take a moment).
+ * Bump the name when the model or camera changes so a stale picture is never shown.
+ */
+const posterFile = (): File => new File(Paths.cache, 'manta-poster-v1.png');
+let posterUri: string | null | undefined;
+function readPoster(): string | null {
+  if (posterUri === undefined) {
+    try {
+      const file = posterFile();
+      posterUri = file.exists ? file.uri : null;
+    } catch {
+      posterUri = null;
+    }
+  }
+  return posterUri;
+}
+async function savePoster(gl: unknown, runner: MantaRunner): Promise<void> {
+  runner.drawStill();
+  const shot = await GLView.takeSnapshotAsync(gl as never, { format: 'png' });
+  const from = new File(typeof shot.uri === 'string' ? shot.uri : String(shot.uri));
+  const to = posterFile();
+  if (to.exists) to.delete();
+  from.move(to);
+  posterUri = to.uri;
 }
 
 let warned = false;
@@ -125,6 +154,8 @@ export function Manta3D({
   const reduceRef = useRef(reduce);
   const fade = useSharedValue(0);
   const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
+  const posterStyle = useAnimatedStyle(() => ({ opacity: 1 - fade.value }));
+  const [poster] = useState(readPoster);
   const [failed, setFailed] = useState(false);
   const [debugIndex, setDebugIndex] = useState<number | null>(null);
   const cheerN = cheer?.n ?? 0;
@@ -173,6 +204,8 @@ export function Manta3D({
           onFirstFrame: () => {
             traceManta('first frame');
             fadeTo(fade, 1, reduceRef.current ? 0 : 200);
+            if (readPoster() === null && runner.current)
+              void savePoster(gl, runner.current).catch(() => undefined);
           },
           onFail: (error) => {
             warnOnce(error);
@@ -223,7 +256,22 @@ export function Manta3D({
       importantForAccessibility="no-hide-descendants"
       style={{ width, alignItems: 'center' }}
     >
-      {/* Nothing shows (not even the ripples) until the first frame is drawn, then it fades in. */}
+      {poster ? (
+        <Reanimated.Image
+          source={{ uri: poster }}
+          style={[
+            {
+              position: 'absolute',
+              top: (height - layout.height) / 2,
+              width: layout.width,
+              height: layout.height,
+              transform: [{ scale: layout.scale }],
+            },
+            posterStyle,
+          ]}
+        />
+      ) : null}
+      {/* The live manta fades in on its first frame, over the saved picture when there is one. */}
       <Reanimated.View style={[{ width, alignItems: 'center' }, fadeStyle]}>
         {/* Just under the belly: the model's lowest point sits ~30% up from the view's bottom. */}
         <View style={{ position: 'absolute', bottom: Math.round(width * 0.08) }}>

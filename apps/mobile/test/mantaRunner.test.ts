@@ -151,6 +151,17 @@ describe('manta runner lifecycle', () => {
     s.runner.dispose();
   });
 
+  it('draws a still for the saved picture without presenting it', async () => {
+    const s = setup();
+    s.runner.drawStill(); // before the model is ready: nothing to draw
+    await s.flush();
+    const renderer = s.log.renderers[0];
+    s.runner.drawStill();
+    expect(renderer.render).toHaveBeenCalledTimes(2);
+    expect(s.gl.endFrameEXP).toHaveBeenCalledTimes(1);
+    s.runner.dispose();
+  });
+
   it('reports the first frame once, after it is drawn', async () => {
     const s = setup();
     expect(s.onFirstFrame).not.toHaveBeenCalled();
