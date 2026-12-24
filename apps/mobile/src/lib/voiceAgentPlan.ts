@@ -207,6 +207,16 @@ export function joinSpokenAgentAmounts(
   if (!heard || actions.length !== 2 || !a || !b) return same;
   if (a.type !== b.type || (a.type !== 'add_expense' && a.type !== 'add_personal')) return same;
   if (b.type !== a.type || a.currency !== b.currency) return same;
+  // Two shared expenses join only when group, payer and an equal split are identical.
+  if (a.type === 'add_expense' && b.type === 'add_expense') {
+    const sameWho =
+      a.groupId === b.groupId &&
+      a.paidByMemberId === b.paidByMemberId &&
+      a.split.mode === 'equal' &&
+      b.split.mode === 'equal' &&
+      JSON.stringify(a.split.shares) === JSON.stringify(b.split.shares);
+    if (!sameWho) return same;
+  }
   const first = parseMinor(a.amountMinor);
   const second = parseMinor(b.amountMinor);
   if (first === null || second === null) return same;
