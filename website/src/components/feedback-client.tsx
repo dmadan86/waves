@@ -198,7 +198,7 @@ function SignInBox({ t }: { t: T }) {
           {err}
         </p>
       )}
-      <button className={primary} disabled={busy}>
+      <button type="submit" className={primary} disabled={busy}>
         {sent ? t.verifyCode : t.sendCode}
       </button>
     </form>
@@ -410,7 +410,7 @@ export function NewPostPanel({ t }: { t: T }) {
                 </p>
               )}
               <div className="flex items-center gap-3">
-                <button className={primary} disabled={busy}>
+                <button type="submit" className={primary} disabled={busy}>
                   {t.submitPost}
                 </button>
                 <button type="button" className={ghost} onClick={() => write(null)}>
@@ -475,7 +475,7 @@ export function CommentForm({ postId, t }: { postId: string; t: T }) {
           {err}
         </p>
       )}
-      <button className={primary} disabled={busy}>
+      <button type="submit" className={primary} disabled={busy}>
         {t.comment}
       </button>
     </form>
