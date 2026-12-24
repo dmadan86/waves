@@ -63,6 +63,9 @@ describe('two bare amounts heard as one spoken number', () => {
     expect(joinSpokenAmounts('300 for lunch and 44')).toBeNull();
     expect(joinSpokenAmounts('₹300 and 44 for lunch')?.text).toBe('₹344 for lunch');
     expect(joinSpokenAmounts('300')).toBeNull();
+    expect(joinSpokenAmounts('lunch 100 and 2 samosas')).toBeNull();
+    expect(joinSpokenAmounts('300 dollars and 44 cents for dinner')).toBeNull();
+    expect(joinSpokenAmounts('300 and 44 cents')).toBeNull();
   });
 });
 
@@ -88,6 +91,24 @@ describe('agent result', () => {
       '300 and 44 for lunch',
     );
     expect(out.actions).toHaveLength(1);
+  });
+  it('does not join shared expenses with a different group, payer or split', () => {
+    const shared = (amountMinor: string, paidByMemberId: string) =>
+      ({
+        type: 'add_expense',
+        amountMinor,
+        currency: 'INR',
+        description: '',
+        groupId: 'g',
+        paidByMemberId,
+        split: { mode: 'equal', shares: [{ memberId: 'a', value: '1' }] },
+      }) as never;
+    expect(
+      joinSpokenAgentAmounts([shared('30000', 'a'), shared('4400', 'a')], '300 and 44').actions,
+    ).toHaveLength(1);
+    expect(
+      joinSpokenAgentAmounts([shared('30000', 'a'), shared('4400', 'b')], '300 and 44').actions,
+    ).toHaveLength(2);
   });
   it('leaves described or different amounts alone', () => {
     const own = '300 for lunch and 44 for tea';
