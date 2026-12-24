@@ -705,7 +705,8 @@ function ConfirmExpense({
 }) {
   // Minted once, so a retry after a failure reuses the id and appends no duplicate.
   const [expenseId] = useState(() => randomUUID());
-  const [groupId, setGroupId] = useState(action.type === 'add_expense' ? action.groupId : '');
+  const initialGroupId = action.type === 'add_expense' ? action.groupId : '';
+  const [groupId, setGroupId] = useState(initialGroupId);
   const writeExpense = useWriteExpense(groupId);
   const upsertPersonal = useUpsertPersonalRecord();
   const [busy, setBusy] = useState(false);
@@ -857,7 +858,12 @@ function ConfirmExpense({
       {failed ? <Text tone="muted">{t.voice.agentCouldNotRun}</Text> : null}
       <Sheet
         visible={editing}
-        onClose={() => setEditing(false)}
+        onClose={() => {
+          setEditing(false);
+          // The card's edits are dropped on close, so the group they picked goes with them:
+          // the footer Save writes the original action through the original group.
+          setGroupId(initialGroupId);
+        }}
         title={t.askWaves.editExpense}
         closeLabel={t.common.close}
       >

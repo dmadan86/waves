@@ -34,3 +34,18 @@ describe('the mic entry flow is wired', () => {
     expect(screen).toContain('s.errSave');
   });
 });
+
+describe('the compact agent confirm', () => {
+  it('puts the group back when the edit sheet closes without saving', () => {
+    const panel = src('components/VoiceAgentPanel.tsx');
+    expect(panel).toMatch(/setEditing\(false\);[\s\S]{0,200}setGroupId\(initialGroupId\)/);
+  });
+});
+
+describe('the mic entry consent', () => {
+  it('holds the mic for consent and shows the consent sheet', () => {
+    const screen = src('components/voiceEntry/VoiceEntryScreen.tsx');
+    expect(screen).toContain('autoStart={!micHold}');
+    expect(screen).toContain('<VoiceConsentSheet');
+  });
+});
