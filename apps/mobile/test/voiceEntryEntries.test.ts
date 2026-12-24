@@ -34,6 +34,26 @@ const ctx = (over: Partial<EntryContext> = {}): EntryContext => ({
   ...over,
 });
 
+describe('sentences naming people', () => {
+  it.each(['Ravi paid 600 for dinner with Priya', 'lunch 300 split with Ravi'])(
+    '%s goes to the assistant',
+    (text) => {
+      expect(parseEntries(text, ctx({ people: 6 })).kind).toBe('command');
+    },
+  );
+  it('keeps a plain entry', () => {
+    expect(parseEntries('I paid 200 for tea', ctx()).kind).toBe('entries');
+  });
+});
+
+describe('a different space re-reads the same words', () => {
+  it('takes the new currency', () => {
+    const [inr] = entries('lunch 500');
+    const [usd] = entries('lunch 500', { currency: 'USD' });
+    expect([inr?.currency, usd?.currency]).toEqual(['INR', 'USD']);
+  });
+});
+
 const entries = (text: string, over?: Partial<EntryContext>): EntryDraft[] => {
   const parsed = parseEntries(text, ctx(over));
   if (parsed.kind !== 'entries') throw new Error(`${text}: ${parsed.kind}`);
