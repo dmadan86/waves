@@ -2090,7 +2090,10 @@
   "story": {
     "title": "Waves, one step at a time",
     "screenLabel": "On screen:",
-    "askMock": { "header": "Your assistant", "tool": "Waves" },
+    "askMock": {
+      "header": "Your assistant",
+      "tool": "Waves"
+    },
     "beats": [
       {
         "id": "meet",
@@ -2189,5 +2192,101 @@
         "alt": "Waves home: quick actions to add an expense, scan a bill, add by voice or ask AI, and spaces for personal money, family and rentals, groups and a company."
       }
     ]
+  },
+  "feedback": {
+    "kicker": "Feedback",
+    "title": "What should we build next?",
+    "subtitle": "Ask for a feature, report a bug or vote for what you want most. We read every post, and what ships appears on the roadmap and in the changelog.",
+    "metaTitle": "Waves feedback board: ask for features and vote",
+    "metaDescription": "Suggest a feature, report a bug or vote on what Waves builds next. See what is planned, in progress and shipped.",
+    "search": "Search posts",
+    "sortLabel": "Sort",
+    "sort": {
+      "top": "Top",
+      "trending": "Trending",
+      "new": "New"
+    },
+    "categoryLabel": "Category",
+    "allCategories": "All categories",
+    "categories": {
+      "feature": "Feature request",
+      "improvement": "Improvement",
+      "bug": "Bug",
+      "splitting": "Splitting & groups",
+      "personal": "Personal & family money",
+      "voice": "Voice & AI",
+      "web": "Web",
+      "other": "Other"
+    },
+    "statuses": {
+      "under_review": "Under review",
+      "planned": "Planned",
+      "in_progress": "In progress",
+      "shipped": "Shipped",
+      "closed": "Closed"
+    },
+    "votes": "votes",
+    "vote": "Vote",
+    "voted": "Voted",
+    "comments": "comments",
+    "noPosts": "Nothing here yet. Be the first to post.",
+    "prev": "Previous",
+    "next": "Next",
+    "page": "Page {page} of {pages}",
+    "createPost": "Create a post",
+    "postTitle": "Title",
+    "postTitleHint": "One short line, up to 120 characters",
+    "postBody": "Details",
+    "postBodyHint": "What are you trying to do, and what gets in the way? Up to 4000 characters",
+    "postCategory": "Category",
+    "submitPost": "Post",
+    "guidelinesTitle": "Posting guidelines",
+    "guidelines": [
+      "Search first. If someone already asked, vote on their post instead of adding a copy.",
+      "One idea or bug per post, with what you were trying to do.",
+      "Be kind. No personal details, no spam, no ads. Posts that break this are removed.",
+      "We cannot promise dates. Status shows where each post stands."
+    ],
+    "signInTo": "Sign in with your Waves account to post, vote or comment.",
+    "emailLabel": "Email on your Waves account",
+    "sendCode": "Email me a code",
+    "codeLabel": "6-digit code from the email",
+    "verifyCode": "Sign in",
+    "codeSent": "We sent a code to {email}.",
+    "signedInAs": "Signed in",
+    "signOut": "Sign out",
+    "comment": "Comment",
+    "addComment": "Add a comment",
+    "commentPlaceholder": "Write a comment",
+    "delete": "Delete",
+    "back": "All posts",
+    "by": "by {name}",
+    "errors": {
+      "sign_in_required": "Please sign in with your Waves account first.",
+      "invalid_input": "Please check the title, details and category and try again.",
+      "rate_limited": "You are doing that a lot. Please try again in a little while.",
+      "not_found": "That post no longer exists.",
+      "has_votes": "Other people have voted on this post, so only we can remove it.",
+      "no_account": "We could not find a Waves account for that email. Sign up in the app first.",
+      "bad_code": "That code did not work. Check it and try again.",
+      "unavailable": "The board is not available right now. Please try again soon.",
+      "network": "Something went wrong. Please try again."
+    },
+    "roadmapKicker": "Roadmap",
+    "roadmapTitle": "What we are working on",
+    "roadmapSubtitle": "Posts we have planned, started or shipped, with the votes that put them there.",
+    "roadmapMetaTitle": "Waves roadmap: planned, in progress and shipped",
+    "roadmapMetaDescription": "What Waves has planned, what is in progress and what shipped, driven by votes on the feedback board.",
+    "roadmapEmpty": "Nothing yet.",
+    "changelogKicker": "Changelog",
+    "changelogTitle": "What's new in Waves",
+    "changelogSubtitle": "Every improvement we ship, newest first.",
+    "changelogMetaTitle": "Waves changelog: what's new",
+    "changelogMetaDescription": "Every Waves update, newest first: new features, improvements and fixes.",
+    "changelogEmpty": "No updates yet.",
+    "shippedFrom": "Shipped from your feedback",
+    "navFeedback": "Feedback",
+    "navRoadmap": "Roadmap",
+    "navChangelog": "Changelog"
   }
 }

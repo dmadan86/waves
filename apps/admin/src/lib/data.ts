@@ -3198,3 +3198,108 @@ export async function usageSync(days = 30, includeTest = false): Promise<UsageSy
   }
   return data as UsageSync;
 }
+
+/* ── Feedback board (website /feedback, /roadmap, /changelog) ────────────── */
+
+export const BOARD_STATUSES = [
+  'under_review',
+  'planned',
+  'in_progress',
+  'shipped',
+  'closed',
+] as const;
+
+export interface BoardPost {
+  id: string;
+  title: string;
+  body: string;
+  category: string;
+  status: string;
+  vote_count: number;
+  comment_count: number;
+  created_at: string;
+  author: string;
+}
+
+export interface BoardChangelogEntry {
+  id: string;
+  title: string;
+  body: string;
+  published_at: string;
+  posts: { id: string; title: string }[];
+}
+
+export async function boardPosts(): Promise<BoardPost[]> {
+  await requireSession();
+  const { data, error } = await client().rpc('waves_feedback_list', {
+    p_sort: 'new',
+    p_limit: 50,
+  });
+  if (error) {
+    if (isMissing(error.code, FUNCTION_MISSING)) return [];
+    throw new Error(`waves_feedback_list failed: ${error.message}`);
+  }
+  return ((data as { items?: BoardPost[] } | null)?.items ?? []) as BoardPost[];
+}
+
+export async function boardChangelog(): Promise<BoardChangelogEntry[]> {
+  await requireSession();
+  const { data, error } = await client().rpc('waves_changelog_list', { p_limit: 50 });
+  if (error) {
+    if (isMissing(error.code, FUNCTION_MISSING)) return [];
+    throw new Error(`waves_changelog_list failed: ${error.message}`);
+  }
+  return ((data as { items?: BoardChangelogEntry[] } | null)?.items ?? []) as BoardChangelogEntry[];
+}
+
+export async function setBoardPostStatus(id: string, status: string): Promise<void> {
+  await requireSession();
+  if (!UUID.test(id.trim())) throw new Error('That is not a post id.');
+  if (!(BOARD_STATUSES as readonly string[]).includes(status)) throw new Error('Unknown status.');
+  const { error } = await client().rpc('waves_admin_feedback_set_status', {
+    p_id: id.trim(),
+    p_status: status,
+  });
+  if (error) throw new Error(`changing the status failed: ${error.message}`);
+}
+
+/** Removes a post, with its votes and comments. */
+export async function deleteBoardPost(id: string): Promise<void> {
+  await requireSession();
+  if (!UUID.test(id.trim())) throw new Error('That is not a post id.');
+  const { error } = await client().rpc('waves_admin_feedback_delete', { p_id: id.trim() });
+  if (error) throw new Error(`deleting the post failed: ${error.message}`);
+}
+
+/** Creates a changelog entry. `postIds` are the feedback posts it shipped (optional). */
+export async function saveChangelogEntry(input: {
+  title: string;
+  body: string;
+  publishedAt: string;
+  postIds: string[];
+}): Promise<void> {
+  await requireSession();
+  const title = input.title.trim();
+  if (!title || title.length > 160) throw new Error('A title of 1–160 characters is needed.');
+  if (input.body.length > 20000)
+    throw new Error('The text is too long (20,000 characters at most).');
+  const ids = input.postIds.map((id) => id.trim()).filter(Boolean);
+  if (ids.some((id) => !UUID.test(id))) throw new Error('A linked post id is not valid.');
+  const when = input.publishedAt ? new Date(input.publishedAt) : null;
+  if (when && Number.isNaN(when.getTime())) throw new Error('That date is not valid.');
+  const { error } = await client().rpc('waves_admin_changelog_put', {
+    p_id: null,
+    p_title: title,
+    p_body: input.body,
+    p_published_at: when ? when.toISOString() : null,
+    p_post_ids: ids,
+  });
+  if (error) throw new Error(`saving the entry failed: ${error.message}`);
+}
+
+export async function deleteChangelogEntry(id: string): Promise<void> {
+  await requireSession();
+  if (!UUID.test(id.trim())) throw new Error('That is not an entry id.');
+  const { error } = await client().rpc('waves_admin_changelog_delete', { p_id: id.trim() });
+  if (error) throw new Error(`deleting the entry failed: ${error.message}`);
+}

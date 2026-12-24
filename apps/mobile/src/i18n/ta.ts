@@ -1602,6 +1602,7 @@ export const ta: UiStrings = {
     sectionData: 'தனியுரிமை & பாதுகாப்பு',
     sectionBackup: 'தரவு & காப்புப்பிரதி',
     contactUs: 'எங்களைத் தொடர்பு கொள்ள',
+    suggestFeature: 'ஒரு வசதியைப் பரிந்துரைக்கவும்',
     proHint: 'ப்ரோ திட்டம்',
     aiKeysRow: 'உங்கள் AI விசைகள்',
     aiKeysHint: 'உங்கள் சொந்த OpenAI, Claude அல்லது Kimi விசையைச் சேர்',

@@ -1837,6 +1837,7 @@ export interface UiStrings {
     sectionData: string;
     sectionBackup: string;
     contactUs: string;
+    suggestFeature: string;
     proHint: string;
     aiKeysRow: string;
     aiKeysHint: string;
@@ -11722,6 +11723,7 @@ const en: UiStrings = {
     sectionData: 'Privacy & security',
     sectionBackup: 'Data & backup',
     contactUs: 'Contact us',
+    suggestFeature: 'Suggest a feature',
     proHint: 'Pro plan',
     aiKeysRow: 'Your AI keys',
     aiKeysHint: 'Bring your own OpenAI, Claude or Kimi key',

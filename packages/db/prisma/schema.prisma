@@ -136,6 +136,9 @@ model Profile {
   twoStepSessions       TwoStepSession[]
   twoStepDeviceRequests TwoStepDeviceRequest[] @relation("TwoStepDeviceRequester")
   twoStepDecisions      TwoStepDeviceRequest[] @relation("TwoStepDeviceDecider")
+  feedbackPosts         FeedbackPost[]
+  feedbackVotes         FeedbackVote[]
+  feedbackComments      FeedbackComment[]
   displayName           String                 @map("display_name")
   avatarUrl             String?                @map("avatar_url")
   /// Optional UPI ID used to build settlement intents (ADR-007). Superseded by
@@ -4791,5 +4794,80 @@ model ImportReportOrphan {
   queuedAt DateTime @default(now()) @map("queued_at") @db.Timestamptz(6)
 
   @@map("import_report_orphans")
+  @@schema("public")
+}
+
+/// Public feedback board (website /feedback). RLS on, service_role only; read through
+/// `waves_feedback_list` / `waves_feedback_get` / `waves_feedback_roadmap`, written by the
+/// signed-in `waves_feedback_*` functions, moderated through `waves_admin_feedback_*`.
+/// `voteCount` and `commentCount` are kept by triggers on the child tables.
+model FeedbackPost {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  authorId        String?  @map("author_id") @db.Uuid
+  title           String
+  body            String   @default("")
+  /// feature | improvement | bug | splitting | personal | voice | web | other
+  category        String   @default("feature")
+  /// under_review | planned | in_progress | shipped | closed
+  status          String   @default("under_review")
+  voteCount       Int      @default(0) @map("vote_count")
+  commentCount    Int      @default(0) @map("comment_count")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  statusChangedAt DateTime @default(now()) @map("status_changed_at") @db.Timestamptz(6)
+
+  author   Profile?          @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  votes    FeedbackVote[]
+  comments FeedbackComment[]
+
+  @@index([createdAt(sort: Desc)])
+  @@index([status, statusChangedAt(sort: Desc)])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@map("feedback_posts")
+  @@schema("public")
+}
+
+/// One vote per person per post; the primary key is the rule.
+model FeedbackVote {
+  postId    String   @map("post_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  post FeedbackPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user Profile      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("feedback_votes")
+  @@schema("public")
+}
+
+model FeedbackComment {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  postId    String   @map("post_id") @db.Uuid
+  authorId  String?  @map("author_id") @db.Uuid
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  post   FeedbackPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author Profile?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([postId, createdAt])
+  @@index([authorId, createdAt(sort: Desc)])
+  @@map("feedback_comments")
+  @@schema("public")
+}
+
+/// What shipped, newest first on /changelog. Written only by the admin console.
+model ChangelogEntry {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title       String
+  /// Markdown.
+  body        String   @default("")
+  publishedAt DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
+  /// Feedback posts this entry shipped.
+  postIds     String[] @default([]) @map("post_ids") @db.Uuid
+
+  @@index([publishedAt(sort: Desc)])
+  @@map("changelog_entries")
   @@schema("public")
 }

@@ -1561,6 +1561,7 @@ export const hi: UiStrings = {
     sectionData: 'गोपनीयता और सुरक्षा',
     sectionBackup: 'डेटा और बैकअप',
     contactUs: 'हमसे संपर्क करें',
+    suggestFeature: 'कोई सुविधा सुझाएँ',
     proHint: 'प्रो प्लान',
     aiKeysRow: 'आपकी AI कुंजियाँ',
     aiKeysHint: 'अपनी OpenAI, Claude या Kimi कुंजी जोड़ें',

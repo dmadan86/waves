@@ -1708,6 +1708,7 @@ export const ar: UiStrings = {
     sectionData: 'الخصوصية والأمان',
     sectionBackup: 'البيانات والنسخ الاحتياطي',
     contactUs: 'اتصل بنا',
+    suggestFeature: 'اقترح ميزة',
     proHint: 'خطة برو',
     aiKeysRow: 'مفاتيح الذكاء الاصطناعي',
     aiKeysHint: 'أضف مفتاح OpenAI أو Claude أو Kimi الخاص بك',
