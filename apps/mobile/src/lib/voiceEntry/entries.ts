@@ -145,6 +145,11 @@ export function parseEntries(text: string, ctx: EntryContext): ParsedEntries {
 
   const parse = parseVoiceExpenses(said, [], { alternatives: ctx.alternatives });
   if (parse.group?.kind === 'create') return { kind: 'command' };
+  // Names a payer, people or a group: this flow saves "I paid, split equally", so the assistant
+  // (which resolves them against the group's members) takes it instead of a wrong split.
+  if (parse.intent && (parse.intent.hasSocialDetail || parse.intent.groupHint !== undefined)) {
+    return { kind: 'command' };
+  }
   const list = (parse.parts ?? parse.items).filter((item) => item.amountMinor > 0n);
   if (list.length === 0) return { kind: 'none' };
 
