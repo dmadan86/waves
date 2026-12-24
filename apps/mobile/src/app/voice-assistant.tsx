@@ -184,7 +184,8 @@ import {
   splitRowValue,
   voiceExpenseAmounts,
 } from '@/lib/voiceReviewRows';
-import type { UndoEntry } from '@/lib/assistantUndo';
+import { rekeyUndoer, type UndoEntry } from '@/lib/assistantUndo';
+import { consentHold as holdForConsent } from '@/lib/voice/consentHold';
 import { personalRecordResponse, type AgentExpenseWrite } from '@/lib/voiceAgentPlan';
 import {
   draftSplitFor,
@@ -686,10 +687,14 @@ export default function VoiceScreen() {
     const id = setTimeout(() => setStatusWaitOver(true), 1500);
     return () => clearTimeout(id);
   }, []);
-  const consentHold =
-    consentSheetOpen ||
-    (agentServerOn && !voiceConsent.ready && !statusWaitOver) ||
-    (!agentStatusReady && agentLastKnown !== false && !statusWaitOver);
+  const consentHold = holdForConsent({
+    sheetOpen: consentSheetOpen,
+    agentServerOn,
+    consentReady: voiceConsent.ready,
+    statusReady: agentStatusReady,
+    lastKnownOff: agentLastKnown === false,
+    statusWaitOver,
+  });
   // Which engine heard the capture — its pill shows only while listening.
   const [, setEngine] = useState<VoiceEngineInfo | null>(null);
   // The agent's open question and what prompted it, while the next clip is its
@@ -3742,6 +3747,8 @@ export default function VoiceScreen() {
     const was =
       savedIdNow.current ?? (savedResult?.kind === 'expense' ? savedResult.state.id : null);
     if (was && was !== next.id) {
+      const old = receipts.find((r) => r.ids.includes(was));
+      if (old) rekeyUndoer(undoers.current, old.ids, was, next.id);
       setReceipts((list) =>
         list.map((r) =>
           r.ids.includes(was) ? { ...r, ids: r.ids.map((id) => (id === was ? next.id : id)) } : r,
@@ -3767,8 +3774,13 @@ export default function VoiceScreen() {
   const undoLast = async (): Promise<void> => {
     if (!lastReceipt) return;
     const run = undoers.current.get(lastReceipt.ids.join(','));
+    if (!run) {
+      // Nothing to take back with: keep the receipt rather than hide a saved expense.
+      setError(t.askWaves.errSave);
+      return;
+    }
     try {
-      await run?.();
+      await run();
     } catch {
       setError(t.askWaves.errSave);
       return;
