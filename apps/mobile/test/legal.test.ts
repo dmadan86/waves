@@ -22,7 +22,9 @@ describe('feedback board', () => {
   it('opens the English board page on the public domain', async () => {
     const { FEEDBACK_BOARD_URL, openFeedbackBoard } = await import('../src/lib/legal');
     const WebBrowser = await import('expo-web-browser');
-    vi.mocked(WebBrowser.openBrowserAsync).mockResolvedValue({ type: 'cancel' });
+    vi.mocked(WebBrowser.openBrowserAsync).mockResolvedValue({ type: 'cancel' } as Awaited<
+      ReturnType<typeof WebBrowser.openBrowserAsync>
+    >);
     openFeedbackBoard();
     expect(FEEDBACK_BOARD_URL).toBe('https://openwaves.ai/en/feedback');
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(FEEDBACK_BOARD_URL);

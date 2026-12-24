@@ -697,7 +697,7 @@ describe('import report detail', () => {
 
 describe('feedback board', () => {
   it('lists posts and entries; changes status, deletes and publishes', async () => {
-    db.rpc.waves_feedback_list = {
+    db.rpc.waves_admin_feedback_list = {
       data: {
         total: 1,
         items: [
@@ -715,7 +715,7 @@ describe('feedback board', () => {
         ],
       },
     };
-    db.rpc.waves_changelog_list = {
+    db.rpc.waves_admin_changelog_list = {
       data: {
         total: 1,
         items: [
