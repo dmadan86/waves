@@ -11,6 +11,10 @@ const UNITS = [10_000_000, 100_000, 1_000, 100];
 /** Words that may sit between (or around) the amounts without describing an expense. */
 const FILLER = new Set(['and', '&', 'rupees', 'rupee', 'rs', 'inr', 'dollars', 'dollar', 'bucks']);
 
+const JOINERS = new Set(['and', '&']);
+/** A description may follow the amounts: "300 and 44 for lunch". */
+const PREPOSITIONS = new Set(['for', 'on', 'at', 'to', 'in', 'from', 'with', 'of']);
+
 export interface JoinedAmounts {
   /** The sentence with the two amounts read as one number. */
   text: string;
@@ -31,8 +35,11 @@ export function joinSpokenAmounts(text: string): JoinedAmounts | null {
   const at = tokens.flatMap((token, index) => (/^\d+$/.test(token) ? [index] : []));
   const [i, j] = at;
   if (at.length !== 2 || i === undefined || j === undefined) return null;
-  // Only filler between the amounts: a word there describes the first one alone.
-  if (!tokens.slice(i + 1, j).every((token) => FILLER.has(token))) return null;
+  // Only "and" between the amounts: any other word (tea, dollars) describes the first one alone.
+  if (!tokens.slice(i + 1, j).every((token) => JOINERS.has(token))) return null;
+  // A count or sub-unit right after ("2 samosas", "44 cents") means the second is its own amount.
+  const next = tokens[j + 1];
+  if (next !== undefined && !FILLER.has(next) && !PREPOSITIONS.has(next)) return null;
   const first = Number(tokens[i]);
   const second = Number(tokens[j]);
   const unit = UNITS.find((u) => first >= u && first % u === 0);
