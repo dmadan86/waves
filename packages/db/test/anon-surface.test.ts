@@ -47,6 +47,11 @@ afterAll(async () => {
  */
 const POLICY_HELPERS = [
   'is_group_member',
+  'waves_changelog_list',
+  'waves_feedback_get',
+  'waves_feedback_list',
+  'waves_feedback_my_votes',
+  'waves_feedback_roadmap',
   'waves_is_expense_party',
   'waves_is_settlement_party',
   'waves_my_member_id',
