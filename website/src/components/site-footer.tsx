@@ -102,6 +102,8 @@ export function SiteFooter({
           en('All use cases', '/use-cases'),
         ],
       },
+    ],
+    [
       {
         heading: 'Resources',
         links: [
@@ -140,7 +142,7 @@ export function SiteFooter({
   return (
     <footer className="mt-6 border-t border-line/70 pt-9">
       <div className="mx-auto w-full max-w-[73rem] px-5 sm:px-8">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
           {columns.map((stack) => (
             <div key={stack[0].heading} className="space-y-7">
               {stack.map((column) => (
