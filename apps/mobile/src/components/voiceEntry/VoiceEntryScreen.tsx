@@ -17,13 +17,18 @@ import { currencySymbol, format as formatMoney, money, type CurrencyCode } from 
 import { Button, iconSize, Text, useTheme } from '@waves/ui';
 
 import { useLabelledCategoryCatalog } from '@/components/Category';
+import { VoiceConsentSheet } from '@/components/VoiceConsentSheet';
 import { VoiceMicPanel, warmVoiceCapture } from '@/components/VoiceMicPanel';
 import type { CaptureStage } from '@/components/VoiceCapture';
 import { TellHeader } from '@/components/voice/TellHeader';
 import { VoiceSessionError } from '@/components/voice/VoiceSessionError';
 import { useEntryWriter, type EntrySpace } from '@/hooks/voice/useEntryWriter';
 import { useVoiceCaptureConfig } from '@/hooks/voice/useVoiceCaptureConfig';
+import { useVoiceAgentStatus } from '@/data/hooks';
 import { useStrings, plural } from '@/i18n';
+import { useViewerId } from '@/lib/auth';
+import { consentHold } from '@/lib/voice/consentHold';
+import { useVoiceConsent } from '@/lib/voiceConsentStore';
 import { WavesCompanion } from '@/components/companion/WavesCompanion';
 import { hapticSuccess } from '@/lib/assistantHaptics';
 import { trackAssistant } from '@/lib/assistantTelemetry';
@@ -76,6 +81,31 @@ export function VoiceEntryScreen() {
   }>();
   const catalog = useLabelledCategoryCatalog();
   const captureConfig = useVoiceCaptureConfig();
+
+  // Same consent rule as the assistant screen: nothing streams until the person has answered the
+  // consent sheet, and the mic waits for that answer so the sheet never opens over a live capture.
+  const viewerId = useViewerId();
+  const agentStatus = useVoiceAgentStatus();
+  const voiceConsent = useVoiceConsent(viewerId);
+  const [consentDeclined, setConsentDeclined] = useState(false);
+  const [statusWaitOver, setStatusWaitOver] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setStatusWaitOver(true), 1500);
+    return () => clearTimeout(id);
+  }, []);
+  const consentSheetOpen =
+    agentStatus.enabled &&
+    voiceConsent.ready &&
+    voiceConsent.state === 'needed' &&
+    !consentDeclined;
+  const micHold = consentHold({
+    sheetOpen: consentSheetOpen,
+    agentServerOn: agentStatus.enabled,
+    consentReady: voiceConsent.ready,
+    statusReady: agentStatus.ready,
+    lastKnownOff: agentStatus.lastKnown === false,
+    statusWaitOver,
+  });
 
   // ── where it is saved ────────────────────────────────────────────────────────────────
   const { rows: spaceRows, ids: spaceIds } = useOpenSpaces();
@@ -194,6 +224,22 @@ export function VoiceEntryScreen() {
     router.replace({ pathname: '/voice-assistant', params: { ...launch, heard: text, hn } });
   };
 
+  // The currency and head-count the drafts were read with: a different space re-reads them, so no
+  // draft keeps the old space's currency or its total/each question.
+  const contextKey = `${currency}|${writer.people}`;
+  const parsedFor = useRef<{ text: string; key: string; alternatives: readonly string[] } | null>(
+    null,
+  );
+  useEffect(() => {
+    const last = parsedFor.current;
+    if (!last || last.key === contextKey || drafts.length === 0) return;
+    const parsed = parseEntries(last.text, context(randomUUID, last.alternatives));
+    parsedFor.current = { ...last, key: contextKey };
+    if (parsed.kind === 'entries') setDrafts(parsed.drafts);
+    // Only the space (currency, people) changing re-reads; context() is rebuilt from them.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contextKey]);
+
   // ── a sentence in: spoken, typed or from a link ──────────────────────────────────────
   const ingest = (text: string, alternatives: readonly string[] = []): void => {
     const parsed = parseEntries(text, context(randomUUID, alternatives));
@@ -204,6 +250,7 @@ export function VoiceEntryScreen() {
       return;
     }
     setError(null);
+    parsedFor.current = { text, key: contextKey, alternatives };
     setHeard(text);
     setDrafts(parsed.drafts);
     setEditing(null);
@@ -578,7 +625,7 @@ export function VoiceEntryScreen() {
             <VoiceMicPanel
               key={attempt}
               noSuggestions
-              autoStart
+              autoStart={!micHold}
               groupId={space.kind === 'group' ? space.groupId : null}
               {...captureConfig}
               onStage={setStage}
@@ -591,6 +638,11 @@ export function VoiceEntryScreen() {
           </View>
         ) : null}
       </KeyboardAvoidingView>
+      <VoiceConsentSheet
+        visible={consentSheetOpen}
+        onAllow={voiceConsent.allow}
+        onNotNow={() => setConsentDeclined(true)}
+      />
     </View>
   );
 }
