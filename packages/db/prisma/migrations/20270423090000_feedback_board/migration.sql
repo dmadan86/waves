@@ -436,6 +436,16 @@ END
 $$;
 
 -- Grants. The house pattern is FROM PUBLIC, anon, authenticated (anon-surface.test.ts).
+-- Admin reads (the admin app only reads through waves_admin_* functions): newest posts of any status, all changelog entries.
+CREATE FUNCTION public.waves_admin_feedback_list(p_limit integer DEFAULT 50) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$ SELECT public.waves_feedback_list('new', NULL, NULL, NULL, p_limit, 0) $$;
+CREATE FUNCTION public.waves_admin_changelog_list(p_limit integer DEFAULT 50) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$ SELECT public.waves_changelog_list(p_limit, 0) $$;
+
 DO $$
 DECLARE f text;
 BEGIN
@@ -446,7 +456,8 @@ BEGIN
     'waves_feedback_comment(uuid, text)', 'waves_feedback_delete_post(uuid)', 'waves_feedback_delete_comment(uuid)',
     'waves_admin_feedback_set_status(uuid, text)', 'waves_admin_feedback_delete(uuid)',
     'waves_admin_feedback_delete_comment(uuid)',
-    'waves_admin_changelog_put(uuid, text, text, timestamptz, uuid[])', 'waves_admin_changelog_delete(uuid)'
+    'waves_admin_changelog_put(uuid, text, text, timestamptz, uuid[])', 'waves_admin_changelog_delete(uuid)',
+    'waves_admin_feedback_list(integer)', 'waves_admin_changelog_list(integer)'
   ] LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM PUBLIC, anon, authenticated', f);
     EXECUTE format('GRANT EXECUTE ON FUNCTION public.%s TO service_role', f);

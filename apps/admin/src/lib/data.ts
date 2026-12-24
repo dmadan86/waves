@@ -3231,23 +3231,20 @@ export interface BoardChangelogEntry {
 
 export async function boardPosts(): Promise<BoardPost[]> {
   await requireSession();
-  const { data, error } = await client().rpc('waves_feedback_list', {
-    p_sort: 'new',
-    p_limit: 50,
-  });
+  const { data, error } = await client().rpc('waves_admin_feedback_list', { p_limit: 50 });
   if (error) {
     if (isMissing(error.code, FUNCTION_MISSING)) return [];
-    throw new Error(`waves_feedback_list failed: ${error.message}`);
+    throw new Error(`waves_admin_feedback_list failed: ${error.message}`);
   }
   return ((data as { items?: BoardPost[] } | null)?.items ?? []) as BoardPost[];
 }
 
 export async function boardChangelog(): Promise<BoardChangelogEntry[]> {
   await requireSession();
-  const { data, error } = await client().rpc('waves_changelog_list', { p_limit: 50 });
+  const { data, error } = await client().rpc('waves_admin_changelog_list', { p_limit: 50 });
   if (error) {
     if (isMissing(error.code, FUNCTION_MISSING)) return [];
-    throw new Error(`waves_changelog_list failed: ${error.message}`);
+    throw new Error(`waves_admin_changelog_list failed: ${error.message}`);
   }
   return ((data as { items?: BoardChangelogEntry[] } | null)?.items ?? []) as BoardChangelogEntry[];
 }
