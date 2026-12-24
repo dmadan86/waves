@@ -16,6 +16,8 @@ import {
 import { Button, directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
 
 import { CategoryBadge } from '@/components/Category';
+import { RecurringPickerCard, RecurringPickerSheet } from '@/components/recurring/RecurringPicker';
+import type { RecurringItem } from '@/lib/recurringCatalog';
 import { AddFamilyMember } from '@/components/household/HouseholdParts';
 import { BudgetSummary } from '@/components/home/MonthParts';
 import { useRowAnchors } from '@/lib/useOverflowAnchor';
@@ -241,6 +243,15 @@ export function BillsTab({ data }: { data: HouseholdData }) {
   const [menuRule, setMenuRule] = useState<GroupRecurringRule | null>(null);
   const anchors = useRowAnchors<string>();
   const [error, setError] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const addBill = (params: string): void => {
+    setPicking(false);
+    router.push(`/group/${data.groupId}/add-bills${params}`);
+  };
+  const pickItem = (item: RecurringItem): void =>
+    addBill(
+      `?description=${encodeURIComponent(item.name)}&category=${encodeURIComponent(item.category)}`,
+    );
 
   const live = data.rules.filter((rule) => recurringDisplayStatus(rule) !== 'ended');
   const label = (category: string | null): string => {
@@ -321,7 +332,7 @@ export function BillsTab({ data }: { data: HouseholdData }) {
       </StandardCard>
 
       {live.length === 0 ? (
-        <EmptyCard icon="repeat" title={h.billsEmpty} helper={h.billsEmptyHint} />
+        <RecurringPickerCard onPick={pickItem} onSeeAll={() => setPicking(true)} />
       ) : null}
 
       {[...groups.entries()].map(([category, rules]) => (
@@ -404,11 +415,14 @@ export function BillsTab({ data }: { data: HouseholdData }) {
       <StandardCard
         style={{ paddingVertical: theme.spacing.xs, paddingHorizontal: theme.spacing.lg }}
       >
-        <AddRow
-          label={h.addBillRow}
-          onPress={() => router.push(`/group/${data.groupId}/add-bills`)}
-        />
+        <AddRow label={h.addBillRow} onPress={() => setPicking(true)} />
       </StandardCard>
+      <RecurringPickerSheet
+        visible={picking}
+        onClose={() => setPicking(false)}
+        onPick={pickItem}
+        onOwn={() => addBill('?own=1')}
+      />
       <OverflowMenu
         visible={menuRule !== null}
         onClose={() => setMenuRule(null)}

@@ -207,7 +207,8 @@ describe('Android personal finance regressions', () => {
     expect(recurring).toContain("addRecurring: '1'");
     expect(src('app/personal/entry.tsx')).toContain('addRecurring\n');
     expect(recurring).not.toContain('useClaimFab(true, t.personal.addRecurring');
-    expect(recurring).toContain('action={t.personal.addRecurringItem.replace');
+    // The empty state is the picker card, which opens the entry form prefilled.
+    expect(recurring).toContain('<RecurringPickerCard');
     expect(src('app/personal/entry.tsx')).toContain('editingTxn || recordPayment');
     expect(src('app/personal/setup.tsx')).toContain(
       'setupPrefillForUntouched(null, incomePrefill, touched.current)',

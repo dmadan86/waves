@@ -9,6 +9,7 @@ import { claimTa } from './claim';
 import { importReportTa } from './importReport';
 import { loanTermsTa } from './loanTerms';
 import { remindersTa } from './reminders';
+import { recurringPickerTa } from './recurringPicker';
 import { photosEn } from './photos';
 import { forecastTa } from './forecast';
 import { personalToolsTa } from './personalTools';
@@ -91,6 +92,7 @@ export const ta: UiStrings = {
   forecast: forecastTa,
   loanTerms: loanTermsTa,
   reminders: remindersTa,
+  recurringPicker: recurringPickerTa,
   photos: photosEn,
   claim: claimTa,
   switcher: switcherTa,

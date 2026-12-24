@@ -109,7 +109,6 @@ describe('Personal redesign 3: names, one empty state, insets', () => {
     for (const f of [
       'app/personal/budgets.tsx',
       'app/personal/loans.tsx',
-      'app/personal/recurring.tsx',
       'app/personal/transactions.tsx',
       'app/personal/spending.tsx',
       'app/investments/index.tsx',
@@ -125,7 +124,6 @@ describe('Personal redesign 3: names, one empty state, insets', () => {
   });
   it('an empty Plan screen hides the header +', () => {
     expect(read('app/personal/budgets.tsx')).toContain('budgets.length > 0');
-    expect(read('app/personal/recurring.tsx')).toContain('recurrings.length > 0');
   });
   it('Reports and Ask apply the top inset once, and Ask formats its times', () => {
     expect(read('app/personal/spending.tsx')).toContain('<Screen edges={[]}>');

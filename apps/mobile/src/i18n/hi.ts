@@ -9,6 +9,7 @@ import { claimHi } from './claim';
 import { importReportHi } from './importReport';
 import { loanTermsHi } from './loanTerms';
 import { remindersHi } from './reminders';
+import { recurringPickerHi } from './recurringPicker';
 import { photosEn } from './photos';
 import { forecastHi } from './forecast';
 import { personalToolsHi } from './personalTools';
@@ -76,6 +77,7 @@ export const hi: UiStrings = {
   forecast: forecastHi,
   loanTerms: loanTermsHi,
   reminders: remindersHi,
+  recurringPicker: recurringPickerHi,
   photos: photosEn,
   claim: claimHi,
   switcher: switcherHi,

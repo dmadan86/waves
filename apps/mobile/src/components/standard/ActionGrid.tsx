@@ -26,10 +26,12 @@ export function ActionSearch({
   value,
   onChange,
   placeholder,
+  testID,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder: string;
+  testID?: string;
 }) {
   const theme = useTheme();
   return (
@@ -46,6 +48,7 @@ export function ActionSearch({
         placeholder={placeholder}
         placeholderTextColor={theme.color.textMuted}
         accessibilityLabel={placeholder}
+        testID={testID}
         returnKeyType="search"
         style={[styles.input, { color: theme.color.text }]}
       />

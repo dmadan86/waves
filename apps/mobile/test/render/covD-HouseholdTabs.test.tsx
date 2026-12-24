@@ -162,7 +162,8 @@ describe('HouseholdTabs', () => {
     expect(h.confirm).toHaveBeenCalled();
     expect(h.mutate).toHaveBeenCalledWith({ ruleId: 'r2', patch: { status: 'stopped' } });
     await m.press(/Add/);
-    expect(h.push).toHaveBeenCalledWith('/group/g1/add-bills');
+    // The add row opens the recurring picker sheet; it no longer pushes add-bills itself.
+    expect(h.push).not.toHaveBeenCalledWith('/group/g1/add-bills');
     await m.unmount();
 
     const empty = await mount(<BillsTab data={base({ rules: [] })} />);

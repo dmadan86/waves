@@ -1,0 +1,25 @@
+# Opens Plan > Recurring on an account with no recurring payments, taps the Netflix tile and
+# checks the entry form opens named Netflix. Read-only: it never saves.
+#
+#   maestro test apps/mobile/e2e/recurring-picker.yaml
+#
+# Signed in on the preview build with an empty Recurring list (Personal space). Not run on a
+# device yet: the Plan and Recurring labels are the English tab names.
+appId: app.waves.mobile.preview
+---
+- launchApp
+- tapOn: Personal
+- tapOn: Plan
+- tapOn: Recurring
+- assertVisible: What do you pay for, month after month?
+- tapOn:
+    id: recurring-tile-netflix
+- assertVisible: Netflix
+- pressKey: Back
+- tapOn:
+    id: recurring-see-all
+- tapOn:
+    id: recurring-search
+- inputText: rent
+- assertVisible:
+    id: recurring-tile-rent

@@ -25,7 +25,8 @@ import { ListCard, ListItem, LIST_TILE, SegmentedPills } from '@/components/stan
 import { MINUS, TxnRow } from '@/components/personal/TxnRow';
 import { SourceGlyph, useSourceLabel } from '@/components/IncomeSource';
 import { MarkPaidButton } from '@/components/personal/MarkPaidButton';
-import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
+import { RecurringPickerCard, RecurringPickerSheet } from '@/components/recurring/RecurringPicker';
+import type { RecurringItem } from '@/lib/recurringCatalog';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import {
   daysLate,
@@ -151,6 +152,20 @@ function RecurringScreenBody() {
     },
   ];
 
+  const [picking, setPicking] = useState(false);
+  const pickItem = (item: RecurringItem): void => {
+    setPicking(false);
+    router.push({
+      pathname: '/personal/entry',
+      params: {
+        repeats: '1',
+        addRecurring: '1',
+        kind: 'expense',
+        note: item.name,
+        category: item.category,
+      },
+    });
+  };
   const addRule = (kind: 'expense' | 'income' = 'expense', currency?: string): void =>
     router.push({
       pathname: '/personal/entry',
@@ -233,7 +248,7 @@ function RecurringScreenBody() {
     <PlanningScreen
       value="recurring"
       addLabel={t.personal.addRecurringItem.replace(/^\+\s*/, '')}
-      onAdd={recurrings.length > 0 ? () => addRule() : undefined}
+      onAdd={() => setPicking(true)}
     >
       <ListCard>
         <ListItem
@@ -313,13 +328,17 @@ function RecurringScreenBody() {
           )}
         </>
       ) : (
-        <PersonalEmpty
-          title={t.personal.noRecurringExpense}
-          body={t.personal.recurringEmptyBody}
-          action={t.personal.addRecurringItem.replace(/^\+\s*/, '')}
-          onAction={() => addRule()}
-        />
+        <RecurringPickerCard onPick={pickItem} onSeeAll={() => setPicking(true)} />
       )}
+      <RecurringPickerSheet
+        visible={picking}
+        onClose={() => setPicking(false)}
+        onPick={pickItem}
+        onOwn={() => {
+          setPicking(false);
+          addRule();
+        }}
+      />
     </PlanningScreen>
   );
 }

@@ -25,6 +25,7 @@ import {
 import { AmountField, Button, Callout, Card, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { Chip } from '@/components/household/HouseholdParts';
+import { CustomBillForm } from '@/components/household/CustomBillForm';
 import { DayStepper } from '@/components/RepeatPicker';
 import { withScenicGroup } from '@/components/ScenicScope';
 import { PlainHeader } from '@/components/standard';
@@ -263,4 +264,23 @@ function AddBillsScreen() {
   );
 }
 
-export default withScenicGroup(AddBillsScreen);
+/** Opened from the recurring picker: a named bill (`description`, `category`) or a blank one (`own`). */
+function AddBillsRoute() {
+  const { id, description, category, own } = useLocalSearchParams<{
+    id: string;
+    description?: string;
+    category?: string;
+    own?: string;
+  }>();
+  if (description || own === '1')
+    return (
+      <CustomBillForm
+        groupId={id ?? ''}
+        description={description ?? ''}
+        category={category ?? 'other'}
+      />
+    );
+  return <AddBillsScreen />;
+}
+
+export default withScenicGroup(AddBillsRoute);
