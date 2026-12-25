@@ -463,13 +463,6 @@ function SummaryListBody({ card }: { card: Extract<AskCard, { kind: 'summaryList
           </ListCard>
         </View>
       ) : null}
-
-      <Button
-        label={fill(r.seeAll, { n: card.count })}
-        variant="secondary"
-        size="sm"
-        onPress={() => openLink(card.seeAll)}
-      />
     </View>
   );
 }
@@ -758,6 +751,16 @@ export function AskAnswerCard({
   const card = message.card;
   const link = 'link' in card ? card.link : undefined;
   const fromModel = card.kind === 'ai';
+  // "See all" shares the thumbs' row, so the card ends in one line, not two.
+  const seeAll =
+    card.kind === 'summaryList' ? (
+      <Button
+        label={fill(t.askResults.seeAll, { n: card.count })}
+        variant="secondary"
+        size="sm"
+        onPress={() => openLink(card.seeAll)}
+      />
+    ) : null;
   return (
     <View style={{ gap: theme.spacing.sm }}>
       <ChatCard label={fromModel ? { icon: 'sparkles', text: t.askChat.ai } : undefined}>
@@ -768,7 +771,9 @@ export function AskAnswerCard({
         card.kind !== 'error' &&
         card.kind !== 'topup' &&
         card.kind !== 'credits' ? (
-          <Row style={{ justifyContent: 'flex-end', gap: theme.spacing.xs }}>
+          <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+            {seeAll}
+            <View style={{ flex: 1 }} />
             <FeedbackButton
               value="up"
               selected={message.feedback === 'up'}
@@ -780,7 +785,9 @@ export function AskAnswerCard({
               onPress={() => onFeedback('down')}
             />
           </Row>
-        ) : null}
+        ) : (
+          seeAll
+        )}
         {message.quick ? (
           <Text variant="micro" tone="muted">
             {t.askV2.quickAnswer}

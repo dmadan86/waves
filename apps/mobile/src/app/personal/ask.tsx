@@ -131,7 +131,8 @@ function AskScreenBody({
 }) {
   const theme = useTheme();
   const keyboardOpen = useKeyboardOpen();
-  const clearance = useBottomClearance();
+  // A composer, not a scroll end: only a breath above the system bar.
+  const clearance = useBottomClearance(theme.spacing.sm);
   const footPad = keyboardOpen ? theme.spacing.sm : clearance;
   const { t, locale } = useStrings();
   const s = t.askChat;
