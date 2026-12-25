@@ -264,7 +264,7 @@ export function Manta3D({
           <MantaBubbles key={cheerN} width={width} height={height} />
         ) : null}
         {__DEV__ ? (
-          <Pressable onLongPress={cycleDebug} delayLongPress={500}>
+          <Pressable accessibilityRole="button" onLongPress={cycleDebug} delayLongPress={500}>
             {surface}
           </Pressable>
         ) : (

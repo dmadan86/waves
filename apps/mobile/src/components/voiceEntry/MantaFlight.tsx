@@ -8,6 +8,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import Reanimated, {
+  type SharedValue,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
@@ -20,7 +21,6 @@ import type { MantaCheer } from '@/components/companion/Manta3D';
 import { MANTA_ASPECT, mantaWidth } from '@/components/companion/mantaTheme';
 import { spotTransform, type Rect } from '@/lib/voiceEntry/mantaFlight';
 import { useReducedMotion } from '@/lib/reducedMotion';
-import type { SharedValue } from 'react-native-reanimated';
 
 export type Spot = 'hero' | 'heard' | 'done';
 type Report = (spot: Spot, rect: Rect) => void;
