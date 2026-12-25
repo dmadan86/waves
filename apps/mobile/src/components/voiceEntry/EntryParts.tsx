@@ -8,7 +8,11 @@ import { iconSize, Text, useTheme } from '@waves/ui';
 
 import { CategoryBadge } from '@/components/Category';
 import { ChoiceRow, SheetOverlay } from '@/components/expense/SheetOverlay';
+import { useHomeSummary } from '@/data/hooks';
+import { displayName, isViewer } from '@/data/types';
 import { useStrings } from '@/i18n';
+import { useViewerId } from '@/lib/auth';
+import { companyTint } from '@/lib/topSwitcher';
 import { cleanTyped, MAX_TYPED_CHARS } from '@/lib/assistantComposerPure';
 
 import type { EntrySpace } from '@/hooks/voice/useEntryWriter';
@@ -120,6 +124,43 @@ export function TypeField({
   );
 }
 
+const TYPE_KEY = {
+  trip: 'typeTrip',
+  event: 'typeEvent',
+  friends: 'typeFriends',
+  other: 'typeOther',
+} as const;
+
+function spaceKind(type: string | null | undefined): 'company' | 'home' | keyof typeof TYPE_KEY {
+  if (type === 'company' || type === 'home') return type;
+  return type && type in TYPE_KEY ? (type as keyof typeof TYPE_KEY) : 'other';
+}
+
+/** The same coloured tile the space switcher uses for each kind of space. */
+function SpaceTile({
+  icon,
+  tint,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  tint: 'mint' | 'peach' | 'sky' | 'lilac';
+}) {
+  const theme = useTheme();
+  return (
+    <View
+      style={{
+        width: 36,
+        height: 36,
+        borderRadius: 10,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: theme.tint[tint].bg,
+      }}
+    >
+      <Ionicons name={icon} size={iconSize.md} color={theme.tint[tint].ink} />
+    </View>
+  );
+}
+
 /** Where the entries will be saved: a small chip that opens the list of spaces. */
 export function SpaceChip({
   space,
@@ -137,6 +178,8 @@ export function SpaceChip({
   const { t } = useStrings();
   const s = t.voiceEntry;
   const [open, setOpen] = useState(false);
+  const viewerId = useViewerId();
+  const summary = useHomeSummary(viewerId);
   const name = space.kind === 'personal' ? s.personal : space.name;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
@@ -175,32 +218,53 @@ export function SpaceChip({
       {open ? (
         <SheetOverlay title={s.saveTo} onClose={() => setOpen(false)}>
           <ChoiceRow
-            leading={<Ionicons name="person-outline" size={iconSize.md} color={theme.color.text} />}
+            leading={<SpaceTile icon="wallet-outline" tint="mint" />}
             label={s.personal}
+            subtitle={t.spaces.moneyBody}
             selected={space.kind === 'personal'}
             onPress={() => {
               setOpen(false);
               onChange(null);
             }}
           />
-          {spaces.map((row) => (
-            <ChoiceRow
-              key={row.id}
-              leading={
-                <Ionicons
-                  name={row.type === 'company' ? 'business-outline' : 'people-outline'}
-                  size={iconSize.md}
-                  color={theme.color.text}
-                />
-              }
-              label={row.name}
-              selected={space.kind === 'group' && space.groupId === row.id}
-              onPress={() => {
-                setOpen(false);
-                onChange(row.id);
-              }}
-            />
-          ))}
+          {spaces.map((row) => {
+            const kind = spaceKind(row.type);
+            // Who is in it, first names first: "Family · Asha, Ravi +2".
+            const others = summary
+              .membersFor(row.id)
+              .filter((m) => !m.left_at && !isViewer(m, viewerId))
+              .map((m) => displayName(m, viewerId).split(' ')[0]);
+            const who =
+              others.length > 3
+                ? `${others.slice(0, 3).join(', ')} +${others.length - 3}`
+                : others.join(', ');
+            const typeLabel =
+              kind === 'company'
+                ? t.extras.typeCompany
+                : kind === 'home'
+                  ? t.spaces.family
+                  : t.extras[TYPE_KEY[kind]];
+            return (
+              <ChoiceRow
+                key={row.id}
+                leading={
+                  <SpaceTile
+                    icon={kind === 'company' ? 'business' : kind === 'home' ? 'home' : 'people'}
+                    tint={
+                      kind === 'company' ? companyTint(row.id) : kind === 'home' ? 'peach' : 'sky'
+                    }
+                  />
+                }
+                label={row.name}
+                subtitle={kind === 'company' || !who ? typeLabel : `${typeLabel} · ${who}`}
+                selected={space.kind === 'group' && space.groupId === row.id}
+                onPress={() => {
+                  setOpen(false);
+                  onChange(row.id);
+                }}
+              />
+            );
+          })}
         </SheetOverlay>
       ) : null}
     </View>
