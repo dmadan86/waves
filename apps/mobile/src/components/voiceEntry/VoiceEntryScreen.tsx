@@ -190,7 +190,9 @@ export function VoiceEntryScreen() {
   });
 
   // ── state ────────────────────────────────────────────────────────────────────────────
-  const [phase, setPhase] = useState<Phase>('idle');
+  // Every way in is a mic button: open listening, not asking for a second tap.
+  // A link that brings its own words (`heard`) goes to the review instead.
+  const [phase, setPhase] = useState<Phase>(() => (params.heard ? 'idle' : 'listening'));
   const [drafts, setDrafts] = useState<EntryDraft[]>([]);
   const [heard, setHeard] = useState('');
   const [batches, setBatches] = useState<SavedBatch[]>([]);
