@@ -80,10 +80,10 @@ describe('card rows', () => {
     expect(COMPANY_TINTS).toContain(companyTint('some-company-id'));
     expect(new Set(['a', 'b', 'c', 'd', 'e'].map(companyTint)).size).toBeGreaterThan(1);
   });
-  it('the chosen card uses the warm picked tokens, not hex', () => {
+  it('the chosen row is tinted with theme tokens (flat rows, brand tick), not hex', () => {
     const src = read('components/standard/TopSwitcherSheet.tsx');
-    expect(src).toContain('pickedSoft');
-    expect(src).toContain('pickedAccent');
+    expect(src).toContain("row.active ? theme.color.brandSoft : 'transparent'");
+    expect(src).toContain('color={theme.color.brand}');
     expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 });
