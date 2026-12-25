@@ -57,6 +57,8 @@ import { ChatHeaderAction } from '@/components/chat/ChatCard';
 import { AiConsentSheet } from '@/components/AiConsentSheet';
 import { IdleExamples } from '@/components/ask/IdleExamples';
 import { AskMark } from '@/components/personal/AskCard';
+import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
+import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { AskListening } from '@/components/ask/AskListening';
 import { rememberAlternatives } from '@/lib/ask/heardAlternatives';
 import { PersonalGuard } from '@/components/PersonalGuard';
@@ -156,6 +158,8 @@ function AskScreenBody({
   const [text, setText] = useState(go === '1' ? '' : (q ?? '').slice(0, MAX));
   const list = useRef<FlashListRef<AskMessage>>(null);
   const [sessionsOpen, setSessionsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const anchors = useRowAnchors<'menu'>();
   // A past day, open to read. Nothing is sent from it.
   const [viewing, setViewing] = useState<{
     day: string;
@@ -282,8 +286,29 @@ function AskScreenBody({
       </View>
     );
 
+  const menuItems: OverflowMenuItem[] = [
+    ...(count > 0 && !readOnly
+      ? [{ icon: 'create-outline' as const, label: s.newChat, onPress: chat.newChat }]
+      : []),
+    ...(chat.ready
+      ? [
+          {
+            icon: 'time-outline' as const,
+            label: t.askSessions.title,
+            onPress: () => setSessionsOpen(true),
+          },
+        ]
+      : []),
+  ];
+
   return (
     <Screen edges={[]}>
+      <OverflowMenu
+        visible={menuOpen}
+        anchor={anchors.anchor}
+        onClose={() => setMenuOpen(false)}
+        items={menuItems}
+      />
       <PlainHeader
         title={s.title}
         titleMark={<AskMark box={30} />}
@@ -319,15 +344,14 @@ function AskScreenBody({
                 </Text>
               </Pressable>
             ) : null}
-            {chat.ready ? (
-              <ChatHeaderAction
-                icon="time-outline"
-                label={t.askSessions.title}
-                onPress={() => setSessionsOpen(true)}
-              />
-            ) : null}
-            {count > 0 && !readOnly ? (
-              <ChatHeaderAction icon="create-outline" label={s.newChat} onPress={chat.newChat} />
+            {menuItems.length > 0 ? (
+              <View ref={anchors.ref('menu')} collapsable={false}>
+                <ChatHeaderAction
+                  icon="ellipsis-vertical"
+                  label={t.group.more}
+                  onPress={() => anchors.open('menu', () => setMenuOpen(true))}
+                />
+              </View>
             ) : null}
           </Row>
         }
