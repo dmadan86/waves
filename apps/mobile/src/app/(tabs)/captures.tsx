@@ -643,8 +643,6 @@ function BatchGroupCard({
         // `md`, matching the single-row card's own corner — see
         // `CaptureListRow`'s renderItem wrapper.
         borderRadius: theme.radius.md,
-        borderWidth: 1,
-        borderColor: theme.color.border,
         backgroundColor: theme.color.surface,
         overflow: 'hidden',
       }}
@@ -680,6 +678,9 @@ function BatchGroupCard({
             paddingHorizontal: theme.spacing.sm,
           }}
         >
+          {/* The checkbox's width: a batch ticks as one card from its ⋯, but its mark
+              and title stay in the same columns as every single row's. */}
+          <View style={{ width: iconSize.lg }} />
           <View
             style={{
               width: BATCH_MARK,
@@ -2246,18 +2247,18 @@ function CapturesScreen() {
               <Ionicons
                 name="file-tray-full-outline"
                 size={iconSize.xl}
-                color={theme.color.onBrand}
+                color={theme.color.onButtonPrimary}
               />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text
                   variant="title"
-                  tone="onBrand"
+                  tone="onButtonPrimary"
                   numberOfLines={1}
                   style={{ fontWeight: '800' }}
                 >
                   {t.captures.title}
                 </Text>
-                <Text variant="caption" tone="onBrand" numberOfLines={1} style={{ opacity: 0.85 }}>
+                <Text variant="caption" tone="onButtonPrimary" numberOfLines={1} style={{ opacity: 0.85 }}>
                   {reviewSubtitle(rows, t.captures)}
                 </Text>
               </View>
@@ -2286,7 +2287,7 @@ function CapturesScreen() {
                   {/* The caption stays whether or not anything is waiting, so the
                   panel keeps one shape — caption over figure — like every
                   other hero, instead of collapsing to a single line. */}
-                  <Text variant="caption" tone="onBrand" style={{ opacity: 0.85 }}>
+                  <Text variant="caption" tone="onButtonPrimary" style={{ opacity: 0.85 }}>
                     {t.captures.heroWaiting}
                   </Text>
                   {rows.length > 0 ? (
@@ -2299,7 +2300,7 @@ function CapturesScreen() {
                       short enough to stay on one line, which "N expenses waiting
                       to be added" was not: at 140 it wrapped and took the panel
                       with it. */}
-                      <Text variant="title" tone="onBrand" numberOfLines={1}>
+                      <Text variant="title" tone="onButtonPrimary" numberOfLines={1}>
                         {plural(locale, rows.length, t.captures.batchExpenses)}
                       </Text>
                     </>
@@ -2308,7 +2309,7 @@ function CapturesScreen() {
                    rather than showing a nought. Not "Nothing needs you": the
                    empty state under it says that, and the same sentence twice
                    on one screen read as a layout mistake. */
-                    <Text variant="title" tone="onBrand" numberOfLines={1}>
+                    <Text variant="title" tone="onButtonPrimary" numberOfLines={1}>
                       {t.captures.heroCaughtUp}
                     </Text>
                   )}
@@ -2339,7 +2340,7 @@ function CapturesScreen() {
                     selectAnim,
                   ]}
                 >
-                  <Text variant="title" tone="onBrand" numberOfLines={1} style={{ flex: 1 }}>
+                  <Text variant="title" tone="onButtonPrimary" numberOfLines={1} style={{ flex: 1 }}>
                     {plural(locale, chosenRows.length, t.smsInbox.selected)}
                   </Text>
                   <Button
