@@ -32,6 +32,7 @@ export function HeaderBar({
   identity,
   onTitlePress,
   titleHint,
+  titleMark,
   below,
   collapse,
 }: {
@@ -46,6 +47,8 @@ export function HeaderBar({
   action?: ReactNode;
   /** Replaces the title block with your own (an icon tile, title and subtitle). */
   identity?: ReactNode;
+  /** A small mark drawn right after the title (Ask Waves' manta). */
+  titleMark?: ReactNode;
   /** Makes the title a tap target with a chevron after it (a switcher). */
   onTitlePress?: () => void;
   titleHint?: string;
@@ -133,6 +136,7 @@ export function HeaderBar({
               >
                 {title}
               </Text>
+              {titleMark}
               {onTitlePress ? (
                 <Ionicons name="chevron-down" size={iconSize.base} color={theme.color.textMuted} />
               ) : null}

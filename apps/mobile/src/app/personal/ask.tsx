@@ -29,6 +29,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
+  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Pressable,
@@ -89,7 +90,7 @@ function Thinking({ label }: { label: string }) {
       style={{ alignItems: 'center', gap: theme.spacing.sm, paddingVertical: theme.spacing.sm }}
       accessibilityLiveRegion="polite"
     >
-      <AskMark box={28} />
+      <ActivityIndicator color={theme.color.brand} />
       <Text tone="muted">{label}</Text>
     </Row>
   );
@@ -251,7 +252,6 @@ function AskScreenBody({
       <ChatBubble text={item.text} time={timeLabel(item.at)} />
     ) : (
       <View style={{ gap: 2, paddingTop: theme.spacing.sm }}>
-        <AskMark box={28} />
         {readOnly ? (
           // Read-only: no feedback, no ad, no paid re-export. A chip asks again today.
           <AskAnswerCard
@@ -286,6 +286,7 @@ function AskScreenBody({
     <Screen edges={[]}>
       <PlainHeader
         title={s.title}
+        titleMark={<AskMark box={30} />}
         trailing={
           <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
             {chat.isPaid ? (
