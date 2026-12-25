@@ -11,7 +11,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { GLView } from 'expo-gl';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { File, Paths } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { AppState, PixelRatio, Pressable, View } from 'react-native';
 import Reanimated, {
   Easing,
@@ -34,6 +34,7 @@ import { MORPH_NAMES } from '@/lib/voice/mantaMorph';
 import { createMantaRunner, glLayout, type MantaRunner } from '@/lib/voice/mantaRunner';
 
 import { MantaRipples } from './MantaRipples';
+import { posterFile, readPoster, setPosterUri } from './mantaPoster';
 import { MANTA_ASPECT } from './mantaTheme';
 
 /** Writes a shared value from a callback (the compiler lint treats a captured value as read-only). */
@@ -41,24 +42,6 @@ function fadeTo(target: SharedValue<number>, value: number, ms: number): void {
   target.value = ms > 0 ? withTiming(value, { duration: ms }) : value;
 }
 
-/**
- * A picture of the manta's first frame, saved on this phone, shown the instant a manta mounts and
- * blended into the live 3D one on its first frame (the GL context and model take a moment).
- * Bump the name when the model or camera changes so a stale picture is never shown.
- */
-const posterFile = (): File => new File(Paths.cache, 'manta-poster-v1.png');
-let posterUri: string | null | undefined;
-export function readPoster(): string | null {
-  if (posterUri === undefined) {
-    try {
-      const file = posterFile();
-      posterUri = file.exists ? file.uri : null;
-    } catch {
-      posterUri = null;
-    }
-  }
-  return posterUri;
-}
 async function savePoster(gl: unknown, runner: MantaRunner): Promise<void> {
   runner.drawStill();
   const shot = await GLView.takeSnapshotAsync(gl as never, { format: 'png' });
@@ -66,7 +49,7 @@ async function savePoster(gl: unknown, runner: MantaRunner): Promise<void> {
   const to = posterFile();
   if (to.exists) to.delete();
   from.move(to);
-  posterUri = to.uri;
+  setPosterUri(to.uri);
 }
 
 let warned = false;

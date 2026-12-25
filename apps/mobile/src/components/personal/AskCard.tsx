@@ -19,7 +19,7 @@ import Reanimated, {
 
 import { directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
 
-import { readPoster } from '@/components/companion/Manta3D';
+import { readPoster } from '@/components/companion/mantaPoster';
 import { StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
 import { homeChipParams } from '@/lib/ask/chips';
