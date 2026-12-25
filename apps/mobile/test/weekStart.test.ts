@@ -13,4 +13,18 @@ describe('firstWeekday', () => {
     expect(firstWeekday('en', 'GB')).toBe(1);
     expect(firstWeekday('en', 'US')).toBe(0);
   });
+  it('answers the same with no engine week data, as on the phone', () => {
+    const engine = Intl as unknown as { Locale: unknown };
+    const real = engine.Locale;
+    engine.Locale = undefined;
+    try {
+      // The UAE moved to a Monday week; the old local table still opened it on Saturday.
+      expect(firstWeekday('ar', 'AE')).toBe(1);
+      expect(firstWeekday('ar', 'SA')).toBe(0);
+      expect(firstWeekday('ar', 'EG')).toBe(6);
+      expect(firstWeekday('en-IN', null)).toBe(0);
+    } finally {
+      engine.Locale = real;
+    }
+  });
 });

@@ -7,12 +7,9 @@ import { HomeQuickActions } from '@/components/home/HomeQuickActions';
 import { CollectPayTiles } from '@/components/home/CollectPayTiles';
 import { SnapshotNeeds } from '@/components/home/HomeSnapshotView';
 import { HomeSpendingCard } from '@/components/home/HomeSpendingCard';
-import { HomeBalanceCard as PlainBalanceCard } from '@/components/home/HomeBalanceCard';
 import { HomeBalanceCard as ScenicBalanceCard } from '@/components/home/ScenicBalanceCard';
 import { HomeHeroBackground, scrimColorsFor } from '@/components/home/HomeHeroBackground';
-import { PersonalHeroBackground } from '@/components/home/PersonalHeroBackground';
 import { GlassSurface } from '@/components/home/GlassSurface';
-import { Scene } from '@/lib/scene';
 
 import { mount } from './covD-mount';
 
@@ -238,22 +235,6 @@ describe('balance cards', () => {
     settling: false,
     loading: false,
   };
-  it('plain card: owed, owe, settled, catching up, hidden', async () => {
-    for (const p of [
-      { net: 700n, hidden: false },
-      { net: -700n, hidden: true },
-      { net: 0n, hidden: false, settling: true },
-      { net: 0n, hidden: false, loading: true, catchUp: { total: 4, loaded: 1 } },
-    ]) {
-      const m = await mount(<PlainBalanceCard {...base} {...p} footer={<Text>foot</Text>} />);
-      expect(m.text()).toContain('foot');
-      await m.unmount();
-    }
-    const m = await mount(<PlainBalanceCard {...base} net={5n} hidden={false} />);
-    expect(m.text()).toContain(t.homeDash.totalOwed);
-    await m.unmount();
-  });
-
   it('scenic card: variants', async () => {
     for (const p of [
       { net: 700n, hidden: false, owedGroups: 2, owingGroups: 1 },
@@ -299,17 +280,7 @@ describe('hero backgrounds', () => {
     await z.unmount();
   });
 
-  it('personal hero and glass surface', async () => {
-    const m = await mount(
-      <PersonalHeroBackground scene={Scene.Night} height={300} horizon={200} pageColor="#fff" />,
-    );
-    expect(m.el.innerHTML.length).toBeGreaterThan(0);
-    await m.unmount();
-    const z = await mount(
-      <PersonalHeroBackground scene={Scene.Night} height={0} horizon={200} pageColor="#fff" />,
-    );
-    expect(z.el.innerHTML).toBe('');
-    await z.unmount();
+  it('glass surface', async () => {
     for (const p of [{}, { folderTab: true }, { folderTab: true, joinBelow: true }]) {
       const g = await mount(
         <GlassSurface {...p} blurTarget={{ current: null }}>

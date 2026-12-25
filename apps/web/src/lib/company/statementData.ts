@@ -9,28 +9,6 @@ import {
 import { fillText } from './wagesStrings';
 import type { CompanyStrings } from '@/i18n-company';
 
-export type StatementPeriod = 'month' | 'last' | 'all';
-
-const pad = (n: number): string => String(n).padStart(2, '0');
-
-/** Inclusive yyyy-mm-dd bounds for a period (same rule as the phone). */
-export function periodRange(period: StatementPeriod, today: string): { from: string; to: string } {
-  const year = Number(today.slice(0, 4));
-  const month = Number(today.slice(5, 7));
-  if (period === 'all') return { from: '0000-01-01', to: '9999-12-31' };
-  const target =
-    period === 'month'
-      ? { y: year, m: month }
-      : month === 1
-        ? { y: year - 1, m: 12 }
-        : { y: year, m: month - 1 };
-  const last = new Date(Date.UTC(target.y, target.m, 0)).getUTCDate();
-  return {
-    from: `${target.y}-${pad(target.m)}-01`,
-    to: `${target.y}-${pad(target.m)}-${pad(last)}`,
-  };
-}
-
 /** shortcut: web has no custom-tag hook yet, so a tag key reads as its words; upgrade when tags are ported. */
 export function kindLabel(s: CompanyStrings['wages'], entry: CompanyEntry): string {
   switch (entry.kind) {

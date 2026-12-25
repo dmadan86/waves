@@ -40,6 +40,7 @@ import { profileCompletion, type ProfileItem } from '@/lib/profileCompletion';
 import { buildStamp } from '@/lib/buildIdentity';
 import { loadUpdates } from '@/lib/restart';
 import { router } from '@/lib/navigation';
+import { openFeedbackBoard } from '@/lib/legal';
 import { useReferralsLive } from '@/lib/useReferralsLive';
 import { r2Enabled } from '@/lib/storage';
 import { describeGrace, useLock } from '@/lib/lock';
@@ -621,6 +622,11 @@ function ProfileForm() {
               icon: 'chatbubble-ellipses-outline',
               label: t.privacy.feedbackRow,
               route: '/settings/feedback',
+            },
+            {
+              icon: 'bulb-outline',
+              label: t.account.suggestFeature,
+              onPress: openFeedbackBoard,
             },
             {
               icon: 'mail-outline',

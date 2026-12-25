@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import DateTimePicker, { DateTimePickerAndroid } from '@/components/standard/DatePicker';
 import { useLocalSearchParams } from 'expo-router';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { dashboardStats, normaliseDecimalInput } from '@waves/core';
+import { daysInMonth, dashboardStats, normaliseDecimalInput } from '@waves/core';
 import { ReadOnlyWhenSuspended } from '@/components/company/SuspendedBanner';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
@@ -1031,7 +1031,6 @@ function shiftMonth(month: string, by: number): string {
 }
 
 function monthDays(month: string): string[] {
-  const first = new Date(`${month}-01T00:00:00Z`);
-  const count = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  const count = daysInMonth(Number(month.slice(0, 4)), Number(month.slice(5, 7)));
   return Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
 }

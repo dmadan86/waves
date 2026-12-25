@@ -5,6 +5,7 @@ import {
   generatePrompts,
   nextUnrecorded,
   sessionIdFor,
+  toMinor,
   upsertItem,
   type RecorderGroup,
 } from '../src/lib/voiceRecorderPure';
@@ -94,7 +95,7 @@ describe('manifest', () => {
   const base = {
     sessionId: 's1',
     createdAt: '2026-10-07T00:00:00.000Z',
-    speaker: { label: '  Madan · Tamil · Bangalore ', languageBackground: 'tamil', accent: null },
+    speaker: { label: '  Vivek · Tamil · Bangalore ', languageBackground: 'tamil', accent: null },
     device: {
       model: 'Pixel 8',
       os: 'android',
@@ -116,7 +117,7 @@ describe('manifest', () => {
 
   it('records speaker, device and audio format', () => {
     const m = buildManifest({ ...base, items: [item('p01')] });
-    expect(m.speaker.label).toBe('Madan · Tamil · Bangalore');
+    expect(m.speaker.label).toBe('Vivek · Tamil · Bangalore');
     expect(m.device.model).toBe('Pixel 8');
     expect(m.audio).toEqual({ format: 'wav', sampleRate: 16000, channels: 1, bitDepth: 16 });
     expect(m.onDeviceRecognition).toBe('unsupported');
@@ -182,4 +183,10 @@ describe('audio helpers', () => {
     expect(view.getUint32(zip.length - 22, true)).toBe(0x06054b50);
     expect(view.getUint16(zip.length - 22 + 10, true)).toBe(1);
   });
+});
+
+it("expects amounts in the currency's own minor units", () => {
+  expect(['INR', 'JPY', 'XOF', 'KWD'].map((c) => toMinor(500, c))).toEqual([
+    50000, 500, 500, 500000,
+  ]);
 });

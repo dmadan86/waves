@@ -116,4 +116,46 @@ describe('hydrate order', () => {
     expect(engine.getState().deferredLoaded).toBe(true);
     expect(count(engine, SyncTable.CompanyAttendance)).toBe(10);
   });
+
+  it('keeps a newer in-memory row, and never touches the mirror already on screen', async () => {
+    h.rows = [
+      ...mk(SyncTable.Groups, 1),
+      ...mk(SyncTable.ActivityLog, 3),
+      ...mk(SyncTable.Captures, 2),
+    ];
+    let release!: () => void;
+    h.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const engine = new SyncEngine();
+    await engine.hydrate();
+    const shown = engine.getState().mirror.tables;
+    const newer = { id: 'activity_log-1', newer: true };
+    (shown[SyncTable.ActivityLog] as Record<string, unknown>)['activity_log-1'] = newer;
+
+    release();
+    await engine.hydrateFully();
+    const after = engine.getState().mirror.tables;
+    expect(after[SyncTable.ActivityLog]['activity_log-1']).toBe(newer);
+    expect(Object.keys(after[SyncTable.ActivityLog]).sort()).toEqual([
+      'activity_log-0',
+      'activity_log-1',
+      'activity_log-2',
+    ]);
+    expect(Object.keys(shown[SyncTable.ActivityLog])).toEqual(['activity_log-1']);
+    expect(shown[SyncTable.Captures]).toEqual({});
+    // A table no deferred row belongs to keeps its identity, so rowsFor()'s cache stays warm.
+    expect(after[SyncTable.Groups]).toBe(shown[SyncTable.Groups]);
+  });
+
+  it('loads a long history in linear time (a table copy per row took minutes here)', async () => {
+    h.rows = mk(SyncTable.ActivityLog, 20_000);
+    h.gate = null;
+    const engine = new SyncEngine();
+    const started = performance.now();
+    await engine.hydrate();
+    await engine.hydrateFully();
+    expect(count(engine, SyncTable.ActivityLog)).toBe(20_000);
+    expect(performance.now() - started).toBeLessThan(5_000);
+  });
 });

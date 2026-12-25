@@ -209,7 +209,7 @@ describe('validateScreenshotExtraction', () => {
           perPerson: [{ name: 'asha', amountMinor: 120000 }],
         }),
       ]),
-      { members: ['Asha', 'Ravi Kumar', 'Madan'] },
+      { members: ['Asha', 'Ravi Kumar', 'Vivek'] },
     );
     expect(out.suggestedMembers).toEqual({
       ASHA: 'Asha',

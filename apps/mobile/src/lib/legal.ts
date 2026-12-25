@@ -26,3 +26,12 @@ export function openLegal(doc: LegalDoc, language: string): void {
     reportHandled(error, `legal.open.${doc}`);
   });
 }
+
+/** The public feedback board (English-only page), opened in the same in-app browser sheet. */
+export const FEEDBACK_BOARD_URL = 'https://openwaves.ai/en/feedback';
+
+export function openFeedbackBoard(): void {
+  WebBrowser.openBrowserAsync(FEEDBACK_BOARD_URL).catch((error: unknown) => {
+    reportHandled(error, 'feedbackBoard.open');
+  });
+}

@@ -3,6 +3,7 @@
 /** Team attendance (web): mark people for a day, see week/month grids; an employee sees their own month. */
 import { useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { daysInMonth, startOfWeek } from '@waves/core';
 import type { AttendanceStatus } from '@waves/core';
 
 import { useCalendar, useCalendarAccess, useCalendarActions } from '@/lib/company/calendar';
@@ -31,13 +32,12 @@ const shiftMonth = (day: string, by: number) => {
   return iso(d);
 };
 const weekDays = (day: string) => {
-  const d = new Date(`${day}T00:00:00Z`);
-  const monday = shift(day, -((d.getUTCDay() + 6) % 7));
+  const monday = startOfWeek(day);
   return Array.from({ length: 7 }, (_, i) => shift(monday, i));
 };
 const monthDays = (day: string) => {
   const m = day.slice(0, 7);
-  const n = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate();
+  const n = daysInMonth(+m.slice(0, 4), +m.slice(5));
   return Array.from({ length: n }, (_, i) => `${m}-${String(i + 1).padStart(2, '0')}`);
 };
 /** Present covers half days, as the Overview counts them. */

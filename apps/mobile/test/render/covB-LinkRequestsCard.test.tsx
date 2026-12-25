@@ -58,11 +58,11 @@ describe('LinkRequestsCard', () => {
 
   it('accepts a member link and shows the joined note', async () => {
     env.asks = [
-      { id: 'l1', kind: 'link', group_name: 'Goa', requester_name: 'Madan', ghost_name: 'Renny' },
+      { id: 'l1', kind: 'link', group_name: 'Goa', requester_name: 'Vivek', ghost_name: 'Renee' },
     ];
     const m = await mount(<LinkRequestsCard />);
     expect(m.text()).toContain(en.link.cardTitle);
-    expect(m.text()).toContain('Renny');
+    expect(m.text()).toContain('Renee');
     await m.press(en.link.accept);
     expect(env.calls).toEqual([{ requestId: 'l1', accept: true }]);
     expect(m.text()).toContain('Goa');

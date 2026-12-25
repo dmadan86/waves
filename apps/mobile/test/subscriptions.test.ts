@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { monthlyEquivalent, monthlyTotals, subscriptionRows } from '../src/lib/subscriptions';
+import { monthlyTotals, subscriptionRows } from '../src/lib/subscriptions';
 import type { PersonalTxn } from '@waves/core';
 
 function txn(id: string, date: string, overrides: Partial<PersonalTxn> = {}): PersonalTxn {
@@ -19,20 +19,6 @@ function txn(id: string, date: string, overrides: Partial<PersonalTxn> = {}): Pe
 }
 
 const options = { today: '2025-04-01', dismissed: new Set<string>() };
-
-describe('monthlyEquivalent', () => {
-  it('uses exact bigint math for each cadence and intervals above one', () => {
-    expect(monthlyEquivalent(1001n, 'weekly', 2)).toBe(2169n);
-    expect(monthlyEquivalent(1001n, 'semimonthly', 3)).toBe(667n);
-    expect(monthlyEquivalent(1001n, 'monthly', 4)).toBe(250n);
-    expect(monthlyEquivalent(1001n, 'yearly', 2)).toBe(42n);
-  });
-
-  it('rounds half up and treats intervals below one as one', () => {
-    expect(monthlyEquivalent(1n, 'monthly', 2)).toBe(1n);
-    expect(monthlyEquivalent(100n, 'monthly', 0)).toBe(100n);
-  });
-});
 
 describe('subscriptionRows', () => {
   it('finds a three month Netflix series with its next date and monthly value', () => {

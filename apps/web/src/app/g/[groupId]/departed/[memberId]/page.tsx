@@ -92,7 +92,7 @@ function Departed({ profileId }: { profileId: string }) {
   }, [expenses, memberId, me?.id, members]);
   const items = candidates
     .filter((candidate) => selected.has(candidate.expense.id))
-    .flatMap((candidate) => buildResplitItem(candidate, memberId, mode) ?? []);
+    .flatMap((candidate) => buildResplitItem(candidate, mode) ?? []);
   const allSelected = candidates.length > 0 && selected.size === candidates.length;
 
   const apply = async () => {

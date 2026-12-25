@@ -57,9 +57,9 @@ export function foldName(name: string): string {
  *
  * A pair is a group with two live members, one of them the caller. The other is
  * matched by whole name first, then — for a single word — by first name, so
- * "Renny" finds Renny Benita. More than one pair answering to the name is
+ * "Renee" finds Renee Brook. More than one pair answering to the name is
  * returned as ambiguous rather than picked from: the app's Friends screen makes
- * a new group every time somebody is added, so two "Rennys" can be two people.
+ * a new group every time somebody is added, so two "Renees" can be two people.
  */
 export function findPair(
   groups: readonly PairGroup[],

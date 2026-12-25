@@ -3,6 +3,7 @@ import { CATEGORIES, guessCategory } from '../category/categories';
 import { format } from '../money/format';
 import { money } from '../money/money';
 import { personalBudgetProgress } from '../personal/compute';
+import { startOfWeek } from '../time/calendar';
 import type { PersonalBudget, PersonalTxn } from '../personal/types';
 
 export interface SpendPeriod {
@@ -135,7 +136,7 @@ function periodFor(key: SpendPeriodKey, today: string): SpendPeriod {
   if (!Number.isFinite(ms)) throw new RangeError('Invalid today date');
   const y = Number(today.slice(0, 4));
   const m = Number(today.slice(5, 7)) - 1;
-  const monday = ms - ((new Date(ms).getUTCDay() + 6) % 7) * DAY;
+  const monday = Date.parse(startOfWeek(today));
   switch (key) {
     case 'today':
       return { from: today, to: today };
@@ -247,7 +248,7 @@ function lastN(t: string, today: string): { period: SpendPeriod; match: string }
   }
   if (/^(?:week|hafte|vaaram)/.test(unit)) {
     if (count < 1 || count > 52) return null;
-    const monday = ms - ((new Date(ms).getUTCDay() + 6) % 7) * DAY;
+    const monday = Date.parse(startOfWeek(today));
     return { period: { from: iso(monday - count * 7 * DAY), to: iso(monday - DAY) }, match: m[0] };
   }
   if (count < 1 || count > 36) return null;

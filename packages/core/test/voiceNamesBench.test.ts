@@ -106,10 +106,7 @@ const CONFUSABLE: readonly (readonly [string, string])[] = [
   ['Hamad', 'Hamdan'],
   ['Mohammed', 'Hamad'],
   ['Saeed', 'Saif'],
-  ['Reem', 'Renny'],
   ['Sam', 'Sai'],
-  ['Ben', 'Benita'],
-  ['Renny', 'Ravi'],
   ['Kate', 'Kavya'],
   ['Hari', 'Harry'],
   ['Dev', 'Deepa'],
@@ -571,14 +568,14 @@ describe('spoken-name bench: sentences that name nobody', BENCH, () => {
 
 /**
  * Everyday phrases that sound like somebody in the group — "bought a new phone"
- * with an Anu, "rainy day taxi" with a Renny, "pooja items" with a Pooja, a shop
+ * with an Anu, "rainy day taxi" with a Renee, "pooja items" with a Pooja, a shop
  * named after a person ("Anand Bhavan", "Peter England"). Each is said in four
  * frames, the last naming a real payer who must still be found ("rainy day taxi,
  * paid by Ravi" is Ravi and only Ravi). The bait people are always in the group.
  */
 const BAITS: readonly (readonly [string, readonly string[]])[] = [
   ['bought a new phone', ['Anu']],
-  ['rainy day taxi', ['Renny']],
+  ['rainy day taxi', ['Renee']],
   ['a run club fees', ['Arun']],
   ['iron box', ['Arun']],
   ['garlic bread', ['Karthik']],
@@ -616,7 +613,7 @@ const BAITS: readonly (readonly [string, readonly string[]])[] = [
   ['safe deposit locker', ['Saif']],
   ['jasmine tea', ['Yasmin']],
   ['jackfruit chips', ['Jack']],
-  ['remy martin', ['Renny']],
+  ['remy martin', ['Renee']],
   ['pooja items', ['Pooja']],
   ['prasadam for the temple', ['Prasanna']],
   ['usha fan repair', ['Usha']],

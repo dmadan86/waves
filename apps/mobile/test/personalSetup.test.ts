@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
+  nextDateOnDay,
   budgetDailyPace,
   decodeBudget,
   decodeRecurring,
@@ -14,8 +15,6 @@ import {
   answersToRecords,
   eatOutMonthly,
   eatOutPresets,
-  monthlyEquivalent,
-  nextDayOfMonth,
   personalSetupAnswers,
   regionHint,
   rememberSetup,
@@ -218,10 +217,10 @@ describe('helpers', () => {
   });
 
   it('picks the next day of the month, clamped', () => {
-    expect(nextDayOfMonth('2026-11-21', 25)).toBe('2026-11-25');
-    expect(nextDayOfMonth('2026-11-21', 5)).toBe('2026-12-05');
-    expect(nextDayOfMonth('2027-01-29', 30)).toBe('2027-01-30');
-    expect(nextDayOfMonth('2027-02-10', 31)).toBe('2027-02-28');
+    expect(nextDateOnDay('2026-11-21', 25)).toBe('2026-11-25');
+    expect(nextDateOnDay('2026-11-21', 5)).toBe('2026-12-05');
+    expect(nextDateOnDay('2027-01-29', 30)).toBe('2027-01-30');
+    expect(nextDateOnDay('2027-02-10', 31)).toBe('2027-02-28');
   });
 
   it('computes eat-out as times x 4.3 x amount on the budget grid', () => {
@@ -266,15 +265,26 @@ describe('setup progress', () => {
   });
 });
 
-describe('monthlyEquivalent', () => {
-  const rule = (cadence: string, interval = 1) =>
-    ({ amount: 1200n, cadence, interval }) as unknown as Parameters<typeof monthlyEquivalent>[0];
-  it('converts every cadence to a month', () => {
-    expect(monthlyEquivalent(rule('monthly'))).toBe(1200n);
-    expect(monthlyEquivalent(rule('monthly', 3))).toBe(400n);
-    expect(monthlyEquivalent(rule('yearly'))).toBe(100n);
-    expect(monthlyEquivalent(rule('weekly'))).toBe(5200n);
-    expect(monthlyEquivalent(rule('semimonthly'))).toBe(2400n);
+describe('setupSummary', () => {
+  it('rounds a yearly bill to the nearest unit, as the household and subscription totals do', () => {
+    const yearly = {
+      active: true,
+      currency: 'INR',
+      txnKind: 'expense',
+      amount: 100000n,
+      cadence: 'yearly',
+      interval: 1,
+      secondDay: null,
+      anchorDate: '2026-12-01',
+      nextDate: '2026-12-01',
+      endDate: null,
+      note: 'Insurance',
+    } as unknown as PersonalRecurring;
+    // 1,000.00 a year is 83.33 a month; 500.00 is 41.67, not 41.66.
+    const fixed = (amount: bigint) =>
+      setupSummary([{ ...yearly, amount }], '2026-11-21', 'INR' as CurrencyCode).fixedTotal;
+    expect(fixed(100000n)).toBe(8333n);
+    expect(fixed(50000n)).toBe(4167n);
   });
 });
 

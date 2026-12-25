@@ -869,9 +869,7 @@ export class SyncSession {
       const deterministic =
         error instanceof HttpError
           ? error.status < 500
-          : RAISED_CODE.test(db?.message ?? '') ||
-            db?.code === '42501' ||
-            (!!db?.code?.startsWith('23') && db.code !== '23505');
+          : RAISED_CODE.test(db?.message ?? '') || (isFinal(db?.code) && db?.code !== '23505');
       if (!deterministic) {
         this.failedScopes.add(scope);
         console.error('sync: transient mutation error', {
@@ -918,7 +916,7 @@ export class SyncSession {
     if (cached !== undefined) return cached;
 
     const { data, error } = await this.caller.rpc('waves_my_member_id', { p_group_id: groupId });
-    if (error) throw new HttpError(500, 'INTERNAL', error.message);
+    if (error) throw lookupFailed(error);
     const memberId = (data as string | null) ?? null;
     this.memberIds.set(groupId, memberId);
     return memberId;
@@ -937,7 +935,7 @@ export class SyncSession {
       .from('group_members')
       .select('id, role')
       .eq('group_id', groupId);
-    if (error) throw new HttpError(500, 'INTERNAL', error.message);
+    if (error) throw lookupFailed(error);
     const rows = (data ?? []) as { id: string; role: string }[];
     if (rows.find((row) => row.id === me)?.role !== 'admin') {
       throw new HttpError(403, 'NOT_AN_ADMIN', 'Only an admin changes the families');
@@ -973,7 +971,7 @@ export class SyncSession {
         .select('units, updated_seq')
         .eq('id', groupId)
         .maybeSingle();
-      if (error) throw new HttpError(500, 'INTERNAL', error.message);
+      if (error) throw lookupFailed(error);
       return data as { units: unknown; updated_seq: unknown } | null;
     };
 
@@ -2352,7 +2350,9 @@ export class SyncSession {
       category: payload.category ?? null,
       category_meta: sanitiseCategoryMeta(payload.categoryMeta),
       expense_date: payload.expenseDate,
-      currency: payload.currency.toUpperCase(),
+      // Checked, not assumed: reading it off a missing value would throw, which
+      // counts as temporary and holds back every later change of this person.
+      currency: requireString(payload.currency, 'currency').toUpperCase(),
       amount: amount.toString(),
       notes: payload.notes ?? null,
       photo_path: payload.photoPath ?? null,
@@ -2385,11 +2385,13 @@ export class SyncSession {
       // retry; an invisible one means the id belongs to somebody else's inbox
       // and the write must be refused rather than silently swallowed.
       if (error.code === '23505') {
-        const { data: mine } = await this.caller
+        const { data: mine, error: readError } = await this.caller
           .from('captures')
           .select('id')
           .eq('id', captureId)
           .maybeSingle();
+        // A read that failed says nothing about whose id it is.
+        if (readError) throw dbRefusal(readError);
         if (mine) return { captureId };
         throw new HttpError(409, 'CAPTURE_ID_TAKEN', 'That capture id is already in use');
       }
@@ -2435,7 +2437,9 @@ export class SyncSession {
     }
     if (typeof patch.amount === 'string') {
       const amount = parseMinor(patch.amount, 'amount');
-      if (amount <= 0n) throw new HttpError(400, 'INVALID_AMOUNT', 'Amount must be more than zero');
+      // Zero is a draft with no amount yet, as in `createCapture`: a voice draft
+      // may be rewritten to a sentence that names none.
+      if (amount < 0n) throw new HttpError(400, 'INVALID_AMOUNT', 'Amount cannot be negative');
       patch.amount = amount.toString();
     }
     if (typeof patch.currency === 'string') patch.currency = patch.currency.toUpperCase();
@@ -2489,7 +2493,7 @@ export class SyncSession {
       .select('id, group_id')
       .eq('id', expenseId)
       .maybeSingle();
-    if (lookupError) throw new HttpError(500, 'INTERNAL', lookupError.message);
+    if (lookupError) throw lookupFailed(lookupError);
     if (!expense || expense.group_id !== groupId) {
       // Refused, not quietly ignored: a draft the server would not close is a
       // thing the person has to see, and rule 3 keeps this in the queue where
@@ -2647,7 +2651,7 @@ export class SyncSession {
       .select('id')
       .eq('id', packId)
       .maybeSingle();
-    if (lookupError) throw new HttpError(500, 'INTERNAL', lookupError.message);
+    if (lookupError) throw lookupFailed(lookupError);
     if (!pack) throw new HttpError(404, 'NO_SUCH_PACK', 'No such pack');
 
     const { error } = await this.caller.from('pack_installs').upsert(
@@ -3336,7 +3340,8 @@ function optionalString(value: unknown, field: string): string | null {
  * null rather than a rejected sync: it is a hint, and a wrong hint must never
  * block the capture it rides on. Null passes through untouched.
  */
-const PAYMENT_METHODS = new Set(['cash', 'credit', 'debit', 'forex']);
+// In step with `PaymentMethod` in @waves/core, which is a type only.
+const PAYMENT_METHODS = new Set(['cash', 'upi', 'credit', 'debit', 'forex']);
 function normalisePaymentMethod(value: unknown): string | null {
   return typeof value === 'string' && PAYMENT_METHODS.has(value) ? value : null;
 }
@@ -3352,19 +3357,60 @@ const TAG_TINTS = new Set(['lilac', 'pink', 'mint', 'peach', 'sky', 'coral']);
 const RAISED_CODE = /^([A-Z][A-Z_]+)(?::|$)/;
 
 /**
- * A database refusal as a 4xx. The raw text can quote table and constraint
- * names, so it is logged here and the caller gets only the raised code (the app
- * matches PHONE_NOT_VALID, SHARE_MISMATCH and friends in code + message) or a
- * fixed line.
+ * SQLSTATEs, and PostgREST's own codes, that say "not now" rather than "no":
+ * connection trouble (08), serialization failure and deadlock (40), out of
+ * connections, memory or disk (53), a cancelled or timed-out statement and a
+ * server going down (57), a storage fault (58), a lock not available, a database
+ * that is read-only for the moment, PostgREST unable to reach the database
+ * (PGRST000 to 003), and a session that expired while the batch was running.
+ *
+ * A list of what is temporary, not of what is final: the phone retries a
+ * temporary answer every half minute with no limit, and holds back every later
+ * change in that group meanwhile. So a code nobody has thought of is a refusal,
+ * which the person sees and can retry or discard.
  */
-export function dbRefusal(error: { message: string }): HttpError {
+const TEMPORARY = /^(?:(?:08|40|53|57|58)[0-9A-Z]{3}|55P03|25006|PGRST00[0-3]|PGRST30[13])$/;
+
+/**
+ * A database error as an HttpError: a 4xx when it is a refusal, a 503 when it is
+ * temporary (`SyncSession.apply` then has the phone keep the change and retry).
+ * The raw text can quote table and constraint names, so it is logged here and
+ * the caller gets only the raised code (the app matches PHONE_NOT_VALID,
+ * SHARE_MISMATCH and friends in code + message) or a fixed line.
+ */
+export function dbRefusal(error: { message: string; code?: string }): HttpError {
   console.error('sync refusal:', error.message);
+  if (error.code && TEMPORARY.test(error.code)) {
+    return new HttpError(503, 'UNAVAILABLE', SAFE_REFUSAL);
+  }
   const raised =
     /\b[A-Z]{2,}(?:_[A-Z]+)+\b/.exec(error.message)?.[0] ?? RAISED_CODE.exec(error.message)?.[1];
+  // Postgres and PostgREST always send a code. Without one the answer came from
+  // in between (supabase-js on a failed fetch, a gateway's 502 or 504 page).
+  if (!error.code && !raised) return new HttpError(503, 'UNAVAILABLE', SAFE_REFUSAL);
   return new HttpError(400, 'VALIDATION_FAILED', raised ?? SAFE_REFUSAL);
 }
 
 const SAFE_REFUSAL = 'That change could not be saved';
+
+/**
+ * Whether a database error is a refusal: it carries a code, and not a TEMPORARY
+ * one. The same change would fail the same way every time, so retrying it would
+ * only hold back every later change in its group. An error with no database code
+ * (a failed fetch, a fault of our own) says nothing either way and is retried.
+ */
+function isFinal(code: unknown): boolean {
+  return (
+    typeof code === 'string' &&
+    /^(?:(?=.*[0-9])[0-9A-Z]{5}|PGRST[0-9]{3})$/.test(code) &&
+    !TEMPORARY.test(code)
+  );
+}
+
+/** A read made on the way to a write, under the same rule. */
+function lookupFailed(error: { message: string; code?: string }): HttpError {
+  return isFinal(error.code) ? dbRefusal(error) : new HttpError(500, 'INTERNAL', error.message);
+}
 
 function classify(error: unknown): { code: string; message: string } {
   if (error instanceof HttpError) return { code: error.code, message: error.message };

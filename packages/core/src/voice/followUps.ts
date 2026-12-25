@@ -26,6 +26,8 @@
  */
 
 import { guessCategory } from '../category/categories';
+import { addToDate } from '../personal/compute';
+import { daysInMonth } from '../time/calendar';
 
 /** Order is the tie-break: earlier wins when scores are equal. */
 export const FOLLOW_UP_KINDS = [
@@ -548,7 +550,7 @@ function parseDay(iso: string): number | null {
   const mo = Number(m[2]);
   const d = Number(m[3]);
   // Date.UTC rolls 2026-13-01 into 2027; a date that does not exist is not a date.
-  if (mo < 1 || mo > 12 || d < 1 || d > new Date(Date.UTC(y, mo, 0)).getUTCDate()) return null;
+  if (mo < 1 || mo > 12 || d < 1 || d > daysInMonth(y, mo)) return null;
   return Date.UTC(y, mo - 1, d);
 }
 
@@ -560,16 +562,7 @@ export function addDaysIso(iso: string, days: number): string {
 
 /** The same day next month; a day past the month's end lands on its last day. */
 export function nextMonthlyDate(iso: string): string {
-  const t = parseDay(iso);
-  if (t === null) return iso;
-  const d = new Date(t);
-  const day = d.getUTCDate();
-  const target = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
-  const last = new Date(
-    Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0),
-  ).getUTCDate();
-  target.setUTCDate(Math.min(day, last));
-  return target.toISOString().slice(0, 10);
+  return addToDate(iso, 'monthly', 1);
 }
 
 // ── pattern finders ────────────────────────────────────────────────────────

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { daysInMonth } from '@waves/core';
 import type {
   MirrorEvent,
   MirrorHoliday,
@@ -63,7 +64,7 @@ export function useCalendarItems(
   const company = useCompanyView(groupId);
   return useMemo(() => {
     const first = dateKey(year, month, 1);
-    const last = dateKey(year, month, new Date(Date.UTC(year, month, 0)).getUTCDate());
+    const last = dateKey(year, month, daysInMonth(year, month));
     const people = new Map(company.members.map((member) => [member.id, memberName(member, '')]));
     const items: CalendarItem[] = [];
     for (const holiday of cal.holidays)
@@ -179,10 +180,7 @@ export function useCalendarItems(
       if (dates.joinedOn) {
         const joined = new Date(`${dates.joinedOn}T00:00:00Z`);
         const years = year - joined.getUTCFullYear();
-        if (
-          years >= 1 &&
-          joined.getUTCDate() <= new Date(Date.UTC(year, joined.getUTCMonth() + 1, 0)).getUTCDate()
-        ) {
+        if (years >= 1 && joined.getUTCDate() <= daysInMonth(year, joined.getUTCMonth() + 1)) {
           const anniversary = dateKey(year, joined.getUTCMonth() + 1, joined.getUTCDate());
           if (anniversary >= first && anniversary <= last)
             items.push({

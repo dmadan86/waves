@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import {
+  parseMinorInput,
   currencySymbol,
   divideRoundHalfAwayFromZero,
   minorUnitExponent,
@@ -62,12 +63,7 @@ export function AmountKeypad({
   const [accumulator, setAccumulator] = useState<bigint | null>(null);
   const [operator, setOperator] = useState<Operator | null>(null);
 
-  const entryToMinor = (text: string): bigint => {
-    if (text === '' || text === '.') return 0n;
-    const [whole = '0', fraction = ''] = text.split('.');
-    const padded = fraction.slice(0, exponent).padEnd(exponent, '0');
-    return BigInt(whole || '0') * scale + BigInt(padded === '' ? '0' : padded);
-  };
+  const entryToMinor = (text: string): bigint => parseMinorInput(text, currency);
 
   const apply = (left: bigint, right: bigint, op: Operator): bigint => {
     switch (op) {

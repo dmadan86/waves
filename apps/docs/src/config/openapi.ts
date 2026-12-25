@@ -36,7 +36,12 @@ class SpecServerError extends Error {
 }
 
 /**
- * Replace the `url:` of the first entry in a top-level `servers:` list.
+ * Replace the `url:` of the first entry in a top-level `servers:` list, and
+ * drop that entry's `variables:` block if it has one.
+ *
+ * The API's document describes itself with a `{protocol}://{host}` template.
+ * Once the template is replaced by one address, the variables name nothing and
+ * the reference would show inputs that do not change the URL.
  *
  * A line rewrite rather than a YAML round-trip, because parsing and
  * re-emitting the document would reformat and reorder somebody else's file for
@@ -72,16 +77,21 @@ function withServerUrl(source: string, specPath: string, url: string): string {
    */
   let urlLine = -1;
   let items = 0;
+  let itemIndent = -1;
+  let entryEnd = end;
   for (let i = start + 1; i < end; i += 1) {
     const line = lines[i] as string;
-    if (/^\s*-\s/.test(line)) {
+    // Only dashes at the first server's own depth start a server; deeper ones
+    // are lists inside it, such as a variable's `enum`.
+    if (/^\s*-\s/.test(line) && (itemIndent === -1 || line.search(/\S/) === itemIndent)) {
+      itemIndent = line.search(/\S/);
       items += 1;
-      if (items > 1) break;
+      if (items > 1) {
+        entryEnd = i;
+        break;
+      }
     }
-    if (/^(\s*(?:-\s+)?)url:\s*\S/.test(line)) {
-      urlLine = i;
-      break;
-    }
+    if (urlLine === -1 && /^(\s*(?:-\s+)?)url:\s*\S/.test(line)) urlLine = i;
   }
 
   if (urlLine === -1) {
@@ -89,13 +99,30 @@ function withServerUrl(source: string, specPath: string, url: string): string {
       specPath,
       items === 0
         ? 'its `servers:` block has no entries'
-        : 'the first server has no plain `url:` line (an inline `- {url: …}` or a ' +
-            '`{variable}` template is not something this rewrite can read)',
+        : 'the first server has no plain `url:` line (an inline `- {url: …}` ' +
+            'is not something this rewrite can read)',
     );
   }
 
   const prefix = (lines[urlLine] as string).match(/^(\s*(?:-\s+)?)url:\s*/)?.[0] ?? '';
   lines[urlLine] = `${prefix}${url}`;
+
+  // `variables:` sits at the entry's own key depth; everything deeper is its body.
+  const depth = prefix.length - 'url: '.length;
+  const from = lines.findIndex(
+    (line, i) =>
+      i > start && i < entryEnd && new RegExp(`^ {${depth}}variables:\\s*(#.*)?$`).test(line),
+  );
+  if (from !== -1) {
+    let to = from + 1;
+    while (
+      to < entryEnd &&
+      ((lines[to] as string).trim() === '' || (lines[to] as string).search(/\S/) > depth)
+    ) {
+      to += 1;
+    }
+    lines.splice(from, to - from);
+  }
 
   return lines.join('\n');
 }
@@ -108,11 +135,18 @@ function withServerUrl(source: string, specPath: string, url: string): string {
  * config is loaded as ESM.
  */
 export function prepareOpenApiSpec(): string {
-  const sourcePath = path.resolve(process.cwd(), site.openApiSpec);
+  const spec = site.openApiSpecs.find((entry) => fs.existsSync(path.resolve(process.cwd(), entry)));
+  if (!spec) {
+    throw new Error(
+      `No OpenAPI document at ${site.openApiSpecs.join(' or ')} (relative to apps/docs).\n` +
+        'Copy apps/api/openapi.yaml to apps/docs/openapi/waves.yaml, or set WAVES_OPENAPI_SPEC.',
+    );
+  }
+  const sourcePath = path.resolve(process.cwd(), spec);
   const preparedPath = path.resolve(process.cwd(), PREPARED_DIR, PREPARED_FILE);
 
   const source = fs.readFileSync(sourcePath, 'utf8');
-  const rewritten = withServerUrl(source, site.openApiSpec, site.apiUrl);
+  const rewritten = withServerUrl(source, spec, site.apiUrl);
 
   fs.mkdirSync(path.dirname(preparedPath), { recursive: true });
   fs.writeFileSync(preparedPath, rewritten, 'utf8');

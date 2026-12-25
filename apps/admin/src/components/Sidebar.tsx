@@ -46,6 +46,7 @@ export const NAV: NavSection[] = [
       { href: '/retention', label: 'Uninstalls', icon: Icon.smartphone },
       { href: '/updates', label: 'App updates', icon: Icon.smartphone },
       { href: '/website', label: 'Website', icon: Icon.globe },
+      { href: '/board', label: 'Feedback board', icon: Icon.message },
       { href: '/ads', label: 'Ads', icon: Icon.activity },
       { href: '/promotions', label: 'Promotions', icon: Icon.tag },
       { href: '/campaigns', label: 'Campaigns', icon: Icon.send },

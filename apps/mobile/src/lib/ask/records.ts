@@ -10,6 +10,7 @@
  */
 
 import {
+  nextAnnualDate,
   withPeriod,
   type CurrencyCode,
   type PersonalLicence,
@@ -158,21 +159,6 @@ export function daysBetween(today: string, date: string): number {
   const t0 = Date.UTC(+a[1]!, +a[2]! - 1, +a[3]!);
   const t1 = Date.UTC(+b[1]!, +b[2]! - 1, +b[3]!);
   return Math.round((t1 - t0) / DAY_MS);
-}
-
-const pad = (n: number): string => String(n).padStart(2, '0');
-
-/** The next time a day-and-month comes round, today included. 29 Feb lands on 28 Feb in other years. */
-export function nextAnnual(today: string, month: number, day: number): string {
-  const m = isoDay.exec(today);
-  if (!m) return today;
-  const year = +m[1]!;
-  const on = (y: number): string => {
-    const last = new Date(Date.UTC(y, month, 0)).getUTCDate();
-    return `${y}-${pad(month)}-${pad(Math.min(day, last))}`;
-  };
-  const thisYear = on(year);
-  return thisYear >= today ? thisYear : on(year + 1);
 }
 
 const asMinor = (v: unknown): bigint | null => {
@@ -394,7 +380,7 @@ function datesCard(data: AskData, r: AskRecords, limit: number): AskCard {
   if (!r.dates.length) return { kind: 'text', text: s.datesNone, link };
   const rows = sortRows(
     r.dates.map((d) => {
-      const date = nextAnnual(today, d.month, d.day);
+      const date = nextAnnualDate(today, d.month, d.day);
       return {
         key: d.id,
         title: d.title,

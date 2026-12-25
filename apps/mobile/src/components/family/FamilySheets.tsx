@@ -75,7 +75,7 @@ function ChoiceChips({
   );
 }
 
-/** "Who is Renny to the family?" — any of the thirteen, or Clear. */
+/** "Who is Renee to the family?" — any of the thirteen, or Clear. */
 export function RelationshipSheet({
   visible,
   title,

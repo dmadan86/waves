@@ -1,32 +1,19 @@
 /**
- * The Personal home's smaller sections: the quick-action row, the "Upcoming &
- * Reminders" card (and its row, shared with the full list) and the Money tools
- * row. The ledger-bound cards stay in `(tabs)/me.tsx`.
+ * The Personal home's smaller sections and the upcoming rows behind them. The
+ * ledger-bound cards stay in `(tabs)/me.tsx`.
  */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRef, type RefObject } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { pickUpcoming, type PersonalRecurring, type PersonalTxn } from '@waves/core';
-import {
-  Button,
-  Card,
-  directionalIcon,
-  iconSize,
-  Row,
-  Text,
-  useTheme,
-  type TintName,
-} from '@waves/ui';
+import { directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
 
-import { useSourceLabel } from '@/components/IncomeSource';
-import { GroupRow } from '@/components/home/GroupRow';
-import { EmptyCard } from '@/components/standard';
-import { RaiseCard, useRaisePrompts } from '@/components/wealth/RaiseCard';
+import { useRaisePrompts } from '@/components/wealth/RaiseCard';
 import { useDateOccurrences } from '@/data/personalDates';
 import { usePersonalWealth } from '@/data/personalWealth';
-import { fill, plural, useStrings } from '@/i18n';
+import { fill, useStrings } from '@/i18n';
 import { usePersonalVehicles } from '@/data/vehicles';
 import { useKids } from '@/data/kids';
 import { dueText as kidDueText } from '@/lib/kidsText';
@@ -35,11 +22,7 @@ import { dueText } from '@/lib/vehicleText';
 import { regionOf } from '@/lib/wealthPlan';
 import { badgeLabel } from '@/lib/countBadge';
 import { useAuth } from '@/lib/auth';
-import { actionFor } from '@/lib/dateReminders/actions';
-import { subtitleOf, titleOf } from '@/lib/dateReminders/text';
-import { useRunDateAction } from '@/lib/dateReminders/useRunDateAction';
 import { measureAnchor } from '@/lib/measureAnchor';
-import { router } from '@/lib/navigation';
 import {
   billRows,
   dateRows,
@@ -49,7 +32,6 @@ import {
   wealthRows,
   type UpcomingRow,
 } from '@/lib/personalUpcoming';
-import { nextDateLabel } from '@/lib/recurringList';
 
 /** Bills the card looks ahead for; the full list looks further. */
 const HOME_HORIZON_DAYS = 14;
@@ -133,68 +115,6 @@ export const ICON_FOR: Record<string, keyof typeof Ionicons.glyphMap> = {
   work_anniversary: 'briefcase-outline',
 };
 
-export function UpcomingRowView({
-  row,
-  fmt,
-  last,
-}: {
-  row: UpcomingRow;
-  fmt: (amount: bigint, currency: string) => string;
-  last: boolean;
-}) {
-  const theme = useTheme();
-  const { t, locale } = useStrings();
-  const h = t.personalHome;
-  const sourceLabel = useSourceLabel();
-  const run = useRunDateAction();
-
-  if (row.raise) return <RaiseCard prompt={row.raise} />;
-
-  const item = row.item;
-  const action = item ? actionFor(item) : null;
-
-  let title: string;
-  let subtitle: string;
-  let icon: keyof typeof Ionicons.glyphMap;
-  let onPress: () => void;
-  if (item) {
-    title = titleOf(item, t.dates);
-    subtitle = subtitleOf(item, t.dates, locale);
-    icon = ICON_FOR[item.kind] ?? 'calendar-outline';
-    onPress = () =>
-      action
-        ? run(item)
-        : item.source === 'date'
-          ? router.push({ pathname: '/dates/edit', params: { id: item.id } })
-          : router.push('/dates');
-  } else {
-    title = row.title || sourceLabel(row.category ?? null) || t.personal.expense;
-    subtitle = `${row.income ? h.expected : h.due} ${nextDateLabel(row.date ?? '', locale)}`;
-    icon = row.income ? 'arrow-down-outline' : 'receipt-outline';
-    onPress = () => router.push(row.href ?? `/personal/source/${row.ruleId}`);
-  }
-
-  const pill =
-    row.inDays < 0 ? h.overdue : row.inDays === 0 ? h.today : plural(locale, row.inDays, h.inDays);
-
-  return (
-    <GroupRow
-      title={title}
-      memberLabel={subtitle}
-      amountText={row.amount !== undefined && row.currency ? fmt(row.amount, row.currency) : ''}
-      chevron
-      directionLabel={pill}
-      directionTone={row.inDays < 0 ? 'negative' : 'muted'}
-      locale={locale}
-      divider={!last}
-      icon={icon}
-      iconColor={row.inDays < 0 ? theme.color.negative : theme.color.brand}
-      tone={row.inDays < 0 ? 'negative' : undefined}
-      onPress={onPress}
-    />
-  );
-}
-
 /** A card title with an optional "View all ›" link: the shared SectionHeader. */
 export function CardTitle({
   title,
@@ -277,61 +197,6 @@ export function CardTitle({
   );
 }
 
-export function PersonalUpcomingCard({
-  rows,
-  fmt,
-}: {
-  rows: readonly UpcomingRow[];
-  fmt: (amount: bigint, currency: string) => string;
-}) {
-  const theme = useTheme();
-  const { t } = useStrings();
-  return (
-    <Card style={{ gap: theme.spacing.sm, padding: theme.spacing.lg }}>
-      <CardTitle
-        title={t.personalHome.upcomingTitle}
-        action={t.homeToday.seeAll}
-        onAction={() => router.push('/personal/upcoming')}
-      />
-      {rows.length > 0 ? (
-        <View>
-          {rows.slice(0, 3).map((row, i) => (
-            <UpcomingRowView
-              key={row.key}
-              row={row}
-              fmt={fmt}
-              last={i === Math.min(rows.length, 3) - 1}
-            />
-          ))}
-        </View>
-      ) : (
-        <EmptyCard
-          icon="calendar-outline"
-          title={t.personalHome.emptyUpcomingTitle}
-          helper={t.personalHome.emptyUpcomingHelp}
-          action={{
-            label: t.personalHome.addBill,
-            onPress: () =>
-              router.push({
-                pathname: '/personal/entry',
-                params: { repeats: '1', addRecurring: '1' },
-              }),
-          }}
-        />
-      )}
-      {rows.length === 0 ? (
-        // The licence lives inside Vehicles: one tap from an empty Home.
-        <Button
-          fullWidth
-          variant="ghost"
-          label={t.vehicles.vehicles}
-          onPress={() => router.push('/vehicles')}
-        />
-      ) : null}
-    </Card>
-  );
-}
-
 interface Tile {
   readonly key: string;
   readonly icon: keyof typeof Ionicons.glyphMap;
@@ -398,45 +263,6 @@ export function QuickActions({
         </Row>
       ))}
     </View>
-  );
-}
-
-/** The Money tools strip: pastel tiles that scroll sideways. */
-export function MoneyToolsRow({ tiles }: { tiles: readonly (Tile & { tint: TintName })[] }) {
-  const theme = useTheme();
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: theme.spacing.sm }}
-    >
-      {tiles.map((tile) => {
-        const tint = theme.tint[tile.tint];
-        return (
-          <PressableScale
-            key={tile.key}
-            accessibilityRole="button"
-            accessibilityLabel={tile.label}
-            onPress={tile.onPress}
-            style={{
-              width: 84,
-              minHeight: 72,
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: theme.spacing.xs,
-              padding: theme.spacing.sm,
-              borderRadius: theme.radius.md,
-              backgroundColor: tint.bg,
-            }}
-          >
-            <Ionicons name={tile.icon} size={iconSize.md} color={tint.ink} />
-            <Text variant="micro" align="center" numberOfLines={2} style={{ fontWeight: '600' }}>
-              {tile.label}
-            </Text>
-          </PressableScale>
-        );
-      })}
-    </ScrollView>
   );
 }
 

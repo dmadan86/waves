@@ -134,10 +134,33 @@ const RAISED_CODES: Record<string, { code: ErrorCode; retry?: boolean }> = {
   APP_LIMIT: { code: 'unprocessable' },
   TOKEN_LIMIT: { code: 'unprocessable' },
   TOKEN_TTL: { code: 'invalid_request' },
+  // What `expense-write` answers with, from its own checks and from the split
+  // arithmetic in @waves/core (`SplitErrorCode`).
+  VALIDATION_FAILED: { code: 'invalid_request' },
+  COMPANY_GROUP: { code: 'invalid_request' },
+  TWO_STEP_REQUIRED: { code: 'forbidden' },
+  READ_ONLY_CONNECTION: { code: 'forbidden' },
+  MUTATION_ID_CONFLICT: { code: 'conflict' },
+  IDEMPOTENCY_KEY_REUSED: { code: 'conflict' },
+  SPLIT_MEMBER_REMOVED: { code: 'conflict' },
+  MEMBER_REMOVED: { code: 'conflict' },
   SHARE_MISMATCH: { code: 'conflict' },
   PAYER_MISMATCH: { code: 'invalid_request' },
   INVALID_AMOUNT: { code: 'invalid_request' },
   INVALID_SPLIT_PARAMS: { code: 'invalid_request' },
+  INVALID_SPLIT: { code: 'invalid_request' },
+  EMPTY_PARTICIPANTS: { code: 'invalid_request' },
+  DUPLICATE_PARTICIPANT: { code: 'invalid_request' },
+  NEGATIVE_TOTAL: { code: 'invalid_request' },
+  NEGATIVE_SHARE: { code: 'invalid_request' },
+  EXACT_SUM_MISMATCH: { code: 'invalid_request' },
+  PERCENT_SUM_MISMATCH: { code: 'invalid_request' },
+  INVALID_WEIGHT: { code: 'invalid_request' },
+  NO_POSITIVE_WEIGHT: { code: 'invalid_request' },
+  UNCLAIMED_ITEM: { code: 'invalid_request' },
+  INVALID_ITEM: { code: 'invalid_request' },
+  ITEMIZED_TOTAL_MISMATCH: { code: 'invalid_request' },
+  UPDATE_APP_TO_SETTLE: { code: 'unprocessable' },
   STALE_REVISION: { code: 'conflict' },
   RATE_LIMITED: { code: 'rate_limited', retry: true },
   GUEST_TRIAL_EXPIRED: { code: 'forbidden' },
@@ -163,13 +186,48 @@ const SQLSTATE: Record<string, ErrorCode> = {
   '42501': 'forbidden', // insufficient privilege — RLS or a missing grant
 };
 
-export function fromUnknown(caught: unknown): ApiError {
+/** The `code` and `message` of anything thrown: an Error, or a plain object from supabase-js. */
+function partsOf(caught: unknown): { code: string; message: string } {
+  if (typeof caught !== 'object' || caught === null) return { code: '', message: '' };
+  const { code, message } = caught as { code?: unknown; message?: unknown };
+  return {
+    code: typeof code === 'string' ? code : '',
+    message: typeof message === 'string' ? message.trim() : '',
+  };
+}
+
+/**
+ * The server's own word for a refusal, and the sentence that goes with it.
+ *
+ * The database puts the word in the message (`CODE: sentence`). An edge function
+ * puts it in `code` and sends the sentence alone, which is how `WavesApiError`
+ * carries it.
+ */
+export function refusalOf(caught: unknown): { code: string; sentence: string } | null {
+  const { code, message } = partsOf(caught);
+  const match = RAISED.exec(message);
+  if (match) return { code: match[1] as string, sentence: match[2] as string };
+  return code && message ? { code, sentence: message } : null;
+}
+
+export function fromUnknown(thrown: unknown): ApiError {
+  // supabase-js reports a refusal as a plain object, and the routes throw it as
+  // it is. Hono hands `onError` only real Errors: since version 5 it wraps
+  // anything else in an Error with no message and the original as its `cause`.
+  const caught =
+    thrown instanceof Error && !thrown.message && thrown.cause !== undefined
+      ? thrown.cause
+      : thrown;
   if (caught instanceof ApiError) return caught;
 
-  const sqlstate =
-    typeof caught === 'object' && caught !== null && 'code' in caught
-      ? String((caught as { code: unknown }).code)
-      : '';
+  // Before the SQLSTATE, which says less: the database raises TOKEN_REVOKED,
+  // INSUFFICIENT_SCOPE and NOT_A_MEMBER all as 42501.
+  const refusal = refusalOf(caught);
+  const known =
+    refusal && Object.hasOwn(RAISED_CODES, refusal.code) ? RAISED_CODES[refusal.code] : undefined;
+  if (refusal && known) return new ApiError(known.code, refusal.sentence);
+
+  const { code: sqlstate, message: raw } = partsOf(caught);
   const mapped = SQLSTATE[sqlstate];
   if (mapped) {
     // The database's own sentence is not shown: it names columns and
@@ -180,19 +238,6 @@ export function fromUnknown(caught: unknown): ApiError {
         ? 'You do not have access to that.'
         : 'That request could not be applied — check the ids and values you sent.',
     );
-  }
-
-  const raw =
-    caught instanceof Error
-      ? caught.message
-      : typeof caught === 'object' && caught !== null && 'message' in caught
-        ? String((caught as { message: unknown }).message)
-        : '';
-
-  const match = RAISED.exec(raw.trim());
-  const known = match ? RAISED_CODES[match[1] as string] : undefined;
-  if (match && known) {
-    return new ApiError(known.code, match[2] as string);
   }
 
   // Not something the server chose to say. It goes in the log and the caller is

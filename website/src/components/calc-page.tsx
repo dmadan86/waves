@@ -6,7 +6,8 @@ import { AttributedLink } from '@/components/attributed-link';
 import { ArrowRight } from '@/components/icons';
 import { CompareShell, comparePageUrl } from '@/components/compare-page';
 import { StoreBadges } from '@/components/store-badges';
-import { calculators, type Calculator } from '@/content/calculators';
+import type { Calculator } from '@/content/calc-common';
+import { calculators } from '@/content/calculators';
 import { isLocale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
 import { socialMetadata } from '@/lib/compare-seo';
@@ -124,7 +125,7 @@ export async function CalcPage({
           <AttributedLink
             href={site.appUrl}
             kind="web"
-            placement={`calculator-${calc.slug}`}
+            placement={`calculator-${calc.slug.replace('/', '-')}`}
             className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-white underline underline-offset-4"
           >
             Or open the web app <ArrowRight className="h-4 w-4" />

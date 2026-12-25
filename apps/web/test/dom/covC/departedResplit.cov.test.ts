@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { Expense } from '@waves/api-client';
 
-import {
-  buildResplitItem,
-  classifyDepartedExpenses,
-  distributeByWeight,
-} from '../../../src/lib/departedResplit';
+import { computeShares, parseSplitParams } from '@waves/core';
+
+import { buildResplitItem, classifyDepartedExpenses } from '../../../src/lib/departedResplit';
 
 function bill(splitType: string, params: Record<string, unknown>, id = 'e1'): Expense {
+  const shares = computeShares({
+    amount: 10000n,
+    currency: 'INR',
+    params: parseSplitParams(params),
+    participants: ['a', 'b', 'gone'],
+    seed: id,
+  });
   return {
     id,
     group_id: 'g',
@@ -24,11 +29,7 @@ function bill(splitType: string, params: Record<string, unknown>, id = 'e1'): Ex
       split_type: splitType,
       split_params: params,
       payers: [{ member_id: 'a', amount: '10000' }],
-      shares: [
-        { member_id: 'a', amount: '0' },
-        { member_id: 'b', amount: '0' },
-        { member_id: 'gone', amount: '0' },
-      ],
+      shares: [...shares].map(([member_id, amount]) => ({ member_id, amount: String(amount) })),
     },
   } as unknown as Expense;
 }
@@ -49,7 +50,7 @@ describe('re-splitting a departed member, by kind', () => {
       bill('percent', { kind: 'percent', basisPoints: { a: 2000, b: 6000, gone: 2000 } }),
     );
     expect(candidate.memberShare).toBe(2000n);
-    const item = buildResplitItem(candidate, 'gone', 'proportional')!;
+    const item = buildResplitItem(candidate, 'proportional')!;
     expect(item.split_type).toBe('percent');
     expect(item.base_version_no).toBe(3);
     expect(byId(item.shares)).toEqual({ a: '2500', b: '7500' });
@@ -57,7 +58,7 @@ describe('re-splitting a departed member, by kind', () => {
 
   it('keeps a shares bill a shares bill', () => {
     const candidate = only(bill('shares', { kind: 'shares', weights: { a: 1, b: 3, gone: 4 } }));
-    const item = buildResplitItem(candidate, 'gone', 'proportional')!;
+    const item = buildResplitItem(candidate, 'proportional')!;
     expect(item.split_type).toBe('shares');
     expect(item.split_params).toMatchObject({ kind: 'shares', weights: { a: 1, b: 3 } });
     expect(total(item.shares)).toBe(10000n);
@@ -67,7 +68,7 @@ describe('re-splitting a departed member, by kind', () => {
     const candidate = only(
       bill('exact', { kind: 'exact', amounts: { a: '1000', b: '3000', gone: '6000' } }),
     );
-    const item = buildResplitItem(candidate, 'gone', 'proportional')!;
+    const item = buildResplitItem(candidate, 'proportional')!;
     expect(item.split_type).toBe('exact');
     expect(byId(item.shares)).toEqual({ a: '2500', b: '7500' });
   });
@@ -76,7 +77,7 @@ describe('re-splitting a departed member, by kind', () => {
     const candidate = only(
       bill('exact', { kind: 'exact', amounts: { a: '1000', b: '3000', gone: '6000' } }),
     );
-    const item = buildResplitItem(candidate, 'gone', 'share_equally')!;
+    const item = buildResplitItem(candidate, 'share_equally')!;
     expect(byId(item.shares)).toEqual({ a: '4000', b: '6000' });
   });
 
@@ -84,7 +85,7 @@ describe('re-splitting a departed member, by kind', () => {
     const expense = bill('exact', { kind: 'exact', amounts: { a: '0', b: '0', gone: '10000' } });
     const { custom } = classifyDepartedExpenses([expense], 'gone', 'a');
     expect(custom[0]!.noneRemaining).toBe(true);
-    expect(buildResplitItem(custom[0]!, 'gone', 'equal')).toBeNull();
+    expect(buildResplitItem(custom[0]!, 'equal')).toBeNull();
   });
 
   it('sets aside a bill they paid', () => {
@@ -93,24 +94,5 @@ describe('re-splitting a departed member, by kind', () => {
       { member_id: 'gone', amount: '10000' },
     ];
     expect(classifyDepartedExpenses([expense], 'gone').paid).toHaveLength(1);
-  });
-});
-
-describe('distributeByWeight', () => {
-  it('splits equally when every weight is zero, remainder to the first', () => {
-    const out = distributeByWeight(10n, [
-      ['a', 0n],
-      ['b', 0n],
-      ['c', 0n],
-    ]);
-    expect([...out.values()]).toEqual([4n, 3n, 3n]);
-  });
-
-  it('gives the remainder to the largest fraction', () => {
-    const out = distributeByWeight(10n, [
-      ['a', 1n],
-      ['b', 2n],
-    ]);
-    expect(Object.fromEntries(out)).toEqual({ a: 3n, b: 7n });
   });
 });

@@ -5,7 +5,7 @@
  * Three lines, built to hold at 360dp without the amount wrapping or the name
  * being cut to a stub:
  *
- *   1. avatar · "You paid Renny Benita" · ₹26,328.00 (one line each, shrinking
+ *   1. avatar · "You paid Renee Brook" · ₹26,328.00 (one line each, shrinking
  *      before wrapping),
  *   2. "Paid on 8 Oct · Waiting for confirmation" (the date opens a picker),
  *   3. the proof thumbnails with an add tile (up to two),

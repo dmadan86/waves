@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type MirrorCompanyDoc } from '@waves/core';
+import { companyPeriodRange, percentToMinor, type MirrorCompanyDoc } from '@waves/core';
 
 import {
   docPaymentPayload,
@@ -10,8 +10,6 @@ import {
   filterDocs,
 } from '@/lib/company/documents';
 import { buildCompanyExportCsv, safeCellText, type CompanyExportModel } from '@/lib/company/export';
-import { percentToMinor } from '@/lib/company/discount';
-import { periodRange } from '@/lib/company/period';
 
 const doc = (over: Partial<MirrorCompanyDoc>): MirrorCompanyDoc =>
   ({
@@ -103,7 +101,10 @@ describe('company documents', () => {
   });
 
   it('period range', () => {
-    expect(periodRange('last', '2026-01-15')).toEqual({ from: '2025-12-01', to: '2025-12-31' });
+    expect(companyPeriodRange('last', '2026-01-15')).toEqual({
+      from: '2025-12-01',
+      to: '2025-12-31',
+    });
   });
 });
 

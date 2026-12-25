@@ -148,6 +148,12 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: vercel deploy --prebuilt ${{ github.event.inputs.target == 'production' && '--prod' || '' }} --token="$VERCEL_TOKEN"
 
+      # The docs site uploads only its own directory, so the API's OpenAPI
+      # document has to be put inside it first (apps/docs/src/config/site.ts).
+      - name: Copy the OpenAPI document into the docs upload
+        if: matrix.app == 'docs'
+        run: mkdir -p apps/docs/openapi && cp apps/api/openapi.yaml apps/docs/openapi/waves.yaml
+
       - name: Deploy (built on Vercel)
         if: matrix.app == 'website' || matrix.app == 'docs'
         working-directory: ${{ env.VERCEL_CWD }}

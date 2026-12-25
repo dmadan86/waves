@@ -11,9 +11,11 @@
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+
+import { sourcePath } from './support/sourcePaths';
 
 const SRC = join(__dirname, '..', 'src');
 
@@ -29,7 +31,7 @@ describe('the currency picker', () => {
   it('is drawn by CurrencySheet alone', () => {
     const drawing = sources(SRC)
       .filter((file) => /COMMON_CURRENCIES\.map\(/.test(readFileSync(file, 'utf8')))
-      .map((file) => relative(SRC, file));
+      .map((file) => sourcePath(SRC, file));
     expect(drawing).toEqual([]);
   });
 

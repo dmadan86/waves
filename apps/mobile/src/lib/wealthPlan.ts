@@ -6,6 +6,8 @@
 
 import type { RentalDraft } from '@/data/personalWealth';
 import {
+  clampedDate,
+  nextDateOnDay,
   byCodeUnit,
   addPlanDays,
   monthKey,
@@ -97,18 +99,11 @@ export const investmentCategory = (type: InvestmentType): string => `inv.${type}
 /** A due date in `month` ('YYYY-MM') on `day`, clamped to the month's length. */
 export function dateInMonth(month: string, day: number): string {
   const [y, m] = month.split('-').map(Number) as [number, number];
-  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  return `${month}-${String(Math.min(day, last)).padStart(2, '0')}`;
+  return clampedDate(y, m, day);
 }
 
 /** The first due date on or after `today` for a monthly-style schedule on `day`. */
-export function firstDue(today: string, day: number): string {
-  const here = dateInMonth(today.slice(0, 7), day);
-  if (here >= today) return here;
-  const [y, m] = today.slice(0, 7).split('-').map(Number) as [number, number];
-  const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
-  return dateInMonth(next, day);
-}
+export const firstDue = nextDateOnDay;
 
 /**
  * The first rent due to track. An existing tenancy that began long ago starts

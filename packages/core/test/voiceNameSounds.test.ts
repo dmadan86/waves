@@ -4,28 +4,28 @@ import { parseVoiceIntent } from '../src/voice/intent';
 import { namesSoundAlike, resolveSpokenName, romanise } from '../src/voice/names';
 
 describe('names a phone recogniser mishears as words', () => {
-  it('hears "rainy" as Renny', () => {
-    expect(namesSoundAlike('rainy', 'renny')).toBe(true);
-    expect(namesSoundAlike('raini', 'renny')).toBe(true);
+  it('hears "rainy" as Renee', () => {
+    expect(namesSoundAlike('rainy', 'renee')).toBe(true);
+    expect(namesSoundAlike('raini', 'renee')).toBe(true);
   });
 
   it('still keeps unrelated words apart', () => {
     expect(namesSoundAlike('rainy', 'ravi')).toBe(false);
-    expect(namesSoundAlike('any', 'renny')).toBe(false);
+    expect(namesSoundAlike('any', 'renee')).toBe(false);
   });
 
-  it('resolves "rainy" to Renny among the group', () => {
+  it('resolves "rainy" to Renee among the group', () => {
     const result = resolveSpokenName('rainy', [
-      { id: 'r', name: 'Renny Benita' },
+      { id: 'r', name: 'Renee Brook' },
       { id: 'v', name: 'Ravi' },
       { id: 'a', name: 'Anu' },
     ]);
     expect(result).toMatchObject({ status: 'resolved', id: 'r', fuzzy: true });
   });
 
-  it('resolves "raining" to Renny among the group', () => {
+  it('resolves "raining" to Renee among the group', () => {
     const result = resolveSpokenName('raining', [
-      { id: 'r', name: 'Renny Benita' },
+      { id: 'r', name: 'Renee Brook' },
       { id: 'v', name: 'Ravi' },
       { id: 'a', name: 'Anu' },
     ]);
@@ -43,9 +43,9 @@ describe('names the way recognisers really write them', () => {
     { id: 'jack', name: 'Jack' },
     { id: 'john', name: 'John' },
     { id: 'murugan', name: 'Murugan' },
-    { id: 'renny', name: 'Renny' },
+    { id: 'renee', name: 'Renee' },
     { id: 'dileep', name: 'Dileep' },
-    { id: 'me', name: 'Madan', isMe: true },
+    { id: 'me', name: 'Vivek', isMe: true },
   ];
   const resolve = (heard: string) => resolveSpokenName(heard, group);
 
@@ -81,7 +81,7 @@ describe('names the way recognisers really write them', () => {
   });
 
   it('hears an everyday word as a name only when it sounds the same', () => {
-    expect(resolve('rainy')).toMatchObject({ status: 'resolved', id: 'renny' });
+    expect(resolve('rainy')).toMatchObject({ status: 'resolved', id: 'renee' });
     expect(resolve('delete')).toEqual({ status: 'unresolved' });
     expect(resolve('mother')).toEqual({ status: 'unresolved' });
   });
@@ -100,7 +100,7 @@ describe('sentences a recogniser mangled around a name', () => {
     { id: 'rahul', name: 'Rahul' },
     { id: 'deepak', name: 'Deepak' },
     { id: 'jobin', name: 'Jobin' },
-    { id: 'me', name: 'Madan', isMe: true },
+    { id: 'me', name: 'Vivek', isMe: true },
   ];
   const parse = (said: string) => parseVoiceIntent(said, { members });
 

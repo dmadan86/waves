@@ -3,6 +3,7 @@ import type { MetadataRoute } from 'next';
 import { answersUpdated } from '@/content/answers';
 import { posts } from '@/content/blog';
 import { competitors, compareSlug } from '@/content/competitors';
+import { tools } from '@/content/tools';
 import { useCases } from '@/content/use-cases';
 import { routeLocales } from '@/lib/route-locales';
 import { absoluteUrl, hreflangLanguages } from '@/lib/site';
@@ -46,7 +47,11 @@ const paths = [
   '/guest-stay-cost-calculator',
   '/noisy-neighbour-cost-calculator',
   '/contents-insurance-calculator',
+  ...tools.map((t) => `/${t.slug}`),
   '/press',
+  '/feedback',
+  '/roadmap',
+  '/changelog',
   '/answers',
   '/use-cases',
   ...useCases.map((u) => `/use-cases/${u.slug}`),

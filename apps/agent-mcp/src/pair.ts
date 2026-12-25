@@ -90,9 +90,9 @@ export function pairIds(
  *
  * A pair is a group with two live members, one of them you. The other is
  * matched by their whole name first, then — for a single word — by first name,
- * so "Renny" finds Renny Benita. More than one pair answering to the name is
+ * so "Renee" finds Renee Brook. More than one pair answering to the name is
  * returned as ambiguous rather than picked from: the Friends screen makes a new
- * group every time somebody is added, so two "Rennys" can be two people, and
+ * group every time somebody is added, so two "Renees" can be two people, and
  * choosing puts a real debt on one of them.
  */
 export function findPair(

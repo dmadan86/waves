@@ -1,5 +1,5 @@
 /**
- * "Madan says you are Renny in Goa trip — Yes, that is me / Not me."
+ * "Vivek says you are Renee in Goa trip — Yes, that is me / Not me."
  *
  * The in-app half of a member link request (link_placeholder_member), for the
  * person asked. It sits above the group list on Home and is the whole of the

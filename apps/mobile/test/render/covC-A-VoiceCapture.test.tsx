@@ -193,7 +193,7 @@ describe('VoiceCapture', () => {
   });
 
   it('opens on-device, hears a sentence and hands it on at end', async () => {
-    const { onDone, onStage } = await mount({ hints: ['Renny'], onListen: vi.fn() });
+    const { onDone, onStage } = await mount({ hints: ['Renee'], onListen: vi.fn() });
     expect(S.started.length).toBe(1);
     expect(onStage).toHaveBeenCalled();
     S.handlers.start!();

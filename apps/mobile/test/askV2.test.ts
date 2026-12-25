@@ -9,6 +9,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  nextAnnualDate,
   buildStatementDigest,
   parseStatementDigest,
   spendRows,
@@ -43,7 +44,6 @@ import {
 import { isLinkTarget, linkButtons, linkRoute, parseAskLinks } from '../src/lib/ask/links';
 import {
   daysBetween,
-  nextAnnual,
   readChildRecord,
   readRecordQuestion,
   type AskRecords,
@@ -598,9 +598,9 @@ describe('record answers (free, on the phone)', () => {
       kind: 'dated',
       rows: [{ title: 'Amma · Birthday', date: '2027-01-03' }],
     });
-    expect(nextAnnual('2026-10-19', 10, 19)).toBe('2026-10-19');
-    expect(nextAnnual('2027-03-01', 2, 29)).toBe('2028-02-29');
-    expect(nextAnnual('2026-03-01', 2, 29)).toBe('2027-02-28');
+    expect(nextAnnualDate('2026-10-19', 10, 19)).toBe('2026-10-19');
+    expect(nextAnnualDate('2027-03-01', 2, 29)).toBe('2028-02-29');
+    expect(nextAnnualDate('2026-03-01', 2, 29)).toBe('2027-02-28');
     expect(daysBetween('2026-10-19', '2026-10-18')).toBe(-1);
   });
   it('kids: fees due from child records when the kind exists', () => {

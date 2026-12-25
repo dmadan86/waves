@@ -9,3 +9,6 @@ build/
 # reference exists to prevent.
 docs/api/reference/
 .openapi/
+
+# The copy of apps/api/openapi.yaml the deploy workflow makes.
+openapi/

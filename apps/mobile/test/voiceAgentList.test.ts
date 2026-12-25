@@ -11,7 +11,7 @@ const local: AgentLocalData = {
       name: 'Home',
       currency: 'INR',
       members: [
-        { id: 'm1', name: 'Madan', isViewer: true },
+        { id: 'm1', name: 'Vivek', isViewer: true },
         { id: 'm2', name: 'Ravi', isViewer: false },
       ],
     },

@@ -2,7 +2,7 @@
 
 **Companion to:** `waves-adr.md` (the ADRs are binding; this TDR describes _how_ to build them).
 **Audience:** Claude Code (or any engineer) implementing the product. Build in milestone order (§10); each milestone has acceptance criteria.
-**Amendments:** §12 lists everything that shipped which this document originally did not say, and why. Read it before trusting a section to be complete.
+**Amendments:** §12 lists everything that shipped which this document originally did not say, and why. Read it before trusting a section to be complete; §12.1 lists where the code currently departs from a decision.
 
 ---
 
@@ -22,7 +22,7 @@
 │  Operator console (admin)   │        │      invite-mint, invite-accept, │
 └─────────────────────────────┘        │      receipt-parse (LLM),        │
                                        │      export-data, fx-rate,       │
-        Claude API (vision) ◄──────────│      otp-send, r2-sign,          │
+        LLMs via OpenRouter ◄──────────│      otp-send, r2-sign,          │
         Expo Push / email    ◄──────────│      notify-fanout, email-events,│
         Cloudflare R2        ◄──────────│      email-unsubscribe, …        │
                                        └──────────────────────────────────┘
@@ -35,7 +35,7 @@
 ```
 waves/
 ├── apps/mobile/            # Expo app (TypeScript strict); watch + widget targets live under targets/
-├── apps/web/               # full web client (Next.js) — group view, add expense, join
+├── apps/web/               # full web client (Next.js) — groups, companies, settle-up, "Me", join
 ├── apps/admin/             # operator console (Next.js, port 3100)
 ├── apps/api/               # the public developer API — tokens, OAuth 2.1, /v1 (Next.js + Hono) (A65)
 ├── apps/docs/              # the help site and the API reference (Docusaurus) (A70)
@@ -46,7 +46,7 @@ waves/
 ├── packages/ui/            # shared RN primitives (Sheet, Popup, buttons, tokens)
 ├── packages/api-client/    # typed calls into the edge functions, shared by web, admin and apps/api
 ├── supabase/
-│   ├── functions/          # the sixteen edge functions (invite-mint, receipt-parse, notify-fanout, …)
+│   ├── functions/          # every edge function (invite-mint, receipt-parse, notify-fanout, …)
 │   └── templates/          # GoTrue's five auth mails, uploaded by `config push` (A63)
 ├── infra/                  # the self-host escape hatch and the R2 image worker
 ├── docs/                   # per-feature design notes the amendments in §12 point at
@@ -92,7 +92,7 @@ profiles(id UUID PK ↔ auth.users, display_name TEXT, avatar_url TEXT,
          payment_rail TEXT NULL, payment_handle TEXT NULL,  -- see RailId in @waves/core
          country_code CHAR(2) NULL, address TEXT NULL,
          default_currency CHAR(3) DEFAULT 'INR', locale TEXT DEFAULT 'en',
-         notification_prefs JSONB,   -- four push switches, honoured at claim time (A68)
+         notification_prefs JSONB,   -- push switches, honoured at claim time (A68, §7.2)
          discoverable_by_phone BOOL, discoverable_by_email BOOL,  -- A67
          contact_visibility TEXT,    -- 'nobody' | 'groups' (A67)
          -- per-owner cursors behind the personal sync scopes (§4)
@@ -104,7 +104,8 @@ profiles(id UUID PK ↔ auth.users, display_name TEXT, avatar_url TEXT,
 
 -- Groups & membership
 groups(id, name TEXT NULL, photo_path TEXT NULL, join_token TEXT NULL,  -- durable join link (A47)
-       type TEXT CHECK (type IN ('trip','home','couple','event','friends','other')),
+       type TEXT CHECK (type IN ('trip','home','event','friends','other','company',
+                                'couple')),   -- 'couple' is retired; writes map to 'home'
        country_code CHAR(2) NULL,
        default_currency CHAR(3), simplify_debts BOOL DEFAULT true,
        cover_emoji TEXT,
@@ -119,7 +120,8 @@ groups(id, name TEXT NULL, photo_path TEXT NULL, join_token TEXT NULL,  -- durab
 
 group_members(id, group_id FK, profile_id FK NULL,      -- NULL ⇒ ghost member
               ghost_name TEXT NULL,                     -- exactly one of profile_id/ghost_name
-              role TEXT CHECK (role IN ('admin','member')) DEFAULT 'member',
+              role TEXT CHECK (role IN ('admin','member',
+                                        'manager','vendor')) DEFAULT 'member',  -- last two: company groups
               joined_via TEXT, left_at TIMESTAMPTZ NULL,
               UNIQUE(group_id, profile_id))
 
@@ -134,7 +136,7 @@ expense_versions(id, expense_id FK, version_no INT, author_member_id FK,
                  description TEXT, category TEXT, expense_date DATE,
                  currency CHAR(3), amount BIGINT,
                  split_type TEXT CHECK (split_type IN
-                   ('equal','exact','percent','shares','adjustment','itemized')),
+                   ('equal','exact','percent','shares','adjustment','itemized','units')),
                  split_params JSONB,        -- weights/percents/adjustments per member
                  fx JSONB NULL,             -- {num, den, ts, source} if ≠ group currency
                  receipt_id FK NULL, notes TEXT,
@@ -184,11 +186,11 @@ notifications(id, profile_id FK, group_id FK NULL, kind TEXT,      -- the delive
               channels TEXT[],                 -- ['in_app','push','email']
               push_status TEXT NULL,           -- queued|sent|delivered|failed|suppressed
               push_attempts INT, push_next_retry_at TIMESTAMPTZ NULL,   -- 3 tries, with backoff
-              email_status TEXT NULL,          -- same enum
+              email_status TEXT NULL,          -- same enum, plus bounced|complained from the webhook
               dedupe_key TEXT UNIQUE NULL,     -- one row per (recipient, event) — rerunning is a no-op
               read_at NULL, created_at)
 
-email_suppression(address TEXT PK, reason TEXT, detail JSONB)
+email_suppressions(address TEXT PK, reason TEXT, detail JSONB)
               -- keyed on the mailbox, not the profile: a complaint outlives the account
 
 email_events(id, notification_id FK NULL, profile_id FK, resend_email_id TEXT,
@@ -196,7 +198,9 @@ email_events(id, notification_id FK NULL, profile_id FK, resend_email_id TEXT,
              payload JSONB, created_at)        -- fed by Resend webhook
 
 -- Named but not sketched: the columns are in `schema.prisma`, and what matters
--- at this level is that these exist and what each is for.
+-- at this level is that these exist and what each is for. Not a complete list:
+-- the company, encrypted-sync, family, ads/credits and two-step tables, among
+-- others, are only in `schema.prisma`.
 sync_mutations        -- the idempotency ledger: every queued mutation by its client
                       --   UUID plus the result it produced, so replaying a queue returns
                       --   the original answer instead of acting twice. Service-role only,
@@ -262,6 +266,7 @@ pairwise_balances(group_id, from_member_id, to_member_id, currency, amount BIGIN
 - exact: must sum to amount (validate).
 - percent: integer basis points (10000 = 100%), same remainder rule.
 - shares/adjustment: weights → proportional; adjustments applied then residual split equally.
+- units: split between families first (by weight, exact amount or percent), then inside each family; same remainder rule.
 - itemized: per-member item subtotals; shared items split equally among claimers (remainder rule); tax/tip/service/discount prorated by subtotal ratio; unclaimed items block finalization.
   **Invariant (property-tested):** `Σ shares === amount` for all inputs.
 
@@ -277,12 +282,12 @@ Allocations reduce specific expense receivables; unallocated amount applies olde
 
 ## 4. Sync protocol (ADR-005)
 
-The client keeps one generic row store, not a copy of the server's shape: `mirror_rows(table_name, id, group_id, seq, json)` holds every synced row as the JSON the server sent, `pending_mutations(client_mutation_id, seq, json)` is the durable queue, `sync_cursors(group_id, seq)` remembers how far each scope has been pulled, and `drafts(key, json, saved_at)` holds half-typed screens. One table rather than twenty means a new synced table costs no client migration.
+The client keeps one generic row store, not a copy of the server's shape: `mirror_rows(table_name, id, group_id, seq, json)` holds every synced row as the JSON the server sent, `pending_mutations(client_mutation_id, seq, json)` is the durable queue, `sync_cursors(group_id, seq)` remembers how far each scope has been pulled, and `drafts(key, json, saved_at)` holds half-typed screens. Beside those sit a few phone-only tables: `personal_local`, `retained_work` and the `e2ee_*` set. One table rather than twenty means a new synced table costs no client migration.
 
-Every `json` value is encrypted at rest — XChaCha20-Poly1305 with a device-only key in the OS keystore, and per-row associated data binding each ciphertext to its own primary key so a row cannot be moved to another id. `PRAGMA secure_delete = ON` keeps freed pages from holding the old bytes. A row the key will not open is quarantined, never deleted: that ciphertext is the only copy of somebody's offline work, and a key restored later can still read it.
+Every `json` value in the mirror and the queue is encrypted at rest — XChaCha20-Poly1305 with a device-only key in the OS keystore, and per-row associated data binding each ciphertext to its own primary key so a row cannot be moved to another id. `PRAGMA secure_delete = ON` keeps freed pages from holding the old bytes. A row the key will not open is quarantined, never deleted: that ciphertext is the only copy of somebody's offline work, and a key restored later can still read it.
 
 1. Every user action → apply optimistically to SQLite → enqueue mutation (UUID = idempotency key).
-2. Sync loop (on connectivity/foreground/push): POST batch to `/sync` edge function → server applies in order, upserting by `client_mutation_id` (replay-safe), returns authoritative rows + a cursor per _scope_ (monotonic `updated_seq`). A scope is usually a group, but four of them are a person: captures, the user's category-tag catalog, their ghost merges and the personal-finance ledger each ride a suffixed key derived from the owner's user id (`personalScope`, `ghostMergesScope`, `categoryTagsScope` in `@waves/core`), occupying the envelope's group slot so one queue and one cursor mechanism serve both. The server pages each table and sets `hasMore` when it truncated one; a client that ignores it syncs the first page and silently loses the rest.
+2. Sync loop (on connectivity/foreground/push): POST batch to `/sync` edge function → server applies in order, upserting by `client_mutation_id` (replay-safe), returns authoritative rows + a cursor per _scope_ (monotonic `updated_seq`). A scope is usually a group, but seven of them are a person. Captures ride the bare user id; the category-tag catalog, ghost merges, the personal-finance ledger, pack installs, group pins and group mutes each ride a suffixed key derived from it (`categoryTagsScope`, `ghostMergesScope`, `personalScope`, `packInstallsScope`, `groupPinsScope`, `groupMutesScope` in `@waves/core`), occupying the envelope's group slot so one queue and one cursor mechanism serve both. The server pages each table and sets `hasMore` when it truncated one; a client that ignores it syncs the first page and silently loses the rest.
 3. Client pulls changes since cursor (also fed live by Realtime), reconciles SQLite, recomputes local derived balances with `packages/core` (must match server).
 4. Conflict: two edits to same expense → both become versions; later server-receipt wins as `current_version_id`; loser surfaced in activity feed ("Asha's edit replaced yours — view/restore").
 
@@ -303,7 +308,7 @@ Payer taps "Settle ₹420 with Priya"
     or show the QR fallback)
  → Linking.openURL → payer's app chooser → payer returns
  → "Did the payment go through?" [Yes → settlement initiated] [No/cancel]
- → Priya gets push: "Madan says he paid you ₹420 — confirm?" [Confirm → confirmed]
+ → Priya gets push: "Vivek says he paid you ₹420 — confirm?" [Confirm → confirmed]
  → No response in 7 days → auto_confirmed (both notified); dispute reopens it
 ```
 
@@ -319,11 +324,15 @@ Only three rails can build a link — UPI an app intent, Cash App and PayPal a w
 
 ## 6. Receipt AI pipeline (ADR-008)
 
-Edge function `receipt-parse`: input `{storage_path | raw_text, group_id}` → membership check → rate limit → monthly scan quota (`waves_receipt_scan_quota`) → per-group receipt cap (`waves_can_add_receipt`), both _before_ the model call, because the point is not to spend the money rather than to notice afterwards that we did → the stored image (already resized to ≤2000px and WebP on the phone) read as service role, with the object path required to start with `${group_id}/` since that read bypasses bucket RLS → Claude vision call with a strict JSON schema →
+Edge function `receipt-parse`: input `{storagePath | rawText, groupId}`, or an inline image with no group for a bill captured before it has one (monthly quota only, nothing stored) → membership check → rate limit → monthly scan quota (reserved with `waves_receipt_scan_reserve`) → per-group receipt cap (`waves_can_add_receipt`), both _before_ the model call, because the point is not to spend the money rather than to notice afterwards that we did → the stored image (already resized to ≤2000px and WebP on the phone) read as service role, with the object path required to start with `${group_id}/` since that read bypasses bucket RLS → exact-match cache (the same image in the same group returns the stored parse and spends no quota) → vision model call with a strict JSON schema →
 `{merchant, date, currency, items[{label, qty, unit_price, total, confidence}], subtotal, taxes[{label,amount}], service_charge, tip, discounts[], grand_total}` → arithmetic validation by `checkReceipt` in `@waves/core` (Σ ≈ grand_total, tolerance 1 minor unit; else `needs_review` and the offending lines flagged) → persist to `receipts.parsed`. The model is told not to correct a receipt whose own arithmetic is wrong, because the check only works if it has not silently fixed anything — so `reconciles` is computed here, never returned by the model.
 Client review screen: editable line items → publish → group members claim items live (Realtime) → finalize creates the itemized expense via §3.1. Prompt must handle Tamil/Hindi/regional scripts and pasted Swiggy/Zomato/WhatsApp text bills. Track per-scan token cost in a `usage_events` table.
 
-**On-device OCR first (amendment A5).** The phone reads the bill with ML Kit. The platform document scanner (`VNDocumentCameraViewController` / ML Kit) crops and de-skews the page first, because a photograph taken at a table is at an angle on a patterned cloth.
+_Note, 2026-12-22 — departs from ADR-008._ ADR-008 names the Claude API. `receipt-parse` now reaches its models through OpenRouter: `anthropic/claude-haiku-5.5` first, `google/gemini-3.5-flash` as the fallback, overridable with `RECEIPT_MODELS`. The single edge-function seam and the server-only key are unchanged. The decision has not been amended.
+
+**On-device OCR first (amendment A5).** _Note, 2026-12-22 — departs from ADR-008 and A5._ On-device text recognition was removed on 2026-10-04 (#1126) to cut the download size: `recogniseReceipt` (`apps/mobile/src/lib/ocr.ts`) always returns null, so every scan uploads the image, and the capture screen calls `receipt-parse` too. `parseReceiptText` is still in `@waves/core` and nothing in the apps calls it. The design below is the decision as made, not what runs today.
+
+The phone reads the bill with ML Kit. The platform document scanner (`VNDocumentCameraViewController` / ML Kit) crops and de-skews the page first, because a photograph taken at a table is at an angle on a patterned cloth.
 
 What happens to that text is a ladder, cheapest rung first. A pure parser in `@waves/core` (`parseReceiptText`) recovers the merchant, the grand total and the priced lines from the OCR text by rule — no network, no model, no metered scan — and scores itself with the same `checkReceipt` arithmetic the model path uses, so the caller knows how much to trust it. That is what the capture screen uses, and it is why an amount appears the moment the shutter closes instead of waiting on a round trip. Above it, `raw_text` can be posted to `receipt-parse`, which costs about a tenth of a photo scan and keeps the image on the phone. The photograph itself only leaves the device when the text is not enough — the model understands layout, and a crumpled thermal bill is exactly where rules stop working.
 
@@ -358,21 +367,22 @@ Defaults per ADR-010: immediate push only for events **involving me**; everythin
 ### 7.2 App (push) notifications — Expo
 
 - On login + app-start, register `expo_push_token` into `push_tokens` (one row per device; multi-device supported; revoke on logout).
-- `notify-fanout` sends via the Expo Push API in batches of ≤100 and reads the tickets that come back: `DeviceNotRegistered` → revoke the token row; anything else → `push_status = 'failed'` with `push_attempts` and `push_next_retry_at`, three tries with backoff, claimed by the next run. A ticket means Expo accepted it, which is as much as this layer can know — the phone may be off, and saying more in the database would be a lie the UI would repeat. Push _receipts_, which would say what happened after that, are not polled yet. A recipient with no live token is closed out terminally rather than left retryable: no device is a decision, not a failure, and a row that retries forever sits in every future claim's way.
+- `notify-fanout` sends via the Expo Push API in batches of ≤100 and reads the tickets that come back: `DeviceNotRegistered` → revoke the token row; anything else → `push_status = 'failed'` with `push_attempts` and `push_next_retry_at`, three tries with backoff, claimed by the next run. A ticket means Expo accepted it, which is as much as this layer can know — the phone may be off, and saying more in the database would be a lie the UI would repeat. Push _receipts_, which say what happened after that, are polled on later runs (`getReceipts`), mainly to find dead devices and revoke their tokens. A recipient with no live token is closed out terminally rather than left retryable: no device is a decision, not a failure, and a row that retries forever sits in every future claim's way.
 - Every push carries a `deep_link` (`waves://group/<id>/expense/<id>` etc., handled by Expo Router linking config) so tapping lands on the exact object.
 - One Android channel today (`default`), and no iOS notification categories. The intent stands and the shape is known — `money` at high importance for owe/settle/nudge, `activity` at default, `digest` low; a "Confirm received" button straight on a settlement-confirm push — but the sender types the channel as a literal, so splitting it is a change in `@waves/core` and the app together, not a config tweak.
 - Rate limits: nudges 1/day/pair (enforced in SQL); collapse keys so 5 rapid expenses in one group become one updated notification, not five.
-- **The four switches are read at claim time** (amendment A68). `waves_pref_key_for_kind(kind)` maps every kind to one of `involvesMe`, `settlementRequests`, `groupActivityDigest` or `nudges`, and `waves_claim_push_notifications` closes a refused row out as `push_status = 'suppressed'` with `push_next_retry_at` left NULL — terminal, because a preference is a decision rather than a delivery that failed, and it does not come back on by itself. `new_device_login` maps to no switch and is never suppressed (A63). The check is deliberately here rather than in `waves_notify`: the row is the record that something happened and the email half may still want it, so what is suppressed is the delivery and not the fact.
+- **The switches are read at claim time** (amendment A68). `waves_pref_key_for_kind(kind)` maps every kind to one of `involvesMe`, `settlementRequests`, `groupActivityDigest`, `nudges` or, for company groups, `companyUpdates`, and `waves_claim_push_notifications` closes a refused row out as `push_status = 'suppressed'` with `push_next_retry_at` left NULL — terminal, because a preference is a decision rather than a delivery that failed, and it does not come back on by itself. `new_device_login` maps to no switch and is never suppressed (A63). The check is deliberately here rather than in `waves_notify`: the row is the record that something happened and the email half may still want it, so what is suppressed is the delivery and not the fact.
 - **One group can be muted without the rest** (amendment A82). The same claim then looks for a live `group_mutes` row for (recipient, the notification's `group_id`) and closes the row out as `suppressed` in exactly the same way. A notification with no group (`new_device_login`) is never touched by a mute, and email is not affected: it is already limited to a short whitelist.
 
 ### 7.3 Email — Resend
 
-- **Provider: Resend by default, SendGrid selectable** (amendment A52) — called only from edge functions (`RESEND_API_KEY` / `SENDGRID_API_KEY` in function env, never in the app), chosen with `EMAIL_PROVIDER`. Sending domain ~~`mail.waves.app`~~ ~~`mail.dmadan.com`~~ **`wavs.co.in`** (amendments A28, A63) with SPF + DKIM + DMARC configured before first send; `From: Waves <hello@wavs.co.in>`, overridable with `EMAIL_FROM`. Auth mail (the confirmation and the login code) leaves through the same Resend account, as GoTrue SMTP — see `[auth.email.smtp]`.
+- **Provider: Resend by default, SendGrid selectable** (amendment A52) — called only from edge functions (`RESEND_API_KEY` / `SENDGRID_API_KEY` in function env, never in the app), chosen with `EMAIL_PROVIDER`. Sending domain ~~`mail.waves.app`~~ ~~`mail.dmadan.com`~~ **`wavs.co.in`** (amendments A28, A63) with SPF + DKIM + DMARC configured before first send; `From: Waves <hello@wavs.co.in>`, overridable with `EMAIL_FROM`. Auth mail (the confirmation and the login code) goes through GoTrue's send-email hook to the `auth-email-send` edge function (`[auth.hook.send_email]`); GoTrue SMTP through the same Resend account (`[auth.email.smtp]`) is the fallback when the hook is off.
 - Templates — plain HTML built in `@waves/core` (`notifications/email.ts` + `render.ts`) from the same copy table the push and the in-app text use, in en/ta/hi/ar with the layout mirrored for RTL. Not a template library: an email carries the same sentence as the push, in the same four languages, and a second rendering stack would be a second place for them to disagree.
-  1. `settlement-confirm` — "Madan says he paid you ₹420 — confirm?" (action button deep-links into the app, `waves://` rewritten to the web client for desktop webmail)
-  2. `digest` — the daily summary: net waves, per-group deltas, pending confirmations
+  1. `settlement-confirm` — "Vivek says he paid you ₹420 — confirm?" (action button deep-links into the app, `waves://` rewritten to the web client for desktop webmail)
+  2. `digest` — the daily or weekly summary: net waves, per-group deltas, pending confirmations
   3. `nudge` — sent **only** when the recipient has no live device (checked in SQL, where the tokens are)
   4. `group-added` — same condition, plus once a push has exhausted its retries. The one routine event worth mailing: with no in-app inbox, a push that never lands is otherwise the only way somebody learns they were put in a group at all.
+  5. `resplit` and `new-device` — a bill whose split changed, and a sign-in from a new device (A63).
 
   `otp-login`, `group-invite` and `export-ready` were designed and are not built, because nothing produces them: Supabase Auth sends its own OTP mail, invites are links rather than addresses, and export hands back a signed URL in the same response. Adding renderers now would be three untested code paths waiting for a feature.
 
@@ -388,16 +398,16 @@ User-initiated ("nudge politely") + optional auto-reminders with due dates — b
 
 - **Analytics (free, basic):** per-group and per-person totals by category/month, exposed as `waves_group_spending(group_id)` — a function, not a view (amendment A7) — at the finest grain: per member, per category, per month, per currency. Currencies are never summed or converted; shares are never re-divided; only current versions of live expenses count. Charts are drawn client-side from plain views, not victory-native (amendment A8) — in the app; the operator console draws with ECharts instead (amendment A31). Deeper analytics = premium later (ADR-011).
 - **Categories (amendment A9; extended by A42):** ten built-in categories, guessed from the description with an India-first keyword table and shown as a chip the person can change. Nothing blocks saving; "other" is a real answer. The ten are no longer the whole set — **A42** lets a person add their own tags, and hide or reorder the built-ins, from a personal catalog.
-- **Export:** edge function → JSON (lossless) + CSV (locale-aware, includes settlement detail + receipt URLs) → signed download URL. Free.
+- **Export:** edge function → JSON (lossless) + CSV (locale-aware, includes settlement detail + receipt URLs) and PDF, returned in the response as a filename and its content. A paid extra on Free since the ADR-011 change (credits or a rewarded ad, or Pro); the gate is in the app, and `export-data` itself does not check it.
 - **Splitwise import:** parses Splitwise CSV → preview mapping UI (names → members; unknown people become ghosts) → transactional insert as versioned expenses tagged `imported`. Implemented as the RPC `waves_import_splitwise`, not an edge function (amendment A4).
 - **Waves import (amendment A10):** the same screen reads our own JSON export back into a new group through `waves_import_ledger`, expenses _and_ settlements, reproducing every balance to the paisa. Ids, edit history and settlement allocations do not come across; none of them changes what anybody owes, and the screen says so before the import runs.
-- **Bank SMS import (amendment A2):** ~~built~~ — **withdrawn from the app.** The parser is still there and still tested (`packages/core/src/sms/parse.ts`), but the screen that read the phone's inbox and the Android reader behind it were removed with the rest of the per-group "Bring things in" section, so no message is read on any device today and the app asks for no SMS permission. Bringing a ledger in now means the Splitwise or Waves file on `settings/import` (below), not the message log. A2 records what was built and why it went.
+- **Bank SMS import (amendments A2, A79):** built, withdrawn, brought back, and **removed again on 2026-12-18** (#2753, §12.1). The parser is still there and still tested (`packages/core/src/sms/parse.ts`), but no screen or background task reads the phone's inbox, so no message is read on any device today. The build-time switch `WAVES_SMS_READER` and its config plugin remain; a build without it asks for no SMS permission. Bringing a ledger in now means the Splitwise or Waves file on `settings/import` (below), not the message log. A2 records what was first built and why it went.
 
 ## 9. Screens (mobile)
 
 Onboarding (phone OTP / Google / Apple / "continue as guest") · Home (groups + net waves headline) · Group (balances, activity, FAB: add expense / scan bill / settle) · Add-expense (calculator built into amount field — 955-vote fix; draft autosave) · Receipt review & claim · Settle sheet (+ allocations) · Simplify view ("who pays whom") · Member profile (VPA, prefs) · Invite/share · Settings (export, import, notifications, lock) · Activity feed.
 
-The web app is no longer a guest-only lite view: `apps/web` is a full client with its own Google/email login, an overview dashboard, Friends, Activity, settle-up and add-expense, alongside the invite-link landing a guest still opens with no account (`apps/web/src/app`). The marketing site is a third app again, `website/`, in the same four languages with the same RTL rule as §11.
+The web app is no longer a guest-only lite view: `apps/web` is a full client with its own Google/email login, an overview dashboard, Friends, Activity, settle-up and add-expense, company groups, the personal ledger, and the invite-link landing. Anybody holding the link can preview the group there, but joining needs an account (ADR-006 amendment, 2026-10-11) (`apps/web/src/app`). The marketing site is a third app again, `website/`, in the same four languages with the same RTL rule as §11.
 
 Also shipped, and not in the list above:
 
@@ -408,9 +418,9 @@ Also shipped, and not in the list above:
 - **A version gate** (A13) — the app tells people a new version is out, and refuses to run a build that must not run.
 - **Motion that follows the phone**, and a first-run tour of what Waves is, before it asks for anything. There is deliberately no in-app switch: the OS accessibility setting is the one a person has already made, and `ReducedMotionProvider` subscribes to it so a change lands without a restart.
 - **Archived groups** (A35) — the archived-groups list and one-tap unarchive, reached from the dashboard overflow menu; the read side of an archive that until now only wrote.
-- **The door, split** (A55) — the first screen is a welcome, and behind it a login and a **separate sign-up page** share one `AuthFlow`; phone codes, email verification, a language picker before there is any account, and the guest doorway all have screens of their own (`welcome`, `sign-in`, `sign-up`, `phone`, `verify-email`, `language`, `guest-welcome`).
+- **The door, split** (A55) — the first screen is a welcome, and behind it a login and a **separate sign-up page** share one `AuthFlow`; phone codes, email verification, and a language picker before there is any account all have screens of their own (`welcome`, `sign-in`, `sign-up`, `phone`, `verify-email`, `language`).
 - **The "Me" tab** (A56) — a private personal ledger behind a biometric gate (A51): solo spend and income by day, recurring entries that post themselves, loans with a running balance, and personal budgets.
-- **The captures inbox** (A34) — `captures` lists what was caught before it had a group; `capture` is the short add form that catches it.
+- **The captures inbox** (A34) — `captures`, now the Review tab, lists what was caught before it had a group; `capture` is the short add form that catches it.
 - **Voice quick-add** (A41) and **the scanner** — the raised mic opens `voice`; `scan` points the camera at a group's invite QR and hands the token to the join flow.
 - **The join link and its QR** (A47) — a group's durable link shown as a QR from the group header, and the `join` landing that previews the group before asking for anything.
 - **The expense screen itself** — one expense with its receipts and party-only attachments, its comment thread (A46) and its full history, including who added or removed an image.
@@ -419,9 +429,10 @@ Also shipped, and not in the list above:
 - **Friends, in full** (A11, A38) — a person's page across every group, adding somebody who is not in your contacts, the full-screen contact picker, and the merge that folds one guest's four ghosts into one name.
 - **Groups, in full** — the all-groups list sorted by who needs acting on, a new-group form, and starting a group from an existing one.
 - **A person, rather than a balance** (A67) — `friends/person` is who somebody is across every group you share, settled ones included; `friends/find` looks somebody up by an address or a number they have allowed to be searched.
-- **Twenty-five settings screens**, of which the spec names four. Beyond export, import, notifications and lock: tags and categories (A42), packs and one pack's own page (A66), archived groups (A35), devices (A29), image storage (A44), backup to your own cloud (A71), who can find you (A67), the phone's offline speech models, feedback and account deletion (A22), promo codes (A20), the paywall entry, how people pay you, privacy and analytics consent, theme, language, which networks may sync, how many expenses the watch shows (A58), blocked people (A62), and open-source licences. The quick-shortcut screen used to be one of them; the app-icon menu now offers all three of its actions unconditionally, so there is nothing left to choose.
+- **The settings screens** (about forty, in `apps/mobile/src/app/settings/`), of which the spec names four. Beyond export, import, notifications and lock: tags and categories (A42), packs and one pack's own page (A66), archived groups (A35), devices (A29), image storage (A44), backup to your own cloud (A71), who can find you (A67), the phone's offline speech models, feedback and account deletion (A22), promo codes (A20), the paywall entry, how people pay you, privacy and analytics consent, theme, language, which networks may sync, how many expenses the watch shows (A58), blocked people (A62), and open-source licences. The quick-shortcut screen used to be one of them; the app-icon menu now offers all three of its actions unconditionally, so there is nothing left to choose.
+- **Company groups**, and in the personal space **kids, vehicles, rentals, investments, reminders and forecast** — each with its own screens under `apps/mobile/src/app/`.
 
-Two things are deliberately not in this list, and are named here rather than left to be found as live tables with no door. The **trip album** (A45) had its table, its R2 bucket and its tests, and no screen read them; it returns as the group Photos tab (A88). The **cloud speech-to-text meter** (A73) has its table, its knob, its RPC and its pure mode-picking rule, and nothing calls them.
+One thing is deliberately not in this list, and is named here rather than left to be found as a live table with no door. The **cloud speech-to-text meter** (A73) has its table, its knob, its RPC and its pure mode-picking rule, and no screen uses them; cloud voice itself shipped another way (§12.1). The **trip album** (A45), which used to be named here too, is now the group Photos tab (A88).
 
 ---
 
@@ -445,9 +456,13 @@ Invite links, ghost members, claim/merge flow, anonymous→full account upgrade,
 
 _Status (2026-08-08):_ **complete.** Every clause has a live run behind it, all against the deployed project: `e2e/m3-web-lite.mjs` 19/19 for the browser half, including that a stranger holding the same anon key sees nothing and that the guest keeps the same account after adding credentials; `e2e/m3-invites.mjs` 20/20 for preview → join → claim, with the ghost's balances carried over unchanged and the same ghost refused to a second claimant; `e2e/m3-splitwise-import.mjs` 17/17 for the CSV, checked at `group_balances` rather than at the parser, and asserting the import is one transaction — a half-finished one still adds up, it is simply a smaller group that never existed.
 
+_Note, 2026-12-22:_ the guest half of this criterion no longer describes the product. The ADR-006 amendment of 2026-10-11 made joining a shared group require an account, and `invite-accept` refuses an anonymous caller with `ACCOUNT_REQUIRED`. The runs above are the record of what was true in August.
+
 **M4 — UPI settlement + notifications**
 VPA profiles, UPI intent flow + confirm state machine + auto-confirm job, nudges; full §7 pipeline: push-token registry, notify-fanout with receipts/retries, in-app inbox, Resend templates + webhook ingestion + suppression list.
 ✓ End-to-end: initiate UPI settle → payee push with Confirm action → balances update; 7-day auto-confirm fires; notification prefs respected in fanout tests; settlement-confirm email renders and delivers via Resend sandbox; bounce webhook suppresses future sends; no double-send on retried fanout (idempotency).
+
+_Update (2026-12-04, from `docs/dev/project-status.md`):_ **live.** Push reaches Android and iOS devices, and sign-in and product mail both go out through Resend. Everything below is the August and September record, kept as history.
 
 _Status (2026-08-08):_ **not complete, and the shortfall is bigger than it looks.**
 
@@ -462,7 +477,7 @@ What is missing:
 
 _Since that status was written:_ the mail provider moved behind a seam so leaving Resend is a config change rather than an edit at every caller (A52); the fan-out retries a failed push up to three times before it stops scheduling another (`notifications.push_attempts`); `group_added` falls back to email when the recipient has no live device, which is the first template with a delivery fallback at all; and the fan-out's schedule is now recorded in `docs/notify-fanout-scheduling.md` — it had been deployed with no cron behind it, which is a pipeline that passes every test and delivers nothing. None of that changes the two sentences above: no push has reached a device and no mail has been sent.
 
-Until both are addressed M4 is the largest incomplete block in the project, and the ✓ above should be read as the target rather than the state.
+At that point M4 was the largest incomplete block in the project, and the ✓ above was the target rather than the state.
 
 **M5 — AI receipts + analytics + export**
 receipt-parse pipeline, review/claim UX, quotas + usage metering, category charts, JSON/CSV export.
@@ -478,7 +493,7 @@ What that harness replaces is worth recording, because it is the reason this wen
 
 The itemized arithmetic that sat downstream of it stays in `m5-receipts.mjs`, over a claim map written in the file: whether four people can _make_ those claims is `m5-claims.mjs`'s subject, and the sum is the same sum wherever the map came from. With the service-role writes gone, `m5-receipts.mjs` now needs only `ANON_KEY` — everything it does is what an ordinary signed-in phone can do.
 
-**Out of scope v1:** money custody/wallet, ~~SMS auto-import~~ (built, then withdrawn — amendment A2), open banking, ~~iOS widgets~~ (built — A58, and an Android sibling with them), ~~web full app~~ (built — A55's sibling: `apps/web` is a full client, not the guest lite view §9 described), ~~public API~~ (built — A65: `apps/api`, OAuth 2.1 and a `/v1` surface, with the reference site A70 beside it; no hostname serves it yet), interest-bearing loans (the private ledger tracks a loan's principal against its repayments — A56 — and deliberately computes no interest).
+**Out of scope v1:** money custody/wallet, ~~SMS auto-import~~ (built and withdrawn twice — amendments A2 and A79, §12.1), open banking, ~~iOS widgets~~ (built — A58, and an Android sibling with them), ~~web full app~~ (built — A55's sibling: `apps/web` is a full client, not the guest lite view §9 described), ~~public API~~ (built — A65: `apps/api`, OAuth 2.1 and a `/v1` surface, with the reference site A70 beside it; no hostname serves it yet), interest-bearing loans (the private ledger tracks a loan's principal against its repayments — A56 — and deliberately computes no interest).
 
 ---
 
@@ -492,7 +507,7 @@ The itemized arithmetic that sat downstream of it stays in `m5-receipts.mjs`, ov
   Arabic is more than a fourth column: the layout mirrors, and React Native decides direction natively **at launch**,
   so a language change needs a restart and the app says so rather than half-mirroring. Icons are content, not layout —
   every arrow goes through `directionalIcon`, or "next" points backwards on a mirrored screen.
-- Secrets only in edge-function env, and the list has grown with the surface: `ANTHROPIC_API_KEY` (receipt parsing), `RESEND_API_KEY` or `SENDGRID_API_KEY` with `EMAIL_PROVIDER` choosing between them (A52), `RESEND_WEBHOOK_SECRET` and `EMAIL_UNSUBSCRIBE_SECRET`, the four `R2_*` values that are the whole bucket if they leak (A44), `SEND_SMS_HOOK_SECRET` and the four `TWILIO_*` values behind the WhatsApp sign-in code (A61), `SENTRY_DSN`, `ALLOWED_ORIGINS`, `SUPABASE_SERVICE_ROLE_KEY`, and Prisma's `DATABASE_URL`/`DIRECT_URL`. **No LLM, storage, messaging or service key is in the app bundle** — the phone holds no R2 credential and no provider key, which is the whole reason `r2-sign` and `otp-send` exist.
+- Secrets only in edge-function env, and the list has grown with the surface: `OPENROUTER_API_KEY` (receipt parsing, voice), `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` and `DEEPSEEK_API_KEY` (alternative voice models), `DEEPGRAM_API_KEY` (cloud speech), `RESEND_API_KEY` or `SENDGRID_API_KEY` with `EMAIL_PROVIDER` choosing between them (A52), `RESEND_WEBHOOK_SECRET`, `EMAIL_UNSUBSCRIBE_SECRET` and `SEND_EMAIL_HOOK_SECRET`, `CRON_SECRET`, `CLAIM_TOKEN_SECRET`, `TWO_STEP_KEY`, `STATEMENT_IMPORT_SIGNING_KEY`, `IMPORT_REPORT_ADMIN_SECRET`, `REVENUECAT_WEBHOOK_SECRET`, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET`, `EXPO_ACCESS_TOKEN`, the four `R2_*` values that are the whole bucket if they leak (A44), `SEND_SMS_HOOK_SECRET` and the four `TWILIO_*` values behind the WhatsApp sign-in code (A61), `SENTRY_DSN`, `ALLOWED_ORIGINS`, `SUPABASE_SERVICE_ROLE_KEY`, and Prisma's `DATABASE_URL`/`DIRECT_URL`. The names the functions read are the truth when this list lags. **No LLM, storage, messaging or service key is in the app bundle** — the phone holds no R2 credential and no provider key, which is the whole reason `r2-sign` and `otp-send` exist.
 
 ## 12. Amendments
 
@@ -500,7 +515,34 @@ Everything below shipped and this document did not say so. Each was built delibe
 
 The rule the ADRs set is unchanged: **a deviation is written down, not hidden.** Where an amendment contradicts something above, the amendment wins and the section it touches has been edited to match.
 
-**A note on "deployed", because several rows below used to hedge and no longer need to.** As of 2026-09-24 the hosted database is at **thirty-two applied migrations — every file in `packages/db/prisma/migrations/`, through `20260924130000_group_mutes`, with nothing pending** (staging, `emyjuhazbynzwjqcfloh`, is at the same point) — and, as last checked on 2026-09-14, all seventeen edge functions in `supabase/functions/` are deployed from the current `main`. Rows that said a migration "ships in the PR and is applied later" have been corrected rather than left to be believed. Two of those rows name migration files that no longer exist at all (`20260827000000_group_delete`, `20260830000000_settlement_cancel_dispute`): the history was collapsed into one baseline (§2.0), so their SQL is in `20260904000000_waves_baseline` and the old filenames survive only as the names the amendment was written under. Being applied is not the same as being reachable — A65's `apps/api` has its schema on prod and no hostname serving it, and A73's meter is live with nothing calling it — so where a row says a thing is dark, that is a statement about the product and not about the database.
+**A note on "deployed", because several rows below used to hedge and no longer need to.** This paragraph is a snapshot of 2026-09-24; the counts have grown since, and §12.1 has the later corrections. On that date the hosted database was at **thirty-two applied migrations — every file in `packages/db/prisma/migrations/`, through `20260924130000_group_mutes`, with nothing pending** (staging, `emyjuhazbynzwjqcfloh`, was at the same point) — and, as last checked on 2026-09-14, all seventeen edge functions then in `supabase/functions/` were deployed from the current `main`. Rows that said a migration "ships in the PR and is applied later" have been corrected rather than left to be believed. Two of those rows name migration files that no longer exist at all (`20260827000000_group_delete`, `20260830000000_settlement_cancel_dispute`): the history was collapsed into one baseline (§2.0), so their SQL is in `20260904000000_waves_baseline` and the old filenames survive only as the names the amendment was written under. Being applied is not the same as being reachable — A65's `apps/api` has its schema on prod and no hostname serving it, and A73's meter is live with nothing using it — so where a row says a thing is dark, that is a statement about the product and not about the database.
+
+### 12.1 Corrections and open departures, 2026-12-22
+
+The rows in the table below are the record of what was built when, and are left as written. This is where they, or the ADRs, no longer match the code. It covers what was checked on this date; it is not a re-verification of every row.
+
+**The code departs from a decision, and the decision has not been amended.** Each needs either an amendment or a code change; none has been decided here.
+
+- **ADR-008, A5 — on-device OCR is gone.** Removed on 2026-10-04 (#1126) for download size. Every scan uploads the photograph, so "the photograph never leaves the device" and the cheaper text path do not hold.
+- **ADR-008 — the model is not only Claude.** Receipts go through OpenRouter, Claude Haiku first and Gemini Flash as the fallback (§6).
+- **ADR-008 — the capture screen is metered.** The ADR says it always parses on the phone. It now calls `receipt-parse` with no group and spends the person's monthly quota.
+- **ADR-011 rule 1 — "no interstitial ads, ever".** The app can show a paced full-screen ad after a saved group expense (`apps/mobile/src/lib/adGates.ts`, `docs/ads.md`), behind the server's `ads_gates` switch.
+- **ADR-011 rule 1 — "groups … unlimited and free".** While the `group_create_gate` flag is on, which is its seeded default, groups past the first `free_groups` cost credits or a rewarded ad.
+
+**Reversed by the owner after the row was written.**
+
+- **A79 — the bank-message reader** was removed from the app on 2026-12-18 (#2753, owner decision 2026-12-17). The config plugin and `WAVES_SMS_READER` stay so that over-the-air updates remain compatible; no code reads messages.
+
+**Rows that are out of date.**
+
+- **A17:** the operator console is now about thirty-five pages over more than eighty `waves_admin_*` functions.
+- **A41, A73:** cloud voice shipped, but not through A73's meter. `voice-stream` and `voice-agent` transcribe with Deepgram and turn the words into proposed actions with a language model; the person still confirms each one. `waves_voice_stt_*`, `waves_my_voice_access` and `pickVoiceMode` still have no screen using them.
+- **A44:** the free storage ceiling is 25 MB, and a paid account is held to 500 MB (A88, ADR-011 addendum).
+- **A45:** the album is reachable, as the Photos tab (A88).
+- **A70:** the API reference is generated from `apps/api/openapi.yaml`; the provisional file is gone.
+- **A72:** the assistant has about thirty tools now, including a set for company groups.
+
+### 12.2 The amendments
 
 | #   | Amendment                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Where   | Why it deviates                                                                                                                                                                                                                                                                                                                                |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -598,7 +640,7 @@ The rule the ADRs set is unchanged: **a deviation is written down, not hidden.**
 | A84 | **"This is me": a member takes the placeholder added for them.** A placeholder ("Gemahl", added by name, the rent filed against it) and the real person who later joins are two rows, so the group showed the same person twice and the money sat on the placeholder. The claim path (ADR-006) served only somebody not yet in the group and refused anybody who was (`ALREADY_A_MEMBER`). Now a placeholder's screen offers **This is me** to any member. `waves_claim_member_as_me` files it as an ordinary `member_claims` row and asks every admin (`ghost_claim_requested`); an admin saying it about themselves is confirmed at once. On approval, `waves_decide_member_claim` retires the requester's own row (left, profile released because the unique index counts left rows, their name kept as its label, role carried over to the placeholder) and hands the placeholder to them, `joined_via = 'self_claim'`. The same rule now covers somebody who joined by another route while their invite claim waited, which used to be refused. It works only when the requester's own row is empty, tested by `waves_member_has_history` (an expense created, a share, a payment, a settlement): the ledger is append-only (ADR-004), so money already on their row cannot be moved, and they are told so (`HAS_HISTORY`) before an admin is asked and again at decision time. Migration `20260925120000_this_is_me_claim`. | ADR-004, ADR-006, A83 | The placeholder is where the history is, so the person moves onto it rather than the history moving onto the person. An admin still confirms a member's claim, as for every claim: taking a place hands over every expense filed under that name. |
 | A85 | **Your timeline: every expense, day by day, and on a map.** A new screen (`app/timeline.tsx`) lists every live expense the person can see, across every group, as a timeline: a header per day with the day's total per currency, a rail with a dot and a time for each bill, the group and place on the card, and what the person lent or borrowed on it; a dashed break marks three hours or more of quiet. A switch turns the same set into a map: amount pills where the bills happened (A43 locations), pills that would overlap merged into one bubble with the count and total, the chosen day joined in time order as a route, a card carousel synced with the map, and a strip of days. "Replay the day" draws the route stop by stop with the camera following and a running total, ending on the day's total. Filters (range, group, only mine) are shared by both views. Reached from an expense ("Timeline" in its facts, "See on my map" under its place), opening focused on that expense. Read entirely from the local mirror (`useMyTimeline`), so it works offline; the decisions are pure and tested (`lib/timeline.ts`). An expense stores a date, not a time: the time shown is when it was saved, and only when saved on the bill's own day, otherwise "Added later". Bills with no place stay in the timeline and are listed from a chip on the map. The native map is reached through a guarded require, as the location picker's is. | §9, A43 | Asked for as a way to see spending in time and place. No schema change: a true time of day on an expense would need a column and is left for later. |
 | A86 | **Kids: each child's fees, terms, saving up and spending, in Personal and in a couple's or family's space.** A new record kind `child` (`personal_records.record_kind`, codec `packages/core/src/personal/children.ts`) holds one child: name, birth date or year, school, grade, the month the school year starts, a currency, notes, the parent's own detail fields, and a list of items. An item is a fee or cost the parent names (quick names: school fee, tuition, transport, books, uniform, activity, exam), with N terms the parent defines (name, due date, amount, each paid on its own; a shortcut makes N monthly, quarterly or yearly terms), a reminder lead time, and an optional save-up plan (target, due date, a start date the parent picks, monthly or weekly; the app works out the amount per period, and money set aside is logged on the plan, not as spending). Paying a term writes an ordinary ledger expense tagged `childId`/`childName`/`childFor` (new optional `PersonalTxn` fields, written only when set), category `other`; marking it unpaid deletes that entry. Unpaid terms feed Upcoming, the Money calendar and big bills with their amounts; local notifications fire N days before a term and, for a plan, when saving starts and each period after, naming that period's amount. A report per child and across all kids shows spending this calendar year and school year by item, the next 12 months of dues by month, paid against due, and saved against needed. Documents (birth certificate, report card, fee receipt, ID) stay on the phone (`DocumentsCard`). In a couple's or family's space the child is an end-to-end encrypted space record like a vehicle. No free-tier cap. **Server change:** `child` is added to the sync function's `PERSONAL_RECORD_KINDS` and to the `personal_records_kind_known` CHECK (migration `20270327090000_personal_records_child_kind`); both must be deployed before the app build that writes a child, or Personal children are refused at sync. |
-| A87 | **Family groups: who each member is, kids with no phone, and "for" on an expense.** In a Family (`home`) group only: (1) `group_members.relationship` (nullable; CHECK wife, husband, partner, son, daughter, father, mother, father_in_law, mother_in_law, brother, sister, grandparent, other) is set through `waves_set_member_relationship`: any member sets their own, an admin anyone's; a column guard refuses a direct write by a signed-in client. Shown on the member's line ("Renny Benita · Wife") and as a Relationship row on the member page. (2) `group_dependents` holds a kid with no account, no phone and no invite (name, son/daughter/other, optional birth year), soft-deleted, at most 30 live per group. Any member adds one; the member who added them and the admins edit or remove them (`waves_group_dependent_set` / `_remove`). A dependent is not a member and not a ghost: never in a split, a balance or a settle-up, so the verified-phone rule for Family members (#2627) is untouched. (3) `expense_dependents` tags one expense as "for" one dependent (`waves_expense_dependent_set`, any member; null clears). It is a label in its own table, so `waves_apply_expense`, expense versions and shares are not touched. The dependent's page totals what was spent for them this month and all time, per currency. All three ride the ADR-005 mirror (`member.relationship_set`, `dependent.set`, `dependent.remove`, `expense.dependent_set`; both new tables seq-stamped and pulled per group); RLS lets members read, writes go only through the definer RPCs (no anon). **Server change:** migration `20270409090000_family_relationships_dependents`, then the `sync` function (with `_shared/core.js` rebuilt), both before the app build that writes them. | §6, ADR-005, A86 | Asked for by the owner. Not A86's `child` record: that is a parent's private, end-to-end encrypted planner (fees, terms, saving up); this is a shared, plain label the whole family sees on group spending. Linking the two is left for later, as is Ask Waves answering "what did we spend on <kid>". |
+| A87 | **Family groups: who each member is, kids with no phone, and "for" on an expense.** In a Family (`home`) group only: (1) `group_members.relationship` (nullable; CHECK wife, husband, partner, son, daughter, father, mother, father_in_law, mother_in_law, brother, sister, grandparent, other) is set through `waves_set_member_relationship`: any member sets their own, an admin anyone's; a column guard refuses a direct write by a signed-in client. Shown on the member's line ("Renee Brook · Wife") and as a Relationship row on the member page. (2) `group_dependents` holds a kid with no account, no phone and no invite (name, son/daughter/other, optional birth year), soft-deleted, at most 30 live per group. Any member adds one; the member who added them and the admins edit or remove them (`waves_group_dependent_set` / `_remove`). A dependent is not a member and not a ghost: never in a split, a balance or a settle-up, so the verified-phone rule for Family members (#2627) is untouched. (3) `expense_dependents` tags one expense as "for" one dependent (`waves_expense_dependent_set`, any member; null clears). It is a label in its own table, so `waves_apply_expense`, expense versions and shares are not touched. The dependent's page totals what was spent for them this month and all time, per currency. All three ride the ADR-005 mirror (`member.relationship_set`, `dependent.set`, `dependent.remove`, `expense.dependent_set`; both new tables seq-stamped and pulled per group); RLS lets members read, writes go only through the definer RPCs (no anon). **Server change:** migration `20270409090000_family_relationships_dependents`, then the `sync` function (with `_shared/core.js` rebuilt), both before the app build that writes them. | §6, ADR-005, A86 | Asked for by the owner. Not A86's `child` record: that is a parent's private, end-to-end encrypted planner (fees, terms, saving up); this is a shared, plain label the whole family sees on group spending. Linking the two is left for later, as is Ask Waves answering "what did we spend on <kid>". |
 | A88 | **Group Photos: the trip album comes back as a tab, and a photo can sit on several bills.** Reverses the 2026-08-24 removal of the album (A45). A group's Photos tab shows every picture it holds: free group photos (`trip_photos`, now with `content_type`, images or PDF, no video) and bill photos (`expense_attachments`, legacy receipts), unioned on the phone. `trip_photo_links` (unique photo + expense, seq-stamped, soft-deleted) lets one photo sit on any number of the group's bills; the old single `trip_photos.expense_id` is copied into it and dropped. Linking an existing photo to a bill writes a link row and copies no bytes. Definer RPCs (`waves_add_trip_photo`, `_link_`, `_unlink_`, `waves_set_trip_photo_caption`, `waves_replace_trip_photo_image`, `waves_remove_trip_photo`): any member adds, links and unlinks; only the uploader or an admin captions, replaces or deletes (remove was any member); company groups refused; no anon. Both tables ride the ADR-005 mirror (`trip_photo.*`). `r2-sign` takes `application/pdf` in `trip-photos` only. Storage stays per uploader; `free_storage_cap_bytes` 10 MB → 25 MB, and paid is no longer unlimited: every byte one person stores (paid account, or anything in a paid group) is held to 500 MB (`paid_storage_cap_mb`, MB because `app_config.value` is int4), enforced in `waves_storage_reserve`/`_record`; company evidence keeps its per-company quota. **Server change:** migration `20270419090000_group_photos`, then `sync` (with `_shared/core.js` rebuilt) and `r2-sign`, before any app with the tab; all three are live in production since 2026-12-17, and the tab reaches phones with the next app release. Bill photos (`expense_attachments`) keep their own rules: read-only in the tab, not linkable to other bills, replaced and removed from the bill by its parties as before; the grid hides a cached party-only attachment from anyone no longer a party. Plan: `docs/group-photos.md`. | §6, ADR-005, ADR-011, A45 | Asked for by the owner (2026-12-17). Not `expense_attachments` with a nullable expense: that table is one-expense, party-visible and count-capped, and loosening it would touch the party-only privacy rule. The receipt cap does not apply to a link, since a link stores nothing. |
 
 A48 was handed out four times in the same fortnight, to four different pieces of work — the mirror's encryption (A48 itself), the private ledger (A56), the group tombstone (A49) and the voice cloud-STT meter (**A73**) — and three of those numbers are quoted in source comments. A48 means the mirror's encryption and nothing else. The other three are renumbered as shown and the comments will follow; a number that means four things is not a reference, and this is exactly the drift §12 exists to stop.
@@ -618,4 +660,4 @@ Paste both files into the repo root, then per milestone:
 
 Recommended session order: M0 → M1 → M2 → M3 → M4 → M5, one session (or worktree) per milestone, with a review of invariant tests before advancing.
 
-All six milestones have been worked through, and five of them are done: M4 is still open on the two things §10 names — no push has reached a device and no mail has been sent. Work beyond them is asked for directly rather than read off a milestone, and the instruction that matters most is the one §12 exists to enforce: **when the work departs from this document, amend the document in the same change.** An undocumented deviation is a thing the next person has to find by reading the code and guessing whether it was deliberate.
+All six milestones have been worked through; M4, the last one open, went live by 2026-12-04 (§10). Work beyond them is asked for directly rather than read off a milestone, and the instruction that matters most is the one §12 exists to enforce: **when the work departs from this document, amend the document in the same change.** An undocumented deviation is a thing the next person has to find by reading the code and guessing whether it was deliberate.

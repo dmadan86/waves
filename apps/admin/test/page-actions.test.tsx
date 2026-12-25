@@ -694,3 +694,57 @@ describe('import report detail', () => {
     expect(await submit(actions.remove, { confirm: 'yes' })).toBe('/import-reports');
   });
 });
+
+describe('feedback board', () => {
+  it('lists posts and entries; changes status, deletes and publishes', async () => {
+    db.rpc.waves_admin_feedback_list = {
+      data: {
+        total: 1,
+        items: [
+          {
+            id: UID,
+            title: 'Dark mode please',
+            body: '',
+            category: 'feature',
+            status: 'under_review',
+            vote_count: 7,
+            comment_count: 2,
+            created_at: '2026-12-01T00:00:00Z',
+            author: 'Riya',
+          },
+        ],
+      },
+    };
+    db.rpc.waves_admin_changelog_list = {
+      data: {
+        total: 1,
+        items: [
+          {
+            id: B,
+            title: 'Voice fixes',
+            body: '',
+            published_at: '2026-12-02T00:00:00Z',
+            posts: [],
+          },
+        ],
+      },
+    };
+    const { out, actions } = await open('board', { saved: '1' });
+    expect(out).toContain('Dark mode please');
+    expect(out).toContain('Voice fixes');
+    expect(await submit(actions.status, { id: UID, status: 'planned' })).toBe('/board?saved=1');
+    expect(db.rpcCalls.find((c) => c.fn === 'waves_admin_feedback_set_status')?.args).toEqual({
+      p_id: UID,
+      p_status: 'planned',
+    });
+    expect(await submit(actions.status, { id: UID, status: 'bogus' })).toMatch(
+      '/board?error=Unknown',
+    );
+    expect(await submit(actions.removePost, { id: UID })).toBe('/board?saved=1');
+    expect(await submit(actions.publish, { title: 'Hi', body: '- a', post_ids: UID })).toBe(
+      '/board?saved=1',
+    );
+    expect(await submit(actions.publish, { title: '', body: '' })).toMatch('/board?error=A title');
+    expect(await submit(actions.removeEntry, { id: B })).toBe('/board?saved=1');
+  });
+});

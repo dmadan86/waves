@@ -11,15 +11,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import {
-  LANGUAGES,
-  STRINGS_BY_LANGUAGE,
-  fill,
-  isRtlLanguage,
-  localeFor,
-  pickLanguage,
-  plural,
-} from '../src/i18n';
+import { LANGUAGES, fill, isRtlLanguage, localeFor, pickLanguage, plural } from '../src/i18n';
+import { STRINGS_BY_LANGUAGE } from '../src/i18n-all';
 
 type Leaf = [path: string, text: string];
 

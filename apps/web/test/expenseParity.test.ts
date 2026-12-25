@@ -146,6 +146,20 @@ describe('foreign currency and its rate', () => {
     expect(fxFromText('91,25', 'EUR', 'INR')?.num).toBe('9125');
   });
 
+  it('writes a small rate back without cutting it to two digits, or to zero', () => {
+    const record = (num: string, den: string) => ({
+      num,
+      den,
+      from: 'VND',
+      to: 'USD',
+      ts: '2026-12-01T00:00:00Z',
+      source: 'ecb',
+    });
+    expect(fxToText(record('379123', '10000000000'))).toBe('0.0000379123');
+    expect(fxToText(record('24', '100000000'))).toBe('0.00000024');
+    expect(fxToText(record('9125123456', '100000000'))).toBe('91.251235');
+  });
+
   it('refuses nonsense, zero and a same-currency rate', () => {
     expect(fxFromText('abc', 'EUR', 'INR')).toBeNull();
     expect(fxFromText('0', 'EUR', 'INR')).toBeNull();

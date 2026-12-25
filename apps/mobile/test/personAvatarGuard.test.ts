@@ -8,9 +8,11 @@
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+
+import { sourcePath } from './support/sourcePaths';
 
 const SRC = join(process.cwd(), 'src');
 
@@ -20,7 +22,6 @@ const ALLOWED: Record<string, string> = {
   'components/ProfileAvatar.tsx': 'the viewer-portrait wrapper (camera badge, picker)',
   'app/start.tsx':
     "the viewer's own portrait, drawn from the name they are typing (ProfileAvatar reads the saved name)",
-  'components/GroupCard.tsx': 'draws a group cover mark, not a person',
   'app/clone-group.tsx': 'draws a group cover emoji, not a person',
   'components/invite/SharedInviteCard.tsx':
     'rendered off-screen to a shareable image: a signed photo would not be loaded at capture, and a face should not leak into a shared picture',
@@ -41,7 +42,7 @@ const BARE_IMPORT = /import\s*\{[^}]*\bAvatar(Stack)?\b[^}]*\}\s*from\s*'@waves\
 const LOCAL_PERSON_AVATAR = /function PersonAvatar\b/;
 
 describe('people render through PersonAvatar', () => {
-  const files = sources(SRC).map((path) => [relative(SRC, path), readFileSync(path, 'utf8')]);
+  const files = sources(SRC).map((path) => [sourcePath(SRC, path), readFileSync(path, 'utf8')]);
 
   it('no screen outside the allowlist imports the bare Avatar', () => {
     const offenders = files

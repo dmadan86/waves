@@ -35,6 +35,24 @@ const nextConfig: NextConfig = {
         destination: '/:locale/compare/waves-vs-:slug',
         permanent: true,
       },
+      // Short tool names for calculators that already have a page. Temporary (307) on
+      // purpose: browsers keep a 308 for good, and these may become the main addresses.
+      { source: '/:locale/tools', destination: '/en/calculators', permanent: false },
+      {
+        source: '/:locale/tools/bill-splitter',
+        destination: '/en/restaurant-bill-calculator',
+        permanent: false,
+      },
+      {
+        source: '/:locale/tools/trip-splitter',
+        destination: '/en/trip-expense-calculator',
+        permanent: false,
+      },
+      {
+        source: '/:locale/tools/rent-splitter',
+        destination: '/en/rent-split-calculator',
+        permanent: false,
+      },
       { source: '/:locale/home', destination: '/:locale/family', permanent: true },
       // The Company feature is now called Business; keep old links and search results alive.
       // A bare /companies is given a locale by the proxy first, then lands here.

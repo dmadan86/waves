@@ -460,7 +460,7 @@ function useLocalMonthPrefix(): string {
 /**
  * What to call a group, the way the group list calls it.
  *
- * A group with no name is named by who is in it ("You and Renny Benita"), and
+ * A group with no name is named by who is in it ("You and Renee Brook"), and
  * that needs its members. `groupLabel(group)` on its own has none, so every
  * picker that called it showed each unnamed group as "New group": four identical
  * rows with nothing to tell them apart. This reads the members from the local

@@ -219,8 +219,8 @@ export function VoiceConfirmCard({
         .map((name) => matchMember(group, name, youLabel))
         .filter((member): member is NonNullable<typeof member> => !!member)
     : [];
-  // By member, not by spelling: "renny" ticks Renny Joseph, and unticking him
-  // removes "renny" rather than adding a second entry.
+  // By member, not by spelling: "renee" ticks Renee Joseph, and unticking him
+  // removes "renee" rather than adding a second entry.
   const togglePerson = (memberId: string, memberName: string): void => {
     if (!group) return;
     const isThem = (entry: string) => matchMember(group, entry, youLabel)?.id === memberId;

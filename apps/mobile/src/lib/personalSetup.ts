@@ -11,6 +11,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import {
+  daysInMonth,
+  nextDateOnDay,
   addToDate,
   budgetDailyPace,
   budgetStep,
@@ -21,6 +23,7 @@ import {
   encodeRecurring,
   IncomeSourceId,
   minorUnitScale,
+  monthlyEquivalent,
   nextRecurring,
   personalBudgetProgress,
   type PersonalBudget,
@@ -265,19 +268,6 @@ export function setupAmountChanged(existing: bigint | null, proposed: bigint): b
   return existing === null || existing !== proposed;
 }
 
-const pad = (n: number): string => String(n).padStart(2, '0');
-const daysIn = (y: number, m: number): number => new Date(Date.UTC(y, m, 0)).getUTCDate();
-
-/** The next date on or after `today` that falls on `day` (clamped to short months). */
-export function nextDayOfMonth(today: string, day: number): string {
-  const [y, m] = today.split('-').map(Number) as [number, number];
-  const thisMonth = `${y}-${pad(m)}-${pad(Math.min(day, daysIn(y, m)))}`;
-  if (thisMonth >= today) return thisMonth;
-  const next = addToDate(`${y}-${pad(m)}-01`, 'monthly', 1);
-  const [ny, nm] = next.split('-').map(Number) as [number, number];
-  return `${ny}-${pad(nm)}-${pad(Math.min(day, daysIn(ny, nm)))}`;
-}
-
 const EAT_TENTHS_PER_WEEK: Record<EatFreq, bigint> = {
   rarely: 3n,
   week12: 15n,
@@ -314,7 +304,7 @@ function rule(
   },
 ): SetupRecord {
   // shortcut: a quarterly/yearly bill starts at its next day-of-month, not its real due month; the person edits it in Recurring.
-  const nextDate = nextDayOfMonth(ctx.today, r.day);
+  const nextDate = nextDateOnDay(ctx.today, r.day);
   return {
     recordId: slot(ctx, key),
     recordKind: 'recurring',
@@ -397,7 +387,7 @@ export function answersToRecords(a: SetupAnswers, ctx: SetupContext): SetupRecor
   }
   if (emi && emi.kind !== 'none' && emi.emi > 0n) {
     const kind = normalizeLoanKind(emi.kind);
-    const first = nextDayOfMonth(ctx.today, emi.day);
+    const first = nextDateOnDay(ctx.today, emi.day);
     out.push(
       rule(ctx, `emi:${kind}`, {
         txnKind: 'expense',
@@ -415,21 +405,6 @@ export function answersToRecords(a: SetupAnswers, ctx: SetupContext): SetupRecor
   }
   if (a.cap !== undefined && a.cap > 0n) out.push(budget(ctx, 'budget:overall', null, a.cap));
   return out;
-}
-
-/** A rule's cost per month: quarterly ÷ 3, yearly ÷ 12, weekly × 52 ÷ 12, twice a month × 2. */
-export function monthlyEquivalent(r: PersonalRecurring): bigint {
-  const every = BigInt(Math.max(1, r.interval));
-  switch (r.cadence) {
-    case 'semimonthly':
-      return r.amount * 2n;
-    case 'weekly':
-      return (r.amount * 52n) / (12n * every);
-    case 'yearly':
-      return r.amount / (12n * every);
-    default:
-      return r.amount / every;
-  }
 }
 
 export interface SetupSummary {
@@ -461,7 +436,7 @@ export function setupSummary(
     fixedTotal,
     fixedCount: bills.length,
     free,
-    perDay: free / BigInt(daysIn(y, m)),
+    perDay: free / BigInt(daysInMonth(y, m)),
     next: next
       ? { name: next.rule.note ?? '', days: Math.max(0, dayDelta(today, next.date)) }
       : null,

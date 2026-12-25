@@ -129,16 +129,16 @@ async function taps(profileId: string, groupId: string): Promise<number> {
 
 describe('duplicating a group: members named by account', () => {
   it('asks a co-member on Waves to join, and re-adds a placeholder as a placeholder', async () => {
-    const madan = await person('Madan');
+    const vivek = await person('Vivek');
     const matt = await person('Matt');
-    const source = await group(madan);
+    const source = await group(vivek);
     await join(source, matt);
-    const copy = await group(madan, 'Goa copy');
+    const copy = await group(vivek, 'Goa copy');
 
     // What the clone sends for the source's two non-creator members: Matt by
-    // profile (no address on his row), Renny by name and address.
-    const asMatt = await add(madan, copy, { name: 'Matt', profileId: matt });
-    const asRenny = await add(madan, copy, { name: 'Renny', email: 'renny@example.com' });
+    // profile (no address on his row), Renee by name and address.
+    const asMatt = await add(vivek, copy, { name: 'Matt', profileId: matt });
+    const asRenee = await add(vivek, copy, { name: 'Renee', email: 'renee@example.com' });
 
     // Matt is not linked: a placeholder carrying his name, and an invite to him.
     expect(asMatt).toMatchObject({ profile_id: null, ghost_name: 'Matt', joined_via: 'ghost' });
@@ -147,64 +147,64 @@ describe('duplicating a group: members named by account', () => {
       [copy, matt],
     );
     expect(invites).toEqual([{ status: 'pending', kind: 'invite', member_id: asMatt.id }]);
-    expect(asRenny).toMatchObject({
+    expect(asRenee).toMatchObject({
       profile_id: null,
-      ghost_name: 'Renny',
+      ghost_name: 'Renee',
       joined_via: 'ghost',
-      invite_email: 'renny@example.com',
+      invite_email: 'renee@example.com',
     });
     expect(await taps(matt, copy)).toBe(1);
 
     // The offline replay or a double tap: the same row, one tap.
-    const again = await add(madan, copy, { name: 'Matt', profileId: matt });
+    const again = await add(vivek, copy, { name: 'Matt', profileId: matt });
     expect(again.id).toBe(asMatt.id);
     expect(await taps(matt, copy)).toBe(1);
   });
 
   it('ignores a profile the caller shares no group with', async () => {
-    const madan = await person('Madan');
+    const vivek = await person('Vivek');
     const stranger = await person('Sam');
-    const copy = await group(madan);
+    const copy = await group(vivek);
 
-    const row = await add(madan, copy, { name: 'Sam', profileId: stranger });
+    const row = await add(vivek, copy, { name: 'Sam', profileId: stranger });
 
     expect(row).toMatchObject({ profile_id: null, ghost_name: 'Sam' });
     expect(await taps(stranger, copy)).toBe(0);
   });
 
   it('does not walk back in someone who left the copy', async () => {
-    const madan = await person('Madan');
+    const vivek = await person('Vivek');
     const matt = await person('Matt');
-    const source = await group(madan);
+    const source = await group(vivek);
     await join(source, matt);
-    const copy = await group(madan, 'Goa copy');
+    const copy = await group(vivek, 'Goa copy');
     await client.query(
       `INSERT INTO group_members (group_id, profile_id, joined_via, left_at)
        VALUES ($1, $2, 'invite_link', now())`,
       [copy, matt],
     );
 
-    const row = await add(madan, copy, { name: 'Matt', profileId: matt });
+    const row = await add(vivek, copy, { name: 'Matt', profileId: matt });
 
     expect(row).toMatchObject({ profile_id: null, ghost_name: 'Matt' });
     expect(await taps(matt, copy)).toBe(0);
   });
 
   it('answers your own row for yourself', async () => {
-    const madan = await person('Madan');
-    const copy = await group(madan);
+    const vivek = await person('Vivek');
+    const copy = await group(vivek);
 
-    const row = await add(madan, copy, { name: 'Madan', profileId: madan });
+    const row = await add(vivek, copy, { name: 'Vivek', profileId: vivek });
 
-    expect(row.profile_id).toBe(madan);
-    expect(await taps(madan, copy)).toBe(0);
+    expect(row.profile_id).toBe(vivek);
+    expect(await taps(vivek, copy)).toBe(0);
   });
 
   it('still resolves the five-argument call every other caller makes', async () => {
-    const madan = await person('Madan');
-    const copy = await group(madan);
+    const vivek = await person('Vivek');
+    const copy = await group(vivek);
 
-    const id = await asUser(madan, async () => {
+    const id = await asUser(vivek, async () => {
       const { rows } = await client.query(
         `SELECT waves_add_ghost_member($1::uuid, 'Ravi', NULL::uuid, NULL::text, NULL::text) AS id`,
         [copy],

@@ -5,3 +5,4 @@ export * from './payers';
 export * from './verify';
 export * from './wire';
 export * from './removed';
+export * from './resplit';

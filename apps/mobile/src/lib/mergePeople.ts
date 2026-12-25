@@ -3,7 +3,7 @@
  *
  * The new-group screen collects people from two places: names typed in the box
  * and contacts ticked from the address book. Each was added as its own member
- * on Create. Typing "Renny" and then ticking Renny's contact queued a
+ * on Create. Typing "Renee" and then ticking Renee's contact queued a
  * name-only placeholder AND a contact add that matched her account: two rows
  * for one person. Folding them here, by name, sends one add carrying the
  * address.

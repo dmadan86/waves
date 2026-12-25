@@ -126,7 +126,7 @@ describe('dismissal persistence', () => {
 describe('the "testing 1" scenario, step by step', () => {
   type M = ReturnType<typeof ghost> | ReturnType<typeof real>;
   const start = (): M[] => [
-    real('a', 'Madan'),
+    real('a', 'Vivek'),
     ghost('joseph', 'Joseph'),
     ghost('vivian', 'Vivian Anthony'),
   ];

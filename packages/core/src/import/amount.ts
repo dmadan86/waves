@@ -6,7 +6,12 @@
  * where a float quietly loses a paisa per row.
  */
 
-import { isCurrencyCode, minorUnitExponent, type CurrencyCode } from '../money/currency';
+import {
+  isCurrencyCode,
+  minorFromDigits,
+  minorUnitExponent,
+  type CurrencyCode,
+} from '../money/currency';
 import { normaliseForParsing } from '../text/digits';
 
 /** Which character is the decimal point in this column. */
@@ -110,12 +115,9 @@ export function parseLooseAmount(
   if (!split) return { ok: false, reason: 'unreadable' };
 
   const exponent = minorUnitExponent(currency);
-  let fraction = split.fraction;
-  if (fraction.length > exponent) {
-    if (/[1-9]/.test(fraction.slice(exponent))) return { ok: false, reason: 'too_many_decimals' };
-    fraction = fraction.slice(0, exponent);
-  }
-  const minor = BigInt((split.whole || '0') + fraction.padEnd(exponent, '0'));
+  const fraction = split.fraction;
+  if (/[1-9]/.test(fraction.slice(exponent))) return { ok: false, reason: 'too_many_decimals' };
+  const minor = minorFromDigits(split.whole, fraction, exponent);
   return { ok: true, minor: negative ? -minor : minor, currency: seen.code };
 }
 

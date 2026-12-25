@@ -33,7 +33,7 @@ const members: MemberRow[] = [
     profile_id: MATT,
     profile: { id: MATT, display_name: 'Matt', avatar_url: null, default_vpa: null },
   }),
-  row({ id: 'm-renny', ghost_name: 'Renny', invite_email: 'renny@example.com' }),
+  row({ id: 'm-renee', ghost_name: 'Renee', invite_email: 'renee@example.com' }),
   row({ id: 'm-left', ghost_name: 'Gone', left_at: '2026-10-01T00:00:00Z' }),
 ];
 
@@ -41,7 +41,7 @@ describe('membersToClone', () => {
   it('carries a Waves member by their account, a placeholder by its address, nobody who left', () => {
     expect(membersToClone(members, ME)).toEqual([
       { name: 'Matt', email: null, phone: null, profileId: MATT },
-      { name: 'Renny', email: 'renny@example.com', phone: null, profileId: null },
+      { name: 'Renee', email: 'renee@example.com', phone: null, profileId: null },
     ]);
   });
 

@@ -20,8 +20,8 @@ const FLAT = 'g-flat';
 const MEMBERS = [
   { id: 'm-ravindra', name: 'Ravindra Reddy' },
   { id: 'm-pradeep', name: 'Pradeep' },
-  { id: 'm-renny', name: 'Renny' },
-  { id: 'm-me', name: 'Madan', isMe: true },
+  { id: 'm-renee', name: 'Renee' },
+  { id: 'm-me', name: 'Vivek', isMe: true },
 ];
 
 const pick = (memory: VoiceNameMemory, heard: string, memberId: string, groupId = GOA, at = 1) =>
@@ -38,7 +38,7 @@ describe('voice name memory', () => {
   });
 
   it('replaces a phrase picked for somebody else rather than keeping two to tie', () => {
-    let memory = pick(EMPTY_NAME_MEMORY, 'rainy', 'm-renny');
+    let memory = pick(EMPTY_NAME_MEMORY, 'rainy', 'm-renee');
     memory = pick(memory, 'rainy', 'm-pradeep', GOA, 2);
     expect(learnedForGroup(memory, GOA)).toEqual([
       { heard: 'rainy', memberId: 'm-pradeep', count: 1 },
@@ -46,8 +46,8 @@ describe('voice name memory', () => {
   });
 
   it('never learns "me" or nothing', () => {
-    expect(pick(EMPTY_NAME_MEMORY, 'me', 'm-renny')).toBe(EMPTY_NAME_MEMORY);
-    expect(pick(EMPTY_NAME_MEMORY, '  ', 'm-renny')).toBe(EMPTY_NAME_MEMORY);
+    expect(pick(EMPTY_NAME_MEMORY, 'me', 'm-renee')).toBe(EMPTY_NAME_MEMORY);
+    expect(pick(EMPTY_NAME_MEMORY, '  ', 'm-renee')).toBe(EMPTY_NAME_MEMORY);
   });
 
   it('makes a phrase confirmed twice an alias, unless somebody else is called that', () => {
@@ -117,11 +117,11 @@ describe('voice name hints', () => {
     expect(
       voiceNameHints([
         { name: 'Ravindra Reddy', aliases: ['Ravi'] },
-        { name: 'Renny' },
-        { name: 'renny' },
-        { name: 'Madan  D' },
+        { name: 'Renee' },
+        { name: 'renee' },
+        { name: 'Vivek  D' },
       ]),
-    ).toEqual(['Ravindra Reddy', 'Renny', 'Madan D', 'Ravi', 'Ravindra', 'Madan']);
+    ).toEqual(['Ravindra Reddy', 'Renee', 'Vivek D', 'Ravi', 'Ravindra', 'Vivek']);
   });
 
   it('stops at the cap with everybody in it once', () => {
@@ -136,16 +136,16 @@ describe('the recogniser’s other hypotheses', () => {
   it('reach the intent through the expense parser', () => {
     const result = parseVoiceExpenses('8000 for a room', [], {
       members: MEMBERS,
-      alternatives: ['eight thousand for renny'],
+      alternatives: ['eight thousand for renee'],
     });
     const person = result.intent?.participants?.[0];
     expect(person).toMatchObject({ status: 'suggested', alternativeOnly: true });
-    expect(person?.candidates?.[0]?.id).toBe('m-renny');
+    expect(person?.candidates?.[0]?.id).toBe('m-renee');
   });
 
   it('change nothing when there are none', () => {
-    const plain = parseVoiceExpenses('renny paid 500', [], { members: MEMBERS });
-    const withNone = parseVoiceExpenses('renny paid 500', [], {
+    const plain = parseVoiceExpenses('renee paid 500', [], { members: MEMBERS });
+    const withNone = parseVoiceExpenses('renee paid 500', [], {
       members: MEMBERS,
       alternatives: [],
     });

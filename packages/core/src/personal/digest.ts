@@ -18,9 +18,10 @@
  * Dates are 'YYYY-MM-DD' strings handled on the UTC calendar, never a local one.
  */
 
-import { minorUnitExponent, type CurrencyCode } from '../money/currency';
+import { minorFromDigits, minorUnitExponent, type CurrencyCode } from '../money/currency';
 import { parseNarration } from '../statement/narration';
 import { dayDelta, monthKey } from './compute';
+import { monthlyEquivalent } from './monthly';
 import type { PersonalTxn } from './types';
 
 export type RecurringCadence = 'weekly' | 'monthly' | 'yearly';
@@ -324,8 +325,7 @@ export function digestFacts(digest: SpendingDigest): AskFact[] {
 }
 
 export function monthlyEquivalentMinor(r: DigestRecurring): bigint {
-  const a = BigInt(r.amountMinor);
-  return r.cadence === 'monthly' ? a : r.cadence === 'weekly' ? (a * 52n) / 12n : a / 12n;
+  return monthlyEquivalent({ amount: BigInt(r.amountMinor), cadence: r.cadence, interval: 1 });
 }
 
 const money = (minor: string, digest: SpendingDigest): string => {
@@ -368,7 +368,7 @@ function toMinor(written: string, exp: number): bigint | null {
   const plain = written.replace(/,/g, '');
   const [whole = '0', frac = ''] = plain.split('.');
   if (frac.length > exp) return null;
-  return BigInt(whole + frac.padEnd(exp, '0'));
+  return minorFromDigits(whole, frac, exp);
 }
 
 /**

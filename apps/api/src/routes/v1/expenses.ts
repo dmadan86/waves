@@ -213,12 +213,16 @@ expenses.patch('/expenses/:expenseId', requireScope('expenses.write'), async (c)
   // which is also the right answer for one that does not exist.
   const existing = await me.supabase
     .from('expenses')
-    .select('id, group_id')
+    .select(
+      'id, group_id, currentVersion:expense_versions!expenses_current_version_id_fkey ( version_no )',
+    )
     .eq('id', expenseId)
     .is('deleted_at', null)
     .limit(1);
   if (existing.error) throw existing.error;
-  const groupId = (existing.data ?? [])[0]?.group_id as string | undefined;
+  const current = (existing.data ?? [])[0] as unknown as
+    { group_id: string; currentVersion: { version_no: number } | null } | undefined;
+  const groupId = current?.group_id;
   if (!groupId) throw new ApiError('not_found', 'No expense you can edit has that id.');
 
   // An edit is a new version, not a mutation of the old one (ADR-004), so it
@@ -237,6 +241,26 @@ expenses.patch('/expenses/:expenseId', requireScope('expenses.write'), async (c)
     }
     baseVersionNo = body.base_version_no as number;
   }
+  const clientMutationId = mutationIdFor(me.tokenId, input.route, c.req.header('Idempotency-Key'));
+
+  // The early answer, before anything is computed. An edit that lands after this
+  // check is caught by `refuseStaleBase` below: the database then refuses inside
+  // the transaction that writes. The app does not ask for that, and its later
+  // edit wins (`waves_apply_expense`).
+  if (baseVersionNo !== null && baseVersionNo !== current?.currentVersion?.version_no) {
+    // A retry of an edit that landed is stale only because of itself. It goes
+    // on to `expense-write`, which answers it as a replay.
+    const landed = await me.supabase
+      .from('expense_versions')
+      .select('id')
+      .eq('expense_id', expenseId)
+      .eq('client_mutation_id', clientMutationId)
+      .limit(1);
+    if (landed.error) throw landed.error;
+    if ((landed.data ?? []).length === 0) {
+      throw new ApiError('conflict', 'The expense changed since you read it.');
+    }
+  }
 
   await me.waves.writeExpense({
     groupId,
@@ -251,7 +275,8 @@ expenses.patch('/expenses/:expenseId', requireScope('expenses.write'), async (c)
     payers: input.payers,
     notes: input.notes,
     baseVersionNo,
-    clientMutationId: mutationIdFor(me.tokenId, input.route, c.req.header('Idempotency-Key')),
+    refuseStaleBase: baseVersionNo !== null,
+    clientMutationId,
   });
 
   const { data } = await me.supabase

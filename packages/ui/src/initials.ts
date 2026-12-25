@@ -8,7 +8,7 @@
  *
  * The case that forced it out of `Avatar`: contacts imported from a phone
  * arrive carrying whatever punctuation the address book had in front of the
- * name — ".Rvs Amirnath", ".Rvs Arun T", ".Rvs Anoop". Taking the first
+ * name — ".Tag Ashwin", ".Tag Arun T", ".Tag Anil". Taking the first
  * character literally drew all three as the same ".A" circle, and the
  * who-pays-whom screen puts two of them on one row, so a screen whose whole
  * job is telling people apart was drawing them identically.
@@ -28,7 +28,7 @@ function wordsForInitials(name: string): string[] {
     .map((word) => word.replace(LEADING_NOISE, ''))
     .filter((word) => word.length > 0);
 
-  // Some phone books prefix imported names with a short marker like `.Rvs`.
+  // Some phone books prefix imported names with a short marker like `.Tag`.
   // Using that marker makes every avatar in that imported cluster identical
   // (`RA`, `RA`, `RA`), so skip it when there is an actual name after it.
   const firstRaw = raw[0] ?? '';

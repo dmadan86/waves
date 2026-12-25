@@ -2,6 +2,7 @@
 import {
   billDueMinor,
   docNumberLabel,
+  minorUnitScale,
   overdueBills,
   unpaidBills,
   unpaidBillsTotal,
@@ -32,7 +33,7 @@ export function searchDocs(
       `${docNumberLabel(d.docType, d.number)} ${d.customerName} ${fmt(d.totalMinor)}`
         .toLowerCase()
         .includes(q) ||
-      (digits !== '' && String(d.totalMinor / 100n).includes(digits)),
+      (digits !== '' && String(d.totalMinor / minorUnitScale(d.currency)).includes(digits)),
   );
 }
 

@@ -215,8 +215,8 @@ describe('activityHeadline', () => {
 
   it('does not dangle the verb off a sentence-like imported description', () => {
     // The real case from a Splitwise import: the description is itself a clause.
-    expect(activityHeadline(row({ payload: { description: 'Hethu paid Madan D.' } }))).toBe(
-      'Added Hethu paid Madan D.',
+    expect(activityHeadline(row({ payload: { description: 'Bruno paid Vivek D.' } }))).toBe(
+      'Added Bruno paid Vivek D.',
     );
   });
 

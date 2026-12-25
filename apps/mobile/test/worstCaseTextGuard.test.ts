@@ -23,8 +23,7 @@ describe('worst-case text guard', () => {
     );
   });
 
-  it('ListItem and GroupCard cap the amount column so the title keeps room', () => {
+  it('ListItem caps the amount column so the title keeps room', () => {
     expect(read('src/components/standard/ListItem.tsx')).toContain("maxWidth: '50%'");
-    expect(read('src/components/GroupCard.tsx')).toContain("maxWidth: '45%'");
   });
 });

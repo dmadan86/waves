@@ -5,6 +5,7 @@
  * timezone), so nothing here can shift a day for anybody who is not on UTC.
  */
 
+import { nextAnnualDate } from '../time/calendar';
 import { dayDelta } from './compute';
 import type { DateLabelKind, PersonalDate } from './types';
 
@@ -107,24 +108,16 @@ export function defaultFestivals(countryCode: string | null | undefined): readon
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 
-const isLeap = (y: number): boolean => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
-
 /**
  * The next time day/month falls on or after `todayIso`. 29 Feb is kept on
- * 28 Feb in a non-leap year (so it is never skipped for four years).
+ * 28 Feb in a non-leap year (so it is never skipped for four years); 31 April reads as 30 April.
  */
 export function nextOccurrence(
   day: number,
   month: number,
   todayIso: string,
 ): { date: string; inDays: number } {
-  const year = Number(todayIso.slice(0, 4));
-  const on = (y: number): string => {
-    const d = month === 2 && day === 29 && !isLeap(y) ? 28 : day;
-    return `${y}-${pad(month)}-${pad(d)}`;
-  };
-  let date = on(year);
-  if (date < todayIso) date = on(year + 1);
+  const date = nextAnnualDate(todayIso, month, day);
   return { date, inDays: dayDelta(todayIso, date) };
 }
 

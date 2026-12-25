@@ -62,14 +62,14 @@ describe('member.add_ghost', () => {
     const scoped = caller();
     const session = new SyncSession(scoped.client, service(), OWNER);
 
-    await session.apply(addGhost({ name: 'Renny', email: 'renny@example.com', profileId: null }));
+    await session.apply(addGhost({ name: 'Renee', email: 'renee@example.com', profileId: null }));
 
     const [, args] = scoped.rpc.mock.calls[0] as unknown as [string, Record<string, unknown>];
     expect(args).toEqual({
       p_group_id: GROUP_ID,
-      p_name: 'Renny',
+      p_name: 'Renee',
       p_member_id: null,
-      p_email: 'renny@example.com',
+      p_email: 'renee@example.com',
       p_phone: null,
     });
   });

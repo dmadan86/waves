@@ -9,6 +9,7 @@ import {
   assertCurrencyCode,
   MoneyError,
   MoneyErrorCode,
+  minorFromDigits,
   minorUnitExponent,
   minorUnitScale,
   type CurrencyCode,
@@ -133,8 +134,7 @@ export function parseMajor(input: string, currency: CurrencyCode): Money {
       `${currency} has ${exponent} decimal places, got "${input}"`,
     );
   }
-  const fraction = fractionRaw.padEnd(exponent, '0');
-  const minor = BigInt(whole) * minorUnitScale(currency) + BigInt(fraction === '' ? '0' : fraction);
+  const minor = minorFromDigits(whole, fractionRaw, exponent);
   return money(sign === '-' ? -minor : minor, currency);
 }
 

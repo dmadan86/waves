@@ -29,7 +29,7 @@
       "profile_id": "profile-me",
       "ghost_name": null,
       "profile": {
-        "display_name": "Madan"
+        "display_name": "Vivek"
       }
     },
     {
@@ -52,7 +52,7 @@
       "profile_id": "profile-me",
       "ghost_name": null,
       "profile": {
-        "display_name": "Madan"
+        "display_name": "Vivek"
       }
     },
     {
@@ -68,7 +68,7 @@
       "profile_id": "profile-me",
       "ghost_name": null,
       "profile": {
-        "display_name": "Madan"
+        "display_name": "Vivek"
       }
     },
     {
@@ -141,14 +141,14 @@
         "profile_id": "profile-me",
         "ghost_name": null,
         "profile": {
-          "display_name": "Madan"
+          "display_name": "Vivek"
         }
       },
       {
-        "id": "m-o-madank",
+        "id": "m-o-vivekk",
         "group_id": "g-office",
         "profile_id": null,
-        "ghost_name": "Madan Kumar",
+        "ghost_name": "Vivek Kumar",
         "profile": null
       },
       {

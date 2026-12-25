@@ -35,6 +35,7 @@ import { reportHandled } from '@/lib/observability';
 import {
   activeEntitlement,
   isYearly,
+  pricePaid,
   purchaseStatus,
   storeKind,
   type PurchaseStatus,
@@ -115,16 +116,7 @@ export default function PurchasesScreen() {
           ? fill(p.renews, { date: end })
           : fill(status === 'expired' || status === 'refunded' ? p.ended : p.ends, { date: end });
 
-  let price: string | null = null;
-  if (row?.price_minor != null && row.currency) {
-    try {
-      const fmt = new Intl.NumberFormat(locale, { style: 'currency', currency: row.currency });
-      price = fmt.format(row.price_minor / 10 ** fmt.resolvedOptions().maximumFractionDigits!);
-    } catch {
-      price = null;
-    }
-  }
-  const priceLine = [price, storeName].filter(Boolean).join(' · ');
+  const priceLine = [pricePaid(row, locale), storeName].filter(Boolean).join(' · ');
 
   const onManage = () => {
     manageSubscription().catch((error: unknown) => {

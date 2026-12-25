@@ -6,6 +6,7 @@
  */
 
 import {
+  clampedDate,
   byCodeUnit,
   decodeTxn,
   encodeTxn,
@@ -184,8 +185,7 @@ export function statementEntry(
 /** First and last day of a `YYYY-MM`. */
 export function monthBounds(month: string): { from: string; to: string } {
   const [y, m] = month.split('-').map(Number) as [number, number];
-  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` };
+  return { from: `${month}-01`, to: clampedDate(y, m, 31) };
 }
 
 /**

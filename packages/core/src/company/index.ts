@@ -1117,6 +1117,7 @@ export * from './documents';
 export * from './billUpi';
 export * from './leaveBalance';
 export * from './files';
+export * from './period';
 
 /** "12.5 mi" / "3 km": hundredths back to text in the entry's unit. */
 export function formatDistance(hundredths: bigint, unit: DistanceUnit): string {

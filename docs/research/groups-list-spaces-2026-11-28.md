@@ -151,7 +151,7 @@ A fourth, smaller gain: one way to each place, and "Personal" goes back to meani
 |                                      |
 | HOME & FAMILY                        |
 | +----------------------------------+ |
-| | (heart) Madan & Priya     18,200 | |
+| | (heart) Vivek & Priya     18,200 | |
 | |   Couple · bill due 3 Dec   left | |
 | |----------------------------------| |
 | | (house) Amma's house  •    6,500 | |
@@ -180,7 +180,7 @@ A fourth, smaller gain: one way to each place, and "Personal" goes back to meani
 
 ```
 +--------------------------------------+
-| Hi, Madan                        ⋮   |
+| Hi, Vivek                        ⋮   |
 | [ balance card: you are owed 2,400 ] |
 |                                      |
 | Needs you (2)                        |
@@ -189,7 +189,7 @@ A fourth, smaller gain: one way to each place, and "Personal" goes back to meani
 | My money        12,400 left Nov   >  |  <- opens the Personal tab
 |                                      |
 | Home & family                        |
-|   (heart) Madan & Priya     18,200   |
+|   (heart) Vivek & Priya     18,200   |
 | Groups                     See all   |
 |   (pic) Goa trip      •     +1,200   |
 |   (pic) Flat 4B               -800   |

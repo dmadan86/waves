@@ -1,6 +1,7 @@
 'use client';
 
 /** The Tasks screen's pieces: stat tiles, month calendar, empty art and the "Assign to people" dialog. */
+import { daysInMonth } from '@waves/core';
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -97,7 +98,7 @@ export function TaskMonth({
     m: Number(today.slice(5, 7)),
   }));
   const first = new Date(Date.UTC(ym.y, ym.m - 1, 1));
-  const count = new Date(Date.UTC(ym.y, ym.m, 0)).getUTCDate();
+  const count = daysInMonth(ym.y, ym.m);
   const lead = first.getUTCDay();
   const move = (by: number) => {
     const n = new Date(Date.UTC(ym.y, ym.m - 1 + by, 1));

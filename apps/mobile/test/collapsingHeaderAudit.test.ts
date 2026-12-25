@@ -8,9 +8,11 @@
  * to migrate: it only ever shrinks, and a screen that has been migrated must leave it.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+
+import { sourcePath } from './support/sourcePaths';
 
 const APP = resolve(__dirname, '../src/app');
 
@@ -22,7 +24,7 @@ function files(dir: string): string[] {
 }
 
 const all = files(APP).map((f) => ({
-  path: relative(APP, f).replaceAll('\\', '/'),
+  path: sourcePath(APP, f),
   src: readFileSync(f, 'utf8'),
 }));
 

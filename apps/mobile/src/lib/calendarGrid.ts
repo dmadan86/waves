@@ -15,6 +15,7 @@
  * crossed.
  */
 
+import { weekStartFromTable } from '@waves/core';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 
 /** A calendar day at local noon — the anchor the whole grid works in. */
@@ -77,95 +78,6 @@ export function gregorianFormatter(
   }
 }
 
-/**
- * Where a week does not open on Monday.
- *
- * A calendar that starts its week on the wrong day is not a cosmetic slip: the
- * columns are a reader's mental model of a week, and somebody in Cairo counting
- * from Monday has to translate every row. Monday is the default because it is
- * both ISO-8601 and the commonest answer worldwide, so only the places that
- * disagree are written out and the table stays short enough to read.
- *
- * These follow CLDR, and CLDR moves: Saudi Arabia's week now opens on Sunday
- * and the UAE's on Monday, both of them changes of the last few years, and both
- * of them countries a stale table would still have opening on Saturday. That
- * churn is exactly why {@link firstWeekday} asks the engine before it consults
- * this list — the table is the answer for phones whose engine has none.
- */
-const WEEK_STARTS_SATURDAY = new Set([
-  'AF',
-  'BH',
-  'DJ',
-  'DZ',
-  'EG',
-  'IQ',
-  'IR',
-  'JO',
-  'KW',
-  'LY',
-  'OM',
-  'QA',
-  'SD',
-  'SY',
-]);
-
-const WEEK_STARTS_SUNDAY = new Set([
-  'AG',
-  'AS',
-  'BD',
-  'BR',
-  'BS',
-  'BT',
-  'BW',
-  'BZ',
-  'CA',
-  'CO',
-  'DO',
-  'ET',
-  'GT',
-  'GU',
-  'HK',
-  'HN',
-  'ID',
-  'IL',
-  'IN',
-  'JM',
-  'JP',
-  'KE',
-  'KH',
-  'KR',
-  'LA',
-  'MH',
-  'MM',
-  'MO',
-  'MT',
-  'MX',
-  'MZ',
-  'NI',
-  'NP',
-  'PA',
-  'PE',
-  'PH',
-  'PK',
-  'PR',
-  'PT',
-  'PY',
-  'SA',
-  'SG',
-  'SV',
-  'TH',
-  'TT',
-  'TW',
-  'US',
-  'VE',
-  'YE',
-  'ZA',
-  'ZW',
-]);
-
-/** The Maldives, and nowhere else, opens its week on Friday. */
-const WEEK_STARTS_FRIDAY = new Set(['MV']);
-
 /** What `Intl.Locale.getWeekInfo` returns where an engine implements it. */
 interface WeekInfoCarrier {
   getWeekInfo?: () => { firstDay?: number };
@@ -183,7 +95,7 @@ export const WEEK_START = 1; // owner decision 2026-11-28: Monday everywhere
  * whole of CLDR and beats any table written here. It numbers days 1 = Monday
  * through 7 = Sunday, so Sunday's 7 has to come back round to 0. Only when the
  * engine has no answer — and the Hermes builds this app ships on generally do
- * not — does the region table decide, falling back to the language when the tag
+ * not — does core's region table decide, falling back to the language when the tag
  * carries no region at all.
  */
 export function firstWeekday(locale: string): number {
@@ -204,12 +116,7 @@ export function firstWeekday(locale: string): number {
   const afterScript = parts[1] && /^[A-Za-z]{4}$/.test(parts[1]) ? parts[2] : parts[1];
   const region =
     afterScript && /^[A-Za-z]{2}$/.test(afterScript) ? afterScript.toUpperCase() : null;
-  if (region) {
-    if (WEEK_STARTS_FRIDAY.has(region)) return 5;
-    if (WEEK_STARTS_SATURDAY.has(region)) return 6;
-    if (WEEK_STARTS_SUNDAY.has(region)) return 0;
-    return 1;
-  }
+  if (region) return weekStartFromTable(region);
 
   // A bare language tag, with no region to look up. Arabic without one is
   // likeliest to be read in Egypt, where the week opens on Saturday; the other

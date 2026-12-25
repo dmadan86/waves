@@ -641,7 +641,7 @@ export function activityHeadline(
       ? payload.description.trim()
       : null;
   // Verb first, description second. An imported description can itself be a whole
-  // clause ("Hethu paid Madan D."), and suffixing the verb onto that reads as a
+  // clause ("Bruno paid Vivek D."), and suffixing the verb onto that reads as a
   // dangling "... added". Leading with the verb keeps our word anchored and reads
   // cleanly whatever the description is. Lower-case fallback since it now trails
   // a capitalised verb.

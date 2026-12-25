@@ -9,40 +9,16 @@ import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { AmountField, Button, ChipRow, Row, Sheet, Text, useTheme } from '@waves/ui';
-import {
-  format,
-  formatParts,
-  money,
-  poolBalance,
-  validPoolReason,
-  type CurrencyCode,
-} from '@waves/core';
+import { format, money, poolBalance, validPoolReason, type CurrencyCode } from '@waves/core';
 
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { ListRow, SectionHeader, StandardCard, StatCard } from '@/components/standard';
+import { ListRow, SectionHeader, StandardCard } from '@/components/standard';
 import { usePoolBalance, usePostPool, type CompanyView } from '@/data/companyEntries';
 import { todayIso } from '@/data/personal';
 import { displayName, isGhost, type MemberRow } from '@/data/types';
-import { RolePill } from '@/components/company/dashboard/parts';
-import { fill, useStrings } from '@/i18n';
+import { useStrings } from '@/i18n';
 
 type Action = 'allocation' | 'pool_return' | 'pool_adjustment';
-
-export function ManagerCashCard({ groupId, view }: { groupId: string; view: CompanyView }) {
-  const { t, locale } = useStrings();
-  const balance = usePoolBalance(groupId, view.me?.id ?? null);
-  if (balance === null) return null;
-  const currency = view.currency as CurrencyCode;
-  const parts = formatParts({ minor: balance, currency }, { locale });
-  return (
-    <StatCard
-      label={t.company.cashLeft}
-      lead={parts.lead}
-      fraction={`${parts.fraction}${parts.trail}`}
-      accessibilityLabel={`${t.company.cashLeft}: ${format(money(balance, currency), { locale })}`}
-    />
-  );
-}
 
 function ManagerRow({
   groupId,
@@ -227,60 +203,5 @@ function CashSheet({
         </Row>
       </View>
     </Sheet>
-  );
-}
-
-/** A manager as the hierarchy shows them: pill, team size and this month's budget (cash allocated). */
-export function ManagerCashRowPublic({
-  groupId,
-  view,
-  manager,
-  team,
-  onPress,
-  divider,
-}: {
-  groupId: string;
-  view: CompanyView;
-  manager: MemberRow;
-  team: number;
-  onPress: () => void;
-  divider?: boolean;
-}) {
-  const { t, locale } = useStrings();
-  const month = new Date().toISOString().slice(0, 7);
-  void groupId;
-  const budget = view.entries
-    .filter(
-      (e) =>
-        e.kind === 'allocation' &&
-        !e.deleted &&
-        e.memberId === manager.id &&
-        e.occurredOn.slice(0, 7) === month,
-    )
-    .reduce((sum, e) => sum + e.amount, 0n);
-  return (
-    <ListRow
-      leading={
-        <PersonAvatar
-          member={manager}
-          name={displayName(manager)}
-          ghost={isGhost(manager)}
-          size={40}
-        />
-      }
-      title={displayName(manager, null, null, t.misc.someone)}
-      titleAccessory={<RolePill label={t.company.manager} />}
-      subtitle={[
-        manager.employee_id,
-        fill(t.company.budgetPerMonth, {
-          amount: format(money(budget, view.currency as CurrencyCode), { locale }),
-        }),
-      ]
-        .filter(Boolean)
-        .join(' · ')}
-      amount={String(team)}
-      onPress={onPress}
-      divider={divider}
-    />
   );
 }

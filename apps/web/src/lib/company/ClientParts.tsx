@@ -6,9 +6,9 @@ import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 
 import {
+  minorInputOrZero,
   nextFollowUpDay,
   formatMinorInput,
-  parseMinorInput,
   type CurrencyCode,
   type ClientSource,
   type CompanyInquiry,
@@ -77,14 +77,6 @@ export function useSourceLabel() {
 
 export const whatsappUrl = (phone: string) => `https://wa.me/${phone.replace(/\D/g, '')}`;
 
-export function minorFrom(text: string, currency: string): bigint {
-  try {
-    return text.trim() ? parseMinorInput(text, currency as never) : 0n;
-  } catch {
-    return 0n;
-  }
-}
-
 /** Add or edit an inquiry of a client. */
 export function InquiryForm({
   groupId,
@@ -111,7 +103,7 @@ export function InquiryForm({
   const [date, setDate] = useState(inquiry?.inquiryDate ?? todayIso());
   const submit = async () => {
     if (busy || !title.trim()) return;
-    const minor = minorFrom(value, currency);
+    const minor = minorInputOrZero(value, currency);
     const { payload } = inquirySetPayload({
       inquiryId: inquiry?.id,
       clientId,

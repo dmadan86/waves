@@ -1,5 +1,6 @@
 'use client';
 
+import { daysInMonth } from '@waves/core';
 import type { CalendarItem } from '@/lib/company/calendarItems';
 import { useCalendarStrings } from '@/lib/company/useCompanyStrings';
 import { todayIso } from '@/lib/company/view';
@@ -29,7 +30,7 @@ export function CompanyCalendarGrid({
   const s = useCalendarStrings();
   const today = todayIso();
   const first = new Date(Date.UTC(year, month - 1, 1));
-  const count = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const count = daysInMonth(year, month);
   const move = (by: number) => {
     const next = new Date(Date.UTC(year, month - 1 + by, 1));
     onMonthChange(next.getUTCFullYear(), next.getUTCMonth() + 1);

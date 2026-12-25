@@ -2,8 +2,8 @@
  * The avatar's fallback letters.
  *
  * This is pinned because it shipped wrong and nothing caught it: names imported
- * from a phone's address book carry a leading dot (".Rvs Amirnath", ".Rvs Arun
- * T", ".Rvs Anoop"), the old rule took the first character literally, and three
+ * from a phone's address book carry a leading dot (".Tag Ashwin", ".Tag Arun
+ * T", ".Tag Anil"), the old rule took the first character literally, and three
  * different people were drawn as the same ".A" circle — two of them side by
  * side on one row of the who-pays-whom screen.
  */
@@ -27,9 +27,9 @@ describe('initialsOf', () => {
   it('skips short punctuated contact prefixes instead of making every imported contact identical', () => {
     // The bug: all three of these used to come back as '.A', and then as the
     // equally unhelpful 'RA' when the leading dot alone was stripped.
-    expect(initialsOf('.Rvs Amirnath')).toBe('A');
-    expect(initialsOf('.Rvs Arun T')).toBe('AT');
-    expect(initialsOf('.Rvs Anoop')).toBe('A');
+    expect(initialsOf('.Tag Ashwin')).toBe('A');
+    expect(initialsOf('.Tag Arun T')).toBe('AT');
+    expect(initialsOf('.Tag Anil')).toBe('A');
   });
 
   it('keeps the first letter of a non-Latin name', () => {

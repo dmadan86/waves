@@ -1,16 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { startOfWeek } from '@waves/core';
 import type { PersonalBudget, PersonalRecurring, PersonalTxn } from '@waves/core';
 
 import { budgetNudge } from '../src/lib/calm/budgetNudge';
 import { recentlyPaid } from '../src/lib/calm/doneLine';
 import { needsYou, uncategorizedTxns, visibleNeeds } from '../src/lib/calm/needsYou';
-import {
-  dailyPace,
-  spendByDate,
-  weekDays,
-  weekStartDate,
-  weekSummary,
-} from '../src/lib/calm/weekPace';
+import { dailyPace, spendByDate, weekDays, weekSummary } from '../src/lib/calm/weekPace';
 import type { UpcomingRow } from '../src/lib/personalUpcoming';
 
 const txn = (p: Partial<PersonalTxn> & { id: string; date: string }): PersonalTxn =>
@@ -28,9 +23,9 @@ const txn = (p: Partial<PersonalTxn> & { id: string; date: string }): PersonalTx
 describe('week strip', () => {
   it('starts the week on the locale first day', () => {
     // 2026-11-28 is a Saturday.
-    expect(weekStartDate('2026-11-28', 1)).toBe('2026-11-23');
-    expect(weekStartDate('2026-11-28', 0)).toBe('2026-11-22');
-    expect(weekStartDate('2026-11-28', 6)).toBe('2026-11-28');
+    expect(startOfWeek('2026-11-28', 1)).toBe('2026-11-23');
+    expect(startOfWeek('2026-11-28', 0)).toBe('2026-11-22');
+    expect(startOfWeek('2026-11-28', 6)).toBe('2026-11-28');
   });
   it('spreads the monthly cap over the days of the month', () => {
     expect(dailyPace(30000n, '2026-11')).toBe(1000n);

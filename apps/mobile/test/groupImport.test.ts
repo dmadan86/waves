@@ -35,7 +35,7 @@ import type { ExpenseRow } from '@/data/types';
 const INR = 'INR' as CurrencyCode;
 
 const MEMBERS: PersonOption[] = [
-  { id: 'm-me', name: 'Madan', isYou: true },
+  { id: 'm-me', name: 'Vivek', isYou: true },
   { id: 'm-asha', name: 'Asha', isYou: false },
   { id: 'm-ravi', name: 'Ravi', isYou: false },
 ];
@@ -242,10 +242,10 @@ describe('the columns step', () => {
 
 describe('matching names to members', () => {
   it('matches only an exact, unique name, ignoring case, spacing and accents', () => {
-    expect(matchByName(['asha ', 'RAVI', 'Meera', 'Mádan'], MEMBERS)).toEqual({
+    expect(matchByName(['asha ', 'RAVI', 'Meera', 'Vívek'], MEMBERS)).toEqual({
       'asha ': 'm-asha',
       RAVI: 'm-ravi',
-      Mádan: 'm-me',
+      Vívek: 'm-me',
     });
   });
 
@@ -275,7 +275,7 @@ describe('matching names to members', () => {
 describe('the review', () => {
   const FILE = [
     'Date,Description,Amount,Paid by,Split between',
-    '2026-10-01,Dinner,900,Asha,"Asha; Ravi; Madan"',
+    '2026-10-01,Dinner,900,Asha,"Asha; Ravi; Vivek"',
     '2026-10-02,Cab,300,Ravi,',
     '2026-10-03,Broken,abc,Ravi,',
   ].join('\n');
@@ -318,9 +318,9 @@ describe('the review', () => {
   it('shows what the import does to each balance, and the changes sum to zero', () => {
     const review = reviewOf(FILE);
     const byName = Object.fromEntries(review.changes.map((change) => [change.name, change.net]));
-    // Dinner 900 paid by Asha, 300 each: Asha +600, Ravi -300, Madan -300.
-    // Cab 300 paid by Ravi, split three ways, 100 each: Ravi +200, Asha -100, Madan -100.
-    expect(byName).toEqual({ Asha: 50000n, Ravi: -10000n, Madan: -40000n });
+    // Dinner 900 paid by Asha, 300 each: Asha +600, Ravi -300, Vivek -300.
+    // Cab 300 paid by Ravi, split three ways, 100 each: Ravi +200, Asha -100, Vivek -100.
+    expect(byName).toEqual({ Asha: 50000n, Ravi: -10000n, Vivek: -40000n });
     expect(review.changes.reduce((sum, change) => sum + change.net, 0n)).toBe(0n);
   });
 

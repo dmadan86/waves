@@ -1,8 +1,8 @@
 /**
  * Matching a spoken name against the people or groups it might mean.
  *
- * Speech-to-text spells names the way they sound ("renny", "rainy" and "reni"
- * for Renny), so an exact comparison is not enough — and a guess that quietly
+ * Speech-to-text spells names the way they sound ("rennie", "rainy" and "reni"
+ * for Renee), so an exact comparison is not enough — and a guess that quietly
  * picks the wrong person is worse than a question. Every member gets a score
  * from 0 to 1, and the result says how sure the best one is, in four tiers:
  *
@@ -10,7 +10,7 @@
  *   where a person is expected, with nobody in the group it is easily taken
  *   for. Filled in without asking.
  * - `suggested`: one person leads, but not by enough to fill in unasked — the
- *   screen asks "Did you mean Renny?" and one tap confirms.
+ *   screen asks "Did you mean Renee?" and one tap confirms.
  * - `ambiguous` (choose): two or three fit about as well — "Ravi or Rajiv?".
  * - `unresolved`: nobody fits.
  *
@@ -24,7 +24,7 @@ import { maskDigits, unmaskDigits } from './amounts';
 export interface VoiceNameCandidate {
   readonly id: string;
   readonly name: string;
-  /** This candidate is the person speaking ("Madan" said by Madan means "me"). */
+  /** This candidate is the person speaking ("Vivek" said by Vivek means "me"). */
   readonly isMe?: boolean;
   /** Names the user confirmed this person also answers to ("Ravi" for Ravindra). */
   readonly aliases?: readonly string[];
@@ -268,14 +268,14 @@ export function nameTokens(text: string): string[] {
 /**
  * How a name sounds, as letters: two spellings with the same sound key are said
  * the same way, so a recogniser could write either — "Priya"/"Pria",
- * "Sumit"/"Sumeet", "Arun"/"Arrun", "Renny"/"rainy", "Hari"/"Harry",
+ * "Sumit"/"Sumeet", "Arun"/"Arrun", "Renee"/"rainy", "Hari"/"Harry",
  * "Shwetha"/"Swetha".
  *
  * It folds the spellings Indian and Gulf English pronounce alike: aspirated and
  * retroflex letters (th, dh, bh, kh, gh as t, d, b, k, g), sh/s, v/w, ph/f, q/k,
  * z/j, doubled letters and a final "h". Vowels keep their quality in four
  * classes — a; e (and "ai"/"ay"/"ei"/"ey", the long e an Indian-English ear
- * hears in "rainy"); i (ee, ea, ie, y); u (o, oo, ou, au) — so "Renny" and
+ * hears in "rainy"); i (ee, ea, ie, y); u (o, oo, ou, au) — so "Renee" and
  * "Rani" stay apart.
  */
 export function soundKey(word: string): string {
@@ -336,7 +336,7 @@ export function consonantKey(word: string): string {
   return lead + body;
 }
 
-/** The consonants alone, repeats folded: "renny" and "rainy" are both "rny". */
+/** The consonants alone, repeats folded: "kavya" and "kaviya" are both "kvy". */
 function skeleton(word: string): string {
   return word.replace(/[aeiou]/g, '').replace(/(.)\1+/g, '$1');
 }
@@ -619,7 +619,7 @@ function sameArabicName(heard: string, name: string): boolean {
   return false;
 }
 
-/** Words a recogniser types for a name it didn't know ("rainy" for Renny): a match through one must sound the same. */
+/** Words a recogniser types for a name it didn't know ("rainy" for Renee): a match through one must sound the same. */
 const COMMON_WORDS = new Set([
   'may',
   'man',
@@ -879,7 +879,7 @@ const COMMON_WORDS = new Set([
   'equally',
 ]);
 
-/** Respectful or familial words said around a name: "Ravi ji", "Murugan anna", "Renny chechi". */
+/** Respectful or familial words said around a name: "Ravi ji", "Murugan anna", "Renee chechi". */
 const HONORIFICS = new Set([
   'the',
   'a',
@@ -922,7 +922,7 @@ const HONORIFICS = new Set([
   'group',
 ]);
 
-/** A suffix said onto the name itself: "raviji", "muruganna", "rennychechi". */
+/** A suffix said onto the name itself: "raviji", "muruganna", "reneechechi". */
 const GLUED_HONORIFIC = /(ji|jee|bhai|anna|akka|chechi|chettan|chetta|kutty|garu|avare)$/;
 
 /** Words dropped from a group's name before matching. */
@@ -954,7 +954,7 @@ function heardForms(token: string): string[] {
   const forms = [token];
   const bare = token.replace(GLUED_HONORIFIC, '');
   if (bare !== token && bare.length >= 3) forms.push(bare);
-  // Recognisers turn a name ending in an "ee" sound into an -ing word: "raining" for Renny.
+  // Recognisers turn a name ending in an "ee" sound into an -ing word: "raining" for Renee.
   if (/^[a-z]{3,}ing$/.test(token)) forms.push(`${token.slice(0, -3)}y`);
   return forms;
 }
@@ -1107,7 +1107,7 @@ function fitName(heard: readonly string[], nameWords: readonly string[], canJoin
   if (canJoin && heard.length >= 2) {
     const together = heard.join('');
     const whole = nameWords.join('');
-    // Only against a word of about the same length: "madanmeera" is two people, not Madan.
+    // Only against a word of about the same length: "vivekmeera" is two people, not Vivek.
     const comparable = [...nameWords, whole].filter(
       (word) => Math.abs(word.length - together.length) <= Math.max(2, word.length / 4),
     );

@@ -7,12 +7,10 @@
  * name of the thing, one number that is the point of the screen, and the
  * actions that number invites. Friends left it for
  * Home's own glass card over a photograph; Review leaves it, in this
- * change, for its own photograph over a lighter shell (`ReviewHero`). No
- * screen renders `<ScreenHero>` any more, so this file no longer loops over
- * one — what it still guards is the controls `ScreenHero` left behind
- * (`HeroActionCircle`, `HeroPillButton`, `HeroFigureLine`), which the group
- * ledger still wears, and that each departure is a deliberate new shape
- * rather than a screen that has quietly drifted from a shared one.
+ * change, for its own photograph over a lighter shell (`ReviewHero`). The
+ * panel itself is gone, so this file no longer loops over it — what it still
+ * guards is that each departure is a deliberate new shape rather than a screen
+ * that has quietly drifted from a shared one.
  *
  * Source-reading, like `captureGroupHandoff.test.ts` and `captureFactsCard`:
  * these screens pull in Reanimated and gesture-handler by way of their sheets,

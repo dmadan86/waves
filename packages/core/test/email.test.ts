@@ -24,7 +24,7 @@ const ROW = {
   title: 'Fallback title',
   body: 'Fallback body',
   deepLink: 'waves://group/22222222-2222-4222-8222-222222222222',
-  facts: { amount: '42000', currency: 'INR', counterparty: 'Madan' },
+  facts: { amount: '42000', currency: 'INR', counterparty: 'Vivek' },
   locale: 'en',
   to: 'a@b.com',
   groupName: 'Goa trip',
@@ -72,7 +72,7 @@ describe('what may be mailed at all', () => {
 describe('what the mail says', () => {
   it('says the same sentence as the inbox, with the amount formatted', () => {
     const built = buildEmail(ROW, OPTIONS);
-    expect(built?.subject).toContain('Madan');
+    expect(built?.subject).toContain('Vivek');
     expect(built?.subject).toContain('420');
     // Not the English fallback stored on the row.
     expect(built?.subject).not.toBe('Fallback title');
@@ -109,7 +109,7 @@ describe('what the mail says', () => {
 
   it('always carries a plain-text part', () => {
     const built = buildEmail(ROW, OPTIONS);
-    expect(built?.text).toContain('Madan');
+    expect(built?.text).toContain('Vivek');
     expect(built?.text).not.toContain('<');
   });
 
@@ -175,7 +175,7 @@ describe('where the button goes', () => {
     );
     expect(built?.html).not.toContain('Confirm you received it');
     // The sentence still goes out; that is the part worth mailing.
-    expect(built?.subject).toContain('Madan');
+    expect(built?.subject).toContain('Vivek');
   });
 
   it('leaves an https deep link alone', () => {
@@ -480,7 +480,7 @@ describe('a departed member re-split notice', () => {
     kind: 'resplit',
     deepLink: null,
     facts: {
-      counterparty: 'Madan',
+      counterparty: 'Vivek',
       group: 'Goa trip',
       count: '3',
       amount: '-12500',
@@ -492,7 +492,7 @@ describe('a departed member re-split notice', () => {
     expect(templateForKind('resplit')).toBe('resplit');
     const built = buildEmail(resplit, OPTIONS);
     expect(built?.text).toContain(
-      'Madan moved your share of 3 expenses in Goa trip to the other members.',
+      'Vivek moved your share of 3 expenses in Goa trip to the other members.',
     );
     expect(built?.text).toMatch(/Your balance there is now .*125/);
     expect(built?.text).toContain('₹');

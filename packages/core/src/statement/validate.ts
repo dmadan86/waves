@@ -6,6 +6,7 @@
  * line never becomes a row, and nothing here ever throws.
  */
 
+import { daysInMonth } from '../time/calendar';
 import { applyBalanceCheck } from './balance';
 import { STATEMENT_MAX_ROWS } from './limits';
 import { normaliseRef } from './narration';
@@ -53,7 +54,7 @@ export function validIsoDate(value: unknown): string | null {
   const month = Number(match[2]);
   const day = Number(match[3]);
   if (year < 1990 || year > 2100 || month < 1 || month > 12 || day < 1) return null;
-  return day <= new Date(Date.UTC(year, month, 0)).getUTCDate() ? value : null;
+  return day <= daysInMonth(year, month) ? value : null;
 }
 
 /** Digits only (and a leading '-' when signed), no leading zeros, or null. */

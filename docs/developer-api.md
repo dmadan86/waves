@@ -1,12 +1,12 @@
 # The developer API (A65) — built
 
-Status: **built** (this PR). Verified against a local Postgres and the service's
+Status: **built**. Verified against a local Postgres and the service's
 own suite; **not deployed** — the migration and a new Vercel project are both
 outstanding, and the OAuth flow has never run against a real GoTrue. The one
 thing that cannot be settled from here is whether the project still accepts the
 HS256 sessions this service signs; `GET /health` answers it in one call once
 deployed, and §7 says what to do with each answer. See
-[Deploying](#deploying) for exactly what is owed.
+[Deploying](#7-deploying) for exactly what is owed.
 
 A public HTTP API third-party software calls on a Waves user's behalf: personal
 access tokens for a developer's own account, OAuth 2.1 authorization-code with
@@ -206,7 +206,7 @@ member id. `GET
 (default `by=member`, unchanged).
 
 The contract is `apps/api/openapi.yaml`, and it is the contract — the
-documentation site reads it.
+documentation site reads it. Change it in the same pull request as the route.
 
 CORS differs by surface: `/v1` and `/oauth` are open to any origin, because a
 token in a header is the entire authentication story and a permissive
@@ -214,6 +214,20 @@ token in a header is the entire authentication story and a permissive
 from `curl`. `/developer/*` is session-authenticated — real ambient authority —
 so its allowlist comes from `WAVES_API_ALLOWED_ORIGINS` and is **closed when
 unset**, the way the admin console's origin check fails closed.
+
+### Stale expense edits
+
+`PATCH /v1/expenses/:id` compares `base_version_no` with the current version and
+answers 409 when they differ. An edit that lands after that check is refused by the
+database: the route sends `refuseStaleBase` to `expense-write`, which then writes
+through `waves_apply_expense_at_version`. That function calls `waves_apply_expense`
+and rolls back with `STALE_REVISION` unless the new version is exactly
+`base_version_no` + 1.
+
+`waves_apply_expense` itself still accepts a stale base on purpose, because in the
+app and in `/sync` the later edit wins (ADR-004). On a database that does not have
+the new function yet, `expense-write` falls back to it, and only the route's check
+applies.
 
 ## 6. No domain is written down
 

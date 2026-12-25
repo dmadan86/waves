@@ -15,7 +15,8 @@
     "./sync": "./src/sync/index.ts",
     "./notifications": "./src/notifications/index.ts",
     "./observability": "./src/observability/index.ts",
-    "./e2ee": "./src/e2ee/index.ts"
+    "./e2ee": "./src/e2ee/index.ts",
+    "./testing": "./test/fixtures/world/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

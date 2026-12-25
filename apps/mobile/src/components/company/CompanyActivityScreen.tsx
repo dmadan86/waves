@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 
+import { minorToDecimal } from '@waves/core';
 import { Button, Sheet, Text, useTheme } from '@waves/ui';
 
 import { ActivityCards, useActivityText } from '@/components/company/CompanyActivityFeed';
@@ -54,13 +55,13 @@ export function CompanyActivityScreen({ groupId }: { groupId: string }) {
         (e) =>
           (filter === 'all' || e.group === filter) &&
           (!q ||
-            `${fill(a.heads[e.text], e.vars)} ${text(e)} ${e.amount ? Number(e.amount.minor) / 100 : ''}`
+            `${fill(a.heads[e.text], e.vars)} ${text(e)} ${e.amount ? minorToDecimal(e.amount.minor, e.amount.currency || view.currency) : ''}`
               .toLowerCase()
               .includes(q)),
       ),
     // text/a change with the locale only; events, filter and q drive the list.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [events, filter, q],
+    [events, filter, q, view.currency],
   );
 
   return (

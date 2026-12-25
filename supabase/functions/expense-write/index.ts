@@ -99,8 +99,21 @@ interface ExpenseWriteRequest {
    * conflict check `/sync` performs.
    */
   baseVersionNo?: number | null;
+  /**
+   * Refuse the edit (409 STALE_REVISION) when `baseVersionNo` is no longer the
+   * current version, even if the other edit lands while this one is being
+   * written. The developer API sends it; the app does not, and its later edit wins.
+   */
+  refuseStaleBase?: boolean;
   clientMutationId: string;
 }
+
+/** Refuses a stale base inside the writing transaction; `waves_apply_expense` lets the later edit win. */
+const APPLY_AT_VERSION = 'waves_apply_expense_at_version';
+
+/** PostgREST's answer for a function this database does not have yet, and only for that one. */
+const notMigratedYet = (error: { code?: string; message: string } | null): boolean =>
+  error?.code === 'PGRST202' && error.message.includes(`public.${APPLY_AT_VERSION}`);
 
 serveWithCors(async (request) => {
   // Set once the assistant's allowance is reserved; run on any failure so a refused write does not eat the day's cap.
@@ -111,6 +124,10 @@ serveWithCors(async (request) => {
     }
 
     const body = (await request.json()) as ExpenseWriteRequest;
+    const refuseStale = body.refuseStaleBase === true;
+    if (refuseStale && !Number.isInteger(body.baseVersionNo)) {
+      throw new HttpError(400, 'VALIDATION_FAILED', 'refuseStaleBase needs a baseVersionNo');
+    }
     const caller = asCaller(request);
     const { profileId, memberId } = await requireMembership(caller, body.groupId);
     const { data: group, error: groupError } = await caller
@@ -128,25 +145,32 @@ serveWithCors(async (request) => {
 
     await enforceRateLimit(service, request, 'expense-write', profileId);
 
-    // Replay of a mutation we already applied: return what we wrote before.
-    const { data: existing } = await service
-      .from('expense_versions')
-      .select('id, expense_id, version_no, author_member_id, amount, description')
-      .eq('client_mutation_id', body.clientMutationId)
-      .maybeSingle();
-    if (existing) {
+    // What this mutation id already wrote, if anything.
+    const landed = async () => {
+      const { data } = await service
+        .from('expense_versions')
+        .select('id, expense_id, version_no, author_member_id, amount, description')
+        .eq('client_mutation_id', body.clientMutationId)
+        .maybeSingle();
+      if (!data) return null;
       // Another member's mutation id is not ours to replay (and its ids stay unleaked).
-      if (existing.author_member_id !== memberId) {
+      if (data.author_member_id !== memberId) {
         throw new HttpError(409, 'MUTATION_ID_CONFLICT', 'That clientMutationId is already in use');
       }
       // Same key, different payload: an agent that changed its mind would otherwise believe the new amount was saved.
-      if (replayDiffers(existing, body)) {
+      if (replayDiffers(data, body)) {
         throw new HttpError(
           409,
           'IDEMPOTENCY_KEY_REUSED',
           'That retry key was already used for a different expense. Use a new key for a new expense, or the same details to retry.',
         );
       }
+      return data;
+    };
+
+    // Replay of a mutation we already applied: return what we wrote before.
+    const existing = await landed();
+    if (existing) {
       return json({
         expenseId: existing.expense_id,
         versionId: existing.id,
@@ -225,7 +249,7 @@ serveWithCors(async (request) => {
           participants: body.participants,
           seed: expenseId,
         },
-        (resolved) => {
+        async (resolved) => {
           // One definition of "the client agrees with us", shared with /sync and
           // property-tested in @waves/core rather than written out twice here.
           // (Not after a drop: the client's figures still include whoever left.)
@@ -235,41 +259,44 @@ serveWithCors(async (request) => {
           } catch (mismatch) {
             throw new HttpError(409, 'SHARE_MISMATCH', (mismatch as Error).message);
           }
-          return service.rpc(
-            'waves_apply_expense',
-            buildApplyExpenseArgs({
-              groupId: body.groupId,
-              expenseId: body.expenseId ?? expenseId,
-              authorMemberId: memberId,
-              description: body.description,
-              category: body.category ?? null,
-              expenseDate: body.expenseDate,
-              currency: body.currency,
-              amount,
-              splitParams: resolved.params,
-              payers,
-              shares: resolved.shares,
-              clientMutationId: body.clientMutationId,
-              notes: body.notes ?? null,
-              receiptId: body.receiptId ?? null,
-              baseVersionNo: body.baseVersionNo ?? null,
-              fx: body.fx ?? null,
-              paymentMethod: body.paymentMethod ?? null,
-              receiptShareUrl: validReceiptShareUrl(body.receiptShareUrl),
-              categoryMeta: body.categoryMeta,
-              location: body.location,
-              subEventId: body.subEventId ?? null,
-              isDeposit: body.isDeposit ?? false,
-              balanceDueMinor:
-                body.balanceDueMinor == null
-                  ? null
-                  : parseMinor(body.balanceDueMinor, 'balanceDueMinor'),
-              balanceDueDate: body.balanceDueDate ?? null,
-              occurredAt: body.occurredAt ?? null,
-              payee: typeof body.payee === 'string' ? body.payee : null,
-              reimbursable: typeof body.reimbursable === 'boolean' ? body.reimbursable : null,
-            }),
-          );
+          const args = buildApplyExpenseArgs({
+            groupId: body.groupId,
+            expenseId: body.expenseId ?? expenseId,
+            authorMemberId: memberId,
+            description: body.description,
+            category: body.category ?? null,
+            expenseDate: body.expenseDate,
+            currency: body.currency,
+            amount,
+            splitParams: resolved.params,
+            payers,
+            shares: resolved.shares,
+            clientMutationId: body.clientMutationId,
+            notes: body.notes ?? null,
+            receiptId: body.receiptId ?? null,
+            baseVersionNo: body.baseVersionNo ?? null,
+            fx: body.fx ?? null,
+            paymentMethod: body.paymentMethod ?? null,
+            receiptShareUrl: validReceiptShareUrl(body.receiptShareUrl),
+            categoryMeta: body.categoryMeta,
+            location: body.location,
+            subEventId: body.subEventId ?? null,
+            isDeposit: body.isDeposit ?? false,
+            balanceDueMinor:
+              body.balanceDueMinor == null
+                ? null
+                : parseMinor(body.balanceDueMinor, 'balanceDueMinor'),
+            balanceDueDate: body.balanceDueDate ?? null,
+            occurredAt: body.occurredAt ?? null,
+            payee: typeof body.payee === 'string' ? body.payee : null,
+            reimbursable: typeof body.reimbursable === 'boolean' ? body.reimbursable : null,
+          });
+          if (refuseStale) {
+            const strict = await service.rpc(APPLY_AT_VERSION, args);
+            // Deployed ahead of the migration: write as before, on the API's own earlier check.
+            if (!notMigratedYet(strict.error)) return strict;
+          }
+          return service.rpc('waves_apply_expense', args);
         },
       );
     } catch (bad) {
@@ -284,7 +311,8 @@ serveWithCors(async (request) => {
       // Surface the database's own vocabulary — UNKNOWN_MEMBER, WRONG_GROUP,
       // SHARE_MISMATCH — instead of a generic 500.
       const code = /^([A-Z_]+):/.exec(applyError.message)?.[1];
-      throw new HttpError(code ? 400 : 500, code ?? 'INTERNAL', applyError.message);
+      const status = code === 'STALE_REVISION' ? 409 : code ? 400 : 500;
+      throw new HttpError(status, code ?? 'INTERNAL', applyError.message);
     }
 
     const result = applied as {
@@ -297,8 +325,11 @@ serveWithCors(async (request) => {
     // The ledger has it; note who really asked for it. A no-op for the app.
     // Agents send their own expenseId on a new expense too (idempotency), so only the version says it was an edit.
     // A replayed loser wrote nothing, so its reservation is released instead.
-    if (result.replayed) await release();
-    else {
+    if (result.replayed) {
+      // Two requests with one key can both pass the first look; the loser may carry other details.
+      await landed();
+      await release();
+    } else {
       await finishAgentWrite(
         service,
         profileId,

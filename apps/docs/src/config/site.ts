@@ -40,11 +40,7 @@ export const site = {
   /** The product itself. */
   appUrl: origin(process.env.WAVES_APP_URL ?? '', 'https://app.wavs.co.in'),
 
-  /**
-   * The developer API. Provisional: the API is being built alongside this site,
-   * and nothing here should be treated as a promise until the real OpenAPI
-   * document replaces `openapi/waves.provisional.yaml`.
-   */
+  /** The developer API, as printed in the prose, the examples and the reference. */
   apiUrl: origin(process.env.WAVES_API_URL ?? '', 'https://api.wavs.co.in'),
 
   supportEmail: (process.env.WAVES_SUPPORT_EMAIL || '').trim() || 'hello@wavs.co.in',
@@ -53,10 +49,14 @@ export const site = {
   repoUrl: origin(process.env.DOCS_REPO_URL ?? '', 'https://github.com/dmadan86/waves'),
 
   /**
-   * The OpenAPI document the reference section is generated from. Points at the
-   * provisional spec committed here until `apps/api/openapi.yaml` exists.
+   * The OpenAPI documents the reference section may be generated from, in the
+   * order they are tried. The API's own document comes first. The second is the
+   * copy the deploy workflow puts here, because a deployment uploaded from this
+   * directory does not contain `apps/api`. Setting the variable replaces both.
    */
-  openApiSpec: (process.env.WAVES_OPENAPI_SPEC || '').trim() || 'openapi/waves.provisional.yaml',
+  openApiSpecs: (process.env.WAVES_OPENAPI_SPEC || '').trim()
+    ? [(process.env.WAVES_OPENAPI_SPEC as string).trim()]
+    : ['../api/openapi.yaml', 'openapi/waves.yaml'],
 } as const;
 
 /**

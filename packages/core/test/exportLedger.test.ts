@@ -11,7 +11,7 @@ import {
   wrapText,
 } from '../src/export';
 
-const names: Record<string, string> = { m: 'Madan', r: 'Renny', h: 'Hethu', x: 'Left Lee' };
+const names: Record<string, string> = { m: 'Vivek', r: 'Renee', h: 'Bruno', x: 'Left Lee' };
 const nameOf = (id: string | null): string => names[id ?? ''] ?? 'unknown';
 
 describe('export paid-by / split text', () => {
@@ -23,7 +23,7 @@ describe('export paid-by / split text', () => {
     ];
     expect(splitMethodLabel('equal')).toBe('Equally');
     expect(memberAmounts(shares, 'INR', nameOf, '; ')).toBe(
-      'Madan 200.00; Renny 200.00; Hethu 200.00',
+      'Vivek 200.00; Renee 200.00; Bruno 200.00',
     );
   });
 
@@ -32,7 +32,7 @@ describe('export paid-by / split text', () => {
       { member_id: 'm', amount: '40000' },
       { member_id: 'r', amount: '20000' },
     ];
-    expect(memberAmounts(payers, 'INR', nameOf)).toBe('Madan 400.00, Renny 200.00');
+    expect(memberAmounts(payers, 'INR', nameOf)).toBe('Vivek 400.00, Renee 200.00');
   });
 
   it('exact amounts and a member who left keep their names', () => {
@@ -47,7 +47,7 @@ describe('export paid-by / split text', () => {
         nameOf,
         '; ',
       ),
-    ).toBe('Left Lee 10.50; Madan 9.50');
+    ).toBe('Left Lee 10.50; Vivek 9.50');
   });
 
   it('labels the other modes and tolerates a missing one', () => {
@@ -59,17 +59,17 @@ describe('export paid-by / split text', () => {
   });
 
   it('wraps long lists on word boundaries', () => {
-    const lines = wrapText('Paid by: Madan 400.00, Renny 200.00, Hethu 100.00', 24);
-    expect(lines).toEqual(['Paid by: Madan 400.00,', 'Renny 200.00, Hethu', '100.00']);
+    const lines = wrapText('Paid by: Vivek 400.00, Renee 200.00, Bruno 100.00', 24);
+    expect(lines).toEqual(['Paid by: Vivek 400.00,', 'Renee 200.00, Bruno', '100.00']);
   });
 
   it('PDF carries the paid-by and split lines', () => {
     const pdf = new PdfBuilder()
       .body(`Paid by: ${memberAmounts([{ member_id: 'm', amount: 60000n }], 'INR', nameOf)}`, 7)
-      .body('Split - Equally: Madan 300.00, Renny 300.00', 7)
+      .body('Split - Equally: Vivek 300.00, Renee 300.00', 7)
       .build();
-    expect(pdf).toContain('(Paid by: Madan 600.00) Tj');
-    expect(pdf).toContain('(Split - Equally: Madan 300.00, Renny 300.00) Tj');
+    expect(pdf).toContain('(Paid by: Vivek 600.00) Tj');
+    expect(pdf).toContain('(Split - Equally: Vivek 300.00, Renee 300.00) Tj');
   });
 });
 
@@ -126,20 +126,20 @@ describe('shared export labels', () => {
   });
 
   it('names the viewer in balances, payers, shares and settlements', () => {
-    const viewer = { profile: { display_name: 'Madan' }, ghost_name: null };
+    const viewer = { profile: { display_name: 'Vivek' }, ghost_name: null };
     const name = exportMemberName(viewer);
-    expect(name).toBe('Madan');
+    expect(name).toBe('Vivek');
     const amounts = memberAmounts([{ member_id: 'viewer', amount: 100n }], 'USD', () => name);
     const pdf = new PdfBuilder()
       .body(`Balance: ${name}`)
       .body(`Paid by: ${amounts}`)
       .body(`Shares: ${amounts}`)
-      .body(`Settlement: ${name} -> Renny`)
+      .body(`Settlement: ${name} -> Renee`)
       .build();
-    expect(pdf).toContain('(Balance: Madan) Tj');
-    expect(pdf).toContain('(Paid by: Madan 1.00) Tj');
-    expect(pdf).toContain('(Shares: Madan 1.00) Tj');
-    expect(pdf).toContain('(Settlement: Madan -> Renny) Tj');
+    expect(pdf).toContain('(Balance: Vivek) Tj');
+    expect(pdf).toContain('(Paid by: Vivek 1.00) Tj');
+    expect(pdf).toContain('(Shares: Vivek 1.00) Tj');
+    expect(pdf).toContain('(Settlement: Vivek -> Renee) Tj');
     expect(pdf).not.toContain('You');
     expect(exportMemberName({ ghost_name: 'Guest' })).toBe('Guest');
     expect(exportMemberName({}, 'Unknown')).toBe('Unknown');

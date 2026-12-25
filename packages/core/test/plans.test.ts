@@ -24,10 +24,11 @@ import { currencyForCountry } from '../src/money/region';
 describe('prices', () => {
   it('charges each market what it will bear rather than converting one number', () => {
     // ₹79 is about $0.95. Charging that in the United States leaves most of the
-    // revenue on the floor; charging $4.99 in India sells nothing. That is the
+    // revenue on the floor; charging $1.49 in India sells nothing. That is the
     // whole reason this is a table and not an exchange rate.
     expect(priceFor('IN', BillingPeriod.Monthly)).toEqual({ minor: 7900n, currency: 'INR' });
-    expect(priceFor('US', BillingPeriod.Monthly)).toEqual({ minor: 499n, currency: 'USD' });
+    expect(priceFor('US', BillingPeriod.Monthly)).toEqual({ minor: 149n, currency: 'USD' });
+    expect(priceFor('US', BillingPeriod.Yearly)).toEqual({ minor: 1399n, currency: 'USD' });
     expect(priceFor('AU', BillingPeriod.Monthly)).toEqual({ minor: 799n, currency: 'AUD' });
   });
 

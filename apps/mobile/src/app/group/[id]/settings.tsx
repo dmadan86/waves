@@ -2304,7 +2304,7 @@ function GroupSettingsScreen() {
         items={menuMember ? memberActions(menuMember).map(toMenuItem) : []}
       />
 
-      {/* "Who is Renny?" — picks a person; what the pick means is decided above. */}
+      {/* "Who is Renee?" — picks a person; what the pick means is decided above. */}
       {linkMember ? (
         <LinkMemberSheet
           visible

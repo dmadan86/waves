@@ -317,7 +317,6 @@ export interface UiStrings {
     nothingDue: string;
     nothingOverdue: string;
     nothingUpcoming: string;
-    moreCount: string;
     leaveCasual: string;
     leaveSick: string;
     leaveOther: string;
@@ -325,7 +324,6 @@ export interface UiStrings {
     statusPending: string;
     statusApproved: string;
     statusRejected: string;
-    leaveLine: string;
     dayCount: string;
     oneDay: string;
     holidayName: string;
@@ -436,7 +434,6 @@ export interface UiStrings {
     suspendedNote: string;
   };
   greeting: string;
-  yourWaves: string;
   /** "across N groups" on the dashboard total. Plural so it never reads
    *  "across 1 groups". */
   acrossGroups: PluralForms;
@@ -454,8 +451,6 @@ export interface UiStrings {
     review: string;
     markPaid: string;
     reminded: string;
-    overdueSub: string;
-    dueSub: string;
     dueOn: string;
     owesYou: string;
     youOweName: string;
@@ -478,7 +473,6 @@ export interface UiStrings {
     personal: string;
     justMe: string;
     leftMonth: string;
-    overMonth: string;
     spentMonth: string;
     savings: string;
     cash: string;
@@ -486,12 +480,9 @@ export interface UiStrings {
     valueNow: string;
     addTile: string;
     toolInvestments: string;
-    toolRentals: string;
     leftPool: string;
     spentPool: string;
     billDue: string;
-    newSpace: string;
-    newSpaceHint: string;
     seeAll: string;
     startMine: string;
     startMineSub: string;
@@ -500,14 +491,10 @@ export interface UiStrings {
     startHome: string;
     startHomeSub: string;
     people: string;
-    friendsLink: string;
     all: string;
-    privateDate: string;
   };
   /** Friends screen section header, over the friends list. */
   yourFriends: string;
-  /** Friends screen's link across to the groups list. */
-  viewGroups: string;
   /** Title of the full groups screen — plainer than "All groups", which read like a database view. */
   groupsTitle: string;
   /** Placeholder in the groups search field. */
@@ -516,14 +503,10 @@ export interface UiStrings {
   noGroupsMatch: string;
   /** Body under "No groups yet" on the groups screen, with its Create-group button. */
   noGroupsBody: string;
-  /** Divider above the settled groups, once they're sorted below the ones needing action. */
-  settledHeader: string;
   /** The "show every category" chip at the head of the group filter strip. */
   filterAll: string;
   /** A small tag on a just-created group row. */
   tagNew: string;
-  /** A small tag on a group whose trip is running today. */
-  tagOnTrip: string;
   /** Spoken after a group's name when someone else has done something in it
    *  since the reader last opened it — the words for the row's small dot. */
   groupNewActivity: string;
@@ -566,8 +549,6 @@ export interface UiStrings {
   profile: string;
   home: string;
   addExpense: string;
-  /** Short noun label for the dashboard hero pill; the `+` carries the verb. */
-  expenseShort: string;
   /** The dashboard's primary quick-add circle (→ capture). Pairs with newGroup. */
   newExpense: string;
   scanBill: string;
@@ -1860,6 +1841,7 @@ export interface UiStrings {
     sectionData: string;
     sectionBackup: string;
     contactUs: string;
+    suggestFeature: string;
     proHint: string;
     aiKeysRow: string;
     aiKeysHint: string;
@@ -10278,7 +10260,6 @@ const en: UiStrings = {
     nothingDue: 'Nothing due',
     nothingOverdue: 'Nothing overdue',
     nothingUpcoming: 'Nothing upcoming',
-    moreCount: '+{n} more',
     leaveCasual: 'Casual',
     leaveSick: 'Sick',
     leaveOther: 'Other',
@@ -10286,7 +10267,6 @@ const en: UiStrings = {
     statusPending: 'Pending',
     statusApproved: 'Approved',
     statusRejected: 'Rejected',
-    leaveLine: '{name} · {from} – {to}',
     dayCount: '{n} days',
     oneDay: '1 day',
     holidayName: 'Holiday name',
@@ -10401,7 +10381,6 @@ const en: UiStrings = {
     suspendedNote: 'This business is paused. The calendar is read-only.',
   },
   greeting: 'Hello',
-  yourWaves: 'Your balance',
   acrossGroups: { one: 'across {n} group', other: 'across {n} groups' },
   youAreOwed: 'You are owed',
   youOwe: 'You owe',
@@ -10418,8 +10397,6 @@ const en: UiStrings = {
     review: 'Review',
     markPaid: 'Mark paid',
     reminded: 'Reminded',
-    overdueSub: 'Overdue · {amount}',
-    dueSub: 'Due {date} · {amount}',
     owesYou: '{name} owes you {amount}',
     youOweName: 'You owe {name} {amount}',
     owesYouSub: 'Owes you {amount}',
@@ -10438,7 +10415,6 @@ const en: UiStrings = {
     personal: 'Personal',
     justMe: 'Just me',
     leftMonth: 'left this month',
-    overMonth: 'over this month',
     spentMonth: 'Spent this month',
     savings: 'Savings',
     cash: 'Cash',
@@ -10446,12 +10422,9 @@ const en: UiStrings = {
     valueNow: 'Current value',
     addTile: 'Add',
     toolInvestments: 'Investments',
-    toolRentals: 'Rentals',
     leftPool: 'left in pool',
     spentPool: 'spent this month',
     billDue: 'bill due {date}',
-    newSpace: 'New space',
-    newSpaceHint: 'Trip · Home · Family',
     seeAll: 'See all',
     startMine: 'My money',
     startMineSub: 'Track your own spending',
@@ -10460,20 +10433,15 @@ const en: UiStrings = {
     startHome: 'Run the home',
     startHomeSub: 'Shared bills and budget',
     people: 'People',
-    friendsLink: 'Friends',
     all: 'All',
-    privateDate: 'Private date',
   },
   yourFriends: 'Your friends',
-  viewGroups: 'View groups',
   groupsTitle: 'Groups',
   searchGroups: 'Search groups',
   noGroupsMatch: 'No groups match your search',
   noGroupsBody: 'Create a group for a trip, rent, dinner — anything you split.',
-  settledHeader: 'Settled',
   filterAll: 'All',
   tagNew: 'New',
-  tagOnTrip: 'On trip',
   groupNewActivity: 'new activity',
   newGroup: 'New group',
   activity: 'Activity',
@@ -10502,7 +10470,6 @@ const en: UiStrings = {
   profile: 'Account',
   home: 'Home',
   addExpense: 'Add expense',
-  expenseShort: 'Expense',
   newExpense: 'New expense',
   scanBill: 'Scan bill',
   settleUp: 'Settle up',
@@ -11762,6 +11729,7 @@ const en: UiStrings = {
     sectionData: 'Privacy & security',
     sectionBackup: 'Data & backup',
     contactUs: 'Contact us',
+    suggestFeature: 'Suggest a feature',
     proHint: 'Pro plan',
     aiKeysRow: 'Your AI keys',
     aiKeysHint: 'Bring your own OpenAI, Claude or Kimi key',
@@ -14603,7 +14571,7 @@ const en: UiStrings = {
       'Some sentences use the names of people in your own groups, so the recordings and the list of sentences will contain those names. Share them only with the team running the test.',
     consentAgree: 'I understand, continue',
     labelField: 'Speaker label',
-    labelPlaceholder: 'e.g. Madan · Tamil · Bangalore',
+    labelPlaceholder: 'e.g. Vivek · Tamil · Bangalore',
     backgroundField: 'Language background (optional)',
     accentField: 'Accent (optional)',
     bgEnglish: 'English',
@@ -17169,7 +17137,7 @@ const en: UiStrings = {
     groupsSub: 'Split and settle',
     company: 'Business',
     voiceTitle: 'Not sure where it is?',
-    voiceSub: 'Just say it: “add 200 for lunch with Renny”',
+    voiceSub: 'Just say it: “add 200 for lunch with Renee”',
     tiles: {
       addExpense: 'Add expense',
       scanBill: 'Scan bill',

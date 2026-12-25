@@ -88,11 +88,13 @@ environment wins wherever it is set, so a stored session never overrides it.
 ## Run
 
 ```bash
-pnpm --filter @waves/agent-mcp build
-node apps/agent-mcp/dist/index.js
-# or, without building:
-pnpm --filter @waves/agent-mcp dev
+pnpm mcp
 ```
+
+There is no build step: `tsx` runs the TypeScript directly. An MCP host should start
+`tsx` itself rather than go through pnpm, because stdout is the protocol channel
+and pnpm can print to it. Run it from the repository root, or make the two paths
+absolute.
 
 MCP host config (stdio):
 
@@ -101,7 +103,7 @@ MCP host config (stdio):
   "mcpServers": {
     "waves-agent": {
       "command": "node",
-      "args": ["apps/agent-mcp/dist/index.js"],
+      "args": ["apps/agent-mcp/node_modules/tsx/dist/cli.mjs", "apps/agent-mcp/src/index.ts"],
       "env": {
         "WAVES_SUPABASE_URL": "https://<ref>.supabase.co",
         "WAVES_SUPABASE_ANON_KEY": "<anon key>",
@@ -116,7 +118,7 @@ MCP host config (stdio):
 Inspect it locally:
 
 ```bash
-npx @modelcontextprotocol/inspector node apps/agent-mcp/dist/index.js
+npx @modelcontextprotocol/inspector node apps/agent-mcp/node_modules/tsx/dist/cli.mjs apps/agent-mcp/src/index.ts
 ```
 
 ## Self-hosting
@@ -126,8 +128,8 @@ There are two things you might mean by running this yourself.
 **The stdio server, on your own machine.** This is the supported way. Clone
 the repository, install with `pnpm install`, then follow "Signing in" and "Run"
 above: `pnpm mcp:login` stores a session for your own account, and your MCP
-client starts `node apps/agent-mcp/dist/index.js` (or `pnpm --filter
-@waves/agent-mcp dev`). Set `WAVES_MCP_READONLY=1` to register only the read
+client starts the server with the host config above, **without its `env` block**:
+a token set there, even a placeholder, is used instead of the stored session. Set `WAVES_MCP_READONLY=1` to register only the read
 tools. It needs Node 24 or newer and the Supabase URL and publishable key of
 the Waves backend you have an account on. It acts as you, through the same RLS
 and RPCs as the app, so it can do nothing that you cannot.

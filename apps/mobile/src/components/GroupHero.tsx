@@ -873,7 +873,7 @@ const FACE = 32;
 const MAX_FACES = 4;
 
 /** A name built from people's names reads without the punctuation an address
- *  book puts in front of one (".Rvs Anoop" → "Rvs Anoop"). Only for that
+ *  book puts in front of one (".Tag Anil" → "Tag Anil"). Only for that
  *  fallback: a name the group was given (".NET Team") is shown as typed. */
 function cleanLabel(label: string): string {
   return label.replace(/(^|,\s*)[^\p{L}\p{N}\s]+(?=\p{L}|\p{N})/gu, '$1');

@@ -16,7 +16,7 @@
  */
 
 import { normaliseForParsing } from '../text/digits';
-import { minorUnitExponent, minorUnitScale, type CurrencyCode } from './currency';
+import { minorFromDigits, minorUnitExponent, minorUnitScale, type CurrencyCode } from './currency';
 
 /**
  * Clean one keystroke's worth of text: digits, and at most one decimal point in
@@ -82,8 +82,28 @@ export function parseMinorInput(text: string, currency: CurrencyCode): bigint {
   if (cleaned === '' || cleaned === '.') return 0n;
   const exponent = minorUnitExponent(currency);
   const [whole = '0', fraction = ''] = cleaned.split('.');
-  const padded = fraction.slice(0, exponent).padEnd(exponent, '0');
-  return BigInt(whole || '0') * minorUnitScale(currency) + BigInt(padded === '' ? '0' : padded);
+  return minorFromDigits(whole, fraction, exponent);
+}
+
+/** {@link parseMinorInput} for a form that reads anything it cannot parse, a bad currency included, as zero. */
+export function minorInputOrZero(text: string, currency: string): bigint {
+  try {
+    return parseMinorInput(text, currency);
+  } catch {
+    return 0n;
+  }
+}
+
+/**
+ * Typed text for a field that refuses a bad figure instead of cleaning it: localised digits and
+ * separators become ASCII, and a lone comma that can only be a decimal point becomes one, by the
+ * rule {@link sanitiseMinorInput} uses ("12,50" is 12.50, "1,250" stays grouped in a two-decimal
+ * currency). A phone set to German has no other decimal key.
+ */
+export function typedAmountText(text: string, currency: CurrencyCode): string {
+  const plain = normaliseForParsing(text).trim();
+  const comma = /^\d+,(\d+)$/.exec(plain);
+  return comma && comma[1]!.length <= minorUnitExponent(currency) ? plain.replace(',', '.') : plain;
 }
 
 /**

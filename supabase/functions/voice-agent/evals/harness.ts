@@ -24,7 +24,7 @@ export interface Fixtures {
   groups: RawGroup[];
   members: RawMember[];
   balances: RawBalance[];
-  /** A second, self-contained world: one group with two Madans, for the clash and same-people cases. */
+  /** A second, self-contained world: one group with two Viveks, for the clash and same-people cases. */
   office: {
     currentGroupId: string;
     groups: RawGroup[];

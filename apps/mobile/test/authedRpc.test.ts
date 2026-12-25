@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { authedRpc, NO_SESSION } from '../src/lib/backend/index';
 import { GROUP_REALTIME_FILTERS, GROUP_REALTIME_TABLES } from '../src/lib/groupRealtimeTables';
+import { sourcePath } from './support/sourcePaths';
 
 const state = vi.hoisted(() => ({
   session: null as unknown,
@@ -62,9 +63,11 @@ function sources(dir: string): string[] {
 describe('signed-out RPC guard', () => {
   it('calls the per-user RPCs only through the wrapper', () => {
     const offenders: string[] = [];
-    for (const file of sources(join(__dirname, '../src'))) {
+    const src = join(__dirname, '../src');
+    for (const path of sources(src)) {
+      const file = sourcePath(src, path);
       if (file.endsWith('backend/index.ts')) continue;
-      const text = readFileSync(file, 'utf8');
+      const text = readFileSync(path, 'utf8');
       for (const name of GATED) {
         if (new RegExp(`(?:backend|supabase)\\s*\\.rpc\\(\\s*'${name}'`).test(text)) {
           offenders.push(`${file}: ${name}`);

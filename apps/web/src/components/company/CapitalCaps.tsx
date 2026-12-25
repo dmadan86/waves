@@ -3,11 +3,11 @@
 /** Owner settings: working capital (add or take out) and company-wide spending caps. Caps only warn. */
 import { useMemo, useState } from 'react';
 import {
+  minorInputOrZero,
   capUsages,
   companySpendItems,
   format,
   money,
-  parseMinorInput,
   workingCapital,
   type CapPeriod,
   type CompanyPolicies,
@@ -34,14 +34,6 @@ export function capPeriodWord(
   if (period === 'year') return as === 'rule' ? w.capPerYear : w.capUseYear;
   if (days === 1) return as === 'rule' ? w.capPerDay : w.capUseToday;
   return fill(as === 'rule' ? w.capPerDays : w.capUseDays, { n: days });
-}
-
-function amountOf(text: string, currency: CurrencyCode): bigint {
-  try {
-    return parseMinorInput(text, currency);
-  } catch {
-    return 0n;
-  }
 }
 
 export function CapitalCaps({
@@ -82,7 +74,12 @@ export function CapitalCaps({
     ['year', w.capYear],
     ['n', w.capEveryN],
   ];
-  const newCap = newCapRule(crypto.randomUUID(), amountOf(capText, currency), preset, Number(n));
+  const newCap = newCapRule(
+    crypto.randomUUID(),
+    minorInputOrZero(capText, currency),
+    preset,
+    Number(n),
+  );
   return (
     <>
       <section className="panel" aria-labelledby="capital-h">
@@ -125,11 +122,11 @@ export function CapitalCaps({
           <button
             type="button"
             className="btn soft"
-            disabled={disabled || amountOf(amount, currency) <= 0n}
+            disabled={disabled || minorInputOrZero(amount, currency) <= 0n}
             onClick={() => {
               const rule = newCapitalRule(
                 crypto.randomUUID(),
-                amountOf(amount, currency),
+                minorInputOrZero(amount, currency),
                 out ? 'out' : 'in',
                 view.me?.id ?? null,
                 new Date().toISOString(),

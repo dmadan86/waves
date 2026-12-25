@@ -225,10 +225,10 @@ describe('list_members', () => {
 
   it('marks the signed-in person as you, and a member without an account as a ghost', async () => {
     const [you, ghost] = await members([
-      member({ id: 'm-me', profile_id: ME, role: 'admin', profile: { display_name: 'Madan' } }),
+      member({ id: 'm-me', profile_id: ME, role: 'admin', profile: { display_name: 'Vivek' } }),
       member({ id: 'm-matt', ghost_name: 'Matt' }),
     ]);
-    expect(you).toMatchObject({ memberId: 'm-me', name: 'Madan', isYou: true, isGhost: false });
+    expect(you).toMatchObject({ memberId: 'm-me', name: 'Vivek', isYou: true, isGhost: false });
     expect(you!.role).toBe('admin');
     expect(ghost).toMatchObject({ memberId: 'm-matt', name: 'Matt', isYou: false, isGhost: true });
   });
@@ -322,7 +322,7 @@ describe('get_balances', () => {
       group_balances: { data: rows },
       group_members: {
         data: [
-          { id: 'm-me', profile_id: ME, ghost_name: null, profile: { display_name: 'Madan' } },
+          { id: 'm-me', profile_id: ME, ghost_name: null, profile: { display_name: 'Vivek' } },
           { id: 'm-matt', profile_id: null, ghost_name: 'Matt', profile: null },
         ],
       },
@@ -331,7 +331,7 @@ describe('get_balances', () => {
 
     // Named, so an agent can say "Matt owes you ₹100" without a second call.
     expect(json).toEqual([
-      { member_id: 'm-me', name: 'Madan', isYou: true, currency: 'INR', balance: 10000 },
+      { member_id: 'm-me', name: 'Vivek', isYou: true, currency: 'INR', balance: 10000 },
       { member_id: 'm-matt', name: 'Matt', isYou: false, currency: 'INR', balance: -10000 },
     ]);
     expect(queries[0]!.table).toBe('group_balances');
@@ -514,6 +514,18 @@ describe('payment_link', () => {
     expect((yen.json as { uri: string }).uri).toBe('https://paypal.me/m/1500JPY');
     const dinar = await link({ rail: 'paypal', payeeHandle: 'm', amount: '1500', currency: 'KWD' });
     expect((dinar.json as { amountMajor: string }).amountMajor).toBe('1.500');
+  });
+
+  it('asks for Rs 1,500 when 150000 paisa are owed, not Rs 150,000', async () => {
+    for (const currency of ['PKR', 'IDR', 'COP', 'HUF']) {
+      const { json } = await link({
+        rail: 'paypal',
+        payeeHandle: 'm',
+        amount: '150000',
+        currency,
+      });
+      expect((json as { uri: string }).uri).toBe(`https://paypal.me/m/1500.00${currency}`);
+    }
   });
 
   it('refuses a UPI link in anything but rupees', async () => {

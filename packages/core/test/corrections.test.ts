@@ -22,7 +22,7 @@ const ctx: CorrectionContext = {
     { id: 'g-london', name: 'London' },
   ],
   members: [
-    { id: 'm-me', name: 'Madan', isMe: true },
+    { id: 'm-me', name: 'Vivek', isMe: true },
     { id: 'm-ravi', name: 'Ravi' },
     { id: 'm-anu', name: 'Anu' },
   ],
