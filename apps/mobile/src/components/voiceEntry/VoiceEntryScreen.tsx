@@ -352,6 +352,7 @@ export function VoiceEntryScreen() {
       const batch: SavedBatch = {
         id: randomUUID(),
         writes: written,
+        items: ready.filter((draft) => landed.has(draft.key)),
         summary: saveSummary(ready.filter((draft) => landed.has(draft.key))),
         date: ready[0]?.date ?? today,
       };

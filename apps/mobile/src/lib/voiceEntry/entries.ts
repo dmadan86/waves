@@ -298,6 +298,8 @@ export interface SavedWrite {
 export interface SavedBatch {
   readonly id: string;
   readonly writes: readonly SavedWrite[];
+  /** What was saved, one row each on the saved card (a draft's key is its write's id). */
+  readonly items: readonly EntryDraft[];
   readonly summary: SaveSummary;
   readonly date: string;
 }

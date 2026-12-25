@@ -27,6 +27,12 @@ describe('the mic entry flow is wired', () => {
     expect(screen).toContain('setError(s.errSaveFirst)');
   });
 
+  it('the saved card lists each saved entry, only those still saved after an undo', () => {
+    expect(screen).toContain('items: ready.filter((draft) => landed.has(draft.key))');
+    const review = src('components/voiceEntry/EntryReview.tsx');
+    expect(review).toContain('batch.items.filter((item) => kept.has(item.key))');
+  });
+
   it('counts a voice expense only when one was written, and undoes by really removing it', () => {
     expect(screen).toContain("noteWow('voice_expense')");
     expect(screen).toMatch(/write\.kind === 'expense'/);

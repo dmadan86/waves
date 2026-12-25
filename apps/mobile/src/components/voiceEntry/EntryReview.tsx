@@ -105,6 +105,9 @@ export function EntrySavedCard({
   const { summary } = batch;
   const amount =
     summary.currency && summary.label !== 'mixed' ? fmt.minor(summary.minor, summary.currency) : '';
+  // After a partial undo only what is still saved is listed.
+  const kept = new Set(batch.writes.map((write) => write.id));
+  const rows = batch.items.filter((item) => kept.has(item.key));
   return (
     <StandardCard>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
@@ -126,6 +129,26 @@ export function EntrySavedCard({
           onPress={onUndo}
         />
       </View>
+      {rows.length > 1
+        ? rows.map((item) => (
+            <View
+              key={item.key}
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                paddingLeft: iconSize.lg + theme.spacing.md,
+                marginTop: theme.spacing.xs,
+              }}
+            >
+              <Text variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+                {item.note || fmt.category(item.category)}
+              </Text>
+              <Text variant="caption" style={{ fontWeight: '600' }}>
+                {fmt.money(item.amount, item.currency)}
+              </Text>
+            </View>
+          ))
+        : null}
     </StandardCard>
   );
 }

@@ -180,6 +180,7 @@ describe('undo', () => {
     id: 'b',
     date: '2026-12-22',
     summary: { count: 2, label: 'expense', minor: 100n, currency: 'INR' },
+    items: [],
     writes: [
       { id: 'a', kind: 'expense', target: 'personal', groupId: null },
       { id: 'b', kind: 'expense', target: 'group', groupId: 'g' },
