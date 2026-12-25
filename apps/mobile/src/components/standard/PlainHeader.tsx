@@ -35,7 +35,7 @@ export function PlainHeader({
   /** A tab root has no way back: the bar is the navigation. */
   hideBack?: boolean;
   trailing?: ReactNode;
-  /** A small mark right after the title. */
+  /** A small mark just before the title. */
   titleMark?: ReactNode;
   /** The body scrolls: the title lives in its LargeTitle and folds into this bar. */
   collapse?: TitleCollapse;
