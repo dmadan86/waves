@@ -76,12 +76,10 @@ import {
   Button,
   directionalIcon,
   Divider,
-  EmptyState,
   IconButton,
   iconSize,
   MoneyText,
   Row,
-  SegmentedTabs,
   Screen,
   Sheet,
   Text,
@@ -130,10 +128,7 @@ import { useTabBarStandDown } from '@/lib/useTabBarStandDown';
 import { useUndoableAction } from '@/lib/useUndoableAction';
 import {
   buildReviewFeed,
-  openingTab,
-  splitByTab,
   type ReviewSortOrder,
-  type ReviewTabId,
   doubtsAbout,
   reviewItemKey,
   reviewSubtitle,
@@ -1239,35 +1234,9 @@ function CapturesScreen() {
     () => (captures.data ?? []).filter((row) => !hiddenIds.has(row.id)),
     [captures.data, hiddenIds],
   );
-  // Two errands, two tabs: what the app found in the phone's bank messages,
-  // and what its user added on purpose and has not filed yet. The rule and the
-  // reasoning are in `lib/reviewFeed.ts`.
-  const byTab = useMemo(() => splitByTab(rows), [rows]);
-  const [tab, setTab] = useState<ReviewTabId | null>(null);
-  // Decided once, from the first load that actually carries rows, and then
-  // left alone. Re-deriving it every render would move the tab under somebody
-  // as drafts arrive — an hourly read landing while they are mid-list would
-  // walk them to the other half.
-  //
-  // Seeded during render rather than in an effect: this is a value, and
-  // computing a value in an effect means rendering once with the wrong one and
-  // again with the right one. React's own escape hatch for deriving state from
-  // changing input, guarded so it runs exactly once — on the first load that
-  // carries anything.
-  const [seeded, setSeeded] = useState(false);
-  if (!seeded && rows.length > 0) {
-    setSeeded(true);
-    setTab(openingTab(rows));
-  }
-  // Matches `openingTab`'s own answer for an empty list, so the tab that is
-  // live before the first load carries rows is the tab seeding will choose.
-  const activeTab: ReviewTabId = tab ?? 'added';
-  const tabRows = byTab[activeTab];
-  // The other half, for the empty state: an empty tab with drafts waiting next
-  // door must say so rather than "Nothing needs you".
-  const otherTab: ReviewTabId = activeTab === 'added' ? 'found' : 'added';
-  const otherTabCount = byTab[otherTab].length;
-  const otherTabLabel = otherTab === 'added' ? t.captures.tabAdded : t.captures.tabStatements;
+  // One list: what its user added and what the app read from bank messages and
+  // statements, together. The owner dropped the Statements tab (Dec 2026) to keep Review simple.
+  const tabRows = rows;
   // Both tabs tick: a pile of voice and typed drafts often belongs to one trip,
   // and filing them one by one is data entry, not answering.
   const ticking = true;
@@ -2361,49 +2330,6 @@ function CapturesScreen() {
             </View>
           </ReviewHero>
         }
-        sticky={
-          rows.length > 0 ? (
-            <View
-              style={{
-                paddingHorizontal: theme.spacing.xl,
-                paddingTop: theme.spacing.md,
-                gap: theme.spacing.sm,
-              }}
-            >
-              <SegmentedTabs
-                value={activeTab}
-                onChange={(next: ReviewTabId) => {
-                  scrollY.set(0);
-                  setTab(next);
-                  // A selection belongs to the tab it was made in. Carrying it across
-                  // would leave rows ticked that are no longer on screen, and "place
-                  // 6" would act on drafts the person can no longer see.
-                  setSelected(new Set());
-                }}
-                tabs={[
-                  {
-                    // First, because it is the one this screen opens on: the finite
-                    // half, the spends this person caught on purpose.
-                    value: 'added' as ReviewTabId,
-                    label: t.captures.tabAdded,
-                    count: byTab.added.length,
-                    icon: (color) => (
-                      <Ionicons name="create-outline" size={iconSize.md} color={color} />
-                    ),
-                  },
-                  {
-                    value: 'found' as ReviewTabId,
-                    label: t.captures.tabStatements,
-                    count: byTab.found.length,
-                    icon: (color) => (
-                      <Ionicons name="document-text-outline" size={iconSize.md} color={color} />
-                    ),
-                  },
-                ]}
-              />
-            </View>
-          ) : null
-        }
       >
         {(headerHeight) => (
           <ReanimatedFlashList
@@ -2477,41 +2403,6 @@ function CapturesScreen() {
             ListEmptyComponent={
               captures.isLoading ? (
                 <InboxSkeleton />
-              ) : otherTabCount > 0 ? (
-                /* This tab is empty but the other one is not. "Nothing needs you"
-               here contradicted the hero right above it, which counts both
-               tabs — so the empty tab says where the waiting ones are and
-               offers the way there. */
-                <View
-                  style={{
-                    minHeight: Math.max(0, listHeight - clearance - theme.spacing.lg),
-                    justifyContent: 'center',
-                  }}
-                >
-                  <EmptyState
-                    icon={
-                      <Ionicons
-                        name="file-tray-outline"
-                        size={iconSize.huge}
-                        color={theme.color.brand}
-                      />
-                    }
-                    title={t.captures.emptyTabTitle}
-                    body={plural(locale, otherTabCount, t.captures.emptyTabWaiting).replace(
-                      '{tab}',
-                      otherTabLabel,
-                    )}
-                    action={
-                      <Button
-                        label={t.captures.emptyTabShow.replace('{tab}', otherTabLabel)}
-                        onPress={() => {
-                          setTab(otherTab);
-                          setSelected(new Set());
-                        }}
-                      />
-                    }
-                  />
-                </View>
               ) : (
                 /* The zero state, designed as carefully as the full one. Review is
                trying to reach *this*: it is the app's list of questions, and a
