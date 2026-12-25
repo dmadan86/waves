@@ -1901,7 +1901,7 @@ function CapturesScreen() {
                the swipe had to go. Both of its answers survive as plain rows in
                the ⋯ sheet, and "not an expense" now also answers a whole ticked
                pile at once, which is what the gesture was really for. */
-            <ListPresence>
+            <ListPresence glide={false}>
               <View style={{ paddingBottom: CARD_GAP }}>
                 <View
                   style={{
