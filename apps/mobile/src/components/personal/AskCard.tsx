@@ -168,10 +168,8 @@ export function AskCard({
               style={{
                 width: tinted ? 34 : 30,
                 height: tinted ? 34 : 30,
-                borderRadius: tinted ? theme.radius.pill : theme.radius.md,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: tinted ? theme.color.surface : theme.color.brandSoft,
               }}
             >
               <AskMark box={tinted ? 34 : 30} />
