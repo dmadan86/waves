@@ -66,7 +66,7 @@ function Star({ star, color }: { star: (typeof STARS)[number]; color: string }) 
 }
 
 /** The Ask mark: the manta (its saved picture, once the voice screen has drawn it) gently bobbing, with stars twinkling round it. */
-function AskMark({ box }: { box: number }) {
+export function AskMark({ box }: { box: number }) {
   const theme = useTheme();
   const still = useReducedMotion();
   const poster = readPoster();
