@@ -25,7 +25,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useGlobalSearchParams, useSegments } from 'expo-router';
-import { AppState, BackHandler, View } from 'react-native';
+import { BackHandler, View } from 'react-native';
 import Animated, {
   Easing,
   Extrapolation,
@@ -53,7 +53,7 @@ import {
   type PillTabItem,
 } from '@waves/ui';
 
-import { useCaptures, useVoiceAgentStatus } from '@/data/hooks';
+import { useCaptures } from '@/data/hooks';
 import { UpdateBar } from '@/components/UpdateBar';
 import { isRtl, plural, useStrings } from '@/i18n';
 import { useAuth, useViewerId } from '@/lib/auth';
@@ -83,10 +83,6 @@ import { useFabOverride } from '@/lib/fabOverride';
 import { fabDrawn } from '@/lib/personalLayoutRules';
 import { useFollowSpace } from '@/lib/useSpaces';
 import { pushToTalk } from '@/lib/pushToTalk';
-import { HoldVoiceHost } from '@/components/voice/HoldVoiceHost';
-import { holdMicState, refreshHoldMic } from '@/lib/holdMic';
-import { holdPlan } from '@/lib/holdVoicePure';
-import { useVoiceConsent } from '@/lib/voiceConsentStore';
 import {
   isNestedPersonal,
   isPersonalMode,
@@ -111,6 +107,7 @@ import {
 import { useHouseholdMode } from '@/lib/useHouseholdMode';
 import { useTabBarSuppressed } from '@/lib/tabBarSuppress';
 import { useVoiceWarmup } from '@/lib/voiceWarmup';
+import { preloadMantaModel, warmMantaModel } from '@/lib/voice/mantaModel';
 
 /**
  * How far the finger has to slide off the mic to call the whole thing off.
@@ -532,72 +529,35 @@ export function AppTabBar() {
   // is not a "send". Reset by the next press, never by the press-out it silences.
   const cancelled = useRef(false);
 
+  // The 3D mascot's model is read and parsed once, ahead of the first open, so Tell Waves shows it at once.
+  useEffect(() => {
+    warmMantaModel();
+  }, []);
+
   const openVoice = useCallback((): void => {
+    void preloadMantaModel().catch(() => undefined);
     // In Personal mode the mic adds a private expense: "only me" is preselected.
     if (personal) router.push({ pathname: '/voice', params: { scope: 'personal' } });
     else router.push(groupId ? { pathname: '/voice', params: { group: groupId } } : '/voice');
   }, [groupId, personal]);
 
-  // The finger has landed: open the voice screen *now*. The mic on that screen
-  // starts itself as it mounts, so this is the earliest the recogniser can
-  // possibly be live — earlier than today's tap, which waits for the lift.
-  // Hold on the spot (a pill over this screen) when the mic is ready to listen
-  // and nothing has to be asked first; otherwise open the voice screen, where
-  // the consent and permission flows live.
-  const { enabled: agentServerOn, ready: statusReady } = useVoiceAgentStatus();
-  const voiceConsent = useVoiceConsent(viewerId);
-  useEffect(() => {
-    void refreshHoldMic();
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void refreshHoldMic();
-    });
-    return () => sub.remove();
-  }, []);
-  // `down`: finger on the mic over this screen; `send`: lifted, being finished.
-  const [holdMode, setHoldMode] = useState<'off' | 'down' | 'send'>('off');
-  // This hold is the in-place pill, not the voice screen.
-  const inPlace = useRef(false);
-
+  // Every hold opens the Tell Waves screen, like a tap: the finger is down, so the
+  // screen is up and listening; lifting ends the sentence (see HoldRecorder).
   const holdStart = useCallback((): void => {
     cancelled.current = false;
     hapticLight();
-    const { recognition, micGranted } = holdMicState();
-    inPlace.current =
-      holdPlan({
-        recognition,
-        micGranted,
-        statusReady,
-        consentReady: voiceConsent.ready,
-        agentServerOn,
-        consent: voiceConsent.state,
-      }) === 'overlay';
     pushToTalk.begin();
-    if (inPlace.current) {
-      setHoldMode('down');
-      return;
-    }
     setHolding(true);
     openVoice();
-  }, [agentServerOn, openVoice, statusReady, voiceConsent.ready, voiceConsent.state]);
+  }, [openVoice]);
 
-  // The finger has lifted. A press too brief to have carried any speech is a
-  // plain tap and opens the voice screen, as it always has.
+  // The finger has lifted: the sentence is finished. A press too brief to have
+  // carried any speech is a plain tap, which the screen treats as tap mode.
   const holdEnd = useCallback((): void => {
     setHolding(false);
     if (cancelled.current) return;
-    const result = pushToTalk.release();
-    if (inPlace.current) {
-      if (result === 'send') {
-        hapticLight();
-        setHoldMode('send');
-      } else {
-        setHoldMode('off');
-        openVoice();
-      }
-      return;
-    }
-    if (result === 'send') hapticLight();
-  }, [openVoice]);
+    if (pushToTalk.release() === 'send') hapticLight();
+  }, []);
 
   // Sliding off the button abandons the whole thing, the way it does on a voice
   // note. Which way is "off" follows the writing direction: the gesture reads as
@@ -608,7 +568,6 @@ export function AppTabBar() {
     if (away < CANCEL_DISTANCE) return;
     cancelled.current = true;
     setHolding(false);
-    setHoldMode('off');
     pushToTalk.cancel();
     // Two beats, so calling it off never feels like sending it.
     hapticWarning();
@@ -658,6 +617,9 @@ export function AppTabBar() {
   // screen's request too: the mic is the thing under the finger at that moment,
   // and taking it away mid-sentence would cancel what somebody is saying.
   const showBar = !((hidden || suppressed) && !holding);
+  // Mounted only to keep the held mic alive under the finger: on a screen that hides the bar
+  // (Tell Waves) it draws nothing, the screen shows its own cancel affordance.
+  const holdOnly = (hidden || suppressed) && holding;
   // Only the company bar floats buttons (Personal and household have none), so lists leave room for it alone.
   const fab =
     alt &&
@@ -674,13 +636,7 @@ export function AppTabBar() {
     <>
       {/* The in-app update bar rides on the navigation: there wherever the bar
           is, gone wherever it is not. */}
-      <UpdateBar />
-      <HoldVoiceHost
-        mode={holdMode}
-        groupId={groupId}
-        personal={personal}
-        onFinished={() => setHoldMode('off')}
-      />
+      {holdOnly ? null : <UpdateBar />}
       {/* Both frames stay put: fading destinations never moves screen content. */}
       {[false, true].map((mode) => (
         <Animated.View
@@ -697,6 +653,7 @@ export function AppTabBar() {
               height: BAR_HEIGHT + insets.bottom + 16,
             },
             mode ? personalStyle : sharedStyle,
+            holdOnly ? { opacity: 0 } : null,
           ]}
         >
           <PillTabBar

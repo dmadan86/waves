@@ -1,0 +1,19 @@
+# Tell Waves: one spoken expense is read into a compact row; Save writes it and the receipt says so.
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+- runFlow: assistant-open.yaml
+- runFlow:
+    file: assistant-say.yaml
+    env:
+      SENTENCE: 'chai 30'
+- extendedWaitUntil:
+    visible: 'Save 1 expense.*'
+    timeout: 25000
+- assertVisible: 'Chai'
+- tapOn: 'Save 1 expense.*'
+- extendedWaitUntil:
+    visible: 'Expense saved'
+    timeout: 25000
+- assertVisible: 'Edit expense'
+- assertVisible: 'Undo'

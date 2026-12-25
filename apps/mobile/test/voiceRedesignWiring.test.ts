@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 const src = (path: string): string => readFileSync(join(__dirname, '../src', path), 'utf8');
 
 describe('voice screen redesign wiring', () => {
-  const voice = src('app/voice.tsx');
+  const voice = src('app/voice-assistant.tsx');
   const capture = src('components/VoiceCapture.tsx');
 
   it('VW-01: double tap on Add expense is one save (single-flight gate)', () => {
@@ -61,20 +61,20 @@ describe('voice screen redesign wiring', () => {
   });
 
   it('VW-09: one stage stays mounted after the sentence; cards change in place under it', () => {
-    expect(voice).toContain("phase !== 'listening' ? (");
-    expect(voice).toContain('stageStatusKey(stageInput)');
     // The stage (headline, mic, status, wave) is drawn once, in the one scroll, until
     // a card is answering; the mic panel reports its state up and draws only the
     // words and the examples.
-    expect(voice.match(/<VoiceTop/g)).toHaveLength(1);
+    // The stage is the emblem with bars, then Finishing with the words, in the one scroll.
+    expect(voice.match(/<ListeningStage/g)).toHaveLength(2);
     expect(voice).toContain('onStage={setCapStage}');
     expect(voice).toContain("(phase === 'agent' && agentStage !== 'working')");
-    expect(voice).toContain('{!stageSettled ? (');
+    expect(voice).toContain(': !stageSettled && !listeningLive ? (');
     expect(capture).not.toContain('<VoiceTop');
     expect(voice).toContain('onStage={setAgentStage}');
     expect(voice).toContain('onFooter={setPanelFooter}');
     // Content updates in place: no scroll jumps, no per-phase fade or rise.
-    expect(voice).not.toContain('scrollTo');
+    // Only the thread's own follow-the-newest-turn scroll.
+    expect(voice).not.toContain('scrollTo(');
     expect(voice).not.toContain('StageAppear');
     expect(voice).not.toContain('<VoiceStatus');
     expect(voice).not.toContain('<LiveTranscript');

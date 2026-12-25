@@ -326,3 +326,19 @@ export function sharedDebtSettled(
   const left = syncedOutstanding(loans, nets.nets).get(loan.id) ?? 0n;
   return !canUnlink(loan, new Map([[loan.id, left]]));
 }
+
+/** A receipt's undo is keyed by its ids; when a follow-up swaps an id, the undo moves with it. */
+export function rekeyUndoer<T>(
+  undoers: Map<string, T>,
+  oldIds: readonly string[],
+  was: string,
+  next: string,
+): string[] {
+  const swapped = oldIds.map((id) => (id === was ? next : id));
+  const run = undoers.get(oldIds.join(','));
+  if (run) {
+    undoers.delete(oldIds.join(','));
+    undoers.set(swapped.join(','), run);
+  }
+  return swapped;
+}

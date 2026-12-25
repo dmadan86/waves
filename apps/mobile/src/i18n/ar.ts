@@ -3,6 +3,7 @@ import { wealthAr } from './wealth';
 import { trustAr } from './e2eeTrust';
 import { familyAr, familyPeopleAr } from './family';
 import { askV2Ar } from './askV2';
+import { askWavesAr } from './askWaves';
 import { vehiclesAr } from './vehicles';
 import { kidsAr } from './kids';
 import { claimAr } from './claim';
@@ -14,6 +15,7 @@ import { forecastAr } from './forecast';
 import { personalToolsAr } from './personalTools';
 import { switcherAr } from './switcher';
 import { reviewPromptAr } from './reviewPrompt';
+import { voiceEntryAr } from './voiceEntry';
 import { balancesSimpleAr } from './balancesSimple';
 import { askSessionsAr } from './askSessions';
 import { ledgerImportAr } from './ledgerImport';
@@ -76,6 +78,7 @@ export const ar: UiStrings = {
   kids: kidsAr,
   importReport: importReportAr,
   askV2: askV2Ar,
+  askWaves: askWavesAr,
   askResults: askResultsAr,
   personalTools: personalToolsAr,
   forecast: forecastAr,
@@ -85,6 +88,7 @@ export const ar: UiStrings = {
   claim: claimAr,
   switcher: switcherAr,
   reviewPrompt: reviewPromptAr,
+  voiceEntry: voiceEntryAr,
   balancesSimple: balancesSimpleAr,
   askSessions: askSessionsAr,
   ledgerImport: ledgerImportAr,

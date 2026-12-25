@@ -57,3 +57,8 @@ example
 
 .env.local
 !certs/certificate.pem
+
+# Written by the iOS prebuild (apple targets); not source.
+/targets/*/Assets.xcassets/
+/targets/assistant/Info.plist
+/targets/widgets/Info.plist

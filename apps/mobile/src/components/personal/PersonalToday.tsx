@@ -16,7 +16,7 @@ import { CategoryBadge, CategoryPicker } from '@/components/Category';
 import { AskCard } from '@/components/personal/AskCard';
 import { CategoryRows } from '@/components/personal/CategoryRows';
 import { PeriodArt } from '@/components/personal/PeriodArt';
-import { VerdictCard, VerdictNudge } from '@/components/personal/VerdictCard';
+import { VerdictCard } from '@/components/personal/VerdictCard';
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { PeriodBars } from '@/components/personal/PeriodBars';
 import { PeriodSwitch } from '@/components/personal/PeriodSwitch';
@@ -40,8 +40,6 @@ import { budgetNudge } from '@/lib/calm/budgetNudge';
 import { budgetsOverview } from '@/lib/budgetsOverview';
 import { wholeAmount } from '@/lib/homeToday';
 import { useAttempt } from '@/lib/useAttempt';
-import { useViewerId } from '@/lib/auth';
-import { useDismissed } from '@/lib/dismissed';
 import { useMonthVerdict } from '@/lib/useMonthVerdict';
 import { recentlyPaid } from '@/lib/calm/doneLine';
 import { needsYou, uncategorizedTxns, visibleNeeds } from '@/lib/calm/needsYou';
@@ -172,8 +170,6 @@ export function PersonalToday({
     [scope?.txns, scope?.budgets, scope?.upcoming, scope?.monthlyIncome],
   );
   const verdict = useMonthVerdict(today, currency, space);
-  const viewerId = useViewerId();
-  const nudgeSeen = useDismissed(`home.verdictNudge.${today}`, viewerId);
   const addIncome =
     go.income ??
     (() =>
@@ -184,21 +180,6 @@ export function PersonalToday({
   const statementRoute = scope?.askSpace
     ? `/captures/statement?space=${scope.askSpace}`
     : '/captures/statement';
-  const verdictNudge = (() => {
-    const n = verdict.nudge;
-    if (!n || nudgeSeen.dismissed !== false) return null;
-    const v = t.verdict;
-    if (n.kind === 'lighter') {
-      return fill(v.nudgeLighter, { amount: fmt(n.amount, currency) });
-    }
-    const label = t.categories[n.category as keyof typeof t.categories] ?? n.category ?? '';
-    return fill(n.fixes === true ? v.nudgeFix : v.nudgeOver, {
-      category: label,
-      amount: fmt(n.amount, currency),
-      n: String(n.skip),
-      typical: fmt(n.typical, currency),
-    });
-  })();
 
   const [period, setPeriod] = useState<Period>(() => periodOf('week', today, WEEK_START));
   const base = useMemo(
@@ -356,7 +337,6 @@ export function PersonalToday({
         categoryLabel={categoryLabel}
         tinted
       />
-      {verdictNudge ? <VerdictNudge text={verdictNudge} onDismiss={nudgeSeen.dismiss} /> : null}
       {breakdown ? (
         <PeriodSwitch period={period} today={today} weekStart={WEEK_START} onChange={setPeriod} />
       ) : null}

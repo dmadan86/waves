@@ -121,7 +121,7 @@ describe('hydrate order', () => {
     h.rows = [
       ...mk(SyncTable.Groups, 1),
       ...mk(SyncTable.ActivityLog, 3),
-      ...mk(SyncTable.Captures, 2),
+      ...mk(SyncTable.CompanyAttendance, 2),
     ];
     let release!: () => void;
     h.gate = new Promise<void>((resolve) => {
@@ -143,7 +143,7 @@ describe('hydrate order', () => {
       'activity_log-2',
     ]);
     expect(Object.keys(shown[SyncTable.ActivityLog])).toEqual(['activity_log-1']);
-    expect(shown[SyncTable.Captures]).toEqual({});
+    expect(shown[SyncTable.CompanyAttendance]).toEqual({});
     // A table no deferred row belongs to keeps its identity, so rowsFor()'s cache stays warm.
     expect(after[SyncTable.Groups]).toBe(shown[SyncTable.Groups]);
   });

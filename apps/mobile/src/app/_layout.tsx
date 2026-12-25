@@ -1199,6 +1199,7 @@ function AuthGate() {
               stack — a tap on it from anywhere is an instant tab swap rather
               than a push that re-reveals and thaws the whole tab tree. */}
           <Stack.Screen name="voice" options={slide} />
+          <Stack.Screen name="voice-assistant" options={slide} />
         </Stack.Protected>
         {/* Reachable with or without a session, so they belong to neither
               group: the language picker is offered on the welcome screen, and

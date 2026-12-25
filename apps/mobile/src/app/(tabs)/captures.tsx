@@ -56,7 +56,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { FlashList, type FlashListRef } from '@shopify/flash-list';
+import { type FlashListRef } from '@shopify/flash-list';
 import { randomUUID } from 'expo-crypto';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
@@ -76,12 +76,10 @@ import {
   Button,
   directionalIcon,
   Divider,
-  EmptyState,
   IconButton,
   iconSize,
   MoneyText,
   Row,
-  SegmentedTabs,
   Screen,
   Sheet,
   Text,
@@ -96,8 +94,9 @@ import { OverflowMenu, type OverflowMenuItem } from '@/components/OverflowMenu';
 import { SortMenu, type MenuAnchor } from '@/components/SortMenu';
 import { PendingMark } from '@/components/PendingMark';
 import { ReviewHeroBackground } from '@/components/ReviewHeroBackground';
-import { CollapsingHeader, useCollapsingScroll } from '@/components/standard/CollapsingHero';
-import { useHeroCrossfade, useHeroStatusBar } from '@/components/ScenicScreenHero';
+import { AnimatedFlashList, ScenicScreen } from '@/components/hero/ScenicScreen';
+import { GlassSurface } from '@/components/home/GlassSurface';
+import { TabIconButton } from '@/components/home/TabHeader';
 import { InboxSkeleton } from '@/components/Skeletons';
 import { RowTile } from '@/components/standard';
 import { ListPresence } from '@/components/standard/ListPresence';
@@ -130,13 +129,9 @@ import { useTabBarStandDown } from '@/lib/useTabBarStandDown';
 import { useUndoableAction } from '@/lib/useUndoableAction';
 import {
   buildReviewFeed,
-  openingTab,
-  splitByTab,
   type ReviewSortOrder,
-  type ReviewTabId,
   doubtsAbout,
   reviewItemKey,
-  reviewSubtitle,
   type ReviewFeedItem,
 } from '@/lib/reviewFeed';
 import { useReducedMotion } from '@/lib/reducedMotion';
@@ -643,8 +638,6 @@ function BatchGroupCard({
         // `md`, matching the single-row card's own corner — see
         // `CaptureListRow`'s renderItem wrapper.
         borderRadius: theme.radius.md,
-        borderWidth: 1,
-        borderColor: theme.color.border,
         backgroundColor: theme.color.surface,
         overflow: 'hidden',
       }}
@@ -680,6 +673,9 @@ function BatchGroupCard({
             paddingHorizontal: theme.spacing.sm,
           }}
         >
+          {/* The checkbox's width: a batch ticks as one card from its ⋯, but its mark
+              and title stay in the same columns as every single row's. */}
+          <View style={{ width: iconSize.lg }} />
           <View
             style={{
               width: BATCH_MARK,
@@ -928,114 +924,9 @@ function ReviewEmptyState({
   );
 }
 
-/**
- * The compact hero Review opens on — the owner's own lakeside photograph
- * (`ReviewHeroBackground`) behind the title row and the waiting count, in
- * place of `ScreenHero`'s saturated gradient. Pulled out as its own
- * component (rather than written inline) so the shape has one name a test
- * can point at, the way `ScreenHero` itself is pinned for the screens that
- * still open on it.
- *
- * Review left the shared panel for the same reason Friends did (see
- * `screenHeroShape.test.ts`): a second, deliberately different hero shape is
- * not drift from the shared one when it is the redesign asking for it. Both
- * screens land on a photograph in the end, for the same reason — a drawn
- * gradient was never going to carry "this is a real desk, a real cup of
- * something" the way the owner's own picture does — so this stays close to
- * `FriendsHeroBackground`'s own shape rather than inventing a second one.
- *
- * Measures its own box (`onLayout`) and hands that size to the background,
- * which needs real pixels to `cover`-fit the photo by hand; nothing is drawn
- * until that first layout lands.
- */
-// The list that folds the hero: its scroll offset is read on the UI thread.
-const ReanimatedFlashList = Reanimated.createAnimatedComponent(FlashList) as typeof FlashList;
-
-function ReviewHero({ children }: { children: React.ReactNode }): React.JSX.Element {
-  const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  const scene = useHeroScene();
-  const moment = reviewMomentFor(scene);
-  const [box, setBox] = useState({ width: 0, height: 0 });
-  return (
-    <View
-      onLayout={(event) => {
-        const { width, height } = event.nativeEvent.layout;
-        setBox((current) =>
-          current.width === width && current.height === height ? current : { width, height },
-        );
-      }}
-      style={{ overflow: 'hidden', backgroundColor: theme.color.bg }}
-    >
-      <ReviewHeroBackground moment={moment} width={box.width} height={box.height} />
-      <View
-        style={{
-          paddingTop: insets.top + theme.spacing.md,
-          paddingHorizontal: theme.spacing.xl,
-          paddingBottom: theme.spacing.lg,
-          gap: theme.spacing.lg,
-        }}
-      >
-        {children}
-      </View>
-    </View>
-  );
-}
-
-/** One of the hero's round, white top-right buttons — statement and Bank
- *  messages (or "from a message" where nothing reads the phone's SMS). Solid white, the same disc `ScreenHero`'s own
- *  `primary` action wears — a translucent one would wash out against the
- *  photo behind it on the brighter scenes (morning, midday). */
-function HeroRoundButton({
-  icon,
-  label,
-  onPress,
-  primary = false,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  onPress: () => void;
-  primary?: boolean;
-}): React.JSX.Element {
-  const theme = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      hitSlop={6}
-      style={({ pressed }) => [
-        {
-          width: 40,
-          height: 40,
-          borderRadius: 20,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: theme.color.surface,
-          opacity: pressed ? 0.75 : 1,
-        },
-        theme.shadow.soft,
-      ]}
-    >
-      <Ionicons
-        name={icon}
-        size={iconSize.md}
-        color={primary ? theme.color.brand : theme.color.text}
-      />
-    </Pressable>
-  );
-}
-
 /** The Review tab: what was found, in two piles, one gesture each. */
 function CapturesScreen() {
   const listRef = useRef<FlashListRef<ReviewFeedItem>>(null);
-  const {
-    scrollY,
-    range,
-    onScroll: collapseScroll,
-  } = useCollapsingScroll((offset, animated) =>
-    listRef.current?.scrollToOffset({ offset, animated }),
-  );
   const heroScene = useHeroScene();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -1043,8 +934,7 @@ function CapturesScreen() {
   // scenes carries the same scrim) that the clock and the battery want
   // light glyphs — but only while this tab is the one you are looking at.
   // See `useHeroStatusBar`: a tab does not unmount when you leave it.
-  useHeroStatusBar();
-  const { height } = useWindowDimensions();
+  const { width: windowWidth, height } = useWindowDimensions();
   const clearance = useTabBarClearance();
   const { t, locale } = useStrings();
   const pull = usePullRefresh();
@@ -1238,35 +1128,9 @@ function CapturesScreen() {
     () => (captures.data ?? []).filter((row) => !hiddenIds.has(row.id)),
     [captures.data, hiddenIds],
   );
-  // Two errands, two tabs: what the app found in the phone's bank messages,
-  // and what its user added on purpose and has not filed yet. The rule and the
-  // reasoning are in `lib/reviewFeed.ts`.
-  const byTab = useMemo(() => splitByTab(rows), [rows]);
-  const [tab, setTab] = useState<ReviewTabId | null>(null);
-  // Decided once, from the first load that actually carries rows, and then
-  // left alone. Re-deriving it every render would move the tab under somebody
-  // as drafts arrive — an hourly read landing while they are mid-list would
-  // walk them to the other half.
-  //
-  // Seeded during render rather than in an effect: this is a value, and
-  // computing a value in an effect means rendering once with the wrong one and
-  // again with the right one. React's own escape hatch for deriving state from
-  // changing input, guarded so it runs exactly once — on the first load that
-  // carries anything.
-  const [seeded, setSeeded] = useState(false);
-  if (!seeded && rows.length > 0) {
-    setSeeded(true);
-    setTab(openingTab(rows));
-  }
-  // Matches `openingTab`'s own answer for an empty list, so the tab that is
-  // live before the first load carries rows is the tab seeding will choose.
-  const activeTab: ReviewTabId = tab ?? 'added';
-  const tabRows = byTab[activeTab];
-  // The other half, for the empty state: an empty tab with drafts waiting next
-  // door must say so rather than "Nothing needs you".
-  const otherTab: ReviewTabId = activeTab === 'added' ? 'found' : 'added';
-  const otherTabCount = byTab[otherTab].length;
-  const otherTabLabel = otherTab === 'added' ? t.captures.tabAdded : t.captures.tabStatements;
+  // One list: what its user added and what the app read from bank messages and
+  // statements, together. The owner dropped the Statements tab (Dec 2026) to keep Review simple.
+  const tabRows = rows;
   // Both tabs tick: a pile of voice and typed drafts often belongs to one trip,
   // and filing them one by one is data entry, not answering.
   const ticking = true;
@@ -1320,7 +1184,6 @@ function CapturesScreen() {
   // 150ms the Friends header's own top-row swap rides, lifted onto `ScreenHero`
   // so the two panels can't drift apart into separately-tuned gestures.
   const selecting = chosenRows.length > 0;
-  const { restingStyle: restingAnim, overlayStyle: selectAnim } = useHeroCrossfade(selecting);
   // The action bar at the foot of the screen needs its own instance of the same
   // value: it travels further than the panel's crossfade — off the bottom edge,
   // the navigation's own height, rather than shifting in place — so it cannot
@@ -2038,7 +1901,7 @@ function CapturesScreen() {
                the swipe had to go. Both of its answers survive as plain rows in
                the ⋯ sheet, and "not an expense" now also answers a whole ticked
                pile at once, which is what the gesture was really for. */
-            <ListPresence>
+            <ListPresence glide={false}>
               <View style={{ paddingBottom: CARD_GAP }}>
                 <View
                   style={{
@@ -2209,208 +2072,100 @@ function CapturesScreen() {
           bar the way the dashboard's does; the FlashList's
           `paddingBottom: clearance` still reserves the room the tab bar
           needs at the other end. */}
-      <CollapsingHeader
-        scrollY={scrollY}
-        range={range}
-        locked={selecting}
-        background={({ width, height }) => (
-          <ReviewHeroBackground moment={reviewMomentFor(heroScene)} width={width} height={height} />
+      <ScenicScreen
+        background={(g) => (
+          <ReviewHeroBackground
+            moment={reviewMomentFor(heroScene)}
+            width={windowWidth}
+            height={g.height}
+          />
         )}
-        slim={
-          <Row style={{ flex: 1, alignItems: 'center', gap: theme.spacing.sm }}>
-            <Ionicons
-              name="file-tray-full-outline"
-              size={iconSize.xl}
-              color={theme.color.onBrand}
-            />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text
-                accessibilityRole="header"
-                tone="onBrand"
-                numberOfLines={1}
-                style={{ fontWeight: '800' }}
-              >
+        header={(ink, solid) => {
+          const titleStyle = {
+            flex: 1,
+            fontSize: 20,
+            lineHeight: 26,
+            fontWeight: '700',
+            color: ink,
+          } as const;
+          // Selection is a mode of the header row, as on Friends: close / count / select all.
+          return selecting ? (
+            <>
+              <TabIconButton
+                icon="close"
+                label={t.common.close}
+                onPress={() => setSelected(new Set())}
+              />
+              <Text numberOfLines={1} style={titleStyle}>
+                {plural(locale, chosenRows.length, t.smsInbox.selected)}
+              </Text>
+              <Button
+                label={everythingTicked ? t.smsInbox.selectNone : t.smsInbox.selectAll}
+                size="sm"
+                variant={solid ? 'primary' : 'onBrand'}
+                onPress={() => setSelected(everythingTicked ? new Set() : new Set(selectableIds))}
+              />
+            </>
+          ) : (
+            <>
+              <Text accessibilityRole="header" numberOfLines={1} style={titleStyle}>
                 {t.captures.title}
               </Text>
-              <Text variant="caption" tone="onBrand" numberOfLines={1} style={{ opacity: 0.85 }}>
-                {rows.length > 0
-                  ? plural(locale, rows.length, t.captures.batchExpenses)
-                  : t.captures.heroCaughtUp}
-              </Text>
-            </View>
-          </Row>
-        }
-        hero={
-          <ReviewHero>
-            <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-              <Ionicons
-                name="file-tray-full-outline"
-                size={iconSize.xl}
-                color={theme.color.onBrand}
-              />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text
-                  variant="title"
-                  tone="onBrand"
-                  numberOfLines={1}
-                  style={{ fontWeight: '800' }}
-                >
-                  {t.captures.title}
-                </Text>
-                <Text variant="caption" tone="onBrand" numberOfLines={1} style={{ opacity: 0.85 }}>
-                  {reviewSubtitle(rows, t.captures)}
-                </Text>
-              </View>
-              <HeroRoundButton
+              <TabIconButton
                 icon="document-text-outline"
                 label={t.statementImport.title}
                 onPress={() => router.push('/captures/statement?from=review')}
               />
-            </Row>
-            <View style={{ gap: theme.spacing.md }}>
-              {/* The panel's two faces share one slot and dissolve between them.
-              What is waiting sits in flow and gives the slot its height; the
-              selection is overlaid on it at the same height, so neither ever
-              unmounts and ticking a row eases the panel over instead of cutting
-              it. Only the face that is showing takes taps. */}
-              <View style={{ justifyContent: 'center' }}>
-                {/* Caption above figure, with the same `theme.spacing.md` breathing
-                room `GroupHero` puts between its own caption and balance — the
-                two texts used to sit flush against each other, which is the
-                one thing that still read as a settings row next to a group's
-                hero. */}
-                <Reanimated.View
-                  pointerEvents={selecting ? 'none' : 'auto'}
-                  style={[restingAnim, { gap: theme.spacing.md }]}
-                >
-                  {/* The caption stays whether or not anything is waiting, so the
-                  panel keeps one shape — caption over figure — like every
-                  other hero, instead of collapsing to a single line. */}
-                  <Text variant="caption" tone="onBrand" style={{ opacity: 0.85 }}>
-                    {t.captures.heroWaiting}
-                  </Text>
-                  {rows.length > 0 ? (
-                    <>
-                      {/* The whole screen's figure, not the open tab's: a hero
-                      number that changed every time you touched a tab would be
-                      part of the tab rather than the screen. Counted the way the
-                      tabs count — one per draft, a spoken batch of two counting
-                      twice — so the three numbers on this screen agree. And
-                      short enough to stay on one line, which "N expenses waiting
-                      to be added" was not: at 140 it wrapped and took the panel
-                      with it. */}
-                      <Text variant="title" tone="onBrand" numberOfLines={1}>
-                        {plural(locale, rows.length, t.captures.batchExpenses)}
-                      </Text>
-                    </>
-                  ) : (
-                    /* Review is trying to reach this, so the hero says it plainly
-                   rather than showing a nought. Not "Nothing needs you": the
-                   empty state under it says that, and the same sentence twice
-                   on one screen read as a layout mistake. */
-                    <Text variant="title" tone="onBrand" numberOfLines={1}>
-                      {t.captures.heroCaughtUp}
-                    </Text>
-                  )}
-                </Reanimated.View>
-                {/* While rows are ticked the panel stops reporting the pile and
-                reports the selection instead — the shape every list with a
-                selection mode converges on (Todoist, Matter, GitHub, Quo all
-                put the count in the header and nothing but actions at the
-                bottom). Two things are won by moving it up here. The count is
-                a *state*, and a state belongs where this screen already says
-                what it is rather than in the band a thumb is aiming at. And
-                "select all" stops sitting a few pixels from "not an expense":
-                one is a scope control and the other destroys work, and putting
-                them in the same row was a mis-tap waiting to be made. */}
-                <Reanimated.View
-                  pointerEvents={selecting ? 'auto' : 'none'}
-                  style={[
-                    {
-                      position: 'absolute',
-                      left: 0,
-                      right: 0,
-                      top: 0,
-                      bottom: 0,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: theme.spacing.md,
-                    },
-                    selectAnim,
-                  ]}
-                >
-                  <Text variant="title" tone="onBrand" numberOfLines={1} style={{ flex: 1 }}>
-                    {plural(locale, chosenRows.length, t.smsInbox.selected)}
-                  </Text>
-                  <Button
-                    label={everythingTicked ? t.smsInbox.selectNone : t.smsInbox.selectAll}
-                    variant="onBrandOutline"
-                    size="sm"
-                    onPress={() =>
-                      setSelected(everythingTicked ? new Set() : new Set(selectableIds))
-                    }
-                  />
-                </Reanimated.View>
-              </View>
-              {/* No "Save an expense" pill, and no discs under the number either.
-              The raised mic in the bottom bar opens a capture from anywhere in
-              the app, and the two message controls have gone up to the corner
-              with the rest of the header — a panel whose job is one figure
-              should not be pushing the list down with buttons. */}
-            </View>
-          </ReviewHero>
-        }
-        sticky={
-          rows.length > 0 ? (
-            <View
-              style={{
-                paddingHorizontal: theme.spacing.xl,
-                paddingTop: theme.spacing.md,
-                gap: theme.spacing.sm,
-              }}
+            </>
+          );
+        }}
+        card={(sceneRef) => (
+          <View style={{ marginHorizontal: -theme.spacing.lg }}>
+            <GlassSurface
+              blurTarget={sceneRef}
+              style={{ padding: theme.spacing.lg, gap: theme.spacing.md }}
             >
-              <SegmentedTabs
-                value={activeTab}
-                onChange={(next: ReviewTabId) => {
-                  scrollY.set(0);
-                  setTab(next);
-                  // A selection belongs to the tab it was made in. Carrying it across
-                  // would leave rows ticked that are no longer on screen, and "place
-                  // 6" would act on drafts the person can no longer see.
-                  setSelected(new Set());
-                }}
-                tabs={[
-                  {
-                    // First, because it is the one this screen opens on: the finite
-                    // half, the spends this person caught on purpose.
-                    value: 'added' as ReviewTabId,
-                    label: t.captures.tabAdded,
-                    count: byTab.added.length,
-                    icon: (color) => (
-                      <Ionicons name="create-outline" size={iconSize.md} color={color} />
-                    ),
-                  },
-                  {
-                    value: 'found' as ReviewTabId,
-                    label: t.captures.tabStatements,
-                    count: byTab.found.length,
-                    icon: (color) => (
-                      <Ionicons name="document-text-outline" size={iconSize.md} color={color} />
-                    ),
-                  },
-                ]}
-              />
-            </View>
-          ) : null
-        }
-      >
-        {(headerHeight) => (
-          <ReanimatedFlashList
+              {/* The whole screen's figure, not the open tab's, counted the way the
+                  tabs count (one per draft). Caption stays when nothing waits so the
+                  card keeps one shape. */}
+              <Text variant="caption" tone="muted">
+                {t.captures.heroWaiting}
+              </Text>
+              <Text variant="title" numberOfLines={1}>
+                {rows.length > 0
+                  ? plural(locale, rows.length, t.captures.batchExpenses)
+                  : t.captures.heroCaughtUp}
+              </Text>
+              {/* One tap files every draft that already has a suggested group; it lives
+                  on the card so it never sits between a day's heading and its rows. */}
+              {suggestedRows.length >= 2 ? (
+                <View style={{ alignSelf: 'flex-start' }}>
+                  <Button
+                    label={t.captures.fileAllSuggested.replace('{n}', String(suggestedRows.length))}
+                    variant="secondary"
+                    size="sm"
+                    onPress={() => {
+                      const items = [...suggestedRows];
+                      runUndoable(
+                        items.map((item) => item.id),
+                        () => Promise.all(items.map((item) => fileWhereItSays(item, false))),
+                        `capture-file-all:${items.map((item) => item.id).join(',')}`,
+                        t.captures.fileAllSuggested.replace('{n}', String(items.length)),
+                      );
+                    }}
+                  />
+                </View>
+              ) : null}
+            </GlassSurface>
+          </View>
+        )}
+        list={({ onScroll, top }) => (
+          <AnimatedFlashList
             // Sort, filter and search swap rows under a scrolled list; FlashList v2's
             // default anchoring then chases a row and scrolls the screen away.
             maintainVisibleContentPosition={{ disabled: true }}
             ref={listRef}
-            onScroll={collapseScroll}
+            onScroll={onScroll}
             scrollEventThrottle={16}
             data={listData}
             keyExtractor={reviewItemKey}
@@ -2444,73 +2199,17 @@ function CapturesScreen() {
                 refreshing={pull.refreshing}
                 onRefresh={pull.onRefresh}
                 tintColor={theme.color.brand}
-                progressViewOffset={headerHeight}
               />
             }
             ListHeaderComponent={
               <>
-                <View style={{ height: headerHeight }} />
+                {top}
                 {sortRow}
-                {suggestedRows.length >= 2 ? (
-                  <View style={{ paddingBottom: theme.spacing.sm }}>
-                    <Button
-                      label={t.captures.fileAllSuggested.replace(
-                        '{n}',
-                        String(suggestedRows.length),
-                      )}
-                      variant="secondary"
-                      onPress={() => {
-                        const items = [...suggestedRows];
-                        runUndoable(
-                          items.map((item) => item.id),
-                          () => Promise.all(items.map((item) => fileWhereItSays(item, false))),
-                          `capture-file-all:${items.map((item) => item.id).join(',')}`,
-                          t.captures.fileAllSuggested.replace('{n}', String(items.length)),
-                        );
-                      }}
-                    />
-                  </View>
-                ) : null}
               </>
             }
             ListEmptyComponent={
               captures.isLoading ? (
                 <InboxSkeleton />
-              ) : otherTabCount > 0 ? (
-                /* This tab is empty but the other one is not. "Nothing needs you"
-               here contradicted the hero right above it, which counts both
-               tabs — so the empty tab says where the waiting ones are and
-               offers the way there. */
-                <View
-                  style={{
-                    minHeight: Math.max(0, listHeight - clearance - theme.spacing.lg),
-                    justifyContent: 'center',
-                  }}
-                >
-                  <EmptyState
-                    icon={
-                      <Ionicons
-                        name="file-tray-outline"
-                        size={iconSize.huge}
-                        color={theme.color.brand}
-                      />
-                    }
-                    title={t.captures.emptyTabTitle}
-                    body={plural(locale, otherTabCount, t.captures.emptyTabWaiting).replace(
-                      '{tab}',
-                      otherTabLabel,
-                    )}
-                    action={
-                      <Button
-                        label={t.captures.emptyTabShow.replace('{tab}', otherTabLabel)}
-                        onPress={() => {
-                          setTab(otherTab);
-                          setSelected(new Set());
-                        }}
-                      />
-                    }
-                  />
-                </View>
               ) : (
                 /* The zero state, designed as carefully as the full one. Review is
                trying to reach *this*: it is the app's list of questions, and a
@@ -2546,7 +2245,7 @@ function CapturesScreen() {
             }
           />
         )}
-      </CollapsingHeader>
+      />
 
       {/* The group picker, as a sheet over the list rather than a screen away —
           assigning is one tap and one choice.

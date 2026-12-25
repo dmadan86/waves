@@ -17,10 +17,10 @@ import { memo, useCallback, useDeferredValue, useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { spendRows } from '@waves/core';
-import { Chip, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
+import { iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { PersonalGuard } from '@/components/PersonalGuard';
@@ -40,6 +40,8 @@ import {
 } from '@/lib/ask/bigList';
 import { compactMoney, groupExpensesForViewer } from '@/lib/assistantAnswers';
 import { useBottomClearance } from '@/lib/clearance';
+import { useRowAnchors } from '@/lib/useOverflowAnchor';
+import { OverflowMenu } from '@/components/OverflowMenu';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { router } from '@/lib/navigation';
 import { useAssistantAnswerer } from '@/lib/useAssistantAnswerer';
@@ -127,6 +129,9 @@ function ResultsBody({ req }: { req: string | undefined }) {
   }, [query, answerer, t.askChat.uncategorised]);
 
   const [source, setSource] = useState(decoded?.source ?? 'all');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [menu, setMenu] = useState<'source' | 'category' | null>(null);
+  const anchors = useRowAnchors<'source' | 'category'>();
   const [category, setCategory] = useState<string | null>(decoded?.category ?? null);
   const [search, setSearch] = useState('');
   const needle = useDeferredValue(search);
@@ -208,6 +213,9 @@ function ResultsBody({ req }: { req: string | undefined }) {
   }
 
   const [lead, ...others] = totals;
+  const hasFilters = sources.length > 1 || categories.length > 1;
+  // Search hides behind an icon on the filter row until asked for (or while it holds words).
+  const searchShown = !hasFilters || searchOpen || search !== '';
   const chipRow = {
     gap: theme.spacing.sm,
     paddingHorizontal: theme.spacing.lg,
@@ -233,15 +241,19 @@ function ResultsBody({ req }: { req: string | undefined }) {
       <PlainHeader title={r.title} trailing={openGroup} />
       {/* Fixed above the list: what the filtered set adds up to, and the filters. */}
       <View style={{ gap: theme.spacing.sm, paddingBottom: theme.spacing.sm }}>
-        <View
+        <Row
           accessible
           accessibilityLiveRegion="polite"
-          style={{ paddingHorizontal: theme.spacing.lg, gap: 2 }}
+          style={{
+            paddingHorizontal: theme.spacing.lg,
+            alignItems: 'baseline',
+            gap: theme.spacing.sm,
+          }}
         >
-          <Text variant="display" tabular numberOfLines={1} adjustsFontSizeToFit>
+          <Text variant="title" tabular numberOfLines={1} style={{ flexShrink: 0 }}>
             {lead ? money(BigInt(lead.minor), lead.currency) : '—'}
           </Text>
-          <Text variant="caption" tone="muted" tabular numberOfLines={1}>
+          <Text variant="caption" tone="muted" tabular numberOfLines={1} style={{ flexShrink: 1 }}>
             {[
               plural(locale, shown.length, r.expenses),
               others.length
@@ -251,99 +263,117 @@ function ResultsBody({ req }: { req: string | undefined }) {
               .filter(Boolean)
               .join(' · ')}
           </Text>
-        </View>
-        <Row
-          style={{
-            marginHorizontal: theme.spacing.lg,
-            alignItems: 'center',
-            gap: theme.spacing.sm,
-            height: 44,
-            paddingHorizontal: theme.spacing.md,
-            borderRadius: theme.radius.pill,
-            backgroundColor: theme.color.surfaceMuted,
-          }}
-        >
-          <Ionicons name="search" size={iconSize.sm} color={theme.color.textMuted} />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder={r.search}
-            placeholderTextColor={theme.color.textMuted}
-            accessibilityLabel={r.search}
-            returnKeyType="search"
-            autoCorrect={false}
-            selectionColor={theme.color.brand}
-            style={{
-              flex: 1,
-              fontSize: 15,
-              height: 40,
-              color: theme.color.text,
-              paddingVertical: 0,
-            }}
-          />
-          {search ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t.entry.clear}
-              onPress={() => setSearch('')}
-              hitSlop={8}
-            >
-              <Ionicons name="close-circle" size={iconSize.sm} color={theme.color.textFaint} />
-            </Pressable>
-          ) : null}
         </Row>
-        {sources.length > 1 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            accessibilityLabel={r.sources}
-            style={{ flexGrow: 0 }}
-            contentContainerStyle={chipRow}
+        {searchShown ? (
+          <Row
+            style={{
+              marginHorizontal: theme.spacing.lg,
+              alignItems: 'center',
+              gap: theme.spacing.sm,
+              height: 44,
+              paddingHorizontal: theme.spacing.md,
+              borderRadius: theme.radius.pill,
+              backgroundColor: theme.color.surfaceMuted,
+            }}
           >
-            <Chip
-              label={r.all}
-              selected={source === 'all'}
-              repeatable
-              onPress={() => setSource('all')}
+            <Ionicons name="search" size={iconSize.sm} color={theme.color.textMuted} />
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              autoFocus={searchOpen}
+              onBlur={() => setSearchOpen(false)}
+              placeholder={r.search}
+              placeholderTextColor={theme.color.textMuted}
+              accessibilityLabel={r.search}
+              returnKeyType="search"
+              autoCorrect={false}
+              selectionColor={theme.color.brand}
+              style={{
+                flex: 1,
+                fontSize: 15,
+                height: 40,
+                color: theme.color.text,
+                paddingVertical: 0,
+              }}
             />
-            {sources.map((o) => (
-              <Chip
-                key={o.key}
-                label={o.label ?? r.personal}
-                selected={source === o.key}
-                repeatable
-                onPress={() => setSource(source === o.key ? 'all' : o.key)}
-              />
-            ))}
-          </ScrollView>
+            {search ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t.entry.clear}
+                onPress={() => setSearch('')}
+                hitSlop={8}
+              >
+                <Ionicons name="close-circle" size={iconSize.sm} color={theme.color.textFaint} />
+              </Pressable>
+            ) : null}
+          </Row>
         ) : null}
-        {categories.length > 1 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            accessibilityLabel={r.categories}
-            style={{ flexGrow: 0 }}
-            contentContainerStyle={chipRow}
-          >
-            <Chip
-              label={r.allCategories}
-              selected={category === null}
-              repeatable
-              onPress={() => setCategory(null)}
-            />
-            {categories.map((o) => (
-              <Chip
-                key={o.key || '__none'}
-                label={o.label ?? ''}
-                selected={category === o.key}
-                repeatable
-                onPress={() => setCategory(category === o.key ? null : o.key)}
-              />
-            ))}
-          </ScrollView>
+        {hasFilters ? (
+          <Row style={{ ...chipRow, alignItems: 'center' }}>
+            {sources.length > 1 ? (
+              <View ref={anchors.ref('source')} collapsable={false}>
+                <FilterPill
+                  label={
+                    source === 'all'
+                      ? r.sources
+                      : (sources.find((o) => o.key === source)?.label ?? r.personal)
+                  }
+                  active={source !== 'all'}
+                  onPress={() => anchors.open('source', () => setMenu('source'))}
+                />
+              </View>
+            ) : null}
+            {categories.length > 1 ? (
+              <View ref={anchors.ref('category')} collapsable={false} style={{ flexShrink: 1 }}>
+                <FilterPill
+                  label={
+                    category === null
+                      ? r.allCategories
+                      : (categories.find((o) => o.key === category)?.label ?? '')
+                  }
+                  active={category !== null}
+                  onPress={() => anchors.open('category', () => setMenu('category'))}
+                />
+              </View>
+            ) : null}
+            <View style={{ flex: 1 }} />
+            {searchShown ? null : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={r.search}
+                hitSlop={8}
+                onPress={() => setSearchOpen(true)}
+                style={{ padding: theme.spacing.xs }}
+              >
+                <Ionicons name="search" size={iconSize.md} color={theme.color.text} />
+              </Pressable>
+            )}
+          </Row>
         ) : null}
+        <OverflowMenu
+          visible={menu !== null}
+          anchor={anchors.anchor}
+          onClose={() => setMenu(null)}
+          items={
+            menu === 'source'
+              ? [
+                  { key: 'all', label: r.all },
+                  ...sources.map((o) => ({ key: o.key, label: o.label ?? r.personal })),
+                ].map((o) => ({
+                  icon: o.key === source ? 'checkmark-circle' : 'ellipse-outline',
+                  label: o.label,
+                  onPress: () => setSource(o.key),
+                }))
+              : [
+                  { key: null as string | null, label: r.allCategories },
+                  ...categories.map((o) => ({ key: o.key as string | null, label: o.label ?? '' })),
+                ].map((o) => ({
+                  icon: o.key === category ? 'checkmark-circle' : 'ellipse-outline',
+                  label: o.label,
+                  onPress: () => setCategory(o.key),
+                }))
+          }
+        />
       </View>
       <FlashList
         // Filters and search swap rows under a scrolled list; anchoring would chase a row.
@@ -388,5 +418,42 @@ export default function AskResultsScreen() {
     <PersonalGuard>
       <ResultsBody key={req ?? ''} req={req} />
     </PersonalGuard>
+  );
+}
+
+/** A filter that opens its list: the current choice and a chevron; tinted once it narrows the list. */
+function FilterPill({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const color = active ? theme.color.brand : theme.color.text;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: false }}
+      onPress={onPress}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.spacing.xs,
+        minHeight: 36,
+        paddingHorizontal: theme.spacing.md,
+        borderRadius: theme.radius.pill,
+        borderWidth: 1,
+        borderColor: active ? theme.color.brand : theme.color.border,
+        backgroundColor: active ? theme.color.brandSoft : theme.color.surface,
+      }}
+    >
+      <Text numberOfLines={1} style={{ flexShrink: 1, color, fontWeight: '600' }}>
+        {label}
+      </Text>
+      <Ionicons name="chevron-down" size={iconSize.sm} color={color} />
+    </Pressable>
   );
 }

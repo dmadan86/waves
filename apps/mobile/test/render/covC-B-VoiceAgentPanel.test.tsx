@@ -247,7 +247,13 @@ describe('VoiceAgentPanel', () => {
   it('confirms a single expense and writes it, then shows follow-ups once saved', async () => {
     S.plan = plan({ cards: [card('a', expense)] });
     await exercise();
-    expect(S.props.confirm).toBeDefined();
+    // A resolved single expense is a compact row; its Save is the footer's primary button
+    // (the full confirm card now only opens inside the edit sheet).
+    const footers = (S.props.footer ?? []) as { primary?: { onPress: () => void } }[];
+    const save = footers.find((f) => f.primary)?.primary;
+    expect(save).toBeDefined();
+    save!.onPress();
+    await H.flush();
     expect(S.mut).toHaveBeenCalled();
     H.reset();
     S.badWrite = true;

@@ -3,6 +3,7 @@ import { wealthHi } from './wealth';
 import { trustHi } from './e2eeTrust';
 import { familyHi, familyPeopleHi } from './family';
 import { askV2Hi } from './askV2';
+import { askWavesHi } from './askWaves';
 import { vehiclesHi } from './vehicles';
 import { kidsHi } from './kids';
 import { claimHi } from './claim';
@@ -14,6 +15,7 @@ import { forecastHi } from './forecast';
 import { personalToolsHi } from './personalTools';
 import { switcherHi } from './switcher';
 import { reviewPromptHi } from './reviewPrompt';
+import { voiceEntryHi } from './voiceEntry';
 import { balancesSimpleHi } from './balancesSimple';
 import { askSessionsHi } from './askSessions';
 import { ledgerImportHi } from './ledgerImport';
@@ -71,6 +73,7 @@ export const hi: UiStrings = {
   kids: kidsHi,
   importReport: importReportHi,
   askV2: askV2Hi,
+  askWaves: askWavesHi,
   askResults: askResultsHi,
   personalTools: personalToolsHi,
   forecast: forecastHi,
@@ -80,6 +83,7 @@ export const hi: UiStrings = {
   claim: claimHi,
   switcher: switcherHi,
   reviewPrompt: reviewPromptHi,
+  voiceEntry: voiceEntryHi,
   balancesSimple: balancesSimpleHi,
   askSessions: askSessionsHi,
   ledgerImport: ledgerImportHi,

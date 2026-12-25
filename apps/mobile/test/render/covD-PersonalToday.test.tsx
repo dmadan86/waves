@@ -211,18 +211,13 @@ beforeEach(() => {
 });
 
 describe('PersonalToday', () => {
-  it('home: verdict nudge, needs, budget, latest entries, coming up', async () => {
+  it('home: no verdict tip, needs, budget, latest entries, coming up', async () => {
     const m = await mountB(<PersonalToday today={TODAY} currency="INR" />);
     expect(m.text()).toContain(p.latest);
     expect(m.text()).toContain('Lunch');
     expect(m.text()).toContain(p.overallBudget);
-    await m.press(
-      `${t.verdict.notNow}, ${m
-        .find(new RegExp(`^${t.verdict.notNow}, `))!
-        .getAttribute('aria-label')!
-        .slice(t.verdict.notNow.length + 2)}`,
-    );
-    expect(h.dismiss).toHaveBeenCalled();
+    // The over-usual tip under the Ask card was removed: it confused more than it helped.
+    expect(m.find(new RegExp(`^${t.verdict.notNow}, `))).toBeFalsy();
     // needs: show more, and the list stays expanded for the actions below
     await m.press(new RegExp('^' + c.showMore.split('{n}')[0]));
     expect(m.find(c.showLess)).toBeTruthy();

@@ -36,6 +36,7 @@ export const TAB_BAR_HIDDEN_ROUTES: ReadonlySet<string> = new Set([
   'invite',
   'itemize',
   'voice',
+  'voice-assistant',
   'paywall',
   'entry',
   // The group photo viewer: full-screen black, with its own action bar.
@@ -97,7 +98,9 @@ export function resolveTabBar(segments: readonly string[], signedOut = false): T
   const root = segments[0] ?? '';
   const leaf = segments[segments.length - 1] ?? '';
 
-  if (TAB_BAR_HIDDEN_ROUTES.has(root) || TAB_BAR_HIDDEN_ROUTES.has(leaf)) {
+  // Ask Waves is a chat: its own composer (text box + mic) replaces the bar.
+  const askChat = root === 'personal' && leaf === 'ask';
+  if (askChat || TAB_BAR_HIDDEN_ROUTES.has(root) || TAB_BAR_HIDDEN_ROUTES.has(leaf)) {
     return { hidden: true, activeKey: '' };
   }
 

@@ -22,6 +22,7 @@ export function PlainHeader({
   onBack,
   hideBack = false,
   trailing,
+  titleMark,
   collapse,
 }: {
   title: string;
@@ -34,6 +35,8 @@ export function PlainHeader({
   /** A tab root has no way back: the bar is the navigation. */
   hideBack?: boolean;
   trailing?: ReactNode;
+  /** A small mark just before the title. */
+  titleMark?: ReactNode;
   /** The body scrolls: the title lives in its LargeTitle and folds into this bar. */
   collapse?: TitleCollapse;
 }) {
@@ -45,6 +48,7 @@ export function PlainHeader({
       onBack={onBack}
       hideBack={hideBack}
       action={trailing}
+      titleMark={titleMark}
       collapse={collapse}
     />
   );

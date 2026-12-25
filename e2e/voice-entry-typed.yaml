@@ -1,0 +1,60 @@
+# The mic's entry flow, typed (an emulator has no microphone): type an entry, review it, answer
+# the question it asks, save, see it in the ledger, then Undo and see it gone.
+#
+# "300 and 44 for lunch" reads as one 344 with a choice: 344 together, or 300 and 44 apart.
+# Nothing is ready to save until that is answered, and Undo really removes what was written.
+appId: app.waves.mobile
+---
+- runFlow: login.yaml
+- openLink: waves:///voice
+- extendedWaitUntil:
+    visible: 'Just say it.'
+    timeout: 20000
+
+# Type it: the same pipeline a spoken sentence takes.
+- tapOn:
+    id: 'entry-type-instead'
+- tapOn: 'Or type an entry'
+- inputText: '300 and 44 for lunch'
+- pressKey: Enter
+
+# Review: one entry with a choice open, already saveable.
+- extendedWaitUntil:
+    visible: 'Review entry'
+    timeout: 15000
+- assertVisible: 'Found 1 entry'
+# The likelier reading (344 together) is filled in: Save works without answering first.
+- assertNotVisible: 'Nothing ready to save yet'
+- assertVisible: 'Save .* expense'
+- tapOn:
+    id: 'entry-answer-sum'
+- assertVisible: 'Save .* expense'
+
+# Save: the saved card replaces the review, with Undo and "Anything else?".
+- tapOn:
+    id: 'entry-save'
+- extendedWaitUntil:
+    visible: 'Saved 1 entry'
+    timeout: 15000
+- assertVisible: 'Anything else\?'
+- assertVisible: 'Undo'
+
+# It is in the ledger.
+- openLink: waves:///personal/transactions
+- extendedWaitUntil:
+    visible: '.*344.*'
+    timeout: 15000
+- back
+
+# Undo: the card goes, and so does the entry.
+- tapOn:
+    id: 'entry-undo'
+- extendedWaitUntil:
+    visible: 'Just say it.'
+    timeout: 10000
+- assertNotVisible: 'Saved 1 entry'
+- openLink: waves:///personal/transactions
+- extendedWaitUntil:
+    visible: 'Transactions'
+    timeout: 15000
+- assertNotVisible: '.*344.*'

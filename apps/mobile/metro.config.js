@@ -26,6 +26,9 @@ const { getSentryExpoConfig } = require('@sentry/react-native/metro');
 
 const config = getSentryExpoConfig(__dirname, { includeWebReplay: false });
 
+// The Blue Manta's 3D model (a .glb) is bundled as an asset, read at runtime with expo-asset.
+config.resolver.assetExts.push('glb');
+
 // Size: expo-router's NativeTabs (not used here, the app has its own tab bar)
 // imports expo-symbols, which bundles the ~1 MB Material Symbols font into
 // every Android build. Resolve that font to an empty module so it is not

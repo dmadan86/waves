@@ -143,7 +143,7 @@ describe('feature_used call sites', () => {
     settle_up: 'data/hooks.ts',
     budget_set: 'data/hooks.ts',
     expense_personal: 'app/personal/entry.tsx',
-    expense_voice: 'app/voice.tsx',
+    expense_voice: 'app/voice-assistant.tsx',
     receipt_scan: 'data/api.ts',
     statement_import: 'app/captures/statement.tsx',
     ask_question: 'lib/ask/useAskChat.ts',
@@ -185,7 +185,12 @@ describe('feature_used call sites', () => {
   );
 
   it('nothing sends feature_used or screen_viewed except trackFeature and the hook', () => {
-    const files = ['data/hooks.ts', 'app/voice.tsx', 'lib/ask/useAskChat.ts', 'app/_layout.tsx'];
+    const files = [
+      'data/hooks.ts',
+      'app/voice-assistant.tsx',
+      'lib/ask/useAskChat.ts',
+      'app/_layout.tsx',
+    ];
     for (const file of files) {
       expect(readFileSync(join(SRC, file), 'utf8')).not.toMatch(
         /track\('(feature_used|screen_viewed)'/,

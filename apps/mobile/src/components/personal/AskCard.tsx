@@ -4,16 +4,102 @@
  * asked; the mic opens voice. Nothing is answered inside the card: one place to ask, not two.
  */
 
-import { Pressable, View } from 'react-native';
+import { useEffect } from 'react';
+import { Image, Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import Reanimated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
 
+import { readPoster } from '@/components/companion/mantaPoster';
 import { StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
 import { homeChipParams } from '@/lib/ask/chips';
 import type { AskChip } from '@/lib/askChips';
 import { router } from '@/lib/navigation';
+import { useReducedMotion } from '@/lib/reducedMotion';
+
+/** Where each star sits round the mark, and when it twinkles. */
+const STARS = [
+  { top: -3, end: -4, size: 11, delay: 0 },
+  { bottom: -2, start: -4, size: 8, delay: 700 },
+  { top: 2, start: -6, size: 6, delay: 1300 },
+] as const;
+
+function Star({ star, color }: { star: (typeof STARS)[number]; color: string }) {
+  const still = useReducedMotion();
+  const t = useSharedValue(still ? 1 : 0);
+  useEffect(() => {
+    if (still) return;
+    t.set(
+      withDelay(
+        star.delay,
+        withRepeat(
+          withSequence(
+            withTiming(1, { duration: 600, easing: Easing.out(Easing.quad) }),
+            withTiming(0, { duration: 900, easing: Easing.in(Easing.quad) }),
+            withTiming(0, { duration: 900 }),
+          ),
+          -1,
+        ),
+      ),
+    );
+  }, [still, star.delay, t]);
+  const style = useAnimatedStyle(() => ({
+    opacity: 0.25 + 0.75 * t.value,
+    transform: [{ scale: 0.6 + 0.5 * t.value }, { rotate: `${t.value * 45}deg` }],
+  }));
+  const { size, delay: _d, ...at } = star;
+  return (
+    <Reanimated.View pointerEvents="none" style={[{ position: 'absolute', ...at }, style]}>
+      <Ionicons name="sparkles" size={size} color={color} />
+    </Reanimated.View>
+  );
+}
+
+/** The Ask mark: the manta (its saved picture, once the voice screen has drawn it) gently bobbing, with stars twinkling round it. */
+export function AskMark({ box }: { box: number }) {
+  const theme = useTheme();
+  const still = useReducedMotion();
+  const poster = readPoster();
+  const bob = useSharedValue(0);
+  useEffect(() => {
+    if (still) return;
+    bob.set(
+      withRepeat(withTiming(1, { duration: 1600, easing: Easing.inOut(Easing.sin) }), -1, true),
+    );
+  }, [still, bob]);
+  const bobStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -2 * bob.value }, { rotate: `${(bob.value - 0.5) * 8}deg` }],
+  }));
+  return (
+    <View style={{ width: box * 1.6, height: box, alignItems: 'center', justifyContent: 'center' }}>
+      <Reanimated.View style={bobStyle}>
+        {poster ? (
+          <Image
+            source={{ uri: poster }}
+            accessibilityIgnoresInvertColors
+            style={{ width: box * 1.6, height: box * 1.6 * 0.7 }}
+            resizeMode="contain"
+          />
+        ) : (
+          <Ionicons name="sparkles" size={iconSize.sm} color={theme.color.brand} />
+        )}
+      </Reanimated.View>
+      {STARS.map((star, i) => (
+        <Star key={i} star={star} color={i === 1 ? theme.color.brand : '#f5b83d'} />
+      ))}
+    </View>
+  );
+}
 
 /**
  * Where the card leads: the chat, in this space, optionally with a chip to ask at
@@ -82,19 +168,11 @@ export function AskCard({
           <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
             <View
               style={{
-                width: tinted ? 34 : 30,
-                height: tinted ? 34 : 30,
-                borderRadius: tinted ? theme.radius.pill : theme.radius.md,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: tinted ? theme.color.surface : theme.color.brandSoft,
               }}
             >
-              <Ionicons
-                name={tinted ? 'chatbubble-ellipses-outline' : 'sparkles'}
-                size={iconSize.sm}
-                color={theme.color.brand}
-              />
+              <AskMark box={tinted ? 42 : 40} />
             </View>
             <Text style={{ flex: 1, fontSize: 15, fontWeight: '700' }}>{c.title}</Text>
             <Ionicons

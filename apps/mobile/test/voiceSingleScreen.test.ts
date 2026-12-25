@@ -23,7 +23,7 @@ const src = (path: string): string => readFileSync(join(__dirname, '../src', pat
 
 describe('one screen, start to saved', () => {
   const files = {
-    voice: src('app/voice.tsx'),
+    voice: src('app/voice-assistant.tsx'),
     panel: src('components/VoiceAgentPanel.tsx'),
     confirm: src('components/VoiceConfirmCard.tsx'),
     capture: src('components/VoiceCapture.tsx'),
@@ -49,14 +49,11 @@ describe('one screen, start to saved', () => {
     expect(files.voice).toContain('const finishVoice = (): void => {\n    leaveVoice();');
   });
 
-  it('SS-03: a save lands on the success state with Add another and Done', () => {
+  it('SS-03: a save lands on the success state, with the composer to add another', () => {
     expect(files.voice).toContain("setPhase('saved')");
-    expect(files.voice).toContain(
-      "primary: { label: t.voiceScreen.done, icon: 'checkmark', onPress: finishVoice }",
-    );
-    expect(files.voice).toContain(
-      'secondary: { label: t.voiceScreen.addAnother, onPress: addAnother }',
-    );
+    // Add another is the pinned composer's mic, Done is the header's back.
+    expect(files.voice).toContain('<AskComposerBar');
+    expect(files.voice).toContain("else if (at === 'saved' || at === 'agent') addAnother();");
     expect(files.voice).toContain('<VoiceFollowUps');
     expect(files.panel).toContain('onAddAnother');
   });

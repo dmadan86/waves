@@ -21,7 +21,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Keyboard, Pressable, ScrollView } from 'react-native';
+import { Keyboard, Pressable, ScrollView, View } from 'react-native';
 
 import { iconSize, Sheet, Text, useTheme } from '@waves/ui';
 
@@ -130,11 +130,14 @@ export function SheetOverlay({
 export function ChoiceRow({
   leading,
   label,
+  subtitle,
   selected,
   onPress,
 }: {
   leading: ReactNode;
   label: string;
+  /** A muted second line (what kind of space, who is in it). */
+  subtitle?: string;
   /**
    * Whether this is the chosen option. Omit for a row that is an *action*
    * rather than one of the choices — "New tag" at the foot of the category
@@ -148,7 +151,7 @@ export function ChoiceRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={subtitle ? `${label}, ${subtitle}` : label}
       accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onPress}
       style={({ pressed }) => ({
@@ -160,13 +163,23 @@ export function ChoiceRow({
       })}
     >
       {leading}
-      <Text
-        variant="body"
-        numberOfLines={1}
-        style={{ flex: 1, color: selected ? theme.color.brand : theme.color.text }}
-      >
-        {label}
-      </Text>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text
+          variant="body"
+          numberOfLines={1}
+          style={{
+            color: selected ? theme.color.brand : theme.color.text,
+            fontWeight: subtitle ? '600' : undefined,
+          }}
+        >
+          {label}
+        </Text>
+        {subtitle ? (
+          <Text variant="caption" tone="muted" numberOfLines={1}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
       {selected ? <Ionicons name="checkmark" size={iconSize.md} color={theme.color.brand} /> : null}
     </Pressable>
   );

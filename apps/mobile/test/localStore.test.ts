@@ -969,7 +969,7 @@ describe('at-rest encryption', () => {
     const store = createLocalStore();
     await store.putRows([
       { table: 'expenses', id: 'e1', groupId: 'g1', seq: 1, row: { id: 'e1' } },
-      { table: 'captures', id: 'c1', groupId: 'g1', seq: 2, row: { id: 'c1' } },
+      { table: 'company_attendance', id: 'c1', groupId: 'g1', seq: 2, row: { id: 'c1' } },
       { table: 'activity_log', id: 'a1', groupId: 'g1', seq: 3, row: { id: 'a1' } },
     ] as never);
     expect((await store.readRows('home')).map((r) => r.id)).toEqual(['e1']);
@@ -1008,10 +1008,10 @@ describe('at-rest encryption', () => {
     const store = createLocalStore();
     await store.putRows([
       { table: 'expenses', id: 'e1', groupId: 'g1', seq: 1, row: { id: 'e1' } },
-      { table: 'captures', id: 'c1', groupId: 'g1', seq: 2, row: { id: 'c1' } },
+      { table: 'company_attendance', id: 'c1', groupId: 'g1', seq: 2, row: { id: 'c1' } },
     ] as never);
     await store.writeCursors({ g1: 2 });
-    const row = database.mirrorRows.get('captures:c1');
+    const row = database.mirrorRows.get('company_attendance:c1');
     if (row) row.json = `${row.json.slice(0, row.json.length - 8)}AAAAAAAA`;
     // The home read sees nothing wrong and leaves the cursor alone...
     expect((await store.readRows('home')).map((r) => r.id)).toEqual(['e1']);

@@ -16,17 +16,19 @@ import { withoutBlocked } from '@/lib/voiceAgentListPure';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { randomUUID } from 'expo-crypto';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import {
   defaultMatchIndex,
+  format as formatMoney,
   materialiseGroups,
+  money,
   materialiseMembers,
   type VoiceAgentAction,
   type VoiceAgentResponse,
 } from '@waves/core';
 import { sanitiseMinorInput } from '@waves/core';
-import { Card, Divider, IconButton, iconSize, Text, useTheme } from '@waves/ui';
+import { Button, Card, Divider, IconButton, iconSize, Sheet, Text, useTheme } from '@waves/ui';
 
 import { isFinalAgentTextAnswer } from '@/lib/voiceAnswerFollowUps';
 import { DraftRow } from '@/components/voice/DraftRow';
@@ -55,7 +57,10 @@ import {
 } from '@/data/hooks';
 import { useUpsertPersonalRecord } from '@/data/personal';
 import { GroupType, isViewer, type GroupRow, type MemberRow } from '@/data/types';
-import { useStrings, type UiStrings } from '@/i18n';
+import { fill, useStrings, type UiStrings } from '@/i18n';
+import { AmountReadingHint } from '@/components/voice/ExpenseClarification';
+import { ExpenseReviewList } from '@/components/voice/ExpenseReview';
+import { initialFields, resolveConfirm } from '@/lib/voiceConfirmPure';
 import { useViewerId } from '@/lib/auth';
 import { sendVoiceTranscript } from '@/lib/voiceAgent';
 import type { AgentStage } from '@/lib/voiceFlowPure';
@@ -286,9 +291,14 @@ export function VoiceAgentPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // "300 and 44" read as one 344 until the owner picks "2 expenses".
+  const [keepSeparate, setKeepSeparate] = useState(false);
   const plan: AgentPlan | null = useMemo(
-    () => (response?.kind === 'ok' ? planVoiceAgentActions(response.response, local, text) : null),
-    [response, local, text],
+    () =>
+      response?.kind === 'ok'
+        ? planVoiceAgentActions(response.response, local, text, keepSeparate)
+        : null,
+    [response, local, text, keepSeparate],
   );
 
   const unclearRef = useRef(onUnclear);
@@ -482,6 +492,8 @@ export function VoiceAgentPanel({
     return (
       <ConfirmExpense
         action={solo}
+        joinedFrom={plan.joinedFrom}
+        onSplitJoined={() => setKeepSeparate(true)}
         transcript={plan.transcript || transcript}
         local={local}
         today={today}
@@ -673,6 +685,8 @@ function confirmable(action: VoiceAgentAction): action is ConfirmableAction {
  *  reader's Add tap: a spoken expense is never written unseen. */
 function ConfirmExpense({
   action,
+  joinedFrom,
+  onSplitJoined,
   transcript,
   local,
   today,
@@ -680,6 +694,9 @@ function ConfirmExpense({
   onFooter,
 }: {
   action: ConfirmableAction;
+  /** The two amounts read as this one: offered back as two expenses. */
+  joinedFrom?: [string, string];
+  onSplitJoined?: () => void;
   transcript: string;
   local: AgentLocalData;
   today: string;
@@ -688,7 +705,8 @@ function ConfirmExpense({
 }) {
   // Minted once, so a retry after a failure reuses the id and appends no duplicate.
   const [expenseId] = useState(() => randomUUID());
-  const [groupId, setGroupId] = useState(action.type === 'add_expense' ? action.groupId : '');
+  const initialGroupId = action.type === 'add_expense' ? action.groupId : '';
+  const [groupId, setGroupId] = useState(initialGroupId);
   const writeExpense = useWriteExpense(groupId);
   const upsertPersonal = useUpsertPersonalRecord();
   const [busy, setBusy] = useState(false);
@@ -751,7 +769,57 @@ function ConfirmExpense({
     }
   };
 
-  return (
+  const { t, locale } = useStrings();
+  const theme = useTheme();
+  const [editing, setEditing] = useState(false);
+  const [sheetFooter, setSheetFooter] = useState<FooterSpec | null>(null);
+  const youLabel = t.voice.agentYou;
+  const group =
+    action.type === 'add_expense' ? local.groups.find((g) => g.id === action.groupId) : undefined;
+  // One entry reads as the same compact row as several; only an expense that still lacks its
+  // group keeps the full card, because the group is its open question.
+  const compact = action.type === 'add_personal' || !!group;
+  const fields = useMemo(() => initialFields(action, local, youLabel), [action, local, youLabel]);
+  const resolution = useMemo(
+    () => resolveConfirm(action, fields, fields, local, youLabel, t.voice.anExpense),
+    [action, fields, local, youLabel, t.voice.anExpense],
+  );
+  const minorText = (minor: string, currency: string): string => {
+    try {
+      return formatMoney(money(BigInt(minor), currency), { locale, trimZeros: true });
+    } catch {
+      return minor;
+    }
+  };
+  const amountText = minorText(action.amountMinor, action.currency);
+  const [kept, setKept] = useState(false);
+  const categoryLabel = fields.category
+    ? ((t.categories as Record<string, string>)[fields.category] ?? null)
+    : null;
+  const row = {
+    key: expenseId,
+    category: fields.category,
+    title: fields.description.trim() || t.voice.anExpense,
+    secondary: categoryLabel
+      ? fill(t.askWaves.categoryDate, { category: categoryLabel, date: t.askWaves.today })
+      : t.askWaves.today,
+    amountText,
+    unresolved: false,
+    hint: Boolean(joinedFrom) && !kept,
+  };
+  useReportFooter(editing || !compact ? undefined : onFooter, {
+    primary: {
+      label: busy
+        ? t.voiceScreen.statusSaving
+        : fill(t.askWaves.saveOneTotal, { amount: amountText }),
+      disabled: !resolution.ok || busy,
+      onPress: () => {
+        if (resolution.ok) void add(resolution.action);
+      },
+    },
+  });
+
+  const card = (
     <VoiceConfirmCard
       action={action}
       transcript={transcript}
@@ -760,8 +828,58 @@ function ConfirmExpense({
       failed={failed}
       onGroupChange={(next) => setGroupId(next ?? '')}
       onAdd={(resolved) => void add(resolved)}
-      onFooter={onFooter}
+      onFooter={compact ? setSheetFooter : onFooter}
     />
+  );
+  if (!compact) return card;
+  return (
+    <View style={{ gap: theme.spacing.md }}>
+      <ExpenseReviewList
+        rows={[row]}
+        editLabel={t.askWaves.editExpense}
+        onOpen={() => setEditing(true)}
+        renderQuestion={() =>
+          joinedFrom && onSplitJoined && !kept ? (
+            <AmountReadingHint
+              joined={amountText}
+              split={fill(t.askWaves.twoExpenses, {
+                a: minorText(joinedFrom[0], action.currency),
+                b: minorText(joinedFrom[1], action.currency),
+              })}
+              onKeep={() => setKept(true)}
+              onSplit={onSplitJoined}
+            />
+          ) : null
+        }
+      />
+      <Text variant="caption" tone="muted">
+        {group ? group.name : t.voice.agentJustYou}
+      </Text>
+      {failed ? <Text tone="muted">{t.voice.agentCouldNotRun}</Text> : null}
+      <Sheet
+        visible={editing}
+        onClose={() => {
+          setEditing(false);
+          // The card's edits are dropped on close, so the group they picked goes with them:
+          // the footer Save writes the original action through the original group.
+          setGroupId(initialGroupId);
+        }}
+        title={t.askWaves.editExpense}
+        closeLabel={t.common.close}
+      >
+        <ScrollView style={{ maxHeight: 460 }} keyboardShouldPersistTaps="handled">
+          {editing ? card : null}
+        </ScrollView>
+        {sheetFooter?.primary ? (
+          <Button
+            label={sheetFooter.primary.label}
+            fullWidth
+            disabled={sheetFooter.primary.disabled}
+            onPress={sheetFooter.primary.onPress}
+          />
+        ) : null}
+      </Sheet>
+    </View>
   );
 }
 

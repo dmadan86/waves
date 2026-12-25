@@ -19,6 +19,7 @@ import { MutationKind, format, money, type VoiceAgentResponse } from '@waves/cor
 import { Text, useTheme } from '@waves/ui';
 
 import { CategoryBadge } from '@/components/Category';
+import { ListCard, ListItem } from '@/components/standard';
 import { SavedSummary, TextAction } from '@/components/voice/SavedSummary';
 
 import type { SavedBarControls } from '@/components/VoiceFollowUps';
@@ -95,6 +96,8 @@ export interface AssistantSavedBarProps {
   /** Bump to open the delete confirmation (a spoken "delete the last expense" on a fresh command). */
   askDelete?: number;
   onEvent?: (event: SavedBarEvent) => void;
+  /** One compact row (icon, words, where · day, amount right), Edit expense, then Undo. */
+  compact?: boolean;
 }
 
 function Link({
@@ -144,6 +147,7 @@ export function AssistantSavedBar({
   externalEntry,
   askDelete,
   onEvent,
+  compact = false,
 }: AssistantSavedBarProps) {
   const theme = useTheme();
   const { t, locale } = useStrings();
@@ -615,33 +619,62 @@ export function AssistantSavedBar({
     .join(' · ');
   return (
     <View style={{ gap: theme.spacing.sm }}>
-      <SavedSummary
-        lead={t.voiceScreen.added}
-        amount={amountOf(state)}
-        detail={detail}
-        categoryBadge={
-          <CategoryBadge
-            category={state.category}
-            description={state.description}
-            size={32}
-            shape="square"
-          />
-        }
-        editLabel={c.change}
-        onEdit={
-          typing
-            ? undefined
-            : () => {
+      {compact ? (
+        <>
+          <ListCard>
+            <ListItem
+              leading={
+                <CategoryBadge
+                  category={state.category}
+                  description={state.description}
+                  size={40}
+                />
+              }
+              title={state.description || t.voice.anExpense}
+              subtitle={`${context.where} · ${state.date === today ? t.askWaves.today : state.date}`}
+              amount={amountOf(state)}
+            />
+          </ListCard>
+          {typing ? null : (
+            <Link
+              label={t.askWaves.editExpense}
+              brand
+              onPress={() => {
                 controls.hold();
                 setTyping(true);
-              }
-        }
-      ></SavedSummary>
+              }}
+            />
+          )}
+        </>
+      ) : (
+        <SavedSummary
+          lead={t.voiceScreen.added}
+          amount={amountOf(state)}
+          detail={detail}
+          categoryBadge={
+            <CategoryBadge
+              category={state.category}
+              description={state.description}
+              size={32}
+              shape="square"
+            />
+          }
+          editLabel={c.change}
+          onEdit={
+            typing
+              ? undefined
+              : () => {
+                  controls.hold();
+                  setTyping(true);
+                }
+          }
+        ></SavedSummary>
+      )}
 
       {context.below}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
-        <UndoRing animated={!reduceMotion} />
+        {compact ? null : <UndoRing animated={!reduceMotion} />}
         <TextAction
           icon="arrow-undo-outline"
           label={c.undo}

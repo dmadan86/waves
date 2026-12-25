@@ -33,6 +33,8 @@ import {
 
 import { formatDay } from '@/lib/dates/format';
 import { itemList, largest } from '@/lib/voiceItemList';
+import { joinSpokenAmounts } from '@/lib/voice/joinSpokenAmounts';
+import { repairExpenseWords } from '@/lib/voice/repairHeardExpense';
 
 export interface AgentLocalMember {
   id: string;
@@ -121,6 +123,8 @@ export interface AgentPlan {
   /** Tappable answers to `clarify`, when the agent offered them. */
   clarifyOptions: VoiceClarifyOption[];
   quota: VoiceAgentResponse['quota'];
+  /** Two bare amounts read as one number: the amounts as the agent returned them. */
+  joinedFrom?: [string, string];
 }
 
 const fill = (template: string, values: Record<string, string>): string =>
@@ -188,122 +192,165 @@ export function mergeAgentExpenses(actions: readonly VoiceAgentAction[]): VoiceA
   });
 }
 
+/**
+ * "Three hundred forty four" heard as "300 and 44" comes back from the agent as two expenses.
+ * When the sentence is only those two bare amounts, they are one spoken number: the pair becomes
+ * one expense at the sum (the first action keeps its words and payer).
+ */
+export function joinSpokenAgentAmounts(
+  actions: readonly VoiceAgentAction[],
+  transcript: string,
+): { actions: VoiceAgentAction[]; from?: [string, string] } {
+  const same = { actions: [...actions] };
+  const heard = joinSpokenAmounts(transcript);
+  const [a, b] = actions;
+  if (!heard || actions.length !== 2 || !a || !b) return same;
+  if (a.type !== b.type || (a.type !== 'add_expense' && a.type !== 'add_personal')) return same;
+  if (b.type !== a.type || a.currency !== b.currency) return same;
+  // Two shared expenses join only when group, payer and an equal split are identical.
+  if (a.type === 'add_expense' && b.type === 'add_expense') {
+    const sameWho =
+      a.groupId === b.groupId &&
+      a.paidByMemberId === b.paidByMemberId &&
+      a.split.mode === 'equal' &&
+      b.split.mode === 'equal' &&
+      JSON.stringify(a.split.shares) === JSON.stringify(b.split.shares);
+    if (!sameWho) return same;
+  }
+  const first = parseMinor(a.amountMinor);
+  const second = parseMinor(b.amountMinor);
+  if (first === null || second === null) return same;
+  // Same scale as the words: 30000 + 4400 minor for 300 and 44.
+  if (first * BigInt(heard.second) !== second * BigInt(heard.first)) return same;
+  return {
+    actions: [{ ...a, amountMinor: (first + second).toString() }],
+    from: [a.amountMinor, b.amountMinor],
+  };
+}
+
 export function planVoiceAgentActions(
   response: VoiceAgentResponse,
   local: AgentLocalData,
   text: VoiceAgentText,
+  /** The owner chose "2 expenses" for a "300 and 44" the plan had read as 344. */
+  keepSeparate = false,
 ): AgentPlan {
   const groups = new Map(local.groups.map((group) => [group.id, group]));
   const cards: AgentCard[] = [];
 
-  mergeAgentExpenses(response.actions).forEach((action, index) => {
-    const key = `${index}:${action.type}`;
-    const card = (segments: string[], problem: boolean): void => {
-      cards.push({ key, kind: action.type, action, segments, problem });
-    };
+  const joined = keepSeparate
+    ? { actions: response.actions }
+    : joinSpokenAgentAmounts(response.actions, response.transcript);
+  mergeAgentExpenses(joined.actions)
+    .map((action) => repairExpenseWords(action, response.transcript))
+    .forEach((action, index) => {
+      const key = `${index}:${action.type}`;
+      const card = (segments: string[], problem: boolean): void => {
+        cards.push({ key, kind: action.type, action, segments, problem });
+      };
 
-    switch (action.type) {
-      case 'add_expense': {
-        const group = groups.get(action.groupId);
-        const minor = parseMinor(action.amountMinor);
-        const payer = group?.members.find((member) => member.id === action.paidByMemberId);
-        const shareMembers = action.split.shares.map((share) =>
-          group?.members.find((member) => member.id === share.memberId),
-        );
-        const problem =
-          !group || minor === null || !payer || shareMembers.some((member) => !member);
-        const amount = minor === null ? action.amountMinor : formatMinor(minor, action.currency);
-        const segments = [fill(text.add, { amount }), action.description];
-        segments.push(group?.name ?? text.unknownGroup);
-        segments.push(
-          payer ? fill(text.paid, { name: memberName(payer, text) }) : text.unknownPerson,
-        );
-        segments.push(splitPhrase(action, group, payer, text));
-        card(segments, problem);
-        return;
-      }
-      case 'add_personal': {
-        const minor = parseMinor(action.amountMinor);
-        const amount = minor === null ? action.amountMinor : formatMinor(minor, action.currency);
-        card([fill(text.add, { amount }), action.description, text.justYou], minor === null);
-        return;
-      }
-      case 'add_income': {
-        const minor = parseMinor(action.amountMinor);
-        const amount = minor === null ? action.amountMinor : formatMinor(minor, action.currency);
-        card([fill(text.income, { amount }), action.description, text.justYou], minor === null);
-        return;
-      }
-      case 'add_bill': {
-        const minor = parseMinor(action.amountMinor);
-        const amount = minor === null ? action.amountMinor : formatMinor(minor, action.currency);
-        card(
-          [
-            fill(text.bill, { amount }),
-            action.description,
-            fill(text.due, { date: dueLabel(action.dueDate) }),
-          ],
-          minor === null || !/^\d{4}-\d{2}-\d{2}$/.test(action.dueDate),
-        );
-        return;
-      }
-      case 'record_settlement': {
-        const group = groups.get(action.groupId);
-        const from = group?.members.find((member) => member.id === action.fromMemberId);
-        const to = group?.members.find((member) => member.id === action.toMemberId);
-        const minor = parseMinor(action.amountMinor);
-        const noRate = ratelessIn(group, action.currency);
-        card(
-          [
-            fill(text.settle, {
-              from: from ? memberName(from, text) : text.unknownPerson,
-              to: to ? memberName(to, text) : text.unknownPerson,
-              amount: minor === null ? action.amountMinor : formatMinor(minor, action.currency),
-            }),
-            group?.name ?? text.unknownGroup,
-            ...(noRate ? [text.noRateYet] : []),
-          ],
-          !group ||
-            !from ||
-            !to ||
-            minor === null ||
-            action.fromMemberId === action.toMemberId ||
-            noRate,
-        );
-        return;
-      }
-      case 'nudge': {
-        const group = groups.get(action.groupId);
-        const to = group?.members.find((member) => member.id === action.toMemberId);
-        const noRate = ratelessIn(group, action.currency);
-        card(
-          [
-            fill(text.remind, { name: to ? memberName(to, text) : text.unknownPerson }),
-            group?.name ?? text.unknownGroup,
-            ...(noRate ? [text.noRateYet] : []),
-          ],
-          !group || !to || noRate,
-        );
-        return;
-      }
-      case 'create_group': {
-        const names = action.memberNames.filter((name) => name.trim().length > 0);
-        const segments = [fill(text.createGroup, { name: action.name }), action.currency];
-        if (names.length > 0) segments.push(fill(text.withPeople, { names: names.join(', ') }));
-        card(segments, action.name.trim().length === 0);
-        return;
-      }
+      switch (action.type) {
+        case 'add_expense': {
+          const group = groups.get(action.groupId);
+          const minor = parseMinor(action.amountMinor);
+          const payer = group?.members.find((member) => member.id === action.paidByMemberId);
+          const shareMembers = action.split.shares.map((share) =>
+            group?.members.find((member) => member.id === share.memberId),
+          );
+          const problem =
+            !group || minor === null || !payer || shareMembers.some((member) => !member);
+          const amount = minor === null ? action.amountMinor : formatMinor(minor, action.currency);
+          const segments = [fill(text.add, { amount }), action.description];
+          segments.push(group?.name ?? text.unknownGroup);
+          segments.push(
+            payer ? fill(text.paid, { name: memberName(payer, text) }) : text.unknownPerson,
+          );
+          segments.push(splitPhrase(action, group, payer, text));
+          card(segments, problem);
+          return;
+        }
+        case 'add_personal': {
+          const minor = parseMinor(action.amountMinor);
+          const amount = minor === null ? action.amountMinor : formatMinor(minor, action.currency);
+          card([fill(text.add, { amount }), action.description, text.justYou], minor === null);
+          return;
+        }
+        case 'add_income': {
+          const minor = parseMinor(action.amountMinor);
+          const amount = minor === null ? action.amountMinor : formatMinor(minor, action.currency);
+          card([fill(text.income, { amount }), action.description, text.justYou], minor === null);
+          return;
+        }
+        case 'add_bill': {
+          const minor = parseMinor(action.amountMinor);
+          const amount = minor === null ? action.amountMinor : formatMinor(minor, action.currency);
+          card(
+            [
+              fill(text.bill, { amount }),
+              action.description,
+              fill(text.due, { date: dueLabel(action.dueDate) }),
+            ],
+            minor === null || !/^\d{4}-\d{2}-\d{2}$/.test(action.dueDate),
+          );
+          return;
+        }
+        case 'record_settlement': {
+          const group = groups.get(action.groupId);
+          const from = group?.members.find((member) => member.id === action.fromMemberId);
+          const to = group?.members.find((member) => member.id === action.toMemberId);
+          const minor = parseMinor(action.amountMinor);
+          const noRate = ratelessIn(group, action.currency);
+          card(
+            [
+              fill(text.settle, {
+                from: from ? memberName(from, text) : text.unknownPerson,
+                to: to ? memberName(to, text) : text.unknownPerson,
+                amount: minor === null ? action.amountMinor : formatMinor(minor, action.currency),
+              }),
+              group?.name ?? text.unknownGroup,
+              ...(noRate ? [text.noRateYet] : []),
+            ],
+            !group ||
+              !from ||
+              !to ||
+              minor === null ||
+              action.fromMemberId === action.toMemberId ||
+              noRate,
+          );
+          return;
+        }
+        case 'nudge': {
+          const group = groups.get(action.groupId);
+          const to = group?.members.find((member) => member.id === action.toMemberId);
+          const noRate = ratelessIn(group, action.currency);
+          card(
+            [
+              fill(text.remind, { name: to ? memberName(to, text) : text.unknownPerson }),
+              group?.name ?? text.unknownGroup,
+              ...(noRate ? [text.noRateYet] : []),
+            ],
+            !group || !to || noRate,
+          );
+          return;
+        }
+        case 'create_group': {
+          const names = action.memberNames.filter((name) => name.trim().length > 0);
+          const segments = [fill(text.createGroup, { name: action.name }), action.currency];
+          if (names.length > 0) segments.push(fill(text.withPeople, { names: names.join(', ') }));
+          card(segments, action.name.trim().length === 0);
+          return;
+        }
 
-      case 'add_member': {
-        const group = groups.get(action.groupId);
-        card(
-          [fill(text.addMember, { name: action.name, group: group?.name ?? text.unknownGroup })],
-          !group || action.name.trim().length === 0,
-        );
-        return;
+        case 'add_member': {
+          const group = groups.get(action.groupId);
+          card(
+            [fill(text.addMember, { name: action.name, group: group?.name ?? text.unknownGroup })],
+            !group || action.name.trim().length === 0,
+          );
+          return;
+        }
       }
-    }
-  });
+    });
 
   return {
     transcript: response.transcript,
@@ -312,6 +359,7 @@ export function planVoiceAgentActions(
     clarify: response.clarify?.trim() ? response.clarify.trim() : null,
     clarifyOptions: response.clarify?.trim() ? [...(response.clarifyOptions ?? [])] : [],
     quota: response.quota,
+    ...('from' in joined && joined.from ? { joinedFrom: joined.from } : null),
   };
 }
 

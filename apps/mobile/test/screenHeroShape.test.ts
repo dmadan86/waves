@@ -73,7 +73,8 @@ describe('every hero is a deliberate shape, not a drift from the shared one', ()
       /import \{ ReviewHeroBackground \} from '@\/components\/ReviewHeroBackground';/,
     );
     expect(screen).toMatch(/import \{ reviewMomentFor \} from '@\/lib\/reviewScene';/);
-    expect(screen).toMatch(/<ReviewHero>/);
+    expect(screen).toMatch(/<ScenicScreen\b/);
+    expect(screen).not.toMatch(/<ReviewHero>|CollapsingHeader/);
     expect(screen).toMatch(/<ReviewHeroBackground\b/);
     expect(screen).not.toMatch(/<ScreenHero\b/);
     expect(screen).not.toMatch(/<Gradient\b/);
@@ -83,13 +84,11 @@ describe('every hero is a deliberate shape, not a drift from the shared one', ()
   it('Review still takes the status bar for as long as it is in front', () => {
     // The photo runs dark enough under the status bar on every one of its
     // four scenes to want light glyphs — the same reasoning `ScreenHero`
-    // callers used to share, now carried by `ReviewHero` instead of by the
+    // callers used to share, now carried by `ScenicScreen` instead of by the
     // shell itself.
     const screen = source('app/(tabs)/captures.tsx');
-    expect(screen).toMatch(
-      /import \{ useHeroCrossfade, useHeroStatusBar \} from '@\/components\/ScenicScreenHero';/,
-    );
-    expect(screen).toMatch(/useHeroStatusBar\(\);/);
+    // `ScenicScreen` carries the status bar itself (it calls `useHeroStatusBar`).
+    expect(screen).toMatch(/from '@\/components\/hero\/ScenicScreen'/);
     expect(screen).not.toMatch(/from 'expo-status-bar'/);
   });
 });

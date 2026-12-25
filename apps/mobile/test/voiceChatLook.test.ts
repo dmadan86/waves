@@ -168,7 +168,7 @@ describe('Speak | Done', () => {
 });
 
 describe('wiring', () => {
-  const voice = src('app/voice.tsx');
+  const voice = src('app/voice-assistant.tsx');
   const ask = src('app/personal/ask.tsx');
 
   it('VL-08: both screens draw the person’s words with the one shared bubble', () => {
@@ -178,10 +178,10 @@ describe('wiring', () => {
     expect(src('components/ask/AskAnswerCard.tsx')).toContain('<ChatCard');
   });
 
-  it('VL-09: the voice screen wears Ask’s header with back at the start', () => {
-    expect(voice).toContain('<PlainHeader');
-    expect(voice).toContain('title={t.voice.title}');
-    expect(voice).toContain('onBack={dismiss}');
+  it('VL-09: the voice screen wears the Tell Waves header: title, restart and a round close', () => {
+    expect(voice).toContain('<TellHeader');
+    expect(voice).toContain('t.askWaves.tellTitle');
+    expect(voice).toContain('onClose={dismiss}');
     expect(voice).not.toContain('VoiceHeader');
     expect(src('components/voice/VoiceStage.tsx')).not.toContain('export function VoiceHeader');
   });

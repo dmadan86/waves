@@ -17,7 +17,6 @@ const s = vi.hoisted(() => ({
   fab: null as null | { label: string; run: () => void },
   // Stands in for COMPANY_FAB_ENABLED (shipped false), so the FAB tests can turn it on.
   fabEnabled: false,
-  mic: { recognition: true, micGranted: true },
   release: 'send' as string,
   nav: {
     push: vi.fn(),
@@ -64,22 +63,12 @@ vi.mock('@/lib/tabBarSuppress', () => ({ useTabBarSuppressed: () => false }));
 vi.mock('@/lib/fabOverride', () => ({ useFabOverride: () => s.fab }));
 vi.mock('@/lib/useSpaces', () => ({ useFollowSpace: () => {} }));
 vi.mock('@/lib/voiceWarmup', () => ({ useVoiceWarmup: () => {} }));
-vi.mock('@/lib/voiceConsentStore', () => ({
-  useVoiceConsent: () => ({ ready: true, state: 'granted' }),
+vi.mock('@/lib/voice/mantaModel', () => ({
+  preloadMantaModel: () => Promise.resolve(),
+  warmMantaModel: () => {},
 }));
 vi.mock('@/lib/reducedMotion', () => ({ useReducedMotion: () => false }));
-vi.mock('@/components/voice/HoldVoiceHost', () => ({
-  HoldVoiceHost: (p: { mode: string; onFinished: () => void }) => (
-    <button aria-label="hold-host" onClick={p.onFinished}>
-      {`hold:${p.mode}`}
-    </button>
-  ),
-}));
 vi.mock('@/components/UpdateBar', () => ({ UpdateBar: () => null }));
-vi.mock('@/lib/holdMic', () => ({
-  holdMicState: () => s.mic,
-  refreshHoldMic: async () => undefined,
-}));
 vi.mock('@/lib/pushToTalk', () => ({
   pushToTalk: {
     begin: s.ptt.begin,
@@ -108,7 +97,6 @@ afterEach(async () => {
   s.captures = [];
   s.fab = null;
   s.fabEnabled = false;
-  s.mic = { recognition: true, micGranted: true };
   s.release = 'send';
   for (const f of Object.values(s.nav)) f.mockReset();
   for (const f of Object.values(s.ptt)) f.mockReset();
@@ -148,7 +136,6 @@ describe('AppTabBar', () => {
     s.captures = [{ id: 'c1', created_at: '2026-12-01', batch_id: null }];
     const m = await mount(<AppTabBar />);
     expect(m.text()).toContain('Groups');
-    expect(m.text()).toContain('hold:off');
     await press(tab('Groups'));
     expect(s.nav.switchTab).toHaveBeenCalledWith('/groups');
     const review = Array.from(document.body.querySelectorAll('[aria-label]')).find((e) =>
@@ -161,32 +148,27 @@ describe('AppTabBar', () => {
     expect(s.nav.switchTab).not.toHaveBeenCalled();
   });
 
-  it('mic tap opens voice; a hold in place records and sends', async () => {
+  it('mic tap opens voice; a hold opens the same screen and a lift sends', async () => {
     await mount(<AppTabBar />);
     const mic = tab('Speak an expense');
     await press(mic);
     expect(s.nav.push).toHaveBeenCalledWith('/voice');
+    s.nav.push.mockReset();
     const action = propsWith(mic, 'action').action as Record<string, () => void>;
     await act(async () => action.onPressIn!());
     expect(s.ptt.begin).toHaveBeenCalled();
-    expect(document.body.textContent).toContain('hold:down');
+    expect(s.nav.push).toHaveBeenCalledWith('/voice');
     await act(async () => action.onPressOut!());
-    expect(document.body.textContent).toContain('hold:send');
-    await press('hold-host');
-    expect(document.body.textContent).toContain('hold:off');
+    expect(s.ptt.release).toHaveBeenCalled();
+    expect(s.ptt.cancel).not.toHaveBeenCalled();
   });
 
-  it('a hold released without speech opens the voice screen; sliding away cancels', async () => {
-    s.release = 'open';
+  it('sliding off the mic during a hold cancels once', async () => {
     await mount(<AppTabBar />);
     const action = propsWith(tab('Speak an expense'), 'action').action as Record<
       string,
       (a?: unknown) => void
     >;
-    await act(async () => action.onPressIn!());
-    await act(async () => action.onPressOut!());
-    expect(s.nav.push).toHaveBeenCalledWith('/voice');
-
     await act(async () => action.onPressIn!());
     await act(async () => action.onHoldMove!({ dx: -10, dy: 0 }));
     expect(s.ptt.cancel).not.toHaveBeenCalled();
@@ -195,10 +177,10 @@ describe('AppTabBar', () => {
     await act(async () => action.onHoldMove!({ dx: -200, dy: 0 }));
     await act(async () => action.onPressOut!());
     expect(s.ptt.cancel).toHaveBeenCalledTimes(1);
+    expect(s.ptt.release).not.toHaveBeenCalled();
   });
 
-  it('without the mic permission a hold opens the voice screen for the group', async () => {
-    s.mic = { recognition: true, micGranted: false };
+  it('a hold in a group opens the voice screen for that group', async () => {
     s.segments = ['group', '[id]'];
     s.params = { id: 'g1' };
     await mount(<AppTabBar />);
@@ -236,7 +218,6 @@ describe('AppTabBar', () => {
 
   it('personal voice opens in the personal scope', async () => {
     s.segments = ['(tabs)', 'me'];
-    s.mic = { recognition: false, micGranted: false };
     await mount(<AppTabBar />);
     await m_pressPersonalMic();
     expect(s.nav.push).toHaveBeenCalledWith({ pathname: '/voice', params: { scope: 'personal' } });

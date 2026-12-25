@@ -45,7 +45,7 @@ import { useReferralsLive } from '@/lib/useReferralsLive';
 import { r2Enabled } from '@/lib/storage';
 import { describeGrace, useLock } from '@/lib/lock';
 import { SyncNetworkPreference, useSyncNetwork } from '@/lib/syncNetwork';
-import { THEME_HIDDEN, useThemePreference } from '@/lib/theme';
+import { useThemePreference } from '@/lib/theme';
 import { markIntroDone } from '@/lib/widgetIntro';
 
 // Loaded on tap: the widget intro's film is not worth a module on this screen's open.
@@ -489,17 +489,12 @@ function ProfileForm() {
                   },
                 ]
               : []),
-            // Hidden with THEME_HIDDEN — see lib/theme.
-            ...(THEME_HIDDEN
-              ? []
-              : [
-                  {
-                    icon: 'contrast-outline' as const,
-                    label: t.account.themeRow,
-                    hint: themeSummary,
-                    route: '/settings/theme' as const,
-                  },
-                ]),
+            {
+              icon: 'contrast-outline',
+              label: t.account.themeRow,
+              hint: themeSummary,
+              route: '/settings/theme',
+            },
             {
               icon: 'logo-usd',
               label: t.account.dollarRow,

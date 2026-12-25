@@ -48,12 +48,11 @@ export function TopSwitcherRow({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
-        marginBottom: 4,
-        paddingEnd: 10,
-        borderRadius: 12,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: row.active ? theme.color.pickedBorder : theme.color.border,
-        backgroundColor: row.active ? theme.color.pickedSoft : theme.color.surface,
+        marginBottom: 2,
+        paddingEnd: 12,
+        borderRadius: 14,
+        // Flat rows; only the current space is tinted, so it reads at a glance.
+        backgroundColor: row.active ? theme.color.brandSoft : 'transparent',
       }}
     >
       <Pressable
@@ -109,24 +108,17 @@ export function TopSwitcherRow({
           hitSlop={8}
           style={{ padding: 4 }}
         >
-          <Ionicons name="settings-outline" size={iconSize.md} color={theme.color.textMuted} />
+          <Ionicons name="settings-outline" size={iconSize.sm} color={theme.color.textFaint} />
         </Pressable>
       ) : null}
       {row.active ? (
-        <View
+        <Ionicons
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={{
-            width: 22,
-            height: 22,
-            borderRadius: 11,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: theme.color.pickedAccent,
-          }}
-        >
-          <Ionicons name="checkmark" size={iconSize.md} color={theme.color.onPickedAccent} />
-        </View>
+          name="checkmark"
+          size={iconSize.md}
+          color={theme.color.brand}
+        />
       ) : null}
     </View>
   );
@@ -326,8 +318,8 @@ export function TopSwitcherSheet({
             </View>
             <ScrollView contentContainerStyle={{ paddingBottom: 6 }}>
               {title ? (
-                <View style={{ paddingBottom: 6 }}>
-                  <Text variant="title" accessibilityRole="header">
+                <View style={{ paddingBottom: 10, paddingHorizontal: 4 }}>
+                  <Text variant="heading" accessibilityRole="header">
                     {title}
                   </Text>
                   {subtitle ? (

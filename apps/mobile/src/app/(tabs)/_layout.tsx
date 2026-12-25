@@ -58,7 +58,7 @@ export default function TabsLayout() {
           // with `lazy: false` this is the WhatsApp shape: mounted once, its
           // rendering frozen while away, resumed on return — which is instant, no
           // rebuild.
-          freezeOnBlur: true,
+          freezeOnBlur: false,
         }}
       >
         <Tabs.Screen name="index" />

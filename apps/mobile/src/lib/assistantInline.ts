@@ -86,15 +86,70 @@ export interface PersonChoice {
   readonly isViewer: boolean;
 }
 
-/** The groups a sheet may offer: any group the viewer is in, the current one first. */
+/** A group's label: its name, else the people in it, else "Group" — never empty. */
+function groupLabel(g: AgentLocalData['groups'][number]): string {
+  const name = (g.name ?? '').trim();
+  if (name) return name;
+  const others = g.members.filter((m) => !m.isViewer && m.name.trim()).map((m) => m.name.trim());
+  return others.length > 0 ? others.slice(0, 3).join(', ') : 'Group';
+}
+
+/**
+ * The groups a sheet may offer: any group the viewer is in, once each (by id), the
+ * current one first, every one with a readable label. Two groups that would read the
+ * same get their size added, so they can be told apart.
+ */
 export function groupChoices(
   local: AgentLocalData,
   currentGroupId: string | null,
 ): { id: string; name: string }[] {
-  return local.groups
-    .filter((g) => g.members.some((m) => m.isViewer))
-    .map((g) => ({ id: g.id, name: g.name }))
+  const seen = new Set<string>();
+  const base = local.groups
+    .filter((g) => g.members.some((m) => m.isViewer) && !seen.has(g.id) && seen.add(g.id))
+    .map((g) => ({ id: g.id, name: groupLabel(g), size: g.members.length }));
+  const counts = new Map<string, number>();
+  for (const g of base)
+    counts.set(g.name.toLowerCase(), (counts.get(g.name.toLowerCase()) ?? 0) + 1);
+  const used = new Map<string, number>();
+  return base
+    .map((g) => {
+      const key = g.name.toLowerCase();
+      if ((counts.get(key) ?? 0) < 2) return { id: g.id, name: g.name };
+      const n = (used.get(key) ?? 0) + 1;
+      used.set(key, n);
+      return { id: g.id, name: `${g.name} · ${g.size}${n > 1 ? ` (${n})` : ''}` };
+    })
     .sort((a, b) => Number(b.id === currentGroupId) - Number(a.id === currentGroupId));
+}
+
+/**
+ * The picker's two parts: up to three recently used groups (most recent first), then the
+ * rest alphabetically. A search shows one flat list of matches and no recents section.
+ */
+export function rankGroups(
+  groups: readonly { id: string; name: string }[],
+  recentIds: readonly string[],
+  query: string,
+  recentCount = 3,
+): { recent: { id: string; name: string }[]; rest: { id: string; name: string }[] } {
+  const q = query.trim().toLowerCase();
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+  if (q)
+    return {
+      recent: [],
+      rest: groups.filter((g) => g.name.toLowerCase().includes(q)).sort(byName),
+    };
+  const recent = recentIds
+    .map((id) => groups.find((g) => g.id === id))
+    .filter((g): g is { id: string; name: string } => Boolean(g))
+    .slice(0, recentCount);
+  const taken = new Set(recent.map((g) => g.id));
+  return { recent, rest: groups.filter((g) => !taken.has(g.id)).sort(byName) };
+}
+
+/** The recents list after using a group: it moves to the front, kept short, no repeats. */
+export function pushRecent(recentIds: readonly string[], id: string, max = 6): string[] {
+  return [id, ...recentIds.filter((r) => r !== id)].slice(0, max);
 }
 
 export function peopleIn(local: AgentLocalData, groupId: string): PersonChoice[] {

@@ -15,8 +15,14 @@ vi.mock('react-native', () => ({
   View: 'View',
   Pressable: 'Pressable',
   ScrollView: 'ScrollView',
+  TextInput: 'TextInput',
   ActivityIndicator: 'ActivityIndicator',
   Platform: { OS: 'android' },
+}));
+vi.mock('@/components/standard', () => ({ ListCard: 'ListCard', ListItem: 'ListItem' }));
+vi.mock('@/lib/recentSplitGroups', () => ({
+  readRecentSplitGroups: async () => [],
+  rememberSplitGroup: async () => undefined,
 }));
 vi.mock('@/components/PersonAvatar', () => ({ PersonAvatar: 'PersonAvatar' }));
 vi.mock('expo-localization', () => ({ getLocales: () => [] }));
@@ -276,6 +282,8 @@ it('IN-V-08 optional self can be removed, group change resets picks and retry is
   press(r, 'Ravi');
   press(r, 'Split');
   expect(props.onConfirm).toHaveBeenCalledWith('g', ['r']);
+  // The group is chosen first: "Change" opens the picker, then a row picks the group.
+  press(r, `${s.groupLabel}: Trip. ${STRINGS_BY_LANGUAGE.en.askWaves.changeGroup}`);
   press(r, 'Home');
   expect(label(r, 'Ravi').props.selected).toBe(false);
   r.unmount();

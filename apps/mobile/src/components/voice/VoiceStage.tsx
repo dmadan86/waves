@@ -17,7 +17,7 @@ import { Text, useTheme } from '@waves/ui';
 import { useStrings, type UiStrings } from '@/i18n';
 import type { VoiceStatusKey } from '@/lib/voiceFlowPure';
 
-import { AudioWaveform, WAVEFORM_HEIGHT } from './AudioWaveform';
+import { WAVES_HEIGHT, WavesListening } from './WavesListening';
 import { FloatingMicrophone, type MicMode } from './FloatingMicrophone';
 import { LiveTranscript } from './LiveTranscript';
 import { VoiceStatus } from './VoiceStatus';
@@ -71,6 +71,10 @@ export interface VoiceTopProps {
   level?: SharedValue<number> | null;
   /** A short phone: the halo trims a little. */
   compact?: boolean;
+  /** A conversation is under way: no headline, the thread has the room. */
+  bare?: boolean;
+  /** The mic and wave live in the pinned composer, not here. */
+  pinned?: boolean;
 }
 
 export function VoiceTop({
@@ -81,45 +85,53 @@ export function VoiceTop({
   reduceMotion,
   level,
   compact = false,
+  bare = false,
+  pinned = false,
 }: VoiceTopProps) {
   const theme = useTheme();
   const { t } = useStrings();
   const open = micMode === 'stop';
   return (
     <View style={{ alignItems: 'center' }}>
-      <Text
-        align="center"
-        style={{ fontSize: 22, lineHeight: 28, fontWeight: '800', marginTop: theme.spacing.md }}
-      >
-        {t.voiceScreen.headline}
-      </Text>
-      <Text variant="body" tone="muted" align="center">
-        {t.voiceScreen.subline}
-      </Text>
+      {bare ? null : (
+        <>
+          <Text
+            align="center"
+            style={{ fontSize: 22, lineHeight: 28, fontWeight: '800', marginTop: theme.spacing.md }}
+          >
+            {t.voiceScreen.headline}
+          </Text>
+          <Text variant="body" tone="muted" align="center">
+            {t.voiceScreen.subline}
+          </Text>
+        </>
+      )}
       {/* The halo's box is roomy; a short phone trims it rather than scrolling. */}
-      <View
-        style={{ alignSelf: 'stretch', alignItems: 'center', marginVertical: compact ? -14 : -4 }}
-      >
-        <FloatingMicrophone
-          mode={micMode}
-          level={level}
-          onPress={onMicPress}
-          label={micLabel(t, micMode)}
-          reduceMotion={reduceMotion}
-        />
-      </View>
+      {pinned ? null : (
+        <View
+          style={{ alignSelf: 'stretch', alignItems: 'center', marginVertical: compact ? -14 : -4 }}
+        >
+          <FloatingMicrophone
+            mode={micMode}
+            level={level}
+            onPress={onMicPress}
+            label={micLabel(t, micMode)}
+            reduceMotion={reduceMotion}
+          />
+        </View>
+      )}
       <VoiceStatus status={status} text={statusMessage ?? statusText(t, status)} />
       {/* The wave only while the mic is open, under the mic; the words and cards follow it. */}
-      {open && level ? (
+      {!pinned && open && level ? (
         <View
           style={{
             alignSelf: 'stretch',
-            height: WAVEFORM_HEIGHT,
+            height: WAVES_HEIGHT,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <AudioWaveform level={level} reduceMotion={reduceMotion} />
+          <WavesListening level={level} />
         </View>
       ) : null}
     </View>

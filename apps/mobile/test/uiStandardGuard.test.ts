@@ -86,14 +86,13 @@ const RULES: GuardRules = {
       'app/phone.tsx': EXCEPTION,
       'app/settings/delete-account.tsx': EXCEPTION,
       'app/settings/invite.tsx': EXCEPTION,
-      'app/voice.tsx': EXCEPTION,
+      'app/voice-assistant.tsx': EXCEPTION,
       'app/welcome.tsx': EXCEPTION,
     },
   },
   'own screen header (use the standard header)': {
     test: ownHeader,
     legacy: {
-      'app/(tabs)/captures.tsx': HEADER,
       'app/friends/person/[key]/settle.tsx': HEADER,
       'app/group/[id]/add-expense.tsx': HEADER,
       'app/personal/setup.tsx': HEADER,
