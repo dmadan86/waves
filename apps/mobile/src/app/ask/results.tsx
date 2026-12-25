@@ -17,10 +17,10 @@ import { memo, useCallback, useDeferredValue, useMemo, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { FlashList, type ListRenderItemInfo } from '@shopify/flash-list';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { spendRows } from '@waves/core';
-import { Chip, iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
+import { iconSize, Row, Screen, Text, useTheme } from '@waves/ui';
 
 import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { PersonalGuard } from '@/components/PersonalGuard';
@@ -40,6 +40,8 @@ import {
 } from '@/lib/ask/bigList';
 import { compactMoney, groupExpensesForViewer } from '@/lib/assistantAnswers';
 import { useBottomClearance } from '@/lib/clearance';
+import { useRowAnchors } from '@/lib/useOverflowAnchor';
+import { OverflowMenu } from '@/components/OverflowMenu';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { router } from '@/lib/navigation';
 import { useAssistantAnswerer } from '@/lib/useAssistantAnswerer';
@@ -127,6 +129,8 @@ function ResultsBody({ req }: { req: string | undefined }) {
   }, [query, answerer, t.askChat.uncategorised]);
 
   const [source, setSource] = useState(decoded?.source ?? 'all');
+  const [menu, setMenu] = useState<'source' | 'category' | null>(null);
+  const anchors = useRowAnchors<'source' | 'category'>();
   const [category, setCategory] = useState<string | null>(decoded?.category ?? null);
   const [search, setSearch] = useState('');
   const needle = useDeferredValue(search);
@@ -292,58 +296,60 @@ function ResultsBody({ req }: { req: string | undefined }) {
             </Pressable>
           ) : null}
         </Row>
-        {sources.length > 1 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            accessibilityLabel={r.sources}
-            style={{ flexGrow: 0 }}
-            contentContainerStyle={chipRow}
-          >
-            <Chip
-              label={r.all}
-              selected={source === 'all'}
-              repeatable
-              onPress={() => setSource('all')}
-            />
-            {sources.map((o) => (
-              <Chip
-                key={o.key}
-                label={o.label ?? r.personal}
-                selected={source === o.key}
-                repeatable
-                onPress={() => setSource(source === o.key ? 'all' : o.key)}
-              />
-            ))}
-          </ScrollView>
+        {sources.length > 1 || categories.length > 1 ? (
+          <Row style={{ ...chipRow, alignItems: 'center' }}>
+            {sources.length > 1 ? (
+              <View ref={anchors.ref('source')} collapsable={false}>
+                <FilterPill
+                  label={
+                    source === 'all'
+                      ? r.sources
+                      : (sources.find((o) => o.key === source)?.label ?? r.personal)
+                  }
+                  active={source !== 'all'}
+                  onPress={() => anchors.open('source', () => setMenu('source'))}
+                />
+              </View>
+            ) : null}
+            {categories.length > 1 ? (
+              <View ref={anchors.ref('category')} collapsable={false} style={{ flexShrink: 1 }}>
+                <FilterPill
+                  label={
+                    category === null
+                      ? r.allCategories
+                      : (categories.find((o) => o.key === category)?.label ?? '')
+                  }
+                  active={category !== null}
+                  onPress={() => anchors.open('category', () => setMenu('category'))}
+                />
+              </View>
+            ) : null}
+          </Row>
         ) : null}
-        {categories.length > 1 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            accessibilityLabel={r.categories}
-            style={{ flexGrow: 0 }}
-            contentContainerStyle={chipRow}
-          >
-            <Chip
-              label={r.allCategories}
-              selected={category === null}
-              repeatable
-              onPress={() => setCategory(null)}
-            />
-            {categories.map((o) => (
-              <Chip
-                key={o.key || '__none'}
-                label={o.label ?? ''}
-                selected={category === o.key}
-                repeatable
-                onPress={() => setCategory(category === o.key ? null : o.key)}
-              />
-            ))}
-          </ScrollView>
-        ) : null}
+        <OverflowMenu
+          visible={menu !== null}
+          anchor={anchors.anchor}
+          onClose={() => setMenu(null)}
+          items={
+            menu === 'source'
+              ? [
+                  { key: 'all', label: r.all },
+                  ...sources.map((o) => ({ key: o.key, label: o.label ?? r.personal })),
+                ].map((o) => ({
+                  icon: o.key === source ? 'checkmark-circle' : 'ellipse-outline',
+                  label: o.label,
+                  onPress: () => setSource(o.key),
+                }))
+              : [
+                  { key: null as string | null, label: r.allCategories },
+                  ...categories.map((o) => ({ key: o.key as string | null, label: o.label ?? '' })),
+                ].map((o) => ({
+                  icon: o.key === category ? 'checkmark-circle' : 'ellipse-outline',
+                  label: o.label,
+                  onPress: () => setCategory(o.key),
+                }))
+          }
+        />
       </View>
       <FlashList
         // Filters and search swap rows under a scrolled list; anchoring would chase a row.
@@ -388,5 +394,42 @@ export default function AskResultsScreen() {
     <PersonalGuard>
       <ResultsBody key={req ?? ''} req={req} />
     </PersonalGuard>
+  );
+}
+
+/** A filter that opens its list: the current choice and a chevron; tinted once it narrows the list. */
+function FilterPill({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const color = active ? theme.color.brand : theme.color.text;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: false }}
+      onPress={onPress}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.spacing.xs,
+        minHeight: 36,
+        paddingHorizontal: theme.spacing.md,
+        borderRadius: theme.radius.pill,
+        borderWidth: 1,
+        borderColor: active ? theme.color.brand : theme.color.border,
+        backgroundColor: active ? theme.color.brandSoft : theme.color.surface,
+      }}
+    >
+      <Text numberOfLines={1} style={{ flexShrink: 1, color, fontWeight: '600' }}>
+        {label}
+      </Text>
+      <Ionicons name="chevron-down" size={iconSize.sm} color={color} />
+    </Pressable>
   );
 }
