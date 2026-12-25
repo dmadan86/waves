@@ -8,7 +8,7 @@
     "scheme": "waves",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#F3F1FB",
-    "runtimeVersion": "native-7",
+    "runtimeVersion": "native-8",
     "updates": {
       "url": "https://ywojpnfyxxltvihqmcni.supabase.co/functions/v1/ota",
       "fallbackToCacheTimeout": 0,

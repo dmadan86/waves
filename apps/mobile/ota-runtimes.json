@@ -1,5 +1,5 @@
 {
-  "native-7": {
+  "native-8": {
     "ignoreSources": [
       "node_modules/@bacons/apple-targets/node_modules/",
       "node_modules/@bacons/xcode/node_modules/",
