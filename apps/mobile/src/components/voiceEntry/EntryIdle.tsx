@@ -8,7 +8,7 @@
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import Reanimated, {
   cancelAnimation,
   Easing,
@@ -24,13 +24,14 @@ import { Text, useTheme } from '@waves/ui';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MantaCheer } from '@/components/companion/Manta3D';
-import { WavesCompanion } from '@/components/companion/WavesCompanion';
+import { mantaWidth } from '@/components/companion/mantaTheme';
 import type { CaptureStage } from '@/components/VoiceCapture';
 import { fill, plural, useStrings } from '@/i18n';
 import { settleEntering } from '@/lib/anim';
 import { useReducedMotion } from '@/lib/reducedMotion';
 
 import { EntryBadge, TypeField } from './EntryParts';
+import { MantaSpot } from './MantaFlight';
 
 /** The mockup's colours; this screen is always dark. */
 const PILL = '#9AD4FF';
@@ -123,6 +124,7 @@ export function EntryIdle({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
+  const { width: winW } = useWindowDimensions();
   const { t, locale } = useStrings();
   const s = t.voiceEntry;
   const [typing, setTyping] = useState(false);
@@ -143,12 +145,7 @@ export function EntryIdle({
       <View
         style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: theme.spacing.lg }}
       >
-        <WavesCompanion
-          mood={live ? (finishing ? 'processing' : 'listening') : 'idle'}
-          level={live?.stage?.level ?? null}
-          size={manta}
-          cheer={live?.cheer}
-        />
+        <MantaSpot spot="hero" width={mantaWidth(manta, winW)} />
         <Text variant="display" align="center">
           {live ? (listening ? s.listening : finishing ? s.finishing : s.starting) : s.idleTitle}
         </Text>

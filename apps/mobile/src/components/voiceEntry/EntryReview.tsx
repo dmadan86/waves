@@ -6,18 +6,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
+import Reanimated, { FadeInDown, FadeOutLeft, LinearTransition } from 'react-native-reanimated';
 import Swipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import { Button, iconSize, Text, useTheme } from '@waves/ui';
 
 import { CategoryRow, CategorySheet } from '@/components/Category';
-import { WavesCompanion } from '@/components/companion/WavesCompanion';
 import { DetailRow } from '@/components/DetailRows';
 import { DatePickerBlock } from '@/components/personal/DatePickerBlock';
 import { StandardCard } from '@/components/standard';
 import { useStrings } from '@/i18n';
+import { useReducedMotion } from '@/lib/reducedMotion';
 import { resolveCategory } from '@waves/core';
 import { EntryBadge } from './EntryParts';
+import { MantaSpot } from './MantaFlight';
 import {
   blocks,
   heardAmounts,
@@ -35,16 +37,7 @@ export interface EntryFmt {
 }
 
 /** "What you said": the manta, the words and a pencil that opens them for correcting. */
-export function EntryHeard({
-  text,
-  onSubmit,
-  quiet,
-}: {
-  text: string;
-  onSubmit: (text: string) => void;
-  /** The listening page is drawn over this one: keep a single manta alive. */
-  quiet?: boolean;
-}) {
+export function EntryHeard({ text, onSubmit }: { text: string; onSubmit: (text: string) => void }) {
   const theme = useTheme();
   const { t } = useStrings();
   const s = t.voiceEntry;
@@ -52,11 +45,9 @@ export function EntryHeard({
   const [draft, setDraft] = useState(text);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-      {quiet ? null : (
-        <View style={{ width: 70, alignItems: 'center' }}>
-          <WavesCompanion mood="idle" size={44} />
-        </View>
-      )}
+      <View style={{ width: 70, alignItems: 'center' }}>
+        <MantaSpot spot="heard" width={70} />
+      </View>
       <View style={{ flex: 1 }}>
         <Text variant="micro" tone="muted">
           {s.whatYouSaid}
@@ -493,33 +484,46 @@ export function EntryList({
   onRemove: (key: string) => void;
 }) {
   const theme = useTheme();
+  const reduce = useReducedMotion();
+  const cardLayout = reduce ? undefined : LinearTransition.springify().damping(18);
   const [categoryFor, setCategoryFor] = useState<string | null>(null);
   const picking = drafts.find((draft) => draft.key === categoryFor);
   return (
-    <View style={{ gap: theme.spacing.sm }}>
-      {drafts.map((draft, index) =>
-        draft.key === editingKey ? (
-          <EntryEditor
-            key={draft.key}
-            draft={draft}
-            fmt={fmt}
-            onAmount={(text) => onAmount(draft.key, text)}
-            onChange={(patch) => onChange(draft.key, patch)}
-            onDone={() => onEdit(null)}
-          />
-        ) : (
-          <EntryCard
-            key={draft.key}
-            draft={draft}
-            fmt={fmt}
-            index={index}
-            onOpen={() => onEdit(draft.key)}
-            onCategory={() => setCategoryFor(draft.key)}
-            onAnswer={(answerKey) => onAnswer(draft.key, answerKey)}
-            onRemove={() => onRemove(draft.key)}
-          />
-        ),
-      )}
+    <Reanimated.View style={{ gap: theme.spacing.sm }} layout={cardLayout}>
+      {drafts.map((draft, index) => (
+        <Reanimated.View
+          key={draft.key}
+          entering={
+            reduce
+              ? undefined
+              : FadeInDown.delay(index * 60)
+                  .springify()
+                  .damping(18)
+          }
+          exiting={reduce ? undefined : FadeOutLeft.duration(200)}
+          layout={cardLayout}
+        >
+          {draft.key === editingKey ? (
+            <EntryEditor
+              draft={draft}
+              fmt={fmt}
+              onAmount={(text) => onAmount(draft.key, text)}
+              onChange={(patch) => onChange(draft.key, patch)}
+              onDone={() => onEdit(null)}
+            />
+          ) : (
+            <EntryCard
+              draft={draft}
+              fmt={fmt}
+              index={index}
+              onOpen={() => onEdit(draft.key)}
+              onCategory={() => setCategoryFor(draft.key)}
+              onAnswer={(answerKey) => onAnswer(draft.key, answerKey)}
+              onRemove={() => onRemove(draft.key)}
+            />
+          )}
+        </Reanimated.View>
+      ))}
       {picking ? (
         <CategorySheet
           value={picking.category}
@@ -530,6 +534,6 @@ export function EntryList({
           onClose={() => setCategoryFor(null)}
         />
       ) : null}
-    </View>
+    </Reanimated.View>
   );
 }

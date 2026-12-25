@@ -10,7 +10,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Linking, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, ScrollView, useWindowDimensions, View } from 'react-native';
+import Reanimated, { FadeIn, FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { currencySymbol, format as formatMoney, money, type CurrencyCode } from '@waves/core';
@@ -29,10 +30,10 @@ import { useStrings, plural } from '@/i18n';
 import { useViewerId } from '@/lib/auth';
 import { consentHold } from '@/lib/voice/consentHold';
 import { useVoiceConsent } from '@/lib/voiceConsentStore';
-import { WavesCompanion } from '@/components/companion/WavesCompanion';
 import { hapticSuccess } from '@/lib/assistantHaptics';
 import { trackAssistant } from '@/lib/assistantTelemetry';
 import { useDefaultCurrency } from '@/lib/currency';
+import { useReducedMotion } from '@/lib/reducedMotion';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { dateFrom } from '@/lib/expenseDay';
 import { router } from '@/lib/navigation';
@@ -59,6 +60,8 @@ import { isWidgetSrc } from '@/lib/captureSource';
 import { markWidgetUsed } from '@/lib/widgetIntro';
 
 import { EntryIdle } from './EntryIdle';
+import { mantaWidth } from '@/components/companion/mantaTheme';
+import { MantaFlightProvider, MantaSpot, type Spot } from './MantaFlight';
 import { RoundMic, SpaceChip, TypeField } from './EntryParts';
 import { EntryHeard, EntryList, EntrySavedCard, type EntryFmt } from './EntryReview';
 
@@ -68,9 +71,11 @@ type Phase = 'idle' | 'listening' | 'review';
 
 export function VoiceEntryScreen() {
   const theme = useTheme();
+  const reduce = useReducedMotion();
   const { t, locale } = useStrings();
   const s = t.voiceEntry;
   const insets = useSafeAreaInsets();
+  const { width: winW } = useWindowDimensions();
   const dc = useDefaultCurrency();
   const params = useLocalSearchParams<{
     group?: string;
@@ -414,6 +419,11 @@ export function VoiceEntryScreen() {
   const celebrating = !reviewing && batches.length > 0 && phase !== 'listening';
   // Nothing yet: the idle page, which also stays under the listening page so a held mic keeps its touch.
   const showIdle = !reviewing && batches.length === 0 && !heard;
+  // The single manta's spot: the big hero (idle page, listening), beside the words, or celebrating.
+  const spot: Spot =
+    phase === 'listening' || showIdle ? 'hero' : celebrating ? 'done' : heard ? 'heard' : 'hero';
+  const fade = (ms = 220) => (reduce ? undefined : FadeIn.duration(ms));
+  const fadeOut = (ms = 180) => (reduce ? undefined : FadeOut.duration(ms));
   const saveLabel =
     summary.label === 'none'
       ? s.nothingReady
@@ -443,231 +453,248 @@ export function VoiceEntryScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
-      <TellHeader
-        title={reviewing ? (drafts.length > 1 ? s.reviewMany : s.reviewOne) : s.title}
-        onClose={close}
-        closeLabel={s.close}
-        onRestart={reviewing || heard ? restart : undefined}
-        restartLabel={s.startOver}
-      />
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-        {showIdle ? (
-          <EntryIdle
-            typed={typed}
-            onType={setTyped}
-            onSubmit={ingest}
-            onStart={begin}
-            live={live}
-          />
-        ) : (
-          <>
-            <ScrollView
-              style={{ flex: 1 }}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{
-                gap: theme.spacing.md,
-                paddingHorizontal: theme.spacing.lg,
-                paddingBottom: theme.spacing.lg,
-              }}
-            >
-              {heard ? (
-                <EntryHeard
-                  key={heard}
-                  text={heard}
-                  onSubmit={ingest}
-                  quiet={phase === 'listening' || celebrating}
-                />
-              ) : null}
-              {celebrating ? (
-                // Joy on a save: the manta twirls and bubbles burst, once per saved batch.
-                <View style={{ alignItems: 'center' }}>
-                  <WavesCompanion
-                    mood="success"
-                    size={96}
-                    cheer={{ n: batches.length, big: true }}
-                  />
-                </View>
-              ) : null}
-              {batches.map((batch) => (
-                <EntrySavedCard
-                  key={batch.id}
-                  batch={batch}
-                  fmt={fmt}
-                  busy={undoing}
-                  onUndo={() => void undo(batch)}
-                />
-              ))}
-              {reviewing ? (
-                <>
-                  <View
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}
-                  >
-                    <Text style={{ fontWeight: '700', flex: 1 }}>
-                      {plural(locale, drafts.length, s.found)}
-                    </Text>
-                    {toCheck > 0 ? (
-                      <Text variant="caption" tone="muted">
-                        {s.toCheck.replace('{n}', String(toCheck))}
-                      </Text>
-                    ) : null}
-                  </View>
-                  {chip}
-                  <EntryList
-                    drafts={drafts}
-                    fmt={fmt}
-                    editingKey={editing}
-                    onEdit={setEditing}
-                    onAnswer={(key, answerKey) =>
-                      setDrafts((list) => answerQuestion(list, key, answerKey, randomUUID))
-                    }
-                    onAmount={(key, text) =>
-                      setDrafts((list) =>
-                        list.map((d) => (d.key === key ? typeAmount(d, text) : d)),
-                      )
-                    }
-                    onChange={patch}
-                    onRemove={remove}
-                  />
-                  {drafts.every((d) => isReady(d)) ? (
-                    <Text variant="caption" tone="muted" align="center">
-                      {s.tapEditSwipe}
-                    </Text>
-                  ) : null}
-                </>
-              ) : null}
-              {error ? (
-                <Text variant="caption" align="center" style={{ color: theme.color.negative }}>
-                  {error}
-                </Text>
-              ) : null}
-            </ScrollView>
-            {reviewing ? (
-              <View
-                style={{
-                  gap: theme.spacing.xs,
-                  paddingHorizontal: theme.spacing.lg,
-                  paddingTop: theme.spacing.sm,
-                  paddingBottom: insets.bottom + theme.spacing.sm,
-                }}
-              >
-                {toCheck > 0 ? (
-                  <Text variant="micro" tone="muted" align="center">
-                    {plural(locale, toCheck, s.needChoice)}
-                  </Text>
-                ) : null}
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-                  <RoundMic
-                    testID="entry-add-more"
-                    icon="mic"
-                    size={52}
-                    label={s.addMore}
-                    onPress={begin}
-                  />
-                  <View style={{ flex: 1 }}>
-                    <Button
-                      testID="entry-save"
-                      label={saveLabel}
-                      variant="brand"
-                      fullWidth
-                      disabled={summary.count === 0 || saving}
-                      icon={
-                        summary.count > 0 && !saving ? (
-                          <Ionicons
-                            name="checkmark"
-                            size={iconSize.md}
-                            color={theme.color.onBrand}
-                          />
-                        ) : undefined
-                      }
-                      onPress={() => void save()}
-                    />
-                  </View>
-                </View>
-              </View>
-            ) : (
-              <View
-                style={{
-                  gap: theme.spacing.xs,
-                  paddingHorizontal: theme.spacing.lg,
-                  paddingTop: theme.spacing.xs,
-                  paddingBottom: insets.bottom + theme.spacing.sm,
-                }}
-              >
-                <Text variant="caption" tone="muted" align="center">
-                  {s.anythingElse}
-                </Text>
-                <TypeField
-                  value={typed}
-                  onChangeText={setTyped}
-                  onSubmit={ingest}
-                  placeholder={s.typePlaceholder}
-                  trailing={<RoundMic icon="mic" size={48} label={s.speak} onPress={begin} />}
-                />
-              </View>
-            )}
-          </>
-        )}
-        {phase === 'listening' ? (
-          <View
-            // From the first page, listening stays on that page: this layer only hosts the mic.
-            style={
-              showIdle && !capFailed
-                ? { position: 'absolute', width: 0, height: 0, overflow: 'hidden' }
-                : {
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    backgroundColor: theme.color.bg,
-                    paddingBottom: capFailed ? insets.bottom : 0,
-                  }
-            }
-          >
-            {capFailed ? (
-              <VoiceSessionError
-                kind={
-                  stage?.status === 'permission'
-                    ? 'permission'
-                    : stage?.status === 'noSpeech'
-                      ? 'noSpeech'
-                      : 'unavailable'
-                }
-                onRetry={begin}
-                onType={backFromMic}
-                onSettings={() => void Linking.openSettings()}
-              />
-            ) : showIdle ? null : (
-              // After a save ("Anything else?"), listening looks exactly like the first page.
+      <MantaFlightProvider
+        spot={spot}
+        mood={
+          live
+            ? live.stage?.status === 'processing'
+              ? 'processing'
+              : 'listening'
+            : celebrating
+              ? 'success'
+              : 'idle'
+        }
+        level={live?.stage?.level ?? null}
+        cheer={live ? live.cheer : celebrating ? { n: batches.length, big: true } : undefined}
+        hidden={capFailed}
+      >
+        <TellHeader
+          title={reviewing ? (drafts.length > 1 ? s.reviewMany : s.reviewOne) : s.title}
+          onClose={close}
+          closeLabel={s.close}
+          onRestart={reviewing || heard ? restart : undefined}
+          restartLabel={s.startOver}
+        />
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+          {showIdle ? (
+            <Reanimated.View key="idle" style={{ flex: 1 }} entering={fade()} exiting={fadeOut()}>
               <EntryIdle
                 typed={typed}
                 onType={setTyped}
-                onSubmit={(text) => ingest(text, [], true)}
+                onSubmit={ingest}
                 onStart={begin}
                 live={live}
               />
-            )}
-            <VoiceMicPanel
-              key={attempt}
-              noSuggestions
-              autoStart={!micHold}
-              groupId={space.kind === 'group' ? space.groupId : null}
-              {...captureConfig}
-              onStage={setStage}
-              onDone={(text, info) => {
-                const said = text.trim();
-                if (said) ingest(said, info.alternatives ?? [], true);
-                else backFromMic();
-              }}
-            />
-          </View>
-        ) : null}
-      </KeyboardAvoidingView>
-      <VoiceConsentSheet
-        visible={consentSheetOpen}
-        onAllow={voiceConsent.allow}
-        onNotNow={() => setConsentDeclined(true)}
-      />
+            </Reanimated.View>
+          ) : (
+            <Reanimated.View key="review" style={{ flex: 1 }} entering={fade()} exiting={fadeOut()}>
+              <ScrollView
+                style={{ flex: 1 }}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{
+                  gap: theme.spacing.md,
+                  paddingHorizontal: theme.spacing.lg,
+                  paddingBottom: theme.spacing.lg,
+                }}
+              >
+                {heard ? <EntryHeard key={heard} text={heard} onSubmit={ingest} /> : null}
+                {celebrating ? (
+                  // Joy on a save: the one manta flies here, twirls and bursts bubbles per saved batch.
+                  <View style={{ alignItems: 'center' }}>
+                    <MantaSpot spot="done" width={mantaWidth(96, winW)} />
+                  </View>
+                ) : null}
+                {batches.map((batch) => (
+                  <Reanimated.View
+                    key={batch.id}
+                    entering={reduce ? undefined : FadeInDown.springify().damping(18)}
+                    exiting={fadeOut()}
+                    layout={reduce ? undefined : LinearTransition.springify().damping(18)}
+                  >
+                    <EntrySavedCard
+                      fmt={fmt}
+                      batch={batch}
+                      busy={undoing}
+                      onUndo={() => void undo(batch)}
+                    />
+                  </Reanimated.View>
+                ))}
+                {reviewing ? (
+                  <>
+                    <View
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}
+                    >
+                      <Text style={{ fontWeight: '700', flex: 1 }}>
+                        {plural(locale, drafts.length, s.found)}
+                      </Text>
+                      {toCheck > 0 ? (
+                        <Text variant="caption" tone="muted">
+                          {s.toCheck.replace('{n}', String(toCheck))}
+                        </Text>
+                      ) : null}
+                    </View>
+                    {chip}
+                    <EntryList
+                      drafts={drafts}
+                      fmt={fmt}
+                      editingKey={editing}
+                      onEdit={setEditing}
+                      onAnswer={(key, answerKey) =>
+                        setDrafts((list) => answerQuestion(list, key, answerKey, randomUUID))
+                      }
+                      onAmount={(key, text) =>
+                        setDrafts((list) =>
+                          list.map((d) => (d.key === key ? typeAmount(d, text) : d)),
+                        )
+                      }
+                      onChange={patch}
+                      onRemove={remove}
+                    />
+                    {drafts.every((d) => isReady(d)) ? (
+                      <Text variant="caption" tone="muted" align="center">
+                        {s.tapEditSwipe}
+                      </Text>
+                    ) : null}
+                  </>
+                ) : null}
+                {error ? (
+                  <Text variant="caption" align="center" style={{ color: theme.color.negative }}>
+                    {error}
+                  </Text>
+                ) : null}
+              </ScrollView>
+              {reviewing ? (
+                <View
+                  style={{
+                    gap: theme.spacing.xs,
+                    paddingHorizontal: theme.spacing.lg,
+                    paddingTop: theme.spacing.sm,
+                    paddingBottom: insets.bottom + theme.spacing.sm,
+                  }}
+                >
+                  {toCheck > 0 ? (
+                    <Text variant="micro" tone="muted" align="center">
+                      {plural(locale, toCheck, s.needChoice)}
+                    </Text>
+                  ) : null}
+                  <View
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}
+                  >
+                    <RoundMic
+                      testID="entry-add-more"
+                      icon="mic"
+                      size={52}
+                      label={s.addMore}
+                      onPress={begin}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Button
+                        testID="entry-save"
+                        label={saveLabel}
+                        variant="brand"
+                        fullWidth
+                        disabled={summary.count === 0 || saving}
+                        icon={
+                          summary.count > 0 && !saving ? (
+                            <Ionicons
+                              name="checkmark"
+                              size={iconSize.md}
+                              color={theme.color.onBrand}
+                            />
+                          ) : undefined
+                        }
+                        onPress={() => void save()}
+                      />
+                    </View>
+                  </View>
+                </View>
+              ) : (
+                <View
+                  style={{
+                    gap: theme.spacing.xs,
+                    paddingHorizontal: theme.spacing.lg,
+                    paddingTop: theme.spacing.xs,
+                    paddingBottom: insets.bottom + theme.spacing.sm,
+                  }}
+                >
+                  <Text variant="caption" tone="muted" align="center">
+                    {s.anythingElse}
+                  </Text>
+                  <TypeField
+                    value={typed}
+                    onChangeText={setTyped}
+                    onSubmit={ingest}
+                    placeholder={s.typePlaceholder}
+                    trailing={<RoundMic icon="mic" size={48} label={s.speak} onPress={begin} />}
+                  />
+                </View>
+              )}
+            </Reanimated.View>
+          )}
+          {phase === 'listening' ? (
+            <Reanimated.View
+              entering={fade(200)}
+              exiting={fadeOut(200)}
+              // From the first page, listening stays on that page: this layer only hosts the mic.
+              style={
+                showIdle && !capFailed
+                  ? { position: 'absolute', width: 0, height: 0, overflow: 'hidden' }
+                  : {
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      backgroundColor: theme.color.bg,
+                      paddingBottom: capFailed ? insets.bottom : 0,
+                    }
+              }
+            >
+              {capFailed ? (
+                <VoiceSessionError
+                  kind={
+                    stage?.status === 'permission'
+                      ? 'permission'
+                      : stage?.status === 'noSpeech'
+                        ? 'noSpeech'
+                        : 'unavailable'
+                  }
+                  onRetry={begin}
+                  onType={backFromMic}
+                  onSettings={() => void Linking.openSettings()}
+                />
+              ) : showIdle ? null : (
+                // After a save ("Anything else?"), listening looks exactly like the first page.
+                <EntryIdle
+                  typed={typed}
+                  onType={setTyped}
+                  onSubmit={(text) => ingest(text, [], true)}
+                  onStart={begin}
+                  live={live}
+                />
+              )}
+              <VoiceMicPanel
+                key={attempt}
+                noSuggestions
+                autoStart={!micHold}
+                groupId={space.kind === 'group' ? space.groupId : null}
+                {...captureConfig}
+                onStage={setStage}
+                onDone={(text, info) => {
+                  const said = text.trim();
+                  if (said) ingest(said, info.alternatives ?? [], true);
+                  else backFromMic();
+                }}
+              />
+            </Reanimated.View>
+          ) : null}
+        </KeyboardAvoidingView>
+        <VoiceConsentSheet
+          visible={consentSheetOpen}
+          onAllow={voiceConsent.allow}
+          onNotNow={() => setConsentDeclined(true)}
+        />
+      </MantaFlightProvider>
     </View>
   );
 }
