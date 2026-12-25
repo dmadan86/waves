@@ -85,7 +85,7 @@ function AskMark({ box }: { box: number }) {
           <Image
             source={{ uri: poster }}
             accessibilityIgnoresInvertColors
-            style={{ width: box * 1.25, height: box * 1.25 * 0.7 }}
+            style={{ width: box * 1.6, height: box * 1.6 * 0.7 }}
             resizeMode="contain"
           />
         ) : (
@@ -166,13 +166,13 @@ export function AskCard({
           <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
             <View
               style={{
-                width: tinted ? 34 : 30,
-                height: tinted ? 34 : 30,
+                width: tinted ? 42 : 40,
+                height: tinted ? 42 : 40,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <AskMark box={tinted ? 34 : 30} />
+              <AskMark box={tinted ? 42 : 40} />
             </View>
             <Text style={{ flex: 1, fontSize: 15, fontWeight: '700' }}>{c.title}</Text>
             <Ionicons
