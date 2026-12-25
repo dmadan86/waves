@@ -92,7 +92,6 @@ const RULES: GuardRules = {
   'own screen header (use the standard header)': {
     test: ownHeader,
     legacy: {
-      'app/(tabs)/captures.tsx': HEADER,
       'app/friends/person/[key]/settle.tsx': HEADER,
       'app/group/[id]/add-expense.tsx': HEADER,
       'app/personal/setup.tsx': HEADER,

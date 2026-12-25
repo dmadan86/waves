@@ -29,12 +29,10 @@ const SRC = join(__dirname, '../src');
 const source = (relativePath: string): string => readFileSync(join(SRC, relativePath), 'utf8');
 
 /** The hero half of a screen, and everything written after the panel closes.
- *  `</ReviewHero>` now, not `</ScreenHero>` — Review's compact redesign
- *  left the shared shell for its own photo hero (`screenHeroShape.test.ts`),
- *  but the split this file cares about (what the panel says versus what the
- *  action bar does) is the same question either way. */
+ *  Review wears `ScenicScreen` like Friends: the header row and glass card come
+ *  before its `list=` prop, the list and the action bar after. */
 const halves = (screen: string): { hero: string; below: string } => {
-  const end = screen.indexOf('</ReviewHero>');
+  const end = screen.indexOf('list={({ onScroll');
   expect(end, 'the screen should render its hero').toBeGreaterThan(-1);
   return { hero: screen.slice(0, end), below: screen.slice(end) };
 };
@@ -78,7 +76,7 @@ describe('a selection is reported on the panel, not in the action bar', () => {
     it(`${name} offers "select all" on the hero, in the on-panel button`, () => {
       const { hero } = halves(source(path));
       expect(hero).toMatch(/everythingTicked/);
-      expect(hero).toMatch(/variant="onBrandOutline"/);
+      expect(hero).toMatch(/variant=\{solid \? 'primary' : 'onBrand'\}/);
     });
   }
 });
