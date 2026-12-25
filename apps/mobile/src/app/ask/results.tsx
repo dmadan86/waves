@@ -129,6 +129,7 @@ function ResultsBody({ req }: { req: string | undefined }) {
   }, [query, answerer, t.askChat.uncategorised]);
 
   const [source, setSource] = useState(decoded?.source ?? 'all');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [menu, setMenu] = useState<'source' | 'category' | null>(null);
   const anchors = useRowAnchors<'source' | 'category'>();
   const [category, setCategory] = useState<string | null>(decoded?.category ?? null);
@@ -212,6 +213,9 @@ function ResultsBody({ req }: { req: string | undefined }) {
   }
 
   const [lead, ...others] = totals;
+  const hasFilters = sources.length > 1 || categories.length > 1;
+  // Search hides behind an icon on the filter row until asked for (or while it holds words).
+  const searchShown = !hasFilters || searchOpen || search !== '';
   const chipRow = {
     gap: theme.spacing.sm,
     paddingHorizontal: theme.spacing.lg,
@@ -237,15 +241,19 @@ function ResultsBody({ req }: { req: string | undefined }) {
       <PlainHeader title={r.title} trailing={openGroup} />
       {/* Fixed above the list: what the filtered set adds up to, and the filters. */}
       <View style={{ gap: theme.spacing.sm, paddingBottom: theme.spacing.sm }}>
-        <View
+        <Row
           accessible
           accessibilityLiveRegion="polite"
-          style={{ paddingHorizontal: theme.spacing.lg, gap: 2 }}
+          style={{
+            paddingHorizontal: theme.spacing.lg,
+            alignItems: 'baseline',
+            gap: theme.spacing.sm,
+          }}
         >
-          <Text variant="display" tabular numberOfLines={1} adjustsFontSizeToFit>
+          <Text variant="title" tabular numberOfLines={1} style={{ flexShrink: 0 }}>
             {lead ? money(BigInt(lead.minor), lead.currency) : '—'}
           </Text>
-          <Text variant="caption" tone="muted" tabular numberOfLines={1}>
+          <Text variant="caption" tone="muted" tabular numberOfLines={1} style={{ flexShrink: 1 }}>
             {[
               plural(locale, shown.length, r.expenses),
               others.length
@@ -255,48 +263,50 @@ function ResultsBody({ req }: { req: string | undefined }) {
               .filter(Boolean)
               .join(' · ')}
           </Text>
-        </View>
-        <Row
-          style={{
-            marginHorizontal: theme.spacing.lg,
-            alignItems: 'center',
-            gap: theme.spacing.sm,
-            height: 44,
-            paddingHorizontal: theme.spacing.md,
-            borderRadius: theme.radius.pill,
-            backgroundColor: theme.color.surfaceMuted,
-          }}
-        >
-          <Ionicons name="search" size={iconSize.sm} color={theme.color.textMuted} />
-          <TextInput
-            value={search}
-            onChangeText={setSearch}
-            placeholder={r.search}
-            placeholderTextColor={theme.color.textMuted}
-            accessibilityLabel={r.search}
-            returnKeyType="search"
-            autoCorrect={false}
-            selectionColor={theme.color.brand}
-            style={{
-              flex: 1,
-              fontSize: 15,
-              height: 40,
-              color: theme.color.text,
-              paddingVertical: 0,
-            }}
-          />
-          {search ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t.entry.clear}
-              onPress={() => setSearch('')}
-              hitSlop={8}
-            >
-              <Ionicons name="close-circle" size={iconSize.sm} color={theme.color.textFaint} />
-            </Pressable>
-          ) : null}
         </Row>
-        {sources.length > 1 || categories.length > 1 ? (
+        {searchShown ? (
+          <Row
+            style={{
+              marginHorizontal: theme.spacing.lg,
+              alignItems: 'center',
+              gap: theme.spacing.sm,
+              height: 44,
+              paddingHorizontal: theme.spacing.md,
+              borderRadius: theme.radius.pill,
+              backgroundColor: theme.color.surfaceMuted,
+            }}
+          >
+            <Ionicons name="search" size={iconSize.sm} color={theme.color.textMuted} />
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder={r.search}
+              placeholderTextColor={theme.color.textMuted}
+              accessibilityLabel={r.search}
+              returnKeyType="search"
+              autoCorrect={false}
+              selectionColor={theme.color.brand}
+              style={{
+                flex: 1,
+                fontSize: 15,
+                height: 40,
+                color: theme.color.text,
+                paddingVertical: 0,
+              }}
+            />
+            {search ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t.entry.clear}
+                onPress={() => setSearch('')}
+                hitSlop={8}
+              >
+                <Ionicons name="close-circle" size={iconSize.sm} color={theme.color.textFaint} />
+              </Pressable>
+            ) : null}
+          </Row>
+        ) : null}
+        {hasFilters ? (
           <Row style={{ ...chipRow, alignItems: 'center' }}>
             {sources.length > 1 ? (
               <View ref={anchors.ref('source')} collapsable={false}>
@@ -324,6 +334,18 @@ function ResultsBody({ req }: { req: string | undefined }) {
                 />
               </View>
             ) : null}
+            <View style={{ flex: 1 }} />
+            {searchShown ? null : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={r.search}
+                hitSlop={8}
+                onPress={() => setSearchOpen(true)}
+                style={{ padding: theme.spacing.xs }}
+              >
+                <Ionicons name="search" size={iconSize.md} color={theme.color.text} />
+              </Pressable>
+            )}
           </Row>
         ) : null}
         <OverflowMenu
