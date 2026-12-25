@@ -280,6 +280,8 @@ function ResultsBody({ req }: { req: string | undefined }) {
             <TextInput
               value={search}
               onChangeText={setSearch}
+              autoFocus={searchOpen}
+              onBlur={() => setSearchOpen(false)}
               placeholder={r.search}
               placeholderTextColor={theme.color.textMuted}
               accessibilityLabel={r.search}
