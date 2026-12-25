@@ -241,18 +241,27 @@ export function VoiceEntryScreen() {
   }, [contextKey]);
 
   // ── a sentence in: spoken, typed or from a link ──────────────────────────────────────
-  const ingest = (text: string, alternatives: readonly string[] = []): void => {
+  // `more`: said from the review's Add more, so the new entries join the list instead of replacing it.
+  const ingest = (text: string, alternatives: readonly string[] = [], more = false): void => {
     const parsed = parseEntries(text, context(randomUUID, alternatives));
-    if (parsed.kind === 'command') return handOff(text);
+    const adding = more && drafts.length > 0;
+    if (parsed.kind === 'command') {
+      // Handing off would drop the unsaved list.
+      if (!adding) return handOff(text);
+      setError(s.errSaveFirst);
+      setPhase('review');
+      return;
+    }
     if (parsed.kind === 'none') {
       setError(s.errNoAmount);
       setPhase(drafts.length > 0 || batches.length > 0 ? 'review' : 'idle');
       return;
     }
     setError(null);
-    parsedFor.current = { text, key: contextKey, alternatives };
-    setHeard(text);
-    setDrafts(parsed.drafts);
+    const said = adding ? `${heard} ${text}` : text;
+    parsedFor.current = { text: said, key: contextKey, alternatives };
+    setHeard(said);
+    setDrafts(adding ? [...drafts, ...parsed.drafts] : parsed.drafts);
     setEditing(null);
     setTyped('');
     setPhase('review');
@@ -545,19 +554,34 @@ export function VoiceEntryScreen() {
                     {plural(locale, toCheck, s.needChoice)}
                   </Text>
                 ) : null}
-                <Button
-                  testID="entry-save"
-                  label={saveLabel}
-                  variant="brand"
-                  fullWidth
-                  disabled={summary.count === 0 || saving}
-                  icon={
-                    summary.count > 0 && !saving ? (
-                      <Ionicons name="checkmark" size={iconSize.md} color={theme.color.onBrand} />
-                    ) : undefined
-                  }
-                  onPress={() => void save()}
-                />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+                  <RoundMic
+                    testID="entry-add-more"
+                    icon="mic"
+                    size={52}
+                    label={s.addMore}
+                    onPress={begin}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Button
+                      testID="entry-save"
+                      label={saveLabel}
+                      variant="brand"
+                      fullWidth
+                      disabled={summary.count === 0 || saving}
+                      icon={
+                        summary.count > 0 && !saving ? (
+                          <Ionicons
+                            name="checkmark"
+                            size={iconSize.md}
+                            color={theme.color.onBrand}
+                          />
+                        ) : undefined
+                      }
+                      onPress={() => void save()}
+                    />
+                  </View>
+                </View>
               </View>
             ) : (
               <View
@@ -617,7 +641,7 @@ export function VoiceEntryScreen() {
               <EntryIdle
                 typed={typed}
                 onType={setTyped}
-                onSubmit={ingest}
+                onSubmit={(text) => ingest(text, [], true)}
                 onStart={begin}
                 live={live}
               />
@@ -631,7 +655,7 @@ export function VoiceEntryScreen() {
               onStage={setStage}
               onDone={(text, info) => {
                 const said = text.trim();
-                if (said) ingest(said, info.alternatives ?? []);
+                if (said) ingest(said, info.alternatives ?? [], true);
                 else backFromMic();
               }}
             />

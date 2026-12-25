@@ -78,6 +78,8 @@ export interface VoiceEntryStrings {
   saveTo: string;
   personal: string;
   errNoAmount: string;
+  addMore: string;
+  errSaveFirst: string;
   errSave: string;
   errUndo: string;
 }
@@ -145,6 +147,8 @@ export const voiceEntryEn: VoiceEntryStrings = {
   saveTo: 'Save to',
   personal: 'Personal',
   errNoAmount: 'I did not catch an amount. Try again, or type it.',
+  addMore: 'Add more',
+  errSaveFirst: 'Save these first, then say that one.',
   errSave: 'Could not save. Nothing was lost. Try again.',
   errUndo: 'Could not remove it. Try again.',
 };
@@ -212,6 +216,8 @@ export const voiceEntryHi: VoiceEntryStrings = {
   saveTo: 'यहाँ सेव करें',
   personal: 'निजी',
   errNoAmount: 'रकम सुनाई नहीं दी। फिर से बोलें या टाइप करें।',
+  addMore: 'और जोड़ें',
+  errSaveFirst: 'पहले इन्हें सेव करें, फिर वह बोलें।',
   errSave: 'सेव नहीं हो सका। कुछ खोया नहीं है। फिर कोशिश करें।',
   errUndo: 'हटाया नहीं जा सका। फिर कोशिश करें।',
 };
@@ -279,6 +285,8 @@ export const voiceEntryTa: VoiceEntryStrings = {
   saveTo: 'இங்கே சேமி',
   personal: 'தனிப்பட்டது',
   errNoAmount: 'தொகை கேட்கவில்லை. மீண்டும் சொல்லுங்கள் அல்லது தட்டச்சு செய்யுங்கள்.',
+  addMore: 'மேலும் சேர்',
+  errSaveFirst: 'முதலில் இவற்றைச் சேமியுங்கள், பிறகு அதைச் சொல்லுங்கள்.',
   errSave: 'சேமிக்க முடியவில்லை. எதுவும் இழக்கப்படவில்லை. மீண்டும் முயலுங்கள்.',
   errUndo: 'நீக்க முடியவில்லை. மீண்டும் முயலுங்கள்.',
 };
@@ -355,6 +363,8 @@ export const voiceEntryAr: VoiceEntryStrings = {
   saveTo: 'الحفظ في',
   personal: 'شخصي',
   errNoAmount: 'لم ألتقط مبلغًا. حاول مرة أخرى أو اكتبه.',
+  addMore: 'أضف المزيد',
+  errSaveFirst: 'احفظ هذه أولًا، ثم قل ذلك.',
   errSave: 'تعذّر الحفظ. لم يضع شيء. حاول مرة أخرى.',
   errUndo: 'تعذّرت الإزالة. حاول مرة أخرى.',
 };

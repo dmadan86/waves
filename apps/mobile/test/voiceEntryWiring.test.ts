@@ -20,6 +20,13 @@ describe('the mic entry flow is wired', () => {
     expect(screen).toContain("parsed.kind === 'command'");
   });
 
+  it('Add more on the review joins new entries to the list, and never hands off over unsaved ones', () => {
+    expect(screen).toContain('testID="entry-add-more"');
+    expect(screen).toContain('[...drafts, ...parsed.drafts]');
+    expect(screen).toContain('ingest(said, info.alternatives ?? [], true)');
+    expect(screen).toContain('setError(s.errSaveFirst)');
+  });
+
   it('counts a voice expense only when one was written, and undoes by really removing it', () => {
     expect(screen).toContain("noteWow('voice_expense')");
     expect(screen).toMatch(/write\.kind === 'expense'/);
