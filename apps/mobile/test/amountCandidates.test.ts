@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { amountCandidates, medianMinor } from '../src/lib/voice/amountCandidates';
 
+import { scanDoubts } from '../src/lib/voice/draftDoubts';
+
 const scale = 100n;
 
 describe('amountCandidates', () => {
@@ -42,8 +44,6 @@ describe('amountCandidates', () => {
     expect(medianMinor([5n, 1n, 3n])).toBe(3n);
   });
 });
-
-import { scanDoubts } from '../src/lib/voice/draftDoubts';
 
 describe('scanDoubts', () => {
   it('doubts only the row whose amount could be misheard', () => {
