@@ -11,7 +11,13 @@ import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Linking, ScrollView, useWindowDimensions, View } from 'react-native';
-import Reanimated, { FadeIn, FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
+import Reanimated, {
+  FadeIn,
+  FadeInDown,
+  FadeOut,
+  LinearTransition,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { currencySymbol, format as formatMoney, money, type CurrencyCode } from '@waves/core';
@@ -419,6 +425,11 @@ export function VoiceEntryScreen() {
   const celebrating = !reviewing && batches.length > 0 && phase !== 'listening';
   // Nothing yet: the idle page, which also stays under the listening page so a held mic keeps its touch.
   const showIdle = !reviewing && batches.length === 0 && !heard;
+  const reviewScroll = useSharedValue(0);
+  // The review's scroll view starts fresh each time it appears.
+  useEffect(() => {
+    if (showIdle) reviewScroll.set(0);
+  }, [showIdle, reviewScroll]);
   // The single manta's spot: the big hero (idle page, listening), beside the words, or celebrating.
   const spot: Spot =
     phase === 'listening' || showIdle ? 'hero' : celebrating ? 'done' : heard ? 'heard' : 'hero';
@@ -455,6 +466,7 @@ export function VoiceEntryScreen() {
     <View style={{ flex: 1, backgroundColor: theme.color.bg }}>
       <MantaFlightProvider
         spot={spot}
+        scroll={reviewScroll}
         mood={
           live
             ? live.stage?.status === 'processing'
@@ -490,6 +502,10 @@ export function VoiceEntryScreen() {
             <Reanimated.View key="review" style={{ flex: 1 }} entering={fade()} exiting={fadeOut()}>
               <ScrollView
                 style={{ flex: 1 }}
+                scrollEventThrottle={16}
+                onScroll={(e) => {
+                  reviewScroll.set(e.nativeEvent.contentOffset.y);
+                }}
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={{
                   gap: theme.spacing.md,

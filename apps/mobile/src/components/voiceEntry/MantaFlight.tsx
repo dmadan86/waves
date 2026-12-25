@@ -55,6 +55,7 @@ export function MantaFlightProvider({
   level,
   cheer,
   hidden,
+  scroll,
   children,
 }: {
   spot: Spot;
@@ -62,13 +63,17 @@ export function MantaFlightProvider({
   level?: SharedValue<number> | null;
   cheer?: MantaCheer | null;
   hidden?: boolean;
+  /** The review's scroll offset: the heard and done spots live in it, so the manta scrolls along. */
+  scroll: SharedValue<number>;
   children: ReactNode;
 }) {
   const reduce = useReducedMotion();
   const { width: winW } = useWindowDimensions();
   const baseW = mantaWidth(BASE_SIZE, winW);
   const base = { w: baseW, h: Math.round(baseW * MANTA_ASPECT) };
-  const rects = useRef<Partial<Record<Spot, Rect>>>({});
+  const rects = useRef<Partial<Record<Spot, Rect & { s: number }>>>({});
+  const atScroll = useSharedValue(0);
+  const follows = useSharedValue(0);
   const active = useRef(spot);
   const origin = useRef({ x: 0, y: 0 });
   const root = useRef<View>(null);
@@ -80,7 +85,9 @@ export function MantaFlightProvider({
   const opacity = useSharedValue(0);
 
   const fly = useCallback(
-    (rect: Rect) => {
+    (rect: Rect & { s: number }) => {
+      atScroll.value = rect.s;
+      follows.value = active.current === 'hero' ? 0 : 1;
       const to = spotTransform(
         { ...rect, x: rect.x - origin.current.x, y: rect.y - origin.current.y },
         base,
@@ -102,15 +109,16 @@ export function MantaFlightProvider({
     },
     // base only changes with the window width.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [reduce, baseW, x, y, scale, tilt, opacity],
+    [reduce, baseW, x, y, scale, tilt, opacity, atScroll, follows],
   );
 
   const report = useCallback<Report>(
     (at, rect) => {
-      rects.current[at] = rect;
-      if (at === active.current) fly(rect);
+      const at_ = { ...rect, s: scroll.value };
+      rects.current[at] = at_;
+      if (at === active.current) fly(at_);
     },
-    [fly],
+    [fly, scroll],
   );
 
   useEffect(() => {
@@ -123,7 +131,7 @@ export function MantaFlightProvider({
     opacity: hidden ? 0 : opacity.value,
     transform: [
       { translateX: x.value },
-      { translateY: y.value },
+      { translateY: y.value + follows.value * (atScroll.value - scroll.value) },
       { rotate: `${tilt.value}deg` },
       { scale: scale.value },
     ],
