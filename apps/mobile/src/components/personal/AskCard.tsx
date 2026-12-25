@@ -79,7 +79,7 @@ function AskMark({ box }: { box: number }) {
     transform: [{ translateY: -2 * bob.value }, { rotate: `${(bob.value - 0.5) * 8}deg` }],
   }));
   return (
-    <View style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: box * 1.6, height: box, alignItems: 'center', justifyContent: 'center' }}>
       <Reanimated.View style={bobStyle}>
         {poster ? (
           <Image
@@ -166,8 +166,6 @@ export function AskCard({
           <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
             <View
               style={{
-                width: tinted ? 42 : 40,
-                height: tinted ? 42 : 40,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
