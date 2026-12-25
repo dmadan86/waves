@@ -48,7 +48,7 @@ function fadeTo(target: SharedValue<number>, value: number, ms: number): void {
  */
 const posterFile = (): File => new File(Paths.cache, 'manta-poster-v1.png');
 let posterUri: string | null | undefined;
-function readPoster(): string | null {
+export function readPoster(): string | null {
   if (posterUri === undefined) {
     try {
       const file = posterFile();
