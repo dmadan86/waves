@@ -2136,6 +2136,26 @@ function CapturesScreen() {
                   ? plural(locale, rows.length, t.captures.batchExpenses)
                   : t.captures.heroCaughtUp}
               </Text>
+              {/* One tap files every draft that already has a suggested group; it lives
+                  on the card so it never sits between a day's heading and its rows. */}
+              {suggestedRows.length >= 2 ? (
+                <View style={{ alignSelf: 'flex-start' }}>
+                  <Button
+                    label={t.captures.fileAllSuggested.replace('{n}', String(suggestedRows.length))}
+                    variant="secondary"
+                    size="sm"
+                    onPress={() => {
+                      const items = [...suggestedRows];
+                      runUndoable(
+                        items.map((item) => item.id),
+                        () => Promise.all(items.map((item) => fileWhereItSays(item, false))),
+                        `capture-file-all:${items.map((item) => item.id).join(',')}`,
+                        t.captures.fileAllSuggested.replace('{n}', String(items.length)),
+                      );
+                    }}
+                  />
+                </View>
+              ) : null}
             </GlassSurface>
           </View>
         )}
@@ -2185,26 +2205,6 @@ function CapturesScreen() {
               <>
                 {top}
                 {sortRow}
-                {suggestedRows.length >= 2 ? (
-                  <View style={{ paddingBottom: theme.spacing.sm }}>
-                    <Button
-                      label={t.captures.fileAllSuggested.replace(
-                        '{n}',
-                        String(suggestedRows.length),
-                      )}
-                      variant="secondary"
-                      onPress={() => {
-                        const items = [...suggestedRows];
-                        runUndoable(
-                          items.map((item) => item.id),
-                          () => Promise.all(items.map((item) => fileWhereItSays(item, false))),
-                          `capture-file-all:${items.map((item) => item.id).join(',')}`,
-                          t.captures.fileAllSuggested.replace('{n}', String(items.length)),
-                        );
-                      }}
-                    />
-                  </View>
-                ) : null}
               </>
             }
             ListEmptyComponent={
