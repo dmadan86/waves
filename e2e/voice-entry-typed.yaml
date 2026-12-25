@@ -18,18 +18,16 @@ appId: app.waves.mobile
 - inputText: '300 and 44 for lunch'
 - pressKey: Enter
 
-# Review: one entry, one choice open, nothing saveable yet.
+# Review: one entry with a choice open, already saveable.
 - extendedWaitUntil:
     visible: 'Review entry'
     timeout: 15000
 - assertVisible: 'Found 1 entry'
-- assertVisible: '1 to check'
-- assertVisible: 'Nothing ready to save yet'
-
-# Resolve it: 344 together.
+# The likelier reading (344 together) is filled in: Save works without answering first.
+- assertNotVisible: 'Nothing ready to save yet'
+- assertVisible: 'Save .* expense'
 - tapOn:
     id: 'entry-answer-sum'
-- assertNotVisible: 'Nothing ready to save yet'
 - assertVisible: 'Save .* expense'
 
 # Save: the saved card replaces the review, with Undo and "Anything else?".

@@ -18,7 +18,13 @@ import { StandardCard } from '@/components/standard';
 import { useStrings } from '@/i18n';
 import { resolveCategory } from '@waves/core';
 import { EntryBadge } from './EntryParts';
-import { heardAmounts, isReady, type EntryDraft, type SavedBatch } from '@/lib/voiceEntry/entries';
+import {
+  blocks,
+  heardAmounts,
+  isReady,
+  type EntryDraft,
+  type SavedBatch,
+} from '@/lib/voiceEntry/entries';
 
 export interface EntryFmt {
   money: (major: string, currency: string) => string;
@@ -300,7 +306,7 @@ function EntryCard({
               >
                 {(draft.kind === 'income' ? '+' : '') +
                   fmt.money(draft.amount, draft.currency) +
-                  (question?.kind === 'amount' ? '?' : '')}
+                  (question && blocks(question) ? '?' : '')}
               </Text>
             </View>
             <View style={{ paddingStart: 44 + theme.spacing.md }}>
@@ -322,7 +328,12 @@ function EntryCard({
                       <Button
                         testID={`entry-answer-${answer.key}`}
                         label={answer.label}
-                        variant="secondary"
+                        // The reading already filled in is marked; tapping the other switches it.
+                        variant={
+                          !blocks(question) && answer.amount === draft.amount && !answer.split
+                            ? 'brand'
+                            : 'secondary'
+                        }
                         fullWidth
                         onPress={() => onAnswer(answer.key)}
                       />

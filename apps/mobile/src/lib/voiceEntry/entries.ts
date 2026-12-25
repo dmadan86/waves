@@ -206,9 +206,15 @@ export function parseEntries(text: string, ctx: EntryContext): ParsedEntries {
 export const draftMinor = (draft: EntryDraft): bigint | null =>
   amountMinor(draft.amount, draft.currency);
 
-/** Saveable: nothing left to ask, and an amount that reads. */
+/**
+ * Only "which dollars?" holds an entry back. An amount or split choice already carries its likelier
+ * reading (the first answer), so Save works and the other reading stays one tap away.
+ */
+export const blocks = (question: EntryQuestion): boolean => question.kind === 'currency';
+
+/** Saveable: no blocking question left, and an amount that reads. */
 export const isReady = (draft: EntryDraft): boolean =>
-  draft.questions.length === 0 && draftMinor(draft) !== null;
+  !draft.questions.some(blocks) && draftMinor(draft) !== null;
 
 export const needsCheckCount = (drafts: readonly EntryDraft[]): number =>
   drafts.filter((draft) => !isReady(draft)).length;

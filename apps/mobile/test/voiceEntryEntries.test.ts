@@ -96,12 +96,13 @@ describe('live rows from a (partial) transcript', () => {
 });
 
 describe('ready or needs a choice', () => {
-  it('asks "810 or 800" and is not ready until answered', () => {
+  it('asks "15 or 50" but fills in the likelier one, so it can be saved straight away', () => {
     const rows = entries('fifteen rupees for tea', { alternatives: ['fifty rupees for tea'] });
     const [row] = rows;
     expect(row.questions[0].prompt).toBe('Was that INR 15 or INR 50?');
-    expect(isReady(row)).toBe(false);
-    expect(needsCheckCount(rows)).toBe(1);
+    expect(row.amount).toBe('15');
+    expect(isReady(row)).toBe(true);
+    expect(needsCheckCount(rows)).toBe(0);
     const next = answerQuestion(rows, row.key, 'b', ctx().newId);
     expect(next[0].amount).toBe('50');
     expect(isReady(next[0])).toBe(true);
@@ -112,7 +113,7 @@ describe('ready or needs a choice', () => {
     const rows = entries('300 and 44 for lunch');
     expect(rows).toHaveLength(1);
     expect(rows[0].amount).toBe('344');
-    expect(isReady(rows[0])).toBe(false);
+    expect(isReady(rows[0])).toBe(true);
     const two = answerQuestion(rows, rows[0].key, 'two', ctx().newId);
     expect(two.map((d) => d.amount)).toEqual(['300', '44']);
     expect(two.every(isReady)).toBe(true);
@@ -143,7 +144,7 @@ describe('the Save button', () => {
     questions: [],
     ...over,
   });
-  const open = { kind: 'amount' as const, prompt: '?', answers: [] };
+  const open = { kind: 'currency' as const, prompt: '?', answers: [] };
 
   it('is empty when nothing is ready', () => {
     expect(saveSummary([row({ questions: [open] })]).label).toBe('none');
