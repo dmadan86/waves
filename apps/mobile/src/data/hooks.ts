@@ -2268,7 +2268,7 @@ export function useCaptures(): LocalRead<CaptureRow[]> {
         : [],
     [mirror, queue, ownerId, local],
   );
-  return useLocalRead(captures, true);
+  return useLocalRead(captures);
 }
 
 export interface CaptureInput {

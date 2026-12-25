@@ -8,5 +8,6 @@ import { SyncTable } from '@waves/core';
 export const DEFERRED_TABLES: readonly SyncTable[] = [
   SyncTable.CompanyAttendance,
   SyncTable.ActivityLog,
-  SyncTable.Captures,
+  // Not Captures: Review and the tab badge read it at once, and it is a few hundred rows, so it
+  // loads with Home instead of waiting behind the activity log and attendance.
 ];
