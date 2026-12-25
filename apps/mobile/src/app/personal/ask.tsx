@@ -327,8 +327,7 @@ function AskScreenBody({
                   alignItems: 'center',
                   gap: theme.spacing.xs,
                   borderRadius: theme.radius.pill,
-                  paddingVertical: theme.spacing.xs,
-                  paddingHorizontal: theme.spacing.sm,
+                  padding: theme.spacing.xs,
                   backgroundColor: creditsAction.highlight
                     ? theme.color.warningSoft
                     : theme.color.brandSoft,
@@ -339,9 +338,6 @@ function AskScreenBody({
                   size={iconSize.sm}
                   color={creditsAction.highlight ? theme.color.warning : theme.color.brand}
                 />
-                <Text variant="caption" style={{ fontWeight: '700' }}>
-                  {creditsLabel}
-                </Text>
               </Pressable>
             ) : null}
             {menuItems.length > 0 ? (
