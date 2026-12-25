@@ -352,8 +352,20 @@ function AskScreenBody({
           </Row>
         }
       />
-      <View style={{ paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.xs }}>
-        {/* The same switcher as every other screen; here it picks this chat's space, in place. */}
+      {/* One sideways row: this chat's space (the same switcher as every other screen), then the suggestions. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        accessibilityLabel={s.chipsLabel}
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={{
+          alignItems: 'center',
+          gap: theme.spacing.sm,
+          paddingHorizontal: theme.spacing.lg,
+          paddingBottom: theme.spacing.sm,
+        }}
+      >
         <SpacePill
           current={space ?? 'money'}
           label={space ? (spaceName ?? t.company.tab) : t.spaces.personal}
@@ -363,7 +375,16 @@ function AskScreenBody({
           // One answer at a time per chat, so it always lands in its own space's session.
           locked={chat.busy}
         />
-      </View>
+        {!viewing && !(listening && !readOnly)
+          ? chat.chips.map((chip) => (
+              <Chip
+                key={chip.id}
+                label={chip.label}
+                onPress={chat.thinking ? undefined : () => chat.askChip(chip)}
+              />
+            ))
+          : null}
+      </ScrollView>
       {listening && !readOnly ? (
         <AskListening
           groupId={space ?? null}
@@ -392,27 +413,6 @@ function AskScreenBody({
                 {fill(t.askSessions.banner, { date: viewing.label })}
               </Text>
             </View>
-          ) : chat.chips.length > 0 ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              accessibilityLabel={s.chipsLabel}
-              style={{ flexGrow: 0 }}
-              contentContainerStyle={{
-                gap: theme.spacing.sm,
-                paddingHorizontal: theme.spacing.lg,
-                paddingVertical: theme.spacing.sm,
-              }}
-            >
-              {chat.chips.map((chip) => (
-                <Chip
-                  key={chip.id}
-                  label={chip.label}
-                  onPress={chat.thinking ? undefined : () => chat.askChip(chip)}
-                />
-              ))}
-            </ScrollView>
           ) : null}
           <FlashList
             ref={list}
