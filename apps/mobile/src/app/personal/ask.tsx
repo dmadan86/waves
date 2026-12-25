@@ -275,7 +275,7 @@ function AskScreenBody({
             kidsScreens={chat.kidsScreens}
           />
         )}
-        <Text variant="micro" tone="muted">
+        <Text variant="micro" tone="muted" style={{ alignSelf: 'flex-end' }}>
           {timeLabel(item.at)}
         </Text>
       </View>
