@@ -226,14 +226,14 @@ Start with the water-drop character from the approved design, but separate chara
 
 Required animation states:
 
-| State | Animation |
-|---|---|
-| Idle | Gentle breathing and occasional blinking |
-| Listening | Subtle movement responding to microphone amplitude |
-| Processing | Calm rhythmic pulse |
-| Clarification | Slight attentive expression |
-| Success | Gentle smile and checkmark transition |
-| Error | Neutral, reassuring expression |
+| State         | Animation                                          |
+| ------------- | -------------------------------------------------- |
+| Idle          | Gentle breathing and occasional blinking           |
+| Listening     | Subtle movement responding to microphone amplitude |
+| Processing    | Calm rhythmic pulse                                |
+| Clarification | Slight attentive expression                        |
+| Success       | Gentle smile and checkmark transition              |
+| Error         | Neutral, reassuring expression                     |
 
 Prefer the animation technology already used in the codebase. If required, evaluate Rive or Lottie against existing native animation capabilities.
 

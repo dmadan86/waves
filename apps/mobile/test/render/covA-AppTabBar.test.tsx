@@ -63,7 +63,10 @@ vi.mock('@/lib/tabBarSuppress', () => ({ useTabBarSuppressed: () => false }));
 vi.mock('@/lib/fabOverride', () => ({ useFabOverride: () => s.fab }));
 vi.mock('@/lib/useSpaces', () => ({ useFollowSpace: () => {} }));
 vi.mock('@/lib/voiceWarmup', () => ({ useVoiceWarmup: () => {} }));
-vi.mock('@/lib/voice/mantaModel', () => ({ preloadMantaModel: () => Promise.resolve(), warmMantaModel: () => {} }));
+vi.mock('@/lib/voice/mantaModel', () => ({
+  preloadMantaModel: () => Promise.resolve(),
+  warmMantaModel: () => {},
+}));
 vi.mock('@/lib/reducedMotion', () => ({ useReducedMotion: () => false }));
 vi.mock('@/components/UpdateBar', () => ({ UpdateBar: () => null }));
 vi.mock('@/lib/pushToTalk', () => ({

@@ -647,28 +647,28 @@ export function AssistantSavedBar({
           )}
         </>
       ) : (
-      <SavedSummary
-        lead={t.voiceScreen.added}
-        amount={amountOf(state)}
-        detail={detail}
-        categoryBadge={
-          <CategoryBadge
-            category={state.category}
-            description={state.description}
-            size={32}
-            shape="square"
-          />
-        }
-        editLabel={c.change}
-        onEdit={
-          typing
-            ? undefined
-            : () => {
-                controls.hold();
-                setTyping(true);
-              }
-        }
-      ></SavedSummary>
+        <SavedSummary
+          lead={t.voiceScreen.added}
+          amount={amountOf(state)}
+          detail={detail}
+          categoryBadge={
+            <CategoryBadge
+              category={state.category}
+              description={state.description}
+              size={32}
+              shape="square"
+            />
+          }
+          editLabel={c.change}
+          onEdit={
+            typing
+              ? undefined
+              : () => {
+                  controls.hold();
+                  setTyping(true);
+                }
+          }
+        ></SavedSummary>
       )}
 
       {context.below}

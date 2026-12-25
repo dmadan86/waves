@@ -36,15 +36,16 @@ The GLB was generated from the geometry of the earlier approved interactive prot
 - Render on iOS and Android before claiming the integration is finished.
 
 ## Morph targets (order is part of the supplied GLB)
-| Index | Name | Function |
-|---:|---|---|
-| 0 | FinLeftUp | Negative-X fin lifts |
-| 1 | FinLeftDown | Negative-X fin lowers |
-| 2 | FinRightUp | Positive-X fin lifts |
-| 3 | FinRightDown | Positive-X fin lowers |
-| 4 | TailLeft | Tail sways negative X |
-| 5 | TailRight | Tail sways positive X |
-| 6 | Blink | Eyes and highlights compress vertically |
+
+| Index | Name         | Function                                |
+| ----: | ------------ | --------------------------------------- |
+|     0 | FinLeftUp    | Negative-X fin lifts                    |
+|     1 | FinLeftDown  | Negative-X fin lowers                   |
+|     2 | FinRightUp   | Positive-X fin lifts                    |
+|     3 | FinRightDown | Positive-X fin lowers                   |
+|     4 | TailLeft     | Tail sways negative X                   |
+|     5 | TailRight    | Tail sways positive X                   |
+|     6 | Blink        | Eyes and highlights compress vertically |
 
 The target names are in mesh.extras.targetNames; all seven are present in each primitive for compatibility. Use the actual imported morph-target handles by name or index. The included Swim_Preview glTF clip is for inspecting deformation, not for overriding live amplitude.
 
@@ -54,18 +55,18 @@ The target names are in mesh.extras.targetNames; all seven are present in each p
 // phase is persistent; dt is actual frame delta in seconds.
 const voice = clamp(smoothedAmplitude, 0, 1);
 phase += dt * (1.6 + 1.25 * voice);
-const strength = 0.15 + 0.60 * voice;
+const strength = 0.15 + 0.6 * voice;
 const left = strength * Math.sin(phase);
 const right = strength * Math.sin(phase - 0.13);
-const tail = (0.08 + 0.30 * voice) * Math.sin(phase - 0.55);
+const tail = (0.08 + 0.3 * voice) * Math.sin(phase - 0.55);
 
-setMorph("FinLeftUp",    Math.max(0, left));
-setMorph("FinLeftDown",  Math.max(0, -left));
-setMorph("FinRightUp",   Math.max(0, right));
-setMorph("FinRightDown", Math.max(0, -right));
-setMorph("TailLeft",     Math.max(0, -tail));
-setMorph("TailRight",    Math.max(0, tail));
-setMorph("Blink",        blinkEnvelope); // 0 to 1; short smooth close/reopen
+setMorph('FinLeftUp', Math.max(0, left));
+setMorph('FinLeftDown', Math.max(0, -left));
+setMorph('FinRightUp', Math.max(0, right));
+setMorph('FinRightDown', Math.max(0, -right));
+setMorph('TailLeft', Math.max(0, -tail));
+setMorph('TailRight', Math.max(0, tail));
+setMorph('Blink', blinkEnvelope); // 0 to 1; short smooth close/reopen
 setLocalY(baseY + 0.035 * Math.sin(phase * 0.5) + 0.025 * voice);
 ```
 

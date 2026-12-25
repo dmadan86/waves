@@ -185,7 +185,12 @@ describe('feature_used call sites', () => {
   );
 
   it('nothing sends feature_used or screen_viewed except trackFeature and the hook', () => {
-    const files = ['data/hooks.ts', 'app/voice-assistant.tsx', 'lib/ask/useAskChat.ts', 'app/_layout.tsx'];
+    const files = [
+      'data/hooks.ts',
+      'app/voice-assistant.tsx',
+      'lib/ask/useAskChat.ts',
+      'app/_layout.tsx',
+    ];
     for (const file of files) {
       expect(readFileSync(join(SRC, file), 'utf8')).not.toMatch(
         /track\('(feature_used|screen_viewed)'/,

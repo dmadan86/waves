@@ -73,7 +73,9 @@ export function AskMark({ box }: { box: number }) {
   const bob = useSharedValue(0);
   useEffect(() => {
     if (still) return;
-    bob.set(withRepeat(withTiming(1, { duration: 1600, easing: Easing.inOut(Easing.sin) }), -1, true));
+    bob.set(
+      withRepeat(withTiming(1, { duration: 1600, easing: Easing.inOut(Easing.sin) }), -1, true),
+    );
   }, [still, bob]);
   const bobStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: -2 * bob.value }, { rotate: `${(bob.value - 0.5) * 8}deg` }],
