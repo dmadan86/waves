@@ -40,6 +40,9 @@ updates:
       # off-pin versions fail expo-doctor and webview is native (#2835, #2840).
       - dependency-name: react-native-webview
       - dependency-name: react-native-web
+      # TypeScript 7 (#2841): typescript-eslint supports <6.1 and 7 drops `baseUrl`.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
       # RevenueCat 12 is SPM-only on iOS; our Expo build installs pods with CocoaPods,
       # so 12.x fails pod install (2026-12-26, #2759). Majors wait for an SPM move.
       - dependency-name: react-native-purchases*
