@@ -4,7 +4,7 @@
  * the two must return the same edges in the same order.
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { computePairwiseBalances, isLive, pairwiseForExpense } from '../src/balances/balances.js';
