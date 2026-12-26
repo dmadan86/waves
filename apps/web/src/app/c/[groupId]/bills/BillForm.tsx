@@ -7,13 +7,18 @@ import {
   minorInputOrZero,
   percentToMinor,
   computeDocTotals,
+  DOC_TAX_LABEL_MAX,
   docNumberLabel,
+  docTaxLabel,
   formatMinorInput,
   formatQty,
+  formatTaxBp,
   materialiseClients,
+  materialiseCompanyCard,
   MutationKind,
   parseMinorInput,
   parseQtyMilli,
+  parseTaxBp,
   validateDoc,
   type CurrencyCode,
 } from '@waves/core';
@@ -132,6 +137,14 @@ function Form({
   const [discountText, setDiscountText] = useState(
     seed ? formatMinorInput(seed.discountMinor, currency) : '',
   );
+  // The business's last tax line is offered when it is added, so it is typed only once.
+  const lastTax = view.docs.find((d) => !d.deleted && d.tax)?.tax;
+  const [taxOn, setTaxOn] = useState(!!seed?.tax);
+  const [taxLabel, setTaxLabel] = useState(
+    seed?.tax?.label ?? lastTax?.label ?? (view.currency === 'INR' ? 'GST' : 'VAT'),
+  );
+  const startRate = seed?.tax ?? lastTax;
+  const [taxRate, setTaxRate] = useState(startRate ? formatTaxBp(startRate.bp) : '');
   const [lines, setLines] = useState<Line[]>(
     seed?.items.length
       ? seed.items.map((i, key) => ({
@@ -163,7 +176,8 @@ function Form({
   }));
   const subtotal = computeDocTotals(parsed, 0n).subtotalMinor;
   const discount = pctMode ? percentToMinor(subtotal, pct) : safeMinor(discountText);
-  const totals = computeDocTotals(parsed, discount);
+  const tax = taxOn ? { label: taxLabel, bp: parseTaxBp(taxRate) ?? 0 } : null;
+  const totals = computeDocTotals(parsed, discount, tax);
 
   const patch = (key: number, p: Partial<Line>) =>
     setLines(lines.map((l) => (l.key === key ? { ...l, ...p } : l)));
@@ -176,6 +190,7 @@ function Form({
     items: parsed,
     discountMinor: discount,
     notes,
+    tax,
     // Bills only; an edit always sends it so clearing the date sticks.
     ...(docType !== 'bill' || (!doc && !dueOn) ? {} : { dueOn: dueOn || null }),
     // A link is only set on a new document; an edit keeps the saved one.
@@ -230,12 +245,19 @@ function Form({
           docDate: date,
           items: parsed.map((i, n) => ({ ...i, amountMinor: totals.lines[n]! })),
           discountMinor: discount,
+          tax,
+          taxMinor: totals.taxMinor,
           totalMinor: totals.totalMinor,
           notes: notes.trim() || null,
         },
         {
           companyName: view.companyName,
           logoUrl: null,
+          taxNumber: materialiseCompanyCard(mirror, NO_QUEUE, {
+            groupId,
+            myMemberId: null,
+            canSeeBank: false,
+          })?.values?.gstin,
           labels: c,
           formatMoney: fmt,
           formatDate: (d) => new Date(`${d}T00:00:00`).toLocaleDateString(locale),
@@ -421,6 +443,31 @@ function Form({
             </button>
           </div>
         </label>
+        {taxOn ? (
+          <div role="group" aria-label={c.tax} style={{ display: 'flex', gap: 8 }}>
+            <input
+              value={taxLabel}
+              onChange={(e) => setTaxLabel(e.target.value)}
+              maxLength={DOC_TAX_LABEL_MAX}
+              placeholder={c.taxName}
+              aria-label={c.taxName}
+            />
+            <input
+              value={taxRate}
+              onChange={(e) => setTaxRate(e.target.value)}
+              inputMode="decimal"
+              placeholder="%"
+              aria-label={c.taxRate}
+            />
+            <button type="button" className="btn soft" onClick={() => setTaxOn(false)}>
+              {c.removeTax}
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="btn soft" onClick={() => setTaxOn(true)}>
+            {c.addTax}
+          </button>
+        )}
         <label className="field">
           <span className="field-label">{c.notesOptional}</span>
           <textarea
@@ -436,6 +483,11 @@ function Form({
         <p>
           {c.discount}: {fmt(discount)}
         </p>
+        {tax && tax.bp > 0 ? (
+          <p>
+            {docTaxLabel(tax)}: {fmt(totals.taxMinor)}
+          </p>
+        ) : null}
         <p>
           <b>
             {c.total}: {fmt(totals.totalMinor)}

@@ -12,6 +12,7 @@ import {
   billUpiLink,
   computeDocTotals,
   docNumberLabel,
+  docTaxLabel,
   docTitle,
   format,
   formatQty,
@@ -126,7 +127,8 @@ export default function CompanyBillScreen() {
   const entries = useCompanyEntries(id);
   const members = entries.members;
   // Bank details (incl. UPI ID) only reach the owner and managers, so nobody else sees the QR.
-  const vpa = useCompanyCard(id).card?.values.upi ?? null;
+  const card = useCompanyCard(id).card;
+  const vpa = card?.values.upi ?? null;
   const qrRef = useRef<{ toDataURL: (cb: (b64: string) => void) => void } | null>(null);
   const doc = view.docs.find((d) => d.id === docId && !d.deleted);
   const suspended = useCompanySuspended(id);
@@ -149,6 +151,7 @@ export default function CompanyBillScreen() {
   const pdfOptions: CompanyDocPdfOptions = {
     companyName: view.companyName,
     logoUrl,
+    taxNumber: card?.values.gstin,
     labels: c,
     formatMoney: fmt,
     formatDate: (d) => showDate(d, locale),
@@ -498,6 +501,9 @@ export default function CompanyBillScreen() {
               ) : undefined
             }
           />
+          {doc.tax ? (
+            <ListRow title={docTaxLabel(doc.tax)} amount={fmt(doc.taxMinor ?? 0n)} />
+          ) : null}
           <View
             style={{
               flexDirection: 'row',
@@ -564,17 +570,16 @@ export default function CompanyBillScreen() {
         ) : null}
         {estimateActions.length || canConvert || canPay || linked ? (
           <StandardCard>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+            {/* The buttons go under the heading: beside it, two of them clipped their labels on a phone. */}
+            <View style={{ gap: theme.spacing.md }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Ionicons name="flash-outline" size={20} color={theme.color.brand} />
                 <Text variant="heading">{c.nextAction}</Text>
               </View>
               <View
                 style={{
-                  flex: 1,
                   flexDirection: 'row',
                   flexWrap: 'wrap',
-                  justifyContent: 'flex-end',
                   gap: theme.spacing.sm,
                 }}
               >

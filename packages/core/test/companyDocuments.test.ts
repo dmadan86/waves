@@ -6,6 +6,9 @@ import {
   isOverdueBill,
   overdueBills,
   computeDocTotals,
+  docTaxLabel,
+  docTaxMinor,
+  parseTaxBp,
   docNumberLabel,
   docTitle,
   formatQty,
@@ -212,5 +215,56 @@ describe('client bill due date and reminders', () => {
         expect(text).toContain(part);
       expect(text).not.toMatch(/[{}]/);
     }
+  });
+});
+
+describe('tax line', () => {
+  const GST = { label: 'GST', bp: 1800 };
+  const items = [{ description: 'Paint', qtyMilli: 1000n, rateMinor: 100000n }];
+  it('is charged after the discount and rounds half up', () => {
+    expect(computeDocTotals(items, 10000n, GST)).toMatchObject({
+      taxMinor: 16200n,
+      totalMinor: 106200n,
+    });
+    expect(docTaxMinor(100n, { label: 'VAT', bp: 250 })).toBe(3n);
+    expect(computeDocTotals(items, 0n)).toMatchObject({ taxMinor: 0n, totalMinor: 100000n });
+  });
+  it('reads and shows a typed rate', () => {
+    expect(['18', '2.5', '2,5', '0.01', '100'].map(parseTaxBp)).toEqual([1800, 250, 250, 1, 10000]);
+    for (const bad of ['', '0', '100.01', '-1', '1.234', 'abc']) expect(parseTaxBp(bad)).toBeNull();
+    expect(docTaxLabel({ label: 'GST', bp: 250 })).toBe('GST 2.5%');
+  });
+  it('is checked before saving, and counts toward the amount already paid', () => {
+    const base = { customerName: 'Ravi', items, discountMinor: 0n };
+    expect(validateDoc({ ...base, tax: GST }, 118000n)).toBeNull();
+    expect(validateDoc({ ...base, tax: null }, 118000n)).toBe('below_paid');
+    expect(validateDoc({ ...base, tax: { label: ' ', bp: 1800 } })).toBe('tax');
+    expect(validateDoc({ ...base, tax: { label: 'GST', bp: 0 } })).toBe('tax');
+  });
+  it('survives an offline edit that does not mention it, and an offline convert', () => {
+    const synced = row({ tax_label: 'GST', tax_bp: 1800, tax_minor: '1' });
+    const edit = {
+      docType: 'estimate',
+      customerName: 'Ravi',
+      customerPhone: null,
+      docDate: '2026-11-14',
+      items: [{ description: 'Paint', qtyMilli: '1000', rateMinor: '100000' }],
+      discountMinor: '0',
+      notes: null,
+    };
+    const run = (over: Record<string, unknown>) =>
+      materialiseCompanyDocs(
+        state([synced]),
+        [q(1, 'company_doc.save', { docId: 'd1', data: { ...edit, ...over } })],
+        opts,
+      )[0];
+    expect(run({})).toMatchObject({ tax: GST, taxMinor: 18000n, totalMinor: 118000n });
+    expect(run({ tax: null })).toMatchObject({ tax: null, taxMinor: 0n, totalMinor: 100000n });
+    const converted = materialiseCompanyDocs(
+      state([synced]),
+      [q(1, 'company_doc.convert', { docId: 'd1', billId: 'b1' })],
+      opts,
+    ).find((d) => d.id === 'b1');
+    expect(converted).toMatchObject({ tax: GST, taxMinor: 1n });
   });
 });

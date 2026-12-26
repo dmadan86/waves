@@ -50,7 +50,8 @@ export default function CompanyVendorReceiptScreen() {
     pending: s.waitingSync,
     disputed: s.notReceived,
     received: s.received,
-    recorded: s.waitingVendor,
+    // Only a vendor who uses the app can confirm; for the rest it is simply recorded.
+    recorded: vendor.memberId ? s.waitingVendor : s.recorded,
   }[receiptStatus(r)];
   const rows: [string, string][] = [
     [s.companyLabel, company.name],

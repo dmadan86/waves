@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import { CalcPage, calcMetadata } from '@/components/calc-page';
+import { SplitwiseViewer } from '@/components/splitwise-viewer';
 import {
   AirbnbSplitCalculator,
   CoupleSplitCalculator,
@@ -10,7 +11,6 @@ import {
   FuelCostCalculator,
   IncomeSplitCalculator,
   SettleUpCalculator,
-  SplitwiseViewer,
   TravelBudgetPlanner,
   TripWrappedCalculator,
   WeddingBudgetCalculator,

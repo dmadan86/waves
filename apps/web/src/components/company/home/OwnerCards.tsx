@@ -9,7 +9,13 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 
-import { capUsages, companySpendItems, dashboardStats, workingCapital } from '@waves/core';
+import {
+  capUsages,
+  companySpendItems,
+  dashboardStats,
+  paidToVendors,
+  workingCapital,
+} from '@waves/core';
 
 import { useMoney } from '@/components/company/Bits';
 import { fill } from '@/i18n';
@@ -33,6 +39,7 @@ export function MoneyCards({ groupId }: { groupId: string }) {
   const s = useLocalized(homeCardStrings);
   const { locale } = useStrings();
   const view = useCompanyView(groupId);
+  const { vendors } = useVendorsData(groupId);
   const fmt = useMoney(view.currency);
   const stats = useMemo(
     () =>
@@ -47,7 +54,10 @@ export function MoneyCards({ groupId }: { groupId: string }) {
     [view.isOwner, view.entries, view.members],
   );
   if (!stats) return null;
-  const change = vsLastMonth(stats.paidThisMonth, stats.paidLastMonth);
+  const toVendors = paidToVendors(vendors.lines, todayIso());
+  const paidMonth = stats.paidThisMonth + toVendors.thisMonth;
+  const paidBefore = stats.paidLastMonth + toVendors.lastMonth;
+  const change = vsLastMonth(paidMonth, paidBefore);
   const pct = change
     ? `${change.dir === 'up' ? '+' : '-'}${new Intl.NumberFormat(locale).format(change.pct)}%`
     : null;
@@ -64,9 +74,9 @@ export function MoneyCards({ groupId }: { groupId: string }) {
     },
     {
       label: s.paidMonth,
-      value: fmt(stats.paidThisMonth),
+      value: fmt(paidMonth),
       caption:
-        stats.paidThisMonth === 0n && stats.paidLastMonth === 0n
+        paidMonth === 0n && paidBefore === 0n
           ? s.noPaymentsYet
           : pct
             ? fill(s.vsLast, { pct })

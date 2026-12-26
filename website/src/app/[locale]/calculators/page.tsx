@@ -2,103 +2,90 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import '@/components/calc.css';
+import { CalcArt } from '@/components/calc-art';
+import { CalcDirectory } from '@/components/calc-directory';
+import { calcCrumbs, calcStaticParams, calcWrap, webPageNode } from '@/components/calc-page';
 import { CompareShell, comparePageUrl } from '@/components/compare-page';
-import { ArrowRight } from '@/components/icons';
-import { bySlug, calculatorGroups, calculators } from '@/content/calculators';
-import { isLocale } from '@/i18n/config';
+import { bySlug, calculatorGroups } from '@/content/calculators';
 import { getDictionary } from '@/i18n/dictionaries';
 import { socialMetadata } from '@/lib/compare-seo';
+import { organizationNode } from '@/lib/structured-data';
 
 export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return [{ locale: 'en' }];
-}
+export const generateStaticParams = calcStaticParams;
 
 const title = 'Free calculators for splitting money and sharing a home | Waves';
 const description =
   'Free calculators for restaurant bills, trips, rent, power, fuel, couples, weddings and settling up, plus a currency converter and a Splitwise file viewer. No sign-in.';
+const path = '/calculators';
 
-export const metadata: Metadata = socialMetadata({ title, description, path: '/calculators' });
+export const metadata: Metadata = socialMetadata({ title, description, path });
+
+const groups = calculatorGroups.map((g) => ({
+  title: g.title,
+  items: g.slugs.map(bySlug).map((c) => ({
+    slug: c.slug,
+    name: c.name,
+    intro: c.intro,
+    text: `${c.name} ${c.intro} ${c.question} ${c.description} ${g.title}`.toLowerCase(),
+    art: <CalcArt slug={c.slug} className="w-[4.75rem] shrink-0" />,
+  })),
+}));
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    organizationNode(),
+    {
+      ...webPageNode({ type: 'CollectionPage', path, name: title, description }),
+      mainEntity: {
+        '@type': 'ItemList',
+        itemListElement: calculatorGroups
+          .flatMap((g) => g.slugs)
+          .map((slug, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            name: bySlug(slug).name,
+            url: comparePageUrl(`/${slug}`),
+          })),
+      },
+    },
+    calcCrumbs(),
+  ],
+};
 
 export default async function CalculatorsIndex({
   params,
 }: {
   params: Promise<{ locale: string }>;
 }) {
-  const { locale } = await params;
-  if (!isLocale(locale) || locale !== 'en') notFound();
+  if ((await params).locale !== 'en') notFound();
   const t = await getDictionary('en');
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Waves', item: comparePageUrl('') },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: 'Calculators',
-            item: comparePageUrl('/calculators'),
-          },
-        ],
-      },
-      {
-        '@type': 'ItemList',
-        itemListElement: calculators.map((c, i) => ({
-          '@type': 'ListItem',
-          position: i + 1,
-          name: c.name,
-          url: comparePageUrl(`/${c.slug}`),
-        })),
-      },
-    ],
-  };
   return (
-    <CompareShell t={t} jsonLd={jsonLd}>
-      <section className="mx-auto max-w-3xl pt-4">
-        <p className="text-xs font-semibold tracking-[0.18em] text-blue uppercase">
-          Free calculators
-        </p>
-        <h1 className="display mt-3 text-[clamp(2rem,4.5vw,3.25rem)] text-ink">
+    <CompareShell
+      t={t}
+      jsonLd={jsonLd}
+      calculators
+      mainClassName="calc relative overflow-clip pb-14"
+    >
+      <div className={`${calcWrap} pt-4 min-[801px]:pt-8`}>
+        <h1 className="max-w-[44rem] text-[clamp(1.75rem,3.6vw,2.875rem)] leading-[1.08] font-bold tracking-[-0.035em] text-ink">
           Calculators for splitting money and sharing a home
         </h1>
-        <p className="mt-4 text-base leading-relaxed text-ink-2">
+        <p className="mt-2 mb-6 max-w-[40rem] text-[0.95rem] leading-snug text-ink-2 min-[801px]:text-[1.0625rem]">
           Free tools that run in your browser, with no sign-in and any currency. Totals add up
           exactly, down to the last cent.
         </p>
-        {calculatorGroups.map((g) => (
-          <section key={g.title} className="mt-10">
-            <h2 className="text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">{g.title}</h2>
-            <ul className="mt-3 grid gap-4 sm:grid-cols-2">
-              {g.slugs.map(bySlug).map((c) => (
-                <li key={c.slug}>
-                  <Link
-                    href={`/en/${c.slug}`}
-                    className="flex h-full items-center gap-4 rounded-xl border border-line bg-paper p-5 transition-colors hover:bg-chip"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-lg font-bold text-ink">{c.name}</span>
-                      <span className="mt-1 block text-sm leading-relaxed text-ink-2">
-                        {c.intro}
-                      </span>
-                    </span>
-                    <ArrowRight className="h-5 w-5 shrink-0 text-ink-2" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-        <p className="mt-8 text-[0.9rem] text-ink-2">
+        <CalcDirectory groups={groups} />
+        <p className="mt-10 text-[0.95rem] text-ink-2">
           Splitting money every week?{' '}
-          <Link href="/en/compare" className="text-blue underline">
+          <Link href="/en/compare" className="text-blue underline underline-offset-4">
             See how Waves compares with other apps
           </Link>
           .
         </p>
-      </section>
+      </div>
     </CompareShell>
   );
 }

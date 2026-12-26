@@ -27,6 +27,7 @@ import {
   type CompanyDocStatus,
   type CompanyDocType,
   type DocPayment,
+  type DocTax,
 } from '../company/documents';
 import type { ExpenseSnapshot } from '../balances/types';
 
@@ -3259,6 +3260,9 @@ export interface MirrorCompanyDoc {
   readonly inquiryId?: string | null;
   /** A bill's due date (YYYY-MM-DD); null when none was set. */
   readonly dueOn?: string | null;
+  /** The tax line, or null / absent when the document has none. `totalMinor` includes `taxMinor`. */
+  readonly tax?: DocTax | null;
+  readonly taxMinor?: bigint;
   readonly deleted: boolean;
   readonly pending: boolean;
 }
@@ -3301,6 +3305,8 @@ function docFromRow(r: Record<string, unknown>): MirrorCompanyDoc {
     clientId: (r.client_id as string | null) ?? null,
     inquiryId: (r.inquiry_id as string | null) ?? null,
     dueOn: r.due_on ? String(r.due_on).slice(0, 10) : null,
+    tax: r.tax_label && r.tax_bp ? { label: String(r.tax_label), bp: Number(r.tax_bp) } : null,
+    taxMinor: big(r.tax_minor),
     deleted: !!r.deleted_at,
     pending: false,
   };
@@ -3334,15 +3340,18 @@ export function materialiseCompanyDocs(
         qtyMilli: BigInt(i.qtyMilli),
         rateMinor: BigInt(i.rateMinor),
       }));
-      const t = computeDocTotals(items, BigInt(p.data.discountMinor));
-      const full = items.map((i, n) => ({ ...i, amountMinor: t.lines[n]! }));
       const ex = byId.get(p.docId);
+      const tax = p.data.tax === undefined ? (ex?.tax ?? null) : p.data.tax;
+      const t = computeDocTotals(items, BigInt(p.data.discountMinor), tax);
+      const full = items.map((i, n) => ({ ...i, amountMinor: t.lines[n]! }));
       const fields = {
         customerName: p.data.customerName.trim(),
         customerPhone: p.data.customerPhone,
         docDate: p.data.docDate,
         items: full,
         discountMinor: BigInt(p.data.discountMinor),
+        tax,
+        taxMinor: t.taxMinor,
         totalMinor: t.totalMinor,
         notes: p.data.notes,
         ...(p.data.clientId === undefined ? {} : { clientId: p.data.clientId }),

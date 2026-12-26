@@ -62,6 +62,8 @@ export const orderTotal = (items: readonly Pick<VendorOrderItem, 'qty' | 'unitPr
 export function orderActions(
   side: 'company' | 'vendor',
   status: VendorOrderStatus,
+  /** The vendor has their own login here. Without one, nobody else can say the goods came. */
+  vendorHasLogin = true,
 ): VendorOrderStatus[] {
   if (side === 'vendor')
     return status === 'sent'
@@ -69,7 +71,8 @@ export function orderActions(
       : status === 'accepted'
         ? ['delivered']
         : [];
-  return status === 'sent' || status === 'accepted' ? ['cancelled'] : [];
+  if (status !== 'sent' && status !== 'accepted') return [];
+  return vendorHasLogin ? ['cancelled'] : ['delivered', 'cancelled'];
 }
 
 export interface CompanyVendorOrderSetPayload {

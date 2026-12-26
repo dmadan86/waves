@@ -230,6 +230,22 @@ describe('vendor orders', () => {
       expect(ev.rows.map((r) => r.status).sort()).toEqual(['accepted', 'cancelled', 'sent']);
     }));
 
+  it('the business marks goods received only when the vendor has no login', () =>
+    isolated(async () => {
+      const a = await setOrder(1, mine); // no login
+      await denied(() => status(1, a, 'accepted'));
+      await denied(() => status(2, a, 'delivered')); // another manager's vendor
+      await denied(() => status(3, a, 'delivered')); // employee
+      await status(1, a, 'delivered');
+      expect(await st(a)).toBe('delivered');
+      await denied(() => status(1, a, 'cancelled'));
+      const b = await setOrder(0, ravi); // has a login
+      await denied(() => status(0, b, 'delivered'));
+      await db.query('UPDATE group_members SET left_at=now() WHERE id=$1', [g.memberIds[4]]);
+      await status(0, b, 'delivered'); // the login is gone
+      expect(await st(b)).toBe('delivered');
+    }));
+
   it('rejects bad items and never touches the vendor balance', () =>
     isolated(async () => {
       await denied(() => setOrder(0, ravi, randomUUID(), { items: [] }));
