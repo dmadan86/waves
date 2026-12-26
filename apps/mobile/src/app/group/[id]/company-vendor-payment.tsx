@@ -224,6 +224,8 @@ function PaymentForm() {
           bottom: 0,
           padding: theme.spacing.lg,
           paddingBottom: Math.max(theme.spacing.lg, clearance),
+          // Solid, so the form scrolls behind the button and not through it.
+          backgroundColor: theme.color.bg,
         }}
       >
         <SaveButton

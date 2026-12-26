@@ -168,6 +168,9 @@ function useOverlay(visible: boolean, onClosed?: () => void, release?: { current
   return { mounted, progress };
 }
 
+/** On a tablet a sheet is a card in the middle, not a strip the width of the screen. */
+const SHEET_MAX_WIDTH = 640;
+
 export interface SheetProps {
   visible: boolean;
   onClose: () => void;
@@ -355,8 +358,12 @@ export function resolveSheetHeight(
  *
  * `will` events on iOS so the lift runs with the keyboard rather than after it;
  * Android only emits the `did` pair, and emits them early enough to look right.
+ *
+ * Android's height leaves out the navigation bar under the keyboard, and these overlays draw behind
+ * that bar, so it is added back. Without it the foot of a sheet, its Save button, sat covered.
  */
 function useKeyboardInset(): number {
+  const navigationBar = useSafeAreaInsets().bottom;
   const [inset, setInset] = useState(0);
   useEffect(() => {
     const ios = Platform.OS === 'ios';
@@ -371,7 +378,7 @@ function useKeyboardInset(): number {
       hide.remove();
     };
   }, []);
-  return inset;
+  return inset > 0 && Platform.OS === 'android' ? inset + navigationBar : inset;
 }
 
 /**
@@ -567,6 +574,9 @@ export function Sheet({
                 changes. */}
             <Animated.View
               style={{
+                width: '100%',
+                maxWidth: SHEET_MAX_WIDTH,
+                alignSelf: 'center',
                 transform: [{ translateY }],
                 opacity: progress.interpolate({
                   inputRange: [0, 1],

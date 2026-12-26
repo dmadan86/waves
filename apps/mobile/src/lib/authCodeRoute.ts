@@ -35,6 +35,8 @@ export function looksLikeEmail(value: string): boolean {
  * essay does not get read as a number.
  */
 export function looksLikePhone(value: string): boolean {
+  // An address with seven digits in it is still an address.
+  if (value.includes('@')) return false;
   const cleaned = value.trim().replace(/[^\d+]/g, '');
   return /^\+?\d{7,15}$/.test(cleaned);
 }
