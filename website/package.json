@@ -27,6 +27,6 @@
     "qrcode": "^1.5.4",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
-    "typescript": "~5.9.2"
+    "typescript": "~7.1.2"
   }
 }
