@@ -82,16 +82,17 @@ The three `two-step-*` functions share one limit.
 
 ## Messages, money and releases
 
-| Function             | Does                                                     | Caller                                  | Limit       |
-| -------------------- | -------------------------------------------------------- | --------------------------------------- | ----------- |
-| `notify-fanout`      | Sends waiting push notifications and emails              | Server (insert trigger and cron)        | None        |
-| `campaign-broadcast` | Emails an announcement to its audience                   | Server (admin console)                  | None        |
-| `email-events`       | Records deliveries, bounces and complaints               | Signed: Resend webhook                  | None        |
-| `email-unsubscribe`  | One-click unsubscribe                                    | Signed: a signature in the link         | None        |
-| `revenuecat-webhook` | Records purchases                                        | Signed: shared secret                   | None        |
-| `admob-ssv`          | Rewards a watched ad                                     | Signed: Google's signature              | A daily cap |
-| `switcher-bonus`     | Gives free questions once for importing from another app | Person, not a guest                     | 12 an hour  |
-| `ota`                | Serves over-the-air app updates ([OTA](../ota.md))       | Anyone; it only reads published updates | None        |
+| Function             | Does                                                                                                   | Caller                                  | Limit       |
+| -------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------- | ----------- |
+| `notify-fanout`      | Sends waiting push notifications and emails                                                            | Server (insert trigger and cron)        | None        |
+| `campaign-broadcast` | Emails an announcement to its audience                                                                 | Server (admin console)                  | None        |
+| `email-events`       | Records deliveries, bounces and complaints                                                             | Signed: Resend webhook                  | None        |
+| `email-unsubscribe`  | One-click unsubscribe                                                                                  | Signed: a signature in the link         | None        |
+| `revenuecat-webhook` | Records purchases                                                                                      | Signed: shared secret                   | None        |
+| `market`             | Buys materials through cnote for a business owner; off until `MARKET_API_URL` and `MARKET_KEY` are set | Person (the owner)                      | 30 a minute |
+| `admob-ssv`          | Rewards a watched ad                                                                                   | Signed: Google's signature              | A daily cap |
+| `switcher-bonus`     | Gives free questions once for importing from another app                                               | Person, not a guest                     | 12 an hour  |
+| `ota`                | Serves over-the-air app updates ([OTA](../ota.md))                                                     | Anyone; it only reads published updates | None        |
 
 ## Running and deploying
 
