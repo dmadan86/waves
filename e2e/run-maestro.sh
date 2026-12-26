@@ -41,6 +41,8 @@ if [ "${E2E_PLATFORM:-android}" = "ios" ]; then
   # iOS has no back button, so `back` becomes the on-screen way back.
   sed -i '' -e 's/^appId: app\.waves\.mobile$/appId: app.wavs.mobile/' \
     -e 's|^- back$|- runFlow: ios/go-back.yaml|' "$FLOW_DIR"/*.yaml
+  # iOS shows a group row as one element, "Goa trip. Kind: Trip · 4 members · …", and Maestro matches whole labels.
+  sed -i '' -E "s/'(Goa trip( copy)?)'/'\\1(\\\\..*)?'/" "$FLOW_DIR"/*.yaml
   # Its own login: the Android job runs at the same time and reseeds between flows.
   export E2E_EMAIL="ios-${E2E_EMAIL}"
 else
@@ -156,6 +158,25 @@ elif [ "${E2E_ASSISTANT:-0}" != "1" ]; then
   ASSISTANT_FLOWS=()
 fi
 
+# One flow, stopped after 15 minutes: a driver that lost its device waits for ever and
+# would use up the whole job. (perl, because macOS has no `timeout`.)
+run_flow() {
+  perl -e 'alarm 900; exec @ARGV or exit 127' maestro test \
+    --env E2E_EMAIL="${E2E_EMAIL}" \
+    --env E2E_PASSWORD="${E2E_PASSWORD}" \
+    "$1"
+  local code=$?
+  if [ "$code" -eq 142 ]; then
+    echo "::error::$(basename "$1") was stopped after 15 minutes"
+    if [ "${E2E_PLATFORM:-android}" = "ios" ]; then
+      local udid
+      udid="$(xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}' | head -1)"
+      xcrun simctl shutdown "$udid"; xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b
+    fi
+  fi
+  return "$code"
+}
+
 status=0
 for flow in ${FLOWS[@]+"${FLOWS[@]}"}; do
   echo "::group::seed + ${flow}"
@@ -168,10 +189,7 @@ for flow in ${FLOWS[@]+"${FLOWS[@]}"}; do
     continue
   fi
   started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  maestro test \
-    --env E2E_EMAIL="${E2E_EMAIL}" \
-    --env E2E_PASSWORD="${E2E_PASSWORD}" \
-    "${FLOW_DIR}/${flow}.yaml" || status=1
+  run_flow "${FLOW_DIR}/${flow}.yaml" || status=1
   # The flow only drives the app; this reads the staging app_events rows it made.
   if [ "${flow}" = "usage-analytics" ]; then
     node e2e/usage-events.mjs "${started}" || status=1
@@ -191,10 +209,7 @@ for entry in ${ASSISTANT_FLOWS[@]+"${ASSISTANT_FLOWS[@]}"}; do
     echo "::endgroup::"
     continue
   fi
-  maestro test \
-    --env E2E_EMAIL="${E2E_EMAIL}" \
-    --env E2E_PASSWORD="${E2E_PASSWORD}" \
-    "${FLOW_DIR}/${flow}.yaml" || status=1
+  run_flow "${FLOW_DIR}/${flow}.yaml" || status=1
   echo "::endgroup::"
 done
 
