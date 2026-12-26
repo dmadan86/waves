@@ -92,6 +92,7 @@ const renamed = {
   'What one more guest costs': '$15,000 and 60 guests',
 };
 
+let paired = 0;
 for (const [slug, examples] of Object.entries(baseline)) {
   test(`${slug} still gives its published answers`, () => {
     for (const old of examples) {
@@ -105,6 +106,21 @@ for (const [slug, examples] of Object.entries(baseline)) {
       const got = figures(
         [text(run(now.of ?? slug, now.seed)), now.body, ...now.lines, ...inputs].join('\n'),
       );
+      // "Ana: $33.34" and "Ben pays Ana $40.00": the right amount next to the right people.
+      const o = run(now.of ?? slug, now.seed);
+      const rows = [{ k: o.label, v: o.value ?? '' }, ...o.sections.flatMap((x) => x.rows)];
+      for (const line of old.lines.filter((l) =>
+        /^(Ana|Ben|Cy)( pays (Ana|Ben|Cy) |: )\D*[\d.,]+$/.test(l),
+      )) {
+        const names = line.match(/Ana|Ben|Cy/g).join();
+        const found = rows.some(
+          (r) =>
+            (r.k.match(/Ana|Ben|Cy/g) ?? []).join() === names &&
+            figures(r.v).includes(figures(line)[0]),
+        );
+        assert.ok(found, `${old.title}: "${line}" is missing`);
+        paired += 1;
+      }
       for (const n of figures(old.lines.join('\n'))) {
         if (reworded[slug]?.includes(n) || (slug === 'tools/wedding-budget' && n === 80)) continue;
         assert.ok(got.includes(n), `${old.title}: ${n} is missing. Was: ${old.lines.join(' | ')}`);
@@ -112,6 +128,10 @@ for (const [slug, examples] of Object.entries(baseline)) {
     }
   });
 }
+
+test('the published answers were compared person by person', () => {
+  assert.ok(paired >= 20, `${paired} lines`);
+});
 
 /* --------------------------------------------------------- every tool, every edge */
 

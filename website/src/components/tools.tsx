@@ -888,16 +888,20 @@ function CardPreview({ title, lines }: { title: string; lines: string[] }) {
       <button
         type="button"
         className={`${quiet} mt-3`}
-        onClick={() =>
-          canvas.current!.toBlob((blob) => {
+        onClick={async () => {
+          // The preview may still be waiting for the font, so draw it here too.
+          await document.fonts.ready;
+          if (!canvas.current) return;
+          drawCard(canvas.current, title, lines);
+          canvas.current.toBlob((blob) => {
             if (!blob) return;
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
             a.download = 'trip-recap.png';
             a.click();
             setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-          })
-        }
+          });
+        }}
       >
         Save as picture
       </button>

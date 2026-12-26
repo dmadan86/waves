@@ -49,6 +49,8 @@ const all = [true, true, true];
 
 const CENTS =
   'Amounts are worked out in whole cents, or the smallest unit of your currency. Leftover cents go one each to people in list order, so the parts always add up to the total.';
+const EITHER =
+  'Amounts are worked out in whole cents, or the smallest unit of your currency. In an equal split, leftover cents go one each to people in list order. In any other split, a leftover cent goes to whoever lost the most to rounding. The parts always add up to the total.';
 const WEIGHTED =
   'Amounts are worked out in whole cents, or the smallest unit of your currency. A leftover cent goes to whoever lost the most to rounding, so the parts always add up to the total.';
 
@@ -96,7 +98,7 @@ export const guides: Record<string, Guide> = {
         { people, food: '100', tipOn: 'post', foods: ['', '', ''] },
       ),
     ],
-    limits: `Tax and tip are each rounded to the nearest cent, half a cent up. ${CENTS} Tipping customs differ by country, so the 18% here is only a starting number.`,
+    limits: `Tax and tip are each rounded to the nearest cent, half a cent up. ${EITHER} Tipping customs differ by country, so the 18% here is only a starting number.`,
     related: [
       ['split-bill-calculator', 'Split a bill that has no tax or tip to add.'],
       ['tools/settle-up', 'Several people paid? Work out who pays whom.'],
@@ -136,7 +138,7 @@ export const guides: Record<string, Guide> = {
         { people, total: '100', mode: 'percent', percent: ['50', '30', '20'] },
       ),
     ],
-    limits: `${CENTS} It splits one bill at a time and does not add tax or a tip.`,
+    limits: `${EITHER} It splits one bill at a time and does not add tax or a tip.`,
     related: [
       ['restaurant-bill-calculator', 'Add tax and a tip before you split.'],
       ['rent-split-calculator', 'Split rent by room size.'],

@@ -42,6 +42,7 @@ import {
   type Condition,
   type FurnitureType,
 } from '@/lib/home-math';
+import { parseAmount } from '@/lib/calc-format';
 import { currencyDigits, formatMinor, sumMinor } from '@/lib/split-math';
 
 /* The screens of the calculators at the top level of the site. The sums are in lib/calc-results.ts. */
@@ -595,7 +596,8 @@ export function ContentsInsuranceCalculator() {
   const digits = currencyDigits(s.currency);
   // Once anything is in the list, its sum is the value; typing a value clears the list.
   const listed = s.list.some((x) => x.trim());
-  const total = listed ? sumMinor(s.list, digits) : null;
+  const plain = s.list.every((x) => !x.trim() || parseAmount(x, digits) !== null);
+  const total = listed && plain ? sumMinor(s.list, digits) : null;
   return (
     <CalcLayout>
       <InputPanel

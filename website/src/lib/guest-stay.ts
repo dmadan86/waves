@@ -78,7 +78,8 @@ export function computeStay(o: StayInputs): { result: StayResult | null; errors:
     room: o.room,
   });
   if (!Number.isSafeInteger(r.total)) {
-    return { result: null, errors: { rent: 'These amounts are too large to work out.' } };
+    // No one field is wrong, so none is marked; stayOutcome says it.
+    return { result: null, errors };
   }
   return { result: { ...r, nights, perNight: Math.round(r.total / nights) }, errors };
 }
@@ -104,13 +105,15 @@ export function stayMessage(o: StayInputs, r: StayResult): string {
 
 /** The same result in the shape every calculator shows (calc-results.ts). */
 export function stayOutcome(o: StayInputs): Outcome {
-  const { result: r } = computeStay(o);
+  const { result: r, errors } = computeStay(o);
   const m = (x: number) => stayMoney(x, o.currency);
   if (!r) {
     return {
       label: 'Guest’s share',
       value: null,
-      sub: 'Check the highlighted fields to see the amount.',
+      sub: Object.keys(errors).length
+        ? 'Check the highlighted fields to see the amount.'
+        : 'These amounts are too large to work out.',
       sections: [],
     };
   }

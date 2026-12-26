@@ -12,6 +12,7 @@ import {
   parseCount,
   stayMessage,
   stayMoney,
+  stayOutcome,
 } from '../src/lib/guest-stay.ts';
 import { findCurrency } from '../src/lib/calc-format.ts';
 import { currencyDigits } from '../src/lib/split-math.ts';
@@ -81,6 +82,13 @@ test('bad input is refused with a message, never a number', () => {
 
 test('a huge amount is called too large', () => {
   assert.match(stay({ rent: '18009999999999999' }).errors.rent, /too large/);
+  // Too many decimals is said first: the size is fine.
+  assert.match(stay({ rent: '12345678901234.567' }).errors.rent, /up to 2 decimals/);
+  // Only the sum is too large, so no field is blamed.
+  const over = { rent: '0', utilities: '0', groceries: '90071992547409.91', residents: '1' };
+  const o = { ...STAY_DEFAULTS, ...over, nights: '365' };
+  assert.deepEqual(computeStay(o).errors, {});
+  assert.match(stayOutcome(o).sub, /too large/);
 });
 
 test('blank groceries are zero, and precision follows the currency', () => {

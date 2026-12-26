@@ -53,7 +53,7 @@ From `website/`:
 ```sh
 node --import ./tests/alias.mjs --test tests/calculators.test.mjs
 pnpm build && pnpm start
-node --import ./tests/alias.mjs tests/calculators-html.mjs http://localhost:3000
+node --import ./tests/alias.mjs tests/calculators-html.mjs 3000
 ```
 
 The first fails if a calculator has no group, route, drawing, guide or worked example, or if a published

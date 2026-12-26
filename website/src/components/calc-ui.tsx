@@ -27,6 +27,8 @@ type Store = {
   note: string;
   /** True until something is typed: the numbers are ours, not theirs. */
   sample: boolean;
+  /** Counts what `replace` did, so two removals with the same note are still two. */
+  step: number;
 };
 
 type Calc<S> = Omit<Store, 's' | 'past'> & {
@@ -49,20 +51,26 @@ export function CalcProvider({
   defaults: object;
   children: React.ReactNode;
 }) {
-  const start: Store = { s: defaults, past: null, note: '', sample: true };
+  const start: Store = { s: defaults, past: null, note: '', sample: true, step: 0 };
   const [store, setStore] = useState(start);
   const replace = (next: object, note: string, sample = false) =>
-    setStore((o) => ({ s: next, past: o.s, note, sample }));
+    setStore((o) => ({ s: next, past: o.s, note, sample, step: o.step + 1 }));
   return (
     <CalcContext.Provider
       value={{
         ...store,
         canUndo: store.past !== null,
         set: (patch) =>
-          setStore((o) => ({ s: { ...o.s, ...patch }, past: null, note: '', sample: false })),
+          setStore((o) => ({ ...o, s: { ...o.s, ...patch }, past: null, note: '', sample: false })),
         replace,
         undo: () =>
-          setStore((o) => ({ s: o.past ?? o.s, past: null, note: 'Put back.', sample: false })),
+          setStore((o) => ({
+            ...o,
+            s: o.past ?? o.s,
+            past: null,
+            note: 'Put back.',
+            sample: false,
+          })),
         reset: () => replace(defaults, 'Back to the starting example.', true),
       }}
     >
@@ -609,7 +617,7 @@ export function InputPanel({
   currency?: { code: string; onCode: (code: string) => void };
   children: React.ReactNode;
 }) {
-  const { note, canUndo, undo, reset, sample } = useCalc<object>();
+  const { note, step, canUndo, undo, reset, sample } = useCalc<object>();
   const id = useId();
   const panel = useRef<HTMLElement>(null);
   const back = useRef<HTMLButtonElement>(null);
@@ -618,7 +626,7 @@ export function InputPanel({
     if (canUndo && document.activeElement === document.body) {
       back.current?.focus({ preventScroll: true });
     }
-  }, [canUndo, note]);
+  }, [canUndo, step]);
   return (
     <section
       ref={panel}

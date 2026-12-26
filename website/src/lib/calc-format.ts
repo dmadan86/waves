@@ -68,10 +68,14 @@ export function findCurrency(
 export function amountError(text: string, digits: number, optional: boolean): string | undefined {
   if (!text.trim()) return optional ? undefined : 'Enter an amount, or 0.';
   if (parseAmount(text, digits) !== null) return undefined;
-  // Right shape, but past what can be counted exactly.
-  if (/^[\d,]{14,}(\.\d*)?$/.test(text.trim())) return 'That amount is too large.';
-  const loose = /^[\d,]*\.\d+$/.test(text.trim());
+  const [whole, frac = '', ...more] = text.trim().split('.');
+  const loose = !more.length && /^[\d,]*$/.test(whole) && /^\d+$/.test(frac);
   if (loose && digits === 0) return 'This currency has no decimals. Enter a whole number.';
+  if (loose && frac.length > digits)
+    return `Use a number with up to ${digits} decimals, like 1,800.50.`;
+  // Right shape, but past what can be counted exactly.
+  if (/^[\d,]{14,}$/.test(whole) && (loose || !frac) && !more.length)
+    return 'That amount is too large.';
   if (loose) return `Use a number with up to ${digits} decimals, like 1,800.50.`;
   return 'Enter a number, like 1,800. No letters or minus sign.';
 }

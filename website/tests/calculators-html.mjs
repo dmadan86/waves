@@ -1,21 +1,33 @@
 // Checks the calculator pages as a crawler gets them, without running any script.
-// Build and start the site, then: node --import ./tests/alias.mjs tests/calculators-html.mjs [origin]
+// Build and start the site, then: node --import ./tests/alias.mjs tests/calculators-html.mjs [port]
 import assert from 'node:assert/strict';
 
-const origin = process.argv[2] ?? 'http://localhost:3000';
-const site = 'https://openwaves.ai';
+const port = Number(process.argv[2] ?? 3000);
+assert.ok(Number.isInteger(port) && port > 0 && port < 65536, 'the port the site runs on');
 const { calculators } = await import('@/content/calculators');
+const { absoluteUrl } = await import('@/lib/site');
+
+/** What a reader sees: comments go, a tag becomes a space, script bodies are left out. */
+const visible = (html) =>
+  html
+    .split('<')
+    .map((part, i) => {
+      if (i === 0) return part;
+      if (/^script/i.test(part)) return ' ';
+      const rest = part.slice(part.indexOf('>') + 1);
+      return part.startsWith('!--') ? rest : ` ${rest}`;
+    })
+    .join('');
 
 const decode = (s) =>
   s
-    .replace(/<!--.*?-->/g, '')
     .replace(/&#x27;|&#39;/g, "'")
     .replace(/&quot;/g, '"')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&amp;/g, '&');
 const get = async (path) => {
-  const res = await fetch(origin + path, { redirect: 'manual' });
+  const res = await fetch(new URL(path, `http://localhost:${port}`), { redirect: 'manual' });
   return { status: res.status, headers: res.headers, html: await res.text() };
 };
 const all = (html, re) => [...html.matchAll(re)].map((m) => decode(m[1]));
@@ -33,10 +45,9 @@ await Promise.all(
     const { status, headers, html } = await get(`/en/${slug}`);
     check(status === 200, `status ${status}`);
     check(!/noindex/i.test(headers.get('x-robots-tag') ?? ''), 'noindex header');
-    const url = `${site}/en/${slug}`;
+    const url = absoluteUrl(`/en/${slug}`);
     const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
-    const words = decode(main.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' '));
-    const flat = words.replace(/\s+/g, ' ');
+    const flat = decode(visible(main)).replace(/\s+/g, ' ');
 
     check(/<html[^>]* lang="en(-US)?"/.test(html), 'lang');
     check(/<html[^>]* dir="ltr"/.test(html), 'dir');
