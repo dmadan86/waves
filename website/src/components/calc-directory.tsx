@@ -30,6 +30,8 @@ export function CalcDirectory({ groups }: { groups: DirectoryGroup[] }) {
   const reset = () => {
     setQuery('');
     setGroup('');
+    // The button that was pressed is about to go; keep the keyboard on the page.
+    document.getElementById('calc-search')!.focus();
   };
 
   return (
