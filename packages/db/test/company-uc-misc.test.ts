@@ -95,9 +95,8 @@ describe('deletion and retention', () => {
       expect(st.has_free_slot).toBe(true);
     }));
 
-  // Observed: waves_purge_deleted_groups skips type 'company' for ever (migration 20261219090000 says retention is
-  // "a separate decision"), so a deleted company is never purged.
-  it.fails('C1260 [FAIL] a deleted company is purged later (40 days after delete)', () =>
+  // Fixed by migration 20270424090000 (it used to skip type 'company' for ever).
+  it('C1260 a deleted company is purged later (40 days after delete)', () =>
     scenario(async () => {
       await as(0, () => q('SELECT waves_delete_group($1)', [env.g.groupId]));
       await q("UPDATE groups SET deleted_at=now()-interval '40 days' WHERE id=$1", [env.g.groupId]);
@@ -105,8 +104,7 @@ describe('deletion and retention', () => {
       expect((await row('SELECT count(*)::int n FROM groups WHERE id=$1', [env.g.groupId])).n).toBe(
         0,
       );
-    }),
-  );
+    }));
 
   // Missing: there is no restore RPC and the owner's direct UPDATE of groups.deleted_at is refused.
   it('C1261 [MISSING] an owner cannot restore a deleted company: no restore RPC, direct write refused', () =>

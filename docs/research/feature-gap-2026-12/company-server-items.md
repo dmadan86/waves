@@ -31,26 +31,19 @@ sees own team). A crew member never gets a reminder about someone else's entry.
 **Tests.** SQL tests in `packages/db` against the local Postgres: one per branch, plus the dedupe
 (running the job twice in a day sends one push) and the summary rule.
 
-## 7. Purging deleted companies
+## 7. Purging deleted companies (built)
 
-**Bug.** `waves_purge_deleted_groups` (migration `20261219090000_purge_deleted_groups`) selects
-`deleted_at < now() - interval '30 days' AND type <> 'company'`, so a deleted company is never
-purged. Its entries, files and people stay forever.
+Fixed by migration `20270424090000_purge_deleted_companies`. Two bugs, not one:
 
-**Why it was excluded.** Company rows reference more tables than a normal group: entries, photos
-in the `company-entry-images` bucket, vendors, documents, attendance, two-step records. A bare
-`DELETE FROM groups` either fails on a foreign key or orphans storage objects.
+1. The daily purge skipped companies, so their records stayed for good. Dropping the filter alone
+   would have failed: company rows point at members with plain foreign keys, and one failure rolled
+   back the whole batch. Those keys are now deferrable, and each company is purged on its own.
+2. A company that had paid back a claim with a photo could not be deleted at all
+   (`ENTRY_REIMBURSED`), because deleting a company clears its photos and paid claims are frozen.
 
-**Proposal.**
+No new column was needed: photos and files are queued for `storage-sweep` when the company is
+deleted. Complaints and the moderation log outlive the company on purpose.
 
-1. Inventory every table with a `group_id` (or reachable from one) and confirm each has
-   `ON DELETE CASCADE`, or add the missing cascades in the migration.
-2. Remove the storage objects first: a small edge function (or the existing storage sweeper) lists
-   `company-entry-images/<group_id>/` and company file prefixes and deletes them, then marks the
-   group `storage_purged_at`. The SQL purge only takes companies where that column is set.
-3. Drop the `type <> 'company'` filter in a new `CREATE OR REPLACE` of the function, guarded by
-   `AND (type <> 'company' OR storage_purged_at IS NOT NULL)`.
-4. Keep the 30-day window. For the first production run, unschedule or pause the daily `waves-purge-deleted-groups` job (its default limit is 50), run the function by hand with `p_limit = 1`, check the result, then restore the schedule.
-
-**Tests.** A local-Postgres test that builds a deleted company with one row in every child table
-and checks the purge removes all of it and leaves other companies untouched.
+**Before deploying:** every company deleted more than 30 days ago is erased for good on the next
+run (daily, limit 50). Count them first:
+`SELECT count(*) FROM groups WHERE type = 'company' AND deleted_at < now() - interval '30 days';`

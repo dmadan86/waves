@@ -4,8 +4,6 @@
  * puts those guards back afterwards.
  */
 
-import { readFileSync } from 'node:fs';
-
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Client } from 'pg';
 
@@ -15,15 +13,6 @@ let client: Client;
 
 beforeAll(async () => {
   client = await connect();
-  await client.query(
-    readFileSync(
-      new URL(
-        '../prisma/migrations/20261219090000_purge_deleted_groups/migration.sql',
-        import.meta.url,
-      ),
-      'utf8',
-    ),
-  );
 });
 
 afterAll(async () => {
