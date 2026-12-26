@@ -4,9 +4,9 @@
  * placement path must clear only drafts that actually landed. The source is
  * small enough to pin those contracts without mounting the native screen.
  *
- * There is no longer a selection *mode* to end — the tick boxes are always out,
- * so `setSelecting(false)` has no meaning and clearing the ticks is the whole of
- * "done". The contracts below are the same ones, restated against what is left.
+ * A selection is simply "something is ticked": a long press ticks the first row
+ * and brings the tick boxes out, and clearing the ticks puts them away. There is
+ * no separate mode flag to fall out of step with the ticks.
  */
 
 import { readFileSync } from 'node:fs';
@@ -30,6 +30,28 @@ describe('Review selection source contracts', () => {
   it('selects only visible single rows, not hidden members folded into a batch', () => {
     expect(SCREEN).toContain("feedItems.filter((item) => item.kind === 'single')");
     expect(SCREEN).toContain('selected.has(row.id) && selectableSet.has(row.id)');
+  });
+
+  it('shows tick boxes only during a selection, which a long press starts', () => {
+    expect(SCREEN).toContain('const selecting = chosenRows.length > 0;');
+    expect(SCREEN).toContain('ticking={selecting}');
+    expect(SCREEN).not.toContain('ticking={ticking}');
+    expect(SCREEN).toContain('onPress={ticking && !bare ? onToggleSelected : onAssign}');
+  });
+
+  it('keeps the long press handler during a selection, so lifting does not untick', () => {
+    // React Native only drops the tap after a long press while onLongPress is set.
+    const longPress = SCREEN.slice(
+      SCREEN.indexOf('onLongPress={'),
+      SCREEN.indexOf('delayLongPress={250}'),
+    );
+    expect(longPress).toContain('onToggleSelected');
+    expect(longPress).not.toContain('ticking');
+  });
+
+  it('offers selecting without the gesture: in the row menu and to a screen reader', () => {
+    expect(SCREEN).toContain("name: 'startSelecting', label: t.captures.select");
+    expect(SCREEN).toContain('label: t.captures.select,\n');
   });
 
   it('keeps the ticks when one visible row is assigned on its own', () => {
