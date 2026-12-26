@@ -4,13 +4,16 @@
 appId: app.waves.mobile
 ---
 - runFlow: login.yaml
-- assertVisible: 'Your groups'
+- assertVisible:
+    id: 'home-dashboard'
 
 # Header avatar → the profile/settings list → the tag manager.
 - tapOn: 'Account'
 - scrollUntilVisible:
     element: 'Tags & categories'
     direction: DOWN
+    # The row first counts as visible while it is still under the bottom bar, where a tap misses.
+    centerElement: true
 - tapOn: 'Tags & categories'
 - assertVisible: 'Tags & categories'
 # A built-in is present in the ordered list (proof the catalog rendered).
@@ -48,7 +51,10 @@ appId: app.waves.mobile
 
 # With no description, the selected tag names the expense.
 - tapOn: 'Category, .*'
-- assertVisible: 'Client dinner'
+# Custom tags sit after the ten built-ins, below the fold.
+- scrollUntilVisible:
+    element: 'Client dinner'
+    direction: DOWN
 - tapOn: 'Client dinner'
 - tapOn: 'Save expense'
 

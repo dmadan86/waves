@@ -37,7 +37,8 @@ appId: app.waves.mobile
 - repeat:
     times: 4
     while:
-      notVisible: 'Your groups'
+      notVisible:
+        id: 'home-dashboard'
     commands:
       - extendedWaitUntil:
           visible:
@@ -48,19 +49,22 @@ appId: app.waves.mobile
           id: 'intro-skip'
           optional: true
       - extendedWaitUntil:
-          visible: 'Your groups'
+          visible:
+            id: 'home-dashboard'
           timeout: 15000
           optional: true
       - runFlow:
           when:
-            notVisible: 'Your groups'
+            notVisible:
+              id: 'home-dashboard'
           commands:
             - launchApp
 
 # The dashboard appears once the first sync has pulled the seeded group. Give it
 # room — a cold sign-in does an auth round-trip and a full cursor pull.
 - extendedWaitUntil:
-    visible: 'Your groups'
+    visible:
+      id: 'home-dashboard'
     timeout: 40000
 - extendedWaitUntil:
     visible: 'Goa trip'

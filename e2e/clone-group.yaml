@@ -18,7 +18,8 @@ appId: app.waves.mobile
 - runFlow: login.yaml
 
 # Home shows the group we will clone.
-- assertVisible: 'Your groups'
+- assertVisible:
+    id: 'home-dashboard'
 - assertVisible: 'Goa trip'
 
 # Into the group, then its settings, then Duplicate.
@@ -41,17 +42,23 @@ appId: app.waves.mobile
     direction: DOWN
 - tapOn: 'Remove Priya'
 - assertNotVisible: 'Remove Priya'
-- hideKeyboard
+# No hideKeyboard here: nothing opened a keyboard, and on Android it then sends Back, which left
+# the duplicate screen and put the flow on the original group's settings.
 
 # Make the group. It lands on the new group's own screen.
 - scrollUntilVisible:
     element: 'Create group'
     direction: DOWN
 - tapOn: 'Create group'
+# A new group can ask for your phone number first; not what this flow tests.
+- tapOn:
+    text: 'Later'
+    optional: true
 - assertVisible: 'Goa trip copy'
 
 # And the original is untouched — still on Home alongside the copy.
 - tapOn: 'Home'
-- assertVisible: 'Your groups'
+- assertVisible:
+    id: 'home-dashboard'
 - assertVisible: 'Goa trip'
 - assertVisible: 'Goa trip copy'

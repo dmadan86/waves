@@ -1,0 +1,16 @@
+# iOS stand-in for Maestro's Android-only `back`: the screen's own Back or Close, else the
+# left-edge swipe. run-maestro.sh swaps it in.
+appId: app.wavs.mobile
+---
+- runFlow:
+    when:
+      visible: '^(Back|Close)$'
+    commands:
+      - tapOn: '^(Back|Close)$'
+- runFlow:
+    when:
+      notVisible: '^(Back|Close)$'
+    commands:
+      - swipe:
+          start: '1%,50%'
+          end: '90%,50%'

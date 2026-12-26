@@ -11,7 +11,8 @@ appId: app.waves.mobile
 - runFlow: login.yaml
 
 # Home → new group
-- assertVisible: 'Your groups'
+- assertVisible:
+    id: 'home-dashboard'
 - tapOn: 'New group'
 
 # The cover-emoji (icon) picker is always available — free for everyone.

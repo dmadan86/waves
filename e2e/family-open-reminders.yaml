@@ -1,0 +1,15 @@
+# Sub-flow (like login.yaml; do not run it alone): from the Family space's Home to its Reminders.
+# The row sits below the month and the bills on the space's Transactions tab.
+appId: app.waves.mobile
+---
+- extendedWaitUntil:
+    visible: 'Transactions'
+    timeout: 30000
+- tapOn: 'Transactions'
+- scrollUntilVisible:
+    element:
+      id: 'family-reminders-row'
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: 'family-reminders-row'

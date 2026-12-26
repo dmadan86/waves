@@ -8,12 +8,7 @@ appId: app.waves.mobile
 - runFlow: login.yaml
 
 - tapOn: 'Our home'
-- extendedWaitUntil:
-    visible:
-      id: 'family-reminders-row'
-    timeout: 30000
-- tapOn:
-    id: 'family-reminders-row'
+- runFlow: family-open-reminders.yaml
 - tapOn:
     id: 'reminders-add'
 - tapOn:
@@ -35,8 +30,7 @@ appId: app.waves.mobile
 - stopApp
 - launchApp
 - tapOn: 'Our home'
-- tapOn:
-    id: 'family-reminders-row'
+- runFlow: family-open-reminders.yaml
 - extendedWaitUntil:
     visible: 'Rent due'
     timeout: 15000
