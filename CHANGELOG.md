@@ -4,6 +4,13 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and each secti
 
 ## Unreleased
 
+- A deleted business is now erased for good after 30 days, like any other group. Complaints about it and the moderation record are kept.
+- An owner can delete a business even after paying back a claim that has a photo.
+- Vendor orders: when a vendor does not use the app, the business can mark the order received.
+- Fixed: "Add a site" in a business did nothing.
+- Fixed: on Android the keyboard no longer covers the Save button in a sheet, and Save works on the first tap.
+- Fixed: buttons no longer cover the total on vendor orders and payments, or clip their labels on bills.
+- Signing in with an email that has many digits offers a code by email, not by text.
 - "Paid this month" in a business now counts what was paid to vendors, not only wages and claims.
 
 **Phone-only Personal and Family, in progress (nothing visible yet)**

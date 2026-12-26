@@ -97,6 +97,26 @@ export function setTabBarFab(shown: boolean): void {
   fabListeners.forEach((fn) => fn());
 }
 
+let atSide = false;
+const sideListeners = new Set<() => void>();
+const subscribeSide = (fn: () => void): (() => void) => {
+  sideListeners.add(fn);
+  return () => sideListeners.delete(fn);
+};
+/** The app says the destinations are down the side (a tablet), so nothing sits over a page's foot. */
+export function setTabBarAtSide(side: boolean): void {
+  if (atSide === side) return;
+  atSide = side;
+  sideListeners.forEach((fn) => fn());
+}
+export function useTabBarAtSide(): boolean {
+  return useSyncExternalStore(
+    subscribeSide,
+    () => atSide,
+    () => false,
+  );
+}
+
 /** The bar's own content height, above the system inset. WhatsApp sits ~56–64. */
 export const BAR_HEIGHT = 56;
 
@@ -145,9 +165,11 @@ const MEASURE_WIDTH = 2000;
 export function useTabBarClearance(): number {
   const insets = useSafeAreaInsets();
   const fab = useSyncExternalStore(subscribeFab, () => fabShown);
+  const side = useTabBarAtSide();
   const keyboardUp = useKeyboardUp();
   // The keyboard covers the bar, so its room would only float a pinned Save over an empty strip.
   if (keyboardUp) return spacing.sm;
+  if (side) return insets.bottom + spacing.lg;
   // The raised centre button pokes CENTER_RAISE + CENTER_RIM above the bar: clear that, then leave a
   // breath (spacing.lg) so the last row ends above the button's rim, not under it.
   return (

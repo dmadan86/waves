@@ -65,7 +65,10 @@ function Inner({
       </Page>
     );
   const side = d.vendors.isVendor ? 'vendor' : 'company';
-  const actions = d.company.suspended || order.pending ? [] : orderActions(side, order.status);
+  const actions =
+    d.company.suspended || order.pending
+      ? []
+      : orderActions(side, order.status, !!vendor?.memberId);
   const canEdit = side === 'company' && d.canManage && order.status === 'sent' && !order.pending;
   const run = (to: VendorOrderStatus) =>
     void action.run(
@@ -141,7 +144,7 @@ function Inner({
             disabled={action.busy}
             onClick={() => run('delivered')}
           >
-            {s.markDelivered}
+            {side === 'vendor' ? s.markDelivered : s.goodsReceived}
           </button>
         ) : null}{' '}
         {canEdit ? (

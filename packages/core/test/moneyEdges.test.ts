@@ -1,6 +1,6 @@
 /** Edge cases in the money maths: rounding, units, month ends, mixed currencies, wage periods. */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 
 import {
   allocateSettlement,

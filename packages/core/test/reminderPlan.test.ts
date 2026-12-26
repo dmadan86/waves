@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { applyOps, type MergeOp, type Store } from '../src/e2ee/merge';
 import {

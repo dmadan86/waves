@@ -1,6 +1,6 @@
 /** Money-maths gap fillers: Money value type, per-currency minor units, split/balance/settlement invariants. */
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 
 import {
   absolute,
