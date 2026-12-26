@@ -7,6 +7,9 @@ import '@/lib/intlPolyfill';
 // activity). Before anything that creates a client holding on to `fetch`.
 import '@/lib/netLogInstall';
 
+// Starts gesture handler's native module before its root view mounts (see the file).
+import '@/lib/gestureHandlerInstall';
+
 import { useEffect, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';

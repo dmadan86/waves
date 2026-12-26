@@ -38,7 +38,7 @@ import {
 import { actorName } from '@/data/types';
 import { GroupMark } from '@/components/GroupMark';
 import { PersonAvatar } from '@/components/PersonAvatar';
-import { PlainHeader } from '@/components/standard';
+import { PlainHeader, SectionHeader } from '@/components/standard';
 import { useBlockedUsers } from '@/data/blocked';
 import { ActivityDateFilter, type DateRange } from '@/components/ActivityDateFilter';
 import { FeedSkeleton } from '@/components/Skeletons';
@@ -499,12 +499,6 @@ const ActivityFeedRow = memo(function ActivityFeedRow({
     backgroundColor: pill?.bg,
     flexShrink: 1,
   };
-  const divider: ViewStyle = {
-    width: 1,
-    alignSelf: 'stretch',
-    marginHorizontal: theme.spacing.sm,
-    backgroundColor: theme.color.border,
-  };
 
   return (
     <Pressable
@@ -590,9 +584,18 @@ const ActivityFeedRow = memo(function ActivityFeedRow({
             </Row>
           ) : null}
         </View>
-        <View style={divider} />
-        <View style={{ alignItems: 'flex-end', justifyContent: 'center', maxWidth: '42%' }}>
-          <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: muted }}>
+        {/* One fixed column, so every row's time and amount line up down the card. */}
+        <View
+          style={{
+            alignItems: 'flex-end',
+            justifyContent: 'center',
+            gap: 4,
+            minWidth: 72,
+            maxWidth: '42%',
+            marginStart: theme.spacing.sm,
+          }}
+        >
+          <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: muted }}>
             {view.timestamp}
           </Text>
           {view.amountText ? (
@@ -601,7 +604,7 @@ const ActivityFeedRow = memo(function ActivityFeedRow({
               style={{
                 fontSize: 16,
                 lineHeight: 21,
-                fontWeight: '800',
+                fontWeight: '700',
                 // A deleted bill's amount is struck through in red: it no longer counts.
                 ...(view.amountStrike
                   ? { color: theme.color.negativeText, textDecorationLine: 'line-through' }
@@ -629,7 +632,7 @@ const ActivityFeedRow = memo(function ActivityFeedRow({
 });
 
 /**
- * A day's header card: a calendar glyph, "Today · Dec 7, 2026", how many
+ * A day's heading, the standard section header: "Today · Dec 7, 2026", how many
  * events it holds, and a chevron. Tapping folds the day away or opens it, so a
  * long history reads as a column of days rather than one endless list.
  */
@@ -650,7 +653,6 @@ function DayHeader({
   hint: string;
   theme: ReturnType<typeof useTheme>;
 }) {
-  const press = usePressWash();
   return (
     <Pressable
       accessibilityRole="button"
@@ -658,34 +660,29 @@ function DayHeader({
       accessibilityLabel={`${title}, ${count}`}
       accessibilityHint={hint}
       onPress={onToggle}
-      onPressIn={press.handlers.onPressIn}
-      onPressOut={press.handlers.onPressOut}
+      hitSlop={4}
       style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: theme.spacing.sm,
-        minHeight: 52,
-        paddingHorizontal: theme.spacing.md,
+        minHeight: 44,
+        justifyContent: 'center',
         marginTop: first ? theme.spacing.md : theme.spacing.lg,
         marginBottom: expanded ? theme.spacing.sm : 0,
-        borderRadius: theme.radius.lg,
-        backgroundColor: theme.color.brandSoft,
-        overflow: 'hidden',
       }}
     >
-      {press.wash}
-      <Ionicons name="calendar-outline" size={iconSize.md} color={theme.color.brand} />
-      <Text numberOfLines={1} style={{ flex: 1, fontSize: 16, fontWeight: '800' }}>
-        {title}
-      </Text>
-      <Text variant="caption" tone="muted" numberOfLines={1}>
-        {count}
-      </Text>
-      {/* Up and down read the same either way round, so no RTL mirroring. */}
-      <Ionicons
-        name={expanded ? 'chevron-up' : 'chevron-down'}
-        size={iconSize.sm}
-        color={theme.color.textMuted}
+      <SectionHeader
+        title={title}
+        trailing={
+          <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+            <Text variant="caption" tone="muted" numberOfLines={1}>
+              {count}
+            </Text>
+            {/* Up and down read the same either way round, so no RTL mirroring. */}
+            <Ionicons
+              name={expanded ? 'chevron-up' : 'chevron-down'}
+              size={iconSize.sm}
+              color={theme.color.textMuted}
+            />
+          </Row>
+        }
       />
     </Pressable>
   );
