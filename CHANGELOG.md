@@ -5,6 +5,7 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and each secti
 ## Unreleased
 
 - Vendor orders: when a vendor does not use the app, the business can mark the order received.
+
 **Phone-only Personal and Family, in progress (nothing visible yet)**
 
 - Every slice ships dark behind a flag: signed, end-to-end encrypted sync between phones, the Family money store, local recurring expenses and reminders, a local Personal store, and a fuller Personal backup. Design in `docs/specs/local-only-personal-couple.md`.
