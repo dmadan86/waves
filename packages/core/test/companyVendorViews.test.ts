@@ -13,6 +13,7 @@ import {
   openVendorBills,
   type Vendor,
   type VendorLine,
+  paidToVendors,
 } from '../src';
 
 const vendor = (id: string, name: string, phone: string | null = null): Vendor => ({
@@ -208,5 +209,24 @@ describe('splitVendorPayment', () => {
   });
   it('a chosen advance stays an advance', () => {
     expect(splitVendorPayment(700n, 100n, 'advance')).toEqual({ payment: 0n, advance: 100n });
+  });
+});
+
+describe('paidToVendors', () => {
+  const pay = (occurredOn: string, amount: bigint, over: Record<string, unknown> = {}) =>
+    ({ kind: 'payment', status: 'approved', deleted: false, occurredOn, amount, ...over }) as never;
+  it('splits payments into this month and last, and leaves out bills and deleted lines', () => {
+    expect(
+      paidToVendors(
+        [
+          pay('2027-01-05', 100n),
+          pay('2026-12-31', 40n),
+          pay('2026-11-30', 7n),
+          pay('2027-01-06', 9n, { deleted: true }),
+          pay('2027-01-06', 9n, { kind: 'bill' }),
+        ],
+        '2027-01-20',
+      ),
+    ).toEqual({ thisMonth: 100n, lastMonth: 40n });
   });
 });

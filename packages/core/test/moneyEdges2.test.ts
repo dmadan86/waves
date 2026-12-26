@@ -4,7 +4,7 @@
  * moneyEdges.test.ts, which covers company/phase4, wealth, simplify, convert and
  * settlement/apply.
  */
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {

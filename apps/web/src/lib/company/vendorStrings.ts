@@ -218,6 +218,7 @@ export const vendorStringsEn = {
   ordCancelled: 'Cancelled',
   accept: 'Accept',
   markDelivered: 'Mark delivered',
+  goodsReceived: 'Mark received',
   cancelOrder: 'Cancel order',
   cancelOrderConfirm: 'Cancel this order?',
   orderTimeline: 'Timeline',
