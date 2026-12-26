@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 
 import { computeShares, sumShares } from '../src/split/computeShares.js';
 import { SplitError, type MemberId } from '../src/split/types.js';
