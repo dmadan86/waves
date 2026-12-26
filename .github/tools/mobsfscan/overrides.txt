@@ -7,7 +7,7 @@ pyjwt>=2.15.1
 # semgrep moves past mobsfscan 1.2.0's own pin (1.172.0) so uv resolves its real dependency
 # set (1.189 added structlog); bump this line by hand, then regenerate and run the scan.
 semgrep==1.190.0
-mcp>=2.4.0,<3
+mcp>=2.4.1,<3
 wcmatch>=13.0.2,<14
 opentelemetry-api>=1.45.3,<1.46
 opentelemetry-sdk>=1.45.3,<1.46
