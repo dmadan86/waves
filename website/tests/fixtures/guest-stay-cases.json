@@ -1,0 +1,114 @@
+[
+  {
+    "currency": "USD",
+    "residents": 2,
+    "nights": 5,
+    "room": "own",
+    "monthlyRent": 1800,
+    "monthlyUtilities": 150,
+    "dailyGroceries": 0,
+    "expected": {
+      "rent": 100,
+      "utilities": 8.33,
+      "groceries": 0,
+      "total": 108.33,
+      "withoutRent": 8.33
+    }
+  },
+  {
+    "currency": "USD",
+    "residents": 2,
+    "nights": 5,
+    "room": "shared",
+    "monthlyRent": 1800,
+    "monthlyUtilities": 150,
+    "dailyGroceries": 0,
+    "expected": {
+      "rent": 50,
+      "utilities": 8.33,
+      "groceries": 0,
+      "total": 58.33,
+      "withoutRent": 8.33
+    }
+  },
+  {
+    "currency": "USD",
+    "residents": 2,
+    "nights": 5,
+    "room": "sofa",
+    "monthlyRent": 1800,
+    "monthlyUtilities": 150,
+    "dailyGroceries": 12,
+    "expected": {
+      "rent": 25,
+      "utilities": 8.33,
+      "groceries": 20,
+      "total": 53.33,
+      "withoutRent": 28.33
+    }
+  },
+  {
+    "currency": "INR",
+    "residents": 2,
+    "nights": 6,
+    "room": "shared",
+    "monthlyRent": 30000,
+    "monthlyUtilities": 3000,
+    "dailyGroceries": 0,
+    "expected": {
+      "rent": 1000,
+      "utilities": 200,
+      "groceries": 0,
+      "total": 1200,
+      "withoutRent": 200
+    }
+  },
+  {
+    "currency": "JPY",
+    "residents": 2,
+    "nights": 5,
+    "room": "own",
+    "monthlyRent": 180000,
+    "monthlyUtilities": 15000,
+    "dailyGroceries": 0,
+    "expected": {
+      "rent": 10000,
+      "utilities": 833,
+      "groceries": 0,
+      "total": 10833,
+      "withoutRent": 833
+    }
+  },
+  {
+    "currency": "KWD",
+    "residents": 1,
+    "nights": 1,
+    "room": "own",
+    "monthlyRent": 300,
+    "monthlyUtilities": 30,
+    "dailyGroceries": 2.246,
+    "expected": {
+      "rent": 5,
+      "utilities": 0.5,
+      "groceries": 1.123,
+      "total": 6.623,
+      "withoutRent": 1.623
+    }
+  },
+  {
+    "currency": "USD",
+    "residents": 1,
+    "nights": 1,
+    "room": "sofa",
+    "monthlyRent": 0,
+    "monthlyUtilities": 0,
+    "dailyGroceries": 0,
+    "expected": {
+      "rent": 0,
+      "utilities": 0,
+      "groceries": 0,
+      "total": 0,
+      "withoutRent": 0
+    }
+  }
+]
