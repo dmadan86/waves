@@ -3819,6 +3819,7 @@ export const ar: UiStrings = {
     ordCancelled: 'ملغى',
     accept: 'قبول',
     markDelivered: 'تحديد كمُسلَّم',
+    goodsReceived: 'تحديد كمُستلَم',
     cancelOrder: 'إلغاء الطلب',
     cancelOrderConfirm: 'إلغاء هذا الطلب؟',
     orderTimeline: 'الجدول الزمني',

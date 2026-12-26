@@ -51,7 +51,8 @@ export default function CompanyVendorOrderDetailScreen() {
       </Screen>
     );
   const side = view.isVendor ? 'vendor' : 'company';
-  const actions = suspended || order.pending ? [] : orderActions(side, order.status);
+  const actions =
+    suspended || order.pending ? [] : orderActions(side, order.status, !!vendor?.memberId);
   const run = (to: VendorOrderStatus) => change.mutate({ orderId: order.id, to });
   const canEdit = side === 'company' && view.canManage && !suspended && order.status === 'sent';
   const pdf = async () => {
@@ -163,7 +164,7 @@ export default function CompanyVendorOrderDetailScreen() {
             {actions.includes('delivered') ? (
               <Button
                 fullWidth
-                label={s.markDelivered}
+                label={side === 'vendor' ? s.markDelivered : s.goodsReceived}
                 variant="brand"
                 disabled={change.isPending}
                 onPress={() => run('delivered')}

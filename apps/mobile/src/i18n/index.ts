@@ -3848,6 +3848,7 @@ export interface UiStrings {
     ordCancelled: string;
     accept: string;
     markDelivered: string;
+    goodsReceived: string;
     cancelOrder: string;
     cancelOrderConfirm: string;
     orderTimeline: string;
@@ -13774,6 +13775,7 @@ const en: UiStrings = {
     ordCancelled: 'Cancelled',
     accept: 'Accept',
     markDelivered: 'Mark delivered',
+    goodsReceived: 'Mark received',
     cancelOrder: 'Cancel order',
     cancelOrderConfirm: 'Cancel this order?',
     orderTimeline: 'Timeline',

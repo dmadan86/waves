@@ -715,6 +715,7 @@ export const companyHi: CompanyStrings = {
     ordCancelled: 'रद्द',
     accept: 'मंज़ूर करें',
     markDelivered: 'पहुँचा चिह्नित करें',
+    goodsReceived: 'माल मिल गया',
     cancelOrder: 'ऑर्डर रद्द करें',
     cancelOrderConfirm: 'यह ऑर्डर रद्द करें?',
     orderTimeline: 'टाइमलाइन',

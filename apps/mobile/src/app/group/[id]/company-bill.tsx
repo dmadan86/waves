@@ -570,17 +570,16 @@ export default function CompanyBillScreen() {
         ) : null}
         {estimateActions.length || canConvert || canPay || linked ? (
           <StandardCard>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
+            {/* The buttons go under the heading: beside it, two of them clipped their labels on a phone. */}
+            <View style={{ gap: theme.spacing.md }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Ionicons name="flash-outline" size={20} color={theme.color.brand} />
                 <Text variant="heading">{c.nextAction}</Text>
               </View>
               <View
                 style={{
-                  flex: 1,
                   flexDirection: 'row',
                   flexWrap: 'wrap',
-                  justifyContent: 'flex-end',
                   gap: theme.spacing.sm,
                 }}
               >

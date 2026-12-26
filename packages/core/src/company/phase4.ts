@@ -641,7 +641,8 @@ export interface DashboardStats {
 }
 
 const monthOf = (iso: string): string => iso.slice(0, 7);
-function prevMonth(month: string): string {
+/** The month before, both as YYYY-MM. */
+export function prevMonth(month: string): string {
   const y = Number(month.slice(0, 4));
   const m = Number(month.slice(5, 7));
   return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;

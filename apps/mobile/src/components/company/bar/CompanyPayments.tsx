@@ -1,9 +1,19 @@
 /** Payments: record wages / money given, wage runs and recent payments. Records only; Waves never moves money. */
 
 import { useState } from 'react';
+
+import { paidToVendors } from '@waves/core';
+
 import { SectionShell } from '@/components/company/bar/SectionShell';
 import { RecentActivity, useMoney } from '@/components/company/dashboard/parts';
-import { EmptyCard, SectionHeader, SegmentedPills, SummaryCard } from '@/components/standard';
+import {
+  EmptyCard,
+  ListRow,
+  SectionHeader,
+  SegmentedPills,
+  StandardCard,
+  SummaryCard,
+} from '@/components/standard';
 import { useCompanyDocs } from '@/data/companyDocuments';
 import { useCompanyEntries } from '@/data/companyEntries';
 import { useCompanyVendors } from '@/data/companyVendors';
@@ -42,6 +52,7 @@ export function CompanyPayments({ groupId }: { groupId: string }) {
     todayIso(),
     toVendors,
   );
+  const paidVendors = view.isOwner ? paidToVendors(vendors.lines, todayIso()).thisMonth : 0n;
   const sorted = [...payments].sort((a, b) => b.occurredOn.localeCompare(a.occurredOn));
   const rows = showAllPayments ? sorted : sorted.slice(0, 5);
   return (
@@ -58,7 +69,7 @@ export function CompanyPayments({ groupId }: { groupId: string }) {
           headline={fmt(totalPending)}
           onHeadlinePress={() => router.push(`/group/${groupId}/company-upcoming`)}
           headlineActionLabel={t.company.viewPending}
-          footnote={`${t.companyVendors.paidThisMonth} ${fmt(totalPaid)}`}
+          footnote={`${t.companyVendors.paidThisMonth} ${fmt(totalPaid + paidVendors)}`}
         />
       )}
     >
@@ -71,6 +82,17 @@ export function CompanyPayments({ groupId }: { groupId: string }) {
           value={tab}
           onChange={setTab}
         />
+        {/* Wages are listed below; what went to vendors is one line, and their tab has the rest. */}
+        {tab === 'tx' && paidVendors > 0n ? (
+          <StandardCard>
+            <ListRow
+              title={t.companyVendors.title}
+              subtitle={t.companyVendors.paidThisMonth}
+              amount={fmt(paidVendors)}
+              onPress={() => router.push(`/group/${groupId}/company-vendors`)}
+            />
+          </StandardCard>
+        ) : null}
         <SectionHeader
           title={tab === 'exp' ? t.company.expenses : t.company.recentTransactions}
           action={

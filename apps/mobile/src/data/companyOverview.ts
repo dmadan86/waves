@@ -2,10 +2,10 @@
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { dashboardStats, type CompanyEntry, type MirrorWorkTask } from '@waves/core';
+import { dashboardStats, paidToVendors, type CompanyEntry, type MirrorWorkTask } from '@waves/core';
 
 import { useCompanyEntries, useCompanyProjects } from '@/data/companyEntries';
-import { usePendingVendorBills } from '@/data/companyVendors';
+import { useCompanyVendors, usePendingVendorBills } from '@/data/companyVendors';
 import { useAttendance, useWorkdayAccess, useWorkTasks } from '@/data/companyWorkday';
 import { useCalendar } from '@/data/companyCalendar';
 import { todayIso } from '@/data/personal';
@@ -111,6 +111,7 @@ export function useOverview(groupId: string, day: string): Overview {
   const cal = useCalendar(groupId);
   const projects = useCompanyProjects(groupId);
   const vendorBills = usePendingVendorBills(groupId);
+  const vendorLines = useCompanyVendors(groupId).lines;
   const isOwner = view.isOwner;
   return useMemo(() => {
     const today = todayIso();
@@ -160,11 +161,13 @@ export function useOverview(groupId: string, day: string): Overview {
         view.members.map((m) => m.id),
         today,
       );
+      const vendors = paidToVendors(vendorLines, today);
+      const paid = stats.paidThisMonth + vendors.thisMonth;
       money = {
         owes: stats.owes,
         pendingPayments: stats.pendingPayments,
-        paidMonth: stats.paidThisMonth,
-        paidChange: vsLastMonth(stats.paidThisMonth, stats.paidLastMonth),
+        paidMonth: paid,
+        paidChange: vsLastMonth(paid, stats.paidLastMonth + vendors.lastMonth),
         advances: stats.advancesOutstanding,
         advanceHolders: stats.advanceHolders,
       };
@@ -275,5 +278,5 @@ export function useOverview(groupId: string, day: string): Overview {
         total: built.total,
       },
     };
-  }, [view, access, marks, allTasks, cal, projects, vendorBills, day, isOwner]);
+  }, [view, access, marks, allTasks, cal, projects, vendorBills, day, isOwner, vendorLines]);
 }
