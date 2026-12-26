@@ -8,7 +8,7 @@ const read = (p: string): string => readFileSync(join(__dirname, '../src', p), '
 
 describe('one hero style', () => {
   it('Groups hero hides the headline total and uses the Home two-column stats', () => {
-    const src = read('app/groups.tsx');
+    const src = read('app/(tabs)/groups.tsx');
     expect(src).toMatch(/<HomeBalanceCard[\s\S]*?\bhideFigure\b[\s\S]*?<CollectPayTiles/);
     expect(src).not.toContain('owedChips');
   });
