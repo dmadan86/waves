@@ -10,6 +10,7 @@ import {
   type CompanyDocSavePayload,
   type CompanyDocType,
   type DocItemInput,
+  type DocTax,
   type MirrorCompanyDoc,
 } from '@waves/core';
 
@@ -27,6 +28,8 @@ export interface DocFormValues {
   readonly inquiryId?: string | null;
   /** A bill's due date (YYYY-MM-DD); null clears it, leave out to keep the saved one. */
   readonly dueOn?: string | null;
+  /** The tax line; null removes it, leave out to keep the saved one. */
+  readonly tax?: DocTax | null;
 }
 
 export type EstimateStatus = 'draft' | 'sent' | 'accepted' | 'declined';
@@ -49,6 +52,7 @@ export function docSavePayload(docId: string, v: DocFormValues): CompanyDocSaveP
       ...(v.clientId === undefined ? {} : { clientId: v.clientId }),
       ...(v.inquiryId === undefined ? {} : { inquiryId: v.inquiryId }),
       ...(v.dueOn === undefined ? {} : { dueOn: v.dueOn }),
+      ...(v.tax === undefined ? {} : { tax: v.tax && { label: v.tax.label.trim(), bp: v.tax.bp } }),
     },
   };
 }

@@ -4,6 +4,7 @@
  * part payment and any earlier wages due. Everything past the first line is optional.
  */
 
+import { Children } from 'react';
 import { View, TextInput } from 'react-native';
 import { fill, type UiStrings } from '@/i18n';
 import { Chip, ChipRow, Text, useTheme } from '@waves/ui';
@@ -75,9 +76,11 @@ export function WageRowEditor({
       }}
     />
   );
-  const line = (...children: React.ReactNode[]) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
-      {children}
+  const line = (...children: React.ReactNode[]) => keyedLine(undefined, ...children);
+  // `toArray` gives each child a key, so React does not ask for one.
+  const keyedLine = (key: string | undefined, ...children: React.ReactNode[]) => (
+    <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+      {Children.toArray(children)}
     </View>
   );
   const modes: { value: WageMode; label: string }[] = [
@@ -127,7 +130,8 @@ export function WageRowEditor({
           )
         : null}
       {row.deductions.map((d, i) =>
-        line(
+        keyedLine(
+          `deduction-${i}`,
           field(
             d.label,
             (label) =>
