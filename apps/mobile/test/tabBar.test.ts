@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   isPersonalMode,
+  isTabRoot,
   isPersonalRoot,
   personalActiveKey,
   personalRouteForSelection,
@@ -17,6 +18,12 @@ it('hides the company FAB on every company screen while it is switched off, not 
   for (const s of ['company-team', 'company-vendors', 'company-clients', 'company-people'])
     expect(showFab(['group', '[id]', s], true)).toBe(false);
   expect(showFab(['personal', 'transactions'], false)).toBe(true);
+});
+
+it('Groups is a (tabs) screen: active, and a root only at its own segment', () => {
+  expect(resolveTabBar(['(tabs)', 'groups']).activeKey).toBe('groups');
+  expect(isTabRoot(['(tabs)', 'groups'], 'groups')).toBe(true);
+  expect(isTabRoot(['(tabs)', 'index'], 'groups')).toBe(false);
 });
 
 describe('tabBarRouteForSelection', () => {

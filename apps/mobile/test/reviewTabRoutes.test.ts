@@ -36,8 +36,16 @@ describe('the Review/Activity tab swap', () => {
   it('keeps Friends and Review in the tab group alongside the Personal route', () => {
     const layout = readFileSync(join(appDir, '(tabs)/_layout.tsx'), 'utf8');
     const names = [...layout.matchAll(/<Tabs\.Screen name="([^"]+)"/g)].map((match) => match[1]);
-    expect(names).toEqual(['index', 'friends', 'captures', 'me']);
+    expect(names).toEqual(['index', 'groups', 'friends', 'captures', 'me']);
     expect(existsSync(join(appDir, '(tabs)/friends.tsx'))).toBe(true);
+  });
+
+  it('keeps Groups a mounted tab, not a root stack screen', () => {
+    expect(existsSync(join(appDir, '(tabs)/groups.tsx'))).toBe(true);
+    expect(existsSync(join(appDir, 'groups.tsx'))).toBe(false);
+    expect(readFileSync(join(appDir, '_layout.tsx'), 'utf8')).not.toMatch(
+      /<Stack\.Screen name="groups"/,
+    );
   });
 
   it('registers Activity as a slid-in root stack screen, not a tab', () => {
