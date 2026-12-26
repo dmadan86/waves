@@ -1,4 +1,4 @@
-import type { Rates } from '@/components/tools';
+import type { Rates } from '@/lib/calc-results';
 
 const URL = 'https://api.frankfurter.dev/v1/latest?base=USD';
 

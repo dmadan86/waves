@@ -1,24 +1,26 @@
+import type { Guide } from '@/content/calc-guides';
+
 /* Types and shared answers for the free calculator pages. */
 
-export interface Example {
-  title: string;
-  body: string;
-  lines: string[];
+export interface Question {
+  q: string;
+  a: string;
+  /** A page to go to next, shown after the answer. */
+  link?: { href: string; label: string };
 }
 
-export interface Calculator {
+export interface Copy {
   slug: string;
   name: string;
   title: string;
   description: string;
   h1: string;
-  intro: string;
-  examples: Example[];
-  /** Heading over the examples; defaults to "3 ways to split". */
-  examplesTitle?: string;
-  faq: { q: string; a: string }[];
+  faq: Question[];
 }
 
+export type Calculator = Copy & Guide;
+
+/** Questions every page repeats. They are shown, but only a page's own ones go in its JSON-LD. */
 export const common = {
   currency: {
     q: 'Does it work with any currency?',

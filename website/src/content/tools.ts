@@ -1,85 +1,10 @@
-import { common, type Calculator } from '@/content/calc-common';
-import { formatMinor, settle, splitWeighted } from '@/lib/split-math';
-import {
-  convertMinor,
-  coupleNet,
-  debtNet,
-  familyTrip,
-  fuelCost,
-  litresUsed,
-  splitFixedAndUsage,
-  travelBudget,
-  tripWrapped,
-} from '@/lib/tool-math';
+import { common, type Copy } from '@/content/calc-common';
 
-/*
- * Copy for the pages under /tools. As in calculators.ts, every worked example is
- * computed with the function the tool itself uses.
- */
-
-const usd = (m: number) => `$${formatMinor(m)}`;
-const ABC = ['Ana', 'Ben', 'Cy'];
-const lines = (names: string[], shares: number[]) => names.map((n, i) => `${n}: ${usd(shares[i])}`);
-const pays = (names: string[], net: number[]) =>
-  settle(net).map((p) => `${names[p.from]} pays ${names[p.to]} ${usd(p.amount)}`);
-
-const FAMILIES = ['The Garcias', 'The Lees'];
-const famHalf = familyTrip(
-  [
-    { adults: 2, kids: 2, paid: 120000 },
-    { adults: 2, kids: 0, paid: 30000 },
-  ],
-  50,
-)!;
-const famFull = familyTrip(
-  [
-    { adults: 2, kids: 2, paid: 120000 },
-    { adults: 2, kids: 0, paid: 30000 },
-  ],
-  100,
-)!;
-
-const nights = splitFixedAndUsage(90000, 15000, [300, 300, 100])!;
-const rooms = splitFixedAndUsage(90000, 15000, [200, 100, 50])!;
-const powerDays = splitFixedAndUsage(12000, 3000, [3000, 3000, 1500])!;
-const powerUnits = splitFixedAndUsage(12000, 3000, [18000, 9000, 9000])!;
-
-const usFuel = fuelCost(litresUsed(300 * 1.609344, 30, 'mpgus')!, 350, 'usgal');
-const metricFuel = fuelCost(litresUsed(500, 7, 'l100km')!, 160, 'litre');
-
-const halfNet = coupleNet([150000, 40000], [1, 1])!;
-const incomeNet = coupleNet([150000, 40000], [400000, 300000])!;
-
-const twoPay = splitWeighted(200000, [500000, 300000]);
-const threePay = splitWeighted(240000, [600000, 400000, 200000]);
-
-const chain = debtNet(3, [
-  { from: 0, to: 1, amount: 5000 },
-  { from: 1, to: 2, amount: 5000 },
-  { from: 0, to: 2, amount: 2000 },
-]);
-
-const travel = travelBudget({
-  travellers: 2,
-  days: 7,
-  nights: 6,
-  getting: 40000,
-  stay: 12000,
-  food: 4000,
-  local: 1000,
-  fun: 2500,
-  bufferBp: 1000,
-});
-
-const recap = tripWrapped(3, [
-  { what: 'Beach house', kind: 'Stay', amount: 60000, paidBy: 0 },
-  { what: 'Tacos', kind: 'Food', amount: 4500, paidBy: 1 },
-  { what: 'Boat tour', kind: 'Fun', amount: 15000, paidBy: 1 },
-])!;
+/* Names, search listings and questions for the pages under /tools. Their guides are in calc-guides.ts. */
 
 const faqEnd = [common.data, common.free, common.waves];
 
-export const tools: Calculator[] = [
+export const tools: Copy[] = [
   {
     slug: 'tools/family-trip',
     name: 'Family holiday calculator',
@@ -87,21 +12,6 @@ export const tools: Calculator[] = [
     description:
       'Split a holiday between families fairly. Count children as part of an adult, enter what each family paid, and see who pays whom. Free, no sign-in.',
     h1: 'Family holiday calculator',
-    intro:
-      'Going away with another family? Count adults and children, enter what each family has paid, and see who pays whom.',
-    examplesTitle: '2 ways to count children',
-    examples: [
-      {
-        title: 'A child counts as half',
-        body: 'The Garcias are 2 adults and 2 children and paid $1,200.00. The Lees are 2 adults and paid $300.00.',
-        lines: [...lines(FAMILIES, famHalf.shares), ...pays(FAMILIES, famHalf.net)],
-      },
-      {
-        title: 'Everyone counts the same',
-        body: 'The same trip with a child counted as 100% of an adult. The bigger family carries more of the cost.',
-        lines: [...lines(FAMILIES, famFull.shares), ...pays(FAMILIES, famFull.net)],
-      },
-    ],
     faq: [
       {
         q: 'How do you split holiday costs between families of different sizes?',
@@ -127,21 +37,6 @@ export const tools: Calculator[] = [
     description:
       'Split an Airbnb or holiday rental by nights stayed, by room or equally. Cleaning and service fees are shared fairly. Free, any currency, no sign-in.',
     h1: 'Airbnb cost splitter',
-    intro:
-      'Split a holiday rental by nights stayed, by room or equally, with the cleaning and service fees shared by everyone.',
-    examplesTitle: '2 fair ways to split a stay',
-    examples: [
-      {
-        title: 'By nights stayed',
-        body: 'A $900.00 stay with $150.00 of fees in it. Ana and Ben stay 3 nights, Cy stays 1. The fees are shared equally and the rest follows the nights.',
-        lines: lines(ABC, nights),
-      },
-      {
-        title: 'By room',
-        body: 'The same stay, where Ana has a private room (2 shares), Ben a place in a shared room (1) and Cy the sofa (0.5).',
-        lines: lines(ABC, rooms),
-      },
-    ],
     faq: [
       {
         q: 'How do you split an Airbnb when people stay different nights?',
@@ -171,24 +66,6 @@ export const tools: Calculator[] = [
     description:
       'Work out the fuel cost of a trip and split it between passengers. Miles or km, mpg, L/100 km or km/L, with tolls and parking. Free, no sign-in.',
     h1: 'Fuel cost calculator',
-    intro:
-      'Work out what the fuel for a drive costs and split it between everyone in the car. Works in miles or kilometres, gallons or litres.',
-    examplesTitle: '2 worked examples',
-    examples: [
-      {
-        title: 'Miles and gallons',
-        body: 'A 300 mile drive in a car that does 30 miles per US gallon, with gas at $3.50 a gallon.',
-        lines: [`Fuel: ${usd(usFuel)}`, `Between 4 people: ${usd(usFuel / 4)} each`],
-      },
-      {
-        title: 'Kilometres and litres',
-        body: 'A 500 km drive in a car that uses 7 litres per 100 km, with fuel at 1.60 a litre.',
-        lines: [
-          `Fuel: ${formatMinor(metricFuel)}`,
-          `Between 4 people: ${formatMinor(metricFuel / 4)} each`,
-        ],
-      },
-    ],
     faq: [
       {
         q: 'How do I work out the fuel cost of a trip?',
@@ -217,21 +94,6 @@ export const tools: Calculator[] = [
     description:
       'Split an electricity bill by days at home, by meter units or equally. Fixed charges are shared by everyone. Free, any currency, no sign-in.',
     h1: 'Electricity bill splitter',
-    intro:
-      'Split a power bill between roommates by days at home, by sub-meter units or equally, with the fixed charges shared by everyone.',
-    examplesTitle: '2 fair ways to split a power bill',
-    examples: [
-      {
-        title: 'By days at home',
-        body: 'A $120.00 bill with $30.00 of fixed charges. Ana and Ben were home for 30 days, Cy for 15.',
-        lines: lines(ABC, powerDays),
-      },
-      {
-        title: 'By meter units',
-        body: 'The same bill in a home with sub-meters: Ana used 180 kWh, Ben 90 and Cy 90.',
-        lines: lines(ABC, powerUnits),
-      },
-    ],
     faq: [
       {
         q: 'How do you split an electricity bill fairly?',
@@ -261,21 +123,6 @@ export const tools: Calculator[] = [
     description:
       'Add the shared costs each of you paid and see who owes whom, split 50/50, by income or by your own percentage. Free, any currency, no sign-in.',
     h1: 'Couple expense calculator',
-    intro:
-      'List what each of you paid this month and see who owes whom, split 50/50, by income or by a percentage you choose.',
-    examplesTitle: '2 ways to share the same month',
-    examples: [
-      {
-        title: '50/50',
-        body: 'Ana paid the $1,500.00 rent and Ben paid $400.00 for groceries.',
-        lines: pays(ABC, [halfNet, -halfNet]),
-      },
-      {
-        title: 'By income',
-        body: 'The same costs, where Ana brings home $4,000.00 a month and Ben $3,000.00. Ana carries four sevenths of the total.',
-        lines: pays(ABC, [incomeNet, -incomeNet]),
-      },
-    ],
     faq: [
       {
         q: 'Should couples split everything 50/50?',
@@ -301,21 +148,6 @@ export const tools: Calculator[] = [
     description:
       'Split rent and bills in proportion to what each person earns, and see what everyone has left. Two people or more. Free, any currency, no sign-in.',
     h1: 'Salary-based expense splitter',
-    intro:
-      'Split shared costs in proportion to what each person earns, and see what everyone has left over.',
-    examplesTitle: '2 worked examples',
-    examples: [
-      {
-        title: 'Two people',
-        body: '$2,000.00 of shared costs. Ana takes home $5,000.00 a month and Ben $3,000.00.',
-        lines: lines(['Ana (62.5%)', 'Ben (37.5%)'], twoPay),
-      },
-      {
-        title: 'Three roommates',
-        body: '$2,400.00 of rent and bills. They take home $6,000.00, $4,000.00 and $2,000.00.',
-        lines: lines(ABC, threePay),
-      },
-    ],
     faq: [
       {
         q: 'How do you split bills based on income?',
@@ -345,21 +177,6 @@ export const tools: Calculator[] = [
     description:
       'Enter who owes whom and get a short list of payments that settles the whole group. Debts that cancel out disappear. Free, any currency, no sign-in.',
     h1: 'Group debt settlement calculator',
-    intro:
-      'Type who owes whom, and get a short list of payments that settles everyone. Debts that cancel out disappear.',
-    examplesTitle: '2 worked examples',
-    examples: [
-      {
-        title: 'Three debts become one payment',
-        body: 'Ana owes Ben $50.00, Ben owes Cy $50.00 and Ana owes Cy $20.00. Ben would only pass the money on, so Ben is left out.',
-        lines: pays(ABC, chain),
-      },
-      {
-        title: 'A circle disappears',
-        body: 'Ana owes Ben $10.00, Ben owes Cy $10.00 and Cy owes Ana $10.00. Everyone owes as much as they are owed.',
-        lines: ['Nobody pays anything'],
-      },
-    ],
     faq: [
       {
         q: 'How does simplifying debts work?',
@@ -392,24 +209,6 @@ export const tools: Calculator[] = [
     description:
       'Convert between currencies with European Central Bank reference rates, add your card fee, or use the rate your bank gave you. Free, no sign-in.',
     h1: 'Currency converter',
-    intro:
-      'Convert an amount with European Central Bank reference rates. Add your card fee, or type the rate your bank gave you.',
-    examplesTitle: 'Why your card charges more',
-    examples: [
-      {
-        title: 'The published rate',
-        body: 'If 1 USD is 0.90 EUR, then 100 USD is worth:',
-        lines: [`EUR ${formatMinor(convertMinor(10000, 0.9, 2, 2))}`],
-      },
-      {
-        title: 'With a 3% card fee',
-        body: 'You buy something for 90 EUR when 1 EUR is 1.10 USD. The fee is added on top.',
-        lines: [
-          `Without the fee: ${usd(convertMinor(9000, 1.1, 2, 2))}`,
-          `With the fee: ${usd(convertMinor(9000, 1.1, 2, 2, 300))}`,
-        ],
-      },
-    ],
     faq: [
       {
         q: 'Where do the rates come from?',
@@ -442,24 +241,6 @@ export const tools: Calculator[] = [
     description:
       'Turn one wedding budget into amounts for the venue, food, photos, clothes and more. Change any percentage and see the cost per guest. Free, no sign-in.',
     h1: 'Wedding budget calculator',
-    intro:
-      'Turn one total into an amount for the venue, food, photos, clothes and everything else. Change any line to suit your wedding.',
-    examplesTitle: '2 worked examples',
-    examples: [
-      {
-        title: 'From percent to money',
-        body: 'With a $20,000.00 budget, a line set to 45% for the venue, food and drink gives:',
-        lines: [usd(splitWeighted(2000000, [4500, 5500])[0])],
-      },
-      {
-        title: 'What one more guest costs',
-        body: 'The same $20,000.00 with 80 guests is $250.00 for each guest. Food, drink, chairs and invitations grow with the list, so a shorter list is often the biggest saving.',
-        lines: [
-          `80 guests: ${usd(2000000 / 80)} each`,
-          `60 guests: ${usd(1500000 / 60)} each, for $15,000.00 in total`,
-        ],
-      },
-    ],
     faq: [
       {
         q: 'How should I divide a wedding budget?',
@@ -488,22 +269,6 @@ export const tools: Calculator[] = [
     description:
       'Plan what a trip will cost: flights, stay, food, transport and activities, with extra for surprises. See the total and per person. Free, no sign-in.',
     h1: 'Travel budget planner',
-    intro:
-      'Add up flights, a place to stay, food, transport and activities before you go, and see the total and the cost per person.',
-    examplesTitle: 'A worked example',
-    examples: [
-      {
-        title: 'Two people, seven days',
-        body: 'Flights at $400.00 each, a $120.00 room for 6 nights, and per person per day $40.00 for food, $10.00 for transport and $25.00 for activities, with 10% extra.',
-        lines: [
-          `Getting there: ${usd(travel.getting)}`,
-          `Place to stay: ${usd(travel.stay)}`,
-          `Food, transport and activities: ${usd(travel.food + travel.local + travel.fun)}`,
-          `Extra for surprises: ${usd(travel.buffer)}`,
-          `Total: ${usd(travel.total)}, or ${usd(travel.perPerson)} each`,
-        ],
-      },
-    ],
     faq: [
       {
         q: 'How do I plan a travel budget?',
@@ -532,21 +297,6 @@ export const tools: Calculator[] = [
     description:
       'Make a fun recap of a trip with friends: the total, the biggest expense and who always reached for the bill. Save it as a picture. Free, no sign-in.',
     h1: 'Friendship expense recap',
-    intro:
-      'Turn a trip with friends into a recap: what you spent, the biggest expense and who always reached for the bill. Save it as a picture to share.',
-    examplesTitle: 'What a recap looks like',
-    examples: [
-      {
-        title: 'A weekend by the sea',
-        body: 'Ana paid $600.00 for the beach house. Ben paid $45.00 for tacos and $150.00 for a boat tour.',
-        lines: [
-          `We spent ${usd(recap.total)}`,
-          `Biggest: ${recap.biggest.what}, ${usd(recap.biggest.amount)}`,
-          `Paid the most: ${ABC[recap.topPayer]}, ${usd(recap.topPaid)}`,
-          `First to reach for the bill: ${ABC[recap.mostOften]}, ${recap.mostTimes} times`,
-        ],
-      },
-    ],
     faq: [
       {
         q: 'What is a trip recap?',
@@ -575,21 +325,6 @@ export const tools: Calculator[] = [
     description:
       'Open a Splitwise CSV export and see spending by category and month, balances and the biggest expenses. The file never leaves your device. No sign-in.',
     h1: 'Splitwise CSV visualiser',
-    intro:
-      'Open a Splitwise export and see spending by category and month, everyone’s balance and the biggest expenses. The file stays on your device.',
-    examplesTitle: 'What you need',
-    examples: [
-      {
-        title: 'A CSV export of one group',
-        body: 'In Splitwise, open the group and look for the option to export it as a spreadsheet. The file starts with this line, followed by one column for each person:',
-        lines: ['Date, Description, Category, Cost, Currency, Ana, Ben'],
-      },
-      {
-        title: 'How the balance is worked out',
-        body: 'Each person’s column holds what they paid minus what they owed. Adding up the column gives their balance.',
-        lines: ['Ana: 15.00, then -5.00', 'Ana is owed 10.00'],
-      },
-    ],
     faq: [
       {
         q: 'Is my file uploaded?',

@@ -11,7 +11,7 @@
  * serialise → JSON → parse gives back exactly what went in.
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {
