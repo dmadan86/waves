@@ -3,7 +3,11 @@
  * a host sends. Relative imports with extensions, so a plain node test can load it.
  */
 import { guestContribution, type StayRoom } from './home-math.ts';
-import { currencyDigits, formatMinor, parseMinor } from './split-math.ts';
+import { amountError, money as stayMoney, parseAmount, parseCount } from './calc-format.ts';
+import type { Outcome } from './calc-results.ts';
+import { currencyDigits } from './split-math.ts';
+
+export { groupAmount, money as stayMoney, parseAmount, parseCount } from './calc-format.ts';
 
 export interface StayInputs {
   currency: string;
@@ -43,63 +47,6 @@ export const STAY_MAX = { residents: 99, nights: 365 } as const;
 
 export type StayField = 'residents' | 'nights' | 'rent' | 'utilities' | 'groceries';
 export type StayErrors = Partial<Record<StayField, string>>;
-
-/** A whole number from 1 to `max`, or null. */
-export function parseCount(text: string, max: number): number | null {
-  const s = text.trim();
-  if (!/^\d{1,6}$/.test(s)) return null;
-  const n = Number(s);
-  return n >= 1 && n <= max ? n : null;
-}
-
-/** Commas are accepted only where thousands (or lakhs) go, so "1,50" is refused, not read as 150. */
-const PLAIN = /^\d*(\.\d*)?$/;
-const GROUPED = /^\d{1,3}(,\d{2,3})*,\d{3}(\.\d*)?$/;
-
-export function parseAmount(text: string, digits: number): number | null {
-  const s = text.trim();
-  return PLAIN.test(s) || GROUPED.test(s) ? parseMinor(s, digits) : null;
-}
-
-/** "1800.5" -> "1,800.5" for a field that is not being edited. Anything invalid is left as typed. */
-export function groupAmount(text: string, digits: number): string {
-  if (parseAmount(text, digits) === null) return text;
-  const [whole, frac] = text.trim().replace(/,/g, '').split('.');
-  const grouped = (whole || '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return frac === undefined || frac === '' ? grouped : `${grouped}.${frac}`;
-}
-
-/** 10833 USD -> "$108.33", CAD -> "CA$108.33", KWD -> "KWD 6.623": never an ambiguous "$". */
-export function stayMoney(minor: number, currency: string): string {
-  const digits = currencyDigits(currency);
-  const text = formatMinor(minor, digits);
-  try {
-    return (
-      new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency,
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits,
-      })
-        // A decimal string keeps every digit; the type here only knows numbers.
-        .format(text as unknown as number)
-        .replace(/\u00a0/g, ' ')
-    );
-  } catch {
-    return `${currency} ${text}`;
-  }
-}
-
-function amountError(text: string, digits: number, optional: boolean): string | undefined {
-  if (!text.trim()) return optional ? undefined : 'Enter an amount, or 0.';
-  if (parseAmount(text, digits) !== null) return undefined;
-  // Right shape, but past what can be counted exactly.
-  if (/^[\d,]{14,}(\.\d*)?$/.test(text.trim())) return 'That amount is too large.';
-  const loose = /^[\d,]*\.\d+$/.test(text.trim());
-  if (loose && digits === 0) return 'This currency has no decimals. Enter a whole number.';
-  if (loose) return `Use a number with up to ${digits} decimals, like 1,800.50.`;
-  return 'Enter a number, like 1,800. No letters or minus sign.';
-}
 
 export type StayResult = ReturnType<typeof guestContribution> & {
   nights: number;
@@ -153,4 +100,35 @@ export function stayMessage(o: StayInputs, r: StayResult): string {
     '',
     'This is an estimate from the Waves guest stay cost calculator. We can agree on a different amount.',
   ].join('\n');
+}
+
+/** The same result in the shape every calculator shows (calc-results.ts). */
+export function stayOutcome(o: StayInputs): Outcome {
+  const { result: r } = computeStay(o);
+  const m = (x: number) => stayMoney(x, o.currency);
+  if (!r) {
+    return {
+      label: 'Guest’s share',
+      value: null,
+      sub: 'Check the highlighted fields to see the amount.',
+      sections: [],
+    };
+  }
+  return {
+    label: 'Guest’s share',
+    value: m(r.total),
+    sub: `${m(r.perNight)} per night · ${nightsText(r.nights)}`,
+    sections: [
+      {
+        title: 'Cost breakdown',
+        rows: [
+          { k: 'Rent', v: m(r.rent), part: r.rent },
+          { k: 'Utilities', v: m(r.utilities), part: r.utilities },
+          { k: 'Groceries', v: m(r.groceries), part: r.groceries },
+        ],
+      },
+      { title: 'If you waive rent', rows: [{ k: 'Without rent', v: m(r.utilitiesOnly) }] },
+    ],
+    share: stayMessage(o, r).split('\n'),
+  };
 }
