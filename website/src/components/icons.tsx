@@ -178,3 +178,34 @@ export const Github = (p: IconProps) => (
     <path d="M9 19c-4 1.2-4-2-6-2.5m12 4.5v-3.1a2.7 2.7 0 0 0-.8-2.1c2.7-.3 5.5-1.3 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.3 1.3a11.4 11.4 0 0 0-6 0C6.7 3.7 5.7 4 5.7 4a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4.3 10.4c0 4.6 2.8 5.7 5.5 6a2.7 2.7 0 0 0-.8 2.1V22" />
   </Svg>
 );
+
+export const Suitcase = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3.5" y="7.5" width="17" height="12" rx="2.5" />
+    <path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M8 7.5v12M16 7.5v12" />
+  </Svg>
+);
+
+export const House = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="m4 11 8-7 8 7M6 9.5V20h12V9.5M10 20v-5.5h4V20" />
+  </Svg>
+);
+
+export const Bolt = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M13 3 5.5 13.5H11L10 21l7.5-10.5H12L13 3Z" />
+  </Svg>
+);
+
+export const Basket = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3.5 10h17l-1.6 8.2a2 2 0 0 1-2 1.8H7.1a2 2 0 0 1-2-1.8L3.5 10ZM8 10l3-6M16 10l-3-6M9.5 13.5v3M14.5 13.5v3" />
+  </Svg>
+);
+
+export const Share = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 15V4M8.5 7.5 12 4l3.5 3.5M7 11H5.5v9h13v-9H17" />
+  </Svg>
+);

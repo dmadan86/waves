@@ -1,0 +1,153 @@
+/* The calculator pages and their index. Light values follow the design brief; the default (Orbit)
+   theme keeps the site's own dark tokens, with the same hierarchy. */
+.calc {
+  --calc-bg: var(--w-bg);
+  --calc-summary: var(--w-accent-wash);
+  --calc-action: var(--w-accent);
+  --calc-action-ink: var(--w-accent-ink);
+  --calc-1: #4da3f5;
+  --calc-2: #2dd4bf;
+  --calc-3: #f5b544;
+  --calc-4: #f472b6;
+  --calc-5: #a78bfa;
+  --calc-6: #94a3b8;
+  --calc-card: #17386b;
+  --calc-coast-filter: brightness(0.6) saturate(1.25);
+  --calc-coast-from: 30%;
+  --calc-sky: #0b2247;
+  background-color: var(--calc-bg);
+  background-image: linear-gradient(to bottom, var(--calc-sky), var(--calc-bg) 24rem);
+  color: var(--w-ink);
+}
+
+.theme-light .calc {
+  --w-ink: #11233e;
+  --w-ink-2: #52647e;
+  --w-ink-3: #52647e;
+  --w-line: #dfe8f2;
+  --w-accent: #1261e4;
+  --w-blue: #1261e4;
+  --w-accent-wash: #eaf3ff;
+  --calc-bg: #f5f8fc;
+  --calc-sky: #eaf6ff;
+  --calc-1: #1261e4;
+  --calc-2: #0d9488;
+  --calc-3: #f0a020;
+  --calc-4: #c2417f;
+  --calc-5: #7a5af8;
+  --calc-6: #64748b;
+  --calc-card: #ffffff;
+  --calc-coast-filter: none;
+  --calc-coast-from: 0%;
+}
+
+/* Decorative coast: faded into the page on the start side and at the bottom, so text stays on sky. */
+.calc-coast {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(940px, 100%);
+  aspect-ratio: 2172 / 724;
+  filter: var(--calc-coast-filter);
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent var(--calc-coast-from),
+      #000 calc(48% + var(--calc-coast-from))
+    ),
+    linear-gradient(to top, transparent, #000 38%);
+  mask-composite: intersect;
+  pointer-events: none;
+}
+
+.calc-panel {
+  background-color: var(--w-surface);
+  border: 1px solid var(--w-line);
+  border-radius: 22px;
+  box-shadow: 0 8px 28px rgb(10 50 110 / 0.06);
+}
+
+.calc-room {
+  width: 80px;
+  height: 80px;
+  background: url('/calculators/guest-stay-rooms.webp') no-repeat;
+  background-size: 300% 100%;
+  background-color: var(--w-art-plate);
+  mix-blend-mode: var(--w-art-blend);
+  border-radius: 12px;
+}
+
+@media (max-width: 800px) {
+  /* The cottage sits on the right third of the picture; the phone banner shows that part. */
+  .calc-coast {
+    width: 520px;
+    right: -40px;
+    mask-image:
+      linear-gradient(to right, transparent 42%, #000 82%),
+      linear-gradient(to top, transparent, #000 45%);
+  }
+  .calc-panel {
+    border-radius: 18px;
+  }
+  .calc-room {
+    width: 62px;
+    height: 62px;
+  }
+}
+
+.calc-dialog::backdrop {
+  background: rgb(4 14 32 / 0.6);
+}
+
+/* Each tool's drawing, in the banner and on the index page (calc-art.tsx). */
+.calc-art {
+  display: block;
+  overflow: visible;
+}
+
+/* A bar under each row, for breakdowns with too many parts to tell apart by colour. */
+.calc-thin {
+  position: relative;
+  padding-bottom: 10px;
+}
+.calc-thin::before,
+.calc-thin::after {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--w-chip);
+  content: '';
+}
+.calc-thin::after {
+  width: var(--part, 0%);
+  background: var(--calc-1);
+}
+
+/* Lists people edit: name, value, remove. */
+.calc-remove {
+  display: grid;
+  height: 44px;
+  width: 44px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--w-ink-2);
+}
+.calc-remove:hover {
+  background: var(--w-chip);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .calc-part {
+    transition: flex-grow 180ms ease-out;
+  }
+}
+
+@media print {
+  .calc-bar {
+    display: none;
+  }
+}
