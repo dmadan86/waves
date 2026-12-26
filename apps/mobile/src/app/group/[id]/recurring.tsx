@@ -114,7 +114,7 @@ function GroupRecurringScreen() {
           {t.groupRecurring.sub}
         </Text>
         {error ? (
-          <Text variant="caption" tone="negative" align="center">
+          <Text accessibilityRole="alert" variant="caption" tone="negative" align="center">
             {error}
           </Text>
         ) : null}

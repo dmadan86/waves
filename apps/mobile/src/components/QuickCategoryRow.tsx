@@ -181,7 +181,12 @@ export function QuickCategoryRow({
       </Row>
 
       {sheetOpen ? (
-        <Sheet visible onClose={() => setSheetOpen(false)} title={t.whatFor}>
+        <Sheet
+          closeLabel={t.common.close}
+          visible
+          onClose={() => setSheetOpen(false)}
+          title={t.whatFor}
+        >
           <CategoryChoices value={value} onChange={choose} />
         </Sheet>
       ) : null}

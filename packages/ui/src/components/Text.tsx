@@ -1,4 +1,7 @@
+import { useEffect, type ReactNode } from 'react';
+
 import {
+  AccessibilityInfo,
   StyleSheet,
   Text as RNText,
   type TextProps as RNTextProps,
@@ -61,6 +64,25 @@ export interface TextProps extends RNTextProps {
   tabular?: boolean;
 }
 
+/**
+ * Speaks an error when it appears or changes. The `alert` role alone is silent on both
+ * platforms: iOS has no live regions, and Android only names the role once focused.
+ */
+export function useAnnounceAlert(message: string | null): void {
+  useEffect(() => {
+    if (message) AccessibilityInfo.announceForAccessibility(message);
+  }, [message]);
+}
+
+/** The words of a text node made of strings and numbers; null when it holds an element. */
+export function plainText(children: ReactNode): string | null {
+  const parts = Array.isArray(children) ? (children as ReactNode[]).flat() : [children];
+  const said = parts.filter((part) => part != null && typeof part !== 'boolean');
+  if (!said.every((part) => typeof part === 'string' || typeof part === 'number')) return null;
+  return said.join('').trim() || null;
+}
+
+/** With `accessibilityRole="alert"` the text is also announced when it appears or changes. */
 export function Text({
   variant = 'body',
   tone = 'default',
@@ -71,6 +93,7 @@ export function Text({
 }: TextProps) {
   const theme = useTheme();
   const scale = theme.typography[variant];
+  useAnnounceAlert(rest.accessibilityRole === 'alert' ? plainText(rest.children) : null);
 
   // A caller that overrides `fontSize` and nothing else would otherwise keep
   // the variant's line height, and the glyph gets clipped to a box built for

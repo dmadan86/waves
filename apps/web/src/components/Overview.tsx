@@ -225,7 +225,9 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
     return (
       <div className="app-body">
         <div className="app-main">
-          <p className="error">{error}</p>
+          <p role="alert" className="error">
+            {error}
+          </p>
         </div>
       </div>
     );

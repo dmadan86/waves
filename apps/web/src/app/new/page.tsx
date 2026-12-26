@@ -443,7 +443,11 @@ function NewGroup({ profileId }: { profileId: string }) {
                   </button>
                 </div>
                 <p className="faint">{f.phoneHint}</p>
-                {phoneNote ? <p className="error">{phoneNote}</p> : null}
+                {phoneNote ? (
+                  <p role="alert" className="error">
+                    {phoneNote}
+                  </p>
+                ) : null}
                 {phones.length > 0 ? (
                   <div className="people" style={{ marginBlockStart: 12 }}>
                     {phones.map((phone) => (
@@ -503,7 +507,11 @@ function NewGroup({ profileId }: { profileId: string }) {
           </section>
         )}
 
-        {error ? <p className="error">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        ) : null}
 
         <button
           type="button"

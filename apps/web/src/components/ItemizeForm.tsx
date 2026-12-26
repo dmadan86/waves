@@ -325,7 +325,12 @@ export function ItemizeForm({ groupId, myProfileId }: { groupId: string; myProfi
   ]);
 
   if (!ready) return <SkeletonRows rows={4} />;
-  if (loadFailed) return <p className="error">{loadFailed}</p>;
+  if (loadFailed)
+    return (
+      <p role="alert" className="error">
+        {loadFailed}
+      </p>
+    );
   if (members.length === 0) {
     return <EmptyState Icon={ListPlus} title={t.itemize.title} body={t.itemize.noMembers} />;
   }
@@ -492,7 +497,11 @@ export function ItemizeForm({ groupId, myProfileId }: { groupId: string; myProfi
         )}
       </section>
 
-      {error ? <p className="error">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      ) : null}
 
       <button
         type="button"

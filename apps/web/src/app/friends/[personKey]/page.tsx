@@ -87,7 +87,9 @@ function Person() {
           {loading ? (
             <SkeletonRows rows={3} />
           ) : error ? (
-            <p className="error">{error}</p>
+            <p role="alert" className="error">
+              {error}
+            </p>
           ) : open.length === 0 ? (
             <p className="muted">{t.person.squareWith}</p>
           ) : (

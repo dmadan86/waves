@@ -412,7 +412,9 @@ export function SignIn({
           {sent ? (
             <>
               <h1 className="door-head">{t.dash.linkSentTitle}</h1>
-              <p className="door-sub">{fill(t.dash.linkSentBody, { email: sentTo })}</p>
+              <p id="door-sent" className="door-sub">
+                {fill(t.dash.linkSentBody, { email: sentTo })}
+              </p>
 
               <form onSubmit={onCode} className="door-fields">
                 <label className="door-label" htmlFor="door-code">
@@ -428,6 +430,7 @@ export function SignIn({
                   pattern="[0-9]*"
                   maxLength={CODE_LENGTH}
                   autoFocus
+                  aria-describedby={error ? 'door-error' : 'door-sent'}
                   value={code}
                   placeholder="123456"
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH))}
@@ -455,7 +458,7 @@ export function SignIn({
               </p>
 
               {error ? (
-                <p className="error" role="alert">
+                <p id="door-error" className="error" role="alert">
                   {error}
                 </p>
               ) : null}
@@ -487,6 +490,7 @@ export function SignIn({
                   inputMode="email"
                   autoComplete="email"
                   value={email}
+                  aria-describedby={error ? 'door-error' : undefined}
                   placeholder={t.dash.emailPlaceholder}
                   onChange={(e) => setEmail(e.target.value)}
                   style={{ textAlign: 'start' }}
@@ -505,6 +509,7 @@ export function SignIn({
                     type={shown ? 'text' : 'password'}
                     autoComplete={mode === 'sign_up' ? 'new-password' : 'current-password'}
                     value={password}
+                    aria-describedby={error ? 'door-error' : undefined}
                     placeholder={t.dash.passwordPlaceholder}
                     onChange={(e) => setPassword(e.target.value)}
                     style={{ textAlign: 'start' }}
@@ -599,7 +604,7 @@ export function SignIn({
               </button>
 
               {error ? (
-                <p className="error" role="alert">
+                <p id="door-error" className="error" role="alert">
                   {error}
                 </p>
               ) : null}

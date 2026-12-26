@@ -29,6 +29,7 @@ import {
   Modal,
   Pressable,
   RefreshControl,
+  StyleSheet,
   TextInput,
   useWindowDimensions,
   View,
@@ -1713,13 +1714,18 @@ function AddMenu({
       navigationBarTranslucent
       onRequestClose={onClose}
     >
-      <Pressable
-        onPress={onClose}
-        accessibilityRole="button"
-        accessibilityLabel={t.common.close}
-        style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.12)' }}
-      >
+      <View style={{ flex: 1 }}>
+        {/* A sibling of the card, not its parent: a Pressable is one accessible element on iOS
+            and would hide the rows inside it from VoiceOver. */}
+        <Pressable
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel={t.common.close}
+          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.12)' }]}
+        />
         <View
+          accessibilityViewIsModal
+          onAccessibilityEscape={onClose}
           style={{
             position: 'absolute',
             ...place,
@@ -1759,7 +1765,7 @@ function AddMenu({
             ))}
           </StandardCard>
         </View>
-      </Pressable>
+      </View>
     </Modal>
   );
 }

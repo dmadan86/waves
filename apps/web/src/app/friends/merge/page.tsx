@@ -126,7 +126,12 @@ function MergePeople() {
   };
 
   if (loading) return <SkeletonRows rows={5} />;
-  if (loadError) return <p className="error">{loadError}</p>;
+  if (loadError)
+    return (
+      <p role="alert" className="error">
+        {loadError}
+      </p>
+    );
 
   return (
     <div>
@@ -210,7 +215,11 @@ function MergePeople() {
               </span>
             </div>
 
-            {error ? <p className="error">{error}</p> : null}
+            {error ? (
+              <p role="alert" className="error">
+                {error}
+              </p>
+            ) : null}
 
             <button
               type="button"

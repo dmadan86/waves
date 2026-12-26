@@ -465,7 +465,13 @@ function BudgetEditor({
   })();
 
   return (
-    <Sheet visible onClose={onClose} padded={false} style={{ maxHeight: '90%' }}>
+    <Sheet
+      closeLabel={t.common.close}
+      visible
+      onClose={onClose}
+      padded={false}
+      style={{ maxHeight: '90%' }}
+    >
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.xl,

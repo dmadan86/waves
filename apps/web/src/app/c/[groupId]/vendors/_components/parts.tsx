@@ -298,7 +298,11 @@ export function VendorPhotos({
           }}
         />
       ) : null}
-      {action.error ? <p className="error">{action.error}</p> : null}
+      {action.error ? (
+        <p role="alert" className="error">
+          {action.error}
+        </p>
+      ) : null}
     </div>
   );
 }

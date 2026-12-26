@@ -186,7 +186,11 @@ function ActivityFeed({ profileId, query }: { profileId: string; query: string }
               </select>
             </label>
           </div>
-          {error ? <p className="error">{error}</p> : null}
+          {error ? (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          ) : null}
           {loading ? (
             <SkeletonRows rows={7} amount={false} />
           ) : shown.length === 0 ? (

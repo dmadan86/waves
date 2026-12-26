@@ -322,6 +322,7 @@ export function TimelineMap({
   // and from the empty state when nothing in view has a place at all.
   const noPlaceSheet = (
     <Sheet
+      closeLabel={t.common.close}
       visible={noPlaceOpen}
       onClose={() => setNoPlaceOpen(false)}
       title={t.timeline.noPlaceTitle}

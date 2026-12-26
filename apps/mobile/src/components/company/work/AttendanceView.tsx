@@ -467,7 +467,11 @@ export default function AttendanceView({
             groupId={id}
           />
         ) : null}
-        {error ? <Text tone="negative">{t.company.workSaveError}</Text> : null}
+        {error ? (
+          <Text accessibilityRole="alert" tone="negative">
+            {t.company.workSaveError}
+          </Text>
+        ) : null}
       </ReadOnlyWhenSuspended>
     </>
   );

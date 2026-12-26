@@ -194,7 +194,7 @@ export default function CompanyVendorOrderDetailScreen() {
             ) : null}
             <Button fullWidth label={s.orderPdf} onPress={() => void pdf()} />
             {pdfError ? (
-              <Text variant="caption" tone="negative">
+              <Text accessibilityRole="alert" variant="caption" tone="negative">
                 {s.pdfFailed}
               </Text>
             ) : null}

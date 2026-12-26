@@ -90,7 +90,12 @@ function Discovery() {
   };
 
   if (!ready) return <SkeletonRows rows={4} />;
-  if (failed) return <p className="error">{failed}</p>;
+  if (failed)
+    return (
+      <p role="alert" className="error">
+        {failed}
+      </p>
+    );
 
   return (
     <div>

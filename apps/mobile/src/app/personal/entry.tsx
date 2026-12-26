@@ -678,7 +678,7 @@ function EntryForm({
             onPress={onSave}
           />
           {saveError ? (
-            <Text variant="caption" tone="negative" align="center">
+            <Text accessibilityRole="alert" variant="caption" tone="negative" align="center">
               {saveError}
             </Text>
           ) : null}

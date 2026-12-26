@@ -203,7 +203,12 @@ export function FamilyInvitePanel({ groupId, groupName }: { groupId: string; gro
       {toShare ? (
         <div className="field">
           <span className="field-label">{f.linkLabel}</span>
-          <input readOnly value={toShare.link} onFocus={(event) => event.target.select()} />
+          <input
+            readOnly
+            aria-label={f.linkLabel}
+            value={toShare.link}
+            onFocus={(event) => event.target.select()}
+          />
           <div className="people" style={{ marginBlockStart: 8 }}>
             <button
               type="button"

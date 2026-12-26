@@ -314,7 +314,7 @@ export function BillsTab({ data }: { data: HouseholdData }) {
           {fill(h.billsTotal, { amount: data.fmt(billsMonthlyTotal(live, data.currency)) })}
         </Text>
         {error ? (
-          <Text variant="caption" tone="negative">
+          <Text accessibilityRole="alert" variant="caption" tone="negative">
             {error}
           </Text>
         ) : null}

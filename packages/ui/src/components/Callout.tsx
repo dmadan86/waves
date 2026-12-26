@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View, type ViewStyle } from 'react-native';
 
 import { useTheme, type Theme } from '../theme';
-import { Text } from './Text';
+import { plainText, Text, useAnnounceAlert } from './Text';
 
 /**
  * A message the screen wants a person to actually read — a submit that failed,
@@ -94,6 +94,7 @@ export function Callout({
   style,
   onDismiss,
   dismissLabel = 'Close',
+  announce = tone === 'negative',
 }: {
   tone?: CalloutTone;
   /**
@@ -110,8 +111,12 @@ export function Callout({
   onDismiss?: () => void;
   /** The close mark's spoken label — pass the localised "Close". */
   dismissLabel?: string;
+  /** Speak the message when it appears. On for errors; off where the caller announces it. */
+  announce?: boolean;
 }) {
   const theme = useTheme();
+  const body = plainText(children);
+  useAnnounceAlert(announce ? [title, body].filter(Boolean).join('. ') || null : null);
   const { fg, bg } = calloutColors(theme, tone);
   return (
     <View

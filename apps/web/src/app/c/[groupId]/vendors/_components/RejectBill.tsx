@@ -45,7 +45,11 @@ export function RejectBill({
       </div>
       <Field label={s.note} value={note} onChange={setNote} maxLength={500} />
       {reason ? null : <p className="sub">{s.rejectNeedsReason}</p>}
-      {error ? <p className="error">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      ) : null}
       <div className="row-field">
         <button
           type="button"

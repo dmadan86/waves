@@ -290,7 +290,9 @@ function DetailsForm({
         />
       )}
       {bad.includes(key) ? (
-        <span className="error">{fill(s.invalidField, { field: labels[key] })}</span>
+        <span role="alert" className="error">
+          {fill(s.invalidField, { field: labels[key] })}
+        </span>
       ) : null}
     </label>
   );
@@ -302,7 +304,11 @@ function DetailsForm({
       {shown.slice(0, bankCount).map(field)}
       <h4>{s.contact}</h4>
       {shown.slice(bankCount).map(field)}
-      {error ? <p className="error">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      ) : null}
       <div className="row-field">
         <button type="button" className="btn brand" disabled={saving} onClick={save}>
           {s.save}

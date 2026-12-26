@@ -235,7 +235,11 @@ function Departed({ profileId }: { profileId: string }) {
               </>
             )}
 
-            {error ? <p className="error">{error}</p> : null}
+            {error ? (
+              <p role="alert" className="error">
+                {error}
+              </p>
+            ) : null}
             {message ? <p role="status">{message}</p> : null}
             {done ? (
               <p role="status">
@@ -261,7 +265,13 @@ function Departed({ profileId }: { profileId: string }) {
             </button>
           </section>
         ) : (
-          <section className="panel">{error ? <p className="error">{error}</p> : null}</section>
+          <section className="panel">
+            {error ? (
+              <p role="alert" className="error">
+                {error}
+              </p>
+            ) : null}
+          </section>
         )}
       </div>
       <aside className="detail" />

@@ -155,7 +155,11 @@ function Inner({
           onClose={() => setRejecting(false)}
         />
       ) : null}
-      {action.error ? <p className="error">{action.error}</p> : null}
+      {action.error ? (
+        <p role="alert" className="error">
+          {action.error}
+        </p>
+      ) : null}
       <p>
         {d.canManage && canReviewVendorBill(line, 'approved') ? (
           <>

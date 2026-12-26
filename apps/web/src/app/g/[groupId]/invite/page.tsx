@@ -211,7 +211,11 @@ function Invite() {
           )}
         </section>
 
-        {error ? <p className="error">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        ) : null}
 
         <section className="panel">
           <p className="faint">{fill(t.invite.trust, { group: groupName })}</p>

@@ -48,7 +48,11 @@ export function LineActions({ groupId, line }: { groupId: string; line: VendorLi
         <h2>{sheet === 'dispute' ? s.notReceivedWhy : s.replyWhy}</h2>
         <p className="sub">{sheet === 'dispute' ? s.notReceivedHint : s.replyHint}</p>
         <Field label={s.note} value={note} onChange={setNote} maxLength={500} />
-        {action.error ? <p className="error">{action.error}</p> : null}
+        {action.error ? (
+          <p role="alert" className="error">
+            {action.error}
+          </p>
+        ) : null}
         <div className="row-field">
           <button
             type="button"
@@ -122,7 +126,11 @@ export function LineActions({ groupId, line }: { groupId: string; line: VendorLi
           {remindState === 'limit' ? s.remindLimit : s.remindDisputed}
         </p>
       ) : null}
-      {action.error ? <p className="error">{action.error}</p> : null}
+      {action.error ? (
+        <p role="alert" className="error">
+          {action.error}
+        </p>
+      ) : null}
     </>
   );
 }

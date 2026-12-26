@@ -122,7 +122,12 @@ function ConnectedApps() {
   };
 
   if (!ready) return <SkeletonRows rows={3} />;
-  if (failed) return <p className="error">{failed}</p>;
+  if (failed)
+    return (
+      <p role="alert" className="error">
+        {failed}
+      </p>
+    );
 
   return (
     <div>
@@ -133,7 +138,11 @@ function ConnectedApps() {
         </div>
       </div>
 
-      {error ? <p className="error">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      ) : null}
       {notice ? <p className="meta">{notice}</p> : null}
 
       <section className="panel">

@@ -166,7 +166,7 @@ export function CompanyPolicyEditor({ groupId, view }: { groupId: string; view: 
         divider
       />
       {error ? (
-        <Text variant="caption" tone="negative">
+        <Text accessibilityRole="alert" variant="caption" tone="negative">
           {error}
         </Text>
       ) : null}

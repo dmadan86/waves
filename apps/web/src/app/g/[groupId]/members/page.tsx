@@ -400,7 +400,11 @@ function Members({ profileId }: { profileId: string }) {
           </section>
         ) : null}
 
-        {error ? <p className="error">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        ) : null}
         {notice ? <p role="status">{notice}</p> : null}
 
         {me ? (

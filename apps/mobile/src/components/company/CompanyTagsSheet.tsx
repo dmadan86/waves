@@ -80,6 +80,7 @@ export function CompanyTagsSheet({
 
   return (
     <Sheet
+      closeLabel={t.common.close}
       style={{ maxHeight: '88%' }}
       visible={visible}
       onClose={onClose}

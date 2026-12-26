@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { I18nManager, Modal, Pressable, useWindowDimensions, View } from 'react-native';
+import { I18nManager, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { iconSize, MODAL_ORIENTATIONS, Text, useTheme } from '@waves/ui';
@@ -95,13 +95,18 @@ export function SortMenu<K extends string>({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <Pressable
-        onPress={onClose}
-        accessibilityRole="button"
-        accessibilityLabel={closeLabel}
-        style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.12)' }}
-      >
+      <View style={{ flex: 1 }}>
+        {/* A sibling of the card, not its parent: a Pressable is one accessible element on iOS
+            and would hide the rows inside it from VoiceOver. */}
+        <Pressable
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel={closeLabel}
+          style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.12)' }]}
+        />
         <View
+          accessibilityViewIsModal
+          onAccessibilityEscape={onClose}
           style={{
             position: 'absolute',
             width: SORT_MENU_WIDTH,
@@ -164,7 +169,7 @@ export function SortMenu<K extends string>({
             })}
           </View>
         </View>
-      </Pressable>
+      </View>
     </Modal>
   );
 }

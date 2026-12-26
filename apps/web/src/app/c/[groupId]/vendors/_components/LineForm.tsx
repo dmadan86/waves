@@ -147,14 +147,22 @@ export function LineForm({
         maxLength={16}
       />
       <Field label={`${s.date} (${s.dateHint})`} value={date} onChange={setDate} maxLength={10} />
-      {!validIsoDate(date) ? <p className="error">{s.invalidDate}</p> : null}
+      {!validIsoDate(date) ? (
+        <p role="alert" className="error">
+          {s.invalidDate}
+        </p>
+      ) : null}
       <Field
         label={`${s.dueDate} (${s.dateHint})`}
         value={dueOn}
         onChange={setDueOn}
         maxLength={10}
       />
-      {dueBeforeDate ? <p className="error">{s.dueBeforeDate}</p> : null}
+      {dueBeforeDate ? (
+        <p role="alert" className="error">
+          {s.dueBeforeDate}
+        </p>
+      ) : null}
       <Field label={s.invoiceNo} value={invoiceNo} onChange={setInvoiceNo} maxLength={40} />
       <Field label={s.note} value={note} onChange={setNote} maxLength={500} />
       {duplicate ? (
@@ -163,7 +171,11 @@ export function LineForm({
         </p>
       ) : null}
       {line ? null : <PhotoPicker files={files} setFiles={setFiles} />}
-      {(action.error ?? photoError) ? <p className="error">{action.error ?? photoError}</p> : null}
+      {(action.error ?? photoError) ? (
+        <p role="alert" className="error">
+          {action.error ?? photoError}
+        </p>
+      ) : null}
       <div className="row-field">
         <button
           type="button"

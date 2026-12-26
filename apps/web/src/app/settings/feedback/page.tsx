@@ -210,7 +210,11 @@ function Feedback() {
 
           <p className="faint">{t.feedback.attachNote}</p>
 
-          {error ? <p className="error">{error}</p> : null}
+          {error ? (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          ) : null}
 
           <button type="submit" className="btn brand" disabled={!usable || busy}>
             {t.feedback.send}

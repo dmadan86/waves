@@ -224,7 +224,7 @@ function Paying() {
                   say so where the eye already is, not under a note about how
                   payment works. */}
               {!valid ? (
-                <span className="error">
+                <span role="alert" className="error">
                   {fill(t.account.handleWrong, { hint: info.handleHint.toLowerCase() })}
                 </span>
               ) : (
@@ -245,7 +245,11 @@ function Paying() {
           >
             {saved ? t.settings.saved : t.settings.save}
           </button>
-          {error ? <p className="error">{error}</p> : null}
+          {error ? (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          ) : null}
         </section>
       )}
 

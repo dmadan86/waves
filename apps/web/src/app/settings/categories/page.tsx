@@ -168,7 +168,12 @@ function Categories() {
   };
 
   if (!ready) return <SkeletonRows rows={8} />;
-  if (failed) return <p className="error">{failed}</p>;
+  if (failed)
+    return (
+      <p role="alert" className="error">
+        {failed}
+      </p>
+    );
 
   const customCount = all.filter((entry) => entry.custom).length;
 
@@ -191,7 +196,11 @@ function Categories() {
         </div>
       </div>
 
-      {error ? <p className="error">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      ) : null}
 
       {editing === '' ? (
         <TagEditor
@@ -367,7 +376,11 @@ function TagEditor({
         </button>
       </span>
 
-      {bad ? <p className="error">{t.tags.nameNeeded}</p> : null}
+      {bad ? (
+        <p role="alert" className="error">
+          {t.tags.nameNeeded}
+        </p>
+      ) : null}
     </form>
   );
 }

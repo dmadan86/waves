@@ -236,13 +236,19 @@ function AddPerson() {
             />
           </label>
 
-          {error ? <p className="error">{error}</p> : null}
+          {error ? (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          ) : null}
 
           {/* The group outlived the failure, so it gets a door rather than a
               sentence somebody has to act on from memory. */}
           {halfDone ? (
             <>
-              <p className="error">{t.addPerson.halfDone}</p>
+              <p role="alert" className="error">
+                {t.addPerson.halfDone}
+              </p>
               <Link className="btn soft" href={`/g/${halfDone}`}>
                 {t.addPerson.openGroup}
               </Link>

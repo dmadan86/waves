@@ -379,7 +379,7 @@ export function VendorLedger({ groupId, vendorId }: { groupId: string; vendorId:
                   ) : null}
                 </View>
                 {pdfError ? (
-                  <Text variant="caption" tone="negative">
+                  <Text accessibilityRole="alert" variant="caption" tone="negative">
                     {s.pdfFailed}
                   </Text>
                 ) : null}

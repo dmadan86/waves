@@ -95,7 +95,9 @@ export async function mount(node: ReactElement): Promise<Mounted> {
       await flushAll();
     },
     type: async (label, value) => {
-      const n = (find(label) ??
+      // The field itself, when a wrapper carries the same name (OtpInput).
+      const n = (scope.querySelector(`input[aria-label="${label}"]`) ??
+        find(label) ??
         scope.querySelector(`[placeholder="${label}"]`)) as HTMLInputElement | null;
       if (!n) throw new Error(`no input ${label}`);
       const proto = n.tagName === 'TEXTAREA' ? HTMLTextAreaElement : HTMLInputElement;

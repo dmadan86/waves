@@ -198,7 +198,11 @@ function Inner({ groupId, vendorId }: { groupId: string; vendorId: string }) {
         <PhotoPicker files={files} setFiles={setFiles} />
       </div>
       <p className="faint">{s.recordsNote}</p>
-      {(action.error ?? photoError) ? <p className="error">{action.error ?? photoError}</p> : null}
+      {(action.error ?? photoError) ? (
+        <p role="alert" className="error">
+          {action.error ?? photoError}
+        </p>
+      ) : null}
       <button
         type="button"
         className="btn brand"

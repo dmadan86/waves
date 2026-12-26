@@ -137,8 +137,9 @@ export function SettleConfirmSheet({
 
         {/* One fact, one stop for a screen reader: who, which way, how much. */}
         <Row
-          accessible
-          accessibilityLabel={`${name}. ${relation}. ${heading}`}
+          // Not when the amount can be typed: grouping would hide the field from VoiceOver.
+          accessible={!editable}
+          accessibilityLabel={editable ? undefined : `${name}. ${relation}. ${heading}`}
           style={{
             alignSelf: 'stretch',
             gap: theme.spacing.md,
@@ -163,6 +164,7 @@ export function SettleConfirmSheet({
               <AmountField
                 size="compact"
                 framed
+                label={t.common.amountField}
                 currency={currency}
                 value={entered}
                 onChange={setEntered}
@@ -184,7 +186,8 @@ export function SettleConfirmSheet({
           <Text
             variant="caption"
             tone={check === PartialCheck.Over ? undefined : 'muted'}
-            accessibilityLiveRegion="polite"
+            accessibilityRole={check === PartialCheck.Over ? 'alert' : undefined}
+            accessibilityLiveRegion={check === PartialCheck.Over ? 'none' : 'polite'}
             style={{
               alignSelf: 'stretch',
               marginTop: theme.spacing.xs,

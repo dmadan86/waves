@@ -51,7 +51,7 @@ describe('Shell', () => {
     await waitFor(() => expect(acct.getAttribute('aria-expanded')).toBe('false'));
     fireEvent.click(acct);
     // A click outside closes it.
-    fireEvent.mouseDown(document.body);
+    fireEvent.pointerDown(document.body);
     await waitFor(() => expect(acct.getAttribute('aria-expanded')).toBe('false'));
     fireEvent.click(acct);
     const out = screen.getAllByRole('menuitem').find((b) => /sign out/i.test(b.textContent ?? ''))!;

@@ -580,7 +580,7 @@ export function DepartedResplitSheet({
               </Pressable>
             ) : null}
             {mutation.isError ? (
-              <Text tone="negative">
+              <Text accessibilityRole="alert" tone="negative">
                 {friendlyError(mutation.error, t.couldNotSave, 'departed.resplit')}
               </Text>
             ) : null}

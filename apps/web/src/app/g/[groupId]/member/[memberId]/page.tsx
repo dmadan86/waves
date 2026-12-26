@@ -138,7 +138,12 @@ function MemberDetail({
   }, [groupId, t.errors.couldNotLoad, t.errors.offline]);
 
   if (!ready) return <SkeletonRows rows={5} />;
-  if (failed) return <p className="error">{failed}</p>;
+  if (failed)
+    return (
+      <p role="alert" className="error">
+        {failed}
+      </p>
+    );
 
   const member = members.find((row) => row.id === memberId);
   if (!member || !group) {

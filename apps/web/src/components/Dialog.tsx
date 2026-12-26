@@ -7,7 +7,7 @@
  * under 1024px, or a side panel with `side`. Replaces `confirm()` / `prompt()`.
  */
 
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 export function Dialog({
   open,
@@ -35,6 +35,15 @@ export function Dialog({
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
   }, [open]);
+
+  // Unmounted while open: close it first (a layout cleanup runs before the element is
+  // removed), or the browser never gives focus back to what opened it.
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    return () => {
+      if (dialog?.open) dialog.close();
+    };
+  }, []);
 
   return (
     <dialog

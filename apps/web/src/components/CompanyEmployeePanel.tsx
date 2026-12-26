@@ -124,7 +124,11 @@ export function CompanyEmployeePanel({ groupId, memberId }: { groupId: string; m
           {member.role === 'admin' ? s.owner : member.role === 'manager' ? s.manager : s.employee}
         </span>
       </div>
-      {error ? <p className="error">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      ) : null}
       {view.suspended ? <p className="faint">This business is read-only right now.</p> : null}
 
       <div className="list">
@@ -390,7 +394,11 @@ function DatesForm({
           {s.showBirthday}
         </label>
       ) : null}
-      {err ? <p className="error">{err}</p> : null}
+      {err ? (
+        <p role="alert" className="error">
+          {err}
+        </p>
+      ) : null}
       <div>
         <button
           type="button"
@@ -537,7 +545,11 @@ function TeamCard({ groupId, member }: { groupId: string; member: CompanyMember 
           </div>
         </div>
       ) : null}
-      {error ? <p className="error">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -733,7 +745,11 @@ function EmploymentControl({ groupId, member }: { groupId: string; member: Compa
           </button>
         </div>
       ) : null}
-      {error ? <p className="error">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

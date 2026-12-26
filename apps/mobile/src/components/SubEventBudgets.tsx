@@ -100,7 +100,7 @@ export function SubEventBudgets({
       <Text variant="subheading">{t.eventOrganizer.budgetTitle}</Text>
 
       {error ? (
-        <Text variant="caption" tone="negative">
+        <Text accessibilityRole="alert" variant="caption" tone="negative">
           {error}
         </Text>
       ) : null}

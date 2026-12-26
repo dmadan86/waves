@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
+import { useReducedMotion } from '../reducedMotion';
 import { useTheme } from '../theme';
 import { Text } from './Text';
 
@@ -62,6 +63,7 @@ export function SegmentedTabs<T extends string>({
   pill?: boolean;
 }) {
   const theme = useTheme();
+  const reduceMotion = useReducedMotion();
   // Three or more tabs with a glyph each do not fit side by side on a phone:
   // at iPhone width a third of the row is ~117pt, and a glyph, its gap and an
   // upper-case word take nearly all of it, so the labels ran into each other.
@@ -80,9 +82,9 @@ export function SegmentedTabs<T extends string>({
     if (!at || rowWidth === 0) return;
     scroller.current?.scrollTo({
       x: Math.max(0, at.x + at.width / 2 - rowWidth / 2),
-      animated: true,
+      animated: !reduceMotion,
     });
-  }, [scrollable, value, rowWidth]);
+  }, [scrollable, value, rowWidth, reduceMotion]);
 
   const items = tabs.map((tab) => {
     const live = tab.value === value;

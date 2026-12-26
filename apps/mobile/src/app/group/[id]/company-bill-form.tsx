@@ -868,6 +868,7 @@ function DocumentForm({
         {/* Pinned above the buttons so a failed Save is never hidden below the fold. */}
         {error ? (
           <Text
+            accessibilityRole="alert"
             tone="negative"
             variant="caption"
             style={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.xs }}
@@ -941,7 +942,12 @@ function DocumentForm({
           },
         ]}
       />
-      <Sheet visible={pickClient} onClose={() => setPickClient(false)} title={c.pickClient}>
+      <Sheet
+        closeLabel={t.common.close}
+        visible={pickClient}
+        onClose={() => setPickClient(false)}
+        title={c.pickClient}
+      >
         <ScrollView style={{ maxHeight: 360 }}>
           {clients.map((cl) => (
             <ListRow

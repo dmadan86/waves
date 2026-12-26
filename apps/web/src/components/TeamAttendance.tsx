@@ -310,6 +310,7 @@ export function TeamAttendance({ groupId }: { groupId: string }) {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         <input
           type="search"
+          aria-label={S.search}
           value={search}
           placeholder={S.search}
           onChange={(e) => setSearch(e.target.value)}
@@ -383,6 +384,7 @@ export function TeamAttendance({ groupId }: { groupId: string }) {
         ) : (
           <div style={{ display: 'flex', gap: 8 }}>
             <input
+              aria-label={S.holidayName}
               value={holidayName}
               placeholder={S.holidayName}
               onChange={(e) => setHolidayName(e.target.value)}
@@ -498,6 +500,7 @@ export function TeamAttendance({ groupId }: { groupId: string }) {
                       </div>
                       {draftStatus ? (
                         <input
+                          aria-label={S.notePlaceholder}
                           value={draftNote}
                           disabled={locked}
                           placeholder={S.notePlaceholder}

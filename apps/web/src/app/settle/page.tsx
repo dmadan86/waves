@@ -143,7 +143,11 @@ function Settle({ profileId }: { profileId: string }) {
           <h1>{t.settle.title}</h1>
         </div>
 
-        {error ? <p className="error">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        ) : null}
 
         {groups.length > 1 ? (
           <div className="people" style={{ marginBottom: 14 }}>
@@ -521,6 +525,13 @@ function GroupSettle({
     }
   }
 
+  const receivedOver =
+    receivedAsk !== null &&
+    checkPartialAmount(
+      parseMinorInput(receivedTyped, receivedAsk.currency as CurrencyCode),
+      receivedAsk.amount,
+    ) === PartialCheck.Over;
+
   return (
     <>
       <Dialog
@@ -541,6 +552,8 @@ function GroupSettle({
               className="split-input"
               inputMode="decimal"
               aria-label={t.settle.amountLabel}
+              aria-invalid={receivedOver || undefined}
+              aria-describedby={receivedOver ? 'received-over' : undefined}
               value={receivedTyped}
               onChange={(event) =>
                 setReceivedTyped(
@@ -551,12 +564,8 @@ function GroupSettle({
             />
           </div>
         ) : null}
-        {receivedAsk &&
-        checkPartialAmount(
-          parseMinorInput(receivedTyped, receivedAsk.currency as CurrencyCode),
-          receivedAsk.amount,
-        ) === PartialCheck.Over ? (
-          <p className="error">
+        {receivedAsk && receivedOver ? (
+          <p role="alert" id="received-over" className="error">
             {t.settle.amountOver.replace(
               '{amount}',
               money(receivedAsk.amount, receivedAsk.currency, locale),
@@ -583,7 +592,11 @@ function GroupSettle({
           </button>
         </div>
       </Dialog>
-      {error ? <p className="error">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      ) : null}
       {!familyLens && group.simplify_debts === false ? (
         <p className="faint">{t.groupsDepth.simplifyOff}</p>
       ) : null}
@@ -1058,6 +1071,8 @@ function SettleForm({
           className="split-input"
           inputMode="decimal"
           aria-label={t.settle.amountLabel}
+          aria-invalid={check === PartialCheck.Over || undefined}
+          aria-describedby={check === PartialCheck.Over ? 'settle-over' : undefined}
           value={typed}
           onChange={(event) => {
             setTyped(sanitiseMinorInput(event.target.value, currency as CurrencyCode));
@@ -1068,7 +1083,7 @@ function SettleForm({
         />
       </div>
       {check === PartialCheck.Over ? (
-        <p className="error">
+        <p role="alert" id="settle-over" className="error">
           {t.settle.amountOver.replace('{amount}', money(owed, currency, locale))}
         </p>
       ) : check === PartialCheck.Ok && amount < owed ? (
@@ -1093,7 +1108,11 @@ function SettleForm({
         </a>
       ) : null}
 
-      {error ? <p className="error">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      ) : null}
 
       <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
         <button

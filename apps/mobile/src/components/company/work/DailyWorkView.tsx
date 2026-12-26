@@ -309,7 +309,11 @@ export default function DailyWorkView({
               />
             </>
           )}
-          {error ? <Text tone="negative">{t.company.workSaveError}</Text> : null}
+          {error ? (
+            <Text accessibilityRole="alert" tone="negative">
+              {t.company.workSaveError}
+            </Text>
+          ) : null}
         </ReadOnlyWhenSuspended>
       </ScenicBody>
     </>

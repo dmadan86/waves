@@ -812,6 +812,7 @@ export default function CompanyBillScreen() {
         anchor={menuAnchorRect}
       />
       <Sheet
+        closeLabel={t.common.close}
         visible={recording}
         onClose={() => {
           if (!payment.isPending) setRecording(false);
@@ -839,7 +840,7 @@ export default function CompanyBillScreen() {
             />
           ) : null}
           {paymentError ? (
-            <Text variant="caption" tone="negative">
+            <Text accessibilityRole="alert" variant="caption" tone="negative">
               {paymentError}
             </Text>
           ) : null}

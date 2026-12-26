@@ -225,7 +225,11 @@ export default function AuthCallback() {
             <p className="faint">{plural(locale, taken.left, t.join.takenLeftBehind)}</p>
           ) : null}
         </div>
-        {error ? <p className="error">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        ) : null}
         <button
           type="button"
           className="btn block lg"
@@ -251,7 +255,13 @@ export default function AuthCallback() {
 
   return (
     <div className="spinner-page">
-      {error ? <p className="error">{error}</p> : <p>{t.dash.signingIn}</p>}
+      {error ? (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      ) : (
+        <p>{t.dash.signingIn}</p>
+      )}
     </div>
   );
 }

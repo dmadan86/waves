@@ -400,7 +400,11 @@ export function JoinFlow({ token, resume = false }: { token: string; resume?: bo
         </div>
       ) : null}
 
-      {error ? <p className="error">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      ) : null}
 
       <button
         type="button"

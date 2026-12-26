@@ -204,7 +204,9 @@ function Consent() {
         <section className="panel">
           {!authorizationId ? (
             <>
-              <p className="error">{t.developers.consent.badRequest}</p>
+              <p role="alert" className="error">
+                {t.developers.consent.badRequest}
+              </p>
               {back}
             </>
           ) : loading ? (
@@ -213,7 +215,9 @@ function Consent() {
             /* A security boundary, not a hiccup: nothing on this branch renders
                Approve, and nothing on it can navigate to a caller's address. */
             <>
-              <p className="error">{t.developers.consent.refused}</p>
+              <p role="alert" className="error">
+                {t.developers.consent.refused}
+              </p>
               <p className="muted" style={{ marginBlockStart: 8 }}>
                 {refusal ?? t.developers.consent.refusedBody}
               </p>

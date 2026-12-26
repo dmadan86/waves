@@ -48,8 +48,15 @@ export function TagEditorSheet({
   /** The custom tag to edit, or null to create a fresh one. */
   editing?: CatalogEntry | null;
 }) {
+  const { t } = useStrings();
   return (
-    <Sheet visible={open} onClose={onClose} padded={false} style={{ maxHeight: '88%' }}>
+    <Sheet
+      closeLabel={t.common.close}
+      visible={open}
+      onClose={onClose}
+      padded={false}
+      style={{ maxHeight: '88%' }}
+    >
       {/* Mount the form fresh each time the sheet opens (keyed on the tag),
               so its fields initialise from the tag being edited without a
               setState-in-effect to seed them. */}
