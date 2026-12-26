@@ -4,6 +4,9 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and each secti
 
 ## Unreleased
 
+- A deleted business is now erased for good after 30 days, like any other group.
+- An owner can delete a business even after paying back a claim that has a photo.
+
 **Phone-only Personal and Family, in progress (nothing visible yet)**
 
 - Every slice ships dark behind a flag: signed, end-to-end encrypted sync between phones, the Family money store, local recurring expenses and reminders, a local Personal store, and a fuller Personal backup. Design in `docs/specs/local-only-personal-couple.md`.
