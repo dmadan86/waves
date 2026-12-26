@@ -43,6 +43,18 @@ export function parseMinor(text: string, digits = 2): number | null {
   return Number.isSafeInteger(n) ? n : null;
 }
 
+/** Sum of typed amounts. Blanks count as nothing; null if any other entry is not an amount. */
+export function sumMinor(texts: string[], digits = 2): number | null {
+  let sum = 0;
+  for (const text of texts) {
+    if (!text.trim()) continue;
+    const n = parseMinor(text, digits);
+    if (n === null) return null;
+    sum += n;
+  }
+  return Number.isSafeInteger(sum) ? sum : null;
+}
+
 /** 1250 with 2 digits -> "12.50". */
 export function formatMinor(minor: number, digits = 2): string {
   const sign = minor < 0 ? '-' : '';
