@@ -59,7 +59,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { type FlashListRef } from '@shopify/flash-list';
 import { randomUUID } from 'expo-crypto';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useFocusEffect } from 'expo-router';
 import {
+  BackHandler,
   type GestureResponderEvent,
   Image,
   Pressable,
@@ -76,6 +78,7 @@ import {
   Button,
   directionalIcon,
   Divider,
+  hapticSelect,
   IconButton,
   iconSize,
   MoneyText,
@@ -368,12 +371,9 @@ function CaptureListRow({
   /** Take it off the list: it was never an expense. */
   onDismiss: () => void;
   /**
-   * Whether this row offers a tick box at all.
-   *
-   * True on the SMS tab, where the pile is a hundred deep and answering it one
-   * row at a time is data entry. False on the drafts a person added themselves:
-   * there are a handful, each one is a spend they remember making, and each
-   * wants its own answer — so a press there opens the picker, as it always did.
+   * Whether a selection is under way, so the row shows its tick box and a tap
+   * ticks it. At rest there is no box: a tap opens the picker, and a long press
+   * starts a selection with this row in it.
    */
   ticking?: boolean;
   /** Whether this row's tick box is filled. Never set on a `bare` row. */
@@ -398,6 +398,7 @@ function CaptureListRow({
   // control nested inside an accessible row can be unreachable — so the row
   // says what it can do, and the ⋯ sheet says it again in full.
   const actions = [
+    ...(!ticking && onToggleSelected ? [{ name: 'startSelecting', label: t.captures.select }] : []),
     ...(onFile && destinationName
       ? [{ name: 'file', label: t.captures.fileTo.replace('{name}', destinationName) }]
       : []),
@@ -407,10 +408,9 @@ function CaptureListRow({
 
   return (
     <Pressable
-      // A checkbox, because that is what a press now does. It read as a button
-      // labelled "file this to Goa" while actually ticking the row — an
-      // announcement of one action and the performance of another, which is the
-      // one accessibility bug a sighted test can never catch. The destination
+      // A checkbox only while a press ticks. The role follows what the press
+      // does, so a screen reader is never told one action and given another. The
+      // destination
       // still rides on the label, because knowing where a draft is headed is
       // most of what the row says; it is just no longer claimed as the action.
       accessibilityRole={ticking && !bare ? 'checkbox' : 'button'}
@@ -425,13 +425,25 @@ function CaptureListRow({
         if (name === 'more') {
           lastMoreTap = null;
           onMore();
-        } else if (name === 'dismiss') onDismiss();
+        } else if (name === 'startSelecting') onToggleSelected?.();
+        else if (name === 'dismiss') onDismiss();
         else if (name === 'file') onFile?.();
       }}
-      // A row on the ticking tab ticks. Everything else opens the picker: the
-      // drafts a person added themselves, and any row inside an opened batch,
-      // which has no tick of its own to give.
+      // During a selection a tap ticks. Otherwise it opens the picker, as it
+      // always does for a row inside an opened batch, which has no tick to give.
       onPress={ticking && !bare ? onToggleSelected : onAssign}
+      // Kept on during a selection too, on purpose: React Native drops the tap
+      // that follows a long press only while this handler is still set. Clearing
+      // it once the first row is ticked would let the lifting finger untick it.
+      onLongPress={
+        onToggleSelected
+          ? () => {
+              hapticSelect();
+              onToggleSelected();
+            }
+          : undefined
+      }
+      delayLongPress={250}
       accessibilityState={ticking && !bare ? { checked: selected } : undefined}
       style={({ pressed }) =>
         bare
@@ -450,12 +462,9 @@ function CaptureListRow({
       }
     >
       <Row style={{ gap: theme.spacing.sm, alignItems: 'center', paddingVertical: ROW_PAD_V }}>
-        {/* Always drawn — except inside an opened batch. Ticking is Review's
-            main verb now: the list is a hundred rows deep on a phone whose
-            messages the app reads, and answering it row by row is not
-            answering, it is data entry. Behind a "Select" button that was a
-            gesture most people never found; in front of them it is the one the
-            screen is for. Same rule, same reasoning, as Bank messages.
+        {/* Drawn only during a selection, as on Friends and Transactions, so the
+            list is not a column of empty boxes at rest. A long press starts one;
+            the ⋯ menu's "Select" does the same for anyone who never finds it.
 
             A `bare` row is a member of an expanded spoken batch. It gets no
             `onToggleSelected` and is not in `selectableIds` — the batch is
@@ -605,6 +614,7 @@ function BatchGroupCard({
   locale,
   t,
   open,
+  ticking,
   onToggle,
   onAssign,
   onMore,
@@ -614,6 +624,8 @@ function BatchGroupCard({
   locale: string;
   t: UiStrings;
   open: boolean;
+  /** A selection is under way, so single rows are showing their tick boxes. */
+  ticking: boolean;
   onToggle: () => void;
   onAssign: (capture: CaptureRow) => void;
   onMore: (capture: CaptureRow) => void;
@@ -673,9 +685,9 @@ function BatchGroupCard({
             paddingHorizontal: theme.spacing.sm,
           }}
         >
-          {/* The checkbox's width: a batch ticks as one card from its ⋯, but its mark
-              and title stay in the same columns as every single row's. */}
-          <View style={{ width: iconSize.lg }} />
+          {/* The checkbox's width, while single rows show theirs: a batch has no box,
+              but its mark and title stay in the same columns as every single row's. */}
+          {ticking ? <View style={{ width: iconSize.lg }} /> : null}
           <View
             style={{
               width: BATCH_MARK,
@@ -1224,6 +1236,19 @@ function CapturesScreen() {
       return next;
     });
   }, []);
+
+  // Android hardware back leaves the selection rather than the tab. Tied to focus,
+  // because a tab stays mounted behind whatever is opened over it.
+  useFocusEffect(
+    useCallback(() => {
+      if (!selecting) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        setSelected(new Set());
+        return true;
+      });
+      return () => sub.remove();
+    }, [selecting]),
+  );
 
   // The trips that were actually running, from the groups this viewer can still
   // write to. Dateless trips are not windows and are left out — see
@@ -1857,6 +1882,7 @@ function CapturesScreen() {
                 locale={locale}
                 t={t}
                 open={openBatchIds.has(item.id)}
+                ticking={selecting}
                 onToggle={() => toggleBatch(item.id)}
                 onAssign={openAssign}
                 onMore={openCaptureMenu}
@@ -1883,7 +1909,7 @@ function CapturesScreen() {
               onFile={destinationName ? () => fileWhereItSays(capture) : null}
               onFileChip={destinationName ? () => fileWhereItSays(capture) : null}
               onDismiss={() => void dismiss(capture)}
-              ticking={ticking}
+              ticking={selecting}
               selected={selected.has(capture.id)}
               onToggleSelected={() => toggleSelected(capture.id)}
             />
@@ -1897,7 +1923,7 @@ function CapturesScreen() {
 
                No swipe. A drag that both ticks a row and files it somewhere is
                two answers to one gesture, and the one it would win is whichever
-               way the finger moved further — so with the tick boxes always out,
+               way the finger moved further — so on a screen where rows tick,
                the swipe had to go. Both of its answers survive as plain rows in
                the ⋯ sheet, and "not an expense" now also answers a whole ticked
                pile at once, which is what the gesture was really for. */
@@ -1927,7 +1953,7 @@ function CapturesScreen() {
       openBatchIds,
       openBatchMenu,
       selected,
-      ticking,
+      selecting,
       toggleSelected,
       openCaptureMenu,
       t,
@@ -1966,6 +1992,16 @@ function CapturesScreen() {
           : []),
         { icon: 'people-outline', label: t.captures.assign, onPress: () => openAssign(capture) },
         { icon: 'create-outline', label: t.captures.edit, onPress: () => openEdit(capture) },
+        // The long press, spelled out for anyone who never finds it.
+        ...(selected.has(capture.id)
+          ? []
+          : [
+              {
+                icon: 'checkbox-outline' as const,
+                label: t.captures.select,
+                onPress: () => toggleSelected(capture.id),
+              },
+            ]),
         {
           icon: found ? 'close-circle-outline' : 'trash-outline',
           label: found ? t.captures.notAnExpense : t.captures.delete,
@@ -2001,6 +2037,8 @@ function CapturesScreen() {
     openAssignBatch,
     dismiss,
     confirmDeleteBatch,
+    selected,
+    toggleSelected,
   ]);
   // The sort pill, over whichever day heading the first visible row would
   // otherwise carry — folded into one header row with it rather than left as
