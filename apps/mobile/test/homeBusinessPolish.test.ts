@@ -7,8 +7,10 @@ const count = (s: string, needle: string): number => s.split(needle).length - 1;
 
 describe('Home and Business polish guards', () => {
   it('Family section rows drop the type chip; mixed lists keep it', () => {
-    expect(read('src/app/groups.tsx')).toContain('hideTypeTag={row.inFamily}');
-    expect(read('src/app/groups.tsx')).toContain('section(t.homeToday.family, family, true)');
+    expect(read('src/app/(tabs)/groups.tsx')).toContain('hideTypeTag={row.inFamily}');
+    expect(read('src/app/(tabs)/groups.tsx')).toContain(
+      'section(t.homeToday.family, family, true)',
+    );
     const row = read('src/components/home/GroupRow.tsx');
     expect(row).toContain('typeTag && !hideTypeTag');
     expect(row).toContain('hideTypeTag = false');

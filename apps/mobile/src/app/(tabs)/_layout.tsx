@@ -62,6 +62,7 @@ export default function TabsLayout() {
         }}
       >
         <Tabs.Screen name="index" />
+        <Tabs.Screen name="groups" />
         <Tabs.Screen name="friends" />
         <Tabs.Screen name="captures" />
         <Tabs.Screen name="me" />

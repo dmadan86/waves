@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 const read = (p: string): string => readFileSync(join(__dirname, '../src/app', p), 'utf8');
 
 describe('first-row list swaps', () => {
-  it.each(['groups.tsx', '(tabs)/friends.tsx', 'group/[id]/month.tsx'])(
+  it.each(['(tabs)/groups.tsx', '(tabs)/friends.tsx', 'group/[id]/month.tsx'])(
     '%s uses ListEmptyComponent',
     (p) => expect(read(p)).toContain('ListEmptyComponent='),
   );
@@ -19,7 +19,7 @@ describe('first-row list swaps', () => {
     expect(read('group/[id]/month.tsx')).not.toMatch(/expenses\.isLoading \? \(\s*<>/);
   });
   it('groups and friends headers no longer hold the skeleton or empty state', () => {
-    const g = read('groups.tsx');
+    const g = read('(tabs)/groups.tsx');
     expect(g).not.toContain('{loading ? (\n                  <View style={{ paddingTop');
     const f = read('(tabs)/friends.tsx');
     expect(f).not.toMatch(

@@ -216,7 +216,6 @@ function AllGroupsScreen() {
         }
         header={(ink) => (
           <>
-            <TabIconButton icon="arrow-back" label={t.common.back} onPress={() => router.back()} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text
                 accessibilityRole="header"
