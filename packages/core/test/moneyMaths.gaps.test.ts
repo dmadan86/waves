@@ -4,7 +4,7 @@
  * currencies and BigInt boundaries.
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { computeNetBalances } from '../src/balances/balances.js';
