@@ -35,6 +35,7 @@ import {
   splitItems,
   splitPercent,
   splitWeighted,
+  sumMinor,
   tripNet,
 } from '@/lib/split-math';
 import {
@@ -692,13 +693,26 @@ export function NoisyNeighbourCalculator() {
   );
 }
 
+const BELONGINGS = [
+  'Furniture',
+  'Electronics',
+  'Clothes and shoes',
+  'Kitchen and appliances',
+  'Jewellery and watches',
+  'Everything else',
+];
+
 export function ContentsInsuranceCalculator() {
   const cur = useCurrency();
   const [things, setThings] = useState('8000');
+  const [list, setList] = useState<string[]>(BELONGINGS.map(() => ''));
   const [premium, setPremium] = useState('150');
   const [excess, setExcess] = useState('250');
   const [chance, setChance] = useState<ClaimChance>('medium');
-  const t = parseMinor(things, cur.digits);
+  // Once anything is in the list, its sum is the value; typing a value clears the list.
+  const listed = list.some((s) => s.trim());
+  const t = listed ? sumMinor(list, cur.digits) : parseMinor(things, cur.digits);
+  const thingsText = !listed ? things : t === null ? '' : formatMinor(t, cur.digits);
   const pr = parseMinor(premium, cur.digits);
   const ex = parseMinor(excess, cur.digits);
   const r =
@@ -711,14 +725,36 @@ export function ContentsInsuranceCalculator() {
         <div className="grid gap-3 sm:grid-cols-2">
           {cur.field}
           <Money
-            text={things}
-            onText={setThings}
+            text={thingsText}
+            onText={(v) => {
+              setThings(v);
+              setList(BELONGINGS.map(() => ''));
+            }}
             name="Value of your belongings"
             digits={cur.digits}
           />
           <Money text={premium} onText={setPremium} name="Premium per year" digits={cur.digits} />
-          <Money text={excess} onText={setExcess} name="Excess (deductible)" digits={cur.digits} />
+          <Money text={excess} onText={setExcess} name="Deductible (excess)" digits={cur.digits} />
         </div>
+        <details className="mt-4 rounded-md border border-line px-3">
+          <summary className="cursor-pointer py-3 text-sm font-medium text-ink">
+            Not sure what your belongings are worth? Add them up
+          </summary>
+          <p className="text-[0.8rem] text-ink-3">
+            Enter roughly what each group would cost to replace. The total fills in the value above.
+          </p>
+          <div className="grid gap-3 pt-3 pb-4 sm:grid-cols-2">
+            {BELONGINGS.map((name, i) => (
+              <Money
+                key={name}
+                text={list[i]}
+                onText={(v) => setList(list.map((s, j) => (j === i ? v : s)))}
+                name={name}
+                digits={cur.digits}
+              />
+            ))}
+          </div>
+        </details>
         <p className={`${label} mt-4`}>Chance of a claim in a year</p>
         <Choice
           name="Chance of a claim"
@@ -742,7 +778,9 @@ export function ContentsInsuranceCalculator() {
                   ? 'On these numbers the policy is expected to pay back more than it costs.'
                   : 'On these numbers the policy costs more than it is expected to pay back. It can still be worth it for peace of mind, or if a loss would be hard to cover.'
               } This is an estimate, not financial advice.`
-            : 'Enter the value, premium and excess.'
+            : listed && t === null
+              ? 'Check your belongings list: one of the amounts is not a number.'
+              : 'Enter the value, premium and deductible.'
         }
         rows={
           r && pr !== null

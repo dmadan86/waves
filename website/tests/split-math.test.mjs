@@ -16,6 +16,7 @@ import {
   splitItems,
   splitPercent,
   splitWeighted,
+  sumMinor,
   tripNet,
 } from '../src/lib/split-math.ts';
 
@@ -107,4 +108,11 @@ test('trip: net sums to zero and payments settle everyone', () => {
   }
   assert.deepEqual(left, [0, 0, 0]);
   assert.deepEqual(settle([0, 0]), []);
+});
+
+test('sum typed amounts: blanks are nothing, junk is refused', () => {
+  assert.equal(sumMinor(['1,200', '', ' ', '0.10', '0.20']), 120030);
+  assert.equal(sumMinor(['1200', 'abc']), null);
+  assert.equal(sumMinor(['', '']), 0);
+  assert.equal(sumMinor(['500', '20'], 0), 520);
 });
