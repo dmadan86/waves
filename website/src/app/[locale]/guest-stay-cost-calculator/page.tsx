@@ -1,5 +1,5 @@
 import { calcMetadata, calcRoute, calcStaticParams } from '@/components/calc-page';
-import { GuestStayCalculator } from '@/components/calculators';
+import { GuestStayCalculator } from '@/components/guest-stay-calculator';
 import { bySlug } from '@/content/calculators';
 
 export const dynamicParams = false;
