@@ -106,9 +106,9 @@ export function resolveTabBar(segments: readonly string[], signedOut = false): T
 
   let activeKey = '';
   if (root === '(tabs)') activeKey = segments[1] ?? 'index';
-  // The Groups tab is the root `groups` screen (not a (tabs) child), and a group belongs to it.
+  // A group opened from the Groups tab belongs to it.
   // Activity and actions belong to Home; settings and other routes select nothing.
-  if (root === 'groups' || root === 'group') activeKey = 'groups';
+  if (root === 'group') activeKey = 'groups';
   if (root === 'activity' || root === 'actions') activeKey = 'index';
 
   return { hidden: false, activeKey };
@@ -285,6 +285,5 @@ export function isTabRoot(segments: readonly string[], key: string): boolean {
   if (segments[0] === '(tabs)') {
     return (segments[1] ?? 'index') === key && segments.length <= 2;
   }
-  if (segments[0] === 'groups') return key === 'groups' && segments.length === 1;
   return segments[0] === 'personal' && segments[1] === key && segments.length === 2;
 }

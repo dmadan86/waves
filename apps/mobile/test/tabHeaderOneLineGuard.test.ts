@@ -8,7 +8,7 @@ const read = (p: string): string => readFileSync(join(__dirname, '../src', p), '
 
 describe('scenic tab headers stay on one line', () => {
   it('Groups draws no subtitle and a one-line title', () => {
-    const src = read('app/groups.tsx');
+    const src = read('app/(tabs)/groups.tsx');
     expect(src).not.toContain('groupsSubtitle');
     expect(src).toMatch(/numberOfLines=\{1\}[\s\S]{0,400}\{t\.groupsTitle\}/);
   });
