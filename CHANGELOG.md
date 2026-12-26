@@ -4,6 +4,8 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and each secti
 
 ## Unreleased
 
+- "Paid this month" in a business now counts what was paid to vendors, not only wages and claims.
+
 **Phone-only Personal and Family, in progress (nothing visible yet)**
 
 - Every slice ships dark behind a flag: signed, end-to-end encrypted sync between phones, the Family money store, local recurring expenses and reminders, a local Personal store, and a fuller Personal backup. Design in `docs/specs/local-only-personal-couple.md`.
