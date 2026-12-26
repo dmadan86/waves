@@ -20,7 +20,7 @@ describe('Home Remind', () => {
     expect(qa).toContain('leadWithFriends');
     const home = readFileSync(join(__dirname, '../src/app/(tabs)/index.tsx'), 'utf8');
     expect(home).toContain('onCreateGroup=');
-    const groups = readFileSync(join(__dirname, '../src/app/groups.tsx'), 'utf8');
+    const groups = readFileSync(join(__dirname, '../src/app/(tabs)/groups.tsx'), 'utf8');
     expect(groups).toContain('leadWithFriends');
   });
 });
