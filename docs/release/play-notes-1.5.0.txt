@@ -1,0 +1,7 @@
+Waves 1.5.0
+- New voice entry: tap the mic and just say what you spent; it starts listening straight away
+- Meet the manta, your new Waves companion
+- Ask Waves: a cleaner chat screen and simpler filters on results
+- Review opens faster and matches the rest of the app
+- Save to now shows who is in each space
+- A clearer space switcher
