@@ -70,7 +70,15 @@ export const StatusScrollView = forwardRef<ScrollView, ScrollViewProps>(function
   };
   return (
     <>
-      <ScrollView ref={ref} onScroll={track} scrollEventThrottle={scrollEventThrottle} {...rest} />
+      <ScrollView
+        ref={ref}
+        onScroll={track}
+        scrollEventThrottle={scrollEventThrottle}
+        // With the keyboard up, the default swallows the first tap, in this view and in any sheet
+        // rendered under it: Save needed two taps.
+        keyboardShouldPersistTaps="handled"
+        {...rest}
+      />
       {status.scrim}
     </>
   );

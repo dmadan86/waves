@@ -108,6 +108,7 @@ export function CompanyBudgets({ groupId }: { groupId: string }) {
             <CompanySites groupId={groupId} view={view} />
           </>
         )}
+        {addSite.sheet}
       </>
     </SectionShell>
   );

@@ -4,6 +4,11 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and each secti
 
 ## Unreleased
 
+- Fixed: "Add a site" in a business did nothing.
+- Fixed: on Android the keyboard no longer covers the Save button in a sheet, and Save works on the first tap.
+- Fixed: buttons no longer cover the total on vendor orders and payments, or clip their labels on bills.
+- Signing in with an email that has many digits offers a code by email, not by text.
+
 **Phone-only Personal and Family, in progress (nothing visible yet)**
 
 - Every slice ships dark behind a flag: signed, end-to-end encrypted sync between phones, the Family money store, local recurring expenses and reminders, a local Personal store, and a fuller Personal backup. Design in `docs/specs/local-only-personal-couple.md`.
