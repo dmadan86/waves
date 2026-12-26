@@ -243,6 +243,11 @@ export function materialiseVendorOrders(
     });
     events.set(r.order_id as string, list);
   }
+  const withLogin = new Set(
+    (rowsFor(state, SyncTable.CompanyVendors, options.groupId) as unknown as Row[])
+      .filter((v) => v.member_id != null)
+      .map((v) => v.id as string),
+  );
   const orders = new Map<string, VendorOrder>();
   for (const r of rowsFor(
     state,
@@ -295,7 +300,14 @@ export function materialiseVendorOrders(
     } else if (m.kind === 'company_vendor_order.status') {
       const p = m.payload as unknown as CompanyVendorOrderStatusPayload;
       const old = orders.get(p.orderId);
-      if (!old || !orderActions(options.isVendor ? 'vendor' : 'company', old.status).includes(p.to))
+      if (
+        !old ||
+        !orderActions(
+          options.isVendor ? 'vendor' : 'company',
+          old.status,
+          withLogin.has(old.vendorId),
+        ).includes(p.to)
+      )
         continue;
       orders.set(old.id, {
         ...old,

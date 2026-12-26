@@ -39,6 +39,12 @@ describe('order totals', () => {
     expect(orderActions('company', 'delivered')).toEqual([]);
     expect(orderActions('vendor', 'cancelled')).toEqual([]);
   });
+  it('lets the company say goods came from a vendor with no login', () => {
+    expect(orderActions('company', 'sent', false)).toEqual(['delivered', 'cancelled']);
+    expect(orderActions('company', 'accepted', false)).toEqual(['delivered', 'cancelled']);
+    expect(orderActions('company', 'delivered', false)).toEqual([]);
+    expect(orderActions('company', 'cancelled', false)).toEqual([]);
+  });
 });
 
 describe('order mirror', () => {
@@ -85,6 +91,28 @@ describe('order mirror', () => {
       payload,
       seq: 1,
     }) as unknown as QueuedMutation;
+  it('shows an order received at once when its vendor has no login', () => {
+    const [o] = materialiseVendorOrders(
+      state,
+      [q('company_vendor_order.status', { orderId: 'o1', to: 'delivered' })],
+      { groupId: 'g', myMemberId: 'm', isVendor: false },
+    );
+    expect(o).toMatchObject({ status: 'delivered', pending: true });
+    const linked = reconcile(state, [
+      {
+        table: SyncTable.CompanyVendors,
+        groupId: 'g',
+        seq: 3,
+        row: { id: 'v', group_id: 'g', name: 'Ravi', member_id: 'vm', deleted_at: null },
+      },
+    ]).state;
+    const [same] = materialiseVendorOrders(
+      linked,
+      [q('company_vendor_order.status', { orderId: 'o1', to: 'delivered' })],
+      { groupId: 'g', myMemberId: 'm', isVendor: false },
+    );
+    expect(same!.status).toBe('sent');
+  });
   it('shows pending status changes, only valid ones', () => {
     const opts = { groupId: 'g', myMemberId: 'vm', isVendor: true };
     const [o] = materialiseVendorOrders(
