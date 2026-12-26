@@ -19,3 +19,7 @@ BEGIN
  UPDATE public.company_vendor_orders SET status=p_to,version=version+1,updated_at=now() WHERE id=r.id;
  INSERT INTO public.company_vendor_order_events(group_id,order_id,status,actor_id) VALUES(r.group_id,r.id,p_to,me);
 END $$;
+
+-- Unchanged from 20261118110000, stated again because the function is replaced here.
+REVOKE ALL ON FUNCTION public.waves_company_vendor_order_status(uuid,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.waves_company_vendor_order_status(uuid,text) TO authenticated,service_role;
