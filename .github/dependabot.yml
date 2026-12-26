@@ -36,6 +36,10 @@ updates:
       - dependency-name: react-native-svg
       - dependency-name: react-native-maps
       - dependency-name: '@react-native-community/datetimepicker'
+      # RevenueCat 12 is SPM-only on iOS; our Expo build installs pods with CocoaPods,
+      # so 12.x fails pod install (2026-12-26, #2759). Majors wait for an SPM move.
+      - dependency-name: react-native-purchases*
+        update-types: ['version-update:semver-major']
       # And the SDK's own packages, for the same reason one layer up. On
       # 2026-09-18 Dependabot opened seven PRs moving `expo-*` modules to 58.x
       # while `expo` itself sat at 57.0.24 — because **there is no Expo SDK 58**:
