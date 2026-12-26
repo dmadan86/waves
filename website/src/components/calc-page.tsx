@@ -9,7 +9,7 @@ import { StoreBadges } from '@/components/store-badges';
 import type { Calculator } from '@/content/calc-common';
 import { calculators } from '@/content/calculators';
 import { isLocale } from '@/i18n/config';
-import { getDictionary } from '@/i18n/dictionaries';
+import { getDictionary, type Dictionary } from '@/i18n/dictionaries';
 import { socialMetadata } from '@/lib/compare-seo';
 import { site } from '@/lib/site';
 import { orgId, organizationNode } from '@/lib/structured-data';
@@ -17,17 +17,10 @@ import { orgId, organizationNode } from '@/lib/structured-data';
 const h2 = 'text-[1.25rem] font-semibold tracking-[-0.02em] text-ink';
 const card = 'rounded-xl bg-surface px-4 py-3 shadow-[var(--w-shadow-sm)]';
 
-/** Shared layout for the free calculator pages: tool, worked examples, Waves CTA, FAQ, links. */
-export async function CalcPage({
-  calc,
-  children,
-}: {
-  calc: Calculator;
-  children: React.ReactNode;
-}) {
-  const t = await getDictionary('en');
+/** Organization, the tool, breadcrumbs and questions, as one graph. */
+export function calcJsonLd(calc: Calculator) {
   const path = `/${calc.slug}`;
-  const jsonLd = {
+  return {
     '@context': 'https://schema.org',
     '@graph': [
       organizationNode(),
@@ -66,9 +59,47 @@ export async function CalcPage({
       },
     ],
   };
+}
 
+/** The panel that points at the app. */
+export function CalcCta({ calc, t }: { calc: Calculator; t: Dictionary }) {
   return (
-    <CompareShell t={t} jsonLd={jsonLd}>
+    <section
+      aria-labelledby="cta-h"
+      className="mt-12 rounded-lg bg-[#102442] px-6 py-8 text-white sm:px-9"
+    >
+      <h2 id="cta-h" className="text-2xl font-bold tracking-tight">
+        Doing this every week? Waves keeps a running tab
+      </h2>
+      <p className="mt-3 text-sm leading-relaxed text-slate-200">
+        Add each expense as it happens and Waves keeps everyone&apos;s balance. Unlimited people and
+        expenses on Free, offline, and settling up opens your payment app with the exact amount.
+        Waves is not a bank and never holds your money.
+      </p>
+      <StoreBadges t={t.stores} className="mt-5" />
+      <AttributedLink
+        href={site.appUrl}
+        kind="web"
+        placement={`calculator-${calc.slug.replace('/', '-')}`}
+        className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-white underline underline-offset-4"
+      >
+        Or open the web app <ArrowRight className="h-4 w-4" />
+      </AttributedLink>
+    </section>
+  );
+}
+
+/** Shared layout for the free calculator pages: tool, worked examples, Waves CTA, FAQ, links. */
+export async function CalcPage({
+  calc,
+  children,
+}: {
+  calc: Calculator;
+  children: React.ReactNode;
+}) {
+  const t = await getDictionary('en');
+  return (
+    <CompareShell t={t} jsonLd={calcJsonLd(calc)}>
       <article className="mx-auto max-w-3xl pt-4">
         <nav aria-label="Breadcrumb" className="text-[0.8rem] text-ink-3">
           <Link href="/en" className="hover:text-ink">
@@ -109,28 +140,7 @@ export async function CalcPage({
           </ol>
         </section>
 
-        <section
-          aria-labelledby="cta-h"
-          className="mt-12 rounded-lg bg-[#102442] px-6 py-8 text-white sm:px-9"
-        >
-          <h2 id="cta-h" className="text-2xl font-bold tracking-tight">
-            Doing this every week? Waves keeps a running tab
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-slate-200">
-            Add each expense as it happens and Waves keeps everyone&apos;s balance. Unlimited people
-            and expenses on Free, offline, and settling up opens your payment app with the exact
-            amount. Waves is not a bank and never holds your money.
-          </p>
-          <StoreBadges t={t.stores} className="mt-5" />
-          <AttributedLink
-            href={site.appUrl}
-            kind="web"
-            placement={`calculator-${calc.slug.replace('/', '-')}`}
-            className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-white underline underline-offset-4"
-          >
-            Or open the web app <ArrowRight className="h-4 w-4" />
-          </AttributedLink>
-        </section>
+        <CalcCta calc={calc} t={t} />
 
         <section className="mt-12" aria-labelledby="faq-h">
           <h2 id="faq-h" className={h2}>

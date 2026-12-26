@@ -6,6 +6,13 @@ export interface Example {
   lines: string[];
 }
 
+export interface Question {
+  q: string;
+  a: string;
+  /** A page to go to next, shown after the answer. */
+  link?: { href: string; label: string };
+}
+
 export interface Calculator {
   slug: string;
   name: string;
@@ -16,7 +23,7 @@ export interface Calculator {
   examples: Example[];
   /** Heading over the examples; defaults to "3 ways to split". */
   examplesTitle?: string;
-  faq: { q: string; a: string }[];
+  faq: Question[];
 }
 
 export const common = {

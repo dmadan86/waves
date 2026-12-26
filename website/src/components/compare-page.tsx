@@ -123,12 +123,18 @@ export function CompareShell({
   children,
   jsonLd,
   current,
+  calculators,
+  mainClassName,
 }: {
   t: Dictionary;
   children: React.ReactNode;
   jsonLd: object;
   /** True only on the /compare family; press and use-case pages leave it off. */
   current?: boolean;
+  /** Adds Calculators to the nav, marked as the section this page is in. */
+  calculators?: boolean;
+  /** Replaces the padded main, for a page that draws its own full-width banner. */
+  mainClassName?: string;
 }) {
   return (
     <>
@@ -150,7 +156,7 @@ export function CompareShell({
           </Link>
           <nav
             aria-label="Primary"
-            className="order-3 flex w-full items-center justify-between gap-4 text-sm sm:order-none sm:w-auto sm:justify-start sm:gap-7"
+            className={`order-3 flex w-full items-center justify-between ${calculators ? 'flex-wrap gap-x-2 text-[0.8rem] sm:text-sm' : 'gap-4 text-sm'} sm:order-none sm:w-auto sm:justify-start sm:gap-7`}
           >
             <Link href="/en#features" className="py-2 text-ink-2 hover:text-blue">
               Features
@@ -172,6 +178,15 @@ export function CompareShell({
             <Link href="/en/pricing" className="py-2 text-ink-2 hover:text-blue">
               Pricing
             </Link>
+            {calculators ? (
+              <Link
+                href="/en/calculators"
+                aria-current="true"
+                className="border-b-2 border-blue py-2 font-medium text-blue"
+              >
+                Calculators
+              </Link>
+            ) : null}
           </nav>
           <div className="flex items-center gap-4">
             <details className="relative">
@@ -207,8 +222,8 @@ export function CompareShell({
           </div>
         </Container>
       </header>
-      <main id="main" tabIndex={-1} className="bg-paper pb-14 pt-5 sm:pt-7">
-        <Container>{children}</Container>
+      <main id="main" tabIndex={-1} className={mainClassName ?? 'bg-paper pb-14 pt-5 sm:pt-7'}>
+        {mainClassName ? children : <Container>{children}</Container>}
       </main>
       <DownloadBanner t={t.cta} stores={t.stores} />
       <SiteFooter

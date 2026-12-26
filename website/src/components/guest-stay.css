@@ -1,0 +1,88 @@
+/* The guest stay calculator page only. Light values follow its design brief; the default (Orbit)
+   theme keeps the site's own dark tokens, with the same hierarchy. */
+.gs {
+  --gs-bg: var(--w-bg);
+  --gs-summary: var(--w-accent-wash);
+  --gs-action: var(--w-accent);
+  --gs-action-ink: var(--w-accent-ink);
+  --gs-rent: #4da3f5;
+  --gs-util: #2dd4bf;
+  --gs-food: #f5b544;
+  --gs-art-filter: brightness(0.6) saturate(1.25);
+  --gs-art-from: 30%;
+  --gs-sky: #0b2247;
+  background-color: var(--gs-bg);
+  background-image: linear-gradient(to bottom, var(--gs-sky), var(--gs-bg) 24rem);
+  color: var(--w-ink);
+}
+
+.theme-light .gs {
+  --w-ink: #11233e;
+  --w-ink-2: #52647e;
+  --w-ink-3: #52647e;
+  --w-line: #dfe8f2;
+  --w-accent: #1261e4;
+  --w-blue: #1261e4;
+  --w-accent-wash: #eaf3ff;
+  --gs-bg: #f5f8fc;
+  --gs-sky: #eaf6ff;
+  --gs-rent: #1261e4;
+  --gs-util: #0d9488;
+  --gs-food: #f0a020;
+  --gs-art-filter: none;
+  --gs-art-from: 0%;
+}
+
+/* Decorative coast: faded into the page on the start side and at the bottom, so text stays on sky. */
+.gs-art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(940px, 100%);
+  aspect-ratio: 2172 / 724;
+  filter: var(--gs-art-filter);
+  mask-image:
+    linear-gradient(to right, transparent var(--gs-art-from), #000 calc(48% + var(--gs-art-from))),
+    linear-gradient(to top, transparent, #000 38%);
+  mask-composite: intersect;
+  pointer-events: none;
+}
+
+.gs-panel {
+  background-color: var(--w-surface);
+  border: 1px solid var(--w-line);
+  border-radius: 22px;
+  box-shadow: 0 8px 28px rgb(10 50 110 / 0.06);
+}
+
+.gs-room {
+  width: 80px;
+  height: 80px;
+  background: url('/calculators/guest-stay-rooms.webp') no-repeat;
+  background-size: 300% 100%;
+  background-color: var(--w-art-plate);
+  mix-blend-mode: var(--w-art-blend);
+  border-radius: 12px;
+}
+
+@media (max-width: 800px) {
+  /* The cottage sits on the right third of the picture; the phone banner shows that part. */
+  .gs-art {
+    width: 520px;
+    right: -40px;
+    mask-image:
+      linear-gradient(to right, transparent 42%, #000 82%),
+      linear-gradient(to top, transparent, #000 45%);
+  }
+  .gs-panel {
+    border-radius: 18px;
+  }
+  .gs-room {
+    width: 62px;
+    height: 62px;
+  }
+}
+
+.gs-dialog::backdrop {
+  background: rgb(4 14 32 / 0.6);
+}

@@ -42,16 +42,13 @@ import {
   CLAIM_CHANCE,
   CONDITION_FACTOR,
   FURNITURE_LIFE,
-  STAY_ROOM,
   TYPICAL_CLAIM_SHARE,
   contentsInsurance,
   furniturePrice,
-  guestContribution,
   noiseCost,
   type ClaimChance,
   type Condition,
   type FurnitureType,
-  type StayRoom,
 } from '@/lib/home-math';
 
 /* Everything here runs in the browser. Nothing is sent, saved or tracked. */
@@ -545,95 +542,6 @@ export function UsedFurnitureCalculator() {
                   'Math',
                   `${cur.fmt(paid)} x ${Math.round(r.remaining * 100)}% x ${CONDITION_FACTOR[cond]}, at least 10%`,
                 ],
-              ]
-            : []
-        }
-      />
-    </div>
-  );
-}
-
-export function GuestStayCalculator() {
-  const cur = useCurrency();
-  const [rent, setRent] = useState('1800');
-  const [utilities, setUtilities] = useState('150');
-  const [food, setFood] = useState('');
-  const [people, setPeople] = useState('2');
-  const [nights, setNights] = useState('5');
-  const [room, setRoom] = useState<StayRoom>('own');
-  const rentM = parseMinor(rent, cur.digits);
-  const utilM = parseMinor(utilities, cur.digits);
-  const foodM = food.trim() ? parseMinor(food, cur.digits) : 0;
-  const n = num(nights);
-  const p = num(people);
-  const r =
-    rentM !== null && utilM !== null && foodM !== null && n !== null && p !== null && p >= 1
-      ? guestContribution({
-          rent: rentM,
-          utilities: utilM,
-          groceriesPerDay: foodM,
-          people: p,
-          nights: n,
-          room,
-        })
-      : null;
-  return (
-    <div>
-      <div className={panel}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {cur.field}
-          <Money
-            text={rent}
-            onText={setRent}
-            name="Monthly rent (whole home)"
-            digits={cur.digits}
-          />
-          <Money
-            text={utilities}
-            onText={setUtilities}
-            name="Monthly utilities"
-            digits={cur.digits}
-          />
-          <Money
-            text={food}
-            onText={setFood}
-            name="Groceries per day, whole home (optional)"
-            digits={cur.digits}
-          />
-          <Count text={people} onText={setPeople} name="People living there" />
-          <Count text={nights} onText={setNights} name="Nights the guest stays" />
-        </div>
-        <p className={`${label} mt-4`}>Where does the guest sleep?</p>
-        <Choice
-          name="Where the guest sleeps"
-          value={room}
-          onChange={setRoom}
-          options={[
-            ['own', 'Own room'],
-            ['shared', 'Shared room'],
-            ['sofa', 'Sofa'],
-          ]}
-        />
-        <p className="mt-2 text-[0.8rem] text-ink-3">
-          The guest counts as one more person. Rent counts in full for an own room,{' '}
-          {STAY_ROOM.shared * 100}% for a shared room and {STAY_ROOM.sofa * 100}% for a sofa.
-        </p>
-      </div>
-      <Results
-        title="A fair contribution"
-        note={
-          r
-            ? 'Many hosts waive rent for a short stay, so utilities only is a friendly option.'
-            : 'Enter the rent, utilities, people and nights.'
-        }
-        rows={
-          r
-            ? [
-                ['Utilities share', cur.fmt(r.utilities)],
-                ['Groceries share', cur.fmt(r.groceries)],
-                ['Rent share', cur.fmt(r.rent)],
-                ['Full contribution', cur.fmt(r.total)],
-                ['Utilities (and groceries) only', cur.fmt(r.utilitiesOnly)],
               ]
             : []
         }

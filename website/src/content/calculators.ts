@@ -10,7 +10,7 @@ import {
 } from '@/lib/split-math';
 import { common, type Calculator } from '@/content/calc-common';
 import { tools } from '@/content/tools';
-import { contentsInsurance, furniturePrice, guestContribution, noiseCost } from '@/lib/home-math';
+import { contentsInsurance, furniturePrice, noiseCost } from '@/lib/home-math';
 
 /*
  * Copy for the free calculator pages. The worked examples are computed with the
@@ -50,22 +50,6 @@ const byFood = restaurantSplitByFood([2000, 3000, 5000], r1.tax + r1.tip);
 const fSofa = furniturePrice(80000, 3, 'sofa', 'good');
 const fBed = furniturePrice(60000, 4, 'bed', 'fair');
 const fOld = furniturePrice(40000, 20, 'table', 'worn');
-const gOwn = guestContribution({
-  rent: 180000,
-  utilities: 15000,
-  groceriesPerDay: 0,
-  people: 2,
-  nights: 5,
-  room: 'own',
-});
-const gSofa = guestContribution({
-  rent: 180000,
-  utilities: 15000,
-  groceriesPerDay: 1200,
-  people: 2,
-  nights: 5,
-  room: 'sofa',
-});
 const nzA = noiseCost({ nightsPerWeek: 3, hoursPerNight: 2, hourly: 1500, months: 1 });
 const nzB = noiseCost({ nightsPerWeek: 5, hoursPerNight: 1, hourly: 2500, months: 3 });
 const insA = contentsInsurance({
@@ -355,49 +339,50 @@ export const calculators: Calculator[] = [
   {
     slug: 'guest-stay-cost-calculator',
     name: 'Guest stay cost calculator',
-    title: 'Guest stay cost calculator: what a guest should chip in | Waves',
+    title: 'Guest Stay Cost Calculator | Rent & Bills Split | Waves',
     description:
-      'Free guest stay cost calculator. Work out what a house guest should chip in toward rent, utilities and groceries for their nights. Any currency, no sign-in.',
+      'Estimate a guest’s share of rent, utilities and groceries by night. Compare a private room, shared room or sofa, and see the cost without rent.',
     h1: 'Guest stay cost calculator',
-    intro:
-      'How much should a guest chip in? Enter the rent, utilities and nights, and see a fair contribution, plus a utilities-only option. Free, in any currency.',
-    examplesTitle: '2 worked examples',
-    examples: [
-      {
-        title: 'A friend in the spare room for 5 nights',
-        body: 'Two people live there, so the guest counts as a third. Rent and utilities are shared per night, and an own room carries a full share of rent.',
-        lines: [
-          '$1,800.00 rent, $150.00 utilities, 5 nights',
-          `Full contribution ${usd(gOwn.total)}, utilities only ${usd(gOwn.utilitiesOnly)}`,
-        ],
-      },
-      {
-        title: 'A relative on the sofa, with groceries',
-        body: 'A sofa carries a quarter of the rent share, and groceries are shared across everyone eating.',
-        lines: [
-          '$12.00 groceries a day, 5 nights on the sofa',
-          `Full contribution ${usd(gSofa.total)}, utilities and groceries only ${usd(gSofa.utilitiesOnly)}`,
-        ],
-      },
-    ],
+    intro: 'See how much a guest could chip in for rent, utilities and groceries.',
+    // This page has its own layout (components/guest-stay-page.tsx), with a table worked out from
+    // STAY_EXAMPLES in place of these.
+    examples: [],
     faq: [
       {
-        q: 'How is the contribution worked out?',
-        a: 'Utilities and groceries are shared per night between everyone staying, the guest included. Rent is shared the same way, then scaled by where the guest sleeps: all of it for their own room, half for a shared room, a quarter for the sofa. A month is counted as 30 nights.',
+        q: 'Does the resident count include the guest?',
+        a: 'No. Enter only the people who normally live in the home. Waves adds one guest.',
       },
       {
         q: 'Should a guest pay rent at all?',
-        a: 'Many hosts waive rent for a short stay and only ask for a share of utilities or food. The utilities-only line shows that friendly option. For longer stays, the full figure is a fairer starting point.',
+        a: 'That is up to the host and the guest. Many hosts waive rent for a short stay and ask only for a share of utilities or food, which is the “Without rent” amount.',
       },
       {
-        q: 'What if the guest stays a long time?',
-        a: 'Past a few weeks it is worth treating them like a flatmate and splitting the rent properly. The rent split calculator can help with that.',
+        q: 'Can I split utilities and groceries without rent?',
+        a: 'Yes. Use the “Without rent” amount. Leave groceries blank if you only want to split utilities.',
+      },
+      {
+        q: 'Do I enter my guest’s food costs or the household total?',
+        a: 'Enter one day’s groceries for everyone sharing food. Waves divides that amount by everyone in the home, including the guest.',
       },
       {
         q: 'Does it include things like gas for the car or a night out?',
         a: 'No. It covers the home running costs only. Treat outings as separate expenses to split on the day.',
       },
-      ...homeFaq,
+      {
+        q: 'What if the guest moves in?',
+        a: 'For an ongoing arrangement, treat them as a roommate and agree on a regular rent split.',
+        link: { href: '/en/rent-split-calculator', label: 'Rent split calculator' },
+      },
+      {
+        q: 'Does changing currency convert amounts?',
+        a: 'No. Enter every cost in the same currency. The selector changes the currency and formatting only. Any three-letter currency code works, including currencies with no decimals, like the yen.',
+      },
+      {
+        q: 'Are my numbers saved?',
+        a: 'No. The calculator runs in your browser, and the amounts you type are not sent to a server or stored. If you share or copy a result, only the message you see leaves the page. It has the guest’s shares, not your full rent or bills.',
+      },
+      common.free,
+      common.waves,
     ],
   },
   {
