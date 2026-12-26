@@ -46,6 +46,8 @@ while IFS= read -r path; do
 
   # ClusterFuzzLite requires exactly this extensionless name.
   case $path in .clusterfuzzlite/Dockerfile) continue ;; esac
+  # GitHub reads code owners only from this exact extensionless name.
+  case $path in .github/CODEOWNERS) continue ;; esac
 
   # Apple requires a bundle's property list to be called exactly `Info.plist`
   # (the voice-names bench's Swift ASR helper, iOS targets). The name is the
