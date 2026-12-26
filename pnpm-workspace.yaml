@@ -138,12 +138,19 @@ overrides:
   follow-redirects@<1.16.2: ^1.16.2 # 3 GHSAs
   http-proxy-middleware@<2.0.12: ^2.0.12 # GHSA-hvp5-3mrg-q5hg, -vp89-2qrg-8fwc
   launch-editor@<2.14.2: ^2.14.2 # GHSA-587h-7wmj-h5pm, -698v-4r3x-3vcv, -r825-w8mm-5pxw
+  http-cache-semantics@<4.3.0: ^4.3.0 # GHSA-f27v-pv5m-c5g6
+  postcss-selector-parser@<6.1.6: ^6.1.6 # GHSA-67xj-gfww-g738, GHSA-rj75-hqrm-r3gf
+  postcss-selector-parser@>=7 <7.1.8: ^7.1.8 # same
+  # Prisma CLI's optional MySQL driver; @waves/db is Postgres only:
+  mysql2@<3.25.0: ^3.25.0 # GHSA-f763-mv98-7rv9
+  # Docs site HTML parsing (cheerio, renderkid); only our own markdown goes in:
+  domutils@<4.1.0: ^4.1.0 # GHSA-42h4-gpjh-8xhf and 5 more nested-document DoS
+  parse5@>=7 <8.1.1: ^8.1.1 # GHSA-wp8c-jm64-5g84
   image-size@>=2 <2.0.3: ^2.0.3 # GHSA-5p2g-fcmc-qvqq, -w3rx-r6r6-pgpr
   joi@<17.13.9: ^17.13.9 # GHSA-4528-x5fx-h6hg, -wr44-6hxh-3jwq
   js-yaml@>=4 <4.3.2: ^4.3.2 # GHSA-2883-xcg3-v3hh, -5p4m-2wfm-xmqj
   yaml@<1.10.3: ^1.10.3 # GHSA-48c2-rrv3-qjmp
   semver@>=7 <7.8.6: ^7.8.6 # GHSA-rfgr-cjwv-66j6
-  postcss-selector-parser@<6.1.5: ^6.1.5 # GHSA-rj75-hqrm-r3gf
   terser@>=5 <5.51.3: ^5.51.3 # GHSA-6jpm-p5cq-9q44
   serialize-javascript@<7.1.3: ^7.1.3 # 3 GHSAs; 7.x keeps the CommonJS API, needs node >=20
   css-what@<8.1.0: ^8.1.0 # 3 GHSAs; 8.x is 6.2's API shipped ESM-only (node 24 require(esm))
