@@ -1,15 +1,26 @@
-# iOS stand-in for Maestro's Android-only `back`: the screen's own Back or Close, else the
+# iOS stand-in for Maestro's Android-only `back`: the screen's own Back, else a tap beside the open
+# sheet or menu (its Close is the whole screen behind it, so aim above the sheet), else the
 # left-edge swipe. run-maestro.sh swaps it in.
 appId: app.wavs.mobile
 ---
+- evalScript: ${output.wentBack = false}
 - runFlow:
     when:
-      visible: '^(Back|Close)$'
+      visible: '^Back$'
     commands:
-      - tapOn: '^(Back|Close)$'
+      - tapOn: '^Back$'
+      - evalScript: ${output.wentBack = true}
 - runFlow:
     when:
-      notVisible: '^(Back|Close)$'
+      true: ${!output.wentBack}
+      visible: '^(Close|Create a group)$'
+    commands:
+      - tapOn:
+          point: '50%,4%'
+      - evalScript: ${output.wentBack = true}
+- runFlow:
+    when:
+      true: ${!output.wentBack}
     commands:
       - swipe:
           start: '1%,50%'

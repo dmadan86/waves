@@ -41,8 +41,11 @@ if [ "${E2E_PLATFORM:-android}" = "ios" ]; then
   # iOS has no back button, so `back` becomes the on-screen way back.
   sed -i '' -e 's/^appId: app\.waves\.mobile$/appId: app.wavs.mobile/' \
     -e 's|^- back$|- runFlow: ios/go-back.yaml|' "$FLOW_DIR"/*.yaml
-  # iOS shows a group row as one element, "Goa trip. Kind: Trip · 4 members · …", and Maestro matches whole labels.
-  sed -i '' -E "s/'(Goa trip( copy)?)'/'\\1(\\\\..*)?'/" "$FLOW_DIR"/*.yaml
+  # iOS reads a row as one label, "Goa trip. Kind: Trip · 4 members" or "Merge people (2)", and
+  # Maestro matches whole labels, so every plain label may be followed by the rest of its row.
+  perl -CSD -Mutf8 -pi -e "s/^(\\s*(?:- )?(?:tapOn|assertVisible|assertNotVisible|visible|text|element): '[^'\\\\^\\\$*?+(|]+)'/\\1([.,:] .*| \\\\(.*)?'/" "$FLOW_DIR"/*.yaml
+  # The iPhone's Home shows Goa trip under the tab bar.
+  perl -pi -e "s/^- tapOn: 'Goa trip.*/- runFlow: ios\/open-goa-trip.yaml/" "$FLOW_DIR"/*.yaml
   # Its own login: the Android job runs at the same time and reseeds between flows.
   export E2E_EMAIL="ios-${E2E_EMAIL}"
 else
@@ -158,20 +161,25 @@ elif [ "${E2E_ASSISTANT:-0}" != "1" ]; then
   ASSISTANT_FLOWS=()
 fi
 
-# One flow, stopped after 15 minutes: a driver that lost its device waits for ever and
-# would use up the whole job. (perl, because macOS has no `timeout`.)
+# One flow, stopped after 10 minutes: a driver that lost its device waits for ever and
+# would use up the whole job. On iOS the simulator is restarted and the flow gets one more go.
+# (perl, because macOS has no `timeout`.)
 run_flow() {
-  perl -e 'alarm 900; exec @ARGV or exit 127' maestro test \
+  perl -e 'alarm 600; exec @ARGV or exit 127' maestro test \
     --env E2E_EMAIL="${E2E_EMAIL}" \
     --env E2E_PASSWORD="${E2E_PASSWORD}" \
     "$1"
   local code=$?
   if [ "$code" -eq 142 ]; then
-    echo "::error::$(basename "$1") was stopped after 15 minutes"
+    echo "::error::$(basename "$1") was stopped after 10 minutes"
     if [ "${E2E_PLATFORM:-android}" = "ios" ]; then
       local udid
       udid="$(xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}' | head -1)"
       xcrun simctl shutdown "$udid"; xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b
+      if [ "${2:-}" != "again" ]; then
+        run_flow "$1" again
+        return
+      fi
     fi
   fi
   return "$code"

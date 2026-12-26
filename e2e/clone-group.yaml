@@ -28,6 +28,7 @@ appId: app.waves.mobile
 - scrollUntilVisible:
     element: 'Duplicate group'
     direction: DOWN
+    centerElement: true # clear of the tab bar, which would take the tap
 - tapOn: 'Duplicate group'
 
 # The New Group screen, wearing the clone's clothes: the header says Duplicate,

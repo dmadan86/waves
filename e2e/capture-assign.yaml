@@ -36,9 +36,9 @@ appId: app.waves.mobile
 
 # The waiting capture is listed; assign it to the seeded group.
 - assertVisible: 'Auto to airport'
-# Tapping the row's chip ticks it on the Review tab; "Add to a group" in the bar opens the picker.
+# A tap on the row opens the picker straight away. Do not tap its title: that closes it.
 - tapOn: 'Which group\?'
-- tapOn: 'Add to a group'
+- assertVisible: 'Add to a group'
 - tapOn: 'Goa trip'
 
 # Picking the group files it straight away: the Review tab empties, and the bill

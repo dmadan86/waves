@@ -20,6 +20,10 @@ appId: app.waves.mobile
 - runFlow: dismiss-anr.yaml
 
 # /welcome → /sign-in, straight onto the white email + password sheet.
+# A slow simulator can take longer than a tap waits to draw the first screen.
+- extendedWaitUntil:
+    visible: 'Sign in'
+    timeout: 60000
 - tapOn: 'Sign in'
 - tapOn: 'Email or phone number'
 - inputText: '${E2E_EMAIL}'
@@ -40,6 +44,13 @@ appId: app.waves.mobile
       notVisible:
         id: 'home-dashboard'
     commands:
+      # iOS offers to save the password, over whatever the app is showing.
+      - runFlow:
+          when:
+            platform: iOS
+            visible: 'Not Now'
+          commands:
+            - tapOn: 'Not Now'
       - extendedWaitUntil:
           visible:
             id: 'intro-skip'

@@ -61,7 +61,9 @@ appId: app.waves.mobile
 - assertVisible: 'What was it for?'
 - assertNotVisible: 'Friends'
 # The amount field is focused on entry, so a Back key press only closes the keyboard (and the
-# placeholder 'Beach shack dinner' is on this screen too): use the header's back button.
+# placeholder 'Beach shack dinner' is on this screen too): use the header's back button. Close the
+# keyboard first, because Android's keyboard has a button called Back as well.
+- hideKeyboard
 - tapOn: 'Back'
 - extendedWaitUntil:
     visible: 'Beach shack dinner'
