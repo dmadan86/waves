@@ -1,0 +1,231 @@
+{
+  "split-bill-calculator": [
+    {
+      "title": "Equally",
+      "lines": ["$100.00 between 3 people", "Ana: $33.34", "Ben: $33.33", "Cy: $33.33"]
+    },
+    {
+      "title": "By shares",
+      "lines": ["$90.00, Ana 2 shares, Ben 1, Cy 1", "Ana: $45.00", "Ben: $22.50", "Cy: $22.50"]
+    },
+    {
+      "title": "By percent",
+      "lines": ["$100.00, Ana 50%, Ben 30%, Cy 20%", "Ana: $50.00", "Ben: $30.00", "Cy: $20.00"]
+    }
+  ],
+  "rent-split-calculator": [
+    {
+      "title": "Equally",
+      "lines": ["$2,400.00 rent, 3 people", "Ana: $800.00", "Ben: $800.00", "Cy: $800.00"]
+    },
+    {
+      "title": "By room size",
+      "lines": [
+        "$2,400.00, rooms of 120, 100 and 80 sq ft",
+        "Ana: $960.00",
+        "Ben: $800.00",
+        "Cy: $640.00"
+      ]
+    },
+    {
+      "title": "By agreed percent",
+      "lines": [
+        "$2,400.00, Ana 40%, Ben 35%, Cy 25%",
+        "Ana: $960.00",
+        "Ben: $840.00",
+        "Cy: $600.00"
+      ]
+    }
+  ],
+  "trip-expense-calculator": [
+    {
+      "title": "One person pays for everything",
+      "lines": [
+        "$300.00 hotel paid by Ana, shared by 3",
+        "Ben pays Ana $100.00",
+        "Cy pays Ana $100.00"
+      ]
+    },
+    {
+      "title": "Everyone pays for something",
+      "lines": [
+        "Ana paid $300.00, Ben $120.00, Cy $60.00, all shared by 3",
+        "Cy pays Ana $100.00",
+        "Ben pays Ana $40.00"
+      ]
+    },
+    {
+      "title": "Only some people share an expense",
+      "lines": [
+        "Ana paid $300.00 for all 3; Ben paid $90.00 shared by Ana and Ben",
+        "Cy pays Ana $100.00",
+        "Ben pays Ana $55.00"
+      ]
+    }
+  ],
+  "restaurant-bill-calculator": [
+    {
+      "title": "Tax and tip, split equally",
+      "lines": ["Tax $8.00, tip $18.00, total $126.00", "Ana: $42.00", "Ben: $42.00", "Cy: $42.00"]
+    },
+    {
+      "title": "Tip on the total",
+      "lines": ["Tax $8.00, tip $19.44, total $127.44"]
+    },
+    {
+      "title": "By what each person ordered",
+      "lines": ["Ana: $25.20", "Ben: $37.80", "Cy: $63.00"]
+    }
+  ],
+  "used-furniture-price-calculator": [
+    {
+      "title": "A three year old sofa in good shape",
+      "lines": ["Paid $800.00 new", "Fair price $428.40 to $523.60 (middle $476.00)"]
+    },
+    {
+      "title": "A fair condition mattress",
+      "lines": ["Paid $600.00 new, 4 years old", "Fair price $175.50 to $214.50 (middle $195.00)"]
+    },
+    {
+      "title": "A very old table that still works",
+      "lines": ["Paid $400.00 new, 20 years old, worn", "Fair price $40.00"]
+    }
+  ],
+  "noisy-neighbour-cost-calculator": [
+    {
+      "title": "Three bad nights a week for a month",
+      "lines": ["About 26 hours lost, worth $390.00"]
+    },
+    {
+      "title": "A quarter of mild disturbance",
+      "lines": ["About 65 hours lost, worth $1625.00"]
+    }
+  ],
+  "contents-insurance-calculator": [
+    {
+      "title": "Medium chance of a claim",
+      "lines": ["Expected loss uninsured $100.00, expected payout $87.50", "Break-even chance 8.6%"]
+    },
+    {
+      "title": "Low chance of a claim",
+      "lines": ["Expected payout $35.00 against a premium of $150.00"]
+    },
+    {
+      "title": "Lots of belongings, higher risk",
+      "lines": ["Expected payout $725.00 against a premium of $150.00"]
+    }
+  ],
+  "tools/family-trip": [
+    {
+      "title": "A child counts as half",
+      "lines": ["The Garcias: $900.00", "The Lees: $600.00", "The Lees pays The Garcias $300.00"]
+    },
+    {
+      "title": "Everyone counts the same",
+      "lines": ["The Garcias: $1000.00", "The Lees: $500.00", "The Lees pays The Garcias $200.00"]
+    }
+  ],
+  "tools/airbnb-split": [
+    {
+      "title": "By nights stayed",
+      "lines": ["Ana: $371.43", "Ben: $371.43", "Cy: $157.14"]
+    },
+    {
+      "title": "By room",
+      "lines": ["Ana: $478.57", "Ben: $264.29", "Cy: $157.14"]
+    }
+  ],
+  "tools/fuel-cost": [
+    {
+      "title": "Miles and gallons",
+      "lines": ["Fuel: $35.00", "Between 4 people: $8.75 each"]
+    },
+    {
+      "title": "Kilometres and litres",
+      "lines": ["Fuel: 56.00", "Between 4 people: 14.00 each"]
+    }
+  ],
+  "tools/electricity-split": [
+    {
+      "title": "By days at home",
+      "lines": ["Ana: $46.00", "Ben: $46.00", "Cy: $28.00"]
+    },
+    {
+      "title": "By meter units",
+      "lines": ["Ana: $55.00", "Ben: $32.50", "Cy: $32.50"]
+    }
+  ],
+  "tools/couple-split": [
+    {
+      "title": "50/50",
+      "lines": ["Ben pays Ana $550.00"]
+    },
+    {
+      "title": "By income",
+      "lines": ["Ben pays Ana $414.29"]
+    }
+  ],
+  "tools/income-split": [
+    {
+      "title": "Two people",
+      "lines": ["Ana (62.5%): $1250.00", "Ben (37.5%): $750.00"]
+    },
+    {
+      "title": "Three roommates",
+      "lines": ["Ana: $1200.00", "Ben: $800.00", "Cy: $400.00"]
+    }
+  ],
+  "tools/settle-up": [
+    {
+      "title": "Three debts become one payment",
+      "lines": ["Ana pays Cy $70.00"]
+    },
+    {
+      "title": "A circle disappears",
+      "lines": ["Nobody pays anything"]
+    }
+  ],
+  "tools/currency": [
+    {
+      "title": "The published rate",
+      "lines": ["EUR 90.00"]
+    },
+    {
+      "title": "With a 3% card fee",
+      "lines": ["Without the fee: $99.00", "With the fee: $101.97"]
+    }
+  ],
+  "tools/wedding-budget": [
+    {
+      "title": "From percent to money",
+      "lines": ["$9000.00"]
+    },
+    {
+      "title": "What one more guest costs",
+      "lines": ["80 guests: $250.00 each", "60 guests: $250.00 each, for $15,000.00 in total"]
+    }
+  ],
+  "tools/travel-budget": [
+    {
+      "title": "Two people, seven days",
+      "lines": [
+        "Getting there: $800.00",
+        "Place to stay: $720.00",
+        "Food, transport and activities: $1050.00",
+        "Extra for surprises: $257.00",
+        "Total: $2827.00, or $1413.50 each"
+      ]
+    }
+  ],
+  "tools/trip-wrapped": [
+    {
+      "title": "A weekend by the sea",
+      "lines": [
+        "We spent $795.00",
+        "Biggest: Beach house, $600.00",
+        "Paid the most: Ana, $600.00",
+        "First to reach for the bill: Ben, 2 times"
+      ]
+    }
+  ]
+}
