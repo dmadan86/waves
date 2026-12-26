@@ -721,6 +721,7 @@ export const companyTa: CompanyStrings = {
     ordCancelled: 'ரத்து செய்யப்பட்டது',
     accept: 'ஏற்கவும்',
     markDelivered: 'டெலிவரி ஆனதாகக் குறி',
+    goodsReceived: 'வந்துவிட்டதாகக் குறி',
     cancelOrder: 'ஆர்டரை ரத்து செய்',
     cancelOrderConfirm: 'இந்த ஆர்டரை ரத்து செய்யவா?',
     orderTimeline: 'காலவரிசை',

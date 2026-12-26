@@ -6,6 +6,7 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and each secti
 
 - A deleted business is now erased for good after 30 days, like any other group. Complaints about it and the moderation record are kept.
 - An owner can delete a business even after paying back a claim that has a photo.
+- Vendor orders: when a vendor does not use the app, the business can mark the order received.
 
 **Phone-only Personal and Family, in progress (nothing visible yet)**
 
