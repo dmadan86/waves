@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { computeShares, sumShares } from '../src/split/computeShares';
 import { rotationOffset, stableOrder } from '../src/split/remainder';
 import { verifyClientShares } from '../src/split/verify';
