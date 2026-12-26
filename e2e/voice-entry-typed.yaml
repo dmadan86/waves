@@ -11,6 +11,16 @@ appId: app.waves.mobile
     visible: 'Just say it.'
     timeout: 20000
 
+# The screen opens listening. With no speech service that ends in an error over the page, and only
+# its own way out ("Type it instead") can be tapped.
+- extendedWaitUntil:
+    visible: 'Type it instead'
+    timeout: 20000
+    optional: true
+- tapOn:
+    text: 'Type it instead'
+    optional: true
+
 # Type it: the same pipeline a spoken sentence takes.
 - tapOn:
     id: 'entry-type-instead'

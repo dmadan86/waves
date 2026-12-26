@@ -50,7 +50,11 @@ appId: app.waves.mobile
     element: 'Create group'
     direction: DOWN
 - tapOn: 'Create group'
-# A new group can ask for your phone number first; not what this flow tests.
+# A new group can ask for your phone number first, a few seconds late; not what this flow tests.
+- extendedWaitUntil:
+    visible: 'Later'
+    timeout: 15000
+    optional: true
 - tapOn:
     text: 'Later'
     optional: true
