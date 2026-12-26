@@ -64,7 +64,7 @@ export async function handleMarket(request: Request, deps: MarketDeps): Promise<
     const service = deps.asService();
     await deps.rateLimit(service, request, auth.user.id as string);
 
-    const base = deps.env('MARKET_API_URL')?.replace(/\/+$/, '');
+    const base = deps.env('MARKET_API_URL')?.replace(/\/$/, '');
     if (!base || !deps.env('MARKET_KEY'))
       throw new HttpError(404, 'MARKET_OFF', 'Buying materials is not available yet');
 
