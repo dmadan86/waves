@@ -779,7 +779,7 @@ export function ContentsInsuranceCalculator() {
                   : 'On these numbers the policy costs more than it is expected to pay back. It can still be worth it for peace of mind, or if a loss would be hard to cover.'
               } This is an estimate, not financial advice.`
             : listed && t === null
-              ? 'Check your belongings list: one of the amounts is not a number.'
+              ? `Check your belongings list: one amount is not valid for ${cur.code || 'this currency'}. Use numbers only, with no extra decimal places.`
               : 'Enter the value, premium and deductible.'
         }
         rows={
