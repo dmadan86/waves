@@ -1992,16 +1992,17 @@ function CapturesScreen() {
           : []),
         { icon: 'people-outline', label: t.captures.assign, onPress: () => openAssign(capture) },
         { icon: 'create-outline', label: t.captures.edit, onPress: () => openEdit(capture) },
-        // The long press, spelled out for anyone who never finds it.
-        ...(selected.has(capture.id)
-          ? []
-          : [
+        // The long press, spelled out for anyone who never finds it. Not inside an
+        // opened batch: its rows have no tick box.
+        ...(selectableSet.has(capture.id) && !selected.has(capture.id)
+          ? [
               {
                 icon: 'checkbox-outline' as const,
                 label: t.captures.select,
                 onPress: () => toggleSelected(capture.id),
               },
-            ]),
+            ]
+          : []),
         {
           icon: found ? 'close-circle-outline' : 'trash-outline',
           label: found ? t.captures.notAnExpense : t.captures.delete,
@@ -2037,6 +2038,7 @@ function CapturesScreen() {
     openAssignBatch,
     dismiss,
     confirmDeleteBatch,
+    selectableSet,
     selected,
     toggleSelected,
   ]);

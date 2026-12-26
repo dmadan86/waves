@@ -52,6 +52,8 @@ describe('Review selection source contracts', () => {
   it('offers selecting without the gesture: in the row menu and to a screen reader', () => {
     expect(SCREEN).toContain("name: 'startSelecting', label: t.captures.select");
     expect(SCREEN).toContain('label: t.captures.select,\n');
+    // A row inside an opened batch has no tick box, so its menu must not offer one.
+    expect(SCREEN).toContain('selectableSet.has(capture.id) && !selected.has(capture.id)');
   });
 
   it('keeps the ticks when one visible row is assigned on its own', () => {
