@@ -1,5 +1,6 @@
 /**
- * Company estimates and bills (India: NOT a tax invoice - no GST, GSTIN or e-invoicing).
+ * Company estimates and bills with one optional tax line
+ * (India: NOT a tax invoice - one rate for the whole bill, no HSN codes, tax split or e-invoicing).
  * All money is integer minor units (bigint). Quantities are thousandths (2.5 -> 2500n) so
  * line amount = round_half_up(qtyMilli * rateMinor / 1000), the exact rule the database applies.
  */
@@ -27,9 +28,15 @@ export interface DocPayment {
   readonly amountMinor: bigint;
   readonly paidOn: string;
 }
+/** The one tax line of a document: 'GST' at 1800 basis points is 18%. */
+export interface DocTax {
+  readonly label: string;
+  readonly bp: number;
+}
 export interface DocTotals {
   readonly lines: readonly bigint[];
   readonly subtotalMinor: bigint;
+  readonly taxMinor: bigint;
   readonly totalMinor: bigint;
 }
 
@@ -52,34 +59,64 @@ export function lineAmount(item: Pick<DocItemInput, 'qtyMilli' | 'rateMinor'>): 
   return (item.qtyMilli * item.rateMinor + 500n) / 1000n;
 }
 
-/** Lines, subtotal and total (subtotal less a discount amount). Discount is clamped to [0, subtotal]. */
+export const DOC_TAX_LABEL_MAX = 24;
+
+/** "18" -> 1800, "2.5" -> 250. Null when not a rate above 0 and up to 100 with at most 2 decimals. */
+export function parseTaxBp(text: string): number | null {
+  const m = /^(\d{1,3})(?:[.,](\d{1,2}))?$/.exec(text.trim());
+  if (!m) return null;
+  const bp = Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'));
+  return bp >= 1 && bp <= 10_000 ? bp : null;
+}
+/** 1800 -> "18", 250 -> "2.5". */
+export const formatTaxBp = (bp: number): string => String(bp / 100);
+/** "GST 18%", the way it reads on the screen and the PDF. */
+export const docTaxLabel = (tax: DocTax): string => `${tax.label} ${formatTaxBp(tax.bp)}%`;
+
+/** Tax on the amount after the discount, rounded half up: the same rule as the database. */
+export const docTaxMinor = (netMinor: bigint, tax: DocTax | null | undefined): bigint =>
+  tax ? (netMinor * BigInt(tax.bp) + 5000n) / 10_000n : 0n;
+
+/** Lines, subtotal, tax and total (subtotal less a discount, plus tax). Discount is clamped to [0, subtotal]. */
 export function computeDocTotals(
   items: readonly Pick<DocItemInput, 'qtyMilli' | 'rateMinor'>[],
   discountMinor: bigint,
+  tax?: DocTax | null,
 ): DocTotals {
   const lines = items.map(lineAmount);
   const subtotalMinor = lines.reduce((a, b) => a + b, 0n);
   const d = discountMinor < 0n ? 0n : discountMinor > subtotalMinor ? subtotalMinor : discountMinor;
-  return { lines, subtotalMinor, totalMinor: subtotalMinor - d };
+  const taxMinor = docTaxMinor(subtotalMinor - d, tax);
+  return { lines, subtotalMinor, taxMinor, totalMinor: subtotalMinor - d + taxMinor };
 }
 
 export interface DocValidationInput {
   readonly customerName: string;
   readonly items: readonly DocItemInput[];
   readonly discountMinor: bigint;
+  readonly tax?: DocTax | null;
 }
 /** First problem as a code the screen maps to a message, or null when the document can be saved. */
 export function validateDoc(
   doc: DocValidationInput,
   paidMinor = 0n,
-): 'name' | 'items' | 'item' | 'discount' | 'total' | 'below_paid' | null {
+): 'name' | 'items' | 'item' | 'discount' | 'tax' | 'total' | 'below_paid' | null {
   if (!doc.customerName.trim() || doc.customerName.trim().length > 120) return 'name';
   if (doc.items.length < 1 || doc.items.length > DOC_MAX_ITEMS) return 'items';
   if (doc.items.some((i) => !i.description.trim() || i.qtyMilli <= 0n || i.rateMinor < 0n))
     return 'item';
   const t = computeDocTotals(doc.items, 0n);
   if (doc.discountMinor < 0n || doc.discountMinor >= t.subtotalMinor) return 'discount';
-  const total = t.subtotalMinor - doc.discountMinor;
+  if (
+    doc.tax &&
+    (!doc.tax.label.trim() ||
+      doc.tax.label.trim().length > DOC_TAX_LABEL_MAX ||
+      !Number.isInteger(doc.tax.bp) ||
+      doc.tax.bp < 1 ||
+      doc.tax.bp > 10_000)
+  )
+    return 'tax';
+  const total = computeDocTotals(doc.items, doc.discountMinor, doc.tax).totalMinor;
   if (total <= 0n || total > DOC_MAX_MINOR) return 'total';
   if (total < paidMinor) return 'below_paid';
   return null;

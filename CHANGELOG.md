@@ -4,6 +4,8 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and each secti
 
 ## Unreleased
 
+- Estimates and bills can carry one tax line, such as GST 18%, worked out after the discount.
+
 **Phone-only Personal and Family, in progress (nothing visible yet)**
 
 - Every slice ships dark behind a flag: signed, end-to-end encrypted sync between phones, the Family money store, local recurring expenses and reminders, a local Personal store, and a fuller Personal backup. Design in `docs/specs/local-only-personal-couple.md`.

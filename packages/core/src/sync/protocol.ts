@@ -894,6 +894,8 @@ export interface CompanyDocSavePayload {
     readonly inquiryId?: string | null;
     /** A bill's due date. Absent keeps the saved date (old apps never send it); null clears it. */
     readonly dueOn?: string | null;
+    /** One tax line: label and rate in basis points. Absent keeps the saved tax; null clears it. */
+    readonly tax?: { readonly label: string; readonly bp: number } | null;
   };
 }
 export type ClientStage = 'inquiry' | 'quoted' | 'client' | 'lost';

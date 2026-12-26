@@ -3600,6 +3600,16 @@ function companyCardData(value: unknown): Record<string, string | null> {
   }
   return out;
 }
+/** The one tax line of a document: a short label and a rate in basis points (18% = 1800). */
+function companyDocTax(value: unknown): { label: string; bp: number } | null {
+  if (value === null) return null;
+  if (typeof value !== 'object' || Array.isArray(value)) companyInvalid('tax');
+  const { label, bp } = value as { label?: unknown; bp?: unknown };
+  if (typeof label !== 'string' || !label.trim() || label.trim().length > 24) companyInvalid('tax');
+  if (typeof bp !== 'number' || !Number.isInteger(bp) || bp < 1 || bp > 10000)
+    companyInvalid('tax');
+  return { label: (label as string).trim(), bp: bp as number };
+}
 /** Estimate / bill body: shape-checked here, amounts recomputed by the database. */
 function companyDocData(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) companyInvalid('data');
@@ -3622,6 +3632,8 @@ function companyDocData(value: unknown): Record<string, unknown> {
     ...(d.dueOn === undefined
       ? {}
       : { dueOn: d.dueOn === null ? null : companyDate(d.dueOn, 'dueOn') }),
+    // Absent keeps the saved tax; null clears it.
+    ...(d.tax === undefined ? {} : { tax: companyDocTax(d.tax) }),
     notes:
       d.notes === null || d.notes === undefined || d.notes === ''
         ? null

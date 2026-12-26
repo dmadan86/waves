@@ -19,6 +19,7 @@ const labels: CompanyDocPdfLabels = {
   amountLeft: 'Balance due',
   notes: 'Notes',
   footer: 'This is not a tax invoice.',
+  taxNumber: 'GSTIN',
 };
 const doc: MirrorCompanyDoc = {
   id: 'doc',
@@ -72,6 +73,26 @@ describe('company document PDF', () => {
     expect(opts({ ...doc, docType: 'bill' })).toContain('data:image/png;base64,AAAA');
     expect(opts(doc)).not.toContain('a@ybl');
     expect(opts({ ...doc, docType: 'bill', paidMinor: 15000n })).not.toContain('a@ybl');
+  });
+  it('shows the tax line and the tax number only on a document that charges tax', () => {
+    const html = (d: typeof doc) =>
+      renderCompanyDocHtml(d, {
+        companyName: 'Co',
+        taxNumber: '33ABCDE1234F1Z5',
+        labels,
+        formatMoney: String,
+        formatDate: (x) => x,
+      });
+    const taxed = html({
+      ...doc,
+      tax: { label: 'GST', bp: 1800 },
+      taxMinor: 2700n,
+      totalMinor: 17700n,
+    });
+    expect(taxed).toContain('GST 18%</td><td class="num">2700<');
+    expect(taxed).toContain('GSTIN: 33ABCDE1234F1Z5');
+    expect(taxed).toContain('This is not a tax invoice.');
+    expect(html(doc)).not.toMatch(/GST/);
   });
   it('uses the exact legal footer and only the permitted wording', () => {
     const html = render();
