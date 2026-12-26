@@ -2,6 +2,7 @@
  * What the Vendors screens show, worked out from vendors + ledger lines (bigint minor units).
  * Pure: the dashboard aggregates, the receipt and the statement.
  */
+import { prevMonth } from './phase4';
 import {
   openVendorBillRemainders,
   sortVendorLines,
@@ -79,6 +80,23 @@ export function vendorStatus(balance: bigint, overdue: bigint, toReview: number)
   if (toReview > 0) return 'toReview';
   if (overdue > 0n) return 'overdue';
   return balance > 0n ? 'toPay' : 'settled';
+}
+
+/** Money recorded as paid to vendors this month and last, so "paid" totals can count it beside wages. */
+export function paidToVendors(
+  lines: readonly VendorLine[],
+  today: string,
+): { thisMonth: bigint; lastMonth: bigint } {
+  const month = today.slice(0, 7);
+  const before = prevMonth(month);
+  let thisMonth = 0n;
+  let lastMonth = 0n;
+  for (const l of lines) {
+    if (l.deleted || l.kind !== 'payment' || !vendorLineCounts(l)) continue;
+    if (l.occurredOn.startsWith(month)) thisMonth += l.amount;
+    else if (l.occurredOn.startsWith(before)) lastMonth += l.amount;
+  }
+  return { thisMonth, lastMonth };
 }
 
 export function vendorDashboard(

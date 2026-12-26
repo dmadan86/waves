@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 
-import { buildReimbursementPreview, MutationKind } from '@waves/core';
+import { buildReimbursementPreview, MutationKind, paidToVendors } from '@waves/core';
 
 import { CompanyFrame } from '@/components/CompanyFrame';
 import { EntryRow, ErrorLine, Page, useAction, useMoney } from '@/components/company/Bits';
@@ -63,6 +63,7 @@ function Payments({ groupId }: { groupId: string }) {
     todayIso(),
     toVendors,
   );
+  const paidVendors = view.isOwner ? paidToVendors(vendors.lines, todayIso()).thisMonth : 0n;
   const owed = view.members
     .filter((m) => view.manageableIds.has(m.id))
     .map((m) => ({ member: m, ...employeeDue(view.entries, m.id) }))
@@ -98,7 +99,7 @@ function Payments({ groupId }: { groupId: string }) {
           <strong style={{ fontSize: 'var(--w-font-title, 1.5rem)' }}>{fmt(hero.pending)}</strong>
         </p>
         <p className="faint">
-          {s.paidThisMonth}: {fmt(hero.paid)}
+          {s.paidThisMonth}: {fmt(hero.paid + paidVendors)}
         </p>
         <Link className="btn soft" href={`/c/${groupId}/upcoming`}>
           {s.viewPending}
