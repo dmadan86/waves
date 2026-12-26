@@ -89,6 +89,7 @@ DECLARE
   v_id uuid;
   v_links text;
   v_purged integer := 0;
+  v_rows integer;
 BEGIN
   -- Separate limits, so companies that keep failing can never crowd out groups.
   SELECT coalesce(array_agg(id), '{}') INTO v_ids
@@ -134,11 +135,12 @@ BEGIN
       BEGIN
         EXECUTE 'SET CONSTRAINTS ' || v_links || ' DEFERRED';
         DELETE FROM public.groups WHERE id = v_id;
+        GET DIAGNOSTICS v_rows = ROW_COUNT;
         -- These two name the company without a foreign key, so nothing cascades.
         DELETE FROM public.agent_writes WHERE group_id = v_id;
         DELETE FROM public.sync_refusals WHERE group_id = v_id;
         EXECUTE 'SET CONSTRAINTS ' || v_links || ' IMMEDIATE';
-        v_purged := v_purged + 1;
+        v_purged := v_purged + v_rows;
       EXCEPTION WHEN OTHERS THEN
         RAISE WARNING 'waves_purge_deleted_groups: company % was not purged: %', v_id, SQLERRM;
       END;
@@ -156,3 +158,9 @@ $$;
 
 REVOKE ALL ON FUNCTION public.waves_purge_deleted_groups(integer) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.waves_purge_deleted_groups(integer) TO service_role;
+
+-- Trigger functions: nobody calls them directly.
+REVOKE ALL ON FUNCTION public.waves_company_phase3_photo_guard() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.waves_company_phase4_photo_guard() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.waves_company_phase3_photo_guard() TO service_role;
+GRANT EXECUTE ON FUNCTION public.waves_company_phase4_photo_guard() TO service_role;

@@ -44,6 +44,6 @@ Fixed by migration `20270424090000_purge_deleted_companies`. Two bugs, not one:
 No new column was needed: photos and files are queued for `storage-sweep` when the company is
 deleted. Complaints and the moderation log outlive the company on purpose.
 
-**Before deploying:** every company deleted more than 30 days ago is erased for good on the next
-run (daily, limit 50). Count them first:
+**Before deploying:** companies deleted more than 30 days ago are erased for good from the next run
+on (daily, oldest first, at most 50 a run). Count them first:
 `SELECT count(*) FROM groups WHERE type = 'company' AND deleted_at < now() - interval '30 days';`
