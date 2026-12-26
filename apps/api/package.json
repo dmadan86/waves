@@ -12,19 +12,19 @@
     "coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.0",
+    "@supabase/supabase-js": "^2.121.0",
     "@waves/api-client": "workspace:*",
     "@waves/core": "workspace:*",
-    "hono": "^5.0.2",
-    "next": "^16.5.1",
+    "hono": "^5.0.5",
+    "next": "^16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "@types/react": "~19.3.3",
+    "@types/react": "~19.3.4",
     "eslint": "^10.17.0",
-    "eslint-config-next": "^16.5.1",
+    "eslint-config-next": "^16.5.3",
     "typescript": "~5.9.2",
     "vitest": "^4.1.12"
   }
