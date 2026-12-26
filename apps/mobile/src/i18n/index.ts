@@ -2077,6 +2077,13 @@ export interface UiStrings {
     nameError: string;
     itemsError: string;
     itemError: string;
+    tax: string;
+    addTax: string;
+    taxName: string;
+    taxRate: string;
+    removeTax: string;
+    taxNumber: string;
+    taxError: string;
     discountError: string;
     totalError: string;
     below_paidError: string;
@@ -11985,6 +11992,13 @@ const en: UiStrings = {
     nameError: 'Enter a customer name (up to 120 characters).',
     itemsError: 'Add 1–50 items.',
     itemError: 'Enter a description, positive quantity and valid rate.',
+    tax: 'Tax',
+    addTax: 'Add tax',
+    taxName: 'Tax name',
+    taxRate: 'Tax rate, percent',
+    removeTax: 'Remove tax',
+    taxNumber: 'GSTIN',
+    taxError: 'Enter a tax name and a rate from 0.01 to 100.',
     discountError: 'Discount must be less than the subtotal.',
     totalError: 'Enter a positive total within the allowed limit.',
     below_paidError: 'Total cannot be less than payments received.',

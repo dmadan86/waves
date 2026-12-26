@@ -14,12 +14,15 @@ import {
 import {
   percentToMinor,
   computeDocTotals,
+  DOC_TAX_LABEL_MAX,
   docNumberLabel,
   format,
   formatQty,
+  formatTaxBp,
   lineAmount,
   money,
   parseQtyMilli,
+  parseTaxBp,
   validateDoc,
   type CurrencyCode,
 } from '@waves/core';
@@ -29,6 +32,7 @@ import { useOverflowAnchor, useRowAnchors } from '@/lib/useOverflowAnchor';
 import { OverflowMenu } from '@/components/OverflowMenu';
 import { ListRow, PlainHeader, RowTile } from '@/components/standard';
 import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
+import { useCompanyCard } from '@/data/companyDetails';
 import { useCompanyClients } from '@/data/companyClients';
 import {
   useCompanyDocs,
@@ -173,6 +177,15 @@ function DocumentForm({
   const [picking, setPicking] = useState(false);
   const [notes, setNotes] = useState(seed?.notes ?? '');
   const [amountDiscount, setDiscount] = useState(seed?.discountMinor ?? 0n);
+  // The business's last tax line is offered when it is added, so it is typed only once.
+  const lastTax = view.docs.find((d) => !d.deleted && d.tax)?.tax;
+  const taxNumber = useCompanyCard(groupId).card?.values.gstin;
+  const [taxOn, setTaxOn] = useState(!!seed?.tax);
+  const [taxLabel, setTaxLabel] = useState(
+    seed?.tax?.label ?? lastTax?.label ?? (view.currency === 'INR' ? 'GST' : 'VAT'),
+  );
+  const startRate = seed?.tax ?? lastTax;
+  const [taxRate, setTaxRate] = useState(startRate ? formatTaxBp(startRate.bp) : '');
   const [items, setItems] = useState(
     seed?.items.map((i, index) => ({
       key: index,
@@ -191,7 +204,8 @@ function DocumentForm({
   const subtotal = computeDocTotals(parsed, 0n).subtotalMinor;
   // A percentage is turned into minor units here, so the server only ever sees an amount.
   const discount = pctMode ? percentToMinor(subtotal, pct) : amountDiscount;
-  const totals = computeDocTotals(parsed, discount);
+  const tax = taxOn ? { label: taxLabel, bp: parseTaxBp(taxRate) ?? 0 } : null;
+  const totals = computeDocTotals(parsed, discount, tax);
   const total = totals.totalMinor;
   const fmt = (v: bigint) => format(money(v, currency), { locale });
   const input = {
@@ -233,6 +247,7 @@ function DocumentForm({
       items: parsed,
       discountMinor: discount,
       notes,
+      tax,
       // Bills only; an edit always sends it so clearing the date sticks.
       ...(docType !== 'bill' || (!doc && !dueOn) ? {} : { dueOn }),
       ...(doc || !linkedClient ? {} : { clientId: linkedClient }),
@@ -294,12 +309,15 @@ function DocumentForm({
           docDate: date,
           items: parsed.map((i, n) => ({ ...i, amountMinor: totals.lines[n]! })),
           discountMinor: discount,
+          tax,
+          taxMinor: totals.taxMinor,
           totalMinor: total,
           notes: notes.trim() || null,
         },
         {
           companyName: view.companyName,
           logoUrl,
+          taxNumber,
           labels: c,
           formatMoney: fmt,
           formatDate: (d) => showDate(d, locale),
@@ -786,6 +804,55 @@ function DocumentForm({
                 {'−'} {fmt(discount)}
               </Text>
             ) : null}
+            {taxOn ? (
+              <View style={{ gap: 4 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm }}>
+                  <View style={{ ...box, flex: 1 }}>
+                    <TextInput
+                      accessibilityLabel={c.taxName}
+                      value={taxLabel}
+                      onChangeText={setTaxLabel}
+                      maxLength={DOC_TAX_LABEL_MAX}
+                      placeholder={c.taxName}
+                      placeholderTextColor={theme.color.textFaint}
+                      style={{ flex: 1, color: theme.color.text, fontSize: 16 }}
+                    />
+                  </View>
+                  <View style={{ ...box, width: 96 }}>
+                    <TextInput
+                      accessibilityLabel={c.taxRate}
+                      keyboardType="decimal-pad"
+                      value={taxRate}
+                      onChangeText={setTaxRate}
+                      placeholder="0"
+                      placeholderTextColor={theme.color.textFaint}
+                      style={{ flex: 1, textAlign: 'right', color: theme.color.text, fontSize: 16 }}
+                    />
+                    <Text tone="muted">%</Text>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={c.removeTax}
+                    hitSlop={12}
+                    onPress={() => setTaxOn(false)}
+                  >
+                    <Ionicons name="close-circle" size={20} color={theme.color.textMuted} />
+                  </Pressable>
+                </View>
+                <Text variant="caption" tone="muted" style={{ textAlign: 'right' }}>
+                  {'+'} {fmt(totals.taxMinor)}
+                </Text>
+              </View>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setTaxOn(true)}
+                style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 }}
+              >
+                <Ionicons name="add" size={18} color={theme.color.brand} />
+                <Text style={{ color: theme.color.brand, fontWeight: '700' }}>{c.addTax}</Text>
+              </Pressable>
+            )}
             <View
               style={{
                 flexDirection: 'row',
