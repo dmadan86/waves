@@ -440,18 +440,18 @@ export const calculators: Calculator[] = [
   },
   {
     slug: 'contents-insurance-calculator',
-    name: 'Contents insurance calculator',
-    title: 'Contents insurance calculator: is renters insurance worth it? | Waves',
+    name: 'Renters insurance calculator',
+    title: 'Renters insurance calculator: is it worth it? | Waves',
     description:
-      'Free contents and renters insurance calculator. Compare the yearly premium with the expected cost of going uninsured. An estimate, not financial advice. Any currency.',
-    h1: 'Contents insurance calculator',
+      'Free renters (contents) insurance calculator. Add up what you own, then compare the yearly premium with the expected cost of going uninsured. An estimate, not financial advice.',
+    h1: 'Renters (contents) insurance calculator',
     intro:
-      'Is contents or renters insurance worth it? Compare the yearly premium with what you would expect to lose uninsured. An estimate, not financial advice. Free, in any currency.',
+      'How much renters insurance do you need, and is it worth it? Add up your belongings, then compare the yearly premium with what you would expect to lose uninsured. Also called contents insurance. An estimate, not financial advice. Free, in any currency.',
     examplesTitle: '3 worked examples',
     examples: [
       {
         title: 'Medium chance of a claim',
-        body: 'Belongings worth $8,000.00, premium $150.00, excess $250.00, and a 5% chance of a claim a year.',
+        body: 'Belongings worth $8,000.00, premium $150.00, deductible (excess) $250.00, and a 5% chance of a claim a year.',
         lines: [
           `Expected loss uninsured ${usd(insA.expectedLoss)}, expected payout ${usd(insA.expectedPayout)}`,
           `Break-even chance ${pct(insA.breakEven ?? 0)}`,
@@ -470,8 +470,12 @@ export const calculators: Calculator[] = [
     ],
     faq: [
       {
+        q: 'How much renters insurance do I need?',
+        a: 'For your belongings, start with what it would cost to replace everything you own. Open the belongings list in the calculator, enter a rough total for each group, and use the sum as a starting point for your contents cover. Check the policy too: some pay the price of a new item, others only what your used item was worth, and many cap single valuable items. Liability cover is a separate amount that this page does not work out.',
+      },
+      {
         q: 'How does the calculator decide?',
-        a: 'It assumes a typical claim is 25% of what you own, then multiplies by the chance of a claim in a year to get the expected loss uninsured. For the insured case it takes off your excess first. If the expected payout is more than the premium, the policy pays for itself on average.',
+        a: 'It assumes a typical claim is 25% of what you own, then multiplies by the chance of a claim in a year to get the expected loss uninsured. For the insured case it takes off your deductible (excess) first. If the expected payout is more than the premium, the policy pays for itself on average.',
       },
       {
         q: 'Where do the 2%, 5% and 10% chances come from?',
@@ -483,7 +487,7 @@ export const calculators: Calculator[] = [
       },
       {
         q: 'Is this financial advice?',
-        a: 'No. It is a rough estimate. Check what a real policy covers, including limits, exclusions and your excess, before you decide.',
+        a: 'No. It is a rough estimate. Check what a real policy covers, including limits, exclusions and your deductible, before you decide.',
       },
       ...homeFaq,
     ],
