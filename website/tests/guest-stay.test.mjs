@@ -13,6 +13,7 @@ import {
   stayMessage,
   stayMoney,
 } from '../src/lib/guest-stay.ts';
+import { findCurrency } from '../src/lib/calc-format.ts';
 import { currencyDigits } from '../src/lib/split-math.ts';
 
 const cases = JSON.parse(
@@ -96,6 +97,9 @@ test('reading and grouping amounts', () => {
   assert.equal(groupAmount('1234567.5', 2), '1,234,567.5');
   assert.equal(groupAmount('1,50', 2), '1,50');
   assert.equal(groupAmount('', 2), '');
+  assert.equal(groupAmount('0001234', 2), '1,234');
+  assert.equal(groupAmount('000', 2), '0');
+  assert.equal(groupAmount('0.5', 2), '0.5');
   assert.equal(parseCount('007', 365), 7);
 });
 
@@ -137,4 +141,18 @@ test('every example computes', () => {
     STAY_EXAMPLES.map((e) => computeStay(e).result.total),
     [10833, 5833, 5333],
   );
+});
+
+test('a currency is found by code or name before three letters are taken as a code', () => {
+  const list = Intl.supportedValuesOf('currency').map((c) => [
+    c,
+    new Intl.DisplayNames(['en'], { type: 'currency' }).of(c) ?? c,
+  ]);
+  assert.equal(findCurrency('yen', list), 'JPY');
+  assert.equal(findCurrency('usd', list), 'USD');
+  assert.equal(findCurrency('Indian Rupee', list), 'INR');
+  assert.equal(findCurrency('dollar', list), null);
+  assert.equal(findCurrency('qqq', list), 'QQQ');
+  assert.equal(findCurrency('usd', []), 'USD');
+  assert.equal(findCurrency(' ', list), null);
 });

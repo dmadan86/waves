@@ -22,7 +22,7 @@ export function parseAmount(text: string, digits: number): number | null {
 export function groupAmount(text: string, digits: number): string {
   if (parseAmount(text, digits) === null) return text;
   const [whole, frac] = text.trim().replace(/,/g, '').split('.');
-  const grouped = (whole || '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const grouped = (whole || '0').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return frac === undefined || frac === '' ? grouped : `${grouped}.${frac}`;
 }
 
@@ -45,6 +45,23 @@ export function money(minor: number, currency: string): string {
   } catch {
     return `${currency} ${text}`;
   }
+}
+
+/**
+ * A known code, a full name, or enough of a name to mean one currency. Any other three letters are
+ * taken as a code last, so "yen" is JPY and not a currency called YEN.
+ */
+export function findCurrency(
+  text: string,
+  list: readonly (readonly [code: string, name: string])[],
+): string | null {
+  const s = text.trim().toLowerCase();
+  if (!s) return null;
+  const known = list.find(([code, name]) => code.toLowerCase() === s || name.toLowerCase() === s);
+  if (known) return known[0];
+  const some = list.filter(([, name]) => name.toLowerCase().includes(s));
+  if (some.length === 1) return some[0][0];
+  return /^[a-z]{3}$/.test(s) ? s.toUpperCase() : null;
 }
 
 /** What is wrong with a typed amount, in words; undefined when nothing is. */

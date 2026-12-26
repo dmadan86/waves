@@ -12,7 +12,7 @@ import {
 } from 'react';
 
 import { Check, Close, Copy, Lock, Share } from '@/components/icons';
-import { amountError, groupAmount, parseAmount } from '@/lib/calc-format';
+import { amountError, findCurrency, groupAmount, parseAmount } from '@/lib/calc-format';
 import type { Outcome, Section } from '@/lib/calc-results';
 
 /* The pieces every calculator is built from. Nothing here is sent, saved or tracked. */
@@ -416,17 +416,6 @@ export function CurrencyBox({
   const list = useSyncExternalStore(never, readCurrencies, () => noList);
   const [draft, setDraft] = useState<string | null>(null);
 
-  /** A code, a full name, or enough of a name to mean one currency. */
-  const find = (text: string): string | null => {
-    const s = text.trim().toLowerCase();
-    if (/^[a-z]{3}$/.test(s)) return s.toUpperCase();
-    if (!s) return null;
-    const exact = list.find(([, name]) => name.toLowerCase() === s);
-    if (exact) return exact[0];
-    const some = list.filter(([, name]) => name.toLowerCase().includes(s));
-    return some.length === 1 ? some[0][0] : null;
-  };
-
   return (
     <div className={inline ? 'flex items-center gap-2' : 'min-w-0'}>
       <label htmlFor={id} className={inline ? 'text-[0.85rem] text-ink-2' : labelText}>
@@ -442,11 +431,13 @@ export function CurrencyBox({
         onFocus={(e) => e.target.select()}
         onChange={(e) => {
           setDraft(e.target.value);
-          const next = /^[A-Za-z]{3}$/.test(e.target.value.trim()) ? find(e.target.value) : null;
+          const next = /^[A-Za-z]{3}$/.test(e.target.value.trim())
+            ? findCurrency(e.target.value, list)
+            : null;
           if (next) onCode(next);
         }}
         onBlur={() => {
-          const next = draft === null ? null : find(draft);
+          const next = draft === null ? null : findCurrency(draft, list);
           if (next && next !== code) onCode(next);
           setDraft(null);
         }}
