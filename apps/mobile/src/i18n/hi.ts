@@ -3584,6 +3584,7 @@ export const hi: UiStrings = {
     ordCancelled: 'रद्द',
     accept: 'स्वीकार करें',
     markDelivered: 'डिलीवर हुआ चिह्नित करें',
+    goodsReceived: 'माल मिल गया',
     cancelOrder: 'ऑर्डर रद्द करें',
     cancelOrderConfirm: 'यह ऑर्डर रद्द करें?',
     orderTimeline: 'समयरेखा',
