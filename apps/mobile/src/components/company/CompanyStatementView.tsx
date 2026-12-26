@@ -321,7 +321,7 @@ export function CompanyStatementView({
           caption={plural(locale, due.length, t.company.expensesPending)}
         />
         {error ? (
-          <Text variant="caption" tone="negative">
+          <Text accessibilityRole="alert" variant="caption" tone="negative">
             {error}
           </Text>
         ) : null}
@@ -503,7 +503,7 @@ export function CompanyStatementView({
       />
       {claimLink}
       {error ? (
-        <Text variant="caption" tone="negative">
+        <Text accessibilityRole="alert" variant="caption" tone="negative">
           {error}
         </Text>
       ) : null}

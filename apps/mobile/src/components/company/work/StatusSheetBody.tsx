@@ -126,7 +126,7 @@ export function StatusSheetBody({
         </Text>
       ) : null}
       {error ? (
-        <Text variant="caption" tone="negative">
+        <Text accessibilityRole="alert" variant="caption" tone="negative">
           {t.company.workSaveError}
         </Text>
       ) : null}

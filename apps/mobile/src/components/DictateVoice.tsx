@@ -339,7 +339,12 @@ export function DictateVoice({ value, onChange, hints, compact = false, onError 
       {error && !compact ? (
         error.permission ? (
           <Pressable onPress={() => void Linking.openSettings()} accessibilityRole="button">
-            <Text variant="micro" tone="negative" style={{ textAlign: 'right' }}>
+            <Text
+              accessibilityRole="alert"
+              variant="micro"
+              tone="negative"
+              style={{ textAlign: 'right' }}
+            >
               {error.message}
             </Text>
           </Pressable>

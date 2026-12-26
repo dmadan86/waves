@@ -256,7 +256,13 @@ function SheetCard({
   return (
     <Pressable
       onPress={() => {}}
+      // Swallows touches only. A Pressable is one accessible element by default, which on iOS
+      // hides every row inside it from VoiceOver.
+      accessible={false}
+      focusable={false}
       accessibilityViewIsModal
+      // VoiceOver's two-finger scrub: the way out when the scrim is outside the modal view.
+      onAccessibilityEscape={onClose}
       onLayout={(event) => onLayout(event.nativeEvent.layout.height)}
       style={[
         {
@@ -282,8 +288,10 @@ function SheetCard({
           scrollable, so it is the part that can be dragged. */}
       <View {...dragHandlers}>
         <Pressable
-          accessibilityRole={title ? 'button' : undefined}
-          accessibilityLabel={title ? closeLabel : undefined}
+          // A touch shortcut, not an element: as one, it read the title as "Close" and hid
+          // `titleAction`. The handle below is the screen reader's Close.
+          accessible={false}
+          focusable={false}
           // Tap-to-close only where there is a title to press. A bare handle is
           // a 4pt bar; making it dismiss on tap turns a mis-aimed scroll into a
           // closed sheet, which is how you lose a half-filled form.
@@ -296,6 +304,16 @@ function SheetCard({
         >
           {handle ? (
             <View
+              accessible
+              accessibilityRole="button"
+              accessibilityLabel={closeLabel}
+              // Screen-reader activation only: a stray touch on a 4pt bar must not close the
+              // sheet. iOS reports it as a tap, Android as the `activate` action.
+              onAccessibilityTap={onClose}
+              accessibilityActions={Platform.OS === 'android' ? [{ name: 'activate' }] : undefined}
+              onAccessibilityAction={({ nativeEvent }) => {
+                if (nativeEvent.actionName === 'activate') onClose();
+              }}
               style={{
                 alignSelf: 'center',
                 width: 40,
@@ -310,7 +328,13 @@ function SheetCard({
               {/* The heading takes the room and the action keeps its own width,
                   so a long title truncates rather than pushing the control off
                   the card. */}
-              <Text variant="heading" numberOfLines={1} style={{ flex: 1 }}>
+              <Text
+                variant="heading"
+                accessible={Boolean(title)}
+                accessibilityRole={title ? 'header' : undefined}
+                numberOfLines={1}
+                style={{ flex: 1 }}
+              >
                 {title ?? ''}
               </Text>
               {titleAction}
@@ -686,7 +710,11 @@ export function Popup({
           >
             <Pressable
               onPress={() => {}}
+              // Touches only, as on the Sheet's card: its children must stay reachable.
+              accessible={false}
+              focusable={false}
               accessibilityViewIsModal
+              onAccessibilityEscape={onClose}
               style={[
                 {
                   alignSelf: 'center',

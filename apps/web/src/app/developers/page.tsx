@@ -267,7 +267,9 @@ function Developers() {
             <h1>{t.developers.title}</h1>
           </div>
           <section className="panel">
-            <p className="error">{t.developers.notConfigured}</p>
+            <p role="alert" className="error">
+              {t.developers.notConfigured}
+            </p>
             <p className="faint">{t.developers.notConfiguredBody}</p>
           </section>
         </div>
@@ -288,7 +290,9 @@ function Developers() {
 
         {error ? (
           <section className="panel">
-            <p className="error">{error}</p>
+            <p role="alert" className="error">
+              {error}
+            </p>
             <button
               type="button"
               className="btn soft"

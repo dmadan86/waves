@@ -260,7 +260,11 @@ function Account() {
             >
               {saved ? t.settings.saved : t.settings.save}
             </button>
-            {error ? <p className="error">{error}</p> : null}
+            {error ? (
+              <p role="alert" className="error">
+                {error}
+              </p>
+            ) : null}
           </>
         )}
       </section>
@@ -326,7 +330,11 @@ function Account() {
             yet. Until it does, the two doors above are the ones that provably
             link rather than replace — `planAuth` decides that inside the client,
             and it answers `linkIdentity` for anybody already signed in. */}
-        {linkError ? <p className="error">{linkError}</p> : null}
+        {linkError ? (
+          <p role="alert" className="error">
+            {linkError}
+          </p>
+        ) : null}
         <p className="faint">{t.account.signInFootnote}</p>
       </section>
 

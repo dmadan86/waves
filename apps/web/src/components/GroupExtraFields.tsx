@@ -161,8 +161,16 @@ export function GroupExtraFields({
               />
             </label>
           </div>
-          {dates === DatesCheck.Incomplete ? <p className="error">{g.datesIncomplete}</p> : null}
-          {dates === DatesCheck.Order ? <p className="error">{g.datesOrder}</p> : null}
+          {dates === DatesCheck.Incomplete ? (
+            <p role="alert" className="error">
+              {g.datesIncomplete}
+            </p>
+          ) : null}
+          {dates === DatesCheck.Order ? (
+            <p role="alert" className="error">
+              {g.datesOrder}
+            </p>
+          ) : null}
         </div>
       ) : null}
 

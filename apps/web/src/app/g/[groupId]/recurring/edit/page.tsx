@@ -436,7 +436,11 @@ function Editor({ groupId, profileId }: { groupId: string; profileId: string | n
                         <span className="unit">{currency}</span>
                       </div>
                     ))}
-                  {exactInvalid ? <p className="error">{t.add.invalidSplit}</p> : null}
+                  {exactInvalid ? (
+                    <p role="alert" className="error">
+                      {t.add.invalidSplit}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
             </div>

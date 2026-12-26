@@ -337,7 +337,11 @@ export function ExpenseComments({
         </ol>
       )}
 
-      {error ? <p className="error">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      ) : null}
 
       {/* A guest who is not a member of this group can read the thread but has
           nothing to post with, so the composer is not drawn for them. */}

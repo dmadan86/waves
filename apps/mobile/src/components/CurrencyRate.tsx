@@ -494,7 +494,7 @@ export function CurrencyRate({
         </Pressable>
       ) : null}
 
-      <Sheet visible={open} onClose={closeSheet}>
+      <Sheet closeLabel={t.common.close} visible={open} onClose={closeSheet}>
         <View style={{ gap: theme.spacing.md }}>
           <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
             <View

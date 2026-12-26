@@ -1111,7 +1111,7 @@ function CompanyEntryScreenInner() {
           }}
         >
           {error ? (
-            <Text variant="caption" tone="negative">
+            <Text accessibilityRole="alert" variant="caption" tone="negative">
               {error}
             </Text>
           ) : null}

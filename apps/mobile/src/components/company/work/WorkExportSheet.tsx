@@ -382,7 +382,11 @@ export function WorkExportSheet({
                 ci.green,
               )}
             </View>
-            {error ? <Text tone="negative">{error}</Text> : null}
+            {error ? (
+              <Text accessibilityRole="alert" tone="negative">
+                {error}
+              </Text>
+            ) : null}
             <Button
               fullWidth
               label={busy ? t.groupExport.preparing : c.workGenerate}

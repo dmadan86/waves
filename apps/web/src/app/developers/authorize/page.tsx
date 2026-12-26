@@ -167,7 +167,9 @@ function Authorize() {
         <section className="panel">
           {!consent ? (
             <>
-              <p className="error">{t.developers.consent.badRequest}</p>
+              <p role="alert" className="error">
+                {t.developers.consent.badRequest}
+              </p>
               {back}
             </>
           ) : loading ? (
@@ -176,7 +178,7 @@ function Authorize() {
             /* A security boundary, not a hiccup: no Approve is rendered, and
                nothing on this branch can navigate to the caller's address. */
             <>
-              <p className="error">
+              <p role="alert" className="error">
                 {refusal === t.developers.signInAgain
                   ? t.developers.signInAgain
                   : t.developers.consent.refused}

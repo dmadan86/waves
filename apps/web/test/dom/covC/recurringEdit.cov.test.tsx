@@ -81,7 +81,8 @@ describe('repeating expense editor', () => {
     fireEvent.change(ana, { target: { value: '10' } });
     expect((await screen.findAllByText(/split/i)).length).toBeGreaterThan(0);
     fireEvent.submit(document.querySelector('form')!);
-    expect(await screen.findByRole('alert')).toBeTruthy();
+    // The split hint and the refused save both speak.
+    expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0);
     // Untick everybody: nobody to split with.
     fireEvent.change(document.getElementById('recurring-split-kind')!, {
       target: { value: 'equal' },

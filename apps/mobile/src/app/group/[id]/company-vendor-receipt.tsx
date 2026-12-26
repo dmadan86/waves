@@ -144,7 +144,7 @@ export default function CompanyVendorReceiptScreen() {
           <Button label={s.downloadPdf} variant="brand" fullWidth onPress={() => void share()} />
           {vendor.phone ? <Button label={s.shareWhatsapp} fullWidth onPress={whatsapp} /> : null}
           {error ? (
-            <Text variant="caption" tone="negative">
+            <Text accessibilityRole="alert" variant="caption" tone="negative">
               {s.pdfFailed}
             </Text>
           ) : null}

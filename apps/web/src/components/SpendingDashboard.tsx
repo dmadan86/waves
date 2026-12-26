@@ -158,7 +158,11 @@ export function SpendingDashboard({ profileId }: { profileId: string }) {
         <p className="muted" role="status">
           {t.me.loading}
         </p>
-        {syncError ? <p className="error">{t.errors.couldNotLoad}</p> : null}
+        {syncError ? (
+          <p role="alert" className="error">
+            {t.errors.couldNotLoad}
+          </p>
+        ) : null}
       </div>
     );
   if (txns.length === 0)
@@ -200,7 +204,11 @@ export function SpendingDashboard({ profileId }: { profileId: string }) {
   return (
     <div>
       {header}
-      {syncError ? <p className="error">{t.errors.couldNotLoad}</p> : null}
+      {syncError ? (
+        <p role="alert" className="error">
+          {t.errors.couldNotLoad}
+        </p>
+      ) : null}
       {otherCurrencies ? <p className="meta">{s.mixed}</p> : null}
 
       <div style={grid(200)}>
@@ -339,7 +347,9 @@ export function SpendingDashboard({ profileId }: { profileId: string }) {
                 ]}
               />
               {alloc.overspent > 0n ? (
-                <p className="error">{fill(s.allocOver, { amount: fmt(alloc.overspent) })}</p>
+                <p role="alert" className="error">
+                  {fill(s.allocOver, { amount: fmt(alloc.overspent) })}
+                </p>
               ) : null}
             </>
           )}
@@ -389,7 +399,11 @@ export function SpendingDashboard({ profileId }: { profileId: string }) {
               {s.settle}
             </Link>
           </div>
-          {peopleFailed ? <p className="error">{peopleFailed}</p> : null}
+          {peopleFailed ? (
+            <p role="alert" className="error">
+              {peopleFailed}
+            </p>
+          ) : null}
           {people !== null && owedRows.length === 0 ? (
             <p className="muted">{s.peopleNone}</p>
           ) : null}

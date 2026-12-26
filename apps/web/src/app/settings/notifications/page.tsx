@@ -140,7 +140,12 @@ function Notifications() {
   );
 
   if (!ready) return <SkeletonRows rows={6} />;
-  if (failed) return <p className="error">{failed}</p>;
+  if (failed)
+    return (
+      <p role="alert" className="error">
+        {failed}
+      </p>
+    );
 
   return (
     <div>
@@ -151,7 +156,11 @@ function Notifications() {
         </div>
       </div>
 
-      {status ? <p className="error">{status}</p> : null}
+      {status ? (
+        <p role="alert" className="error">
+          {status}
+        </p>
+      ) : null}
 
       <section className="panel">
         <div className="panel-head">

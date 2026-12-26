@@ -28,7 +28,7 @@
  * a group at the far end.
  */
 
-import { useEffect, useMemo, useRef, useState, ViewTransition, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, ViewTransition, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -65,6 +65,8 @@ import { polishStrings } from '@/i18n-polish';
 import { paletteData, type PaletteData } from '@/lib/paletteData';
 import { toggleRail, useRailCollapsed } from '@/lib/railState';
 import { useShortcuts, useShortcutsEnabled, type ShortcutHandlers } from '@/lib/shortcuts';
+import { usePageTitle } from '@/lib/documentTitle';
+import { useMenu } from '@/lib/useMenu';
 import { webHidden } from '@/lib/webFeatures';
 
 export enum Section {
@@ -162,6 +164,10 @@ export function Shell({
   // The one primary action follows the page: inside a group it adds to that group.
   const inGroup = /^\/g\/([^/]+)/.exec(pathname)?.[1];
   const addHref = inGroup && inGroup !== 'add' ? `/g/${inGroup}/add` : '/add';
+
+  // Home keeps the plain product name (HomeClient sets the same one).
+  const here = [...nav, settle, settings].find((item) => item.key === current);
+  usePageTitle(current === Section.Overview || !here ? 'Waves' : here.label, pathname);
 
   const collapsed = useRailCollapsed();
 
@@ -461,30 +467,17 @@ function MoreTab({
   label: string;
   menuLabel: string;
 }) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
+  const { open, setOpen, button, root } = useMenu();
   const pathname = usePathname();
   const [seen, setSeen] = useState(pathname);
   if (seen !== pathname) {
     setSeen(pathname);
     setOpen(false);
   }
-  useEffect(() => {
-    if (!open) return;
-    const away = (event: PointerEvent) => {
-      if (root.current && !root.current.contains(event.target as Node)) setOpen(false);
-    };
-    const key = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
-    document.addEventListener('pointerdown', away);
-    document.addEventListener('keydown', key);
-    return () => {
-      document.removeEventListener('pointerdown', away);
-      document.removeEventListener('keydown', key);
-    };
-  }, [open]);
   return (
-    <div ref={root} className="more-tab">
+    <div {...root} className="more-tab">
       <button
+        ref={button}
         type="button"
         className="tab-link"
         aria-haspopup="menu"
@@ -557,30 +550,13 @@ function Account({
   onSignOut: () => void;
 }) {
   const { t } = useStrings();
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    function onPointer(event: MouseEvent) {
-      if (root.current && !root.current.contains(event.target as Node)) setOpen(false);
-    }
-    function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false);
-    }
-    document.addEventListener('mousedown', onPointer);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onPointer);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
+  const { open, setOpen, button, root } = useMenu();
   const initial = initialOf(userName);
 
   return (
-    <div ref={root} className="acct">
+    <div {...root} className="acct">
       <button
+        ref={button}
         type="button"
         className="acct-button"
         onClick={() => setOpen((was) => !was)}
@@ -601,7 +577,7 @@ function Account({
       </button>
 
       {open ? (
-        <div role="menu" className="acct-menu">
+        <div role="menu" aria-label={userName} className="acct-menu">
           <div className="acct-who">
             <span className="acct-name">{userName}</span>
             {isGuest ? <span className="acct-role">{t.dash.guestLabel}</span> : null}

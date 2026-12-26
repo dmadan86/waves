@@ -415,7 +415,7 @@ export function QuickExpenseSheet({ visible, onClose }: { visible: boolean; onCl
   };
 
   return (
-    <Sheet visible={visible} onClose={closeAndReset} handle>
+    <Sheet closeLabel={t.common.close} visible={visible} onClose={closeAndReset} handle>
       <View style={{ gap: theme.spacing.md }}>
         {/* The sheet's own heading, drawn by hand rather than through the
             Sheet's `title`/`titleAction` pair: those hold one line, and this

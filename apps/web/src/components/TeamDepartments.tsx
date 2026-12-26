@@ -20,6 +20,7 @@ export function TeamDepartments({ groupId }: { groupId: string }) {
           {editing?.id === d.id ? (
             <>
               <input
+                aria-label={d.name}
                 value={editing.name}
                 onChange={(e) => setEditing({ id: d.id, name: e.target.value })}
               />

@@ -118,7 +118,12 @@ function Recap({ groupId }: { groupId: string }) {
   );
 
   if (!ready) return <SkeletonRows rows={5} />;
-  if (failed) return <p className="error">{failed}</p>;
+  if (failed)
+    return (
+      <p role="alert" className="error">
+        {failed}
+      </p>
+    );
 
   const categoryLabel = (category: string): string => {
     const resolved = metaByCategory.get(category) ?? resolveCategory(category, null);

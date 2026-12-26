@@ -452,7 +452,13 @@ function RecordSheet({
   };
 
   return (
-    <Sheet visible onClose={onClose} padded={false} style={{ maxHeight: '90%' }}>
+    <Sheet
+      closeLabel={t.common.close}
+      visible
+      onClose={onClose}
+      padded={false}
+      style={{ maxHeight: '90%' }}
+    >
       <View style={{ padding: theme.spacing.xl, gap: theme.spacing.lg }}>
         <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <Text variant="heading">{income ? t.personal.recordReceipt : t.personal.recordPaid}</Text>

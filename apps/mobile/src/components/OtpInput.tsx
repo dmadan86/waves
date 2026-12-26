@@ -104,7 +104,11 @@ export function OtpInput({
   return (
     <Pressable
       onPress={focus}
+      // The one element a screen reader meets: the real field below is transparent, which hides
+      // it. So the name and the digits typed so far are said here, not the placeholder zeros.
       accessibilityRole="none"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityValue={value ? { text: value.split('').join(' ') } : undefined}
       style={{ flexDirection: 'row', gap: theme.spacing.sm, direction: 'ltr' }}
     >
       {Array.from({ length }, (_, i) => {

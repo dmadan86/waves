@@ -174,7 +174,11 @@ function ExportEverything() {
             {t.exportData.ready} · {done}
           </p>
         ) : null}
-        {error ? <p className="error">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        ) : null}
       </section>
 
       <section className="panel">

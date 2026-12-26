@@ -120,7 +120,12 @@ function Recurring({ groupId }: { groupId: string }) {
   };
 
   if (!ready) return <SkeletonRows rows={4} />;
-  if (failed) return <p className="error">{failed}</p>;
+  if (failed)
+    return (
+      <p role="alert" className="error">
+        {failed}
+      </p>
+    );
 
   const over = (rule: GroupRecurringRow) =>
     rule.status === 'stopped' || (rule.end_date !== null && rule.next_date > rule.end_date);
@@ -154,7 +159,11 @@ function Recurring({ groupId }: { groupId: string }) {
         }}
         onCancel={() => setStopping(null)}
       />
-      {error ? <p className="error">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      ) : null}
       <p className="sub">{r.sub}</p>
       {endedCount > 0 ? (
         <button type="button" className="btn soft" onClick={() => setShowEnded((on) => !on)}>

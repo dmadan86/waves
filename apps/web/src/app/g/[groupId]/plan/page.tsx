@@ -275,7 +275,12 @@ function Plan({ groupId, myProfileId }: { groupId: string; myProfileId: string }
   };
 
   if (!ready) return <SkeletonRows rows={6} />;
-  if (failed) return <p className="error">{failed}</p>;
+  if (failed)
+    return (
+      <p role="alert" className="error">
+        {failed}
+      </p>
+    );
 
   /**
    * Only a trip can be planned into — and unlike the recap, which merely reads,
@@ -323,7 +328,11 @@ function Plan({ groupId, myProfileId }: { groupId: string; myProfileId: string }
         </div>
       </div>
 
-      {error ? <p className="error">{error}</p> : null}
+      {error ? (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      ) : null}
 
       <PlanTotals
         planned={timeline.plannedByCurrency}
