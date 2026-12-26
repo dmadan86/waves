@@ -7,6 +7,7 @@ export * from './inquiries';
 export * from './tickets';
 export * from './vendorViews';
 export * from './vendorOrders';
+export * from './market';
 export * from './details';
 export * from './gstin';
 export * from './workday';
