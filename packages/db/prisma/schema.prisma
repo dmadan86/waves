@@ -456,6 +456,7 @@ model Group {
   memberBudgets        TripMemberBudget[]
   storageObjects       StorageObject[]
   vendors              CompanyVendor[]
+  companyMarketLink CompanyMarketLink?
   companyClients       CompanyClient[]
   companyFileFolders   CompanyFileFolder[]
   companyFiles         CompanyFile[]
@@ -3737,6 +3738,20 @@ model CompanyProjectMember {
   @@schema("public")
 }
 
+/// Which cnote business a company buys materials as. Service role only; the key is encrypted.
+model CompanyMarketLink {
+  groupId   String   @id @map("group_id") @db.Uuid
+  keyEnc    String   @map("key_enc")
+  buyerName String   @map("buyer_name")
+  linkedBy  String   @map("linked_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  group     Group    @relation(fields: [groupId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("company_market_links")
+  @@schema("public")
+}
+
 model CompanyVendor {
   id         String                 @id @db.Uuid
   groupId    String                 @map("group_id") @db.Uuid
@@ -3887,6 +3902,9 @@ model CompanyDocument {
   inquiryId      String?         @map("inquiry_id") @db.Uuid
   inquiry        CompanyInquiry? @relation(fields: [inquiryId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
   dueOn          DateTime?       @map("due_on") @db.Date
+  taxLabel       String?         @map("tax_label")
+  taxBp          Int?            @map("tax_bp")
+  taxMinor       BigInt          @default(0) @map("tax_minor")
 
   @@unique([groupId, docType, number])
   @@index([groupId, updatedSeq], map: "company_documents_sync_idx")

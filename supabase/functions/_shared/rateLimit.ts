@@ -121,6 +121,8 @@ export const LIMITS = {
    * `waves_two_step_attempt`, guessing a 6-digit code is hopeless; this also caps a phone's launch-time trust calls.
    */
   'two-step': { limit: 10, windowSeconds: 600 },
+  /** Buying through cnote. Each call is a few requests to another service, which allows 120 a minute per key. */
+  market: { limit: 30, windowSeconds: 60 },
 } as const;
 
 /** Buckets where a broken limiter must not block the person (saving their own data). */

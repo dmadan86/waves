@@ -166,6 +166,8 @@ export function SectionShell({
   return (
     <Screen edges={[]}>
       <Scroller
+        // As in StatusScrollView: the first tap must reach Save while the keyboard is up.
+        keyboardShouldPersistTaps="handled"
         refreshControl={refresh}
         contentContainerStyle={{ paddingBottom: clearance + 24 }}
         showsVerticalScrollIndicator={false}
