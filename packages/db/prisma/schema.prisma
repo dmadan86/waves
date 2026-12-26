@@ -3887,6 +3887,9 @@ model CompanyDocument {
   inquiryId      String?         @map("inquiry_id") @db.Uuid
   inquiry        CompanyInquiry? @relation(fields: [inquiryId, groupId], references: [id, groupId], onDelete: NoAction, onUpdate: NoAction)
   dueOn          DateTime?       @map("due_on") @db.Date
+  taxLabel       String?         @map("tax_label")
+  taxBp          Int?            @map("tax_bp")
+  taxMinor       BigInt          @default(0) @map("tax_minor")
 
   @@unique([groupId, docType, number])
   @@index([groupId, updatedSeq], map: "company_documents_sync_idx")

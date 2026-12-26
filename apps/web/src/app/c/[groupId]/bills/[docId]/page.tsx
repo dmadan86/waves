@@ -10,6 +10,7 @@ import {
   billUpiLink,
   computeDocTotals,
   docNumberLabel,
+  docTaxLabel,
   formatMinorInput,
   billReminderText,
   formatQty,
@@ -78,15 +79,16 @@ function BillPage() {
   const base = `/c/${groupId}/bills`;
 
   const doc = view.docs.find((d) => d.id === docId && !d.deleted);
-  const vpa = useMemo(
+  const card = useMemo(
     () =>
       materialiseCompanyCard(mirror, NO_QUEUE, {
         groupId,
         myMemberId: company.me?.id ?? null,
         canSeeBank: true,
-      })?.values?.upi ?? null,
+      }),
     [mirror, groupId, company.me?.id],
   );
+  const vpa = card?.values?.upi ?? null;
 
   if (!view.ready)
     return (
@@ -219,6 +221,7 @@ function BillPage() {
     const options: CompanyDocPdfOptions = {
       companyName: view.companyName,
       logoUrl: null,
+      taxNumber: card?.values?.gstin,
       labels: c,
       formatMoney: fmt,
       formatDate: day,
@@ -284,6 +287,12 @@ function BillPage() {
           <span>{c.discount}</span>
           <span className="row-right">{fmt(doc.discountMinor)}</span>
         </div>
+        {doc.tax ? (
+          <div className="row">
+            <span>{docTaxLabel(doc.tax)}</span>
+            <span className="row-right">{fmt(doc.taxMinor ?? 0n)}</span>
+          </div>
+        ) : null}
         <div className="row">
           <b>{c.total}</b>
           <b className="row-right">{fmt(doc.totalMinor)}</b>

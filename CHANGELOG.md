@@ -12,6 +12,7 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and each secti
 - Fixed: buttons no longer cover the total on vendor orders and payments, or clip their labels on bills.
 - Signing in with an email that has many digits offers a code by email, not by text.
 - "Paid this month" in a business now counts what was paid to vendors, not only wages and claims.
+- Estimates and bills can carry one tax line, such as GST 18%, worked out after the discount.
 
 **Phone-only Personal and Family, in progress (nothing visible yet)**
 
