@@ -58,16 +58,20 @@ describe('apple-app-site-association', () => {
     expect(body.appclips.apps).toEqual([CLIP_APP_ID]);
   });
 
-  it('claims the same paths as the Android intent filter', () => {
+  it('claims the same paths as the Android intent filter, on every host', () => {
     // Link claims only: the share-sheet filters (SEND, image/*) carry no host.
-    const android = appJson.expo.android.intentFilters
+    const links = appJson.expo.android.intentFilters
       .flatMap((filter) => filter.data)
-      .filter((d) => d.host)
-      .map((d) => (d.path ? d.path : `${d.pathPrefix}*`));
-    expect(android.sort()).toEqual(['/g', '/g/*', '/join', '/join/*', '/r/*'].sort());
+      .filter((d) => d.host);
+    for (const host of new Set(links.map((d) => d.host))) {
+      const paths = links
+        .filter((d) => d.host === host)
+        .map((d) => (d.path ? d.path : `${d.pathPrefix}*`));
+      expect(paths.sort()).toEqual(['/g', '/g/*', '/join', '/join/*', '/r/*'].sort());
+    }
   });
 
-  it('is declared by the app for the same host', () => {
+  it('is declared by the app for the same hosts', () => {
     const hosts = new Set(
       appJson.expo.android.intentFilters
         .flatMap((filter) => filter.data)
@@ -75,9 +79,8 @@ describe('apple-app-site-association', () => {
         .map((d) => d.host),
     );
     // The clip's own `appclips:` entry sits beside the link claims.
-    expect(appJson.expo.ios.associatedDomains).toEqual([
-      ...[...hosts].map((h) => `applinks:${h}`),
-      ...[...hosts].map((h) => `appclips:${h}`),
-    ]);
+    expect([...(appJson.expo.ios.associatedDomains ?? [])].sort()).toEqual(
+      [...hosts].flatMap((h) => [`applinks:${h}`, `appclips:${h}`]).sort(),
+    );
   });
 });

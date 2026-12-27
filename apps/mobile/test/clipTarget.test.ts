@@ -44,9 +44,13 @@ describe('clip target config', () => {
     const [group] = ios.entitlements['com.apple.security.application-groups'];
     expect(config).toContain(`'${group}'`);
     expect(read('targets/clip/Backend.swift')).toContain(`appGroup = "${group}"`);
-    const clipDomain = ios.associatedDomains.find((d) => d.startsWith('appclips:'));
-    expect(clipDomain).toBeDefined();
-    expect(config).toContain(`'${clipDomain}'`);
+    const clipDomains = ios.associatedDomains.filter((d) => d.startsWith('appclips:'));
+    expect(clipDomains).toHaveLength(2);
+    for (const domain of clipDomains) {
+      expect(config).toContain(`'${domain}'`);
+      expect(read('targets/clip/InviteLink.swift')).toContain(`"${domain.slice(9)}"`);
+      expect(ios.associatedDomains).toContain(domain.replace('appclips:', 'applinks:'));
+    }
     expect(`${ios.bundleIdentifier}.clip`).toBe('app.wavs.mobile.clip');
   });
 
