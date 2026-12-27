@@ -51,8 +51,9 @@ if [ "${E2E_PLATFORM:-android}" = "ios" ]; then
   for f in "$FLOW_DIR"/*.yaml; do
     [ "$(basename "$f")" = login.yaml ] || perl -pi -e 's/^- hideKeyboard$/- hideKeyboard:\n    optional: true/' "$f"
   done
-  # Its own login: the Android job runs at the same time and reseeds between flows.
-  export E2E_EMAIL="ios-${E2E_EMAIL}"
+  # A login per job: the Android job and the other iOS parts run at the same time, and each
+  # reseeds its own login's data between flows.
+  export E2E_EMAIL="ios${E2E_SHARD:+${E2E_SHARD%/*}}-${E2E_EMAIL}"
 else
   # Whole-session logcat for the artifact: the per-flow logs Maestro keeps start after launch.
   adb logcat -c; adb logcat -v time > logcat-full.txt 2>&1 &
@@ -164,6 +165,19 @@ if [[ "${E2E_FLOWS:-}" =~ [^[:space:]] ]]; then
   ASSISTANT_FLOWS=(${assistant_flows[@]+"${assistant_flows[@]}"})
 elif [ "${E2E_ASSISTANT:-0}" != "1" ]; then
   ASSISTANT_FLOWS=()
+fi
+
+# E2E_SHARD=2/4 runs the second of four parts of the list, so several machines can share it.
+if [ -n "${E2E_SHARD:-}" ]; then
+  shard_flows=()
+  i=0
+  for flow in ${FLOWS[@]+"${FLOWS[@]}"}; do
+    [ $((i++ % ${E2E_SHARD#*/} + 1)) -ne "${E2E_SHARD%/*}" ] || shard_flows+=("$flow")
+  done
+  FLOWS=(${shard_flows[@]+"${shard_flows[@]}"})
+  # The assistant flows are not split: the first part runs them.
+  [ "${E2E_SHARD%/*}" = 1 ] || { ASSISTANT_FLOWS=(); E2E_FLOWS="none"; }
+  echo "part ${E2E_SHARD}: ${FLOWS[*]-}"
 fi
 
 # One flow, stopped after 10 minutes: a driver that lost its device waits for ever and

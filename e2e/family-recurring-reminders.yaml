@@ -38,6 +38,15 @@ appId: app.waves.mobile
     when:
       visible: 'Welcome to Waves'
     commands:
+      # The profile banner behind the tour has a "Close" too, higher up the screen.
+      - tapOn:
+          text: 'Close'
+          index: 1
+          optional: true
+- runFlow:
+    when:
+      visible: 'Welcome to Waves'
+    commands:
       - tapOn: 'Close'
 - tapOn: 'Our home'
 - runFlow: family-open-reminders.yaml

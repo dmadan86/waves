@@ -56,8 +56,10 @@ appId: app.waves.mobile
     visible: 'Later'
     timeout: 40000
     optional: true
+# The backdrop behind the card is labelled "Later" too; take the one under the main button.
 - tapOn:
     text: 'Later'
+    below: 'Add phone number'
     optional: true
 - assertVisible: 'Goa trip copy'
 
