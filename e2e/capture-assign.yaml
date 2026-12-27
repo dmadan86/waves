@@ -31,7 +31,7 @@ appId: app.waves.mobile
       - hideKeyboard
 
 # Group left unset — the capture stays in the inbox rather than landing anywhere.
-- assertVisible: 'Decide later'
+- assertVisible: '(Group: )?Decide later' # iOS reads the row as one label
 - tapOn: '^Save$'
 
 # The drafts inbox is a bar tab now ("Review"), badged with the folded count —

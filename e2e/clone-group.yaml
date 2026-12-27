@@ -39,7 +39,7 @@ appId: app.waves.mobile
 # The people came across as removable chips. Drop one before the group is made —
 # tapping the chip removes it (this is the "remove users before creating" step).
 - scrollUntilVisible:
-    element: 'Priya'
+    element: 'Remove Priya'
     direction: DOWN
 - tapOn: 'Remove Priya'
 - assertNotVisible: 'Remove Priya'
