@@ -301,8 +301,8 @@ importers:
         specifier: ^16.1.5
         version: 16.1.5(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.21(supports-color@8.1.1))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       '@sentry/react-native':
-        specifier: ~8.40.2
-        version: 8.40.2(9e675144735fe216d54db8bb34ca3277)
+        specifier: ~8.41.0
+        version: 8.41.0(9e675144735fe216d54db8bb34ca3277)
       '@shopify/flash-list':
         specifier: 2.3.3
         version: 2.3.3(@babel/runtime@7.29.20)(react-native@0.88.2(@babel/core@7.29.21(supports-color@8.1.1))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
@@ -5098,8 +5098,8 @@ packages:
     resolution: {integrity: sha512-+jenCtqbdbBlX8Zhb9TF4ysq3nfUoSj8+afgK3SNqkUY5rlrQcPAHFYlwNCy6+mrheIIlbwMgDa0G3zoQ7xAhQ==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/expo-upload-sourcemaps@8.40.2':
-    resolution: {integrity: sha512-OLFYEfVtJKro0PqkcD7fxreao7wu9CPYFCd82xteO36C7pM0AlI91WzHCq1HfGzw8E5wTYf7bUNPplQGnZMU4Q==}
+  '@sentry/expo-upload-sourcemaps@8.41.0':
+    resolution: {integrity: sha512-wzBzyxtXzkLZhQ4gJDGdRk01hqhROTevLfnS3yuR3QM2Ql96ygbkNvZadC0f84KhkuImuZkHE30SkGuFHbBVRw==}
     engines: {node: '>=18'}
     hasBin: true
     peerDependencies:
@@ -5142,8 +5142,8 @@ packages:
     peerDependencies:
       '@opentelemetry/api': ^1.9.0
 
-  '@sentry/react-native@8.40.2':
-    resolution: {integrity: sha512-DQFX/arLaumZM6UFHKK7Sm6eW/IQiECQJc+U44ZFx2AM86nCP2t6nq3h+6rgp/64LRnV673ifGiL99pNkbKstQ==}
+  '@sentry/react-native@8.41.0':
+    resolution: {integrity: sha512-JP68skhoB/dT5G7vdHF52xc90SYuqcSmiJy5zLZXsS1vId65we1090PYhyndKCmXKCw7O4+3cgHZsTxQbchdZA==}
     hasBin: true
     peerDependencies:
       '@babel/core': '>=7.0.0'
@@ -19412,7 +19412,7 @@ snapshots:
     dependencies:
       '@sentry/conventions': 0.38.0
 
-  '@sentry/expo-upload-sourcemaps@8.40.2(@expo/env@2.6.0(supports-color@8.1.1))(dotenv@18.0.10)':
+  '@sentry/expo-upload-sourcemaps@8.41.0(@expo/env@2.6.0(supports-color@8.1.1))(dotenv@18.0.10)':
     dependencies:
       '@sentry/cli': 3.8.2
     optionalDependencies:
@@ -19473,13 +19473,13 @@ snapshots:
       '@sentry/conventions': 0.38.0
       '@sentry/core': 11.29.0
 
-  '@sentry/react-native@8.40.2(9e675144735fe216d54db8bb34ca3277)':
+  '@sentry/react-native@8.41.0(9e675144735fe216d54db8bb34ca3277)':
     dependencies:
       '@sentry/browser': 10.78.2
       '@sentry/bundler-plugins': 10.78.2(rollup@4.71.1)(supports-color@8.1.1)(webpack@5.109.2(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.35))(csso@5.0.5)(esbuild@0.28.2)(html-minifier-terser@7.2.0)(lightningcss@1.33.0)(postcss@8.5.35))
       '@sentry/cli': 3.8.2
       '@sentry/core': 10.78.2
-      '@sentry/expo-upload-sourcemaps': 8.40.2(@expo/env@2.6.0(supports-color@8.1.1))(dotenv@18.0.10)
+      '@sentry/expo-upload-sourcemaps': 8.41.0(@expo/env@2.6.0(supports-color@8.1.1))(dotenv@18.0.10)
       '@sentry/react': 10.78.2(react@19.3.1)
       react: 19.3.1
       react-native: 0.88.2(@babel/core@7.29.21(supports-color@8.1.1))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1)
