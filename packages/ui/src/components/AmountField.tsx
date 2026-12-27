@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, TextInput } from 'react-native';
+import { Platform, Pressable, TextInput, useWindowDimensions } from 'react-native';
 
 import {
   currencySymbol,
@@ -25,6 +25,19 @@ import { Text } from './Text';
  */
 export function amountKeyboard(currency: CurrencyCode): 'number-pad' | 'decimal-pad' {
   return minorUnitExponent(currency) === 0 ? 'number-pad' : 'decimal-pad';
+}
+
+/** The largest the digits grow with the phone's text size. */
+const MAX_FONT_SCALE = 1.4;
+
+/**
+ * The narrowest an amount of this many characters can be drawn without losing its front.
+ *
+ * iOS can leave the input one keystroke narrower than its text, and it then scrolls: ₹1,200
+ * read as "₹200" over a total that said ₹1,200. San Francisco's bold tabular digit is 0.65em.
+ */
+export function amountMinWidth(chars: number, fontSize: number, fontScale: number): number {
+  return Math.ceil(chars * fontSize * 0.66 * Math.min(fontScale, MAX_FONT_SCALE));
 }
 
 /**
@@ -87,6 +100,7 @@ export function AmountField({
   align?: 'default' | 'start';
 }) {
   const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
   const compact = size === 'compact';
   const hero = size === 'hero';
   const onBrand = tone === 'onBrand';
@@ -254,9 +268,13 @@ export function AmountField({
           onFocus?.();
         }}
         onBlur={() => setFocused(false)}
-        maxFontSizeMultiplier={1.4}
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
         style={{
-          minWidth: metrics.minWidth,
+          // The hero already fills its row, and must stay free to shrink.
+          minWidth:
+            Platform.OS === 'ios' && !hero
+              ? Math.max(metrics.minWidth, amountMinWidth(typed, digitSize, fontScale))
+              : metrics.minWidth,
           padding: 0,
           fontSize: digitSize,
           lineHeight: metrics.line,

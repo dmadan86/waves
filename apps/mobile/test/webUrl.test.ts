@@ -65,6 +65,7 @@ describe('incoming hosts', () => {
     expect(mod.groupJoinLink('t')).toBe('https://app.example.org/join#t');
     expect(mod.INVITE_HOSTS.has('app.example.org')).toBe(true);
     expect(mod.INVITE_HOSTS.has('app.wavs.co.in')).toBe(true);
+    expect(mod.INVITE_HOSTS.has('app.openwaves.ai')).toBe(true);
     expect(mod.INVITE_HOSTS.has('evil.example')).toBe(false);
   });
 });

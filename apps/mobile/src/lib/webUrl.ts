@@ -37,10 +37,10 @@ export const WEB_URL = (() => {
 })();
 
 /**
- * Hosts accepted on incoming links besides the configured one: the legacy
- * domain, whose old links must open the app forever.
+ * Hosts accepted on incoming links besides the configured one: the web app's own
+ * domain, and the legacy one, whose old links must open the app forever.
  */
-export const LEGACY_HOSTS = ['app.wavs.co.in', 'wavs.co.in', 'www.wavs.co.in'];
+export const LEGACY_HOSTS = ['app.openwaves.ai', 'app.wavs.co.in', 'wavs.co.in', 'www.wavs.co.in'];
 
 /** Base of a group's durable join link — see `groupJoinLink`. */
 export const INVITE_BASE = `${WEB_URL}/join`;

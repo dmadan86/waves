@@ -23,7 +23,7 @@ appId: app.waves.mobile
 # A slow simulator can take longer than a tap waits to draw the first screen.
 - extendedWaitUntil:
     visible: 'Sign in'
-    timeout: 60000
+    timeout: 120000
 - tapOn: 'Sign in'
 - tapOn: 'Email or phone number'
 - inputText: '${E2E_EMAIL}'
@@ -33,6 +33,20 @@ appId: app.waves.mobile
 - tapOn:
     id: 'auth-submit'
 - runFlow: dismiss-anr.yaml
+
+# iOS offers to save the password, sometimes only after Home is up, and the offer then covers
+# whatever the flow does next.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: 'Not Now'
+          timeout: 90000
+          optional: true
+      - tapOn:
+          text: 'Not Now'
+          optional: true
 
 # KNOWN APP BUG: skipping the intro intermittently freezes the UI (Fabric mount
 # exception; JS never recovers). The seen flag is not persisted, so each retry
@@ -78,5 +92,5 @@ appId: app.waves.mobile
       id: 'home-dashboard'
     timeout: 40000
 - extendedWaitUntil:
-    visible: 'Goa trip'
+    visible: 'Goa trip.*|Our home.*' # with a family seeded, Goa trip is below an iPhone's fold
     timeout: 40000

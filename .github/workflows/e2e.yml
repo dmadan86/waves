@@ -39,7 +39,7 @@ on:
   workflow_dispatch:
     inputs:
       apk_run:
-        description: 'Run id whose app-release APK to reuse (skips the 25-minute build). Only valid when the app code is unchanged since that run.'
+        description: 'Run id whose built apps to reuse (skips the builds). Only valid when the app code is unchanged since that run.'
         required: false
         default: ''
       flows:
@@ -218,17 +218,19 @@ jobs:
             ~/.maestro/tests/**
           if-no-files-found: ignore
 
-  # The same flows on an iOS simulator (release build, JS bundled), beside the Android job:
-  # run-maestro.sh gives iOS its own login, so neither job resets the other's fixture.
-  e2e-ios:
-    name: e2e (Maestro, iOS)
+  # The same flows on iOS simulators (release build, JS bundled), beside the Android job. Built
+  # once (an hour), then the flows are split over four simulators: one after another they did
+  # not fit in three hours.
+  e2e-ios-build:
+    name: Build for e2e (iOS)
     if: >-
       ${{ vars.E2E_ENABLED == 'true'
       && inputs.platform != 'android'
+      && inputs.apk_run == ''
       && (github.event_name != 'pull_request'
       || github.event.label.name == 'e2e') }}
     runs-on: xcode-27
-    timeout-minutes: 180
+    timeout-minutes: 120
     permissions:
       contents: read
     steps:
@@ -277,8 +279,64 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/dd" \
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
             CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES -quiet build
+      - name: Pack the app
+        run: tar -czf "$RUNNER_TEMP/Waves.app.tgz" -C "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator" Waves.app
+      - name: Keep the app for the test jobs and flow-only reruns
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-simulator-app
+          path: ${{ runner.temp }}/Waves.app.tgz
+          retention-days: 7
+      - name: Scrub secrets
+        if: always()
+        run: rm -f apps/mobile/.env apps/mobile/GoogleService-Info.plist
+
+  e2e-ios:
+    name: e2e (Maestro, iOS ${{ matrix.part }}/4)
+    needs: e2e-ios-build
+    # A skipped build means its app comes from an earlier run (`apk_run`).
+    if: >-
+      ${{ !cancelled()
+      && vars.E2E_ENABLED == 'true'
+      && inputs.platform != 'android'
+      && (needs.e2e-ios-build.result == 'success' || inputs.apk_run != '')
+      && (github.event_name != 'pull_request'
+      || github.event.label.name == 'e2e') }}
+    runs-on: xcode-27
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Select Xcode 27.2
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: pnpm install --frozen-lockfile
+      - name: Fetch the app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-simulator-app
+          run-id: ${{ inputs.apk_run || github.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}
       - name: Boot a simulator and install
         run: |
+          tar -xzf "$RUNNER_TEMP/Waves.app.tgz" -C "$RUNNER_TEMP"
           udid="$(xcrun simctl list devices available -j | node -e '
             const d = JSON.parse(require("fs").readFileSync(0)).devices;
             const ios = Object.keys(d).filter((k) => k.includes("iOS")).sort().reverse();
@@ -289,34 +347,21 @@ jobs:
           # Without this iOS asks "Open in Waves?" on every openLink, a dialog Maestro cannot see.
           xcrun simctl spawn "$udid" defaults write com.apple.launchservices.schemeapproval \
             'com.apple.CoreSimulator.CoreSimulatorBridge-->waves' app.wavs.mobile
-          xcrun simctl install "$udid" "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/Waves.app"
+          xcrun simctl install "$udid" "$RUNNER_TEMP/Waves.app"
       - name: Run Maestro flows
         env:
           E2E_PLATFORM: ios
+          E2E_SHARD: ${{ matrix.part }}/4
           E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
           E2E_SERVICE_KEY: ${{ secrets.E2E_SERVICE_KEY }}
           E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
           E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
           E2E_FLOWS: ${{ inputs.flows }}
         run: bash e2e/run-maestro.sh
-      # Sign-in fails on iOS only: say whether the bundle points at staging, and what the app logged.
-      - name: Why sign-in failed
-        if: always()
-        env:
-          E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
-        run: |
-          app="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/Waves.app"
-          host="${E2E_SUPABASE_URL#https://}"
-          if grep -aq "$host" "$app/main.jsbundle"; then echo "bundle: points at staging"; else echo "bundle: does NOT contain the staging URL"; fi
-          xcrun simctl spawn booted log show --last 4h --style compact --predicate 'process == "Waves"' 2>/dev/null \
-            | grep -iE "auth|supabase|sign.?in|fetch|network|ssl|error" | grep -viE "password|token|bearer|apikey" | tail -150 || true
       - name: Upload Maestro report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: maestro-report-ios
+          name: maestro-report-ios-${{ matrix.part }}
           path: ~/.maestro/tests/**
           if-no-files-found: ignore
-      - name: Scrub secrets
-        if: always()
-        run: rm -f apps/mobile/.env apps/mobile/GoogleService-Info.plist
