@@ -57,6 +57,10 @@ appId: app.waves.mobile
 # Back to Personal Home: the compact card shows Today's target. The Home tab is always on screen
 # (a Back key press was swallowed by the closing sheet).
 - tapOn: 'Home'
+# The first-run tour can open here: the link to Forecast went past it.
+- tapOn:
+    id: 'intro-skip'
+    optional: true
 - tapOn: '.*Switch space'
 - tapOn: 'Personal'
 - extendedWaitUntil:

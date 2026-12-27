@@ -48,9 +48,9 @@ appId: app.waves.mobile
 - assertVisible: 'Auto to airport'
 # A tap on the row opens the picker straight away. Do not tap its title: that closes it.
 - tapOn: 'Which group\?|Auto to airport' # iOS reads the row as its title; a tap anywhere on it asks
-# iOS reads the sheet's title as part of its handle, and a row as "🏖️, Goa trip, ".
+# iOS reads the sheet's title as part of its handle, and a row with its icons: "🏖️, Goa trip, ◯".
 - assertVisible: 'Add to a group|.*New group.*'
-- tapOn: '(.*, )?Goa trip(, )?'
+- tapOn: '(.*, )?Goa trip(, .*)?'
 
 # Picking the group opens add-expense. Its description prompt differs from the capture
 # form's, so it proves we left the inbox before checking the captured note came along.
