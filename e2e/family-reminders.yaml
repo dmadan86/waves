@@ -16,6 +16,7 @@ appId: app.waves.mobile
     id: 'reminder-title'
 - inputText: 'Grandma tablet'
 - hideKeyboard
+- scroll # on an iPhone the people start under the Save button
 - tapOn: 'You'
 - tapOn: 'Save reminder'
 

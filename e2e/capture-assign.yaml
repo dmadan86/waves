@@ -18,10 +18,20 @@ appId: app.waves.mobile
 # A note to recognise it by.
 - tapOn: 'What was it\?|Coffee, taxi.*'
 - inputText: 'Auto to airport'
-- hideKeyboard
+# On iOS hiding the keyboard is a swipe, which landed on the category row.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - pressKey: Enter
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 
 # Group left unset — the capture stays in the inbox rather than landing anywhere.
-- assertVisible: 'Decide later'
+- assertVisible: '(Group: )?Decide later' # iOS reads the row as one label
 - tapOn: '^Save$'
 
 # The drafts inbox is a bar tab now ("Review"), badged with the folded count —
@@ -37,9 +47,10 @@ appId: app.waves.mobile
 # The waiting capture is listed; assign it to the seeded group.
 - assertVisible: 'Auto to airport'
 # A tap on the row opens the picker straight away. Do not tap its title: that closes it.
-- tapOn: 'Which group\?'
-- assertVisible: 'Add to a group'
-- tapOn: 'Goa trip'
+- tapOn: 'Which group\?|Auto to airport' # iOS reads the row as its title; a tap anywhere on it asks
+# iOS reads the sheet's title as part of its handle, and a row with its icons: "🏖️, Goa trip, ◯".
+- assertVisible: 'Add to a group|.*New group.*'
+- tapOn: '(.*, )?Goa trip(, .*)?'
 
 # Picking the group opens add-expense. Its description prompt differs from the capture
 # form's, so it proves we left the inbox before checking the captured note came along.

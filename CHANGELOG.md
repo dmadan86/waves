@@ -4,6 +4,7 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and each secti
 
 ## Unreleased
 
+- Fixed: on iPhone the amount box could hide the first digit while you typed, so 1200 looked like 200.
 - Invite links on app.openwaves.ai open the app (and the iPhone App Clip) straight away. Old links keep working.
 - A deleted business is now erased for good after 30 days, like any other group. Complaints about it and the moderation record are kept.
 - An owner can delete a business even after paying back a claim that has a photo.

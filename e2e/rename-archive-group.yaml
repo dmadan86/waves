@@ -16,12 +16,13 @@ appId: app.waves.mobile
 - hideKeyboard
 - tapOn: 'Done'
 
-# Verify persistence outside the input before checking removal.
+# Verify persistence outside the input before checking removal. (In settings: on the group's own
+# screen iOS reads the name as "Group settings", the button it sits in.)
 - tapOn: 'Back'
+- tapOn: 'Group settings'
 - assertVisible: 'Goa 2026'
 
 # Archive it from settings — the row sits below, past the roster.
-- tapOn: 'Group settings'
 - tapOn: 'Archive, leave or delete'
 - scrollUntilVisible:
     element: 'Archive group'
