@@ -31,6 +31,16 @@ appId: app.waves.mobile
 - scroll # the chart has pushed it down to the tab bar on an iPhone
 - tapOn:
     id: 'forecast-add-goal'
+# The chips scroll sideways, and on an iPhone Gold starts past the edge.
+- runFlow:
+    when:
+      notVisible: 'Gold'
+    commands:
+      - swipe:
+          from:
+            text: 'Vacation'
+          direction: LEFT
+          duration: 1500
 - tapOn: 'Gold'
 - tapOn:
     id: 'goal-amount'
