@@ -259,6 +259,9 @@ function SheetCard({
   return (
     <Pressable
       onPress={() => {}}
+      // Swallows touches only. A Pressable is one accessible element by default, and on iOS that
+      // hides everything inside it from VoiceOver.
+      accessible={false}
       accessibilityViewIsModal
       onLayout={(event) => onLayout(event.nativeEvent.layout.height)}
       style={[
@@ -696,6 +699,8 @@ export function Popup({
           >
             <Pressable
               onPress={() => {}}
+              // Touches only, as on the Sheet's card.
+              accessible={false}
               accessibilityViewIsModal
               style={[
                 {

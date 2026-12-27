@@ -368,7 +368,24 @@ function today() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+/**
+ * Switches every run needs off. `group_create_gate`: the fixture already owns three groups, so
+ * making another would wait for a rewarded ad no emulator can load. `guest_signin`: off in
+ * production, and the app shows the guest pill when the row is missing.
+ */
+async function seedFlagsOff() {
+  const { error } = await db.from('feature_flags').upsert(
+    [
+      { key: 'group_create_gate', description: 'Ad or credits after the free groups' },
+      { key: 'guest_signin', description: 'Continue as guest' },
+    ].map((flag) => ({ ...flag, enabled: false, rollout_percent: 100 })),
+    { onConflict: 'key' },
+  );
+  if (error) die('turning the group gate and guest sign-in off failed', error);
+}
+
 async function seed() {
+  await seedFlagsOff();
   // The login user + its profile.
   const { data: created, error: userErr } = await db.auth.admin.createUser({
     email: EMAIL,
@@ -482,6 +499,8 @@ async function seed() {
       id: homeId,
       name: 'Our home',
       type: 'home',
+      // A shared pot, like a Family made in the app: the Reminders row shows only there.
+      ledger_mode: 'pool',
       default_currency: 'INR',
       created_by: userId,
     });

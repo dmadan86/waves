@@ -1,0 +1,11 @@
+# iOS stand-in for `tapOn: 'Goa trip'`: on Home the row starts under the tab bar, so scroll first.
+# run-maestro.sh swaps it in.
+appId: app.wavs.mobile
+---
+- runFlow:
+    when:
+      visible:
+        id: 'home-dashboard'
+    commands:
+      - scroll
+- tapOn: 'Goa trip([.,:] .*)?'

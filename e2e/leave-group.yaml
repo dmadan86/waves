@@ -17,7 +17,8 @@ appId: app.waves.mobile
 - runFlow: login.yaml
 
 # Home shows the group
-- assertVisible: 'Your groups'
+- assertVisible:
+    id: 'home-dashboard'
 - assertVisible: 'Goa trip'
 
 # Into the group, then its settings
@@ -35,7 +36,8 @@ appId: app.waves.mobile
 - tapOn: 'Leave'
 
 # Back on Home, the group is gone
-- assertVisible: 'Your groups'
+- assertVisible:
+    id: 'home-dashboard'
 - assertNotVisible: 'Goa trip'
 
 # And it stays gone across a relaunch — the mirror forgot it, so hydrate cannot

@@ -27,4 +27,12 @@ describe('overlay modal chrome', () => {
       expect(body).toContain('navigationBarTranslucent');
     }
   });
+
+  it('leaves what is inside a sheet or popup reachable by VoiceOver', () => {
+    const cards = overlaySource().match(
+      /onPress=\{\(\) => \{\}\}[\s\S]*?accessibilityViewIsModal/g,
+    );
+    expect(cards).toHaveLength(2);
+    for (const card of cards ?? []) expect(card).toContain('accessible={false}');
+  });
 });

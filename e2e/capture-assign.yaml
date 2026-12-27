@@ -5,7 +5,8 @@
 appId: app.waves.mobile
 ---
 - runFlow: login.yaml
-- assertVisible: 'Your groups'
+- assertVisible:
+    id: 'home-dashboard'
 
 # The full capture form (the widget's door; Home's Add expense opens the quick
 # sheet instead). Amount from the step chips: $200.
@@ -28,17 +29,21 @@ appId: app.waves.mobile
 # for the dashboard to settle back into view (the save is local-first, no
 # server round-trip needed) before switching to it.
 - extendedWaitUntil:
-    visible: 'Your groups'
+    visible:
+      id: 'home-dashboard'
     timeout: 20000
 - tapOn: 'Review'
 
 # The waiting capture is listed; assign it to the seeded group.
 - assertVisible: 'Auto to airport'
+# A tap on the row opens the picker straight away. Do not tap its title: that closes it.
 - tapOn: 'Which group\?'
+- assertVisible: 'Add to a group'
 - tapOn: 'Goa trip'
 
-# Assigning opens add-expense — its description prompt ("What was it for?")
-# differs from the capture form's, so it proves we navigated off the inbox
-# before we check the captured note carried over as the prefill.
-- assertVisible: 'What was it for\?'
+# Picking the group opens add-expense. Its description prompt differs from the capture
+# form's, so it proves we left the inbox before checking the captured note came along.
+- extendedWaitUntil:
+    visible: 'What was it for\?'
+    timeout: 20000
 - assertVisible: 'Auto to airport'

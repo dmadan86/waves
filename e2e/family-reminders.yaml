@@ -7,12 +7,7 @@ appId: app.waves.mobile
 - runFlow: login.yaml
 
 - tapOn: 'Our home'
-- extendedWaitUntil:
-    visible:
-      id: 'family-reminders-row'
-    timeout: 30000
-- tapOn:
-    id: 'family-reminders-row'
+- runFlow: family-open-reminders.yaml
 
 # Create: title, the first type chip, the default time, assign to me.
 - tapOn:
