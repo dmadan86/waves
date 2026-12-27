@@ -58,10 +58,13 @@ describe('Android App Links config', () => {
     expect(appLinkData).not.toContainEqual(expect.objectContaining({ pathPrefix: '/r' }));
   });
 
-  it('keeps every app link on the verified invite host', () => {
-    expect(appLinkData.length).toBeGreaterThan(0);
-    for (const entry of appLinkData) {
-      expect(entry).toMatchObject({ scheme: 'https', host: 'app.wavs.co.in' });
-    }
+  it('claims every invite route on both the current and the old domain', () => {
+    const routes = (host: string) =>
+      appLinkData
+        .filter((entry) => entry.scheme === 'https' && entry.host === host)
+        .map((entry) => entry.path ?? entry.pathPrefix);
+    expect(routes('app.wavs.co.in')).toHaveLength(5);
+    expect(routes('app.openwaves.ai')).toEqual(routes('app.wavs.co.in'));
+    expect(appLinkData).toHaveLength(10);
   });
 });

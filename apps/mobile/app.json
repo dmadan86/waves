@@ -25,7 +25,12 @@
       "supportsTablet": false,
       "bundleIdentifier": "app.wavs.mobile",
       "appleTeamId": "JBAY4E524Q",
-      "associatedDomains": ["applinks:app.wavs.co.in", "appclips:app.wavs.co.in"],
+      "associatedDomains": [
+        "applinks:app.openwaves.ai",
+        "appclips:app.openwaves.ai",
+        "applinks:app.wavs.co.in",
+        "appclips:app.wavs.co.in"
+      ],
       "entitlements": {
         "com.apple.security.application-groups": ["group.app.wavs.mobile"],
         "com.apple.developer.associated-appclip-app-identifiers": [
@@ -83,6 +88,31 @@
             {
               "scheme": "https",
               "host": "app.wavs.co.in",
+              "pathPrefix": "/r/"
+            },
+            {
+              "scheme": "https",
+              "host": "app.openwaves.ai",
+              "path": "/join"
+            },
+            {
+              "scheme": "https",
+              "host": "app.openwaves.ai",
+              "pathPrefix": "/join/"
+            },
+            {
+              "scheme": "https",
+              "host": "app.openwaves.ai",
+              "path": "/g"
+            },
+            {
+              "scheme": "https",
+              "host": "app.openwaves.ai",
+              "pathPrefix": "/g/"
+            },
+            {
+              "scheme": "https",
+              "host": "app.openwaves.ai",
               "pathPrefix": "/r/"
             }
           ],

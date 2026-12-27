@@ -24,6 +24,7 @@ struct ClipSelfTest {
         check("waves:///join?token=triple-slash", "triple-slash")
         // fragment form (what the app paints)
         check("\(h)/join#frag-token", "frag-token")
+        check("https://app.openwaves.ai/join#new-domain", "new-domain")
         check(" https://APP.WAVS.CO.IN/join/#a%20b ", "a b")
         check("waves://join#deep-frag", "deep-frag")
         check("waves:///join#triple-frag", "triple-frag")

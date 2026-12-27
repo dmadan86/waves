@@ -30,7 +30,10 @@ module.exports = {
   exportJs: false,
   frameworks: ['AuthenticationServices', 'StoreKit'],
   entitlements: {
-    'com.apple.developer.associated-domains': ['appclips:app.wavs.co.in'],
+    'com.apple.developer.associated-domains': [
+      'appclips:app.openwaves.ai',
+      'appclips:app.wavs.co.in',
+    ],
     'com.apple.security.application-groups': ['group.app.wavs.mobile'],
     'com.apple.developer.applesignin': ['Default'],
   },
