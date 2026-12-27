@@ -46,8 +46,16 @@ if [ "${E2E_PLATFORM:-android}" = "ios" ]; then
   perl -CSD -Mutf8 -pi -e "s/^(\\s*(?:- )?(?:tapOn|assertVisible|assertNotVisible|visible|text|element): '[^'\\\\^\\\$*?+(|]+)'/\\1([.,:] .*| \\\\(.*)?'/" "$FLOW_DIR"/*.yaml
   # The iPhone's Home shows Goa trip under the tab bar.
   perl -pi -e "s/^- tapOn: 'Goa trip.*/- runFlow: ios\/open-goa-trip.yaml/" "$FLOW_DIR"/*.yaml
-  # Its own login: the Android job runs at the same time and reseeds between flows.
-  export E2E_EMAIL="ios-${E2E_EMAIL}"
+  # An iPhone's number pad has no key that closes it, so failing to hide it is no failure.
+  # (login.yaml keeps the strict form: its button sits under the keyboard.)
+  for f in "$FLOW_DIR"/*.yaml; do
+    [ "$(basename "$f")" = login.yaml ] || perl -pi -e 's/^- hideKeyboard$/- hideKeyboard:\n    optional: true/' "$f"
+  done
+  # The driver can take more than the default two minutes to start on a busy runner.
+  export MAESTRO_DRIVER_STARTUP_TIMEOUT=300000
+  # A login per job: the Android job and the other iOS parts run at the same time, and each
+  # reseeds its own login's data between flows.
+  export E2E_EMAIL="ios${E2E_SHARD:+${E2E_SHARD%/*}}-${E2E_EMAIL}"
 else
   # Whole-session logcat for the artifact: the per-flow logs Maestro keeps start after launch.
   adb logcat -c; adb logcat -v time > logcat-full.txt 2>&1 &
@@ -161,17 +169,30 @@ elif [ "${E2E_ASSISTANT:-0}" != "1" ]; then
   ASSISTANT_FLOWS=()
 fi
 
-# One flow, stopped after 10 minutes: a driver that lost its device waits for ever and
+# E2E_SHARD=2/4 runs the second of four parts of the list, so several machines can share it.
+if [ -n "${E2E_SHARD:-}" ]; then
+  shard_flows=()
+  i=0
+  for flow in ${FLOWS[@]+"${FLOWS[@]}"}; do
+    [ $((i++ % ${E2E_SHARD#*/} + 1)) -ne "${E2E_SHARD%/*}" ] || shard_flows+=("$flow")
+  done
+  FLOWS=(${shard_flows[@]+"${shard_flows[@]}"})
+  # The assistant flows are not split: the first part runs them.
+  [ "${E2E_SHARD%/*}" = 1 ] || { ASSISTANT_FLOWS=(); E2E_FLOWS="none"; }
+  echo "part ${E2E_SHARD}: ${FLOWS[*]-}"
+fi
+
+# One flow, stopped after 15 minutes: a driver that lost its device waits for ever and
 # would use up the whole job. On iOS the simulator is restarted and the flow gets one more go.
 # (perl, because macOS has no `timeout`.)
 run_flow() {
-  perl -e 'alarm 600; exec @ARGV or exit 127' maestro test \
+  perl -e 'alarm 900; exec @ARGV or exit 127' maestro test \
     --env E2E_EMAIL="${E2E_EMAIL}" \
     --env E2E_PASSWORD="${E2E_PASSWORD}" \
     "$1"
   local code=$?
   if [ "$code" -eq 142 ]; then
-    echo "::error::$(basename "$1") was stopped after 10 minutes"
+    echo "::error::$(basename "$1") was stopped after 15 minutes"
     if [ "${E2E_PLATFORM:-android}" = "ios" ]; then
       local udid
       udid="$(xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}' | head -1)"

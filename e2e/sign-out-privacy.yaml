@@ -10,7 +10,7 @@ appId: app.waves.mobile
 - scrollUntilVisible:
     element: 'Sign out'
     direction: DOWN
-    centerElement: true # clear of the tab bar, which would take the tap
+- scroll # to the very end, clear of the tab bar, which would take the tap
 - tapOn: 'Sign out'
 
 # Confirm the alert (exact-match so it isn't the row behind it).

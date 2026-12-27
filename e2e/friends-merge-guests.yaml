@@ -4,7 +4,7 @@
 # with an unsettled balance, so she appears twice on Friends and the merge entry
 # (which only shows with two or more mergeable guests) is present. This drives
 # the whole journey: open the merge screen, see the irreversible-warning before
-# any button, pick both Reeya rows, and confirm.
+# any button, take the suggested pair, and confirm.
 appId: app.waves.mobile
 ---
 - runFlow: login.yaml
@@ -21,22 +21,11 @@ appId: app.waves.mobile
 # Merge screen: its title, and — before any button — the "can't be undone" warning.
 - assertVisible: 'Merge people'
 - extendedWaitUntil:
-    visible: 'Reeya'
+    visible: 'Merge Reeya · Reeya'
     timeout: 20000
 
-# Pick both Reeya rows. The merged name pre-fills to "Reeya", so the button arms.
-- tapOn:
-    text: 'Reeya'
-    index: 0
-- tapOn:
-    text: 'Reeya'
-    index: 1
-
-# Confirm. Exact-match the button so it isn't the "Merge people" title.
-- assertVisible:
-    text: '^Merge$'
-- tapOn:
-    text: '^Merge$'
+# The two are suggested as a pair, with its own button (they are left out of the list below it).
+- tapOn: 'Merge Reeya · Reeya'
 
 # A sheet asks which details the merged person keeps; its button carries the count.
 - tapOn: 'Merge 2 people'

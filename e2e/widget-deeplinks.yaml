@@ -17,7 +17,7 @@ appId: app.waves.mobile
 - openLink: waves:///voice
 - extendedWaitUntil:
     visible: 'Just say it.'
-    timeout: 20000
+    timeout: 60000 # its moving wave slows a simulator down
 # The scan-receipt widget (waves:///capture?scan=1) is deliberately not driven
 # here: it opens the capture screen and immediately hands off to the OS document
 # scanner, which lives outside the app and cannot be driven or asserted by
