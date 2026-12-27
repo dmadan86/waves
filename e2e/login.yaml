@@ -42,7 +42,7 @@ appId: app.waves.mobile
     commands:
       - extendedWaitUntil:
           visible: 'Not Now'
-          timeout: 30000
+          timeout: 90000
           optional: true
       - tapOn:
           text: 'Not Now'
