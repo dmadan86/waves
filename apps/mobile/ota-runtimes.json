@@ -1,5 +1,5 @@
 {
-  "native-8": {
+  "native-9": {
     "ignoreSources": [
       "node_modules/@bacons/apple-targets/node_modules/",
       "node_modules/@bacons/xcode/node_modules/",
@@ -9,6 +9,31 @@
     "platforms": {
       "android": {},
       "ios": {}
+    }
+  },
+  "native-8": {
+    "paths": [
+      "apps/mobile/app.json",
+      "apps/mobile/native-fingerprint.json",
+      "apps/mobile/plugins",
+      "apps/mobile/targets"
+    ],
+    "deps": {
+      "@sentry/react-native": "~8.40.2"
+    },
+    "ignoreSources": [
+      "node_modules/@bacons/apple-targets/node_modules/",
+      "node_modules/@bacons/xcode/node_modules/",
+      "node_modules/lru-cache/",
+      "node_modules/minipass/"
+    ],
+    "platforms": {
+      "android": {
+        "pin": "ota-pin/native-8-android"
+      },
+      "ios": {
+        "pin": "ota-pin/native-8-ios"
+      }
     }
   },
   "native-6": {

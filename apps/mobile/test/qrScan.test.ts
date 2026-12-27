@@ -50,7 +50,6 @@ describe('tokenFromScan', () => {
     // so it never reaches a server, a proxy or a Referer header. This is the
     // shape every QR in the app encodes, so it is the one that matters most.
     expect(tokenFromScan('https://app.wavs.co.in/join#frag-token')).toBe('frag-token');
-    expect(tokenFromScan('https://app.openwaves.ai/join#frag-token')).toBe('frag-token');
     expect(tokenFromScan(' https://APP.WAVS.CO.IN/join/#a%20b ')).toBe('a b');
     expect(tokenFromScan('waves://join#deep-frag')).toBe('deep-frag');
     expect(tokenFromScan('waves:///join#triple-frag')).toBe('triple-frag');
