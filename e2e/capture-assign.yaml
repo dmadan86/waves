@@ -47,7 +47,7 @@ appId: app.waves.mobile
 # The waiting capture is listed; assign it to the seeded group.
 - assertVisible: 'Auto to airport'
 # A tap on the row opens the picker straight away. Do not tap its title: that closes it.
-- tapOn: 'Which group\?'
+- tapOn: 'Which group\?|Auto to airport' # iOS reads the row as its title; a tap anywhere on it asks
 - assertVisible: 'Add to a group'
 - tapOn: 'Goa trip'
 

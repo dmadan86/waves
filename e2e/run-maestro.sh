@@ -182,17 +182,17 @@ if [ -n "${E2E_SHARD:-}" ]; then
   echo "part ${E2E_SHARD}: ${FLOWS[*]-}"
 fi
 
-# One flow, stopped after 10 minutes: a driver that lost its device waits for ever and
+# One flow, stopped after 15 minutes: a driver that lost its device waits for ever and
 # would use up the whole job. On iOS the simulator is restarted and the flow gets one more go.
 # (perl, because macOS has no `timeout`.)
 run_flow() {
-  perl -e 'alarm 600; exec @ARGV or exit 127' maestro test \
+  perl -e 'alarm 900; exec @ARGV or exit 127' maestro test \
     --env E2E_EMAIL="${E2E_EMAIL}" \
     --env E2E_PASSWORD="${E2E_PASSWORD}" \
     "$1"
   local code=$?
   if [ "$code" -eq 142 ]; then
-    echo "::error::$(basename "$1") was stopped after 10 minutes"
+    echo "::error::$(basename "$1") was stopped after 15 minutes"
     if [ "${E2E_PLATFORM:-android}" = "ios" ]; then
       local udid
       udid="$(xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}' | head -1)"

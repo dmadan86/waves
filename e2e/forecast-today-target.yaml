@@ -28,6 +28,7 @@ appId: app.waves.mobile
     visible:
       id: 'forecast-add-goal'
     timeout: 10000
+- scroll # the chart has pushed it down to the tab bar on an iPhone
 - tapOn:
     id: 'forecast-add-goal'
 - tapOn: 'Gold'

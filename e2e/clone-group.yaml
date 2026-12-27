@@ -61,11 +61,18 @@ appId: app.waves.mobile
     text: 'Later'
     below: 'Add phone number'
     optional: true
-- assertVisible: 'Goa trip copy'
+# The new group is open and has none of the old one's expenses. (iOS reads its name as "Group
+# settings", the button it sits in; Home proves the name below.)
+- assertVisible: 'Nothing here yet'
 
 # And the original is untouched — still on Home alongside the copy.
 - tapOn: 'Home'
 - assertVisible:
     id: 'home-dashboard'
-- assertVisible: 'Goa trip'
-- assertVisible: 'Goa trip copy'
+# Below an iPhone's fold.
+- scrollUntilVisible:
+    element: 'Goa trip copy'
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Goa trip'
+    direction: DOWN

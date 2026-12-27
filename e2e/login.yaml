@@ -23,7 +23,7 @@ appId: app.waves.mobile
 # A slow simulator can take longer than a tap waits to draw the first screen.
 - extendedWaitUntil:
     visible: 'Sign in'
-    timeout: 60000
+    timeout: 120000
 - tapOn: 'Sign in'
 - tapOn: 'Email or phone number'
 - inputText: '${E2E_EMAIL}'
