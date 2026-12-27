@@ -20,6 +20,10 @@ appId: app.waves.mobile
 - runFlow: dismiss-anr.yaml
 
 # /welcome → /sign-in, straight onto the white email + password sheet.
+# A slow simulator can take longer than a tap waits to draw the first screen.
+- extendedWaitUntil:
+    visible: 'Sign in'
+    timeout: 60000
 - tapOn: 'Sign in'
 - tapOn: 'Email or phone number'
 - inputText: '${E2E_EMAIL}'
@@ -37,8 +41,16 @@ appId: app.waves.mobile
 - repeat:
     times: 4
     while:
-      notVisible: 'Your groups'
+      notVisible:
+        id: 'home-dashboard'
     commands:
+      # iOS offers to save the password, over whatever the app is showing.
+      - runFlow:
+          when:
+            platform: iOS
+            visible: 'Not Now'
+          commands:
+            - tapOn: 'Not Now'
       - extendedWaitUntil:
           visible:
             id: 'intro-skip'
@@ -48,19 +60,22 @@ appId: app.waves.mobile
           id: 'intro-skip'
           optional: true
       - extendedWaitUntil:
-          visible: 'Your groups'
+          visible:
+            id: 'home-dashboard'
           timeout: 15000
           optional: true
       - runFlow:
           when:
-            notVisible: 'Your groups'
+            notVisible:
+              id: 'home-dashboard'
           commands:
             - launchApp
 
 # The dashboard appears once the first sync has pulled the seeded group. Give it
 # room — a cold sign-in does an auth round-trip and a full cursor pull.
 - extendedWaitUntil:
-    visible: 'Your groups'
+    visible:
+      id: 'home-dashboard'
     timeout: 40000
 - extendedWaitUntil:
     visible: 'Goa trip'

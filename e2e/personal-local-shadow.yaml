@@ -24,7 +24,8 @@ appId: app.waves.mobile
 # Cold relaunch: the entry must still be there (local + server agree, nothing lost).
 - stopApp
 - launchApp
-- assertVisible: 'Your groups'
+- assertVisible:
+    id: 'home-dashboard'
 - openLink: waves:///personal/transactions
 - extendedWaitUntil:
     visible: '.*4,321.*'

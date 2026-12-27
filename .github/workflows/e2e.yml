@@ -46,6 +46,11 @@ on:
         description: 'Space-separated flow names to run instead of all of them'
         required: false
         default: ''
+      platform:
+        description: 'Which app to drive'
+        type: choice
+        default: both
+        options: [both, android, ios]
   pull_request:
     types: [labeled]
 
@@ -72,6 +77,7 @@ jobs:
     # manual dispatch carry no label and must not be filtered by one.
     if: >-
       ${{ vars.E2E_ENABLED == 'true'
+      && inputs.platform != 'ios'
       && (github.event_name != 'pull_request'
       || github.event.label.name == 'e2e') }}
     # Sized from the first run in which the flows actually executed. That run
@@ -211,3 +217,106 @@ jobs:
             logcat-full.txt
             ~/.maestro/tests/**
           if-no-files-found: ignore
+
+  # The same flows on an iOS simulator (release build, JS bundled), beside the Android job:
+  # run-maestro.sh gives iOS its own login, so neither job resets the other's fixture.
+  e2e-ios:
+    name: e2e (Maestro, iOS)
+    if: >-
+      ${{ vars.E2E_ENABLED == 'true'
+      && inputs.platform != 'android'
+      && (github.event_name != 'pull_request'
+      || github.event.label.name == 'e2e') }}
+    runs-on: xcode-27
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Select Xcode 27.2
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: pnpm install --frozen-lockfile --config.node-linker=hoisted
+      - name: Cache CocoaPods downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: pods-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pods-${{ runner.os }}-
+      - name: Point the build at staging
+        env:
+          E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+          E2E_SUPABASE_ANON_KEY: ${{ secrets.E2E_SUPABASE_ANON_KEY }}
+          PLIST_B64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        run: |
+          printf 'EXPO_PUBLIC_SUPABASE_URL=%s\nEXPO_PUBLIC_SUPABASE_ANON_KEY=%s\nEXPO_PUBLIC_ALLOW_SCREENSHOTS=1\n' \
+            "$E2E_SUPABASE_URL" "$E2E_SUPABASE_ANON_KEY" > apps/mobile/.env
+          printf '%s' "$PLIST_B64" | base64 -d > apps/mobile/GoogleService-Info.plist
+      - name: Build the simulator app
+        working-directory: apps/mobile
+        env:
+          SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+        # The watch app is not under test, and its icon set has nothing for the simulator SDK.
+        # Signed ad hoc, not unsigned: an unsigned app has no keychain entitlement, so the
+        # session cannot be stored and every sign-in fails.
+        run: |
+          rm -rf targets/watch
+          pnpm exec expo prebuild --platform ios --clean
+          xcodebuild -workspace ios/Waves.xcworkspace -scheme Waves -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+            CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES -quiet build
+      - name: Boot a simulator and install
+        run: |
+          udid="$(xcrun simctl list devices available -j | node -e '
+            const d = JSON.parse(require("fs").readFileSync(0)).devices;
+            const ios = Object.keys(d).filter((k) => k.includes("iOS")).sort().reverse();
+            for (const k of ios) { const p = d[k].find((x) => /^iPhone \d+$/.test(x.name)); if (p) { console.log(p.udid); break; } }')"
+          [ -n "$udid" ] || { echo "no iPhone simulator"; exit 1; }
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          # Without this iOS asks "Open in Waves?" on every openLink, a dialog Maestro cannot see.
+          xcrun simctl spawn "$udid" defaults write com.apple.launchservices.schemeapproval \
+            'com.apple.CoreSimulator.CoreSimulatorBridge-->waves' app.wavs.mobile
+          xcrun simctl install "$udid" "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/Waves.app"
+      - name: Run Maestro flows
+        env:
+          E2E_PLATFORM: ios
+          E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+          E2E_SERVICE_KEY: ${{ secrets.E2E_SERVICE_KEY }}
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+          E2E_FLOWS: ${{ inputs.flows }}
+        run: bash e2e/run-maestro.sh
+      # Sign-in fails on iOS only: say whether the bundle points at staging, and what the app logged.
+      - name: Why sign-in failed
+        if: always()
+        env:
+          E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+        run: |
+          app="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/Waves.app"
+          host="${E2E_SUPABASE_URL#https://}"
+          if grep -aq "$host" "$app/main.jsbundle"; then echo "bundle: points at staging"; else echo "bundle: does NOT contain the staging URL"; fi
+          xcrun simctl spawn booted log show --last 4h --style compact --predicate 'process == "Waves"' 2>/dev/null \
+            | grep -iE "auth|supabase|sign.?in|fetch|network|ssl|error" | grep -viE "password|token|bearer|apikey" | tail -150 || true
+      - name: Upload Maestro report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maestro-report-ios
+          path: ~/.maestro/tests/**
+          if-no-files-found: ignore
+      - name: Scrub secrets
+        if: always()
+        run: rm -f apps/mobile/.env apps/mobile/GoogleService-Info.plist

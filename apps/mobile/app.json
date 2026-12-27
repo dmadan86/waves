@@ -108,6 +108,7 @@
     "plugins": [
       "./plugins/withSceneLifecycle",
       "./plugins/withLargeScreenOrientation",
+      "./plugins/withoutGwpAsan",
       [
         "expo-font",
         {
