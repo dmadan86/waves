@@ -43,6 +43,13 @@ updates:
       # TypeScript 7 (#2841): typescript-eslint supports <6.1 and 7 drops `baseUrl`.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
+      # Prisma 8 (#2838) removes `prisma generate` and `prisma migrate deploy`, which our
+      # migrations and CI run on, and has no @prisma/client 8. Prisma 7 is still supported;
+      # moving to 8 means handing over the migration history, so it is planned by hand.
+      - dependency-name: prisma
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@prisma/*'
+        update-types: ['version-update:semver-major']
       # RevenueCat 12 is SPM-only on iOS; our Expo build installs pods with CocoaPods,
       # so 12.x fails pod install (2026-12-26, #2759). Majors wait for an SPM move.
       - dependency-name: react-native-purchases*
