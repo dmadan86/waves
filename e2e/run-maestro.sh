@@ -177,6 +177,8 @@ run_flow() {
       udid="$(xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}' | head -1)"
       xcrun simctl shutdown "$udid"; xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b
       if [ "${2:-}" != "again" ]; then
+        # The stopped try may have changed the data (`extras` is the calling loop's).
+        E2E_SEED_EXTRAS="${extras:-}" node e2e/seed-e2e.mjs || return 1
         run_flow "$1" again
         return
       fi

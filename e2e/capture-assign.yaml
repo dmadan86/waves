@@ -41,13 +41,9 @@ appId: app.waves.mobile
 - assertVisible: 'Add to a group'
 - tapOn: 'Goa trip'
 
-# Picking the group files it straight away: the Review tab empties, and the bill
-# is in the group's ledger under the captured note.
+# Picking the group opens add-expense. Its description prompt differs from the capture
+# form's, so it proves we left the inbox before checking the captured note came along.
 - extendedWaitUntil:
-    visible: 'All caught up'
+    visible: 'What was it for\?'
     timeout: 20000
-- tapOn: 'Groups'
-- tapOn: 'Goa trip'
-- extendedWaitUntil:
-    visible: 'Auto to airport'
-    timeout: 20000
+- assertVisible: 'Auto to airport'
