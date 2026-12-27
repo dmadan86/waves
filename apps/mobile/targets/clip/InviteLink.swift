@@ -5,7 +5,8 @@
 import Foundation
 
 enum InviteLink {
-    static let host = "app.wavs.co.in"
+    /// The web app's domain, and the old one whose links must work for ever.
+    static let hosts: Set<String> = ["app.openwaves.ai", "app.wavs.co.in"]
     private static let schemes: Set<String> = ["waves", "exp+waves"]
 
     /// The invite token in whatever was tapped, scanned or pasted, or nil.
@@ -58,7 +59,7 @@ enum InviteLink {
         if path.isEmpty { path = "/" }
 
         if scheme == "https" {
-            return host == Self.host ? afterJoin(path) : nil
+            return hosts.contains(host) ? afterJoin(path) : nil
         }
         guard schemes.contains(scheme) else { return nil }
         // `waves://join/x` has `join` as the host; `waves:///join/x` has none.

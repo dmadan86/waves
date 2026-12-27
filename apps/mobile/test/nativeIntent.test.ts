@@ -47,6 +47,7 @@ describe('an invite arriving as an App Link', () => {
 
   it('carries the fragment token through to the join screen', () => {
     expect(go('https://app.wavs.co.in/join#abc123')).toBe('/join?token=abc123');
+    expect(go('https://app.openwaves.ai/join#abc123')).toBe('/join?token=abc123');
   });
 
   it('reads the older path and query shapes too', () => {
