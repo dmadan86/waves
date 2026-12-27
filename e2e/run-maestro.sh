@@ -46,6 +46,11 @@ if [ "${E2E_PLATFORM:-android}" = "ios" ]; then
   perl -CSD -Mutf8 -pi -e "s/^(\\s*(?:- )?(?:tapOn|assertVisible|assertNotVisible|visible|text|element): '[^'\\\\^\\\$*?+(|]+)'/\\1([.,:] .*| \\\\(.*)?'/" "$FLOW_DIR"/*.yaml
   # The iPhone's Home shows Goa trip under the tab bar.
   perl -pi -e "s/^- tapOn: 'Goa trip.*/- runFlow: ios\/open-goa-trip.yaml/" "$FLOW_DIR"/*.yaml
+  # An iPhone's number pad has no key that closes it, so failing to hide it is no failure.
+  # (login.yaml keeps the strict form: its button sits under the keyboard.)
+  for f in "$FLOW_DIR"/*.yaml; do
+    [ "$(basename "$f")" = login.yaml ] || perl -pi -e 's/^- hideKeyboard$/- hideKeyboard:\n    optional: true/' "$f"
+  done
   # Its own login: the Android job runs at the same time and reseeds between flows.
   export E2E_EMAIL="ios-${E2E_EMAIL}"
 else

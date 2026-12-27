@@ -54,7 +54,7 @@ appId: app.waves.mobile
 # A new group can ask for your phone number first, a few seconds late; not what this flow tests.
 - extendedWaitUntil:
     visible: 'Later'
-    timeout: 15000
+    timeout: 40000
     optional: true
 - tapOn:
     text: 'Later'

@@ -17,6 +17,14 @@ appId: app.wavs.mobile
     commands:
       - tapOn:
           point: '50%,4%'
+      # A tall sheet leaves only the status bar above it: pull it down by its handle instead.
+      - runFlow:
+          when:
+            visible: '^Quick expense$'
+          commands:
+            - swipe:
+                start: '50%,9%'
+                end: '50%,90%'
       - evalScript: ${output.wentBack = true}
 - runFlow:
     when:

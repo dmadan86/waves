@@ -78,5 +78,5 @@ appId: app.waves.mobile
       id: 'home-dashboard'
     timeout: 40000
 - extendedWaitUntil:
-    visible: 'Goa trip'
+    visible: 'Goa trip.*|Our home.*' # with a family seeded, Goa trip is below an iPhone's fold
     timeout: 40000

@@ -13,6 +13,7 @@ appId: app.waves.mobile
 - scrollUntilVisible:
     element: 'Language'
     direction: DOWN
+    centerElement: true # clear of the tab bar, which would take the tap
 - tapOn: 'Language'
 - assertVisible: 'Language'
 
