@@ -50,7 +50,8 @@ appId: app.waves.mobile.debug
     text: 'Welcome to Waves Pro.'
     optional: true
 - extendedWaitUntil:
-    visible: 'Your groups'
+    visible:
+      id: 'home-dashboard'
     timeout: 30000
 
 # Pro is active: the paywall now marks it as the current plan, and the button

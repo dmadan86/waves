@@ -245,7 +245,8 @@ export function SpacesGrid({
   const sections = [{ title: h.spaces, rows: shown }];
 
   return (
-    <View style={{ gap: theme.spacing.lg }}>
+    // testID: the e2e flows' "on Home" anchor (headings change; this does not).
+    <View testID="home-dashboard" style={{ gap: theme.spacing.lg }}>
       {/* Ask sits right under the hero (owner, 2026-12-09); then what needs you, your groups,
           and your own month. */}
       {newUser ? null : (

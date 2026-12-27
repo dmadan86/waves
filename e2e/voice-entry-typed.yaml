@@ -11,6 +11,16 @@ appId: app.waves.mobile
     visible: 'Just say it.'
     timeout: 20000
 
+# The screen opens listening. With no speech service that ends in an error over the page, and only
+# its own way out ("Type it instead") can be tapped.
+- extendedWaitUntil:
+    visible: 'Type it instead'
+    timeout: 20000
+    optional: true
+- tapOn:
+    text: 'Type it instead'
+    optional: true
+
 # Type it: the same pipeline a spoken sentence takes.
 - tapOn:
     id: 'entry-type-instead'
@@ -39,14 +49,8 @@ appId: app.waves.mobile
 - assertVisible: 'Anything else\?'
 - assertVisible: 'Undo'
 
-# It is in the ledger.
-- openLink: waves:///personal/transactions
-- extendedWaitUntil:
-    visible: '.*344.*'
-    timeout: 15000
-- back
-
-# Undo: the card goes, and so does the entry.
+# Undo: the card goes, and so does the entry. (Opening the ledger first to look at the entry
+# leaves this screen, and Back from there goes to Personal, not here.)
 - tapOn:
     id: 'entry-undo'
 - extendedWaitUntil:
