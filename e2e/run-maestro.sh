@@ -51,6 +51,8 @@ if [ "${E2E_PLATFORM:-android}" = "ios" ]; then
   for f in "$FLOW_DIR"/*.yaml; do
     [ "$(basename "$f")" = login.yaml ] || perl -pi -e 's/^- hideKeyboard$/- hideKeyboard:\n    optional: true/' "$f"
   done
+  # The driver can take more than the default two minutes to start on a busy runner.
+  export MAESTRO_DRIVER_STARTUP_TIMEOUT=300000
   # A login per job: the Android job and the other iOS parts run at the same time, and each
   # reseeds its own login's data between flows.
   export E2E_EMAIL="ios${E2E_SHARD:+${E2E_SHARD%/*}}-${E2E_EMAIL}"

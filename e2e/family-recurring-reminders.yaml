@@ -15,6 +15,7 @@ appId: app.waves.mobile
     id: 'reminder-title'
 - inputText: 'Rent due'
 - hideKeyboard
+- scroll # on an iPhone the people start under the Save button
 - tapOn: 'You'
 - tapOn: 'Save reminder'
 - extendedWaitUntil:

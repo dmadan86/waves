@@ -34,6 +34,20 @@ appId: app.waves.mobile
     id: 'auth-submit'
 - runFlow: dismiss-anr.yaml
 
+# iOS offers to save the password, sometimes only after Home is up, and the offer then covers
+# whatever the flow does next.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible: 'Not Now'
+          timeout: 30000
+          optional: true
+      - tapOn:
+          text: 'Not Now'
+          optional: true
+
 # KNOWN APP BUG: skipping the intro intermittently freezes the UI (Fabric mount
 # exception; JS never recovers). The seen flag is not persisted, so each retry
 # relaunches without clearing state and skips the tour again. Remove once the

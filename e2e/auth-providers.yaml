@@ -14,6 +14,10 @@ appId: app.waves.mobile
 - runFlow: dismiss-anr.yaml
 
 # /welcome → /sign-in, the white sheet.
+# A slow simulator can take longer than a tap waits to draw the first screen.
+- extendedWaitUntil:
+    visible: 'Sign in'
+    timeout: 60000
 - tapOn: 'Sign in'
 - assertVisible: 'Email me a code'
 - assertVisible:
