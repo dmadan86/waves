@@ -8,15 +8,19 @@ import { text } from './render';
 vi.mock('@/components/wealth/parts', () => ({ useWealthMoney: () => () => '$12' }));
 vi.mock('@/lib/forecast/enabled', () => ({ useForecastEnabled: () => false }));
 vi.mock('@/data/personalWealth', () => ({
-  usePersonalWealth: () => ({ properties: [], tenancies: [] }),
+  usePersonalWealth: () => ({ properties: [], tenancies: [], investments: [] }),
 }));
 vi.mock('@/data/personal', () => ({
-  usePersonalLedger: () => ({ txns: [], budgets: [], recurrings: [] }),
+  usePersonalLedger: () => ({ txns: [], budgets: [], recurrings: [], loans: [] }),
   useUpsertPersonalRecord: () => vi.fn(),
 }));
 vi.mock('@/data/postRecurring', () => ({ usePostRecurring: () => ({ post: vi.fn() }) }));
 vi.mock('@/lib/useAttempt', () => ({ useAttempt: () => async (fn: () => unknown) => fn() }));
-vi.mock('@/lib/auth', () => ({ useViewerId: () => 'v1' }));
+vi.mock('@/lib/auth', () => ({
+  useViewerId: () => 'v1',
+  useAuth: () => ({ profile: null }),
+}));
+vi.mock('@/data/goals', () => ({ useGoals: () => ({ loaded: true, goals: [] }) }));
 vi.mock('@/lib/dismissed', () => ({
   useDismissed: () => ({ dismissed: false, dismiss: vi.fn() }),
 }));
@@ -44,6 +48,7 @@ describe('PersonalToday scope and empty summary', () => {
       upcoming: [],
       monthlyIncome: 0n,
       paidTxns: [],
+      payments: [],
       needs: 'All caught up',
       go: {
         entry: vi.fn(),

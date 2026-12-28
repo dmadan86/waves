@@ -11,10 +11,14 @@
  *
  * The currency is not editable (a repeating expense never converts and a rule
  * has no exchange rate), and an adjusted or itemised split is kept as saved.
+ *
+ * `create=1` (the recurring payment picker) opens the same form on a rule that does not exist yet:
+ * split equally, paid by you, from today, with the name, category and frequency handed in.
  */
 
 import { useMemo, useState } from 'react';
 import DateTimePicker, { DateTimePickerAndroid } from '@/components/standard/DatePicker';
+import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
 import {
   KeyboardAvoidingView,
@@ -27,11 +31,13 @@ import {
 
 import {
   editFromRule,
+  fallbackCurrency,
   Frequency,
   isPoolGroup,
   recurringEditProblem,
   recurringFullPatch,
   type CurrencyCode,
+  type GroupRecurringRule,
   type GroupRecurringWhen,
   type MemberId,
 } from '@waves/core';
@@ -45,10 +51,15 @@ import { DescriptionField } from '@/components/expense/DescriptionField';
 import { ChoiceRow, SheetOverlay } from '@/components/expense/SheetOverlay';
 import { SplitKindChips, SplitParticipants } from '@/components/expense/SplitEditor';
 import { DayStepper, RepeatSheet } from '@/components/RepeatPicker';
-import { useGroupRecurring, useUpdateGroupRecurring } from '@/data/groupRecurring';
+import {
+  useCreateGroupRecurring,
+  useGroupRecurring,
+  useUpdateGroupRecurring,
+} from '@/data/groupRecurring';
 import { useGroup } from '@/data/hooks';
 import { useCompanyGroupGuard } from '@/lib/useCompanyGroupGuard';
-import { displayName, isGhost } from '@/data/types';
+import { todayIso } from '@/data/personal';
+import { displayName, isGhost, isViewer } from '@/data/types';
 import { fill, useStrings } from '@/i18n';
 import { useBottomClearance } from '@/lib/clearance';
 import { friendlyError } from '@/lib/errors';
@@ -62,8 +73,13 @@ import {
   type ExpenseEditState,
 } from '@/lib/expenseEdit';
 import { dateFrom, isoDate, showDate } from '@/lib/expenseDay';
-import { frequencyLabel } from '@/lib/frequencyLabel';
-import { editStateFromRule, splitIsEditable, templateFromState } from '@/lib/groupRecurringEdit';
+import { frequencyLabel, frequencyParam } from '@/lib/frequencyLabel';
+import {
+  editStateFromRule,
+  newRuleDraft,
+  splitIsEditable,
+  templateFromState,
+} from '@/lib/groupRecurringEdit';
 import { fillEntries, SplitKind, type SplitEntries } from '@/lib/split';
 import { useViewerId } from '@/lib/auth';
 import { router } from '@/lib/navigation';
@@ -72,19 +88,45 @@ import { LargeTitle, useCollapsingTitle } from '@/components/standard/Collapsing
 import { PersonAvatar } from '@/components/PersonAvatar';
 
 function GroupRecurringEditScreen() {
-  const { id, ruleId } = useLocalSearchParams<{ id: string; ruleId?: string }>();
+  const { id, ruleId, create, name, category, frequency } = useLocalSearchParams<{
+    id: string;
+    ruleId?: string;
+    create?: string;
+    name?: string;
+    category?: string;
+    frequency?: string;
+  }>();
   const groupId = id ?? '';
   useCompanyGroupGuard(groupId);
   const { rules, isLoading } = useGroupRecurring(groupId);
-  const rule = rules.find((candidate) => candidate.id === ruleId);
   const theme = useTheme();
   const { t } = useStrings();
+  const { group, members } = useGroup(groupId);
+  const viewerId = useViewerId();
+  const [newId] = useState(() => randomUUID());
+  const creating = create === '1';
+  const live = (members.data ?? []).filter((member) => member.left_at === null);
+  const me = live.find((member) => isViewer(member, viewerId));
+  const rule = !creating
+    ? rules.find((candidate) => candidate.id === ruleId)
+    : group.data && me
+      ? newRuleDraft({
+          id: newId,
+          groupId,
+          me: me.id,
+          members: live.map((member) => member.id),
+          currency: group.data.default_currency ?? fallbackCurrency(),
+          name: name ?? '',
+          category: category ?? null,
+          today: todayIso(),
+        })
+      : undefined;
 
   if (!rule) {
     return (
       <Screen edges={[]}>
-        <PlainHeader title={t.groupRecurring.editTitle} />
-        {isLoading ? null : (
+        <PlainHeader title={creating ? t.recurringPay.newTitle : t.groupRecurring.editTitle} />
+        {isLoading || creating ? null : (
           <Text tone="muted" align="center" style={{ paddingTop: theme.spacing.xxxl }}>
             {t.groupRecurring.empty}
           </Text>
@@ -93,10 +135,28 @@ function GroupRecurringEditScreen() {
     );
   }
   // Keyed by the rule so a sync that rewrites it does not rewrite a half-made edit.
-  return <EditForm key={rule.id} groupId={groupId} ruleId={rule.id} />;
+  return (
+    <EditForm
+      key={rule.id}
+      groupId={groupId}
+      opened={rule}
+      creating={creating}
+      startFrequency={creating ? frequencyParam(frequency) : null}
+    />
+  );
 }
 
-function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
+function EditForm({
+  groupId,
+  opened,
+  creating,
+  startFrequency,
+}: {
+  groupId: string;
+  opened: GroupRecurringRule;
+  creating: boolean;
+  startFrequency: Frequency | null;
+}) {
   const [collapseRef, collapse] = useCollapsingTitle();
   const theme = useTheme();
   const clearance = useBottomClearance();
@@ -106,14 +166,20 @@ function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
   const viewerId = useViewerId();
   const { group, members } = useGroup(groupId);
   const pool = isPoolGroup(group.data);
-  const { rules } = useGroupRecurring(groupId);
   const update = useUpdateGroupRecurring(groupId);
+  const createRule = useCreateGroupRecurring(groupId);
   // The rule as it was when the form opened; the diff is against this.
-  const [rule] = useState(() => rules.find((candidate) => candidate.id === ruleId)!);
+  const [rule] = useState(opened);
+  const saving = update.isPending || createRule.isPending;
+  const title = creating ? t.recurringPay.newTitle : r.editTitle;
 
   const [state, setState] = useState<ExpenseEditState>(() => editStateFromRule(rule));
+  const [today] = useState(todayIso);
   const [notes, setNotes] = useState(rule.notes ?? '');
-  const [when, setWhen] = useState<GroupRecurringWhen>(() => editFromRule(rule).when);
+  const [when, setWhen] = useState<GroupRecurringWhen>(() => ({
+    ...editFromRule(rule).when,
+    ...(startFrequency ? { frequency: startFrequency } : {}),
+  }));
   const [picking, setPicking] = useState<'category' | 'payer' | 'repeat' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -143,19 +209,22 @@ function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
   const checked = editableSplit ? state : { ...state, splitKind: SplitKind.Equal };
   const splitIssue = splitIssueFor(checked, t.expense, locale);
   const blocker = editBlocker(checked, { ...t.expense }, locale);
-  const message = !problem
-    ? null
-    : problem === 'name'
-      ? r.problemName
-      : problem === 'amount'
-        ? r.problemAmount
-        : problem === 'people'
-          ? r.problemPeople
-          : problem === 'payers'
-            ? (blocker ?? r.problemPayers)
-            : problem === 'split'
-              ? (splitIssue ?? r.problemSplit)
-              : r.problemDates;
+  // A new form is not scolded for what nobody has typed yet; Save waits instead.
+  const untouched = creating && (problem === 'name' || problem === 'amount');
+  const message =
+    !problem || untouched
+      ? null
+      : problem === 'name'
+        ? r.problemName
+        : problem === 'amount'
+          ? r.problemAmount
+          : problem === 'people'
+            ? r.problemPeople
+            : problem === 'payers'
+              ? (blocker ?? r.problemPayers)
+              : problem === 'split'
+                ? (splitIssue ?? r.problemSplit)
+                : r.problemDates;
 
   const preview = previewShares({
     amount: state.amount,
@@ -177,6 +246,17 @@ function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
   };
 
   const save = async (): Promise<void> => {
+    if (saving) return;
+    if (creating) {
+      setError(null);
+      try {
+        await createRule.mutateAsync({ ruleId: rule.id, template, when });
+        router.back();
+      } catch (caught) {
+        setError(friendlyError(caught, r.couldNotSave, 'recurring.create'));
+      }
+      return;
+    }
     if (!patch) {
       router.back();
       return;
@@ -194,6 +274,8 @@ function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
     DateTimePickerAndroid.open({
       value: dateFrom(value),
       mode: 'date',
+      // A new payment starts today or later: a past start would post every one since.
+      minimumDate: creating ? dateFrom(today) : undefined,
       onChange: (event, picked) => {
         if (event.type === 'set' && picked) onPick(isoDate(picked));
       },
@@ -207,6 +289,7 @@ function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
         <DateTimePicker
           value={dateFrom(value ?? when.anchorDate)}
           mode="date"
+          minimumDate={creating ? dateFrom(today) : undefined}
           display="compact"
           onChange={(_event, picked) => picked && onPick(isoDate(picked))}
         />
@@ -228,7 +311,7 @@ function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
 
   return (
     <Screen edges={[]}>
-      <PlainHeader title={r.editTitle} collapse={collapse} />
+      <PlainHeader title={title} collapse={collapse} />
 
       {/* The keyboard lifts the form, as on Add vehicle, so the field being typed in stays in view.
        */}
@@ -246,9 +329,9 @@ function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
           }}
           showsVerticalScrollIndicator={false}
         >
-          <LargeTitle collapse={collapse} title={r.editTitle} />
+          <LargeTitle collapse={collapse} title={title} />
           <Text variant="micro" tone="muted" align="center">
-            {r.editHint}
+            {creating ? t.recurringPay.newHint : r.editHint}
           </Text>
 
           <DescriptionField
@@ -405,7 +488,7 @@ function EditForm({ groupId, ruleId }: { groupId: string; ruleId: string }) {
           {error ? <Callout tone="negative">{error}</Callout> : null}
           <Button
             label={r.save}
-            disabled={problem !== null || update.isPending}
+            disabled={problem !== null || saving}
             onPress={() => void save()}
           />
         </ScrollView>

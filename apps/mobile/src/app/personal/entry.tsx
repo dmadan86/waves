@@ -104,7 +104,7 @@ import { paymentMethodLabel } from '@/lib/paymentMethodLabel';
 import { PersonalGuard } from '@/components/PersonalGuard';
 import { useBottomClearance } from '@/lib/clearance';
 import { useDialog } from '@/lib/dialog';
-import { frequencyLabel } from '@/lib/frequencyLabel';
+import { frequencyLabel, frequencyParam } from '@/lib/frequencyLabel';
 import {
   categoryAfterKindChange,
   entryRecord,
@@ -129,6 +129,8 @@ function PersonalEntryScreenBody() {
     recurringId?: string;
     repeats?: string;
     addRecurring?: string;
+    /** How often a new rule repeats, when the picker knows (insurance is yearly). */
+    frequency?: string;
     /** Opened from Big Bills: the form is titled for a big bill. */
     bigBill?: string;
     recordPayment?: string;
@@ -194,6 +196,7 @@ function PersonalEntryScreenBody() {
       paramLoanId={typeof params.loanId === 'string' ? params.loanId : null}
       startRepeating={params.repeats === '1'}
       addRecurring={params.addRecurring === '1'}
+      startFrequency={frequencyParam(params.frequency)}
       bigBill={params.bigBill === '1'}
       recordPayment={params.recordPayment === '1'}
       startCategory={typeof params.category === 'string' ? params.category : null}
@@ -213,6 +216,7 @@ function EntryForm({
   paramLoanId,
   startRepeating,
   addRecurring,
+  startFrequency,
   bigBill,
   recordPayment,
   startCategory,
@@ -228,6 +232,7 @@ function EntryForm({
   paramLoanId: string | null;
   startRepeating: boolean;
   addRecurring: boolean;
+  startFrequency: Frequency;
   bigBill: boolean;
   recordPayment: boolean;
   startCategory: string | null;
@@ -269,7 +274,7 @@ function EntryForm({
     editingRule
       ? repeatOf(editingRule, frequencyOf(editingRule))
       : startRepeating
-        ? NEW_REPEAT
+        ? { ...NEW_REPEAT, frequency: startFrequency }
         : null,
   );
   const [showDatePicker, setShowDatePicker] = useState(false);

@@ -331,10 +331,11 @@ describe('the rooms of the private ledger', () => {
   it('names the one form from every screen that used to have one of its own', () => {
     const source = (name: string): string => readFileSync(join(APP, name), 'utf8');
 
-    // The rules list writes nothing itself any more: both its "+" and its pencil
-    // open the shared form, one with a repeat switched on and one on a rule.
-    expect(source('personal/recurring.tsx')).toContain(
-      "params: { repeats: '1', addRecurring: '1', kind,",
+    // The rules list writes nothing itself any more: its "+" opens the payment picker, which
+    // hands over to the shared form with a repeat switched on; its pencil opens it on a rule.
+    expect(source('personal/recurring.tsx')).toContain("router.push('/recurring-payments')");
+    expect(source('../components/recurringPayments/useServicePicker.ts')).toContain(
+      "pathname: '/personal/entry'",
     );
     expect(source('personal/recurring.tsx')).toContain('recurringId: rule.id');
     expect(source('personal/recurring.tsx')).not.toContain('AmountField');

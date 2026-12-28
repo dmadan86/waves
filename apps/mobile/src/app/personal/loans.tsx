@@ -95,6 +95,9 @@ import {
 } from '@/lib/loansSummary';
 import { formatLoanPaymentDate, loanPaymentDefaults, loanPaymentRecord } from '@/lib/loanPayment';
 import { LoanAttachments } from '@/components/personal/LoanAttachments';
+import { ServiceLogo } from '@/components/recurringPayments/ServiceLogo';
+import { loanMark } from '@/lib/recurringPayments/lenders';
+import { spaceParams } from '@/lib/rentalScope';
 import { PayoffPlanner } from '@/components/personal/PayoffPlanner';
 import { BankLoanDetail } from '@/components/personal/BankLoanDetail';
 import { deleteAllDocs, rekeyDocs } from '@/lib/propertyDocs';
@@ -108,7 +111,15 @@ function LoansScreenBody() {
   const clearance = useBottomClearance();
   const { t, locale } = useStrings();
   // `space` is a couple/home group: its loans live in the group's own encrypted records.
-  const { share, space } = useLocalSearchParams<{ share?: string; space?: string }>();
+  // `pick` is the loan picker's hand-off: a new value each time, with what was tapped.
+  const { share, space, pick, loanType, lender, friend } = useLocalSearchParams<{
+    share?: string;
+    space?: string;
+    pick?: string;
+    loanType?: string;
+    lender?: string;
+    friend?: string;
+  }>();
   const dc = useSpaceCurrency(space);
   const { loans, txns } = usePersonalLedger(space);
   // Everyone a loan has been with before, for the sheet's "With" suggestions.
@@ -116,7 +127,14 @@ function LoansScreenBody() {
 
   const [today] = useState(() => todayIso());
   const [editing, setEditing] = useState<PersonalLoan | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(Boolean(pick));
+  const [handledPick, setHandledPick] = useState(pick);
+  // This screen may already be open under the picker, so a later hand-off opens the form too.
+  if (pick && pick !== handledPick) {
+    setHandledPick(pick);
+    setCreating(true);
+  }
+  const addLoan = (): void => router.push({ pathname: '/loans/pick', params: spaceParams(space) });
   const [paying, setPaying] = useState<PersonalLoan | null>(null);
   const [sharing, setSharing] = useState<PersonalLoan | null>(null);
   const [reminding, setReminding] = useState<PersonalLoan | null>(null);
@@ -229,7 +247,7 @@ function LoansScreenBody() {
           title={t.personal.noLoans}
           body={t.personal.noLoansBody}
           action={t.personal.addLoan}
-          onAction={() => setCreating(true)}
+          onAction={addLoan}
         />
       ) : (
         <>
@@ -313,6 +331,9 @@ function LoansScreenBody() {
               const done = repaid(loan.principal, left);
               const fmt = (n: bigint) => show(n, loan.currency);
               const { pay } = loanActions(loan);
+              const mark = loanMark(loan);
+              // Only a known lender's own mark; other loans keep the owe / owed colours.
+              const lenderMark = mark?.kind === 'icon' ? null : mark;
               return (
                 <StandardCard
                   key={loan.id}
@@ -326,24 +347,28 @@ function LoansScreenBody() {
                       style={{ flex: 1, minWidth: 0 }}
                     >
                       <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-                        <View
-                          style={{
-                            width: 40,
-                            height: 40,
-                            borderRadius: theme.radius.md,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            backgroundColor: borrowed
-                              ? theme.color.oweSoft
-                              : theme.color.positiveSoft,
-                          }}
-                        >
-                          <Ionicons
-                            name="cash-outline"
-                            size={iconSize.md}
-                            color={borrowed ? theme.color.oweText : theme.color.positive}
-                          />
-                        </View>
+                        {lenderMark ? (
+                          <ServiceLogo mark={lenderMark} size={40} />
+                        ) : (
+                          <View
+                            style={{
+                              width: 40,
+                              height: 40,
+                              borderRadius: theme.radius.md,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              backgroundColor: borrowed
+                                ? theme.color.oweSoft
+                                : theme.color.positiveSoft,
+                            }}
+                          >
+                            <Ionicons
+                              name="cash-outline"
+                              size={iconSize.md}
+                              color={borrowed ? theme.color.oweText : theme.color.positive}
+                            />
+                          </View>
+                        )}
                         <View style={{ flex: 1, minWidth: 0 }}>
                           <Text variant="body" numberOfLines={1} style={{ fontWeight: '800' }}>
                             {name}
@@ -582,6 +607,11 @@ function LoansScreenBody() {
           currency={dc}
           today={today}
           names={names}
+          start={{
+            loanType: LOAN_KINDS.find((k) => k === loanType),
+            lender: lender ?? '',
+            friend: friend === '1',
+          }}
           onClose={() => setCreating(false)}
         />
       ) : null}
@@ -623,11 +653,7 @@ function LoansScreenBody() {
           collapse={collapse}
           trailing={
             loanHeaderAddVisible(sorted.length) ? (
-              <CalmIconButton
-                icon="add"
-                label={t.personal.addLoan}
-                onPress={() => setCreating(true)}
-              />
+              <CalmIconButton icon="add" label={t.personal.addLoan} onPress={addLoan} />
             ) : undefined
           }
         />
@@ -652,7 +678,7 @@ function LoansScreenBody() {
     <PlanningScreen
       value="loans"
       addLabel={t.personal.addLoan}
-      onAdd={loanHeaderAddVisible(sorted.length) ? () => setCreating(true) : undefined}
+      onAdd={loanHeaderAddVisible(sorted.length) ? addLoan : undefined}
       overlays={overlays}
     >
       {content}
@@ -837,11 +863,14 @@ function LoanEditor({
   currency,
   today,
   names,
+  start,
   onClose,
 }: {
   space?: string;
   loans: readonly PersonalLoan[];
   loan?: PersonalLoan;
+  /** What the picker already knows about a new loan. */
+  start?: { loanType?: LoanKind; lender: string; friend: boolean };
   /** What is still outstanding (shared loans: the group balance). */
   left?: bigint;
   currency: string;
@@ -871,7 +900,7 @@ function LoanEditor({
   // them here would quietly disagree with what the other person sees.
   const locked = Boolean(loan?.synced);
   const [direction, setDirection] = useState<LoanDirection>(loan?.direction ?? 'borrowed');
-  const [counterpart, setCounterpart] = useState(loan?.counterpart ?? '');
+  const [counterpart, setCounterpart] = useState(loan?.counterpart ?? start?.lender ?? '');
   const [principal, setPrincipal] = useState<bigint>(loan?.principal ?? 0n);
   const [emiOverride, setEmiOverride] = useState<bigint | null>(() => {
     const amount = loanPaymentDefaults({ carried: loan?.carried }).amount;
@@ -885,7 +914,7 @@ function LoanEditor({
   const [startDate, setStartDate] = useState(loan?.startDate ?? today);
   const [showDate, setShowDate] = useState(false);
   // EMI loans (a bank's) carry terms; one-time loans (a friend's) are the plain ledger.
-  const [emiMode, setEmiMode] = useState(loan ? loan.kind === 'bank' : true);
+  const [emiMode, setEmiMode] = useState(loan ? loan.kind === 'bank' : !start?.friend);
   const [rateText, setRateText] = useState(loan?.rateBps ? String(loan.rateBps / 100) : '');
   const [tenureYears, setTenureYears] = useState(
     Boolean(loan?.tenureMonths && loan.tenureMonths % 12 === 0),
@@ -894,7 +923,7 @@ function LoanEditor({
     loan?.tenureMonths ? String(tenureYears ? loan.tenureMonths / 12 : loan.tenureMonths) : '',
   );
   const [frequency, setFrequency] = useState<LoanFrequency>(loan?.frequency ?? 'monthly');
-  const [loanType, setLoanType] = useState<LoanKind | undefined>(loan?.loanType);
+  const [loanType, setLoanType] = useState<LoanKind | undefined>(loan?.loanType ?? start?.loanType);
   const [interestType, setInterestType] = useState<InterestType>(loan?.interestType ?? 'reducing');
   const [autoDebit, setAutoDebit] = useState(loan?.autoDebit ?? '');
   const [remind, setRemind] = useState(loan ? loan.remindDays !== undefined : true);

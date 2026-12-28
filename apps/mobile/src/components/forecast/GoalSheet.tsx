@@ -54,16 +54,21 @@ export function GoalSheet({
   const fmt = useWealthMoney();
   const [name, setName] = useState(goal?.name ?? '');
   const [amountText, setAmountText] = useState(goal ? formatMinorInput(goal.target, currency) : '');
+  const [savedText, setSavedText] = useState(
+    goal && goal.saved > 0n ? formatMinorInput(goal.saved, currency) : '',
+  );
   const [due, setDue] = useState<string | null>(goal?.dueDate ?? null);
   const [icon, setIcon] = useState<string>(goal?.icon ?? DEFAULT_GOAL_ICON);
 
   const target = parseMinorInput(amountText, currency);
+  const saved = parseMinorInput(savedText, currency);
   const dueOk = due !== null && due > today;
-  const canSave = name.trim().length > 0 && target > 0n && dueOk;
+  // A goal whose day has passed can still be renamed or have its savings updated.
+  const dateKept = goal !== null && due === goal.dueDate;
+  const canSave = name.trim().length > 0 && target > 0n && (dueOk || dateKept);
 
   const live = useMemo(() => {
     if (target <= 0n || !dueOk || !due) return null;
-    const saved = goal?.saved ?? 0n;
     const remaining = target > saved ? target - saved : 0n;
     const months = BigInt(monthsUntil(today, due));
     const days = BigInt(Math.max(1, daysBetween(today, due)));
@@ -71,7 +76,7 @@ export function GoalSheet({
       perMonth: (remaining + months - 1n) / months,
       perDay: (remaining + days - 1n) / days,
     };
-  }, [target, due, dueOk, today, goal]);
+  }, [target, saved, due, dueOk, today]);
 
   const pick = (key: GoalChipKey) => {
     const d = chipDefaults(key, today, f.chips[key]);
@@ -88,7 +93,7 @@ export function GoalSheet({
       currency: currency,
       target,
       dueDate: due,
-      saved: goal?.saved ?? 0n,
+      saved,
       startFrom: goal?.startFrom ?? null,
       priority: goal?.priority ?? null,
       icon,
@@ -122,6 +127,13 @@ export function GoalSheet({
           label={f.goal.amount}
           value={amountText}
           onChangeText={(v) => setAmountText(sanitiseMinorInput(v, currency))}
+          keyboardType="decimal-pad"
+        />
+        <TextField
+          testID="goal-saved"
+          label={t.recurringPay.goals.saved}
+          value={savedText}
+          onChangeText={(v) => setSavedText(sanitiseMinorInput(v, currency))}
           keyboardType="decimal-pad"
         />
         <DateRow
