@@ -52,6 +52,7 @@ import {
   type AppSchema,
 } from '../_shared/auth.ts';
 import { assertNoAgentMutations } from '../_shared/agent.ts';
+import { ownGroupRows } from '../_shared/business.ts';
 import { checkCompanyEntry } from '../_shared/companyEntry.ts';
 import { applyReconciled, noteLeftOut } from '../_shared/removedMembers.ts';
 import { enforceRateLimit } from '../_shared/rateLimit.ts';
@@ -3053,7 +3054,7 @@ export async function pull(
   let groupList = [...groupIds].filter((id) => !id.includes(':'));
   const groupRows = new Map<string, Record<string, unknown>>();
   if (groupList.length > 0) {
-    const { data, error } = await caller.from('groups').select('*').in('id', groupList);
+    const { data, error } = await caller.from(ownGroupRows(app)).select('*').in('id', groupList);
     if (error) throw new HttpError(500, 'INTERNAL', error.message);
     for (const row of data ?? []) {
       const record = row as Record<string, unknown>;

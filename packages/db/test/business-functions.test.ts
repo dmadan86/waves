@@ -535,6 +535,74 @@ it('joining a business gives no personal referral', async () => {
   ).toBe(0);
 });
 
+describe('the default daily wage', () => {
+  const RATE = 'company_default_daily_rate_minor';
+
+  it('reaches owners, managers and employees without a rate of their own, and nobody else', async () => {
+    const { owner, group } = await company();
+    await db.query(`UPDATE business.groups SET ${RATE}=55555 WHERE id=$1`, [group]);
+    const people: Record<string, string> = { owner };
+    const roles = [
+      ['manager', 'manager', 70000],
+      ['employee', 'member', null],
+      ['employee paid their own rate', 'member', 60000],
+      ['vendor', 'vendor', null],
+      ['outsider', null, null],
+    ] as const;
+    for (const [name, role, rate] of roles) {
+      const id = (people[name] = randomUUID());
+      await db.query(
+        'INSERT INTO public.profiles(id,display_name,default_currency) VALUES($1,$2,$3)',
+        [id, name, 'INR'],
+      );
+      if (role)
+        await db.query(
+          `INSERT INTO business.group_members(id,group_id,profile_id,role,daily_rate_minor)
+           VALUES($1,$2,$3,$4,$5)`,
+          [randomUUID(), group, id, role, rate],
+        );
+    }
+    const seen: Record<string, unknown> = {};
+    for (const [name, id] of Object.entries(people)) {
+      await db.query('SAVEPOINT person');
+      await db.query("SELECT set_config('request.jwt.claims',$1,true)", [
+        JSON.stringify({ sub: id, role: 'authenticated' }),
+      ]);
+      await db.query('SET LOCAL ROLE authenticated');
+      await db.query('SAVEPOINT direct');
+      await expect(db.query(`SELECT ${RATE} FROM business.groups`)).rejects.toThrow(
+        /permission denied/,
+      );
+      await db.query('ROLLBACK TO direct');
+      const { rows } = await db.query(
+        `SELECT id, name, ${RATE} AS rate FROM business.groups_for_me`,
+      );
+      seen[name] = rows.length === 0 ? 'no company' : rows[0].rate;
+      await db.query('ROLLBACK TO person');
+    }
+    expect(seen).toEqual({
+      owner: '55555',
+      manager: '55555',
+      employee: '55555',
+      'employee paid their own rate': null,
+      vendor: null,
+      outsider: 'no company',
+    });
+  });
+
+  it('is the only company column hidden, and the view carries every column', async () => {
+    const { rows } = await db.query<{ c: string; readable: boolean; viewed: boolean }>(
+      `SELECT attname AS c, has_column_privilege('authenticated',attrelid,attnum,'SELECT') AS readable,
+              EXISTS (SELECT 1 FROM pg_attribute v WHERE v.attrelid='business.groups_for_me'::regclass
+                       AND v.attname=a.attname AND v.atttypid=a.atttypid) AS viewed
+         FROM pg_attribute a
+        WHERE attrelid='business.groups'::regclass AND attnum>0 AND NOT attisdropped`,
+    );
+    expect(rows.filter((row) => !row.readable).map((row) => row.c)).toEqual([RATE]);
+    expect(rows.filter((row) => !row.viewed)).toEqual([]);
+  });
+});
+
 it('a manager of one business cannot make invites for another they only work in', async () => {
   const [own, other] = [await company(), await company()];
   const person = randomUUID();

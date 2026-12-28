@@ -128,6 +128,13 @@ one on, add it to both lists and remove it from `NOT_DEPLOYED` in
 Shared by both apps, so there is no second copy: `account-delete` (one account,
 deleted once, in both schemas), `two-step-verify`, and all sign-in functions.
 
+The company row is read through the view `business.groups_for_me`, not
+`business.groups`. It gives the default daily wage to owners, managers and
+employees without a rate of their own; a vendor login, or an employee with their
+own rate, gets `null`. A login may not read that column on `business.groups`, so
+`select *` on the table is refused there. A new column on `business.groups` has
+to be added to the grant and to the view; a test fails if it is not.
+
 Push devices and mutes are **not** shared. The Business app registers its phone
 with `business.waves_register_push_token` and releases it on sign-out by setting
 `revoked_at` in `business.push_tokens`; the personal app does the same in

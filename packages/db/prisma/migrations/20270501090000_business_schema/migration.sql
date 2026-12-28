@@ -14476,6 +14476,53 @@ REVOKE ALL ON business.profiles FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON business.profiles TO authenticated;
 GRANT SELECT ON business.profiles TO service_role;
 
+-- The company-wide default daily wage is for the people it applies to: owners and managers, and an employee with no
+-- rate of their own. A vendor login, or an employee paid their own rate, gets NULL. A row rule cannot hide one column,
+-- so the column is not readable on business.groups; the apps read the company row through business.groups_for_me.
+-- A new column on business.groups has to be added to both lists below.
+CREATE FUNCTION business.waves_company_default_rate_for_me(p_group_id uuid) RETURNS bigint
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+ SELECT g.company_default_daily_rate_minor FROM business.groups g JOIN business.group_members m ON m.group_id=g.id
+  WHERE g.id=p_group_id AND m.profile_id=public.waves_current_profile_id()
+    AND m.left_at IS NULL AND m.removed_at IS NULL AND m.merged_into_member_id IS NULL
+    AND (m.role::text IN ('admin','manager') OR (m.role::text='member' AND m.daily_rate_minor IS NULL))
+    AND (public.waves_agent_client_id() IS NULL OR business.waves_company_agent_allowed(p_group_id))
+    AND business.waves_two_step_ok(p_group_id)
+  LIMIT 1;
+$$;
+REVOKE ALL ON FUNCTION business.waves_company_default_rate_for_me(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION business.waves_company_default_rate_for_me(uuid) TO authenticated, service_role;
+
+REVOKE SELECT ON business.groups FROM authenticated;
+GRANT SELECT (
+  id, name, type, default_currency, simplify_debts, cover_emoji, archived_at, created_by, updated_seq, created_at,
+  updated_at, photo_path, start_date, end_date, time_zone, remind_daily, remind_morning_at, remind_evening_at,
+  country_code, budget_minor, budget_currency, category_budgets, join_token, deleted_at, fx_rates, description,
+  event_template, custom_tag, convert_to_group_currency, cover_color, trip_stops, units, company_approvals_enabled,
+  company_policies, company_policy_revision, company_default_mileage_rate_minor, company_tags, company_industry,
+  company_second_approval, company_second_approval_threshold_minor, suspended_at, company_departments,
+  company_paid_holidays, company_paid_leave, slot_lapsed_at, company_agents_enabled, company_agent_approval,
+  require_two_step, ledger_mode, distance_unit, company_claim_template
+) ON business.groups TO authenticated;
+
+-- security_invoker: the row rules of business.groups decide which companies appear.
+CREATE VIEW business.groups_for_me WITH (security_invoker = true) AS
+  SELECT
+    id, name, type, default_currency, simplify_debts, cover_emoji, archived_at, created_by, updated_seq,
+    created_at, updated_at, photo_path, start_date, end_date, time_zone, remind_daily, remind_morning_at,
+    remind_evening_at, country_code, budget_minor, budget_currency, category_budgets, join_token, deleted_at,
+    fx_rates, description, event_template, custom_tag, convert_to_group_currency, cover_color, trip_stops, units,
+    business.waves_company_default_rate_for_me(id) AS company_default_daily_rate_minor, company_approvals_enabled,
+    company_policies, company_policy_revision, company_default_mileage_rate_minor, company_tags, company_industry,
+    company_second_approval, company_second_approval_threshold_minor, suspended_at, company_departments,
+    company_paid_holidays, company_paid_leave, slot_lapsed_at, company_agents_enabled, company_agent_approval,
+    require_two_step, ledger_mode, distance_unit, company_claim_template
+    FROM business.groups;
+REVOKE ALL ON business.groups_for_me FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON business.groups_for_me TO authenticated;
+
 -- Finding somebody by phone or email is an account matter with one daily limit, but "already with you" must mean in
 -- one of your businesses, not in a personal group.
 CREATE FUNCTION business.waves_find_person(p_channel text, p_value text)

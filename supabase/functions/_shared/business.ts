@@ -12,6 +12,13 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 export type AppSchema = 'public' | 'business';
 
 /**
+ * Where a person's own company or group rows are read with `*`. A business login may not read the default daily wage
+ * on `business.groups`; the view answers with it, or with null for somebody it does not apply to.
+ */
+export const ownGroupRows = (app: AppSchema | undefined) =>
+  app === 'business' ? 'groups_for_me' : 'groups';
+
+/**
  * Account tables both apps share. They live in `public` and a business client reaches them there. Kept equal to
  * SHARED in packages/db/test/business-schema.test.ts, less `profiles`: a business reads names from the view
  * `business.profiles`, which has no private columns. Push devices and mutes are not here: each app has its own.

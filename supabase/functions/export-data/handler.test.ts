@@ -50,6 +50,7 @@ function setup(
     default_currency: 'INR',
     company_tags: [{ key: 'cement-bags', label: 'Cement sacks' }],
     company_industry: 'construction',
+    company_default_daily_rate_minor: '55555',
   };
   const ledger = {
     id: 'entry-a',
@@ -93,24 +94,26 @@ function setup(
     from: vi.fn((table: string) =>
       table === 'groups'
         ? query(group)
-        : table === 'company_entries'
-          ? query([ledger], options.failEntries ? { message: 'database unavailable' } : null)
-          : table === 'company_vendors'
-            ? query([{ id: 'vendor-a', name: 'Ravi Traders' }])
-            : table === 'company_vendor_entries'
-              ? query([
-                  {
-                    id: 've-1',
-                    vendor_id: 'vendor-a',
-                    kind: 'bill',
-                    amount: '555',
-                    occurred_on: '2026-11-06',
-                    status: 'approved',
-                    version: 1,
-                    deleted_at: null,
-                  },
-                ])
-              : query([{ id: 'employee-a', profile: { display_name: 'Employee A' } }]),
+        : table === 'groups_for_me' // the default wage does not apply to this person
+          ? query({ ...group, company_default_daily_rate_minor: null })
+          : table === 'company_entries'
+            ? query([ledger], options.failEntries ? { message: 'database unavailable' } : null)
+            : table === 'company_vendors'
+              ? query([{ id: 'vendor-a', name: 'Ravi Traders' }])
+              : table === 'company_vendor_entries'
+                ? query([
+                    {
+                      id: 've-1',
+                      vendor_id: 'vendor-a',
+                      kind: 'bill',
+                      amount: '555',
+                      occurred_on: '2026-11-06',
+                      status: 'approved',
+                      version: 1,
+                      deleted_at: null,
+                    },
+                  ])
+                : query([{ id: 'employee-a', profile: { display_name: 'Employee A' } }]),
     ),
   };
   const service = { from: vi.fn(() => query([])) };
@@ -226,4 +229,17 @@ it('exports the vendor ledger with a Vendor column, read as the caller', async (
   expect(t.service.from).not.toHaveBeenCalledWith('company_vendor_entries');
   const pdf = atob((await (await handleExportData(t.request('pdf'), t.deps)).json()).content);
   expect(pdf).toContain('Vendor: Ravi Traders');
+});
+it('exports the company row as the person may see it in Waves Business', async () => {
+  const t = setup();
+  const exported = async (deps: object) => {
+    const response = await handleExportData(t.request('json'), deps as never);
+    expect(response.status).toBe(200);
+    return JSON.parse((await response.json()).content).groups[0].group;
+  };
+  expect(await exported({ ...(t.deps as object), schema: 'business' })).toMatchObject({
+    name: 'Office',
+    company_default_daily_rate_minor: null,
+  });
+  expect((await exported(t.deps)).company_default_daily_rate_minor).toBe('55555');
 });

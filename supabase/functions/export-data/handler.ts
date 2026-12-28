@@ -18,6 +18,7 @@ import {
   type AppClients,
   type AppSchema,
 } from '../_shared/auth.ts';
+import { ownGroupRows } from '../_shared/business.ts';
 import type { enforceRateLimit } from '../_shared/rateLimit.ts';
 import {
   familyName,
@@ -129,7 +130,7 @@ export async function handleExportData(request: Request, deps: ExportDeps): Prom
         vendorEntries,
         calendar,
       ] = await Promise.all([
-        caller.from('groups').select('*').eq('id', groupId).single(),
+        caller.from(ownGroupRows(deps.schema)).select('*').eq('id', groupId).single(),
         memberReader
           .from('group_members')
           // Hint the FK column: ghost_merges bridges group_members and profiles,

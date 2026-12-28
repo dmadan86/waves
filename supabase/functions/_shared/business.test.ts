@@ -58,7 +58,10 @@ beforeEach(() => {
   backend.tables.group_members = [
     { id: testUuid(0xb2, 1), group_id: COMPANY, profile_id: ME.id, role: 'admin', left_at: null },
   ];
-  backend.tables.groups = [{ id: COMPANY, name: 'Ganesh', type: 'company', updated_seq: 1 }];
+  const row = { id: COMPANY, name: 'Ganesh', type: 'company', updated_seq: 1 };
+  backend.tables.groups = [{ ...row, company_default_daily_rate_minor: '55555' }];
+  // What the database view answers for somebody the default wage does not apply to.
+  backend.tables.groups_for_me = [{ ...row, company_default_daily_rate_minor: null }];
   backend.rpcs.waves_two_step_status = () => ({ data: { sessionVerified: true } });
   backend.rpcs.waves_my_member_id = () => ({ data: testUuid(0xb2, 1) });
   backend.rpcs.waves_storage_expire_pending = () => ({ data: 0 });
@@ -276,7 +279,25 @@ describe('business-sync', () => {
       'group_members',
       'group_mutes',
       'groups',
+      'groups_for_me',
     ]);
+  });
+
+  it('sends the company row as the person may see it, on the same table name', async () => {
+    const rowOf = async (name: string) => {
+      const { body } = await invoke(handlers[name]!, {
+        as: ME,
+        body: { mutations: [], cursors: { [COMPANY]: 0 } },
+      });
+      return (body as { changes: { table: string; row: Record<string, unknown> }[] }).changes.find(
+        (change) => change.table === 'groups',
+      )?.row;
+    };
+    expect(await rowOf('business-sync')).toMatchObject({
+      id: COMPANY,
+      company_default_daily_rate_minor: null,
+    });
+    expect((await rowOf('sync'))?.company_default_daily_rate_minor).toBe('55555');
   });
 });
 
