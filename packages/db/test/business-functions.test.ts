@@ -535,6 +535,31 @@ it('joining a business gives no personal referral', async () => {
   ).toBe(0);
 });
 
+it('a manager of one business cannot make invites for another they only work in', async () => {
+  const [own, other] = [await company(), await company()];
+  const person = randomUUID();
+  await db.query(
+    "INSERT INTO public.profiles(id,display_name,default_currency) VALUES($1,'Manager','INR')",
+    [person],
+  );
+  await db.query(
+    `INSERT INTO business.group_members(id,group_id,profile_id,role)
+     VALUES($1,$2,$5,'manager'),($3,$4,$5,'member')`,
+    [randomUUID(), own.group, randomUUID(), other.group, person],
+  );
+  await db.query("SELECT set_config('request.jwt.claims',$1,true)", [
+    JSON.stringify({ sub: person, role: 'authenticated' }),
+  ]);
+  await db.query('SET LOCAL ROLE authenticated');
+  const invite = (group: string) =>
+    db.query(
+      "INSERT INTO business.invites(group_id,token_hash,expires_at) VALUES($1,$2,now()+interval '1 day')",
+      [group, randomUUID()],
+    );
+  expect((await invite(own.group)).rowCount).toBe(1);
+  await expect(invite(other.group)).rejects.toThrow(/row-level security/);
+});
+
 it('the delete-account preview names the businesses that would refuse it', async () => {
   const { owner, group } = await company();
   const [worker, trip] = [randomUUID(), randomUUID()];

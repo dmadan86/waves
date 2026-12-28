@@ -13039,7 +13039,7 @@ CREATE POLICY groups_update ON business.groups FOR UPDATE TO anon, authenticated
 
 CREATE POLICY invites_insert ON business.invites FOR INSERT TO authenticated WITH CHECK ((business.is_group_member(group_id) AND ((NOT business.waves_is_company(group_id)) OR business.is_group_admin(group_id) OR (EXISTS ( SELECT 1
    FROM business.group_members
-  WHERE ((group_members.id = business.waves_my_member_id(group_members.group_id)) AND ((group_members.role)::text = 'manager'::text) AND (group_members.left_at IS NULL) AND (group_members.removed_at IS NULL)))))));
+  WHERE ((group_members.group_id = invites.group_id) AND (group_members.id = business.waves_my_member_id(invites.group_id)) AND ((group_members.role)::text = 'manager'::text) AND (group_members.left_at IS NULL) AND (group_members.removed_at IS NULL)))))));
 
 CREATE POLICY invites_revoke ON business.invites FOR UPDATE TO authenticated USING (business.is_group_admin(group_id)) WITH CHECK (business.is_group_admin(group_id));
 
