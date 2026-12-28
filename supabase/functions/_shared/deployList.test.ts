@@ -14,7 +14,10 @@ const ROOT = new URL('../../../', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, ROOT), 'utf8');
 
 /** Functions deliberately not deployed with the rest: name → the reason. */
-const NOT_DEPLOYED: Readonly<Record<string, string>> = {};
+const NOT_DEPLOYED: Readonly<Record<string, string>> = {
+  'business-receipt-parse': 'the Business app has no bill scan at launch',
+  'business-voice-stream': 'the Business app hears speech on the device at launch',
+};
 
 /** Functions a server without a Supabase session calls; each checks its own secret or signature. */
 const WEBHOOKS = [

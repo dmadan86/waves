@@ -8,6 +8,7 @@
  *    (even 400/401) has booted; BOOT_ERROR, WORKER_ERROR or a 502/503/504/546 means it is down.
  *    While none of the business-* functions is deployed, Waves Business is not released and they are skipped.
  *    Once one of them answers, a missing one fails like any other.
+ *    business-receipt-parse and business-voice-stream are not listed: they are not deployed for launch.
  * 2. Read: /sync pull signed in as a dedicated health account.
  * 3. Write: through the MCP server (the same path as the assistant connector and expense-write), add an expense
  *    to the health account's own group, then delete it.
@@ -79,14 +80,12 @@ const FUNCTIONS = [
   'business-market',
   'business-notify-fanout',
   'business-r2-sign',
-  'business-receipt-parse',
   'business-revenuecat-webhook',
   'business-storage-recount',
   'business-storage-sweep',
   'business-sync',
   'business-two-step-authenticator',
   'business-two-step-trust',
-  'business-voice-stream',
 ];
 const DOWN_STATUS = new Set([502, 503, 504, 546]);
 const DOWN_CODE = /BOOT_ERROR|WORKER_ERROR|WORKER_LIMIT|Function failed to start/i;

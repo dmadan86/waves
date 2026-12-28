@@ -119,6 +119,12 @@ The few account tables both apps share are read in `public`, from a fixed list i
 | `business-voice-stream`           | Spelling hints are the business's names, not personal groups and friends                                    |
 | `business-revenuecat-webhook`     | Applies company storage and company slots only; plans are answered `not_business`                           |
 
+**Not deployed for launch:** `business-receipt-parse` and `business-voice-stream`.
+The Business app has no bill scan, and it hears speech on the device, so nothing
+calls them. They are left out of `edge:deploy` and of the health probe. To turn
+one on, add it to both lists and remove it from `NOT_DEPLOYED` in
+`supabase/functions/_shared/deployList.test.ts`.
+
 Shared by both apps, so there is no second copy: `account-delete` (one account,
 deleted once, in both schemas), `two-step-verify`, and all sign-in functions.
 
@@ -138,8 +144,8 @@ function to fix it exists (`business.waves_record_email_event`); nothing calls i
 yet.
 
 The production health probe skips the `business-*` functions while none of them
-is deployed. From the first one that answers, every missing one is a failure, so
-deploy them all in one run.
+is deployed. From the first one that answers, every missing one in the
+`edge:deploy` list is a failure, so deploy them all in one run.
 
 Before the first release, on the hosted project:
 
