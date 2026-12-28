@@ -43,7 +43,10 @@ const ACCOUNT = new Set([
   'subscriptions',
   'usage_carryover',
   'usage_restore_marks',
+  'person_lookups',
+  'voice_agent_allowlist',
   'voice_agent_usage',
+  'voice_stream_reservations',
 ]);
 
 let db: Client;
@@ -259,6 +262,43 @@ it('joining a business gives no personal referral', async () => {
   expect(
     (await db.query('SELECT 1 FROM public.referrals WHERE referee_id=$1', [guest])).rowCount,
   ).toBe(0);
+});
+
+it('the delete-account preview names the businesses that would refuse it', async () => {
+  const { owner, group } = await company();
+  const [worker, trip] = [randomUUID(), randomUUID()];
+  await db.query(
+    "INSERT INTO public.profiles(id,display_name,default_currency) VALUES($1,'Worker','INR')",
+    [worker],
+  );
+  // A personal group must not be counted.
+  await db.query("INSERT INTO public.groups(id,name,type) VALUES($1,'Goa','trip')", [trip]);
+  await db.query(
+    "INSERT INTO public.group_members(id,group_id,profile_id,role) VALUES($1,$2,$3,'admin')",
+    [randomUUID(), trip, owner],
+  );
+  const preview = async (who: string) => {
+    await db.query("SELECT set_config('request.jwt.claims',$1,true)", [
+      JSON.stringify({ sub: who, role: 'authenticated' }),
+    ]);
+    return one('SELECT * FROM business.waves_my_erasure_preview()');
+  };
+  expect(await preview(owner)).toEqual({
+    businesses_count: '1',
+    owned_count: '1',
+    must_hand_over: [],
+  });
+  await db.query("SELECT set_config('request.jwt.claims','',true)");
+  await db.query(
+    "INSERT INTO business.group_members(id,group_id,profile_id,role) VALUES($1,$2,$3,'member')",
+    [randomUUID(), group, worker],
+  );
+  expect(await preview(owner)).toMatchObject({ must_hand_over: [group] });
+  expect(await preview(worker)).toEqual({
+    businesses_count: '1',
+    owned_count: '0',
+    must_hand_over: [],
+  });
 });
 
 it('the server can read staff names', async () => {

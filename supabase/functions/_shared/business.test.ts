@@ -18,6 +18,7 @@ import {
   invoke,
   PEOPLE,
   SERVICE_KEY,
+  sessionFor,
   testUuid,
   type FakeSupabase,
 } from './test/backend.ts';
@@ -149,6 +150,7 @@ const REQUESTS: Record<string, Parameters<typeof invoke>[1]> = {
   },
   'storage-sweep': { headers: cron, body: {} },
   'two-step-authenticator': { headers: session, body: { action: 'start' } },
+  'voice-stream': { method: 'GET', headers: { upgrade: 'websocket' } },
   'two-step-trust': { headers: session, body: { deviceId: 'phone-1' } },
 };
 
@@ -214,6 +216,8 @@ describe('every business function', () => {
     const used = new Set(
       backend.calls.filter((c) => c.kind === 'table' || c.kind === 'rpc').map((c) => c.schema),
     );
+    // A socket cannot be opened here; what the relay reads is tested below, by its context.
+    if (name === 'voice-stream') return;
     expect(used.has(ACCOUNT_ONLY.has(name) ? 'public' : 'business')).toBe(true);
   });
 
@@ -337,6 +341,19 @@ describe('business-receipt-parse', () => {
     });
     expect({ status, code: body.code }).toEqual({ status: 403, code: 'PERSONAL_ONLY' });
   });
+});
+
+it('voice hints come from the business, not from personal groups', async () => {
+  const { loadContext } = await import('../voice-agent/handler.ts');
+  const caller = clientsFor('business').asCallerFromToken(sessionFor(ME));
+  await loadContext(caller, ME.id, {
+    schemaVersion: 1,
+    locale: 'en',
+    today: '2026-11-02',
+    groupId: null,
+  });
+  expect(backend.callsTo('groups').map((c) => c.schema)).toEqual(['business']);
+  expect(strays()).toEqual([]);
 });
 
 it('SHARED_TABLES is the list the database test allows', () => {

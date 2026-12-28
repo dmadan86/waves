@@ -21,6 +21,7 @@ const WEBHOOKS = [
   'admob-ssv',
   'auth-email-send',
   'business-revenuecat-webhook',
+  'business-voice-stream',
   'email-events',
   'email-unsubscribe',
   'otp-send',

@@ -187,8 +187,11 @@ export function asCaller(request: Request, schema: AppSchema = 'public'): Supaba
  * The caller's client from a bare access token, for a request that cannot carry
  * an Authorization header (a WebSocket upgrade: see `voice-stream`).
  */
-export function asCallerFromToken(accessToken: string): SupabaseClient {
-  return callerWithAuthorization(`Bearer ${accessToken}`);
+export function asCallerFromToken(
+  accessToken: string,
+  schema: AppSchema = 'public',
+): SupabaseClient {
+  return callerWithAuthorization(`Bearer ${accessToken}`, schema);
 }
 
 function callerWithAuthorization(
@@ -223,6 +226,7 @@ function clientOn(
 export interface AppClients {
   readonly schema: AppSchema;
   asCaller(request: Request): SupabaseClient;
+  asCallerFromToken(accessToken: string): SupabaseClient;
   asService(): SupabaseClient;
 }
 
@@ -230,6 +234,7 @@ export function clientsFor(schema: AppSchema): AppClients {
   return {
     schema,
     asCaller: (request) => asCaller(request, schema),
+    asCallerFromToken: (accessToken) => asCallerFromToken(accessToken, schema),
     asService: () => asService(schema),
   };
 }

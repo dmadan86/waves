@@ -116,6 +116,7 @@ The few account tables both apps share are read in `public`, from a fixed list i
 | `business-storage-recount`        | Called for keys under `business/`                                                                           |
 | `business-two-step-trust`         | Its notices go to `business.notifications`                                                                  |
 | `business-two-step-authenticator` | Its notices go to `business.notifications`                                                                  |
+| `business-voice-stream`           | Spelling hints are the business's names, not personal groups and friends                                    |
 | `business-revenuecat-webhook`     | Applies company storage and company slots only; plans are answered `not_business`                           |
 
 Shared by both apps, so there is no second copy: `account-delete` (one account,

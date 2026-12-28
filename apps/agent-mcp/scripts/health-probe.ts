@@ -84,6 +84,7 @@ const FUNCTIONS = [
   'business-sync',
   'business-two-step-authenticator',
   'business-two-step-trust',
+  'business-voice-stream',
 ];
 const DOWN_STATUS = new Set([502, 503, 504, 546]);
 const DOWN_CODE = /BOOT_ERROR|WORKER_ERROR|WORKER_LIMIT|Function failed to start/i;

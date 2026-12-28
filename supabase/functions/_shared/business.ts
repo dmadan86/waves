@@ -34,7 +34,7 @@ export const SHARED_TABLES: ReadonlySet<string> = new Set([
 
 /**
  * Account functions that exist only in `public`: the session, two-step codes, rate limits, push devices and the
- * person's monthly scan allowance. packages/db/test/business-functions.test.ts checks that none of them reaches a
+ * person's monthly scan and voice allowances. packages/db/test/business-functions.test.ts checks that none of them reaches a
  * personal table and that none also exists in `business`.
  */
 export const SHARED_RPCS: ReadonlySet<string> = new Set([
@@ -47,6 +47,10 @@ export const SHARED_RPCS: ReadonlySet<string> = new Set([
   'waves_record_push_tickets',
   'waves_session_is_live',
   'waves_two_step_attempt',
+  'waves_voice_agent_enabled',
+  'waves_voice_stream_mint',
+  'waves_voice_stream_seconds',
+  'waves_voice_stream_settle',
 ]);
 
 /**

@@ -14237,6 +14237,128 @@ REVOKE ALL ON business.profiles FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON business.profiles TO authenticated;
 GRANT SELECT ON business.profiles TO service_role;
 
+-- Finding somebody by phone or email is an account matter with one daily limit, but "already with you" must mean in
+-- one of your businesses, not in a personal group.
+CREATE FUNCTION business.waves_find_person(p_channel text, p_value text)
+RETURNS TABLE(
+  profile_id     uuid,
+  display_name   text,
+  avatar_url     text,
+  already_shared boolean
+)
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET search_path TO 'business', 'public', 'pg_temp'
+AS $fn$
+DECLARE
+  v_me         uuid := public.waves_current_profile_id();
+  v_channel    text := lower(btrim(coalesce(p_channel, '')));
+  v_email      text;
+  v_phone_bare text;
+  v_cap        integer;
+  v_used       integer;
+  v_hit        uuid;
+BEGIN
+  IF v_me IS NULL THEN
+    RAISE EXCEPTION 'NOT_SIGNED_IN: sign in to look somebody up'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  IF v_channel NOT IN ('email', 'phone') THEN
+    RAISE EXCEPTION 'UNKNOWN_CHANNEL: look up by email or phone'
+      USING ERRCODE = 'invalid_parameter_value';
+  END IF;
+
+  IF v_channel = 'email' THEN
+    v_email := nullif(btrim(lower(coalesce(p_value, ''))), '');
+    -- Not validation, just a floor: an empty or obviously non-address string
+    -- should not spend one of the caller's daily lookups.
+    IF v_email IS NULL OR position('@' IN v_email) < 2 THEN
+      RETURN;
+    END IF;
+  ELSE
+    v_phone_bare := nullif(regexp_replace(coalesce(p_value, ''), '[^0-9]', '', 'g'), '');
+    IF v_phone_bare IS NULL OR length(v_phone_bare) < 6 THEN
+      RETURN;
+    END IF;
+  END IF;
+
+  -- Spend one lookup. Counted before the search runs, so an error or a miss
+  -- costs the same as a hit.
+  v_cap := coalesce((SELECT value FROM public.app_config WHERE key = 'person_lookup_daily_cap'), 40);
+  v_used := public.waves_spend_person_lookup();
+
+  IF v_used > v_cap THEN
+    RAISE EXCEPTION 'LOOKUP_RATE_LIMIT: too many lookups today'
+      USING ERRCODE = 'too_many_connections';
+  END IF;
+
+  IF NOT public.waves_auth_contact_readable() THEN
+    RETURN;
+  END IF;
+
+  SELECT u.id INTO v_hit
+    FROM auth.users u
+    JOIN public.profiles p ON p.id = u.id
+   WHERE u.deleted_at IS NULL
+     AND u.id <> v_me
+     AND (
+       (v_channel = 'email'
+        AND p.discoverable_by_email
+        AND lower(u.email) = v_email)
+       OR
+       (v_channel = 'phone'
+        AND p.discoverable_by_phone
+        AND regexp_replace(coalesce(u.phone, ''), '[^0-9]', '', 'g') = v_phone_bare)
+     )
+   LIMIT 1;
+
+  IF v_hit IS NULL THEN
+    RETURN;
+  END IF;
+
+  RETURN QUERY
+  SELECT p.id,
+         p.display_name,
+         p.avatar_url,
+         EXISTS (
+           SELECT 1
+             FROM business.group_members mine
+             JOIN business.group_members theirs
+               ON theirs.group_id = mine.group_id
+              AND theirs.left_at IS NULL
+              AND theirs.profile_id = p.id
+            WHERE mine.profile_id = v_me
+              AND mine.left_at IS NULL
+         )
+    FROM public.profiles p
+   WHERE p.id = v_hit;
+END
+$fn$;
+
+-- What deleting the account means for the person's businesses. must_hand_over lists the ones that would refuse it:
+-- their only owner, with other people still in (waves_company_owner_erase_guard).
+CREATE FUNCTION business.waves_my_erasure_preview() RETURNS TABLE(businesses_count bigint, owned_count bigint, must_hand_over uuid[])
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+  WITH me AS (
+    SELECT gm.id, gm.group_id, gm.role::text = 'admin' AS owner
+      FROM business.group_members gm
+      JOIN business.groups g ON g.id = gm.group_id AND g.deleted_at IS NULL
+     WHERE gm.profile_id = public.waves_current_profile_id() AND gm.left_at IS NULL AND gm.removed_at IS NULL
+  ), others AS (
+    SELECT o.group_id, bool_or(o.role::text = 'admin') AS has_owner
+      FROM business.group_members o JOIN me ON me.group_id = o.group_id AND me.id <> o.id
+     WHERE o.profile_id IS NOT NULL AND o.left_at IS NULL AND o.removed_at IS NULL
+     GROUP BY o.group_id
+  )
+  SELECT count(*), count(*) FILTER (WHERE me.owner),
+         coalesce(array_agg(me.group_id ORDER BY me.group_id) FILTER (WHERE me.owner AND NOT others.has_owner), ARRAY[]::uuid[])
+    FROM me LEFT JOIN others ON others.group_id = me.group_id;
+$$;
+REVOKE ALL ON FUNCTION business.waves_find_person(text, text), business.waves_my_erasure_preview() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION business.waves_find_person(text, text), business.waves_my_erasure_preview() TO authenticated, service_role;
+
 -- This area holds businesses only.
 ALTER TABLE business.groups ALTER COLUMN type SET DEFAULT 'company'::public."GroupType";
 ALTER TABLE business.groups ADD CONSTRAINT groups_business_only CHECK (type = 'company');
