@@ -14,7 +14,7 @@ export type AppSchema = 'public' | 'business';
 /**
  * Account tables both apps share. They live in `public` and a business client reaches them there. Kept equal to
  * SHARED in packages/db/test/business-schema.test.ts, less `profiles`: a business reads names from the view
- * `business.profiles`, which has no private columns.
+ * `business.profiles`, which has no private columns. Push devices and mutes are not here: each app has its own.
  */
 export const SHARED_TABLES: ReadonlySet<string> = new Set([
   'api_authorization_codes',
@@ -23,8 +23,6 @@ export const SHARED_TABLES: ReadonlySet<string> = new Set([
   'device_sessions',
   'email_events',
   'feature_flags',
-  'group_mutes',
-  'push_tokens',
   'revenuecat_events',
   'two_step_device_requests',
   'two_step_lockouts',
@@ -33,18 +31,15 @@ export const SHARED_TABLES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Account functions that exist only in `public`: the session, two-step codes, rate limits, push devices and the
- * person's monthly scan and voice allowances. packages/db/test/business-functions.test.ts checks that none of them reaches a
+ * Account functions that exist only in `public`: the session, two-step codes, rate limits and the person's
+ * monthly scan and voice allowances. packages/db/test/business-functions.test.ts checks that none of them reaches a
  * personal table and that none also exists in `business`.
  */
 export const SHARED_RPCS: ReadonlySet<string> = new Set([
   'waves_agent_is_read_only',
-  'waves_claim_push_receipts',
-  'waves_clear_push_receipts',
   'waves_my_profile',
   'waves_rate_limit',
   'waves_receipt_scan_reserve',
-  'waves_record_push_tickets',
   'waves_session_is_live',
   'waves_two_step_attempt',
   'waves_voice_agent_enabled',

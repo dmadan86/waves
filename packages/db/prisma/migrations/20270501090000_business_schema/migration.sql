@@ -2388,7 +2388,7 @@ BEGIN
      AND n.email_status = 'queued'
      AND n.kind = 'nudge'
      AND EXISTS (
-       SELECT 1 FROM public.push_tokens t
+       SELECT 1 FROM business.push_tokens t
        WHERE t.profile_id = n.profile_id AND t.revoked_at IS NULL
      );
 
@@ -2401,7 +2401,7 @@ BEGIN
        n.push_status = 'sent'
        OR (
          EXISTS (
-           SELECT 1 FROM public.push_tokens t
+           SELECT 1 FROM business.push_tokens t
            WHERE t.profile_id = n.profile_id AND t.revoked_at IS NULL
          )
          AND NOT (n.push_status = 'failed' AND n.push_attempts >= 3)
@@ -2599,7 +2599,7 @@ BEGIN
      AND n.push_status = 'queued'
      AND n.group_id IS NOT NULL
      AND EXISTS (
-       SELECT 1 FROM public.group_mutes m
+       SELECT 1 FROM business.group_mutes m
         WHERE m.owner_user_id = n.profile_id
           AND m.group_id = n.group_id
           AND m.deleted_at IS NULL
@@ -2620,7 +2620,7 @@ BEGIN
    WHERE n.id = ANY(v_ids)
      AND n.push_status = 'queued'
      AND NOT EXISTS (
-       SELECT 1 FROM public.push_tokens t
+       SELECT 1 FROM business.push_tokens t
        WHERE t.profile_id = n.profile_id AND t.revoked_at IS NULL
      );
 
@@ -2637,7 +2637,7 @@ BEGIN
   FROM business.notifications n
   LEFT JOIN public.profiles p ON p.id = n.profile_id
   LEFT JOIN business.groups g ON g.id = n.group_id
-  JOIN public.push_tokens t
+  JOIN business.push_tokens t
     ON t.profile_id = n.profile_id AND t.revoked_at IS NULL
   WHERE n.id = ANY(v_ids) AND n.push_status = 'queued'
   GROUP BY n.id, n.kind, n.title, n.body, n.deep_link, n.payload, p.locale, g.require_two_step;
@@ -8554,7 +8554,7 @@ BEGIN
 
   -- Soft, not deleted: the row is evidence of a device that existed, and the
   -- same token coming back later is a reinstall rather than a new device.
-  UPDATE public.push_tokens
+  UPDATE business.push_tokens
      SET revoked_at = now(),
          invalidated_at = now()
    WHERE expo_push_token = ANY(p_revoke) AND revoked_at IS NULL;
@@ -11667,6 +11667,211 @@ REVOKE ALL ON business.storage_orphans, business.sync_mutations, business.sync_r
 GRANT SELECT, INSERT, UPDATE, DELETE ON business.storage_orphans, business.sync_mutations TO service_role;
 GRANT SELECT, INSERT, DELETE ON business.sync_refusals TO service_role;
 
+-- The phones that have the Business app. A token names one install of one app, so the personal app's list
+-- (public.push_tokens) is never read or written here, and the personal sender never sees this one. Rules, checks and
+-- limits are the personal ones; the rows go with the account.
+CREATE TABLE business.push_tokens (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  profile_id uuid NOT NULL REFERENCES public.profiles(id) ON UPDATE CASCADE ON DELETE CASCADE,
+  expo_push_token text NOT NULL,
+  platform public."DevicePlatform" NOT NULL,
+  device_name text,
+  last_seen_at timestamp(6) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  revoked_at timestamp(6) with time zone,
+  created_at timestamp(6) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  install_secret_hash text,
+  last_ticket_id text,
+  last_ticket_at timestamptz,
+  receipt_lease_until timestamptz,
+  invalidated_at timestamptz
+);
+CREATE UNIQUE INDEX push_tokens_expo_push_token_key ON business.push_tokens (expo_push_token);
+CREATE INDEX push_tokens_pending_receipt_idx ON business.push_tokens (last_ticket_at) WHERE last_ticket_id IS NOT NULL;
+CREATE INDEX push_tokens_profile_id_idx ON business.push_tokens (profile_id);
+ALTER TABLE business.push_tokens ENABLE ROW LEVEL SECURITY;
+CREATE POLICY push_tokens_own ON business.push_tokens TO authenticated
+  USING (profile_id = public.waves_current_profile_id())
+  WITH CHECK (profile_id = public.waves_current_profile_id());
+REVOKE ALL ON business.push_tokens FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON business.push_tokens TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON business.push_tokens TO service_role;
+
+CREATE FUNCTION business.waves_register_push_token(p_token text, p_platform text, p_device_name text DEFAULT NULL::text, p_install_secret text DEFAULT NULL::text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'business', 'public', 'pg_temp'
+AS $$
+DECLARE
+  v_profile uuid := public.waves_current_profile_id();
+  v_hash    text;
+  v_written int;
+BEGIN
+  IF v_profile IS NULL THEN
+    RAISE EXCEPTION 'NOT_SIGNED_IN: a push token needs somebody to belong to'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  -- Only an Expo token is ever sent anywhere; anything else is not one.
+  IF p_token IS NULL OR p_token !~ '^Expo(nent)?PushToken\[.+\]$' THEN
+    RAISE EXCEPTION 'INVALID_TOKEN: not an Expo push token'
+      USING ERRCODE = 'check_violation';
+  END IF;
+  IF p_platform NOT IN ('ios', 'android') THEN
+    RAISE EXCEPTION 'INVALID_PLATFORM: %', p_platform
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  -- Too short to be the app's secret is no secret at all.
+  IF p_install_secret IS NOT NULL AND length(p_install_secret) >= 32 THEN
+    v_hash := encode(sha256(convert_to(p_install_secret, 'UTF8')), 'hex');
+  END IF;
+
+  INSERT INTO business.push_tokens
+    (profile_id, expo_push_token, platform, device_name, last_seen_at, revoked_at,
+     install_secret_hash)
+  VALUES
+    (v_profile, p_token, p_platform::public."DevicePlatform", left(p_device_name, 120), now(), NULL,
+     v_hash)
+  ON CONFLICT (expo_push_token) DO UPDATE
+    SET profile_id          = EXCLUDED.profile_id,
+        platform            = EXCLUDED.platform,
+        device_name         = EXCLUDED.device_name,
+        last_seen_at        = now(),
+        -- A token that comes back is the device returning, whoever it was
+        -- revoked by.
+        revoked_at          = NULL,
+        install_secret_hash = COALESCE(EXCLUDED.install_secret_hash,
+                                       push_tokens.install_secret_hash)
+    -- The row is already the caller's; or it predates the secret and this
+    -- binds it; or the caller holds the same install. Anything else is a
+    -- takeover without the device, and writes nothing.
+    WHERE push_tokens.profile_id = EXCLUDED.profile_id
+       OR push_tokens.install_secret_hash IS NULL
+       OR push_tokens.install_secret_hash = EXCLUDED.install_secret_hash;
+
+  GET DIAGNOSTICS v_written = ROW_COUNT;
+  IF v_written = 0 THEN
+    RAISE EXCEPTION 'DEVICE_MISMATCH: that push token belongs to another install'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+END
+$$;
+
+CREATE FUNCTION business.waves_record_push_tickets(p_tickets jsonb)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'business', 'public', 'pg_temp'
+AS $$
+BEGIN
+  UPDATE business.push_tokens t
+     SET last_ticket_id = r.ticket_id,
+         last_ticket_at = now(),
+         receipt_lease_until = NULL
+    FROM jsonb_to_recordset(COALESCE(p_tickets, '[]'::jsonb)) AS r(token text, ticket_id text)
+   WHERE t.expo_push_token = r.token
+     AND r.ticket_id IS NOT NULL;
+END
+$$;
+
+CREATE FUNCTION business.waves_clear_push_receipts(p_ticket_ids text[])
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'business', 'public', 'pg_temp'
+AS $$
+BEGIN
+  UPDATE business.push_tokens
+     SET last_ticket_id = NULL,
+         last_ticket_at = NULL,
+         receipt_lease_until = NULL
+   WHERE last_ticket_id = ANY(COALESCE(p_ticket_ids, '{}'::text[]));
+END
+$$;
+
+CREATE FUNCTION business.waves_claim_push_receipts(p_limit integer DEFAULT 1000)
+ RETURNS TABLE(token text, ticket_id text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'business', 'public', 'pg_temp'
+AS $$
+BEGIN
+  UPDATE business.push_tokens p
+     SET last_ticket_id = NULL,
+         last_ticket_at = NULL,
+         receipt_lease_until = NULL
+   WHERE p.last_ticket_id IS NOT NULL
+     AND (p.revoked_at IS NOT NULL OR p.last_ticket_at <= now() - interval '24 hours');
+
+  RETURN QUERY
+  WITH due AS (
+    SELECT p.id
+      FROM business.push_tokens p
+     WHERE p.last_ticket_id IS NOT NULL
+       AND p.revoked_at IS NULL
+       AND p.last_ticket_at < now() - interval '15 minutes'
+       AND p.last_ticket_at > now() - interval '24 hours'
+       AND (p.receipt_lease_until IS NULL OR p.receipt_lease_until < now())
+     ORDER BY p.last_ticket_at
+     LIMIT GREATEST(p_limit, 0)
+       FOR UPDATE SKIP LOCKED
+  ), leased AS (
+    UPDATE business.push_tokens t
+       SET receipt_lease_until = now() + interval '5 minutes'
+      FROM due
+     WHERE t.id = due.id
+    RETURNING t.expo_push_token, t.last_ticket_id
+  )
+  SELECT l.expo_push_token, l.last_ticket_id FROM leased l;
+END
+$$;
+
+REVOKE ALL ON FUNCTION business.waves_register_push_token(text, text, text, text),
+  business.waves_record_push_tickets(jsonb), business.waves_claim_push_receipts(integer),
+  business.waves_clear_push_receipts(text[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION business.waves_register_push_token(text, text, text, text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION business.waves_record_push_tickets(jsonb), business.waves_claim_push_receipts(integer),
+  business.waves_clear_push_receipts(text[]) TO service_role;
+
+-- One person's mute on one business: no push about it. Kept apart from the personal mutes so that muting a business
+-- writes nothing personal, including the counter on public.profiles that orders the personal ones.
+CREATE TABLE business.group_mutes (
+  id uuid PRIMARY KEY,
+  owner_user_id uuid NOT NULL REFERENCES public.profiles(id) ON UPDATE CASCADE ON DELETE CASCADE,
+  group_id uuid NOT NULL,
+  updated_seq bigint NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  deleted_at timestamptz
+);
+CREATE UNIQUE INDEX group_mutes_owner_group_idx ON business.group_mutes (owner_user_id, group_id) WHERE deleted_at IS NULL;
+CREATE INDEX group_mutes_owner_user_id_updated_seq_idx ON business.group_mutes (owner_user_id, updated_seq);
+ALTER TABLE business.group_mutes ENABLE ROW LEVEL SECURITY;
+CREATE POLICY group_mutes_own ON business.group_mutes TO authenticated
+  USING (owner_user_id = public.waves_current_profile_id())
+  WITH CHECK (owner_user_id = public.waves_current_profile_id());
+REVOKE ALL ON business.group_mutes FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON business.group_mutes TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON business.group_mutes TO service_role;
+
+-- The next number in the owner's own list. The lock makes two writers take turns until commit, so a phone that has
+-- pulled up to one number can never miss a smaller one that commits later. Rows are cleared, not deleted, so the
+-- highest number never goes back.
+CREATE FUNCTION business.waves_stamp_group_mute_seq() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('business.group_mutes:' || NEW.owner_user_id, 0));
+  SELECT COALESCE(max(m.updated_seq), 0) + 1 INTO NEW.updated_seq
+    FROM business.group_mutes m WHERE m.owner_user_id = NEW.owner_user_id;
+  RETURN NEW;
+END
+$$;
+REVOKE ALL ON FUNCTION business.waves_stamp_group_mute_seq() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION business.waves_stamp_group_mute_seq() TO service_role;
+CREATE TRIGGER group_mutes_stamp_seq BEFORE INSERT OR UPDATE ON business.group_mutes FOR EACH ROW EXECUTE FUNCTION business.waves_stamp_group_mute_seq();
+
 CREATE FUNCTION business.waves_storage_enqueue_orphan() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'business', 'public', 'pg_temp'
@@ -12031,7 +12236,11 @@ CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR DELETE OR UPDATE OR TRU
 
 CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE ON business.group_members FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_read_only_guard();
 
+CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE ON business.group_mutes FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_read_only_guard();
+
 CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE ON business.groups FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_read_only_guard();
+
+CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE ON business.push_tokens FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_read_only_guard();
 
 CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE ON business.invites FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_read_only_guard();
 

@@ -163,7 +163,7 @@ describe('the clients', () => {
     expect(strays()).toEqual([]);
     expect(backend.callsTo('expenses')[0]!.schema).toBe('business');
     expect(backend.callsTo('profiles')[0]!.schema).toBe('business');
-    expect(backend.callsTo('push_tokens')[0]!.schema).toBe('public');
+    expect(backend.callsTo('device_sessions')[0]!.schema).toBe('public');
   });
 
   it('keeps the two apps apart when their requests run at the same time', async () => {

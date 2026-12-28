@@ -242,6 +242,187 @@ describe('notifications and mail', () => {
   });
 });
 
+describe('phones and mutes', () => {
+  const token = () => `ExponentPushToken[${randomUUID()}]`;
+  const signIn = async (who: string) => {
+    await db.query("SELECT set_config('request.jwt.claims',$1,true)", [
+      JSON.stringify({ sub: who, role: 'authenticated' }),
+    ]);
+    await db.query('SET LOCAL ROLE authenticated');
+  };
+  const register = (schema: string, value: string, secret = 's'.repeat(32)) =>
+    db.query(`SELECT ${schema}.waves_register_push_token($1,'android','Phone',$2)`, [
+      value,
+      secret,
+    ]);
+  const notify = async (schema: string, who: string, group: string | null = null) => {
+    const id = randomUUID();
+    await db.query(
+      `INSERT INTO ${schema}.notifications(id,profile_id,group_id,kind,title,body)
+       VALUES($1,$2,$3,'x','t','b')`,
+      [id, who, group],
+    );
+    return id;
+  };
+  const claimed = async (schema: string, id: string) =>
+    (
+      await one<{ tokens: string[] } | undefined>(
+        `SELECT tokens FROM ${schema}.waves_claim_push_notifications(100000) WHERE id=$1`,
+        [id],
+      )
+    )?.tokens;
+
+  it('each app sends only to its own phones', async () => {
+    const { owner } = await company();
+    const [personal, business] = [token(), token()];
+    await signIn(owner);
+    await register('public', personal);
+    await register('business', business);
+    await db.query('RESET ROLE');
+    const ids = {
+      public: await notify('public', owner),
+      business: await notify('business', owner),
+    };
+    expect(await claimed('public', ids.public)).toEqual([personal]);
+    expect(await claimed('business', ids.business)).toEqual([business]);
+  });
+
+  it('someone with only the other app gets no push', async () => {
+    const { owner } = await company();
+    await signIn(owner);
+    await register('public', token());
+    await db.query('RESET ROLE');
+    const id = await notify('business', owner);
+    expect(await claimed('business', id)).toBeUndefined();
+    expect(
+      await one('SELECT push_status::text s FROM business.notifications WHERE id=$1', [id]),
+    ).toEqual({ s: 'failed' });
+  });
+
+  it('dead phones and delivery checks stay on their own side', async () => {
+    const { owner } = await company();
+    // Never happens for real (a token belongs to one app); it is the strictest way to see which table is touched.
+    const same = token();
+    await signIn(owner);
+    await register('public', same);
+    await register('business', same);
+    await db.query('RESET ROLE');
+    const row = (schema: string) =>
+      one<{ ticket: string | null; revoked: boolean }>(
+        `SELECT last_ticket_id AS ticket, revoked_at IS NOT NULL AS revoked
+           FROM ${schema}.push_tokens WHERE expo_push_token=$1`,
+        [same],
+      );
+    await db.query('SELECT business.waves_record_push_tickets($1)', [
+      JSON.stringify([{ token: same, ticket_id: `t-${same}` }]),
+    ]);
+    expect(await row('public')).toEqual({ ticket: null, revoked: false });
+    await db.query(
+      "UPDATE business.push_tokens SET last_ticket_at=now()-interval '1 hour' WHERE expo_push_token=$1",
+      [same],
+    );
+    const due = (schema: string) =>
+      db.query(`SELECT ticket_id FROM ${schema}.waves_claim_push_receipts(100000)`);
+    expect((await due('public')).rows).not.toContainEqual({ ticket_id: `t-${same}` });
+    expect((await due('business')).rows).toContainEqual({ ticket_id: `t-${same}` });
+    await db.query('SELECT business.waves_clear_push_receipts($1)', [[`t-${same}`]]);
+    expect((await row('business')).ticket).toBeNull();
+    await db.query('SELECT business.waves_finish_push(p_revoke => $1)', [[same]]);
+    expect((await row('business')).revoked).toBe(true);
+    expect((await row('public')).revoked).toBe(false);
+  });
+
+  it('a phone follows who is signed in, is released on sign-out, and is hidden from others', async () => {
+    const { owner } = await company();
+    const other = (await company()).owner;
+    const phone = token();
+    await signIn(owner);
+    await register('business', phone);
+    await db.query('RESET ROLE');
+    await signIn(other);
+    expect((await db.query('SELECT 1 FROM business.push_tokens')).rowCount).toBe(0);
+    // Without the phone's own secret the token cannot be taken over.
+    await db.query('SAVEPOINT s');
+    await expect(register('business', phone, 'x'.repeat(32))).rejects.toThrow(/DEVICE_MISMATCH/);
+    await db.query('ROLLBACK TO SAVEPOINT s');
+    await register('business', phone);
+    const { rowCount } = await db.query(
+      'UPDATE business.push_tokens SET revoked_at=now() WHERE expo_push_token=$1',
+      [phone],
+    );
+    expect(rowCount).toBe(1);
+    await db.query('RESET ROLE');
+    expect(
+      await one(
+        'SELECT profile_id, revoked_at IS NOT NULL AS revoked FROM business.push_tokens WHERE expo_push_token=$1',
+        [phone],
+      ),
+    ).toEqual({ profile_id: other, revoked: true });
+  });
+
+  it('a mute silences that business only, and writes nothing personal', async () => {
+    const { owner, group } = await company();
+    const quiet = async (id: string) =>
+      db.query(
+        'INSERT INTO business.group_mutes(id,owner_user_id,group_id) VALUES($1,$2,$3) RETURNING updated_seq',
+        [randomUUID(), owner, id],
+      );
+    await signIn(owner);
+    await register('business', token());
+    const first = await quiet(group);
+    const second = await quiet(randomUUID());
+    const again = await db.query(
+      'UPDATE business.group_mutes SET updated_at=now() WHERE group_id=$1 RETURNING updated_seq',
+      [group],
+    );
+    expect([first, second, again].map((r) => r.rows[0].updated_seq)).toEqual(['1', '2', '3']);
+    await db.query('RESET ROLE');
+    expect(await one('SELECT group_mutes_seq n FROM public.profiles WHERE id=$1', [owner])).toEqual(
+      { n: '0' },
+    );
+    expect(await claimed('business', await notify('business', owner, group))).toBeUndefined();
+    await db.query('UPDATE business.group_mutes SET deleted_at=now() WHERE group_id=$1', [group]);
+    expect(await claimed('business', await notify('business', owner, group))).toHaveLength(1);
+  });
+
+  it("have the personal tables' columns, indexes, rules and triggers", async () => {
+    const shape = (schema: string) =>
+      db
+        .query(
+          `SELECT 'column '||table_name||'.'||column_name||' '||udt_name||' '||is_nullable AS x
+             FROM information_schema.columns WHERE table_schema=$1 AND table_name IN ('push_tokens','group_mutes')
+           UNION ALL SELECT 'index '||replace(indexdef,$1||'.','') FROM pg_indexes
+            WHERE schemaname=$1 AND tablename IN ('push_tokens','group_mutes')
+           UNION ALL SELECT 'policy '||tablename||' '||policyname||roles::text||cmd||qual||with_check FROM pg_policies
+            WHERE schemaname=$1 AND tablename IN ('push_tokens','group_mutes')
+           UNION ALL SELECT 'trigger '||c.relname||' '||t.tgname FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
+            WHERE NOT t.tgisinternal AND c.relnamespace=$1::regnamespace AND c.relname IN ('push_tokens','group_mutes')
+           UNION ALL SELECT 'link '||conname||' '||pg_get_constraintdef(oid) FROM pg_constraint
+            WHERE contype='f' AND connamespace=$1::regnamespace
+              AND conrelid IN (($1||'.push_tokens')::regclass,($1||'.group_mutes')::regclass)
+           ORDER BY 1`,
+          [schema],
+        )
+        .then((r) => r.rows.map((row) => row.x));
+    expect(await shape('business')).toEqual(await shape('public'));
+    for (const role of ['anon', 'authenticated'])
+      expect(
+        await one(
+          `SELECT has_table_privilege($1,'business.push_tokens','DELETE') AS remove,
+                  has_table_privilege($1,'business.push_tokens','SELECT') AS read,
+                  has_function_privilege($1,'business.waves_register_push_token(text,text,text,text)','EXECUTE') AS register,
+                  has_function_privilege($1,'business.waves_claim_push_receipts(integer)','EXECUTE') AS claim`,
+          [role],
+        ),
+      ).toEqual({
+        remove: false,
+        read: role === 'authenticated',
+        register: role === 'authenticated',
+        claim: false,
+      });
+  });
+});
+
 it('joining a business gives no personal referral', async () => {
   const { owner, group } = await company();
   const [guest, invite] = [randomUUID(), randomUUID()];
@@ -354,7 +535,23 @@ it('one account deletion covers both apps and refuses the only owner of a busine
     ]);
     await db.query('SELECT public.waves_delete_my_account(NULL)');
   };
+  await db.query(
+    "INSERT INTO business.push_tokens(profile_id,expo_push_token,platform) VALUES($1,$2,'ios')",
+    [worker, `ExponentPushToken[${worker}]`],
+  );
+  await db.query('INSERT INTO business.group_mutes(id,owner_user_id,group_id) VALUES($1,$2,$3)', [
+    randomUUID(),
+    worker,
+    group,
+  ]);
   await erase(worker);
+  expect(
+    await one(
+      `SELECT (SELECT count(*)::int FROM business.push_tokens WHERE profile_id=$1) AS phones,
+              (SELECT count(*)::int FROM business.group_mutes WHERE owner_user_id=$1) AS mutes`,
+      [worker],
+    ),
+  ).toEqual({ phones: 0, mutes: 0 });
   expect(await one('SELECT profile_id FROM business.group_members WHERE id=$1', [staff])).toEqual({
     profile_id: null,
   });
