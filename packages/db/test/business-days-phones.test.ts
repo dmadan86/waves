@@ -91,7 +91,7 @@ describe("the person's own day", () => {
       ]);
     expect((await at(local)).d).toBe(local);
     expect((await at(null)).d).toBe(server);
-    for (const wrong of ['2026-12-26', '2027-01-02', '2025-12-29'])
+    for (const wrong of ['2026-09-26', '2027-01-02', '2025-12-29'])
       expect(
         await refusal('SELECT business.waves_company_day($1::date,$2::timestamptz)', [wrong, now]),
       ).toBe('INVALID_DATE');
@@ -112,7 +112,7 @@ describe("the person's own day", () => {
       await refusal('SELECT business.waves_company_doc_convert($1,$2,p_local_day=>$3::date)', [
         doc,
         bill,
-        await day(by * 5),
+        await day(by === 1 ? 2 : -93),
       ]),
     ).toBe('INVALID_DATE');
     await convert(local);
@@ -126,6 +126,58 @@ describe("the person's own day", () => {
         [doc],
       ),
     ).toMatchObject({ rows: [{ d: local }] });
+  });
+
+  it('queued offline on day 1 and sent on day 4, each keeps day 1', async () => {
+    const { group, boss, staff } = await company();
+    const [doc, bill, entry] = [randomUUID(), randomUUID(), randomUUID()];
+    const first = await day(-3);
+    await estimate(group, doc);
+    await db.query(
+      `INSERT INTO business.company_entries(id,group_id,member_id,entry_kind,amount,currency,calc_mode,occurred_on,status,created_by,updated_by,request_hash)
+       VALUES(gen_random_uuid(),$1,$2,'advance',5000,'INR','typed',current_date-9,'approved',$3,$3,'x')`,
+      [group, staff, boss],
+    );
+    // Twice: the first answer never reached the phone.
+    for (let i = 0; i < 2; i++) {
+      await db.query('SELECT business.waves_company_doc_convert($1,$2,$3::date)', [
+        doc,
+        bill,
+        first,
+      ]);
+      await db.query('SELECT business.waves_company_advance_writeoff($1,$2,$3,5000,$4,$5::date)', [
+        group,
+        entry,
+        staff,
+        'Left the city',
+        first,
+      ]);
+      await db.query(
+        'SELECT business.waves_company_employment_set($1,$2,false,p_local_day=>$3::date)',
+        [group, staff, first],
+      );
+    }
+    expect(
+      await one(
+        `SELECT (SELECT string_agg(doc_date::text,',') FROM business.company_documents WHERE converted_from=$1) AS bill,
+                (SELECT string_agg(occurred_on::text,',') FROM business.company_entries WHERE group_id=$2 AND entry_kind='advance_writeoff') AS writeoff,
+                (SELECT employment_ended_on::text FROM business.group_members WHERE id=$3) AS ended`,
+        [doc, group, staff],
+      ),
+    ).toEqual({ bill: first, writeoff: first, ended: first });
+  });
+
+  it('the limits are 92 days back and one day ahead', async () => {
+    for (const [by, code] of [
+      [-92, ''],
+      [-93, 'INVALID_DATE'],
+      [1, ''],
+      [2, 'INVALID_DATE'],
+    ] as const)
+      expect([
+        by,
+        await refusal('SELECT business.waves_company_day($1::date)', [await day(by)]),
+      ]).toEqual([by, code]);
   });
 
   it('an older app, which sends no day, still converts with the day of the server', async () => {
@@ -170,7 +222,7 @@ describe("the person's own day", () => {
       'IDEMPOTENCY_CONFLICT',
     );
     expect(
-      await refusal(sql, [group, randomUUID(), staff, '10', 'Left the city', await day(-4)]),
+      await refusal(sql, [group, randomUUID(), staff, '10', 'Left the city', await day(-93)]),
     ).toBe('INVALID_DATE');
   });
 

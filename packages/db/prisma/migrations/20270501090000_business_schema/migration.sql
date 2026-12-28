@@ -1309,7 +1309,8 @@ ALTER FUNCTION business.is_group_member(p_group_id uuid) OWNER TO postgres;
 
 -- The day a person means by "today". The server's own day is UTC: at 04:00 in India it is still yesterday, and at
 -- 22:00 in New York already tomorrow. The app sends its calendar day; without one (an older app) the server's day is
--- used. No place is more than one day away from UTC, so anything further is a wrong clock.
+-- used. A change made offline arrives days later and keeps the day it was made, up to 92 days back as for entries. No
+-- place is more than one day ahead of UTC, so anything later is a wrong clock.
 CREATE FUNCTION business.waves_company_day(p_local_day date, p_now timestamp with time zone DEFAULT now()) RETURNS date
     LANGUAGE plpgsql STABLE
     SET search_path TO 'business', 'public', 'pg_temp'
@@ -1317,7 +1318,7 @@ CREATE FUNCTION business.waves_company_day(p_local_day date, p_now timestamp wit
 DECLARE v_server date:=(p_now AT TIME ZONE 'UTC')::date;
 BEGIN
  IF p_local_day IS NULL THEN RETURN v_server; END IF;
- IF p_local_day NOT BETWEEN v_server-1 AND v_server+1 THEN RAISE EXCEPTION 'INVALID_DATE: check the date on this device' USING ERRCODE='check_violation'; END IF;
+ IF p_local_day NOT BETWEEN v_server-92 AND v_server+1 THEN RAISE EXCEPTION 'INVALID_DATE: check the date on this device' USING ERRCODE='check_violation'; END IF;
  RETURN p_local_day;
 END $$;
 
