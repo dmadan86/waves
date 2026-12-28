@@ -111,7 +111,7 @@ The few account tables both apps share are read in `public`, from a fixed list i
 | `business-r2-sign`                | Files live under the key prefix `business/`. A profile photo can be shown, but is changed through `r2-sign` |
 | `business-receipt-parse`          | Reads a photo or text; never stores a receipt                                                               |
 | `business-market`                 | None                                                                                                        |
-| `business-notify-fanout`          | Sends from `business.notifications`                                                                         |
+| `business-notify-fanout`          | Sends from `business.notifications`, only to phones in `business.push_tokens`                               |
 | `business-storage-sweep`          | Drains `business.storage_orphans`                                                                           |
 | `business-storage-recount`        | Called for keys under `business/`                                                                           |
 | `business-two-step-trust`         | Its notices go to `business.notifications`                                                                  |
@@ -121,6 +121,24 @@ The few account tables both apps share are read in `public`, from a fixed list i
 
 Shared by both apps, so there is no second copy: `account-delete` (one account,
 deleted once, in both schemas), `two-step-verify`, and all sign-in functions.
+
+Push devices and mutes are **not** shared. The Business app registers its phone
+with `business.waves_register_push_token` and releases it on sign-out by setting
+`revoked_at` in `business.push_tokens`; the personal app does the same in
+`public`. Neither sender reads the other's list, so an account notice written to
+`public.notifications` (a new sign-in, for example) reaches the personal app and
+email, not the Business app. The admin's device pages count personal phones only.
+
+Known gap, email bounces: Resend has one webhook, `email-events`, and it records
+into the personal side. A business mail that bounces still lands in the shared
+`email_events` and still blocks further mail to that address, but the
+`email_status` of its `business.notifications` row stays `sent`. The database
+function to fix it exists (`business.waves_record_email_event`); nothing calls it
+yet.
+
+The production health probe skips the `business-*` functions while none of them
+is deployed. From the first one that answers, every missing one is a failure, so
+deploy them all in one run.
 
 Before the first release, on the hosted project:
 
