@@ -72,3 +72,32 @@ skipped and the dedupe key makes a rerun harmless. Migration
 `20270303090000_company_vendor_notify` schedules it only when `pg_cron` exists;
 on a project where it was applied before the extension, run the
 `cron.schedule(...)` block from that migration by hand.
+
+## Waves Business
+
+Waves Business has its own `business.notifications`, so it needs its own sender,
+`business-notify-fanout`. Its insert trigger is migration-tracked and builds the
+URL from the Vault secret `functions_base_url`
+(`https://<project-ref>.supabase.co/functions/v1`) with the same
+`service_role_key`; without either it does nothing. Schedule the retry job by hand:
+
+```sql
+select cron.schedule(
+  'waves-business-notify-fanout', '*/5 * * * *',
+  $$ select net.http_post(
+       url     := 'https://<project-ref>.supabase.co/functions/v1/business-notify-fanout',
+       headers := jsonb_build_object(
+         'Authorization',
+         'Bearer ' || (select decrypted_secret
+                         from vault.decrypted_secrets
+                        where name = 'service_role_key'),
+         'Content-Type', 'application/json'
+       ),
+       body := '{}'::jsonb
+     ) $$
+);
+```
+
+`waves-business-daily-reminders` (hourly) and `waves-business-purge-deleted`
+(nightly) are the business copies of the company jobs; migration
+`20270502090000_business_jobs` schedules them where `pg_cron` exists.

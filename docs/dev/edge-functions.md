@@ -94,6 +94,45 @@ The three `two-step-*` functions share one limit.
 | `switcher-bonus`     | Gives free questions once for importing from another app                                               | Person, not a guest                     | 12 an hour  |
 | `ota`                | Serves over-the-air app updates ([OTA](../ota.md))                                                     | Anyone; it only reads published updates | None        |
 
+## Waves Business
+
+Waves Business keeps its data in the Postgres schema `business`. Each function
+below runs the same handler as the personal function without the prefix, with
+the same caller and limit, against that schema. The entry point chooses the
+schema (`clientsFor('business')` in `_shared/auth.ts`); nothing in a request can.
+The few account tables both apps share are read in `public`, from a fixed list in
+[`_shared/business.ts`](../../supabase/functions/_shared/business.ts).
+
+| Function                          | What differs from the personal one                                                                          |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `business-sync`                   | Refuses personal commands with `PERSONAL_ONLY`; creates companies only                                      |
+| `business-export-data`            | Companies only                                                                                              |
+| `business-invite-mint`, `-accept` | Company invites only                                                                                        |
+| `business-r2-sign`                | Files live under the key prefix `business/`. A profile photo can be shown, but is changed through `r2-sign` |
+| `business-receipt-parse`          | Reads a photo or text; never stores a receipt                                                               |
+| `business-market`                 | None                                                                                                        |
+| `business-notify-fanout`          | Sends from `business.notifications`                                                                         |
+| `business-storage-sweep`          | Drains `business.storage_orphans`                                                                           |
+| `business-storage-recount`        | Called for keys under `business/`                                                                           |
+| `business-two-step-trust`         | Its notices go to `business.notifications`                                                                  |
+| `business-two-step-authenticator` | Its notices go to `business.notifications`                                                                  |
+| `business-revenuecat-webhook`     | Applies company storage and company slots only; plans are answered `not_business`                           |
+
+Shared by both apps, so there is no second copy: `account-delete` (one account,
+deleted once, in both schemas), `two-step-verify`, and all sign-in functions.
+
+Before the first release, on the hosted project:
+
+1. Add `business` to **Project Settings, Data API, Exposed schemas**. Locally
+   this is `schemas` in `supabase/config.toml`. Row level security still decides
+   what a person can read.
+2. Schedule `waves-business-notify-fanout`
+   ([how](../notify-fanout-scheduling.md#waves-business)) and
+   `waves-business-storage-sweep` ([how](../r2-storage.md#waves-business)).
+3. Point the RevenueCat webhook of the Business app at
+   `business-revenuecat-webhook`.
+4. Redeploy the image worker, if it runs.
+
 ## Running and deploying
 
 ```bash
