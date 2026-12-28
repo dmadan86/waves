@@ -37,6 +37,9 @@ interface R2EventRecord {
   action?: string;
 }
 
+/** Waves Business files sit under this prefix and have their own ledger (`_shared/r2.ts`). */
+const BUSINESS_PREFIX = 'business/';
+
 /** Keys we have already produced; re-processing our own output would loop. */
 const ALREADY_WEBP = 'image/webp';
 
@@ -61,6 +64,7 @@ async function normalize(record: R2EventRecord, env: Env): Promise<void> {
   if (!key || record.action === 'DeleteObject') return;
   // Company evidence is immutable, including its derived JPEG thumbnails.
   if (key.startsWith('company-entry-images/')) return;
+  if (key.startsWith(`${BUSINESS_PREFIX}company-entry-images/`)) return;
   if (!env.IMAGES) return; // No transcoder configured — nothing to do.
 
   const object = await env.BUCKET.get(key);
@@ -110,13 +114,16 @@ async function normalize(record: R2EventRecord, env: Env): Promise<void> {
 async function reconcileLedger(key: string, env: Env): Promise<void> {
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return;
 
-  // The R2 key is `<logicalBucket>/<path>`; split off the first segment.
-  const slash = key.indexOf('/');
+  const business = key.startsWith(BUSINESS_PREFIX);
+  const recount = business ? 'business-storage-recount' : 'storage-recount';
+  // The rest of the key is `<logicalBucket>/<path>`; split off the first segment.
+  const object = business ? key.slice(BUSINESS_PREFIX.length) : key;
+  const slash = object.indexOf('/');
   if (slash <= 0) return;
-  const bucket = key.slice(0, slash);
-  const path = key.slice(slash + 1);
+  const bucket = object.slice(0, slash);
+  const path = object.slice(slash + 1);
 
-  const response = await fetch(`${env.SUPABASE_URL}/functions/v1/storage-recount`, {
+  const response = await fetch(`${env.SUPABASE_URL}/functions/v1/${recount}`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -126,6 +133,6 @@ async function reconcileLedger(key: string, env: Env): Promise<void> {
   });
   if (!response.ok) {
     // Surface for retry rather than silently drifting the cap.
-    throw new Error(`storage-recount failed (${response.status})`);
+    throw new Error(`${recount} failed (${response.status})`);
   }
 }

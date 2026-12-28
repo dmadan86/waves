@@ -20,10 +20,12 @@
  * `app_user_id` is the Waves profile id (the app calls `Purchases.logIn`).
  */
 
-import { HttpError, json } from '../_shared/auth.ts';
+import { HttpError, json, type AppSchema } from '../_shared/auth.ts';
 import { mapEvent, type RcEvent } from './logic.ts';
 
 export interface Deps {
+  /** Whose purchases: `business` applies company storage and company slots, and nothing else. */
+  schema?: AppSchema;
   env: (name: string) => string | undefined;
   service: {
     rpc: (
@@ -99,6 +101,15 @@ export async function handleRevenueCatWebhook(request: Request, deps: Deps): Pro
   // Play-internal build makes free sandbox purchases; before this they became
   // real Pro rows whenever the old opt-out variable was left unset.
   const mapped = mapEvent(event, { ignoreSandbox: !allowSandbox(deps.env) });
+
+  if (deps.schema === 'business' && !(mapped.action.kind in RPC_FOR)) {
+    // A plan belongs to the personal account and is written by `revenuecat-webhook`. Said loudly: a real purchase
+    // here means this webhook receives events of another app.
+    if (mapped.action.kind !== 'ignore') {
+      console.error(JSON.stringify({ fn: 'business-revenuecat-webhook', kind: mapped.action.kind }));
+    }
+    return json({ ok: true, outcome: 'not_business' });
+  }
 
   const { data, error } = await deps.service.rpc(
     RPC_FOR[mapped.action.kind] ?? 'waves_revenuecat_apply',

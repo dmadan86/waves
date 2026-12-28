@@ -20,6 +20,7 @@ const NOT_DEPLOYED: Readonly<Record<string, string>> = {};
 const WEBHOOKS = [
   'admob-ssv',
   'auth-email-send',
+  'business-revenuecat-webhook',
   'email-events',
   'email-unsubscribe',
   'otp-send',

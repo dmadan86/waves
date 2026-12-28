@@ -20,6 +20,8 @@ export interface FakeCall {
   readonly body: unknown;
   readonly query: URLSearchParams;
   readonly authorization: string | null;
+  /** The Postgres schema the client asked for. */
+  readonly schema: string;
 }
 
 export interface FakeSupabase {
@@ -145,9 +147,11 @@ export function fakeSupabase(): FakeSupabase {
     const text = await request.text();
     const body: unknown = text ? JSON.parse(text) : null;
     const authorization = request.headers.get('authorization');
+    const schema =
+      request.headers.get('content-profile') ?? request.headers.get('accept-profile') ?? 'public';
     const wantsOne = request.headers.get('accept')?.includes('pgrst.object') ?? false;
     const log = (kind: FakeCall['kind'], name: string): FakeCall => {
-      const call = { kind, name, method: request.method, body, query, authorization };
+      const call = { kind, name, method: request.method, body, query, authorization, schema };
       fake.calls.push(call);
       return call;
     };

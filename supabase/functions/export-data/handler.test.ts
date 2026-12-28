@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { handleExportData } from './index.ts';
+import { handleExportData } from './handler.ts';
 
 function query(data: unknown, error: unknown = null) {
   const q: Record<string, unknown> = {};

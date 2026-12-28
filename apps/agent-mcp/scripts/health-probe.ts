@@ -71,6 +71,19 @@ const FUNCTIONS = [
   'revenuecat-webhook',
   'admob-ssv',
   'market',
+  'business-export-data',
+  'business-invite-accept',
+  'business-invite-mint',
+  'business-market',
+  'business-notify-fanout',
+  'business-r2-sign',
+  'business-receipt-parse',
+  'business-revenuecat-webhook',
+  'business-storage-recount',
+  'business-storage-sweep',
+  'business-sync',
+  'business-two-step-authenticator',
+  'business-two-step-trust',
 ];
 const DOWN_STATUS = new Set([502, 503, 504, 546]);
 const DOWN_CODE = /BOOT_ERROR|WORKER_ERROR|WORKER_LIMIT|Function failed to start/i;
