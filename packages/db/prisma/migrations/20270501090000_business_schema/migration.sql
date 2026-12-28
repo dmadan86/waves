@@ -8505,8 +8505,10 @@ BEGIN
     IF v_status = 'sent' THEN
       INSERT INTO public.email_events
         (notification_id, profile_id, resend_email_id, template, event, payload)
-      SELECT n.id, n.profile_id, v_row ->> 'resend_email_id',
-             COALESCE(v_row ->> 'template', 'unknown'), 'sent', '{}'::jsonb
+      -- notification_id links to personal notifications, so the business one is kept in the payload.
+      SELECT NULL, n.profile_id, v_row ->> 'resend_email_id',
+             COALESCE(v_row ->> 'template', 'unknown'), 'sent',
+             jsonb_build_object('business_notification_id', n.id)
       FROM business.notifications n
       WHERE n.id = v_id;
     END IF;
@@ -8949,7 +8951,6 @@ CREATE FUNCTION business.waves_join_via_invite_base(p_invite_id uuid, p_profile_
 DECLARE
   v_group_id   uuid;
   v_created_at timestamptz;
-  v_inviter    uuid;
   v_member_id  uuid;
   v_left_at    timestamptz;
   v_removed_at timestamptz;
@@ -8968,7 +8969,7 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'reason', 'ACCOUNT_REQUIRED');
   END IF;
 
-  SELECT group_id, created_at, created_by INTO v_group_id, v_created_at, v_inviter
+  SELECT group_id, created_at INTO v_group_id, v_created_at
     FROM business.invites WHERE id = p_invite_id;
   IF v_group_id IS NULL THEN
     RETURN jsonb_build_object('ok', false, 'reason', 'INVITE_INVALID');
@@ -9029,15 +9030,6 @@ BEGIN
     INSERT INTO business.group_members (group_id, profile_id, joined_via,manager_id)
     VALUES (v_group_id, p_profile_id, 'invite_link',(SELECT company_manager_id FROM business.invites WHERE id=p_invite_id))
     RETURNING id INTO v_member_id;
-  END IF;
-
-  IF v_inviter IS NOT NULL THEN
-    BEGIN
-      PERFORM public.waves_referral_register(p_profile_id, v_inviter, 'group_invite');
-      PERFORM business.waves_referral_try_qualify(p_profile_id);
-    EXCEPTION WHEN OTHERS THEN
-      RAISE WARNING 'group-invite referral failed for %: %', p_profile_id, SQLERRM;
-    END;
   END IF;
 
   -- NEW (2): tell the others.
@@ -9802,8 +9794,9 @@ BEGIN
         EXECUTE 'SET CONSTRAINTS ' || v_links || ' DEFERRED';
         DELETE FROM business.groups WHERE id = v_id;
         GET DIAGNOSTICS v_rows = ROW_COUNT;
-        -- This names the company without a foreign key, so nothing cascades.
+        -- These two name the company without a foreign key, so nothing cascades.
         DELETE FROM business.agent_writes WHERE group_id = v_id;
+        DELETE FROM business.sync_refusals WHERE group_id = v_id;
         EXECUTE 'SET CONSTRAINTS ' || v_links || ' IMMEDIATE';
         v_purged := v_purged + v_rows;
       EXCEPTION WHEN OTHERS THEN
@@ -9871,7 +9864,8 @@ BEGIN
     RAISE EXCEPTION 'waves_record_email_event needs an event';
   END IF;
 
-  SELECT e.notification_id, e.profile_id, e.template
+  -- waves_finish_email keeps the business notification in the payload.
+  SELECT (e.payload ->> 'business_notification_id')::uuid AS notification_id, e.profile_id, e.template
     INTO v_sent
   FROM public.email_events e
   WHERE e.resend_email_id = p_resend_email_id
@@ -9883,7 +9877,7 @@ BEGIN
     INSERT INTO public.email_events
       (notification_id, profile_id, resend_email_id, template, event, payload)
     VALUES
-      (v_sent.notification_id, v_sent.profile_id, p_resend_email_id,
+      (NULL, v_sent.profile_id, p_resend_email_id,
        COALESCE(v_sent.template, 'unknown'), p_event, COALESCE(p_payload, '{}'::jsonb));
 
     -- The inbox row keeps up with what actually happened, so "we emailed you"
@@ -11635,6 +11629,107 @@ CREATE TRIGGER aa_company_block_guard BEFORE UPDATE ON business.groups FOR EACH 
 
 CREATE TRIGGER aa_company_block_guard BEFORE INSERT OR UPDATE ON business.invites FOR EACH ROW EXECUTE FUNCTION business.waves_company_block_guard('hard');
 
+-- Stored files of a business wait for deletion in their own queue: the personal sweeper would look for them under a
+-- personal key, and two sweepers must never share one queue.
+CREATE TABLE business.storage_orphans (
+  logical_bucket text NOT NULL,
+  path text NOT NULL,
+  enqueued_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (logical_bucket, path)
+);
+-- What the business sync has already applied (a replay gets the first answer back) and what it refused.
+CREATE TABLE business.sync_mutations (
+  client_mutation_id uuid PRIMARY KEY,
+  profile_id uuid NOT NULL REFERENCES public.profiles(id) ON UPDATE CASCADE ON DELETE CASCADE,
+  group_id uuid REFERENCES business.groups(id) ON UPDATE CASCADE ON DELETE CASCADE,
+  kind text NOT NULL,
+  result jsonb NOT NULL DEFAULT '{}'::jsonb,
+  applied_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX sync_mutations_profile_idx ON business.sync_mutations (profile_id, applied_at DESC);
+CREATE INDEX sync_mutations_group_id_idx ON business.sync_mutations (group_id);
+CREATE TABLE business.sync_refusals (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  profile_id uuid NOT NULL REFERENCES public.profiles(id) ON UPDATE CASCADE ON DELETE CASCADE,
+  group_id uuid,
+  kind text NOT NULL,
+  code text NOT NULL,
+  sqlstate text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX sync_refusals_created_idx ON business.sync_refusals (created_at DESC);
+CREATE INDEX sync_refusals_profile_idx ON business.sync_refusals (profile_id, created_at DESC);
+ALTER TABLE business.storage_orphans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE business.sync_mutations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE business.sync_refusals ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON business.storage_orphans, business.sync_mutations, business.sync_refusals FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON business.storage_orphans, business.sync_mutations TO service_role;
+GRANT SELECT, INSERT, DELETE ON business.sync_refusals TO service_role;
+
+CREATE FUNCTION business.waves_storage_enqueue_orphan() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+BEGIN
+  INSERT INTO business.storage_orphans (logical_bucket, path)
+  VALUES (OLD.logical_bucket, OLD.path)
+  ON CONFLICT (logical_bucket, path) DO NOTHING;
+  RETURN OLD;
+END
+$$;
+
+-- Keep deletions queued beyond the 60 second upload lifetime (including late uploads).
+CREATE TRIGGER company_orphan_delay BEFORE INSERT OR UPDATE ON business.storage_orphans FOR EACH ROW EXECUTE FUNCTION business.waves_company_orphan_delay();
+
+CREATE FUNCTION business.waves_storage_orphans(p_limit integer DEFAULT 100) RETURNS TABLE(logical_bucket text, path text)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+  SELECT logical_bucket, path FROM business.storage_orphans WHERE enqueued_at<=now()
+   ORDER BY enqueued_at LIMIT greatest(1,least(coalesce(p_limit,100),1000));
+$$;
+
+CREATE FUNCTION business.waves_storage_orphan_clear(p_logical_bucket text, p_path text) RETURNS void
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+  DELETE FROM business.storage_orphans WHERE logical_bucket = p_logical_bucket AND path = p_path;
+$$;
+
+-- Same as the personal trigger, but it wakes the sender that reads business.notifications.
+CREATE FUNCTION business.waves_notify_fanout_trigger() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+DECLARE
+  v_key text;
+  v_url text;
+BEGIN
+  -- Never let a delivery hiccup roll back the write that created the notification: the cron still reaches it.
+  BEGIN
+    SELECT decrypted_secret INTO v_key FROM vault.decrypted_secrets WHERE name = 'service_role_key';
+    SELECT decrypted_secret INTO v_url FROM vault.decrypted_secrets WHERE name = 'functions_base_url';
+    -- Plain HTTP would send the server key in clear text, so it counts as not configured.
+    IF v_key IS NOT NULL AND v_url IS NOT NULL AND v_url LIKE 'https://%' THEN
+      PERFORM net.http_post(
+        url     := rtrim(v_url, '/') || '/business-notify-fanout',
+        headers := jsonb_build_object('apikey', v_key, 'Authorization', 'Bearer ' || v_key, 'Content-Type', 'application/json'),
+        body    := '{}'::jsonb
+      );
+    END IF;
+  EXCEPTION WHEN OTHERS THEN
+    NULL;
+  END;
+  RETURN NULL;
+END
+$$;
+REVOKE ALL ON FUNCTION business.waves_storage_enqueue_orphan(),
+  business.waves_storage_orphans(integer), business.waves_storage_orphan_clear(text, text),
+  business.waves_notify_fanout_trigger() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION business.waves_storage_enqueue_orphan(),
+  business.waves_storage_orphans(integer), business.waves_storage_orphan_clear(text, text),
+  business.waves_notify_fanout_trigger() TO service_role;
+
 CREATE TRIGGER activity_log_append_only BEFORE DELETE OR UPDATE ON business.activity_log FOR EACH ROW EXECUTE FUNCTION public.waves_activity_log_guard();
 
 CREATE TRIGGER activity_log_stamp_seq BEFORE INSERT OR UPDATE ON business.activity_log FOR EACH ROW EXECUTE FUNCTION business.waves_stamp_seq();
@@ -11831,7 +11926,7 @@ CREATE TRIGGER invites_guard_insert BEFORE INSERT ON business.invites FOR EACH R
 
 CREATE TRIGGER invites_vendor_guard BEFORE INSERT OR UPDATE ON business.invites FOR EACH ROW EXECUTE FUNCTION public.waves_invite_vendor_guard();
 
-CREATE TRIGGER storage_objects_enqueue_orphan BEFORE DELETE ON business.storage_objects FOR EACH ROW EXECUTE FUNCTION public.waves_storage_enqueue_orphan();
+CREATE TRIGGER storage_objects_enqueue_orphan BEFORE DELETE ON business.storage_objects FOR EACH ROW EXECUTE FUNCTION business.waves_storage_enqueue_orphan();
 
 CREATE TRIGGER two_step_fanout AFTER UPDATE OF require_two_step ON business.groups FOR EACH ROW WHEN ((new.require_two_step IS DISTINCT FROM old.require_two_step)) EXECUTE FUNCTION business.waves_group_two_step_fanout();
 
@@ -11847,7 +11942,7 @@ CREATE TRIGGER waves_guard_demo_invites BEFORE INSERT ON business.invites FOR EA
 
 CREATE TRIGGER waves_guard_demo_members BEFORE INSERT OR UPDATE OF profile_id ON business.group_members FOR EACH ROW EXECUTE FUNCTION business.waves_guard_demo_members();
 
-CREATE TRIGGER waves_notify_fanout_on_insert AFTER INSERT ON business.notifications FOR EACH STATEMENT EXECUTE FUNCTION public.waves_notify_fanout_trigger();
+CREATE TRIGGER waves_notify_fanout_on_insert AFTER INSERT ON business.notifications FOR EACH STATEMENT EXECUTE FUNCTION business.waves_notify_fanout_trigger();
 
 CREATE TRIGGER zz_agent_protected_guard BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE ON business.agent_writes FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_protected_guard();
 
@@ -14123,11 +14218,13 @@ CREATE TRIGGER business_company_storage_profile_cleanup BEFORE DELETE ON public.
 CREATE TRIGGER business_profiles_touch_memberships AFTER UPDATE OF display_name, avatar_url, default_vpa, payment_rail, payment_handle ON public.profiles FOR EACH ROW WHEN (((old.display_name IS DISTINCT FROM new.display_name) OR (old.avatar_url IS DISTINCT FROM new.avatar_url) OR (old.default_vpa IS DISTINCT FROM new.default_vpa) OR (old.payment_rail IS DISTINCT FROM new.payment_rail) OR (old.payment_handle IS DISTINCT FROM new.payment_handle))) EXECUTE FUNCTION business.waves_profile_touch_memberships();
 
 -- Colleagues' names. The rule on public.profiles is not changed; this view answers for businesses.
--- Columns are listed so private ones (address, preferences) can never appear here.
+-- Columns are listed so private ones (address, preferences) can never appear here. The server role sees every
+-- name: it has no signed-in person, and the business functions read staff names with it.
 CREATE VIEW business.profiles WITH (security_barrier = true) AS
   SELECT p.avatar_url, p.captures_seq, p.category_tags_seq, p.contact_visibility, p.country_code, p.created_at, p.default_currency, p.default_vpa, p.discoverable_by_email, p.discoverable_by_phone, p.display_name, p.ghost_merges_seq, p.group_mutes_seq, p.group_pins_seq, p.id, p.locale, p.pack_installs_seq, p.payment_handle, p.payment_rail, p.personal_seq, p.updated_at
     FROM public.profiles p
    WHERE p.id = public.waves_current_profile_id()
+      OR current_user = 'service_role'
       OR EXISTS (SELECT 1 FROM business.group_members mine
                    JOIN business.group_members theirs ON theirs.group_id = mine.group_id
                   WHERE mine.profile_id = public.waves_current_profile_id() AND mine.left_at IS NULL
