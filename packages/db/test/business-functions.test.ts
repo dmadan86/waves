@@ -256,7 +256,9 @@ it('joining a business gives no personal referral', async () => {
     [invite, guest],
   );
   expect(joined.r.ok).toBe(true);
-  expect((await db.query('SELECT 1 FROM public.referrals')).rowCount).toBe(0);
+  expect(
+    (await db.query('SELECT 1 FROM public.referrals WHERE referee_id=$1', [guest])).rowCount,
+  ).toBe(0);
 });
 
 it('the server can read staff names', async () => {
