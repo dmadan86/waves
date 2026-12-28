@@ -372,7 +372,9 @@ describe('audit trail', () => {
 
   it('C1258 employment end and restore: last working date and note kept, no log per change', () =>
     scenario(async () => {
-      const r = await q("SELECT proname FROM pg_proc WHERE proname='waves_company_employment_set'");
+      const r = await q(
+        "SELECT proname FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname='waves_company_employment_set'",
+      );
       expect(r.rowCount).toBe(1);
       await as(0, () =>
         q("SELECT waves_company_employment_set($1,$2,'ended',$3,'moved city')", [
@@ -390,7 +392,7 @@ describe('audit trail', () => {
   it('C1262 deleting a company queues its photos for release (deletion queue)', () =>
     scenario(async () => {
       const q2 = await q(
-        "SELECT 1 FROM pg_proc WHERE proname IN ('waves_attach_company_entry_image','waves_company_storage_profile_cleanup')",
+        "SELECT 1 FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname IN ('waves_attach_company_entry_image','waves_company_storage_profile_cleanup')",
       );
       expect(q2.rowCount).toBe(2);
       const id = await ent(3, 3);

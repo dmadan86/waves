@@ -354,7 +354,7 @@ describe('blocked company and direct writes', () => {
         ),
       );
       const t = await db.query(
-        "SELECT c.relname FROM pg_trigger tg JOIN pg_class c ON c.oid=tg.tgrelid WHERE tg.tgname='aa_company_block_guard' AND c.relname IN ('company_holidays','company_leave','company_events','company_member_dates')",
+        "SELECT c.relname FROM pg_trigger tg JOIN pg_class c ON c.oid=tg.tgrelid WHERE tg.tgname='aa_company_block_guard' AND c.relnamespace='public'::regnamespace AND c.relname IN ('company_holidays','company_leave','company_events','company_member_dates')",
       );
       expect(t.rows).toHaveLength(4);
     }));
