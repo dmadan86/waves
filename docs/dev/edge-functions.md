@@ -127,7 +127,8 @@ with `business.waves_register_push_token` and releases it on sign-out by setting
 `revoked_at` in `business.push_tokens`; the personal app does the same in
 `public`. Neither sender reads the other's list, so an account notice written to
 `public.notifications` (a new sign-in, for example) reaches the personal app and
-email, not the Business app. The admin's device pages count personal phones only.
+email, not the Business app. Someone with only the Business app gets no push for
+those; that is accepted for launch. The admin's device pages count personal phones only.
 
 Known gap, email bounces: Resend has one webhook, `email-events`, and it records
 into the personal side. A business mail that bounces still lands in the shared
