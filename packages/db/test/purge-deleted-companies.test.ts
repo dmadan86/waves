@@ -246,6 +246,10 @@ async function fillCompany() {
   await insert('company_details', { phone: '1' });
   await insert('company_details_secure', { bank_name: 'Bank' });
   await insert('company_agent_links', { profile_id: profile, client_id: 'assistant' });
+  await q(
+    "INSERT INTO company_market_links(group_id,key_enc,buyer_name,linked_by) VALUES($1,'sealed','Ganesh',$2)",
+    [env.g.groupId, profile],
+  );
 
   const folder = await insert('company_file_folders', { name: 'Papers', created_by: owner });
   const file = randomUUID();
