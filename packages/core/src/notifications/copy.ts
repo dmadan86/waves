@@ -147,6 +147,8 @@ export enum NotificationKind {
   CompanyVendorOrderAccepted = 'company_vendor_order_accepted',
   CompanyVendorOrderRejected = 'company_vendor_order_rejected',
   CompanyVendorOrderDelivered = 'company_vendor_order_delivered',
+  /** Waves Business: staff closed the order of a vendor without a login. */
+  CompanyVendorOrderReceived = 'company_vendor_order_received',
   CompanyVendorBillDue = 'company_vendor_bill_due',
   CompanyVendorBillOverdue = 'company_vendor_bill_overdue',
   CompanyVendorBillsSummary = 'company_vendor_bills_summary',
@@ -494,6 +496,10 @@ const en: CopyStrings = {
       title: '{name} delivered your order',
       body: 'Order #{count}',
     },
+    [NotificationKind.CompanyVendorOrderReceived]: {
+      title: '{name} marked your order as received',
+      body: 'Order #{count}',
+    },
     [NotificationKind.CompanyVendorBillDue]: {
       title: "{name}'s bill is due tomorrow",
       body: '{amount} · {group}',
@@ -797,6 +803,10 @@ const ta: CopyStrings = {
       title: '{name} உங்கள் ஆர்டரை வழங்கினார்',
       body: 'ஆர்டர் #{count}',
     },
+    [NotificationKind.CompanyVendorOrderReceived]: {
+      title: '{name} உங்கள் ஆர்டர் பெறப்பட்டதாகக் குறித்தார்',
+      body: 'ஆர்டர் #{count}',
+    },
     [NotificationKind.CompanyVendorBillDue]: {
       title: '{name} பில் நாளை செலுத்த வேண்டியது',
       body: '{amount} · {group}',
@@ -1097,6 +1107,10 @@ const hi: CopyStrings = {
       title: '{name} ने आपका ऑर्डर पहुँचा दिया',
       body: 'ऑर्डर #{count}',
     },
+    [NotificationKind.CompanyVendorOrderReceived]: {
+      title: '{name} ने आपके ऑर्डर को मिला हुआ चिह्नित किया',
+      body: 'ऑर्डर #{count}',
+    },
     [NotificationKind.CompanyVendorBillDue]: {
       title: '{name} का बिल कल देय है',
       body: '{amount} · {group}',
@@ -1394,6 +1408,10 @@ const ar: CopyStrings = {
     },
     [NotificationKind.CompanyVendorOrderDelivered]: {
       title: 'سلّم {name} طلبك',
+      body: 'الطلب #{count}',
+    },
+    [NotificationKind.CompanyVendorOrderReceived]: {
+      title: 'حدّد {name} طلبك كمستلَم',
       body: 'الطلب #{count}',
     },
     [NotificationKind.CompanyVendorBillDue]: {

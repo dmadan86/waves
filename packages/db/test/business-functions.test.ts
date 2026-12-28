@@ -242,6 +242,96 @@ describe('notifications and mail', () => {
   });
 });
 
+describe('vendor order notices', () => {
+  async function shop(vendorHasLogin: boolean) {
+    const { owner, group, member } = await company();
+    const join = async (name: string, role: string) => {
+      const [profile, id] = [randomUUID(), randomUUID()];
+      await db.query(
+        "INSERT INTO public.profiles(id,display_name,default_currency) VALUES($1,$2,'INR')",
+        [profile, name],
+      );
+      await db.query(
+        'INSERT INTO business.group_members(id,group_id,profile_id,role) VALUES($1,$2,$3,$4)',
+        [id, group, profile, role],
+      );
+      return { profile, id };
+    };
+    const manager = await join('Ravi', 'manager');
+    const login = vendorHasLogin ? await join('Sri', 'vendor') : null;
+    const [vendor, order] = [randomUUID(), randomUUID()];
+    await db.query(
+      `INSERT INTO business.company_vendors(id,group_id,name,added_by,member_id)
+       VALUES($1,$2,'Sri Steels',$3,$4)`,
+      [vendor, group, manager.id, login?.id ?? null],
+    );
+    await db.query(
+      `INSERT INTO business.company_vendor_orders(id,group_id,vendor_id,order_no,created_by)
+       VALUES($1,$2,$3,1,$4)`,
+      [order, group, vendor, member],
+    );
+    await db.query('DELETE FROM business.notifications WHERE group_id=$1', [group]);
+    const set = async (who: string, to: string) => {
+      await db.query("SELECT set_config('request.jwt.claims',$1,true)", [
+        JSON.stringify({ sub: who, role: 'authenticated' }),
+      ]);
+      await db.query('SELECT business.waves_company_vendor_order_status($1,$2)', [order, to]);
+      await db.query("SELECT set_config('request.jwt.claims','',true)");
+    };
+    const heard = async () =>
+      (
+        await db.query(
+          `SELECT profile_id AS who, kind, title, payload->>'name' AS name
+             FROM business.notifications WHERE group_id=$1 ORDER BY kind`,
+          [group],
+        )
+      ).rows;
+    return { owner, manager: manager.profile, login: login?.profile, set, heard };
+  }
+
+  it('names the manager who marked it received, not the vendor', async () => {
+    const s = await shop(false);
+    await s.set(s.manager, 'delivered');
+    expect(await s.heard()).toEqual([
+      {
+        who: s.owner,
+        kind: 'company_vendor_order_received',
+        title: 'Ravi marked your order as received',
+        name: 'Ravi',
+      },
+    ]);
+  });
+
+  it('says nothing to the person who marked it received', async () => {
+    const s = await shop(false);
+    await s.set(s.owner, 'delivered');
+    expect(await s.heard()).toEqual([]);
+  });
+
+  it("still names the vendor for the vendor's own answers", async () => {
+    const s = await shop(true);
+    await s.set(s.login!, 'accepted');
+    await s.set(s.login!, 'delivered');
+    expect(await s.heard()).toEqual(
+      ['accepted', 'delivered'].map((status) => ({
+        who: s.owner,
+        kind: `company_vendor_order_${status}`,
+        title: 'Sri Steels updated your order',
+        name: 'Sri Steels',
+      })),
+    );
+  });
+
+  it('the company updates switch covers the new kind', async () => {
+    expect(
+      await one(
+        `SELECT business.waves_pref_key_for_kind('company_vendor_order_received') AS received,
+                business.waves_pref_key_for_kind('company_vendor_order_delivered') AS delivered`,
+      ),
+    ).toEqual({ received: 'companyUpdates', delivered: 'companyUpdates' });
+  });
+});
+
 describe('phones and mutes', () => {
   const token = () => `ExponentPushToken[${randomUUID()}]`;
   const signIn = async (who: string) => {

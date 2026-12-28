@@ -212,6 +212,7 @@ describe('company notifications', () => {
     'company_vendor_order_accepted',
     'company_vendor_order_rejected',
     'company_vendor_order_delivered',
+    'company_vendor_order_received',
     'company_vendor_bill_due',
     'company_vendor_bill_overdue',
     'company_vendor_bills_summary',

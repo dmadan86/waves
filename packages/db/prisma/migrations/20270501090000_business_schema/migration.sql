@@ -2514,6 +2514,17 @@ $$;
 
 ALTER FUNCTION business.waves_claim_member_as_me(p_member_id uuid) OWNER TO postgres;
 
+-- Which notification switch covers a kind: the personal list, plus the kinds only a business sends.
+CREATE FUNCTION business.waves_pref_key_for_kind(p_kind text) RETURNS text
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+  SELECT CASE p_kind WHEN 'company_vendor_order_received' THEN 'companyUpdates'
+         ELSE public.waves_pref_key_for_kind(p_kind) END;
+$$;
+REVOKE ALL ON FUNCTION business.waves_pref_key_for_kind(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION business.waves_pref_key_for_kind(text) TO service_role;
+
 CREATE FUNCTION business.waves_claim_push_notifications(p_limit integer DEFAULT 200) RETURNS TABLE(id uuid, kind text, title text, body text, deep_link text, payload jsonb, locale text, tokens text[])
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'business', 'public', 'pg_temp'
@@ -2562,9 +2573,9 @@ BEGIN
      SET push_status = 'suppressed',
          push_next_retry_at = NULL
    WHERE n.id = ANY(v_ids)
-     AND public.waves_pref_key_for_kind(n.kind) IS NOT NULL
+     AND business.waves_pref_key_for_kind(n.kind) IS NOT NULL
      AND NOT COALESCE(
-           (SELECT (p.notification_prefs ->> public.waves_pref_key_for_kind(n.kind))::boolean
+           (SELECT (p.notification_prefs ->> business.waves_pref_key_for_kind(n.kind))::boolean
               FROM public.profiles p WHERE p.id = n.profile_id),
            TRUE
          );
@@ -5279,6 +5290,7 @@ DECLARE
   v_title  text;
   v_body   text;
   v_vendor uuid;
+  v_staff  uuid;
   v_vname  text;
   v_added  uuid;
   v_cur    text;
@@ -5468,11 +5480,29 @@ BEGIN
             'company_vendor_order:' || NEW.id);
         END IF;
       ELSE
-        -- The vendor answered or delivered: whoever sent the order hears.
+        -- Whoever sent the order hears, unless they did it themselves (waves_company_notify leaves the actor out).
+        -- Staff close the order of a vendor without a login, so the name is that of the person acting, and "received"
+        -- is its own kind: the wording for the vendor's own answer is "delivered your order".
         v_kind := 'company_vendor_order_' || NEW.status;
+        v_actor := v_vendor;
+        v_title := v_vname || ' updated your order';
+        SELECT m.id, COALESCE(NULLIF(btrim(p.display_name), ''), 'Someone') INTO v_staff, v_name
+          FROM business.group_members m JOIN public.profiles p ON p.id = m.profile_id
+         WHERE m.group_id = NEW.group_id AND m.profile_id = public.waves_current_profile_id()
+           AND m.left_at IS NULL AND m.removed_at IS NULL AND m.merged_into_member_id IS NULL
+           AND m.id IS DISTINCT FROM v_vendor;
+        IF v_staff IS NOT NULL THEN
+          v_actor := v_staff;
+          v_vname := v_name;
+          v_title := v_name || ' updated your order';
+          IF NEW.status = 'delivered' THEN
+            v_kind := 'company_vendor_order_received';
+            v_title := v_name || ' marked your order as received';
+          END IF;
+        END IF;
         PERFORM business.waves_company_notify(NEW.group_id,
-          ARRAY(SELECT m.id FROM business.group_members m WHERE m.id = NEW.created_by AND m.role::text IN ('admin', 'manager')), v_vendor, v_kind,
-          v_vname || ' updated your order', 'Order #' || NEW.order_no,
+          ARRAY(SELECT m.id FROM business.group_members m WHERE m.id = NEW.created_by AND m.role::text IN ('admin', 'manager')), v_actor, v_kind,
+          v_title, 'Order #' || NEW.order_no,
           jsonb_build_object('name', COALESCE(v_vname, ''), 'count', NEW.order_no::text),
           v_kind || ':' || NEW.id || ':' || NEW.updated_seq,
           'waves://group/' || NEW.group_id::text || '/company-vendor-order-detail?orderId=' || NEW.id::text);
