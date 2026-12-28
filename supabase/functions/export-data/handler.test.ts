@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { handleExportData } from './handler.ts';
 
 function query(data: unknown, error: unknown = null) {
@@ -229,6 +229,44 @@ it('exports the vendor ledger with a Vendor column, read as the caller', async (
   expect(t.service.from).not.toHaveBeenCalledWith('company_vendor_entries');
   const pdf = atob((await (await handleExportData(t.request('pdf'), t.deps)).json()).content);
   expect(pdf).toContain('Vendor: Ravi Traders');
+});
+describe('the day on an export', () => {
+  afterEach(() => vi.useRealTimers());
+  const named = async (schema: string | undefined, now: string, localDay?: string) => {
+    vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
+    const t = setup();
+    const file = async (format: string) => {
+      const body = { ...(await t.request(format).json()), ...(localDay && { localDay }) };
+      const response = await handleExportData(
+        new Request('http://x', { method: 'POST', body: JSON.stringify(body) }),
+        { ...(t.deps as object), schema } as never,
+      );
+      return (await response.json()) as { filename: string; content: string };
+    };
+    const pdf = await file('pdf');
+    return {
+      names: [(await file('json')).filename, (await file('csv')).filename, pdf.filename].map((n) =>
+        n.replace(/^waves-export-|\.\w+$/g, ''),
+      ),
+      exported: /Exported (\d{4}-\d\d-\d\d)/.exec(atob(pdf.content))?.[1],
+    };
+  };
+  const all = (day: string) => ({ names: [day, day, day], exported: day });
+  const INDIA_0400 = '2026-12-28T22:30:00Z';
+  const NEW_YORK_2200 = '2026-12-30T03:00:00Z';
+
+  it("is the person's own in Waves Business", async () => {
+    expect(await named('business', INDIA_0400, '2026-12-29')).toEqual(all('2026-12-29'));
+    expect(await named('business', NEW_YORK_2200, '2026-12-29')).toEqual(all('2026-12-29'));
+  });
+  it('is the day of the server without one, or with one that cannot be today', async () => {
+    expect(await named('business', INDIA_0400)).toEqual(all('2026-12-28'));
+    expect(await named('business', INDIA_0400, '2020-01-01')).toEqual(all('2026-12-28'));
+    expect(await named('business', INDIA_0400, '../../x')).toEqual(all('2026-12-28'));
+  });
+  it('is unchanged in personal Waves', async () => {
+    expect(await named(undefined, INDIA_0400, '2026-12-29')).toEqual(all('2026-12-28'));
+  });
 });
 it('exports the company row as the person may see it in Waves Business', async () => {
   const t = setup();

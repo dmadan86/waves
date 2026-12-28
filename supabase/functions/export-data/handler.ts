@@ -40,6 +40,8 @@ interface ExportRequest {
   format?: 'json' | 'csv' | 'pdf';
   /** ';' for locales where ',' is the decimal separator (TDR §8). */
   csvSeparator?: string;
+  /** Waves Business: the person's calendar day (YYYY-MM-DD), for the file name and the "Exported" line. */
+  localDay?: string;
 }
 
 interface ExportDeps extends Pick<AppClients, 'asCaller' | 'asService'> {
@@ -48,12 +50,20 @@ interface ExportDeps extends Pick<AppClients, 'asCaller' | 'asService'> {
   enforceRateLimit: typeof enforceRateLimit;
 }
 
+/** The day the file carries: the person's own, if it can be today somewhere; otherwise the server's (UTC). */
+function exportDay(localDay: unknown): string {
+  const now = Date.now();
+  const near = [0, -1, 1].map((d) => new Date(now + d * 86_400_000).toISOString().slice(0, 10));
+  return near.find((day) => day === localDay) ?? near[0]!;
+}
+
 export async function handleExportData(request: Request, deps: ExportDeps): Promise<Response> {
   try {
     if (request.method !== 'POST') throw new HttpError(405, 'METHOD_NOT_ALLOWED', 'Use POST');
 
     const body = (await request.json()) as ExportRequest;
     const format = body.format ?? 'json';
+    const today = exportDay(deps.schema === 'business' ? body.localDay : undefined);
     const caller = deps.asCaller(request);
     const service = deps.asService();
 
@@ -229,7 +239,7 @@ export async function handleExportData(request: Request, deps: ExportDeps): Prom
 
     if (format === 'json') {
       return json({
-        filename: `waves-export-${new Date().toISOString().slice(0, 10)}.json`,
+        filename: `waves-export-${today}.json`,
         contentType: 'application/json',
         content: JSON.stringify(
           {
@@ -249,7 +259,6 @@ export async function handleExportData(request: Request, deps: ExportDeps): Prom
 
     if (format === 'pdf') {
       const pdf = new PdfBuilder();
-      const today = new Date().toISOString().slice(0, 10);
       pdf.heading('Waves - ledger export', 17);
       pdf.body(`Exported ${today}`, 9);
 
@@ -704,7 +713,7 @@ export async function handleExportData(request: Request, deps: ExportDeps): Prom
     }
 
     return json({
-      filename: `waves-export-${new Date().toISOString().slice(0, 10)}.csv`,
+      filename: `waves-export-${today}.csv`,
       contentType: 'text/csv',
       content: rows
         .map((row) =>
