@@ -106,7 +106,9 @@ export async function handleRevenueCatWebhook(request: Request, deps: Deps): Pro
     // A plan belongs to the personal account and is written by `revenuecat-webhook`. Said loudly: a real purchase
     // here means this webhook receives events of another app.
     if (mapped.action.kind !== 'ignore') {
-      console.error(JSON.stringify({ fn: 'business-revenuecat-webhook', kind: mapped.action.kind }));
+      console.error(
+        JSON.stringify({ fn: 'business-revenuecat-webhook', kind: mapped.action.kind }),
+      );
     }
     return json({ ok: true, outcome: 'not_business' });
   }
