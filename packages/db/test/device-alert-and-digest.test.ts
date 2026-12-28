@@ -20,12 +20,20 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { Client } from 'pg';
 
-import { addEqualSplitExpense, addSplitExpense, connect, seedGroup } from './helpers.js';
+import {
+  addEqualSplitExpense,
+  addSplitExpense,
+  connect,
+  seedGroup,
+  verifyPhones,
+} from './helpers.js';
 
 let client: Client;
 
 beforeAll(async () => {
   client = await connect();
+  // Only for the `auth.users` stub: a freshly migrated CI database has none until some suite makes it.
+  await verifyPhones(client, []);
 });
 
 afterAll(async () => {
