@@ -95,6 +95,7 @@ import {
   householdViewFor,
 } from '@/lib/householdTab';
 import { monthLabel } from '@/lib/monthNav';
+import { spacePayments } from '@/lib/recurringPayments/summary';
 import { router, runBarMove } from '@/lib/navigation';
 import {
   householdHomeButtons,
@@ -420,6 +421,8 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
     upcoming: openUpcoming,
     monthlyIncome: income,
     askSpace: groupId,
+    payments: spacePayments(rules),
+    recordsSpace: hasGroupRentals(group.data.type) ? groupId : undefined,
     needs: needsNode,
     // A shared entry has no posting rule: any entry paid today or yesterday is Done.
     paidTxns: spendTxns.map((x) => ({ ...x, recurringId: x.id })),

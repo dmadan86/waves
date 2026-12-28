@@ -17,6 +17,7 @@ import { ScrollView, View } from 'react-native';
 import {
   format,
   frequencyOf,
+  hasHouseholdHome,
   money,
   recurringDisplayStatus,
   type CurrencyCode,
@@ -26,8 +27,9 @@ import { EmptyState, IconButton, iconSize, Screen, Text, useTheme } from '@waves
 
 import { useRowAnchors } from '@/lib/useOverflowAnchor';
 import { OverflowMenu } from '@/components/OverflowMenu';
+import { PaymentMark } from '@/components/recurringPayments/PaymentMark';
 import { withScenicGroup } from '@/components/ScenicScope';
-import { ListCard, ListItem, PlainHeader, RowTile } from '@/components/standard';
+import { LIST_TILE, ListCard, ListItem, PlainHeader } from '@/components/standard';
 import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
 import { useGroupRecurring, useUpdateGroupRecurring } from '@/data/groupRecurring';
 import { useGroup } from '@/data/hooks';
@@ -92,7 +94,11 @@ function GroupRecurringScreen() {
         trailing={
           <IconButton
             label={t.addExpense}
-            onPress={() => router.push(`/group/${groupId}/add-expense`)}
+            onPress={() =>
+              hasHouseholdHome(group.data)
+                ? router.push({ pathname: '/recurring-payments', params: { space: groupId } })
+                : router.push(`/group/${groupId}/add-expense`)
+            }
           >
             <Ionicons name="add" size={iconSize.xxl} color={theme.color.brand} />
           </IconButton>
@@ -135,13 +141,11 @@ function GroupRecurringScreen() {
                   key={rule.id}
                   divider={index > 0}
                   leading={
-                    <RowTile tint={theme.color.brandSoft}>
-                      <Ionicons
-                        name="repeat-outline"
-                        size={iconSize.lg}
-                        color={over ? theme.color.textMuted : theme.color.brand}
-                      />
-                    </RowTile>
+                    <PaymentMark
+                      category={rule.category ?? 'other'}
+                      name={rule.description}
+                      size={LIST_TILE}
+                    />
                   }
                   title={rule.description}
                   subtitle={
