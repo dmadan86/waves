@@ -135,6 +135,21 @@ own rate, gets `null`. A login may not read that column on `business.groups`, so
 `select *` on the table is refused there. A new column on `business.groups` has
 to be added to the grant and to the view; a test fails if it is not.
 
+Dates people see are the person's own calendar day, never the server's (UTC),
+which is a day behind until 05:30 in India and a day ahead from the evening in
+New York. The app sends it as `YYYY-MM-DD`: `localDay` on `company_doc.convert`
+and on `business-export-data`, and `p_local_day` when it calls
+`waves_company_advance_writeoff` or `waves_company_employment_set` itself.
+`business.waves_company_day` refuses a day more than one away from the server's
+with `INVALID_DATE`, and uses the server's when none is sent (an export falls back
+instead of refusing). Repeating a command keeps the first day. Jobs and joining
+days have no person to ask and use `business.groups.time_zone`, which the owner's
+app has to set with `group.update`; the default is `Asia/Kolkata`.
+
+Phone numbers of clients, vendors, staff, documents and the business itself go
+through `business.waves_company_phone`: letters and impossible lengths are refused
+with `INVALID_PHONE`, and a saved number sent back unchanged is always accepted.
+
 Push devices and mutes are **not** shared. The Business app registers its phone
 with `business.waves_register_push_token` and releases it on sign-out by setting
 `revoked_at` in `business.push_tokens`; the personal app does the same in

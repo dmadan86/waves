@@ -1677,6 +1677,11 @@ export class SyncSession {
         return await this.rpcAsCaller('waves_company_doc_convert', {
           p_doc_id: companyUuid(mutation.payload.docId, 'docId'),
           p_bill_id: companyUuid(mutation.payload.billId, 'billId'),
+          // The person's calendar day, for the bill's date. Business only; an older app does not send it.
+          ...(this.app === 'business' &&
+            mutation.payload.localDay != null && {
+              p_local_day: companyDate(mutation.payload.localDay, 'localDay'),
+            }),
         });
       case 'company_doc.payment':
         return await this.rpcAsCaller('waves_company_doc_payment', {
