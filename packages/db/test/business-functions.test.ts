@@ -535,6 +535,71 @@ it('joining a business gives no personal referral', async () => {
   ).toBe(0);
 });
 
+describe('the join link', () => {
+  it('admits at once whoever holds it, so only the owner can read it', async () => {
+    const { owner, group } = await company();
+    const people = { manager: randomUUID(), member: randomUUID(), vendor: randomUUID() };
+    const newcomer = randomUUID();
+    for (const id of [...Object.values(people), newcomer])
+      await db.query(
+        "INSERT INTO public.profiles(id,display_name,default_currency) VALUES($1,'P','INR')",
+        [id],
+      );
+    for (const [role, id] of Object.entries(people))
+      await db.query(
+        'INSERT INTO business.group_members(id,group_id,profile_id,role) VALUES($1,$2,$3,$4)',
+        [randomUUID(), group, id, role],
+      );
+    const as = async <T>(who: string, sql: string): Promise<T[] | string> => {
+      await db.query('SAVEPOINT s');
+      await db.query("SELECT set_config('request.jwt.claims',$1,true)", [
+        JSON.stringify({ sub: who, role: 'authenticated' }),
+      ]);
+      await db.query('SET LOCAL ROLE authenticated');
+      try {
+        return (await db.query(sql, sql.includes('$1') ? [group] : [])).rows as T[];
+      } catch (error) {
+        await db.query('ROLLBACK TO SAVEPOINT s');
+        return (error as Error).message;
+      } finally {
+        await db.query('RESET ROLE');
+      }
+    };
+    const [{ token }] = (await as<{ token: string }>(
+      owner,
+      'SELECT business.waves_ensure_group_join_token($1) AS token',
+    )) as [{ token: string }];
+    expect(token).toMatch(/^[0-9a-f]{64}$/);
+
+    for (const who of [owner, ...Object.values(people)]) {
+      for (const from of ['groups', 'groups_for_me'])
+        expect(await as(who, `SELECT join_token FROM business.${from} WHERE id=$1`)).toEqual([
+          { join_token: null },
+        ]);
+      expect(await as(who, 'SELECT join_token FROM business.company_plans')).toMatch(
+        /permission denied/,
+      );
+    }
+    for (const who of Object.values(people))
+      expect(await as(who, 'SELECT business.waves_ensure_group_join_token($1) AS token')).toMatch(
+        /NOT_ALLOWED/,
+      );
+
+    const { id } = await one<{ id: string }>(
+      "SELECT id FROM business.invites WHERE token_hash=encode(sha256($1::text::bytea),'hex')",
+      [token],
+    );
+    expect(
+      (
+        await one<{ r: Record<string, unknown> }>(
+          'SELECT business.waves_join_via_invite($1,$2) AS r',
+          [id, newcomer],
+        )
+      ).r,
+    ).toMatchObject({ ok: true, group_id: group });
+  });
+});
+
 describe('the default daily wage', () => {
   const RATE = 'company_default_daily_rate_minor';
 
