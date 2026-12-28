@@ -123,9 +123,13 @@ deleted once, in both schemas), `two-step-verify`, and all sign-in functions.
 
 Before the first release, on the hosted project:
 
-1. Add `business` to **Project Settings, Data API, Exposed schemas**. Locally
-   this is `schemas` in `supabase/config.toml`. Row level security still decides
-   what a person can read.
+1. Apply the migrations, and only then add `business` to **Project Settings,
+   Data API, Exposed schemas**. In the other order the API stops answering for
+   both apps, because it serves nothing while a listed schema does not exist.
+   Row level security still decides what a person can read. Locally this is
+   `schemas` in `supabase/config.toml`, and `supabase/roles.sql` creates the
+   schema on a new stack. For a local database made before this, run
+   `pnpm db:migrate` before restarting it.
 2. Schedule `waves-business-notify-fanout`
    ([how](../notify-fanout-scheduling.md#waves-business)) and
    `waves-business-storage-sweep` ([how](../r2-storage.md#waves-business)).

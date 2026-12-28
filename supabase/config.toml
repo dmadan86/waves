@@ -9,7 +9,8 @@ project_id = "waves"
 enabled = true
 port = 54321
 # `business` is Waves Business (migration 20270501090000). The hosted project has the same list under
-# Project Settings, Data API, "Exposed schemas": without `business` there, every business-* function fails.
+# Project Settings, Data API, "Exposed schemas". Add it there only AFTER the migration has run: the API serves nothing
+# at all, personal Waves included, while a listed schema does not exist. Locally, roles.sql creates it first.
 schemas = ["public", "graphql_public", "business"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000

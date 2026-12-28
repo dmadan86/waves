@@ -8,7 +8,8 @@
 -- The tables, rules and functions start as a copy of the company side of `public` as of 20270427090000.
 -- Every function looks in `business` first; test/business-schema.test.ts lists which shared tables it may use.
 
-CREATE SCHEMA business;
+-- A local stack made it already (supabase/roles.sql), because its API will not start without it.
+CREATE SCHEMA IF NOT EXISTS business;
 GRANT USAGE ON SCHEMA business TO anon, authenticated, service_role;
 SET LOCAL check_function_bodies=false;
 SET LOCAL search_path='';
