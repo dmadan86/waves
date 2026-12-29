@@ -287,24 +287,27 @@ export function SayHome({ t }: { t: Dictionary }) {
               </p>
             </div>
             <div className="say-stage">
-              <Image
-                className="say-tilt"
-                src="/home/hero-phone-lean.webp"
-                alt="Waves turning a spoken sentence into a dinner expense of 84 dollars, split between four people"
-                width={1122}
-                height={1400}
-                sizes="32rem"
-                preload
-              />
-              <Watch />
-              <ul aria-hidden="true" className="say-talk">
-                {['“Dinner 84 dollars”', '“Split four ways”', '“Taxi 18”'].map((line) => (
-                  <li key={line}>
-                    <Icon name="mic" />
-                    {line}
-                  </li>
-                ))}
-              </ul>
+              <div className="say-side">
+                <ul aria-hidden="true" className="say-talk">
+                  {['“Dinner 84 dollars”', '“Split four ways”', '“Taxi 18”'].map((line) => (
+                    <li key={line}>
+                      <Icon name="mic" />
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+                <Watch />
+              </div>
+              <div className="say-phone say-hero-phone">
+                <Image
+                  src="/home/screens/speak-expense.webp"
+                  alt="Waves turning a spoken sentence into a dinner expense of 84 dollars, split between four people"
+                  width={810}
+                  height={1749}
+                  sizes="19rem"
+                  preload
+                />
+              </div>
             </div>
           </div>
           <ul className="say-facts">

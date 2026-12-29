@@ -268,41 +268,72 @@
   background: radial-gradient(50% 60% at 75% 50%, rgb(74 160 240 / 0.55), transparent 70%) #0a66c2;
 }
 .say-hero-grid {
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 2.5rem;
   padding-block: 1.5rem 2rem;
 }
 .say-team {
   margin-top: 1.375rem;
 }
-/* Sized to leave the facts on the first screen. */
+/* What was said and the watch on one side, the phone on the other, sharing a bottom edge. */
 .say-stage {
-  position: relative;
-  height: clamp(30rem, calc(100svh - 16.5rem), 40rem);
+  display: flex;
+  justify-content: flex-end;
+  gap: 2.25rem;
+  /* Leaves the facts on the first screen. */
+  --say-tall: clamp(31rem, calc(100svh - 16rem), 40.5rem);
 }
-.say-stage .say-tilt {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: right top;
-  filter: drop-shadow(0 30px 34px rgb(4 8 30 / 0.45));
-}
-.say-stage .say-watch {
-  position: absolute;
-  inset-block-end: 0;
-  inset-inline-end: 0;
-  --say-watch: 10rem;
-}
-.say-talk {
-  position: absolute;
-  inset-block-start: 1rem;
-  inset-inline-start: 0;
+.say-side {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: var(--say-tall);
+  padding-top: calc(var(--say-tall) * 0.2);
+}
+.say-side .say-watch {
+  --say-watch: calc(var(--say-tall) * 0.275);
+}
+.say .say-hero-phone {
+  position: relative;
+  height: var(--say-tall);
+  background: #06060c;
+  box-shadow:
+    inset 0 0 0 2px #1c2740,
+    0 0 0 2px #cfe2f7,
+    0 0 0 4px #6f93bd,
+    0 40px 70px -24px rgb(4 8 30 / 0.6);
+}
+.say .say-hero-phone img {
+  width: auto;
+  height: 100%;
+}
+/* The buttons on its sides. */
+.say .say-hero-phone::before,
+.say .say-hero-phone::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  border-radius: 2px;
+  background: #86a8cf;
+}
+.say .say-hero-phone::before {
+  top: 20%;
+  left: -7px;
+  height: 4.5%;
+  box-shadow:
+    0 calc(var(--say-tall) * 0.08) 0 #86a8cf,
+    0 calc(var(--say-tall) * 0.14) 0 #86a8cf;
+}
+.say .say-hero-phone::after {
+  top: 31%;
+  right: -7px;
+  height: 11%;
+}
+.say-talk {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   gap: 0.875rem;
 }
 .say-talk li {
@@ -318,7 +349,7 @@
   box-shadow: 0 14px 28px -12px rgb(4 8 30 / 0.5);
 }
 .say-talk li:nth-child(2) {
-  margin-inline-start: -1.75rem;
+  margin-inline-end: 1.75rem;
 }
 .say-talk .say-icon {
   width: 1.125rem;
@@ -1058,7 +1089,15 @@ button.say-stub:focus-visible {
     margin-inline-start: 0.5rem;
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 1200px) {
+  .say h1 {
+    font-size: clamp(3.25rem, 6.2vw, 6.25rem);
+  }
+  .say-stage {
+    gap: 1.5rem;
+  }
+}
+@media (max-width: 1000px) {
   .say-hero {
     padding-top: 6rem;
   }
@@ -1115,10 +1154,9 @@ button.say-stub:focus-visible {
     font-size: 1.125rem;
   }
   .say-stage {
-    width: 100%;
-    max-width: 32rem;
-    height: 38rem;
-    margin-inline: auto;
+    justify-content: center;
+    gap: 2.25rem;
+    --say-tall: 37.5rem;
   }
   .say-widget,
   .say-scrap {
@@ -1143,22 +1181,27 @@ button.say-stub:focus-visible {
     padding-inline-start: 0;
     border-inline-start: 0;
   }
-  /* The phone first, then what was said to it. */
+  /* The phone first, then what was said to it. The watch has its own section further down. */
   .say-stage {
-    height: 30rem;
-    margin-bottom: 11.5rem;
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 1.5rem;
+    --say-tall: 34.5rem;
+  }
+  .say-side {
+    align-items: center;
+    height: auto;
+    padding-top: 0;
+  }
+  .say-side .say-watch {
+    display: none;
   }
   .say-talk {
-    inset-block-start: calc(100% + 1.5rem);
-    inset-inline: 0;
     align-items: center;
     gap: 0.75rem;
   }
   .say-talk li:nth-child(2) {
-    margin-inline-start: 0;
-  }
-  .say-stage .say-watch {
-    --say-watch: 8.5rem;
+    margin-inline-end: 0;
   }
   .say-card {
     padding: 1.75rem 1.375rem 2.75rem;
@@ -1258,7 +1301,7 @@ button.say-stub:focus-visible {
   .say-talk li:nth-child(3) {
     animation-delay: 1.2s, 3.4s;
   }
-  .say-stage .say-watch {
+  .say-side .say-watch {
     animation: say-drift 7s ease-in-out infinite;
   }
   .say-scrap {
