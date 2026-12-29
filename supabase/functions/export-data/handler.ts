@@ -63,7 +63,8 @@ export async function handleExportData(request: Request, deps: ExportDeps): Prom
 
     const body = (await request.json()) as ExportRequest;
     const format = body.format ?? 'json';
-    const today = exportDay(deps.schema === 'business' ? body.localDay : undefined);
+    const business = deps.schema === 'business';
+    const today = exportDay(business ? body.localDay : undefined);
     const caller = deps.asCaller(request);
     const service = deps.asService();
 
@@ -126,7 +127,7 @@ export async function handleExportData(request: Request, deps: ExportDeps): Prom
         .single();
       if (scopeError) throw new HttpError(500, 'EXPORT_INCOMPLETE', 'Could not complete request');
       // Waves Business has no shared expenses or settlements to read.
-      const ledger = deps.schema !== 'business';
+      const ledger = !business;
       const nothing = Promise.resolve({ data: [], error: null });
       const memberReader = scope?.type === 'company' ? caller : service;
       const [
@@ -185,7 +186,7 @@ export async function handleExportData(request: Request, deps: ExportDeps): Prom
           ? caller
               .from('company_vendor_entries')
               .select(
-                'id,vendor_id,kind,amount,occurred_on,note,status,review_note,funding_manager_id,received_at,version,deleted_at',
+                `id,vendor_id,kind,amount,occurred_on,note,status,review_note,funding_manager_id,received_at,version,deleted_at${business ? ',method' : ''}`,
               )
               .eq('group_id', groupId)
           : Promise.resolve({ data: [], error: null }),
@@ -408,7 +409,7 @@ export async function handleExportData(request: Request, deps: ExportDeps): Prom
           for (const row of entry.companyVendorEntries) {
             pdf.body(
               `${row.occurred_on}  Vendor: ${vendorName(entry, row.vendor_id)}  ${row.kind}  ` +
-                `${formatMinor(row.amount, entry.group?.default_currency ?? 'INR')} ${entry.group?.default_currency ?? 'INR'}  (${row.deleted_at ? 'voided' : row.status})`,
+                `${formatMinor(row.amount, entry.group?.default_currency ?? 'INR')} ${entry.group?.default_currency ?? 'INR'}  ${row.method ? `${row.method}  ` : ''}(${row.deleted_at ? 'voided' : row.status})`,
               9,
             );
           }
@@ -518,6 +519,8 @@ export async function handleExportData(request: Request, deps: ExportDeps): Prom
         'Department',
         'Employment type',
         ...(anyFamilies ? ['Family'] : []),
+        // How a vendor was paid. Always the last column.
+        ...(business ? ['payment_method'] : []),
       ],
     ];
 
@@ -617,7 +620,11 @@ export async function handleExportData(request: Request, deps: ExportDeps): Prom
           35: row.funding_manager_id ? nameOf(row.funding_manager_id as string) : '',
         };
         for (const [i, v] of Object.entries(vals)) cells[Number(i)] = v;
-        rows.push(family(cells, null));
+        const line = family(cells, null);
+        if (business) {
+          line.push(...Array(rows[0]!.length - 1 - line.length).fill(''), String(row.method ?? ''));
+        }
+        rows.push(line);
       }
 
       for (const expense of entry.expenses) {

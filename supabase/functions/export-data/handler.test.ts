@@ -112,6 +112,17 @@ function setup(
                       version: 1,
                       deleted_at: null,
                     },
+                    {
+                      id: 've-2',
+                      vendor_id: 'vendor-a',
+                      kind: 'advance',
+                      amount: '777',
+                      occurred_on: '2026-11-07',
+                      status: 'approved',
+                      version: 1,
+                      method: 'bank',
+                      deleted_at: null,
+                    },
                   ])
                 : query([{ id: 'employee-a', profile: { display_name: 'Employee A' } }]),
     ),
@@ -225,10 +236,34 @@ it('exports the vendor ledger with a Vendor column, read as the caller', async (
   const json = JSON.parse(
     (await (await handleExportData(t.request('json'), t.deps)).json()).content,
   );
-  expect(json.groups[0].companyVendorEntries).toHaveLength(1);
+  expect(json.groups[0].companyVendorEntries).toHaveLength(2);
   expect(t.service.from).not.toHaveBeenCalledWith('company_vendor_entries');
   const pdf = atob((await (await handleExportData(t.request('pdf'), t.deps)).json()).content);
   expect(pdf).toContain('Vendor: Ravi Traders');
+});
+it('says how a vendor was paid in Waves Business, and leaves the personal export as it was', async () => {
+  const t = setup();
+  const file = async (format: string, schema?: string) => {
+    const response = await handleExportData(t.request(format), {
+      ...(t.deps as object),
+      schema,
+    } as never);
+    return (await response.json()).content as string;
+  };
+  const csv = (await file('csv', 'business')).split('\n');
+  expect(csv[0]).toMatch(/,payment_method$/);
+  expect(csv.find((line) => line.includes('company_vendor_advance'))).toMatch(/,bank$/);
+  expect(csv.find((line) => line.includes('company_vendor_bill'))).toMatch(/,$/);
+  expect(
+    new Set(csv.map((line) => line.replace(/"(?:[^"]|"")*"/g, '').split(',').length)).size,
+  ).toBe(1);
+  const [bill, advance] = JSON.parse(await file('json', 'business')).groups[0].companyVendorEntries;
+  expect([bill.method, advance.method]).toEqual([undefined, 'bank']);
+  expect(atob(await file('pdf', 'business'))).toContain('advance  7.77 INR  bank');
+
+  expect((await file('csv')).split('\n')[0]).not.toContain('payment_method');
+  expect(await file('json')).not.toContain('"method"');
+  expect(atob(await file('pdf'))).not.toContain('bank');
 });
 describe('the day on an export', () => {
   afterEach(() => vi.useRealTimers());

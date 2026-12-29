@@ -106,7 +106,7 @@ The few account tables both apps share are read in `public`, from a fixed list i
 | Function                          | What differs from the personal one                                                                          |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `business-sync`                   | Refuses personal commands with `PERSONAL_ONLY`; creates companies only                                      |
-| `business-export-data`            | Companies only                                                                                              |
+| `business-export-data`            | Companies only. Says how a vendor was paid (`method`, CSV column `payment_method`)                          |
 | `business-invite-mint`, `-accept` | Company invites only                                                                                        |
 | `business-r2-sign`                | Files live under the key prefix `business/`. A profile photo can be shown, but is changed through `r2-sign` |
 | `business-receipt-parse`          | Reads a photo or text; never stores a receipt                                                               |
@@ -165,6 +165,13 @@ into the personal side. A business mail that bounces still lands in the shared
 `email_status` of its `business.notifications` row stays `sent`. The database
 function to fix it exists (`business.waves_record_email_event`); nothing calls it
 yet.
+
+Later: a change that needs a database function missing from the API's schema cache
+is refused, not retried, and holds back later changes of that business until the
+person taps retry. `TEMPORARY` in `supabase/functions/sync/handler.ts` would have to
+count `PGRST106`, `PGRST202`, `PGRST204` and `PGRST205` as temporary. Personal `sync`
+runs the same code, so decide it for both. Until then the release order below avoids
+it.
 
 The production health probe skips the `business-*` functions while none of them
 is deployed. From the first one that answers, every missing one in the

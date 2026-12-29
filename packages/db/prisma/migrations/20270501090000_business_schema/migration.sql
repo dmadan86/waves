@@ -913,7 +913,7 @@ CREATE TABLE business.company_vendor_entries (
     CONSTRAINT company_vendor_entries_review_note_check CHECK (((review_note IS NULL) OR (length(review_note) <= 500))),
     CONSTRAINT company_vendor_entries_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text]))),
     CONSTRAINT company_vendor_entries_void_reason_check CHECK (((void_reason IS NULL) OR (length(void_reason) <= 500))),
-    CONSTRAINT vendor_entry_extras CHECK ((((kind = 'bill'::text) OR (due_on IS NULL)) AND ((kind = 'payment'::text) OR ((method IS NULL) AND (reference IS NULL) AND (receipt_no IS NULL))))),
+    CONSTRAINT vendor_entry_extras CHECK ((((kind = 'bill'::text) OR (due_on IS NULL)) AND ((kind <> 'bill'::text) OR (method IS NULL)) AND ((kind = 'payment'::text) OR ((reference IS NULL) AND (receipt_no IS NULL))))),
     CONSTRAINT vendor_entry_notes CHECK ((((kind = 'bill'::text) OR ((invoice_no IS NULL) AND (project_id IS NULL) AND (reply_note IS NULL) AND (replied_at IS NULL) AND (last_reminded_at IS NULL))) AND ((kind <> 'bill'::text) OR ((disputed_at IS NULL) AND (dispute_note IS NULL))))),
     CONSTRAINT vendor_entry_shape CHECK ((((kind = 'bill'::text) OR (status = 'approved'::text)) AND ((kind <> 'bill'::text) OR ((received_at IS NULL) AND (funding_manager_id IS NULL)))))
 );
@@ -7188,7 +7188,7 @@ BEGIN
  v_amount:=(p_data->>'amount')::bigint;
  v_method:=nullif(p_data->>'method',''); v_ref:=nullif(btrim(coalesce(p_data->>'reference','')),'');
  IF p_kind<>'bill' AND (nullif(p_data->>'dueOn','') IS NOT NULL OR nullif(p_data->>'invoiceNo','') IS NOT NULL OR nullif(p_data->>'projectId','') IS NOT NULL) THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
- IF (v_method IS NOT NULL OR v_ref IS NOT NULL) AND p_kind<>'payment' THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
+ IF (v_method IS NOT NULL AND p_kind='bill') OR (v_ref IS NOT NULL AND p_kind<>'payment') THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
  IF v_method IS NOT NULL AND v_method NOT IN ('upi','bank','cash','other') THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
  IF length(coalesce(v_ref,''))>64 THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
  h:=encode(sha256(convert_to(jsonb_build_array(p_group_id,p_vendor_id,p_kind,p_data)::text,'UTF8')),'hex');

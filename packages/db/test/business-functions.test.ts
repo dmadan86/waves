@@ -242,6 +242,49 @@ describe('notifications and mail', () => {
   });
 });
 
+describe('how an advance was paid', () => {
+  it('is optional, one of the ways a payment has, and read back by the owner', async () => {
+    const { owner, group } = await company();
+    const vendor = randomUUID();
+    await db.query("SELECT set_config('request.jwt.claims',$1,true)", [
+      JSON.stringify({ sub: owner, role: 'authenticated' }),
+    ]);
+    await db.query('SELECT business.waves_company_vendor_set($1,$2,$3)', [
+      group,
+      vendor,
+      JSON.stringify({ name: 'Cement Depot' }),
+    ]);
+    const add = async (kind: string, extra: object) => {
+      const id = randomUUID();
+      await db.query('SAVEPOINT s');
+      try {
+        await db.query(
+          `SELECT business.waves_company_vendor_entry_create($1,$2,$3,$4,
+             jsonb_build_object('amount','5000','occurredOn',current_date::text)||$5::jsonb)`,
+          [group, id, vendor, kind, JSON.stringify(extra)],
+        );
+      } catch (error) {
+        await db.query('ROLLBACK TO SAVEPOINT s');
+        return (error as Error).message;
+      }
+      await db.query('SET LOCAL ROLE authenticated');
+      const row = await one<{ method: string | null }>(
+        'SELECT * FROM business.company_vendor_entries WHERE id=$1',
+        [id],
+      );
+      await db.query('RESET ROLE');
+      return row.method;
+    };
+    for (const method of ['upi', 'bank', 'cash', 'other'])
+      expect(await add('advance', { method })).toBe(method);
+    expect(await add('advance', {})).toBeNull();
+    expect(await add('advance', { method: 'card' })).toBe('INVALID_DATA');
+    // Still a payment's or nobody's.
+    expect(await add('advance', { reference: 'UTR 1' })).toBe('INVALID_DATA');
+    expect(await add('bill', { method: 'bank' })).toBe('INVALID_DATA');
+  });
+});
+
 describe('vendor order notices', () => {
   async function shop(vendorHasLogin: boolean) {
     const { owner, group, member } = await company();
