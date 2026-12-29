@@ -26,6 +26,11 @@ const LOCALE = 'en' as const;
 /** The compare pages are English only, so every link on them points at /en. */
 export const comparePageUrl = (path: string) => absoluteUrl(`/${LOCALE}${path}`);
 
+const buttonClass =
+  'inline-flex min-h-12 items-center justify-center gap-2 rounded-sm px-6 text-sm font-semibold transition-colors';
+/** The filled hero button. */
+export const primaryButton = `${buttonClass} bg-[#1d5ddd] text-white shadow-lg shadow-blue/10 hover:bg-[#174bb5]`;
+
 function Mark({ value }: { value: Cell }) {
   if (value === true)
     return (
@@ -50,7 +55,7 @@ function Mark({ value }: { value: Cell }) {
   return <>{value}</>;
 }
 
-function Section({
+export function Section({
   id,
   title,
   children,
@@ -67,7 +72,7 @@ function Section({
   );
 }
 
-function Points({ items }: { items: { title: string; body: string }[] }) {
+export function Points({ items }: { items: { title: string; body: string }[] }) {
   return (
     <ul className="space-y-3">
       {items.map((item) => (
@@ -240,15 +245,10 @@ export function CompareShell({
 export function CompareBody({
   c,
   h1,
-  tail = c.h1Tail,
-  intro,
   crumbs,
 }: {
   c: Competitor;
   h1: string;
-  /** Second line of the H1; defaults to the competitor's own. */
-  tail?: string;
-  intro?: string;
   crumbs: { name: string; href?: string }[];
 }) {
   const others = competitors.filter((o) => o.slug !== c.slug);
@@ -266,8 +266,6 @@ export function CompareBody({
     c.slug === 'splitwise'
       ? [`Export from ${c.name}`, 'Upload to Waves', 'Check your balances']
       : ['Start with your group', 'Bring it into Waves', 'Continue in Waves'];
-  const buttonClass =
-    'inline-flex min-h-12 items-center justify-center gap-2 rounded-sm px-6 text-sm font-semibold transition-colors';
 
   return (
     <>
@@ -296,7 +294,7 @@ export function CompareBody({
           <h1 className="display mt-4 text-[clamp(2.5rem,5vw,4rem)] text-ink">
             {h1}
             <br />
-            <span className="text-blue">{tail}</span>
+            <span className="text-blue">{c.h1Tail}</span>
           </h1>
           <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-2">
             Unlimited people and expenses for free. Settle up in Venmo, Zelle or any payment app,
@@ -307,7 +305,7 @@ export function CompareBody({
               href={site.appUrl}
               kind="web"
               placement="compare-hero"
-              className={`${buttonClass} bg-[#1d5ddd] text-white shadow-lg shadow-blue/10 hover:bg-[#174bb5]`}
+              className={primaryButton}
             >
               Try Waves free <ArrowRight className="h-4 w-4" />
             </AttributedLink>
@@ -561,7 +559,6 @@ export function CompareBody({
         <Section id="why" title="Why people switch to Waves">
           <Points items={c.switchReasons} />
         </Section>
-        {intro ? <p className="mt-6 leading-relaxed text-ink-2">{intro}</p> : null}
         <div className="mt-5 space-y-3">
           {c.summary.map((line) => (
             <p key={line} className="leading-relaxed text-ink-2">
