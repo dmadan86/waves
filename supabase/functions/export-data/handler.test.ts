@@ -59,6 +59,9 @@ function setup(
     paid_by_company: options.paidByCompany === true,
     entry_kind: 'expense',
     category: options.category ?? 'fuel',
+    project_id: 'site-a',
+    gross_minor: '900',
+    claims_minor: '100',
     amount: '123',
     currency: 'INR',
     occurred_on: '2026-11-05',
@@ -110,6 +113,8 @@ function setup(
                       occurred_on: '2026-11-06',
                       status: 'approved',
                       version: 1,
+                      project_id: 'site-b',
+                      funding_manager_id: 'employee-a',
                       deleted_at: null,
                     },
                     {
@@ -264,6 +269,34 @@ it('says how a vendor was paid in Waves Business, and leaves the personal export
   expect((await file('csv')).split('\n')[0]).not.toContain('payment_method');
   expect(await file('json')).not.toContain('"method"');
   expect(atob(await file('pdf'))).not.toContain('bank');
+});
+it('names the site of every line in Waves Business, and leaves the personal export as it was', async () => {
+  const t = setup();
+  const file = async (format: string, schema?: string) =>
+    (
+      await (
+        await handleExportData(t.request(format), { ...(t.deps as object), schema } as never)
+      ).json()
+    ).content as string;
+  const cell = (csv: string, type: string, column: string) => {
+    const [head, ...lines] = csv
+      .split('\n')
+      .map((line) => line.replace(/"(?:[^"]|"")*"/g, 'quoted').split(','));
+    return lines.find((line) => line[1] === type)?.[head!.indexOf(column)];
+  };
+  const csv = await file('csv', 'business');
+  expect(cell(csv, 'company_expense', 'project_id')).toBe('site-a');
+  expect(cell(csv, 'company_expense', 'gross_minor')).toBe('900');
+  expect(cell(csv, 'company_expense', 'claims_minor')).toBe('100');
+  expect(cell(csv, 'company_vendor_bill', 'project_id')).toBe('site-b');
+  expect(cell(csv, 'company_vendor_bill', 'funding_manager')).toBe('Employee A');
+  expect(cell(csv, 'company_vendor_bill', 'recovery_minor')).toBe('');
+  expect(cell(csv, 'company_vendor_advance', 'project_id')).toBe('');
+  const [group] = JSON.parse(await file('json', 'business')).groups;
+  expect(group.companyEntries[0].project_id).toBe('site-a');
+  expect(group.companyVendorEntries[0].project_id).toBe('site-b');
+
+  for (const format of ['csv', 'json']) expect(await file(format)).not.toMatch(/site-[ab]/);
 });
 describe('the day on an export', () => {
   afterEach(() => vi.useRealTimers());

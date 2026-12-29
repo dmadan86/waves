@@ -106,7 +106,7 @@ The few account tables both apps share are read in `public`, from a fixed list i
 | Function                          | What differs from the personal one                                                                          |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `business-sync`                   | Refuses personal commands with `PERSONAL_ONLY`; creates companies only                                      |
-| `business-export-data`            | Companies only. Says how a vendor was paid (`method`, CSV column `payment_method`)                          |
+| `business-export-data`            | Companies only. Adds how a vendor was paid (`method`, CSV `payment_method`) and each line's site            |
 | `business-invite-mint`, `-accept` | Company invites only                                                                                        |
 | `business-r2-sign`                | Files live under the key prefix `business/`. A profile photo can be shown, but is changed through `r2-sign` |
 | `business-receipt-parse`          | Reads a photo or text; never stores a receipt                                                               |

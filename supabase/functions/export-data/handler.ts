@@ -173,8 +173,9 @@ export async function handleExportData(request: Request, deps: ExportDeps): Prom
         scope?.type === 'company'
           ? caller
               .from('company_entries')
+              // The site, and for wages the two amounts its cost is made of: what a site's total needs.
               .select(
-                'id,group_id,member_id,paid_by_company,entry_kind,category,amount,currency,calc_mode,days,rate_minor,occurred_on,direction,status,note,review_note,reviewed_by,reviewed_at,version,created_at,updated_at,deleted_at,void_reason,vendor,gstin,invoice_no,gst_rate_bps,gst_amount_minor,distance_km,distance_unit,from_text,to_text,reimbursement_id,reimbursement_details',
+                `id,group_id,member_id,paid_by_company,entry_kind,category,amount,currency,calc_mode,days,rate_minor,occurred_on,direction,status,note,review_note,reviewed_by,reviewed_at,version,created_at,updated_at,deleted_at,void_reason,vendor,gstin,invoice_no,gst_rate_bps,gst_amount_minor,distance_km,distance_unit,from_text,to_text,reimbursement_id,reimbursement_details${business ? ',project_id,gross_minor,claims_minor' : ''}`,
               )
               .eq('group_id', groupId)
           : Promise.resolve({ data: [], error: null }),
@@ -186,7 +187,7 @@ export async function handleExportData(request: Request, deps: ExportDeps): Prom
           ? caller
               .from('company_vendor_entries')
               .select(
-                `id,vendor_id,kind,amount,occurred_on,note,status,review_note,funding_manager_id,received_at,version,deleted_at${business ? ',method' : ''}`,
+                `id,vendor_id,kind,amount,occurred_on,note,status,review_note,funding_manager_id,received_at,version,deleted_at${business ? ',method,project_id' : ''}`,
               )
               .eq('group_id', groupId)
           : Promise.resolve({ data: [], error: null }),
@@ -617,9 +618,12 @@ export async function handleExportData(request: Request, deps: ExportDeps): Prom
           10: `v${row.version}`,
           16: row.review_note ?? '',
           17: vendorName(entry, row.vendor_id),
-          35: row.funding_manager_id ? nameOf(row.funding_manager_id as string) : '',
+          [business ? rows[0]!.indexOf('funding_manager') : 35]: row.funding_manager_id
+            ? nameOf(row.funding_manager_id as string)
+            : '',
         };
         for (const [i, v] of Object.entries(vals)) cells[Number(i)] = v;
+        if (business) cells[rows[0]!.indexOf('project_id')] = String(row.project_id ?? '');
         const line = family(cells, null);
         if (business) {
           line.push(...Array(rows[0]!.length - 1 - line.length).fill(''), String(row.method ?? ''));
