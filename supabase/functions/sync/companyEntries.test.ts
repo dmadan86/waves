@@ -599,6 +599,59 @@ describe('company sync mutations', () => {
   });
 });
 
+describe("the person's calendar day on a converted estimate", () => {
+  const convert = async (app: 'public' | 'business', localDay?: unknown) => {
+    const scoped = caller();
+    const session = new SyncSession(scoped.client, service().client, OWNER, undefined, app);
+    const outcome = await session.apply(
+      mutation('company_doc.convert', {
+        docId: ENTRY,
+        billId: ENTRY,
+        ...(localDay !== undefined && { localDay }),
+      }),
+    );
+    return { outcome, rpc: scoped.rpc };
+  };
+  const plain = { p_doc_id: ENTRY, p_bill_id: ENTRY };
+
+  it('goes to the business function only', async () => {
+    expect((await convert('business', '2026-12-29')).rpc).toHaveBeenCalledWith(
+      'waves_company_doc_convert',
+      { ...plain, p_local_day: '2026-12-29' },
+    );
+    expect((await convert('public', '2026-12-29')).rpc).toHaveBeenCalledWith(
+      'waves_company_doc_convert',
+      plain,
+    );
+  });
+  it('is not invented for an older app', async () => {
+    expect((await convert('business')).rpc).toHaveBeenCalledWith(
+      'waves_company_doc_convert',
+      plain,
+    );
+  });
+  it.each(['2026-02-30', '29/12/2026', 20261229, '2026-12-29T04:01:00+05:30'])(
+    'refuses %s',
+    async (day) => {
+      const { outcome, rpc } = await convert('business', day);
+      expect(outcome).toMatchObject({ status: 'rejected', code: 'VALIDATION_FAILED' });
+      expect(rpc).not.toHaveBeenCalled();
+    },
+  );
+});
+
+it.each([
+  ['INVALID_PHONE: use digits, spaces, + ( ) - and an extension', 'INVALID_PHONE'],
+  ['INVALID_DATE: check the date on this device', 'INVALID_DATE'],
+])('answers %s with its code', async (message, code) => {
+  const scoped = caller();
+  scoped.rpc.mockResolvedValueOnce({ data: null, error: { code: '23514', message } } as never);
+  const session = new SyncSession(scoped.client, service().client, OWNER, undefined, 'business');
+  expect(
+    await session.apply(mutation('company_doc.convert', { docId: ENTRY, billId: ENTRY })),
+  ).toMatchObject({ status: 'rejected', code });
+});
+
 it('returns stale reviews as deterministic conflicts', async () => {
   const scoped = caller();
   scoped.rpc.mockResolvedValueOnce({

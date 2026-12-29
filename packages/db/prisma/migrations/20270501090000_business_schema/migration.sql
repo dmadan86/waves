@@ -8,7 +8,8 @@
 -- The tables, rules and functions start as a copy of the company side of `public` as of 20270427090000.
 -- Every function looks in `business` first; test/business-schema.test.ts lists which shared tables it may use.
 
-CREATE SCHEMA business;
+-- A local stack made it already (supabase/roles.sql), because its API will not start without it.
+CREATE SCHEMA IF NOT EXISTS business;
 GRANT USAGE ON SCHEMA business TO anon, authenticated, service_role;
 SET LOCAL check_function_bodies=false;
 SET LOCAL search_path='';
@@ -912,7 +913,7 @@ CREATE TABLE business.company_vendor_entries (
     CONSTRAINT company_vendor_entries_review_note_check CHECK (((review_note IS NULL) OR (length(review_note) <= 500))),
     CONSTRAINT company_vendor_entries_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text]))),
     CONSTRAINT company_vendor_entries_void_reason_check CHECK (((void_reason IS NULL) OR (length(void_reason) <= 500))),
-    CONSTRAINT vendor_entry_extras CHECK ((((kind = 'bill'::text) OR (due_on IS NULL)) AND ((kind = 'payment'::text) OR ((method IS NULL) AND (reference IS NULL) AND (receipt_no IS NULL))))),
+    CONSTRAINT vendor_entry_extras CHECK ((((kind = 'bill'::text) OR (due_on IS NULL)) AND ((kind <> 'bill'::text) OR (method IS NULL)) AND ((kind = 'payment'::text) OR ((reference IS NULL) AND (receipt_no IS NULL))))),
     CONSTRAINT vendor_entry_notes CHECK ((((kind = 'bill'::text) OR ((invoice_no IS NULL) AND (project_id IS NULL) AND (reply_note IS NULL) AND (replied_at IS NULL) AND (last_reminded_at IS NULL))) AND ((kind <> 'bill'::text) OR ((disputed_at IS NULL) AND (dispute_note IS NULL))))),
     CONSTRAINT vendor_entry_shape CHECK ((((kind = 'bill'::text) OR (status = 'approved'::text)) AND ((kind <> 'bill'::text) OR ((received_at IS NULL) AND (funding_manager_id IS NULL)))))
 );
@@ -1306,6 +1307,55 @@ $$;
 
 ALTER FUNCTION business.is_group_member(p_group_id uuid) OWNER TO postgres;
 
+-- The day a person means by "today". The server's own day is UTC: at 04:00 in India it is still yesterday, and at
+-- 22:00 in New York already tomorrow. The app sends its calendar day; without one (an older app) the server's day is
+-- used. A change made offline arrives days later and keeps the day it was made, up to 92 days back as for entries. No
+-- place is more than one day ahead of UTC, so anything later is a wrong clock.
+CREATE FUNCTION business.waves_company_day(p_local_day date, p_now timestamp with time zone DEFAULT now()) RETURNS date
+    LANGUAGE plpgsql STABLE
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+DECLARE v_server date:=(p_now AT TIME ZONE 'UTC')::date;
+BEGIN
+ IF p_local_day IS NULL THEN RETURN v_server; END IF;
+ IF p_local_day NOT BETWEEN v_server-92 AND v_server+1 THEN RAISE EXCEPTION 'INVALID_DATE: check the date on this device' USING ERRCODE='check_violation'; END IF;
+ RETURN p_local_day;
+END $$;
+
+ALTER FUNCTION business.waves_company_day(p_local_day date, p_now timestamp with time zone) OWNER TO postgres;
+
+-- The calendar day of a moment where the company is. A zone nobody can read counts as UTC.
+CREATE FUNCTION business.waves_company_day_at(p_group_id uuid, p_at timestamp with time zone) RETURNS date
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+BEGIN
+ RETURN (p_at AT TIME ZONE coalesce((SELECT time_zone FROM business.groups WHERE id=p_group_id),'UTC'))::date;
+EXCEPTION WHEN invalid_parameter_value THEN RETURN (p_at AT TIME ZONE 'UTC')::date;
+END $$;
+
+ALTER FUNCTION business.waves_company_day_at(p_group_id uuid, p_at timestamp with time zone) OWNER TO postgres;
+
+-- A phone number as a person types it: digits, + first, spaces, ( ) - . and an extension at the end. Digits of the
+-- app's other languages, odd spaces and the invisible marks a contacts app adds are made plain. A saved number that comes
+-- back unchanged is kept as it is, so an old bad one never blocks a change to another field.
+CREATE FUNCTION business.waves_company_phone(p_phone text, p_saved text DEFAULT NULL::text) RETURNS text
+    LANGUAGE plpgsql IMMUTABLE
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $_$
+DECLARE v text:=nullif(btrim(coalesce(p_phone,'')),'');
+BEGIN
+ IF v IS NULL OR v=btrim(p_saved) THEN RETURN v; END IF;
+ v:=translate(v,U&'\0660\0661\0662\0663\0664\0665\0666\0667\0668\0669\06F0\06F1\06F2\06F3\06F4\06F5\06F6\06F7\06F8\06F9\0966\0967\0968\0969\096A\096B\096C\096D\096E\096F\0BE6\0BE7\0BE8\0BE9\0BEA\0BEB\0BEC\0BED\0BEE\0BEF','0123456789012345678901234567890123456789');
+ v:=btrim(regexp_replace(translate(v,U&'\00A0\2007\2009\202F\2010\2011\2012\2013\2212\FF0B','    -----+'),U&'[\200B-\200F\202A-\202E\2060\2066-\2069\FEFF]','','g'));
+ IF length(v)>32 OR v !~* '^[+]?[0-9(). -]+((ext[.]?|x|#) ?[0-9]{1,6})?$'
+  OR length(regexp_replace(regexp_replace(v,'(ext[.]?|x|#).*$','','i'),'[^0-9]','','g')) NOT BETWEEN 3 AND 15 THEN
+  RAISE EXCEPTION 'INVALID_PHONE: use digits, spaces, + ( ) - and an extension' USING ERRCODE='check_violation'; END IF;
+ RETURN v;
+END $_$;
+
+ALTER FUNCTION business.waves_company_phone(p_phone text, p_saved text) OWNER TO postgres;
+
 CREATE FUNCTION business.waves_add_ghost_member(p_group_id uuid, p_name text, p_member_id uuid DEFAULT NULL::uuid, p_email text DEFAULT NULL::text, p_phone text DEFAULT NULL::text, p_profile_id uuid DEFAULT NULL::uuid) RETURNS uuid
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'business', 'public', 'pg_temp'
@@ -1340,6 +1390,19 @@ BEGIN
   END IF;
 
   IF business.waves_is_company(p_group_id) THEN PERFORM business.waves_company_actor(p_group_id); PERFORM 1 FROM business.groups WHERE id=p_group_id FOR UPDATE; END IF;
+  -- Letters are refused rather than dropped, and an extension cannot be matched to an account: its digits would
+  -- otherwise join the number. A replay of somebody already added is answered below.
+  IF btrim(coalesce(p_phone, '')) <> '' AND NOT EXISTS (SELECT 1 FROM business.group_members WHERE id = p_member_id AND group_id = p_group_id) THEN
+    v_phone := business.waves_company_phone(p_phone);
+    IF v_phone ~* '[x#]' THEN
+      RAISE EXCEPTION 'INVALID_PHONE: no extension here' USING ERRCODE = 'check_violation';
+    END IF;
+    v_phone := regexp_replace(v_phone, '[^0-9+]', '', 'g');
+    IF v_phone ~ '^\+' AND v_phone !~ '^\+[1-9][0-9]{7,14}$' THEN
+      RAISE EXCEPTION 'INVALID_PHONE: not a full number' USING ERRCODE = 'check_violation';
+    END IF;
+  END IF;
+
   -- A name is no longer required, because picking an email out of a contact
   -- card often carries no usable one. Something is still required.
   IF v_name IS NULL AND v_email IS NULL AND v_phone IS NULL THEN
@@ -2387,7 +2450,7 @@ BEGIN
      AND n.email_status = 'queued'
      AND n.kind = 'nudge'
      AND EXISTS (
-       SELECT 1 FROM public.push_tokens t
+       SELECT 1 FROM business.push_tokens t
        WHERE t.profile_id = n.profile_id AND t.revoked_at IS NULL
      );
 
@@ -2400,7 +2463,7 @@ BEGIN
        n.push_status = 'sent'
        OR (
          EXISTS (
-           SELECT 1 FROM public.push_tokens t
+           SELECT 1 FROM business.push_tokens t
            WHERE t.profile_id = n.profile_id AND t.revoked_at IS NULL
          )
          AND NOT (n.push_status = 'failed' AND n.push_attempts >= 3)
@@ -2513,6 +2576,17 @@ $$;
 
 ALTER FUNCTION business.waves_claim_member_as_me(p_member_id uuid) OWNER TO postgres;
 
+-- Which notification switch covers a kind: the personal list, plus the kinds only a business sends.
+CREATE FUNCTION business.waves_pref_key_for_kind(p_kind text) RETURNS text
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+  SELECT CASE p_kind WHEN 'company_vendor_order_received' THEN 'companyUpdates'
+         ELSE public.waves_pref_key_for_kind(p_kind) END;
+$$;
+REVOKE ALL ON FUNCTION business.waves_pref_key_for_kind(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION business.waves_pref_key_for_kind(text) TO service_role;
+
 CREATE FUNCTION business.waves_claim_push_notifications(p_limit integer DEFAULT 200) RETURNS TABLE(id uuid, kind text, title text, body text, deep_link text, payload jsonb, locale text, tokens text[])
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'business', 'public', 'pg_temp'
@@ -2561,9 +2635,9 @@ BEGIN
      SET push_status = 'suppressed',
          push_next_retry_at = NULL
    WHERE n.id = ANY(v_ids)
-     AND public.waves_pref_key_for_kind(n.kind) IS NOT NULL
+     AND business.waves_pref_key_for_kind(n.kind) IS NOT NULL
      AND NOT COALESCE(
-           (SELECT (p.notification_prefs ->> public.waves_pref_key_for_kind(n.kind))::boolean
+           (SELECT (p.notification_prefs ->> business.waves_pref_key_for_kind(n.kind))::boolean
               FROM public.profiles p WHERE p.id = n.profile_id),
            TRUE
          );
@@ -2598,7 +2672,7 @@ BEGIN
      AND n.push_status = 'queued'
      AND n.group_id IS NOT NULL
      AND EXISTS (
-       SELECT 1 FROM public.group_mutes m
+       SELECT 1 FROM business.group_mutes m
         WHERE m.owner_user_id = n.profile_id
           AND m.group_id = n.group_id
           AND m.deleted_at IS NULL
@@ -2619,7 +2693,7 @@ BEGIN
    WHERE n.id = ANY(v_ids)
      AND n.push_status = 'queued'
      AND NOT EXISTS (
-       SELECT 1 FROM public.push_tokens t
+       SELECT 1 FROM business.push_tokens t
        WHERE t.profile_id = n.profile_id AND t.revoked_at IS NULL
      );
 
@@ -2628,7 +2702,7 @@ BEGIN
   RETURN QUERY
   SELECT n.id, n.kind,
          CASE WHEN g.require_two_step THEN 'New activity in your company' ELSE n.title END,
-         CASE WHEN g.require_two_step THEN 'Open Waves to see it.' ELSE n.body END,
+         CASE WHEN g.require_two_step THEN 'Open Waves Business to see it.' ELSE n.body END,
          CASE WHEN g.require_two_step THEN NULL ELSE n.deep_link END,
          CASE WHEN g.require_two_step THEN '{}'::jsonb ELSE n.payload END,
          COALESCE(p.locale, 'en'),
@@ -2636,7 +2710,7 @@ BEGIN
   FROM business.notifications n
   LEFT JOIN public.profiles p ON p.id = n.profile_id
   LEFT JOIN business.groups g ON g.id = n.group_id
-  JOIN public.push_tokens t
+  JOIN business.push_tokens t
     ON t.profile_id = n.profile_id AND t.revoked_at IS NULL
   WHERE n.id = ANY(v_ids) AND n.push_status = 'queued'
   GROUP BY n.id, n.kind, n.title, n.body, n.deep_link, n.payload, p.locale, g.require_two_step;
@@ -2766,7 +2840,7 @@ CREATE FUNCTION business.waves_company_advance_owed(p_group_id uuid, p_member_id
 
 ALTER FUNCTION business.waves_company_advance_owed(p_group_id uuid, p_member_id uuid) OWNER TO postgres;
 
-CREATE FUNCTION business.waves_company_advance_writeoff(p_group_id uuid, p_entry_id uuid, p_member_id uuid, p_amount bigint, p_reason text) RETURNS uuid
+CREATE FUNCTION business.waves_company_advance_writeoff(p_group_id uuid, p_entry_id uuid, p_member_id uuid, p_amount bigint, p_reason text, p_local_day date DEFAULT NULL::date) RETURNS uuid
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'business', 'public', 'pg_temp'
     AS $$
@@ -2777,6 +2851,7 @@ BEGIN
  IF p_entry_id IS NULL OR p_member_id IS NULL OR p_amount IS NULL OR p_amount<=0 THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
  IF length(v_reason)<1 THEN RAISE EXCEPTION 'REASON_REQUIRED' USING ERRCODE='check_violation'; END IF;
  IF length(v_reason)>200 THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
+ -- The day is not in the hash: a repeat after midnight is still the same write-off and keeps the day it was saved with.
  h:=encode(sha256(convert_to(jsonb_build_array(p_group_id,p_member_id,p_amount::text,v_reason)::text,'UTF8')),'hex');
  PERFORM pg_advisory_xact_lock(hashtextextended(p_entry_id::text,0));
  SELECT * INTO ex FROM business.company_entries WHERE id=p_entry_id;
@@ -2790,11 +2865,11 @@ BEGIN
  IF p_amount>business.waves_company_advance_owed(p_group_id,p_member_id) THEN RAISE EXCEPTION 'WRITEOFF_TOO_HIGH' USING ERRCODE='check_violation'; END IF;
  SELECT default_currency INTO cur FROM business.groups WHERE id=p_group_id;
  INSERT INTO business.company_entries(id,group_id,member_id,entry_kind,amount,currency,calc_mode,occurred_on,status,note,created_by,updated_by,request_hash)
- VALUES(p_entry_id,p_group_id,p_member_id,'advance_writeoff',p_amount,cur,'typed',current_date,'approved',v_reason,actor,actor,h);
+ VALUES(p_entry_id,p_group_id,p_member_id,'advance_writeoff',p_amount,cur,'typed',business.waves_company_day(coalesce(p_local_day,business.waves_company_day_at(p_group_id,now()))),'approved',v_reason,actor,actor,h);
  RETURN p_entry_id;
 END $$;
 
-ALTER FUNCTION business.waves_company_advance_writeoff(p_group_id uuid, p_entry_id uuid, p_member_id uuid, p_amount bigint, p_reason text) OWNER TO postgres;
+ALTER FUNCTION business.waves_company_advance_writeoff(p_group_id uuid, p_entry_id uuid, p_member_id uuid, p_amount bigint, p_reason text, p_local_day date) OWNER TO postgres;
 
 CREATE FUNCTION business.waves_company_agent_allowed(p_group_id uuid) RETURNS boolean
     LANGUAGE plpgsql STABLE SECURITY DEFINER
@@ -3118,6 +3193,8 @@ CREATE FUNCTION business.waves_company_block_guard() RETURNS trigger
     AS $$
 DECLARE g uuid;
 BEGIN
+ -- Deleting an account is never refused because of a business's state (see waves_company_storage_profile_cleanup).
+ IF current_setting('waves.account_erasure',true)='on' THEN RETURN COALESCE(NEW,OLD); END IF;
  IF TG_ARGV[0] IS DISTINCT FROM 'hard' AND public.waves_current_profile_id() IS NULL THEN RETURN COALESCE(NEW,OLD); END IF;
  g:=(to_jsonb(CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END)->>'group_id')::uuid;
  IF business.waves_company_is_blocked(g) THEN RAISE EXCEPTION 'COMPANY_BLOCKED' USING ERRCODE='insufficient_privilege'; END IF;
@@ -3132,11 +3209,10 @@ CREATE FUNCTION business.waves_company_block_member_guard() RETURNS trigger
     AS $$
 DECLARE keep text[]:=ARRAY['updated_at','updated_seq'];
 BEGIN
+ IF current_setting('waves.account_erasure',true)='on' THEN RETURN NEW; END IF;
  IF TG_OP='UPDATE' THEN
   -- Leaving also clears the person's manager link, so that rides along with a left_at change.
   IF NEW.left_at IS DISTINCT FROM OLD.left_at THEN keep:=keep||ARRAY['left_at','manager_id']; END IF;
-  -- Account erasure detaches the profile and blanks personal details; nothing else may edit them.
-  IF NEW.profile_id IS NULL AND OLD.profile_id IS NOT NULL THEN keep:=keep||ARRAY['profile_id','ghost_name','payment_handle','payment_rail','vpa','invite_email','invite_phone']; END IF;
   IF public.waves_current_profile_id() IS NULL OR (to_jsonb(NEW)-keep)=(to_jsonb(OLD)-keep) THEN RETURN NEW; END IF;
  END IF;
  IF business.waves_company_is_blocked(NEW.group_id) THEN RAISE EXCEPTION 'COMPANY_BLOCKED' USING ERRCODE='insufficient_privilege'; END IF;
@@ -3244,6 +3320,7 @@ BEGIN
  IF jsonb_typeof(p_data) IS DISTINCT FROM 'object'
   OR EXISTS(SELECT 1 FROM jsonb_object_keys(p_data) x WHERE x NOT IN ('bankName','bankAccount','ifsc','upi','pan','address','phone','email','gstin','note')) THEN
   RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
+ -- The phone is checked by the caller, who knows the saved one.
  FOREACH k IN ARRAY ARRAY['bankName','bankAccount','ifsc','upi','pan','address','phone','email','gstin','note'] LOOP
   IF jsonb_typeof(p_data->k) NOT IN ('string','null') AND p_data ? k THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
   v:=nullif(btrim(coalesce(p_data->>k,'')),'');
@@ -3254,7 +3331,7 @@ BEGIN
    END IF;
    IF (k='bankName' AND length(v)>120) OR (k='bankAccount' AND v !~ '^[0-9A-Za-z]{4,34}$')
     OR (k='ifsc' AND v !~ '^[A-Z]{4}0[A-Z0-9]{6}$') OR (k='upi' AND v !~ '^[^@[:space:]]{1,100}@[^@[:space:]]{1,100}$')
-    OR (k='pan' AND v !~ '^[A-Z]{5}[0-9]{4}[A-Z]$') OR (k='address' AND length(v)>300) OR (k='phone' AND (length(v)>32 OR v !~ '^[+0-9().[:space:]-]{3,}$'))
+    OR (k='pan' AND v !~ '^[A-Z]{5}[0-9]{4}[A-Z]$') OR (k='address' AND length(v)>300)
     OR (k='email' AND (length(v)>120 OR v !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'))
     OR (k='note' AND length(v)>500) THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
   END IF;
@@ -3409,10 +3486,11 @@ BEGIN
  v_comp:=CASE WHEN p_data ? 'company' THEN nullif(btrim(coalesce(p_data->>'company','')),'') ELSE r.company_name END;
  v_cat:=CASE WHEN p_data ? 'category' THEN nullif(btrim(coalesce(p_data->>'category','')),'') ELSE r.category END;
  v_prio:=CASE WHEN p_data ? 'priority' THEN coalesce(nullif(p_data->>'priority',''),'normal') ELSE coalesce(r.priority,'normal') END;
+ v_phone:=business.waves_company_phone(v_phone,r.phone);
  IF length(coalesce(v_email,''))>200 OR (v_email IS NOT NULL AND v_email !~ '^[^@\s]+@[^@\s]+$') OR length(coalesce(v_comp,''))>120 OR length(coalesce(v_cat,''))>60 OR v_prio NOT IN ('normal','urgent','high') THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
  IF coalesce(p_data->>'expectedValue','') !~ '^\d{0,16}$' THEN RAISE EXCEPTION 'INVALID_DATA: value' USING ERRCODE='check_violation'; END IF;
  v_val:=nullif(p_data->>'expectedValue','')::bigint;
- IF v_name='' OR length(v_name)>120 OR length(coalesce(v_phone,''))>32 OR length(coalesce(v_need,''))>500 OR length(coalesce(v_addr,''))>300 OR length(coalesce(v_lost,''))>200
+ IF v_name='' OR length(v_name)>120 OR length(coalesce(v_need,''))>500 OR length(coalesce(v_addr,''))>300 OR length(coalesce(v_lost,''))>200
   OR v_src NOT IN ('walk_in','call','whatsapp','referral','other') OR v_stage NOT IN ('inquiry','quoted','client','lost') THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
  IF v_stage<>'lost' THEN v_lost:=NULL; END IF;
  BEGIN v_owner:=nullif(p_data->>'ownerMemberId','')::uuid; EXCEPTION WHEN invalid_text_representation THEN RAISE EXCEPTION 'INVALID_DATA: owner' USING ERRCODE='check_violation'; END;
@@ -3525,7 +3603,7 @@ BEGIN
  -- were added (that would grant themselves leave); the owner and their manager can set any date. Clamped, not refused.
  IF p_member_id=v_me AND NOT (business.is_group_admin(p_group_id) OR business.waves_company_team(p_group_id,p_member_id)) AND v_joined IS NOT NULL
   AND v_joined IS DISTINCT FROM (SELECT joined_on FROM business.company_member_dates WHERE group_id=p_group_id AND member_id=p_member_id AND deleted_at IS NULL) THEN -- an unchanged, owner-set date stays
-  SELECT (created_at AT TIME ZONE 'UTC')::date INTO v_added FROM business.group_members WHERE id=p_member_id;
+  SELECT business.waves_company_day_at(p_group_id,created_at) INTO v_added FROM business.group_members WHERE id=p_member_id;
   v_joined:=greatest(v_joined,v_added);
  END IF;
  SELECT * INTO r FROM business.company_member_dates WHERE group_id=p_group_id AND member_id=p_member_id FOR UPDATE;
@@ -3638,6 +3716,7 @@ BEGIN
  PERFORM 1 FROM business.groups WHERE id=p_group_id FOR UPDATE;
  SELECT * INTO old FROM business.company_details_secure WHERE group_id=p_group_id;
  chg:=(old.bank_name,old.bank_account,old.ifsc,old.upi) IS DISTINCT FROM (d->>'bankName',d->>'bankAccount',d->>'ifsc',d->>'upi');
+ d:=d||jsonb_build_object('phone',business.waves_company_phone(d->>'phone',(SELECT phone FROM business.company_details WHERE group_id=p_group_id)));
  INSERT INTO business.company_details(group_id,address,phone,email,gstin,note,updated_by,updated_by_name)
  VALUES(p_group_id,d->>'address',d->>'phone',d->>'email',d->>'gstin',d->>'note',me,nm)
  ON CONFLICT(group_id) DO UPDATE SET address=excluded.address,phone=excluded.phone,email=excluded.email,gstin=excluded.gstin,note=excluded.note,
@@ -3665,7 +3744,7 @@ END $$;
 
 ALTER FUNCTION business.waves_company_distance_unit_set(p_group_id uuid, p_unit text) OWNER TO postgres;
 
-CREATE FUNCTION business.waves_company_doc_convert(p_doc_id uuid, p_bill_id uuid) RETURNS uuid
+CREATE FUNCTION business.waves_company_doc_convert(p_doc_id uuid, p_bill_id uuid, p_local_day date DEFAULT NULL::date) RETURNS uuid
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'business', 'public', 'pg_temp'
     AS $$
@@ -3683,13 +3762,13 @@ BEGIN
  IF EXISTS(SELECT 1 FROM business.company_documents WHERE id = p_bill_id) THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE = 'insufficient_privilege'; END IF;
  SELECT coalesce(max(number), 0) + 1 INTO v_n FROM business.company_documents WHERE group_id = r.group_id AND doc_type = 'bill';
  INSERT INTO business.company_documents(id, group_id, doc_type, number, customer_name, customer_phone, doc_date, items, discount_minor, total_minor, currency, notes, status, converted_from, created_by, updated_by, client_id, inquiry_id, tax_label, tax_bp, tax_minor)
- VALUES(p_bill_id, r.group_id, 'bill', v_n, r.customer_name, r.customer_phone, current_date, r.items, r.discount_minor, r.total_minor, r.currency, r.notes, 'unpaid', r.id, v_me, v_me, r.client_id, r.inquiry_id, r.tax_label, r.tax_bp, r.tax_minor);
+ VALUES(p_bill_id, r.group_id, 'bill', v_n, r.customer_name, r.customer_phone, business.waves_company_day(coalesce(p_local_day,business.waves_company_day_at(r.group_id,now()))), r.items, r.discount_minor, r.total_minor, r.currency, r.notes, 'unpaid', r.id, v_me, v_me, r.client_id, r.inquiry_id, r.tax_label, r.tax_bp, r.tax_minor);
  UPDATE business.company_documents SET converted_to = p_bill_id, status = CASE WHEN status IN ('draft','sent') THEN 'accepted' ELSE status END,
   version = version + 1, updated_by = v_me, updated_at = now() WHERE id = p_doc_id;
  RETURN p_bill_id;
 END $$;
 
-ALTER FUNCTION business.waves_company_doc_convert(p_doc_id uuid, p_bill_id uuid) OWNER TO postgres;
+ALTER FUNCTION business.waves_company_doc_convert(p_doc_id uuid, p_bill_id uuid, p_local_day date) OWNER TO postgres;
 
 CREATE FUNCTION business.waves_company_doc_items(p_items jsonb) RETURNS jsonb
     LANGUAGE plpgsql IMMUTABLE
@@ -3778,7 +3857,7 @@ BEGIN
   WHERE k NOT IN ('docType','customerName','customerPhone','docDate','items','discountMinor','notes','clientId','inquiryId','dueOn','tax')) THEN RAISE EXCEPTION 'INVALID_DATA'; END IF;
  v_type := p_data->>'docType'; v_name := btrim(coalesce(p_data->>'customerName','')); v_phone := nullif(btrim(coalesce(p_data->>'customerPhone','')),'');
  v_notes := nullif(btrim(coalesce(p_data->>'notes','')),''); v_date := p_data->>'docDate';
- IF v_type NOT IN ('estimate','bill') OR v_name = '' OR length(v_name) > 120 OR length(coalesce(v_phone,'')) > 32 OR length(coalesce(v_notes,'')) > 1000
+ IF v_type NOT IN ('estimate','bill') OR v_name = '' OR length(v_name) > 120 OR length(coalesce(v_notes,'')) > 1000
   OR coalesce(v_date,'') !~ '^\d{4}-\d{2}-\d{2}$' OR coalesce(p_data->>'discountMinor','0') !~ '^\d{1,16}$' THEN RAISE EXCEPTION 'INVALID_DATA'; END IF;
  v_disc := coalesce(p_data->>'discountMinor','0')::bigint;
  BEGIN v_client := nullif(p_data->>'clientId','')::uuid; EXCEPTION WHEN invalid_text_representation THEN RAISE EXCEPTION 'INVALID_DATA: client'; END;
@@ -3799,7 +3878,8 @@ BEGIN
  END IF;
  PERFORM 1 FROM business.groups WHERE id = p_group_id FOR UPDATE;
  SELECT * INTO r FROM business.company_documents WHERE id = p_doc_id;
- IF FOUND AND NOT (p_data ? 'tax') THEN v_tax_label := r.tax_label; v_tax_bp := r.tax_bp; END IF;
+ v_phone := business.waves_company_phone(v_phone, r.customer_phone);
+ IF r.id IS NOT NULL AND NOT (p_data ? 'tax') THEN v_tax_label := r.tax_label; v_tax_bp := r.tax_bp; END IF;
  v_tax := business.waves_company_doc_tax((it->>'subtotal')::bigint - v_disc, v_tax_bp);
  v_total := (it->>'subtotal')::bigint - v_disc + v_tax;
  IF v_total > 9000000000000000 THEN RAISE EXCEPTION 'INVALID_DATA: too large'; END IF;
@@ -3922,11 +4002,11 @@ END $$;
 
 ALTER FUNCTION business.waves_company_employment_guard() OWNER TO postgres;
 
-CREATE FUNCTION business.waves_company_employment_set(p_group_id uuid, p_member_id uuid, p_employed boolean, p_ended_on date DEFAULT NULL::date, p_note text DEFAULT NULL::text, p_clear_employee_id boolean DEFAULT false, p_new_employee_id text DEFAULT NULL::text, p_reason text DEFAULT NULL::text) RETURNS void
+CREATE FUNCTION business.waves_company_employment_set(p_group_id uuid, p_member_id uuid, p_employed boolean, p_ended_on date DEFAULT NULL::date, p_note text DEFAULT NULL::text, p_clear_employee_id boolean DEFAULT false, p_new_employee_id text DEFAULT NULL::text, p_reason text DEFAULT NULL::text, p_local_day date DEFAULT NULL::date) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'business', 'public', 'pg_temp'
     AS $$
-DECLARE me uuid; t business.group_members%ROWTYPE; v_note text:=nullif(btrim(coalesce(p_note,'')),''); v_day date:=coalesce(p_ended_on,current_date); v_reason text:=nullif(btrim(coalesce(p_reason,'')),'');
+DECLARE me uuid; t business.group_members%ROWTYPE; v_note text:=nullif(btrim(coalesce(p_note,'')),''); v_day date; v_reason text:=nullif(btrim(coalesce(p_reason,'')),'');
 BEGIN
  me:=business.waves_company_actor(p_group_id);
  IF p_employed IS NULL THEN RAISE EXCEPTION 'INVALID_DATA'; END IF;
@@ -3946,6 +4026,7 @@ BEGIN
   RETURN;
  END IF;
  IF t.left_at IS NOT NULL OR t.removed_at IS NOT NULL THEN RETURN; END IF;
+ v_day:=coalesce(p_ended_on,business.waves_company_day(coalesce(p_local_day,business.waves_company_day_at(p_group_id,now()))));
  IF v_day>current_date+1 OR v_day<current_date-3650 OR length(coalesce(v_note,''))>200 THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
  IF t.role::text='manager' THEN
   IF (business.waves_company_pool_balance(p_group_id,t.id)->>'balance')::numeric<>0 THEN RAISE EXCEPTION 'MANAGER_HAS_POOL'; END IF;
@@ -3959,7 +4040,7 @@ BEGIN
 EXCEPTION WHEN unique_violation THEN RAISE EXCEPTION 'EMPLOYEE_ID_TAKEN' USING ERRCODE='check_violation';
 END $$;
 
-ALTER FUNCTION business.waves_company_employment_set(p_group_id uuid, p_member_id uuid, p_employed boolean, p_ended_on date, p_note text, p_clear_employee_id boolean, p_new_employee_id text, p_reason text) OWNER TO postgres;
+ALTER FUNCTION business.waves_company_employment_set(p_group_id uuid, p_member_id uuid, p_employed boolean, p_ended_on date, p_note text, p_clear_employee_id boolean, p_new_employee_id text, p_reason text, p_local_day date) OWNER TO postgres;
 
 CREATE FUNCTION business.waves_company_employment_type_set(p_group_id uuid, p_member_id uuid, p_type text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
@@ -3982,7 +4063,8 @@ CREATE FUNCTION business.waves_company_entry_bounds(p_amount numeric, p_day date
 BEGIN
  IF p_amount IS NULL OR p_amount > 100000000000 THEN RAISE EXCEPTION 'INVALID_AMOUNT: too large' USING ERRCODE='check_violation'; END IF;
  IF p_strict AND (p_day IS NULL OR p_day > current_date+1) THEN RAISE EXCEPTION 'INVALID_DATE: not in the future' USING ERRCODE='check_violation'; END IF;
- IF p_strict AND p_day < current_date-coalesce((SELECT value FROM public.app_config WHERE key='company_entry_back_days'),92) THEN
+ -- One day of slack: west of UTC the first day an app offers is a day earlier than the server's.
+ IF p_strict AND p_day < current_date-1-coalesce((SELECT value FROM public.app_config WHERE key='company_entry_back_days'),92) THEN
   RAISE EXCEPTION 'INVALID_DATE: older than % days',coalesce((SELECT value FROM public.app_config WHERE key='company_entry_back_days'),92) USING ERRCODE='check_violation'; END IF;
 END $$;
 
@@ -4285,7 +4367,7 @@ BEGIN
  IF NOT business.is_group_admin(p_group_id) AND NOT EXISTS(SELECT 1 FROM business.group_members WHERE id=v_me AND role::text='manager') THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege'; END IF;
  IF v_title='' OR length(v_title)>100 THEN RAISE EXCEPTION 'INVALID_DATA: title'; END IF;
  IF v_time IS NOT NULL AND v_time !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' THEN RAISE EXCEPTION 'INVALID_DATA: time'; END IF;
- IF p_day IS NULL OR p_day<current_date-400 OR p_day>current_date+730 THEN RAISE EXCEPTION 'INVALID_DATA: day'; END IF;
+ IF p_day IS NULL OR p_day<current_date-401 OR p_day>current_date+731 THEN RAISE EXCEPTION 'INVALID_DATA: day'; END IF;
  IF cardinality(v_people)>200 THEN RAISE EXCEPTION 'INVALID_DATA: people'; END IF;
  IF p_project_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM business.company_projects WHERE id=p_project_id AND group_id=p_group_id AND deleted_at IS NULL) THEN RAISE EXCEPTION 'INVALID_DATA: site'; END IF;
  SELECT array_agg(DISTINCT x) INTO v_people FROM unnest(v_people) x;
@@ -4661,7 +4743,7 @@ BEGIN
  v_me:=business.waves_company_actor(p_group_id);
  IF NOT business.is_group_admin(p_group_id) THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege'; END IF;
  IF v_name='' OR length(v_name)>80 THEN RAISE EXCEPTION 'INVALID_DATA: name'; END IF;
- IF p_start IS NULL OR p_end IS NULL OR p_end<p_start OR p_end-p_start>30 OR p_start<current_date-400 OR p_end>current_date+730 THEN RAISE EXCEPTION 'INVALID_DATA: day'; END IF;
+ IF p_start IS NULL OR p_end IS NULL OR p_end<p_start OR p_end-p_start>30 OR p_start<current_date-401 OR p_end>current_date+731 THEN RAISE EXCEPTION 'INVALID_DATA: day'; END IF;
  SELECT * INTO r FROM business.company_holidays WHERE id=p_id FOR UPDATE;
  IF FOUND THEN
   IF r.group_id<>p_group_id THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege'; END IF;
@@ -4780,7 +4862,7 @@ BEGIN
  SELECT * INTO t FROM business.company_leave_types WHERE id=p_type_id AND group_id=p_group_id;
  IF NOT FOUND THEN RETURN NULL; END IF;
  SELECT coalesce((SELECT joined_on FROM business.company_member_dates WHERE group_id=p_group_id AND member_id=p_member_id AND deleted_at IS NULL),
-  (SELECT (created_at AT TIME ZONE 'UTC')::date FROM business.group_members WHERE id=p_member_id AND group_id=p_group_id)) INTO v_join;
+  (SELECT business.waves_company_day_at(p_group_id,created_at) FROM business.group_members WHERE id=p_member_id AND group_id=p_group_id)) INTO v_join;
  IF v_join IS NULL THEN RETURN NULL; END IF;
  v_first:=extract(year FROM v_join)::int*12+extract(month FROM v_join)::int-1+CASE WHEN extract(day FROM v_join)>15 THEN 1 ELSE 0 END;
  v_last:=extract(year FROM p_as_of)::int*12+extract(month FROM p_as_of)::int-1;
@@ -4889,10 +4971,10 @@ BEGIN
   IF p_leave_type_id IS NULL AND EXISTS(SELECT 1 FROM business.company_leave_types WHERE group_id=p_group_id AND deleted_at IS NULL) THEN RAISE EXCEPTION 'INVALID_DATA: leave type'; END IF;
  END IF;
  IF length(coalesce(v_reason,''))>200 THEN RAISE EXCEPTION 'INVALID_DATA: reason'; END IF;
- IF p_start IS NULL OR p_end IS NULL OR p_end<p_start OR p_end-p_start>59 OR p_end>current_date+365 THEN RAISE EXCEPTION 'INVALID_DATA: day'; END IF;
+ IF p_start IS NULL OR p_end IS NULL OR p_end<p_start OR p_end-p_start>59 OR p_end>current_date+366 THEN RAISE EXCEPTION 'INVALID_DATA: day'; END IF;
  -- Leave may go back to the day the person joined (their employment start), never before it.
  SELECT coalesce((SELECT joined_on FROM business.company_member_dates WHERE group_id=p_group_id AND member_id=p_member_id AND deleted_at IS NULL),
-  (SELECT (created_at AT TIME ZONE 'UTC')::date FROM business.group_members WHERE id=p_member_id AND group_id=p_group_id)) INTO v_join;
+  (SELECT business.waves_company_day_at(p_group_id,created_at) FROM business.group_members WHERE id=p_member_id AND group_id=p_group_id)) INTO v_join;
  IF v_join IS NULL OR p_start<v_join THEN RAISE EXCEPTION 'INVALID_DATA: before joining'; END IF;
  IF coalesce(p_half,false) AND p_start<>p_end THEN RAISE EXCEPTION 'INVALID_DATA: half day'; END IF;
  SELECT role::text INTO v_role FROM business.group_members WHERE id=p_member_id AND group_id=p_group_id AND left_at IS NULL AND removed_at IS NULL AND merged_into_member_id IS NULL;
@@ -4941,8 +5023,8 @@ BEGIN
   UPDATE business.company_leave_types SET name=v_name,accrual_days_per_month=p_accrual,carry_forward=p_carry,carry_forward_cap=CASE WHEN p_carry THEN p_carry_cap END,
    annual_cap=p_annual_cap,paid=p_paid,allow_overdraw=p_allow_overdraw,active=p_active,deleted_at=NULL,updated_at=now() WHERE id=p_id;
  ELSE
-  INSERT INTO business.company_leave_types(id,group_id,name,accrual_days_per_month,carry_forward,carry_forward_cap,annual_cap,paid,allow_overdraw,active)
-  VALUES(p_id,p_group_id,v_name,p_accrual,p_carry,CASE WHEN p_carry THEN p_carry_cap END,p_annual_cap,p_paid,p_allow_overdraw,p_active);
+  INSERT INTO business.company_leave_types(id,group_id,name,accrual_days_per_month,carry_forward,carry_forward_cap,annual_cap,paid,allow_overdraw,active,starts_on)
+  VALUES(p_id,p_group_id,v_name,p_accrual,p_carry,CASE WHEN p_carry THEN p_carry_cap END,p_annual_cap,p_paid,p_allow_overdraw,p_active,business.waves_company_day_at(p_group_id,now()));
  END IF;
 END $$;
 
@@ -4954,8 +5036,8 @@ CREATE FUNCTION business.waves_company_leave_types_seed(p_group_id uuid) RETURNS
     AS $$
 BEGIN
  IF EXISTS(SELECT 1 FROM business.company_leave_types WHERE group_id=p_group_id) THEN RETURN; END IF;
- INSERT INTO business.company_leave_types(group_id,name,kind,accrual_days_per_month,carry_forward,paid)
- SELECT g.id,v.name,v.kind,1,v.carry,g.company_paid_leave FROM business.groups g,
+ INSERT INTO business.company_leave_types(group_id,name,kind,accrual_days_per_month,carry_forward,paid,starts_on)
+ SELECT g.id,v.name,v.kind,1,v.carry,g.company_paid_leave,business.waves_company_day_at(g.id,now()) FROM business.groups g,
   (VALUES ('Casual','casual',true),('Sick','sick',false)) AS v(name,kind,carry) WHERE g.id=p_group_id;
 END $$;
 
@@ -4990,6 +5072,8 @@ CREATE FUNCTION business.waves_company_lifecycle_guard() RETURNS trigger
     SET search_path TO 'business', 'public', 'pg_temp'
     AS $$
 BEGIN
+ -- A deleted account has its own last-owner check, waves_company_owner_erase_guard, which names the business.
+ IF current_setting('waves.account_erasure',true)='on' THEN RETURN NEW; END IF;
  IF NOT business.waves_is_company(NEW.group_id) THEN RETURN NEW; END IF;
  IF OLD.role::text='admin' AND OLD.left_at IS NULL AND OLD.removed_at IS NULL
   AND (NEW.left_at IS NOT NULL OR NEW.removed_at IS NOT NULL OR NEW.role IS DISTINCT FROM OLD.role) THEN
@@ -5278,6 +5362,7 @@ DECLARE
   v_title  text;
   v_body   text;
   v_vendor uuid;
+  v_staff  uuid;
   v_vname  text;
   v_added  uuid;
   v_cur    text;
@@ -5467,11 +5552,29 @@ BEGIN
             'company_vendor_order:' || NEW.id);
         END IF;
       ELSE
-        -- The vendor answered or delivered: whoever sent the order hears.
+        -- Whoever sent the order hears, unless they did it themselves (waves_company_notify leaves the actor out).
+        -- Staff close the order of a vendor without a login, so the name is that of the person acting, and "received"
+        -- is its own kind: the wording for the vendor's own answer is "delivered your order".
         v_kind := 'company_vendor_order_' || NEW.status;
+        v_actor := v_vendor;
+        v_title := v_vname || ' updated your order';
+        SELECT m.id, COALESCE(NULLIF(btrim(p.display_name), ''), 'Someone') INTO v_staff, v_name
+          FROM business.group_members m JOIN public.profiles p ON p.id = m.profile_id
+         WHERE m.group_id = NEW.group_id AND m.profile_id = public.waves_current_profile_id()
+           AND m.left_at IS NULL AND m.removed_at IS NULL AND m.merged_into_member_id IS NULL
+           AND m.id IS DISTINCT FROM v_vendor;
+        IF v_staff IS NOT NULL THEN
+          v_actor := v_staff;
+          v_vname := v_name;
+          v_title := v_name || ' updated your order';
+          IF NEW.status = 'delivered' THEN
+            v_kind := 'company_vendor_order_received';
+            v_title := v_name || ' marked your order as received';
+          END IF;
+        END IF;
         PERFORM business.waves_company_notify(NEW.group_id,
-          ARRAY(SELECT m.id FROM business.group_members m WHERE m.id = NEW.created_by AND m.role::text IN ('admin', 'manager')), v_vendor, v_kind,
-          v_vname || ' updated your order', 'Order #' || NEW.order_no,
+          ARRAY(SELECT m.id FROM business.group_members m WHERE m.id = NEW.created_by AND m.role::text IN ('admin', 'manager')), v_actor, v_kind,
+          v_title, 'Order #' || NEW.order_no,
           jsonb_build_object('name', COALESCE(v_vname, ''), 'count', NEW.order_no::text),
           v_kind || ':' || NEW.id || ':' || NEW.updated_seq,
           'waves://group/' || NEW.group_id::text || '/company-vendor-order-detail?orderId=' || NEW.id::text);
@@ -5763,7 +5866,8 @@ BEGIN
  IF TG_OP='DELETE' THEN RETURN OLD; END IF;
  IF TG_OP='UPDATE' AND (NEW.funding_manager_id IS DISTINCT FROM OLD.funding_manager_id OR ((OLD.funding_manager_id IS NOT NULL OR OLD.wage_run_id IS NOT NULL) AND (NEW.member_id,NEW.group_id) IS DISTINCT FROM (OLD.member_id,OLD.group_id))) THEN RAISE EXCEPTION 'ENTRY_SCOPE_IMMUTABLE'; END IF;
  IF NEW.project_id IS NOT NULL AND (TG_OP='INSERT' OR NEW.project_id IS DISTINCT FROM OLD.project_id) AND NOT EXISTS(SELECT 1 FROM business.company_projects WHERE id=NEW.project_id AND group_id=NEW.group_id AND archived_at IS NULL AND deleted_at IS NULL) THEN RAISE EXCEPTION 'INVALID_PROJECT'; END IF;
- IF NEW.funding_manager_id IS NOT NULL AND TG_OP='INSERT' AND NOT EXISTS(SELECT 1 FROM business.group_members WHERE id=NEW.funding_manager_id AND group_id=NEW.group_id AND role::text='manager' AND left_at IS NULL AND removed_at IS NULL) THEN RAISE EXCEPTION 'INVALID_MANAGER'; END IF;
+ -- Cash a manager still held when they deleted their account can be taken back or corrected, but not added to.
+ IF NEW.funding_manager_id IS NOT NULL AND TG_OP='INSERT' AND NOT EXISTS(SELECT 1 FROM business.group_members WHERE id=NEW.funding_manager_id AND group_id=NEW.group_id AND role::text='manager' AND (NEW.entry_kind IN ('pool_return','pool_adjustment') OR left_at IS NULL AND removed_at IS NULL)) THEN RAISE EXCEPTION 'INVALID_MANAGER'; END IF;
  RETURN NEW;
 END $$;
 
@@ -5775,6 +5879,8 @@ CREATE FUNCTION business.waves_company_phase4_member_guard() RETURNS trigger
     AS $$
 DECLARE actor uuid;
 BEGIN
+ -- A deleted account goes with a team, open invites or cash in hand; waves_company_storage_profile_cleanup settles them.
+ IF current_setting('waves.account_erasure',true)='on' THEN RETURN NEW; END IF;
  IF NOT business.waves_is_company(NEW.group_id) THEN
   IF NEW.role::text='manager' OR NEW.manager_id IS NOT NULL THEN RAISE EXCEPTION 'COMPANY_ONLY'; END IF;
   RETURN NEW;
@@ -5935,7 +6041,9 @@ BEGIN
  FROM business.company_projects p LEFT JOIN business.company_project_budgets b ON b.project_id=p.id
  CROSS JOIN LATERAL (SELECT coalesce(sum(CASE WHEN e.entry_kind='pool_return' THEN -e.amount ELSE e.amount END) FILTER(WHERE e.entry_kind IN ('allocation','pool_return','pool_adjustment','pool_request')),0) allocated,
  coalesce(sum(CASE WHEN e.entry_kind='wage_payment' THEN e.gross_minor-e.claims_minor ELSE e.amount END) FILTER(WHERE e.entry_kind IN ('expense','allowance','wages','wage_payment')),0)
-  + (SELECT coalesce(sum(s.amount_minor),0) FROM business.company_wage_splits s JOIN business.company_entries w ON w.id=s.entry_id WHERE s.project_id=p.id AND s.deleted_at IS NULL AND w.deleted_at IS NULL AND w.status IN ('approved','reimbursed') AND w.occurred_on BETWEEN p_from AND p_to) spent
+  + (SELECT coalesce(sum(s.amount_minor),0) FROM business.company_wage_splits s JOIN business.company_entries w ON w.id=s.entry_id WHERE s.project_id=p.id AND s.deleted_at IS NULL AND w.deleted_at IS NULL AND w.status IN ('approved','reimbursed') AND w.occurred_on BETWEEN p_from AND p_to)
+  -- A vendor's bill is the cost, on the day of the bill; paying it later is not a second one.
+  + (SELECT coalesce(sum(v.amount),0) FROM business.company_vendor_entries v WHERE v.group_id=p_group_id AND v.project_id=p.id AND v.kind='bill' AND v.status='approved' AND v.deleted_at IS NULL AND v.occurred_on BETWEEN p_from AND p_to) spent
  FROM business.company_entries e WHERE e.project_id=p.id AND e.deleted_at IS NULL AND e.status IN ('approved','reimbursed') AND e.occurred_on BETWEEN p_from AND p_to) a
  WHERE p.group_id=p_group_id AND p.deleted_at IS NULL;
  SELECT coalesce(jsonb_agg(jsonb_build_object('managerId',m.id,'name',coalesce(p.display_name,m.ghost_name),'balance',business.waves_company_pool_balance(p_group_id,m.id)->>'balance') ORDER BY m.id),'[]') INTO pools FROM business.group_members m LEFT JOIN public.profiles p ON p.id=m.profile_id WHERE m.group_id=p_group_id AND m.role::text='manager' AND m.left_at IS NULL AND m.removed_at IS NULL;
@@ -6220,7 +6328,7 @@ BEGIN
    AND m.left_at IS NULL AND m.removed_at IS NULL AND m.profile_id <> v_me.profile_id LOOP
   PERFORM business.waves_two_step_notify(r.profile_id, 'two_step_toggle',
    CASE WHEN p_on THEN v_name || ' now asks for two-step login' ELSE v_name || ' no longer asks for two-step login' END,
-   CASE WHEN p_on THEN 'Update Waves and keep it on your phone: it shows your code.' ELSE 'Nothing to do.' END,
+   CASE WHEN p_on THEN 'Update Waves Business and keep it on your phone: it shows your code.' ELSE 'Nothing to do.' END,
    'two_step_toggle:' || p_group_id || ':' || p_on || ':' || extract(epoch FROM now())::bigint);
  END LOOP;
 END $$;
@@ -6416,12 +6524,53 @@ CREATE FUNCTION business.waves_company_storage_profile_cleanup() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'business', 'public', 'pg_temp'
     AS $$
+DECLARE m record;
 BEGIN
- -- The account is going: keep the business's records, drop the person from them.
- UPDATE business.group_members
-    SET profile_id=NULL, ghost_name='Former member', payment_handle=NULL, payment_rail=NULL,
-        vpa=NULL, invite_email=NULL, invite_phone=NULL
-  WHERE profile_id=OLD.id;
+ -- The account is going: end the person's part in every business, keep the business's records and drop the person from
+ -- them. All of it is one transaction with the deletion. The setting lets this trigger's writes past the guards on a
+ -- suspended or lapsed business, a team, cash in hand and two-step; it is off again before anything else runs.
+ PERFORM set_config('waves.account_erasure','on',true);
+ PERFORM 1 FROM business.groups g WHERE EXISTS(SELECT 1 FROM business.group_members x WHERE x.group_id=g.id AND x.profile_id=OLD.id) ORDER BY g.id FOR UPDATE;
+ FOR m IN SELECT id,group_id,role::text AS role,left_at IS NULL AND removed_at IS NULL AS live FROM business.group_members WHERE profile_id=OLD.id ORDER BY group_id,id LOOP
+  -- A fault in one step must not cost the person their deletion, nor stop the other steps and businesses: it is undone
+  -- alone and leaves a warning in the database log, without a name.
+  BEGIN
+   IF m.live AND m.role='manager' THEN
+    UPDATE business.group_members SET manager_id=NULL,updated_at=now() WHERE group_id=m.group_id AND manager_id=m.id;
+    UPDATE business.invites SET revoked_at=now() WHERE group_id=m.group_id AND company_manager_id=m.id AND revoked_at IS NULL;
+   END IF;
+  EXCEPTION WHEN OTHERS THEN
+   RAISE WARNING 'account deletion: business % member % step %: % %',m.group_id,m.id,'team',SQLSTATE,SQLERRM;
+  END;
+  BEGIN
+   UPDATE business.group_members
+      SET profile_id=NULL,ghost_name='Former member',payment_handle=NULL,payment_rail=NULL,vpa=NULL,invite_email=NULL,invite_phone=NULL,updated_at=now(),
+          left_at=CASE WHEN m.live THEN now() ELSE left_at END,
+          removed_at=CASE WHEN m.live AND m.role IN ('member','manager') THEN now() ELSE removed_at END,
+          employment_ended_on=CASE WHEN m.live AND m.role IN ('member','manager') THEN business.waves_company_day_at(m.group_id,now()) ELSE employment_ended_on END
+    WHERE id=m.id;
+  EXCEPTION WHEN OTHERS THEN
+   -- The only owner of a business that still has people in it: the one refusal, and it stops the whole deletion.
+   IF SQLERRM LIKE 'LAST_OWNER_COMPANY:%' THEN RAISE; END IF;
+   RAISE WARNING 'account deletion: business % member % step %: % %',m.group_id,m.id,'member',SQLSTATE,SQLERRM;
+   -- Erase the person all the same. The place stays open as "Former member" and an owner can end it by hand.
+   UPDATE business.group_members
+      SET profile_id=NULL,ghost_name='Former member',payment_handle=NULL,payment_rail=NULL,vpa=NULL,invite_email=NULL,invite_phone=NULL
+    WHERE id=m.id;
+  END;
+  BEGIN
+   IF m.live THEN
+    UPDATE business.company_leave SET status='rejected',decision_note='Employment ended',updated_at=now() WHERE group_id=m.group_id AND member_id=m.id AND status='pending' AND deleted_at IS NULL;
+    UPDATE business.company_work_tasks SET helper_ids=array_remove(helper_ids,m.id),updated_at=now() WHERE group_id=m.group_id AND m.id=ANY(helper_ids);
+   END IF;
+  EXCEPTION WHEN OTHERS THEN
+   RAISE WARNING 'account deletion: business % member % step %: % %',m.group_id,m.id,'leave and tasks',SQLSTATE,SQLERRM;
+  END;
+ END LOOP;
+ -- The foreign keys would clear these after this trigger, when a suspended business refuses the write again.
+ UPDATE business.group_members SET removed_by=NULL WHERE removed_by=OLD.id;
+ UPDATE business.invites SET created_by=NULL WHERE created_by=OLD.id;
+ PERFORM set_config('waves.account_erasure','',true);
  DELETE FROM business.storage_objects WHERE owner_profile_id=OLD.id AND company_group_id IS NULL;
  RETURN OLD;
 END $$;
@@ -7050,6 +7199,7 @@ BEGIN
  PERFORM 1 FROM business.company_vendors WHERE id=p_vendor_id FOR UPDATE;
  SELECT * INTO old FROM business.company_vendor_details WHERE vendor_id=p_vendor_id;
  chg:=(old.bank_name,old.bank_account,old.ifsc,old.upi) IS DISTINCT FROM (d->>'bankName',d->>'bankAccount',d->>'ifsc',d->>'upi');
+ d:=d||jsonb_build_object('phone',business.waves_company_phone(d->>'phone',old.phone));
  INSERT INTO business.company_vendor_details(vendor_id,group_id,bank_name,bank_account,ifsc,upi,pan,address,phone,email,gstin,note,bank_changed_at,bank_changed_by,updated_by,updated_by_name)
  VALUES(p_vendor_id,p_group_id,d->>'bankName',d->>'bankAccount',d->>'ifsc',d->>'upi',d->>'pan',d->>'address',d->>'phone',d->>'email',d->>'gstin',d->>'note',
   CASE WHEN chg THEN now() END,CASE WHEN chg THEN me END,me,nm)
@@ -7088,7 +7238,7 @@ BEGIN
  v_amount:=(p_data->>'amount')::bigint;
  v_method:=nullif(p_data->>'method',''); v_ref:=nullif(btrim(coalesce(p_data->>'reference','')),'');
  IF p_kind<>'bill' AND (nullif(p_data->>'dueOn','') IS NOT NULL OR nullif(p_data->>'invoiceNo','') IS NOT NULL OR nullif(p_data->>'projectId','') IS NOT NULL) THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
- IF (v_method IS NOT NULL OR v_ref IS NOT NULL) AND p_kind<>'payment' THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
+ IF (v_method IS NOT NULL AND p_kind='bill') OR (v_ref IS NOT NULL AND p_kind<>'payment') THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
  IF v_method IS NOT NULL AND v_method NOT IN ('upi','bank','cash','other') THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
  IF length(coalesce(v_ref,''))>64 THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
  h:=encode(sha256(convert_to(jsonb_build_array(p_group_id,p_vendor_id,p_kind,p_data)::text,'UTF8')),'hex');
@@ -7545,7 +7695,8 @@ BEGIN
  END IF;
  PERFORM 1 FROM business.groups WHERE id=p_group_id FOR UPDATE;
  SELECT * INTO r FROM business.company_vendors WHERE id=p_vendor_id;
- IF FOUND THEN
+ v_phone:=business.waves_company_phone(v_phone,r.phone);
+ IF r.id IS NOT NULL THEN
   IF r.group_id<>p_group_id OR NOT business.waves_company_vendor_visible(p_group_id,r.id) OR r.deleted_at IS NOT NULL THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege'; END IF;
   IF v_cats IS NULL THEN
    UPDATE business.company_vendors SET name=v_name,phone=v_phone,category=v_cat,version=version+1,updated_at=now() WHERE id=r.id;
@@ -8505,8 +8656,10 @@ BEGIN
     IF v_status = 'sent' THEN
       INSERT INTO public.email_events
         (notification_id, profile_id, resend_email_id, template, event, payload)
-      SELECT n.id, n.profile_id, v_row ->> 'resend_email_id',
-             COALESCE(v_row ->> 'template', 'unknown'), 'sent', '{}'::jsonb
+      -- notification_id links to personal notifications, so the business one is kept in the payload.
+      SELECT NULL, n.profile_id, v_row ->> 'resend_email_id',
+             COALESCE(v_row ->> 'template', 'unknown'), 'sent',
+             jsonb_build_object('business_notification_id', n.id)
       FROM business.notifications n
       WHERE n.id = v_id;
     END IF;
@@ -8551,7 +8704,7 @@ BEGIN
 
   -- Soft, not deleted: the row is evidence of a device that existed, and the
   -- same token coming back later is a reinstall rather than a new device.
-  UPDATE public.push_tokens
+  UPDATE business.push_tokens
      SET revoked_at = now(),
          invalidated_at = now()
    WHERE expo_push_token = ANY(p_revoke) AND revoked_at IS NULL;
@@ -8917,6 +9070,31 @@ $$;
 
 ALTER FUNCTION business.waves_is_company(p_group_id uuid) OWNER TO postgres;
 
+-- One opening of an invite link, counted against the address it came from (business-invite-accept). A code this
+-- database never issued is a guess and spends the small allowance; any code it did issue, live or not, spends only the
+-- large one, so a whole crew can join from one Wi-Fi. Both are decided here in one step: requests sent at the same
+-- moment cannot slip past the count. Once the small one is spent, every code from that address is refused, or a right
+-- guess would still show.
+CREATE FUNCTION business.waves_invite_attempt(p_subject text, p_token_hash text, p_limit integer, p_miss_limit integer, p_window_seconds integer) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+DECLARE v_all jsonb; v_miss jsonb; v_known boolean;
+BEGIN
+ v_all:=public.waves_rate_limit(p_subject,'business-invite-accept',p_limit,p_window_seconds);
+ IF NOT (v_all->>'allowed')::boolean THEN RETURN v_all; END IF;
+ v_known:=EXISTS(SELECT 1 FROM business.invites WHERE token_hash=p_token_hash);
+ BEGIN
+  v_miss:=public.waves_rate_limit(p_subject,'business-invite-miss',p_miss_limit,p_window_seconds);
+  -- Not a miss after all: undo the count, keep the answer.
+  IF v_known AND (v_miss->>'allowed')::boolean THEN RAISE SQLSTATE 'WV001'; END IF;
+ EXCEPTION WHEN SQLSTATE 'WV001' THEN NULL;
+ END;
+ RETURN CASE WHEN (v_miss->>'allowed')::boolean THEN v_all ELSE v_miss END;
+END $$;
+
+ALTER FUNCTION business.waves_invite_attempt(p_subject text, p_token_hash text, p_limit integer, p_miss_limit integer, p_window_seconds integer) OWNER TO postgres;
+
 CREATE FUNCTION business.waves_join_via_invite(p_invite_id uuid, p_profile_id uuid) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'business', 'public', 'pg_temp'
@@ -8949,7 +9127,6 @@ CREATE FUNCTION business.waves_join_via_invite_base(p_invite_id uuid, p_profile_
 DECLARE
   v_group_id   uuid;
   v_created_at timestamptz;
-  v_inviter    uuid;
   v_member_id  uuid;
   v_left_at    timestamptz;
   v_removed_at timestamptz;
@@ -8968,7 +9145,7 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'reason', 'ACCOUNT_REQUIRED');
   END IF;
 
-  SELECT group_id, created_at, created_by INTO v_group_id, v_created_at, v_inviter
+  SELECT group_id, created_at INTO v_group_id, v_created_at
     FROM business.invites WHERE id = p_invite_id;
   IF v_group_id IS NULL THEN
     RETURN jsonb_build_object('ok', false, 'reason', 'INVITE_INVALID');
@@ -9029,15 +9206,6 @@ BEGIN
     INSERT INTO business.group_members (group_id, profile_id, joined_via,manager_id)
     VALUES (v_group_id, p_profile_id, 'invite_link',(SELECT company_manager_id FROM business.invites WHERE id=p_invite_id))
     RETURNING id INTO v_member_id;
-  END IF;
-
-  IF v_inviter IS NOT NULL THEN
-    BEGIN
-      PERFORM public.waves_referral_register(p_profile_id, v_inviter, 'group_invite');
-      PERFORM business.waves_referral_try_qualify(p_profile_id);
-    EXCEPTION WHEN OTHERS THEN
-      RAISE WARNING 'group-invite referral failed for %: %', p_profile_id, SQLERRM;
-    END;
   END IF;
 
   -- NEW (2): tell the others.
@@ -9802,8 +9970,9 @@ BEGIN
         EXECUTE 'SET CONSTRAINTS ' || v_links || ' DEFERRED';
         DELETE FROM business.groups WHERE id = v_id;
         GET DIAGNOSTICS v_rows = ROW_COUNT;
-        -- This names the company without a foreign key, so nothing cascades.
+        -- These two name the company without a foreign key, so nothing cascades.
         DELETE FROM business.agent_writes WHERE group_id = v_id;
+        DELETE FROM business.sync_refusals WHERE group_id = v_id;
         EXECUTE 'SET CONSTRAINTS ' || v_links || ' IMMEDIATE';
         v_purged := v_purged + v_rows;
       EXCEPTION WHEN OTHERS THEN
@@ -9871,7 +10040,8 @@ BEGIN
     RAISE EXCEPTION 'waves_record_email_event needs an event';
   END IF;
 
-  SELECT e.notification_id, e.profile_id, e.template
+  -- waves_finish_email keeps the business notification in the payload.
+  SELECT (e.payload ->> 'business_notification_id')::uuid AS notification_id, e.profile_id, e.template
     INTO v_sent
   FROM public.email_events e
   WHERE e.resend_email_id = p_resend_email_id
@@ -9883,7 +10053,7 @@ BEGIN
     INSERT INTO public.email_events
       (notification_id, profile_id, resend_email_id, template, event, payload)
     VALUES
-      (v_sent.notification_id, v_sent.profile_id, p_resend_email_id,
+      (NULL, v_sent.profile_id, p_resend_email_id,
        COALESCE(v_sent.template, 'unknown'), p_event, COALESCE(p_payload, '{}'::jsonb));
 
     -- The inbox row keeps up with what actually happened, so "we emailed you"
@@ -10732,7 +10902,7 @@ BEGIN
  SELECT name INTO v_name FROM business.groups WHERE id = p_group_id;
  PERFORM business.waves_two_step_notify(v_req.profile_id, 'two_step_new_phone',
   CASE WHEN p_approve THEN 'Your new phone was approved' ELSE 'Your new phone was not approved' END,
-  CASE WHEN p_approve THEN 'Open Waves on it to keep working in ' || v_name || '.'
+  CASE WHEN p_approve THEN 'Open Waves Business on it to keep working in ' || v_name || '.'
    ELSE 'Ask an owner of ' || v_name || ' if this was not expected.' END,
   'two_step_device:' || v_req.id);
 END $$;
@@ -10879,7 +11049,7 @@ BEGIN
  SELECT name INTO v_name FROM business.groups WHERE id = p_group_id;
  SELECT display_name INTO v_who FROM public.profiles WHERE id = v_target.profile_id;
  PERFORM business.waves_two_step_notify(v_target.profile_id, 'two_step_reset', 'Your two-step login was reset',
-  'An owner or manager of ' || v_name || ' reset it. Open Waves on your phone to set it up again.',
+  'An owner or manager of ' || v_name || ' reset it. Open Waves Business on your phone to set it up again.',
   'two_step_reset:' || v_target.profile_id || ':' || extract(epoch FROM now())::bigint);
  FOR r IN SELECT DISTINCT m.profile_id FROM business.group_members m WHERE m.group_id = p_group_id AND m.role::text = 'admin'
    AND m.profile_id IS NOT NULL AND m.left_at IS NULL AND m.removed_at IS NULL AND m.profile_id <> v_target.profile_id LOOP
@@ -11635,6 +11805,312 @@ CREATE TRIGGER aa_company_block_guard BEFORE UPDATE ON business.groups FOR EACH 
 
 CREATE TRIGGER aa_company_block_guard BEFORE INSERT OR UPDATE ON business.invites FOR EACH ROW EXECUTE FUNCTION business.waves_company_block_guard('hard');
 
+-- Stored files of a business wait for deletion in their own queue: the personal sweeper would look for them under a
+-- personal key, and two sweepers must never share one queue.
+CREATE TABLE business.storage_orphans (
+  logical_bucket text NOT NULL,
+  path text NOT NULL,
+  enqueued_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (logical_bucket, path)
+);
+-- What the business sync has already applied (a replay gets the first answer back) and what it refused.
+CREATE TABLE business.sync_mutations (
+  client_mutation_id uuid PRIMARY KEY,
+  profile_id uuid NOT NULL REFERENCES public.profiles(id) ON UPDATE CASCADE ON DELETE CASCADE,
+  group_id uuid REFERENCES business.groups(id) ON UPDATE CASCADE ON DELETE CASCADE,
+  kind text NOT NULL,
+  result jsonb NOT NULL DEFAULT '{}'::jsonb,
+  applied_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX sync_mutations_profile_idx ON business.sync_mutations (profile_id, applied_at DESC);
+CREATE INDEX sync_mutations_group_id_idx ON business.sync_mutations (group_id);
+CREATE TABLE business.sync_refusals (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  profile_id uuid NOT NULL REFERENCES public.profiles(id) ON UPDATE CASCADE ON DELETE CASCADE,
+  group_id uuid,
+  kind text NOT NULL,
+  code text NOT NULL,
+  sqlstate text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX sync_refusals_created_idx ON business.sync_refusals (created_at DESC);
+CREATE INDEX sync_refusals_profile_idx ON business.sync_refusals (profile_id, created_at DESC);
+ALTER TABLE business.storage_orphans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE business.sync_mutations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE business.sync_refusals ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON business.storage_orphans, business.sync_mutations, business.sync_refusals FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON business.storage_orphans, business.sync_mutations TO service_role;
+GRANT SELECT, INSERT, DELETE ON business.sync_refusals TO service_role;
+
+-- The phones that have the Business app. A token names one install of one app, so the personal app's list
+-- (public.push_tokens) is never read or written here, and the personal sender never sees this one. Rules, checks and
+-- limits are the personal ones; the rows go with the account.
+CREATE TABLE business.push_tokens (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  profile_id uuid NOT NULL REFERENCES public.profiles(id) ON UPDATE CASCADE ON DELETE CASCADE,
+  expo_push_token text NOT NULL,
+  platform public."DevicePlatform" NOT NULL,
+  device_name text,
+  last_seen_at timestamp(6) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  revoked_at timestamp(6) with time zone,
+  created_at timestamp(6) with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  install_secret_hash text,
+  last_ticket_id text,
+  last_ticket_at timestamptz,
+  receipt_lease_until timestamptz,
+  invalidated_at timestamptz
+);
+CREATE UNIQUE INDEX push_tokens_expo_push_token_key ON business.push_tokens (expo_push_token);
+CREATE INDEX push_tokens_pending_receipt_idx ON business.push_tokens (last_ticket_at) WHERE last_ticket_id IS NOT NULL;
+CREATE INDEX push_tokens_profile_id_idx ON business.push_tokens (profile_id);
+ALTER TABLE business.push_tokens ENABLE ROW LEVEL SECURITY;
+CREATE POLICY push_tokens_own ON business.push_tokens TO authenticated
+  USING (profile_id = public.waves_current_profile_id())
+  WITH CHECK (profile_id = public.waves_current_profile_id());
+REVOKE ALL ON business.push_tokens FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON business.push_tokens TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON business.push_tokens TO service_role;
+
+CREATE FUNCTION business.waves_register_push_token(p_token text, p_platform text, p_device_name text DEFAULT NULL::text, p_install_secret text DEFAULT NULL::text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'business', 'public', 'pg_temp'
+AS $$
+DECLARE
+  v_profile uuid := public.waves_current_profile_id();
+  v_hash    text;
+  v_written int;
+BEGIN
+  IF v_profile IS NULL THEN
+    RAISE EXCEPTION 'NOT_SIGNED_IN: a push token needs somebody to belong to'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  -- Only an Expo token is ever sent anywhere; anything else is not one.
+  IF p_token IS NULL OR p_token !~ '^Expo(nent)?PushToken\[.+\]$' THEN
+    RAISE EXCEPTION 'INVALID_TOKEN: not an Expo push token'
+      USING ERRCODE = 'check_violation';
+  END IF;
+  IF p_platform NOT IN ('ios', 'android') THEN
+    RAISE EXCEPTION 'INVALID_PLATFORM: %', p_platform
+      USING ERRCODE = 'check_violation';
+  END IF;
+
+  -- Too short to be the app's secret is no secret at all.
+  IF p_install_secret IS NOT NULL AND length(p_install_secret) >= 32 THEN
+    v_hash := encode(sha256(convert_to(p_install_secret, 'UTF8')), 'hex');
+  END IF;
+
+  INSERT INTO business.push_tokens
+    (profile_id, expo_push_token, platform, device_name, last_seen_at, revoked_at,
+     install_secret_hash)
+  VALUES
+    (v_profile, p_token, p_platform::public."DevicePlatform", left(p_device_name, 120), now(), NULL,
+     v_hash)
+  ON CONFLICT (expo_push_token) DO UPDATE
+    SET profile_id          = EXCLUDED.profile_id,
+        platform            = EXCLUDED.platform,
+        device_name         = EXCLUDED.device_name,
+        last_seen_at        = now(),
+        -- A token that comes back is the device returning, whoever it was
+        -- revoked by.
+        revoked_at          = NULL,
+        install_secret_hash = COALESCE(EXCLUDED.install_secret_hash,
+                                       push_tokens.install_secret_hash)
+    -- The row is already the caller's; or it predates the secret and this
+    -- binds it; or the caller holds the same install. Anything else is a
+    -- takeover without the device, and writes nothing.
+    WHERE push_tokens.profile_id = EXCLUDED.profile_id
+       OR push_tokens.install_secret_hash IS NULL
+       OR push_tokens.install_secret_hash = EXCLUDED.install_secret_hash;
+
+  GET DIAGNOSTICS v_written = ROW_COUNT;
+  IF v_written = 0 THEN
+    RAISE EXCEPTION 'DEVICE_MISMATCH: that push token belongs to another install'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+END
+$$;
+
+CREATE FUNCTION business.waves_record_push_tickets(p_tickets jsonb)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'business', 'public', 'pg_temp'
+AS $$
+BEGIN
+  UPDATE business.push_tokens t
+     SET last_ticket_id = r.ticket_id,
+         last_ticket_at = now(),
+         receipt_lease_until = NULL
+    FROM jsonb_to_recordset(COALESCE(p_tickets, '[]'::jsonb)) AS r(token text, ticket_id text)
+   WHERE t.expo_push_token = r.token
+     AND r.ticket_id IS NOT NULL;
+END
+$$;
+
+CREATE FUNCTION business.waves_clear_push_receipts(p_ticket_ids text[])
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'business', 'public', 'pg_temp'
+AS $$
+BEGIN
+  UPDATE business.push_tokens
+     SET last_ticket_id = NULL,
+         last_ticket_at = NULL,
+         receipt_lease_until = NULL
+   WHERE last_ticket_id = ANY(COALESCE(p_ticket_ids, '{}'::text[]));
+END
+$$;
+
+CREATE FUNCTION business.waves_claim_push_receipts(p_limit integer DEFAULT 1000)
+ RETURNS TABLE(token text, ticket_id text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'business', 'public', 'pg_temp'
+AS $$
+BEGIN
+  UPDATE business.push_tokens p
+     SET last_ticket_id = NULL,
+         last_ticket_at = NULL,
+         receipt_lease_until = NULL
+   WHERE p.last_ticket_id IS NOT NULL
+     AND (p.revoked_at IS NOT NULL OR p.last_ticket_at <= now() - interval '24 hours');
+
+  RETURN QUERY
+  WITH due AS (
+    SELECT p.id
+      FROM business.push_tokens p
+     WHERE p.last_ticket_id IS NOT NULL
+       AND p.revoked_at IS NULL
+       AND p.last_ticket_at < now() - interval '15 minutes'
+       AND p.last_ticket_at > now() - interval '24 hours'
+       AND (p.receipt_lease_until IS NULL OR p.receipt_lease_until < now())
+     ORDER BY p.last_ticket_at
+     LIMIT GREATEST(p_limit, 0)
+       FOR UPDATE SKIP LOCKED
+  ), leased AS (
+    UPDATE business.push_tokens t
+       SET receipt_lease_until = now() + interval '5 minutes'
+      FROM due
+     WHERE t.id = due.id
+    RETURNING t.expo_push_token, t.last_ticket_id
+  )
+  SELECT l.expo_push_token, l.last_ticket_id FROM leased l;
+END
+$$;
+
+REVOKE ALL ON FUNCTION business.waves_register_push_token(text, text, text, text),
+  business.waves_record_push_tickets(jsonb), business.waves_claim_push_receipts(integer),
+  business.waves_clear_push_receipts(text[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION business.waves_register_push_token(text, text, text, text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION business.waves_record_push_tickets(jsonb), business.waves_claim_push_receipts(integer),
+  business.waves_clear_push_receipts(text[]) TO service_role;
+
+-- One person's mute on one business: no push about it. Kept apart from the personal mutes so that muting a business
+-- writes nothing personal, including the counter on public.profiles that orders the personal ones.
+CREATE TABLE business.group_mutes (
+  id uuid PRIMARY KEY,
+  owner_user_id uuid NOT NULL REFERENCES public.profiles(id) ON UPDATE CASCADE ON DELETE CASCADE,
+  group_id uuid NOT NULL,
+  updated_seq bigint NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  deleted_at timestamptz
+);
+CREATE UNIQUE INDEX group_mutes_owner_group_idx ON business.group_mutes (owner_user_id, group_id) WHERE deleted_at IS NULL;
+CREATE INDEX group_mutes_owner_user_id_updated_seq_idx ON business.group_mutes (owner_user_id, updated_seq);
+ALTER TABLE business.group_mutes ENABLE ROW LEVEL SECURITY;
+CREATE POLICY group_mutes_own ON business.group_mutes TO authenticated
+  USING (owner_user_id = public.waves_current_profile_id())
+  WITH CHECK (owner_user_id = public.waves_current_profile_id());
+REVOKE ALL ON business.group_mutes FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON business.group_mutes TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON business.group_mutes TO service_role;
+
+-- The next number in the owner's own list. The lock makes two writers take turns until commit, so a phone that has
+-- pulled up to one number can never miss a smaller one that commits later. Rows are cleared, not deleted, so the
+-- highest number never goes back.
+CREATE FUNCTION business.waves_stamp_group_mute_seq() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('business.group_mutes:' || NEW.owner_user_id, 0));
+  SELECT COALESCE(max(m.updated_seq), 0) + 1 INTO NEW.updated_seq
+    FROM business.group_mutes m WHERE m.owner_user_id = NEW.owner_user_id;
+  RETURN NEW;
+END
+$$;
+REVOKE ALL ON FUNCTION business.waves_stamp_group_mute_seq() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION business.waves_stamp_group_mute_seq() TO service_role;
+CREATE TRIGGER group_mutes_stamp_seq BEFORE INSERT OR UPDATE ON business.group_mutes FOR EACH ROW EXECUTE FUNCTION business.waves_stamp_group_mute_seq();
+
+CREATE FUNCTION business.waves_storage_enqueue_orphan() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+BEGIN
+  INSERT INTO business.storage_orphans (logical_bucket, path)
+  VALUES (OLD.logical_bucket, OLD.path)
+  ON CONFLICT (logical_bucket, path) DO NOTHING;
+  RETURN OLD;
+END
+$$;
+
+-- Keep deletions queued beyond the 60 second upload lifetime (including late uploads).
+CREATE TRIGGER company_orphan_delay BEFORE INSERT OR UPDATE ON business.storage_orphans FOR EACH ROW EXECUTE FUNCTION business.waves_company_orphan_delay();
+
+CREATE FUNCTION business.waves_storage_orphans(p_limit integer DEFAULT 100) RETURNS TABLE(logical_bucket text, path text)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+  SELECT logical_bucket, path FROM business.storage_orphans WHERE enqueued_at<=now()
+   ORDER BY enqueued_at LIMIT greatest(1,least(coalesce(p_limit,100),1000));
+$$;
+
+CREATE FUNCTION business.waves_storage_orphan_clear(p_logical_bucket text, p_path text) RETURNS void
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+  DELETE FROM business.storage_orphans WHERE logical_bucket = p_logical_bucket AND path = p_path;
+$$;
+
+-- Same as the personal trigger, but it wakes the sender that reads business.notifications.
+CREATE FUNCTION business.waves_notify_fanout_trigger() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+DECLARE
+  v_key text;
+  v_url text;
+BEGIN
+  -- Never let a delivery hiccup roll back the write that created the notification: the cron still reaches it.
+  BEGIN
+    SELECT decrypted_secret INTO v_key FROM vault.decrypted_secrets WHERE name = 'service_role_key';
+    SELECT decrypted_secret INTO v_url FROM vault.decrypted_secrets WHERE name = 'functions_base_url';
+    -- Plain HTTP would send the server key in clear text, so it counts as not configured.
+    IF v_key IS NOT NULL AND v_url IS NOT NULL AND v_url LIKE 'https://%' THEN
+      PERFORM net.http_post(
+        url     := rtrim(v_url, '/') || '/business-notify-fanout',
+        headers := jsonb_build_object('apikey', v_key, 'Authorization', 'Bearer ' || v_key, 'Content-Type', 'application/json'),
+        body    := '{}'::jsonb
+      );
+    END IF;
+  EXCEPTION WHEN OTHERS THEN
+    NULL;
+  END;
+  RETURN NULL;
+END
+$$;
+REVOKE ALL ON FUNCTION business.waves_storage_enqueue_orphan(),
+  business.waves_storage_orphans(integer), business.waves_storage_orphan_clear(text, text),
+  business.waves_notify_fanout_trigger() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION business.waves_storage_enqueue_orphan(),
+  business.waves_storage_orphans(integer), business.waves_storage_orphan_clear(text, text),
+  business.waves_notify_fanout_trigger() TO service_role;
+
 CREATE TRIGGER activity_log_append_only BEFORE DELETE OR UPDATE ON business.activity_log FOR EACH ROW EXECUTE FUNCTION public.waves_activity_log_guard();
 
 CREATE TRIGGER activity_log_stamp_seq BEFORE INSERT OR UPDATE ON business.activity_log FOR EACH ROW EXECUTE FUNCTION business.waves_stamp_seq();
@@ -11831,7 +12307,7 @@ CREATE TRIGGER invites_guard_insert BEFORE INSERT ON business.invites FOR EACH R
 
 CREATE TRIGGER invites_vendor_guard BEFORE INSERT OR UPDATE ON business.invites FOR EACH ROW EXECUTE FUNCTION public.waves_invite_vendor_guard();
 
-CREATE TRIGGER storage_objects_enqueue_orphan BEFORE DELETE ON business.storage_objects FOR EACH ROW EXECUTE FUNCTION public.waves_storage_enqueue_orphan();
+CREATE TRIGGER storage_objects_enqueue_orphan BEFORE DELETE ON business.storage_objects FOR EACH ROW EXECUTE FUNCTION business.waves_storage_enqueue_orphan();
 
 CREATE TRIGGER two_step_fanout AFTER UPDATE OF require_two_step ON business.groups FOR EACH ROW WHEN ((new.require_two_step IS DISTINCT FROM old.require_two_step)) EXECUTE FUNCTION business.waves_group_two_step_fanout();
 
@@ -11847,7 +12323,7 @@ CREATE TRIGGER waves_guard_demo_invites BEFORE INSERT ON business.invites FOR EA
 
 CREATE TRIGGER waves_guard_demo_members BEFORE INSERT OR UPDATE OF profile_id ON business.group_members FOR EACH ROW EXECUTE FUNCTION business.waves_guard_demo_members();
 
-CREATE TRIGGER waves_notify_fanout_on_insert AFTER INSERT ON business.notifications FOR EACH STATEMENT EXECUTE FUNCTION public.waves_notify_fanout_trigger();
+CREATE TRIGGER waves_notify_fanout_on_insert AFTER INSERT ON business.notifications FOR EACH STATEMENT EXECUTE FUNCTION business.waves_notify_fanout_trigger();
 
 CREATE TRIGGER zz_agent_protected_guard BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE ON business.agent_writes FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_protected_guard();
 
@@ -11935,7 +12411,11 @@ CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR DELETE OR UPDATE OR TRU
 
 CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE ON business.group_members FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_read_only_guard();
 
+CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE ON business.group_mutes FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_read_only_guard();
+
 CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE ON business.groups FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_read_only_guard();
+
+CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE ON business.push_tokens FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_read_only_guard();
 
 CREATE TRIGGER zz_agent_read_only_guard BEFORE INSERT OR DELETE OR UPDATE OR TRUNCATE ON business.invites FOR EACH STATEMENT EXECUTE FUNCTION public.waves_agent_read_only_guard();
 
@@ -12704,7 +13184,7 @@ CREATE POLICY groups_update ON business.groups FOR UPDATE TO anon, authenticated
 
 CREATE POLICY invites_insert ON business.invites FOR INSERT TO authenticated WITH CHECK ((business.is_group_member(group_id) AND ((NOT business.waves_is_company(group_id)) OR business.is_group_admin(group_id) OR (EXISTS ( SELECT 1
    FROM business.group_members
-  WHERE ((group_members.id = business.waves_my_member_id(group_members.group_id)) AND ((group_members.role)::text = 'manager'::text) AND (group_members.left_at IS NULL) AND (group_members.removed_at IS NULL)))))));
+  WHERE ((group_members.group_id = invites.group_id) AND (group_members.id = business.waves_my_member_id(invites.group_id)) AND ((group_members.role)::text = 'manager'::text) AND (group_members.left_at IS NULL) AND (group_members.removed_at IS NULL)))))));
 
 CREATE POLICY invites_revoke ON business.invites FOR UPDATE TO authenticated USING (business.is_group_admin(group_id)) WITH CHECK (business.is_group_admin(group_id));
 
@@ -12853,9 +13333,9 @@ GRANT ALL ON FUNCTION business.waves_company_add_past_people(p_target_group uuid
 REVOKE ALL ON FUNCTION business.waves_company_advance_owed(p_group_id uuid, p_member_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION business.waves_company_advance_owed(p_group_id uuid, p_member_id uuid) TO service_role;
 
-REVOKE ALL ON FUNCTION business.waves_company_advance_writeoff(p_group_id uuid, p_entry_id uuid, p_member_id uuid, p_amount bigint, p_reason text) FROM PUBLIC;
-GRANT ALL ON FUNCTION business.waves_company_advance_writeoff(p_group_id uuid, p_entry_id uuid, p_member_id uuid, p_amount bigint, p_reason text) TO service_role;
-GRANT ALL ON FUNCTION business.waves_company_advance_writeoff(p_group_id uuid, p_entry_id uuid, p_member_id uuid, p_amount bigint, p_reason text) TO authenticated;
+REVOKE ALL ON FUNCTION business.waves_company_advance_writeoff(p_group_id uuid, p_entry_id uuid, p_member_id uuid, p_amount bigint, p_reason text, p_local_day date) FROM PUBLIC;
+GRANT ALL ON FUNCTION business.waves_company_advance_writeoff(p_group_id uuid, p_entry_id uuid, p_member_id uuid, p_amount bigint, p_reason text, p_local_day date) TO service_role;
+GRANT ALL ON FUNCTION business.waves_company_advance_writeoff(p_group_id uuid, p_entry_id uuid, p_member_id uuid, p_amount bigint, p_reason text, p_local_day date) TO authenticated;
 
 REVOKE ALL ON FUNCTION business.waves_company_agent_allowed(p_group_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION business.waves_company_agent_allowed(p_group_id uuid) TO service_role;
@@ -12944,6 +13424,15 @@ GRANT ALL ON FUNCTION business.waves_company_cancel_upload(p_entry_id uuid, p_pa
 REVOKE ALL ON FUNCTION business.waves_company_cancel_upload_entry(p_entry_id uuid, p_path text, p_profile_id uuid, p_pending_only boolean) FROM PUBLIC;
 GRANT ALL ON FUNCTION business.waves_company_cancel_upload_entry(p_entry_id uuid, p_path text, p_profile_id uuid, p_pending_only boolean) TO service_role;
 
+REVOKE ALL ON FUNCTION business.waves_company_day(p_local_day date, p_now timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION business.waves_company_day(p_local_day date, p_now timestamp with time zone) TO service_role;
+
+REVOKE ALL ON FUNCTION business.waves_company_day_at(p_group_id uuid, p_at timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION business.waves_company_day_at(p_group_id uuid, p_at timestamp with time zone) TO service_role;
+
+REVOKE ALL ON FUNCTION business.waves_company_phone(p_phone text, p_saved text) FROM PUBLIC;
+GRANT ALL ON FUNCTION business.waves_company_phone(p_phone text, p_saved text) TO service_role;
+
 REVOKE ALL ON FUNCTION business.waves_company_card_clean(p_data jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION business.waves_company_card_clean(p_data jsonb) TO service_role;
 
@@ -13025,9 +13514,9 @@ REVOKE ALL ON FUNCTION business.waves_company_distance_unit_set(p_group_id uuid,
 GRANT ALL ON FUNCTION business.waves_company_distance_unit_set(p_group_id uuid, p_unit text) TO service_role;
 GRANT ALL ON FUNCTION business.waves_company_distance_unit_set(p_group_id uuid, p_unit text) TO authenticated;
 
-REVOKE ALL ON FUNCTION business.waves_company_doc_convert(p_doc_id uuid, p_bill_id uuid) FROM PUBLIC;
-GRANT ALL ON FUNCTION business.waves_company_doc_convert(p_doc_id uuid, p_bill_id uuid) TO service_role;
-GRANT ALL ON FUNCTION business.waves_company_doc_convert(p_doc_id uuid, p_bill_id uuid) TO authenticated;
+REVOKE ALL ON FUNCTION business.waves_company_doc_convert(p_doc_id uuid, p_bill_id uuid, p_local_day date) FROM PUBLIC;
+GRANT ALL ON FUNCTION business.waves_company_doc_convert(p_doc_id uuid, p_bill_id uuid, p_local_day date) TO service_role;
+GRANT ALL ON FUNCTION business.waves_company_doc_convert(p_doc_id uuid, p_bill_id uuid, p_local_day date) TO authenticated;
 
 REVOKE ALL ON FUNCTION business.waves_company_doc_items(p_items jsonb) FROM PUBLIC;
 GRANT ALL ON FUNCTION business.waves_company_doc_items(p_items jsonb) TO service_role;
@@ -13066,9 +13555,9 @@ GRANT ALL ON FUNCTION business.waves_company_employee_id_taken(p_group_id uuid, 
 REVOKE ALL ON FUNCTION business.waves_company_employment_guard() FROM PUBLIC;
 GRANT ALL ON FUNCTION business.waves_company_employment_guard() TO service_role;
 
-REVOKE ALL ON FUNCTION business.waves_company_employment_set(p_group_id uuid, p_member_id uuid, p_employed boolean, p_ended_on date, p_note text, p_clear_employee_id boolean, p_new_employee_id text, p_reason text) FROM PUBLIC;
-GRANT ALL ON FUNCTION business.waves_company_employment_set(p_group_id uuid, p_member_id uuid, p_employed boolean, p_ended_on date, p_note text, p_clear_employee_id boolean, p_new_employee_id text, p_reason text) TO service_role;
-GRANT ALL ON FUNCTION business.waves_company_employment_set(p_group_id uuid, p_member_id uuid, p_employed boolean, p_ended_on date, p_note text, p_clear_employee_id boolean, p_new_employee_id text, p_reason text) TO authenticated;
+REVOKE ALL ON FUNCTION business.waves_company_employment_set(p_group_id uuid, p_member_id uuid, p_employed boolean, p_ended_on date, p_note text, p_clear_employee_id boolean, p_new_employee_id text, p_reason text, p_local_day date) FROM PUBLIC;
+GRANT ALL ON FUNCTION business.waves_company_employment_set(p_group_id uuid, p_member_id uuid, p_employed boolean, p_ended_on date, p_note text, p_clear_employee_id boolean, p_new_employee_id text, p_reason text, p_local_day date) TO service_role;
+GRANT ALL ON FUNCTION business.waves_company_employment_set(p_group_id uuid, p_member_id uuid, p_employed boolean, p_ended_on date, p_note text, p_clear_employee_id boolean, p_new_employee_id text, p_reason text, p_local_day date) TO authenticated;
 
 REVOKE ALL ON FUNCTION business.waves_company_employment_type_set(p_group_id uuid, p_member_id uuid, p_type text) FROM PUBLIC;
 GRANT ALL ON FUNCTION business.waves_company_employment_type_set(p_group_id uuid, p_member_id uuid, p_type text) TO service_role;
@@ -13741,6 +14230,9 @@ REVOKE ALL ON FUNCTION business.waves_is_company(p_group_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION business.waves_is_company(p_group_id uuid) TO service_role;
 GRANT ALL ON FUNCTION business.waves_is_company(p_group_id uuid) TO authenticated;
 
+REVOKE ALL ON FUNCTION business.waves_invite_attempt(p_subject text, p_token_hash text, p_limit integer, p_miss_limit integer, p_window_seconds integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION business.waves_invite_attempt(p_subject text, p_token_hash text, p_limit integer, p_miss_limit integer, p_window_seconds integer) TO service_role;
+
 REVOKE ALL ON FUNCTION business.waves_join_via_invite(p_invite_id uuid, p_profile_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION business.waves_join_via_invite(p_invite_id uuid, p_profile_id uuid) TO service_role;
 
@@ -14123,11 +14615,13 @@ CREATE TRIGGER business_company_storage_profile_cleanup BEFORE DELETE ON public.
 CREATE TRIGGER business_profiles_touch_memberships AFTER UPDATE OF display_name, avatar_url, default_vpa, payment_rail, payment_handle ON public.profiles FOR EACH ROW WHEN (((old.display_name IS DISTINCT FROM new.display_name) OR (old.avatar_url IS DISTINCT FROM new.avatar_url) OR (old.default_vpa IS DISTINCT FROM new.default_vpa) OR (old.payment_rail IS DISTINCT FROM new.payment_rail) OR (old.payment_handle IS DISTINCT FROM new.payment_handle))) EXECUTE FUNCTION business.waves_profile_touch_memberships();
 
 -- Colleagues' names. The rule on public.profiles is not changed; this view answers for businesses.
--- Columns are listed so private ones (address, preferences) can never appear here.
+-- Columns are listed so private ones (address, preferences) can never appear here. The server role sees every
+-- name: it has no signed-in person, and the business functions read staff names with it.
 CREATE VIEW business.profiles WITH (security_barrier = true) AS
   SELECT p.avatar_url, p.captures_seq, p.category_tags_seq, p.contact_visibility, p.country_code, p.created_at, p.default_currency, p.default_vpa, p.discoverable_by_email, p.discoverable_by_phone, p.display_name, p.ghost_merges_seq, p.group_mutes_seq, p.group_pins_seq, p.id, p.locale, p.pack_installs_seq, p.payment_handle, p.payment_rail, p.personal_seq, p.updated_at
     FROM public.profiles p
    WHERE p.id = public.waves_current_profile_id()
+      OR current_user = 'service_role'
       OR EXISTS (SELECT 1 FROM business.group_members mine
                    JOIN business.group_members theirs ON theirs.group_id = mine.group_id
                   WHERE mine.profile_id = public.waves_current_profile_id() AND mine.left_at IS NULL
@@ -14138,6 +14632,175 @@ CREATE VIEW business.profiles WITH (security_barrier = true) AS
 REVOKE ALL ON business.profiles FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON business.profiles TO authenticated;
 GRANT SELECT ON business.profiles TO service_role;
+
+-- The company-wide default daily wage is for the people it applies to: owners and managers, and an employee with no
+-- rate of their own. A vendor login, or an employee paid their own rate, gets NULL. A row rule cannot hide one column,
+-- so the column is not readable on business.groups; the apps read the company row through business.groups_for_me.
+-- A new column on business.groups has to be added to both lists below.
+CREATE FUNCTION business.waves_company_default_rate_for_me(p_group_id uuid) RETURNS bigint
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+ SELECT g.company_default_daily_rate_minor FROM business.groups g JOIN business.group_members m ON m.group_id=g.id
+  WHERE g.id=p_group_id AND m.profile_id=public.waves_current_profile_id()
+    AND m.left_at IS NULL AND m.removed_at IS NULL AND m.merged_into_member_id IS NULL
+    AND (m.role::text IN ('admin','manager') OR (m.role::text='member' AND m.daily_rate_minor IS NULL))
+    AND (public.waves_agent_client_id() IS NULL OR business.waves_company_agent_allowed(p_group_id))
+    AND business.waves_two_step_ok(p_group_id)
+  LIMIT 1;
+$$;
+REVOKE ALL ON FUNCTION business.waves_company_default_rate_for_me(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION business.waves_company_default_rate_for_me(uuid) TO authenticated, service_role;
+
+REVOKE SELECT ON business.groups FROM authenticated;
+GRANT SELECT (
+  id, name, type, default_currency, simplify_debts, cover_emoji, archived_at, created_by, updated_seq, created_at,
+  updated_at, photo_path, start_date, end_date, time_zone, remind_daily, remind_morning_at, remind_evening_at,
+  country_code, budget_minor, budget_currency, category_budgets, join_token, deleted_at, fx_rates, description,
+  event_template, custom_tag, convert_to_group_currency, cover_color, trip_stops, units, company_approvals_enabled,
+  company_policies, company_policy_revision, company_default_mileage_rate_minor, company_tags, company_industry,
+  company_second_approval, company_second_approval_threshold_minor, suspended_at, company_departments,
+  company_paid_holidays, company_paid_leave, slot_lapsed_at, company_agents_enabled, company_agent_approval,
+  require_two_step, ledger_mode, distance_unit, company_claim_template
+) ON business.groups TO authenticated;
+
+-- security_invoker: the row rules of business.groups decide which companies appear.
+CREATE VIEW business.groups_for_me WITH (security_invoker = true) AS
+  SELECT
+    id, name, type, default_currency, simplify_debts, cover_emoji, archived_at, created_by, updated_seq,
+    created_at, updated_at, photo_path, start_date, end_date, time_zone, remind_daily, remind_morning_at,
+    remind_evening_at, country_code, budget_minor, budget_currency, category_budgets, join_token, deleted_at,
+    fx_rates, description, event_template, custom_tag, convert_to_group_currency, cover_color, trip_stops, units,
+    business.waves_company_default_rate_for_me(id) AS company_default_daily_rate_minor, company_approvals_enabled,
+    company_policies, company_policy_revision, company_default_mileage_rate_minor, company_tags, company_industry,
+    company_second_approval, company_second_approval_threshold_minor, suspended_at, company_departments,
+    company_paid_holidays, company_paid_leave, slot_lapsed_at, company_agents_enabled, company_agent_approval,
+    require_two_step, ledger_mode, distance_unit, company_claim_template
+    FROM business.groups;
+REVOKE ALL ON business.groups_for_me FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON business.groups_for_me TO authenticated;
+
+-- Finding somebody by phone or email is an account matter with one daily limit, but "already with you" must mean in
+-- one of your businesses, not in a personal group.
+CREATE FUNCTION business.waves_find_person(p_channel text, p_value text)
+RETURNS TABLE(
+  profile_id     uuid,
+  display_name   text,
+  avatar_url     text,
+  already_shared boolean
+)
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET search_path TO 'business', 'public', 'pg_temp'
+AS $fn$
+DECLARE
+  v_me         uuid := public.waves_current_profile_id();
+  v_channel    text := lower(btrim(coalesce(p_channel, '')));
+  v_email      text;
+  v_phone_bare text;
+  v_cap        integer;
+  v_used       integer;
+  v_hit        uuid;
+BEGIN
+  IF v_me IS NULL THEN
+    RAISE EXCEPTION 'NOT_SIGNED_IN: sign in to look somebody up'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  IF v_channel NOT IN ('email', 'phone') THEN
+    RAISE EXCEPTION 'UNKNOWN_CHANNEL: look up by email or phone'
+      USING ERRCODE = 'invalid_parameter_value';
+  END IF;
+
+  IF v_channel = 'email' THEN
+    v_email := nullif(btrim(lower(coalesce(p_value, ''))), '');
+    -- Not validation, just a floor: an empty or obviously non-address string
+    -- should not spend one of the caller's daily lookups.
+    IF v_email IS NULL OR position('@' IN v_email) < 2 THEN
+      RETURN;
+    END IF;
+  ELSE
+    v_phone_bare := nullif(regexp_replace(coalesce(p_value, ''), '[^0-9]', '', 'g'), '');
+    IF v_phone_bare IS NULL OR length(v_phone_bare) < 6 THEN
+      RETURN;
+    END IF;
+  END IF;
+
+  -- Spend one lookup. Counted before the search runs, so an error or a miss
+  -- costs the same as a hit.
+  v_cap := coalesce((SELECT value FROM public.app_config WHERE key = 'person_lookup_daily_cap'), 40);
+  v_used := public.waves_spend_person_lookup();
+
+  IF v_used > v_cap THEN
+    RAISE EXCEPTION 'LOOKUP_RATE_LIMIT: too many lookups today'
+      USING ERRCODE = 'too_many_connections';
+  END IF;
+
+  IF NOT public.waves_auth_contact_readable() THEN
+    RETURN;
+  END IF;
+
+  SELECT u.id INTO v_hit
+    FROM auth.users u
+    JOIN public.profiles p ON p.id = u.id
+   WHERE u.deleted_at IS NULL
+     AND u.id <> v_me
+     AND (
+       (v_channel = 'email'
+        AND p.discoverable_by_email
+        AND lower(u.email) = v_email)
+       OR
+       (v_channel = 'phone'
+        AND p.discoverable_by_phone
+        AND regexp_replace(coalesce(u.phone, ''), '[^0-9]', '', 'g') = v_phone_bare)
+     )
+   LIMIT 1;
+
+  IF v_hit IS NULL THEN
+    RETURN;
+  END IF;
+
+  RETURN QUERY
+  SELECT p.id,
+         p.display_name,
+         p.avatar_url,
+         EXISTS (
+           SELECT 1
+             FROM business.group_members mine
+             JOIN business.group_members theirs
+               ON theirs.group_id = mine.group_id
+              AND theirs.left_at IS NULL
+              AND theirs.profile_id = p.id
+            WHERE mine.profile_id = v_me
+              AND mine.left_at IS NULL
+         )
+    FROM public.profiles p
+   WHERE p.id = v_hit;
+END
+$fn$;
+
+-- What deleting the account means for the person's businesses. must_hand_over lists the ones that would refuse it:
+-- their only owner, with other people still in (waves_company_owner_erase_guard).
+CREATE FUNCTION business.waves_my_erasure_preview() RETURNS TABLE(businesses_count bigint, owned_count bigint, must_hand_over uuid[])
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+  WITH me AS (
+    SELECT gm.id, gm.group_id, gm.role::text = 'admin' AS owner
+      FROM business.group_members gm
+      JOIN business.groups g ON g.id = gm.group_id AND g.deleted_at IS NULL
+     WHERE gm.profile_id = public.waves_current_profile_id() AND gm.left_at IS NULL AND gm.removed_at IS NULL
+  ), others AS (
+    SELECT o.group_id, bool_or(o.role::text = 'admin') AS has_owner
+      FROM business.group_members o JOIN me ON me.group_id = o.group_id AND me.id <> o.id
+     WHERE o.profile_id IS NOT NULL AND o.left_at IS NULL AND o.removed_at IS NULL
+     GROUP BY o.group_id
+  )
+  SELECT count(*), count(*) FILTER (WHERE me.owner),
+         coalesce(array_agg(me.group_id ORDER BY me.group_id) FILTER (WHERE me.owner AND NOT others.has_owner), ARRAY[]::uuid[])
+    FROM me LEFT JOIN others ON others.group_id = me.group_id;
+$$;
+REVOKE ALL ON FUNCTION business.waves_find_person(text, text), business.waves_my_erasure_preview() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION business.waves_find_person(text, text), business.waves_my_erasure_preview() TO authenticated, service_role;
 
 -- This area holds businesses only.
 ALTER TABLE business.groups ALTER COLUMN type SET DEFAULT 'company'::public."GroupType";

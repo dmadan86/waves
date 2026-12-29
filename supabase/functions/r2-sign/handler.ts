@@ -30,7 +30,9 @@ import {
   errorResponse,
   HttpError,
   json,
+  personalOnly,
   requireMembership,
+  type AppSchema,
   type SupabaseClient,
 } from '../_shared/auth.ts';
 import { handleCompanyFile } from './companyFile.ts';
@@ -111,6 +113,8 @@ export interface R2Client {
 
 /** The side-effecting boundaries `index.ts` injects and tests mock. */
 export interface R2SignDeps {
+  /** Whose files: personal Waves unless `business-r2-sign` says otherwise. */
+  schema?: AppSchema;
   asCaller(request: Request): SupabaseClient;
   asService(): SupabaseClient;
   r2(): { client: R2Client };
@@ -131,6 +135,23 @@ interface Body {
    * (security review threat (f)).
    */
   subjectId?: unknown;
+}
+
+/**
+ * What Waves Business stores: its own evidence and files, and the business photo. A profile photo belongs to the
+ * shared account, so it can be shown here but is changed through `r2-sign`.
+ */
+const BUSINESS_BUCKETS: ReadonlySet<LogicalBucket> = new Set([
+  'company-entry-images',
+  'group-photos',
+  'avatars',
+]);
+
+function assertBusinessBucket(bucket: LogicalBucket, action: unknown): void {
+  if (!BUSINESS_BUCKETS.has(bucket)) throw personalOnly('That kind of file');
+  if (bucket === 'avatars' && action !== 'get') {
+    throw new HttpError(403, 'ACCOUNT_PHOTO', 'A profile photo is changed through r2-sign');
+  }
 }
 
 export function readBucket(value: unknown): LogicalBucket {
@@ -633,7 +654,7 @@ async function removeThumbnail(
   const thumb = thumbPathFor(path);
   try {
     await deps.r2().client.fetch(deps.objectUrl(bucket, thumb), { method: 'DELETE' });
-    if (!RESTRICTED_BUCKETS.has(bucket))
+    if (!RESTRICTED_BUCKETS.has(bucket) && deps.schema !== 'business')
       await service.storage
         .from(bucket)
         .remove([thumb])
@@ -657,6 +678,8 @@ export async function handleR2Sign(request: Request, deps: R2SignDeps): Promise<
     const body = (await request.json().catch(() => ({}))) as Body;
     const action = body.action;
     const bucket = readBucket(body.bucket);
+    const business = deps.schema === 'business';
+    if (business) assertBusinessBucket(bucket, action);
     const restricted = RESTRICTED_BUCKETS.has(bucket);
     const subjectId = restricted ? readSubject(body.subjectId) : null;
     const { path, authPath, isThumb } = readObjectKey(body.path);
@@ -905,13 +928,21 @@ export async function handleR2Sign(request: Request, deps: R2SignDeps): Promise<
     if (action === 'get') {
       await authorizeRead(caller, service, uid, bucket, authPath);
 
-      const { data: known, error: lookupError } = await service
-        .from('storage_objects')
-        .select('path')
-        .eq('logical_bucket', bucket)
-        .eq('path', path)
-        .maybeSingle();
-      if (lookupError) throw new HttpError(500, 'INTERNAL', lookupError.message);
+      let known: unknown;
+      if (business && bucket === 'avatars') {
+        // The account's file, not the business's: its ledger row is personal data, so ask R2 itself.
+        const head = await deps.r2().client.fetch(objectUrl(bucket, path), { method: 'HEAD' });
+        known = head.ok;
+      } else {
+        const { data, error: lookupError } = await service
+          .from('storage_objects')
+          .select('path')
+          .eq('logical_bucket', bucket)
+          .eq('path', path)
+          .maybeSingle();
+        if (lookupError) throw new HttpError(500, 'INTERNAL', lookupError.message);
+        known = data;
+      }
 
       if (known) {
         const getUrl = new URL(objectUrl(bucket, path));
@@ -920,6 +951,11 @@ export async function handleR2Sign(request: Request, deps: R2SignDeps): Promise<
           aws: { signQuery: true },
         });
         return json({ url: signed.url });
+      }
+
+      // A business file was never anywhere but R2.
+      if (business && bucket !== 'avatars') {
+        throw new HttpError(404, 'NOT_FOUND', 'No such object');
       }
 
       // Not in R2 → still on Supabase Storage. Mint its signed URL with the
@@ -980,7 +1016,7 @@ export async function handleR2Sign(request: Request, deps: R2SignDeps): Promise<
       await deps.r2().client.fetch(objectUrl(bucket, path), { method: 'DELETE' });
       // A legacy object may still live on Supabase Storage (dual-read); remove it
       // there too, or the fallback read would keep serving a deleted image.
-      if (!restricted)
+      if (!restricted && !business)
         await service.storage
           .from(bucket)
           .remove([path])

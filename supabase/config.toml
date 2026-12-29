@@ -8,7 +8,10 @@ project_id = "waves"
 [api]
 enabled = true
 port = 54321
-schemas = ["public", "graphql_public"]
+# `business` is Waves Business (migration 20270501090000). The hosted project has the same list under
+# Project Settings, Data API, "Exposed schemas". Add it there only AFTER the migration has run: the API serves nothing
+# at all, personal Waves included, while a listed schema does not exist. Locally, roles.sql creates it first.
+schemas = ["public", "graphql_public", "business"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 
@@ -456,6 +459,10 @@ verify_jwt = false
 [functions.revenuecat-webhook]
 verify_jwt = false
 
+# The same webhook for purchases made in the Waves Business app, checked the same way.
+[functions.business-revenuecat-webhook]
+verify_jwt = false
+
 # AdMob's rewarded-ad callback (server-side verification). The caller is Google,
 # which has no Supabase session; the request carries an ECDSA signature that
 # admob-ssv verifies against Google's published keys before doing anything.
@@ -467,6 +474,9 @@ verify_jwt = false
 # sends its access token as a `jwt-<token>` subprotocol and the function checks
 # it itself (auth.getUser) before opening anything that costs money.
 [functions.voice-stream]
+verify_jwt = false
+
+[functions.business-voice-stream]
 verify_jwt = false
 
 # Telegram's webhook. Telegram has no Supabase session; the

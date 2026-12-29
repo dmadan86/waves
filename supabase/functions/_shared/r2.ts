@@ -11,7 +11,7 @@
 
 import { AwsClient } from 'npm:aws4fetch@1';
 
-import { HttpError, type SupabaseClient } from './auth.ts';
+import { HttpError, type AppSchema, type SupabaseClient } from './auth.ts';
 
 export const LOGICAL_BUCKETS = [
   'receipts',
@@ -83,14 +83,18 @@ export function otaR2(): { client: AwsClient; endpoint: string; bucket: string }
   return { ...r2Account(), bucket };
 }
 
+/** Every Waves Business object sits under this prefix, so no key can be shared with personal Waves. */
+export const BUSINESS_KEY_PREFIX = 'business/';
+
 /** The S3 URL for an object, each path segment percent-encoded. */
-export function objectUrl(logicalBucket: LogicalBucket, path: string): string {
-  const { endpoint, bucket } = r2();
-  const key = `${logicalBucket}/${path}`
-    .split('/')
-    .map((segment) => encodeURIComponent(segment))
-    .join('/');
-  return `${endpoint}/${bucket}/${key}`;
+export function objectUrl(
+  logicalBucket: LogicalBucket,
+  path: string,
+  schema: AppSchema = 'public',
+): string {
+  return rawObjectUrl(
+    `${schema === 'business' ? BUSINESS_KEY_PREFIX : ''}${logicalBucket}/${path}`,
+  );
 }
 
 /**

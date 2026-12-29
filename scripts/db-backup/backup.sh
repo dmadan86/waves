@@ -36,13 +36,13 @@ base="waves-$stamp"
 pg_dump "$BACKUP_DATABASE_URL" --format=custom --no-owner --no-privileges "${excludes[@]}" --file "$work/$base.dump"
 pg_dump "$BACKUP_DATABASE_URL" --schema-only --no-owner --no-privileges "${excludes[@]}" --file "$work/$base.schema.sql"
 
-# Exact row counts: all public tables plus the two big Supabase ones. A table we cannot read is skipped.
+# Exact row counts: all public and business tables (none until the business schema is migrated) plus the two big Supabase ones. A table we cannot read is skipped.
 counts="$(psql "$BACKUP_DATABASE_URL" -tA -v ON_ERROR_STOP=1 <<'SQL'
 select coalesce(json_object_agg(t, c order by t), '{}'::json) from (
   select format('%I.%I', schemaname, tablename) as t,
          (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', schemaname, tablename), false, true, '')))[1]::text::bigint as c
   from pg_tables
-  where schemaname = 'public' or (schemaname, tablename) in (('auth','users'), ('storage','objects'))
+  where schemaname in ('public', 'business') or (schemaname, tablename) in (('auth','users'), ('storage','objects'))
 ) x;
 SQL
 )"

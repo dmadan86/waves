@@ -136,6 +136,31 @@ needing no R2 credential; **`storage-sweep`** deletes the actual **R2 objects**
 (expired reservations, deleted images, cascade orphans). If `storage-sweep` never
 runs, the cap stays exactly correct — only reclaimable R2 storage accumulates.
 
+### Waves Business
+
+Waves Business uses the same bucket, with every key under `business/`, and its own
+ledger and deletion queue in the schema `business`. `storage-sweep` never sees
+those keys and `business-storage-sweep` sees no others, so schedule both:
+
+```sql
+select cron.schedule(
+  'waves-business-storage-sweep', '*/30 * * * *',
+  $$ select net.http_post(
+       url     := 'https://<project-ref>.supabase.co/functions/v1/business-storage-sweep',
+       headers := jsonb_build_object(
+         'Authorization',
+         'Bearer ' || (select decrypted_secret
+                         from vault.decrypted_secrets
+                        where name = 'service_role_key')
+       )
+     ) $$
+);
+```
+
+The cap job, `waves-business-storage-expire-pending`, comes with migration
+`20270502090000_business_jobs`. The WebP worker sends sizes of `business/` keys to
+`business-storage-recount`.
+
 ## Mobile flag
 
 ```dotenv

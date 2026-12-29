@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { handleExportData } from './index.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { handleExportData } from './handler.ts';
 
 function query(data: unknown, error: unknown = null) {
   const q: Record<string, unknown> = {};
@@ -50,6 +50,7 @@ function setup(
     default_currency: 'INR',
     company_tags: [{ key: 'cement-bags', label: 'Cement sacks' }],
     company_industry: 'construction',
+    company_default_daily_rate_minor: '55555',
   };
   const ledger = {
     id: 'entry-a',
@@ -58,6 +59,9 @@ function setup(
     paid_by_company: options.paidByCompany === true,
     entry_kind: 'expense',
     category: options.category ?? 'fuel',
+    project_id: 'site-a',
+    gross_minor: '900',
+    claims_minor: '100',
     amount: '123',
     currency: 'INR',
     occurred_on: '2026-11-05',
@@ -93,24 +97,39 @@ function setup(
     from: vi.fn((table: string) =>
       table === 'groups'
         ? query(group)
-        : table === 'company_entries'
-          ? query([ledger], options.failEntries ? { message: 'database unavailable' } : null)
-          : table === 'company_vendors'
-            ? query([{ id: 'vendor-a', name: 'Ravi Traders' }])
-            : table === 'company_vendor_entries'
-              ? query([
-                  {
-                    id: 've-1',
-                    vendor_id: 'vendor-a',
-                    kind: 'bill',
-                    amount: '555',
-                    occurred_on: '2026-11-06',
-                    status: 'approved',
-                    version: 1,
-                    deleted_at: null,
-                  },
-                ])
-              : query([{ id: 'employee-a', profile: { display_name: 'Employee A' } }]),
+        : table === 'groups_for_me' // the default wage does not apply to this person
+          ? query({ ...group, company_default_daily_rate_minor: null })
+          : table === 'company_entries'
+            ? query([ledger], options.failEntries ? { message: 'database unavailable' } : null)
+            : table === 'company_vendors'
+              ? query([{ id: 'vendor-a', name: 'Ravi Traders' }])
+              : table === 'company_vendor_entries'
+                ? query([
+                    {
+                      id: 've-1',
+                      vendor_id: 'vendor-a',
+                      kind: 'bill',
+                      amount: '555',
+                      occurred_on: '2026-11-06',
+                      status: 'approved',
+                      version: 1,
+                      project_id: 'site-b',
+                      funding_manager_id: 'employee-a',
+                      deleted_at: null,
+                    },
+                    {
+                      id: 've-2',
+                      vendor_id: 'vendor-a',
+                      kind: 'advance',
+                      amount: '777',
+                      occurred_on: '2026-11-07',
+                      status: 'approved',
+                      version: 1,
+                      method: 'bank',
+                      deleted_at: null,
+                    },
+                  ])
+                : query([{ id: 'employee-a', profile: { display_name: 'Employee A' } }]),
     ),
   };
   const service = { from: vi.fn(() => query([])) };
@@ -222,8 +241,111 @@ it('exports the vendor ledger with a Vendor column, read as the caller', async (
   const json = JSON.parse(
     (await (await handleExportData(t.request('json'), t.deps)).json()).content,
   );
-  expect(json.groups[0].companyVendorEntries).toHaveLength(1);
+  expect(json.groups[0].companyVendorEntries).toHaveLength(2);
   expect(t.service.from).not.toHaveBeenCalledWith('company_vendor_entries');
   const pdf = atob((await (await handleExportData(t.request('pdf'), t.deps)).json()).content);
   expect(pdf).toContain('Vendor: Ravi Traders');
+});
+it('says how a vendor was paid in Waves Business, and leaves the personal export as it was', async () => {
+  const t = setup();
+  const file = async (format: string, schema?: string) => {
+    const response = await handleExportData(t.request(format), {
+      ...(t.deps as object),
+      schema,
+    } as never);
+    return (await response.json()).content as string;
+  };
+  const csv = (await file('csv', 'business')).split('\n');
+  expect(csv[0]).toMatch(/,payment_method$/);
+  expect(csv.find((line) => line.includes('company_vendor_advance'))).toMatch(/,bank$/);
+  expect(csv.find((line) => line.includes('company_vendor_bill'))).toMatch(/,$/);
+  expect(
+    new Set(csv.map((line) => line.replace(/"(?:[^"]|"")*"/g, '').split(',').length)).size,
+  ).toBe(1);
+  const [bill, advance] = JSON.parse(await file('json', 'business')).groups[0].companyVendorEntries;
+  expect([bill.method, advance.method]).toEqual([undefined, 'bank']);
+  expect(atob(await file('pdf', 'business'))).toContain('advance  7.77 INR  bank');
+
+  expect((await file('csv')).split('\n')[0]).not.toContain('payment_method');
+  expect(await file('json')).not.toContain('"method"');
+  expect(atob(await file('pdf'))).not.toContain('bank');
+});
+it('names the site of every line in Waves Business, and leaves the personal export as it was', async () => {
+  const t = setup();
+  const file = async (format: string, schema?: string) =>
+    (
+      await (
+        await handleExportData(t.request(format), { ...(t.deps as object), schema } as never)
+      ).json()
+    ).content as string;
+  const cell = (csv: string, type: string, column: string) => {
+    const [head, ...lines] = csv
+      .split('\n')
+      .map((line) => line.replace(/"(?:[^"]|"")*"/g, 'quoted').split(','));
+    return lines.find((line) => line[1] === type)?.[head!.indexOf(column)];
+  };
+  const csv = await file('csv', 'business');
+  expect(cell(csv, 'company_expense', 'project_id')).toBe('site-a');
+  expect(cell(csv, 'company_expense', 'gross_minor')).toBe('900');
+  expect(cell(csv, 'company_expense', 'claims_minor')).toBe('100');
+  expect(cell(csv, 'company_vendor_bill', 'project_id')).toBe('site-b');
+  expect(cell(csv, 'company_vendor_bill', 'funding_manager')).toBe('Employee A');
+  expect(cell(csv, 'company_vendor_bill', 'recovery_minor')).toBe('');
+  expect(cell(csv, 'company_vendor_advance', 'project_id')).toBe('');
+  const [group] = JSON.parse(await file('json', 'business')).groups;
+  expect(group.companyEntries[0].project_id).toBe('site-a');
+  expect(group.companyVendorEntries[0].project_id).toBe('site-b');
+
+  for (const format of ['csv', 'json']) expect(await file(format)).not.toMatch(/site-[ab]/);
+});
+describe('the day on an export', () => {
+  afterEach(() => vi.useRealTimers());
+  const named = async (schema: string | undefined, now: string, localDay?: string) => {
+    vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
+    const t = setup();
+    const file = async (format: string) => {
+      const body = { ...(await t.request(format).json()), ...(localDay && { localDay }) };
+      const response = await handleExportData(
+        new Request('http://x', { method: 'POST', body: JSON.stringify(body) }),
+        { ...(t.deps as object), schema } as never,
+      );
+      return (await response.json()) as { filename: string; content: string };
+    };
+    const pdf = await file('pdf');
+    return {
+      names: [(await file('json')).filename, (await file('csv')).filename, pdf.filename].map((n) =>
+        n.replace(/^waves-export-|\.\w+$/g, ''),
+      ),
+      exported: /Exported (\d{4}-\d\d-\d\d)/.exec(atob(pdf.content))?.[1],
+    };
+  };
+  const all = (day: string) => ({ names: [day, day, day], exported: day });
+  const INDIA_0400 = '2026-12-28T22:30:00Z';
+  const NEW_YORK_2200 = '2026-12-30T03:00:00Z';
+
+  it("is the person's own in Waves Business", async () => {
+    expect(await named('business', INDIA_0400, '2026-12-29')).toEqual(all('2026-12-29'));
+    expect(await named('business', NEW_YORK_2200, '2026-12-29')).toEqual(all('2026-12-29'));
+  });
+  it('is the day of the server without one, or with one that cannot be today', async () => {
+    expect(await named('business', INDIA_0400)).toEqual(all('2026-12-28'));
+    expect(await named('business', INDIA_0400, '2020-01-01')).toEqual(all('2026-12-28'));
+    expect(await named('business', INDIA_0400, '../../x')).toEqual(all('2026-12-28'));
+  });
+  it('is unchanged in personal Waves', async () => {
+    expect(await named(undefined, INDIA_0400, '2026-12-29')).toEqual(all('2026-12-28'));
+  });
+});
+it('exports the company row as the person may see it in Waves Business', async () => {
+  const t = setup();
+  const exported = async (deps: object) => {
+    const response = await handleExportData(t.request('json'), deps as never);
+    expect(response.status).toBe(200);
+    return JSON.parse((await response.json()).content).groups[0].group;
+  };
+  expect(await exported({ ...(t.deps as object), schema: 'business' })).toMatchObject({
+    name: 'Office',
+    company_default_daily_rate_minor: null,
+  });
+  expect((await exported(t.deps)).company_default_daily_rate_minor).toBe('55555');
 });

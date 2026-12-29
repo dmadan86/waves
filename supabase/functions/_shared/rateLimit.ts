@@ -47,6 +47,14 @@ export const LIMITS = {
    */
   'invite-accept': { limit: 30, windowSeconds: 3600 },
   /**
+   * The same for Waves Business, where a crew of fifty joins from one site's Wi-Fi and a mobile carrier puts
+   * strangers behind one address. Opening a link and joining takes two or three requests. This one is about load;
+   * guessing is held by the next one.
+   */
+  'business-invite-accept': { limit: 600, windowSeconds: 3600 },
+  /** Codes nobody ever issued, per address: as strict as the personal limit. See `enforceInviteLimit`. */
+  'business-invite-miss': { limit: 30, windowSeconds: 3600 },
+  /**
    * On top of the monthly scan quota, not instead of it. The quota stops the
    * bill; this stops twenty scans being spent in four seconds by a stuck retry
    * loop before anybody notices.
@@ -184,7 +192,30 @@ export async function enforceRateLimit(
     p_limit: limit,
     p_window_seconds: windowSeconds,
   });
+  refuseIfOver(bucket, data, error);
+}
 
+/**
+ * Waves Business: counts one opening of an invite link per address. The database looks the code up while it counts
+ * (`business.waves_invite_attempt`), so only a code nobody issued spends the small allowance.
+ */
+export async function enforceInviteLimit(
+  service: SupabaseClient,
+  request: Request,
+  tokenHash: string,
+): Promise<void> {
+  const { limit, windowSeconds } = LIMITS['business-invite-accept'];
+  const { data, error } = await service.rpc('waves_invite_attempt', {
+    p_subject: subjectFor(request),
+    p_token_hash: tokenHash,
+    p_limit: limit,
+    p_miss_limit: LIMITS['business-invite-miss'].limit,
+    p_window_seconds: windowSeconds,
+  });
+  refuseIfOver('business-invite-accept', data, error);
+}
+
+function refuseIfOver(bucket: Bucket, data: unknown, error: { message: string } | null): void {
   if (error) {
     if (FAIL_OPEN.has(bucket)) {
       console.error(`rate limit check failed for ${bucket}, allowing:`, error.message);
