@@ -1,0 +1,1174 @@
+/*
+ * The English home page (home.tsx). One saturated ground per section, so the page keeps its own
+ * colours in both site themes. Everything is scoped under .say or .say-header.
+ * Unlayered on purpose: it has to win over the base layer's heading and link defaults.
+ */
+.say {
+  --say-amber: #ffc98f;
+  --say-ink: #14142b;
+  font-family: var(--font-say), var(--font-sans);
+  font-weight: 500;
+  color: #fff;
+  background: #0e0e1a;
+}
+.say :focus-visible {
+  outline: 3px solid var(--say-amber);
+  outline-offset: 4px;
+}
+.say section {
+  position: relative;
+  overflow: clip;
+}
+.say-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 73rem;
+  margin-inline: auto;
+  padding-inline: 2rem;
+}
+.say-pad {
+  padding-block: 6.5rem;
+}
+
+/* Grounds */
+.say-hero,
+.say-close,
+.say-blue,
+.say-plan-pro {
+  background: #0a66c2;
+}
+.say-night {
+  background: #0e0e1a;
+}
+.say-rust {
+  background: #9a4308;
+  --say-mark: #ffc24d;
+  --say-chip: #7a3305;
+}
+.say-navy {
+  background: #12305a;
+  --say-mark: #7cc0ff;
+  --say-rule: #345580;
+}
+.say-teal {
+  background: #0b4a4f;
+  --say-mark: #7fe0d2;
+  --say-rule: #2f7177;
+}
+.say-sun {
+  background: #ffc24d;
+  color: #241703;
+  --say-mark: #9a4308;
+  --say-chip: #241703;
+}
+.say-sky {
+  background: #cfe6fa;
+  color: var(--say-ink);
+}
+.say-paper {
+  background: #f4f4f6;
+  color: var(--say-ink);
+}
+.say-sun :focus-visible,
+.say-sky :focus-visible,
+.say-paper :focus-visible {
+  outline-color: #0a66c2;
+}
+.say-plum {
+  background: #6b2a52;
+  --say-mark: #ffb1c8;
+}
+.say-blue {
+  --say-mark: var(--say-amber);
+  --say-chip: #084e96;
+}
+.say-violet {
+  background: #413792;
+  --say-mark: #c9c2ff;
+}
+.say-green {
+  background: #0f5b45;
+  --say-mark: #8fe3bf;
+}
+.say-brick {
+  background: #8a2f3a;
+  --say-mark: #ffb9b3;
+}
+
+/* Words */
+.say h1,
+.say-h2,
+.say-quote,
+.say-close h2 {
+  font-weight: 800;
+  text-wrap: balance;
+}
+.say h1 {
+  font-size: clamp(3rem, 6.6vw, 5.6rem);
+  line-height: 0.98;
+  letter-spacing: -0.05em;
+}
+.say h1 span {
+  display: block;
+}
+.say-h2 {
+  max-width: 17ch;
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+}
+.say-who {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-weight: 700;
+}
+.say-quote {
+  margin-block: 1.125rem 1.375rem;
+  font-size: clamp(2.5rem, 4.8vw, 4rem);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+}
+.say-mark {
+  color: var(--say-mark);
+}
+.say-word,
+.say-mark {
+  display: inline-block;
+}
+.say-lead,
+.say-text {
+  max-width: 46ch;
+  font-size: 1.25rem;
+  line-height: 1.55;
+}
+.say-lead {
+  max-width: 33ch;
+  margin-block: 1.75rem 2rem;
+}
+.say-night .say-h2 + .say-text {
+  margin-top: 1.375rem;
+  color: #c6c6da;
+}
+.say-small {
+  margin-block: 2rem 0.75rem;
+  font-weight: 700;
+}
+.say-centre {
+  text-align: center;
+}
+.say-centre .say-h2,
+.say-centre .say-text {
+  margin-inline: auto;
+}
+.say-sky .say-text {
+  margin-block: 1.375rem 2.75rem;
+  color: #2c4560;
+}
+.say-text a,
+.say-note a,
+.say-team a,
+.say-link {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.say-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.say-link:hover,
+.say-btn:hover {
+  opacity: 0.88;
+}
+.say-text + .say-link {
+  margin-top: 1rem;
+}
+.say-icon {
+  width: 1.375rem;
+  height: 1.375rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.say-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: 0.75rem 1.625rem;
+  border-radius: 99px;
+  background: #fff;
+  color: #0a3f7a;
+  font-weight: 800;
+}
+.say-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+
+/* Layouts */
+.say-two,
+.say-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4.5rem;
+  align-items: center;
+}
+.say-top {
+  align-items: start;
+}
+/* A phone standing on the section's bottom edge. */
+.say-foot-phone {
+  padding-top: 6.5rem;
+}
+.say-foot-phone > div:not(.say-window) {
+  padding-bottom: 6rem;
+}
+.say-window {
+  align-self: end;
+  height: 38rem;
+  overflow: hidden;
+}
+.say-window .say-phone {
+  width: 20.625rem;
+  margin-inline: auto;
+}
+
+/* Hero */
+.say-hero {
+  padding-top: 4rem;
+}
+.say-hero-grid {
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  padding-block: 3.5rem 3.75rem;
+}
+.say-team {
+  margin-top: 1.375rem;
+}
+.say-stage {
+  position: relative;
+  height: 40rem;
+}
+.say-stage .say-phone {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: 17.375rem;
+}
+.say-stage .say-watch {
+  position: absolute;
+  inset-block-end: 1.625rem;
+  inset-inline-start: 2.125rem;
+  --say-watch: 9.375rem;
+}
+.say-talk {
+  position: absolute;
+  inset-block-start: 5.75rem;
+  inset-inline-start: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.875rem;
+}
+.say-talk li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--say-ink);
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 14px 28px -12px rgb(4 8 30 / 0.5);
+}
+.say-talk li:nth-child(2) {
+  margin-inline-start: 1.625rem;
+}
+.say-talk .say-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: #c2570c;
+}
+.say-facts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5rem;
+  padding-block: 1.875rem 2.375rem;
+  border-top: 1px solid #4b93d8;
+}
+.say-facts li {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  font-size: 0.94rem;
+}
+.say-facts b {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.say-facts .say-icon {
+  width: 2rem;
+  height: 2rem;
+  color: var(--say-amber);
+}
+
+/* Devices */
+.say-phone {
+  flex: none;
+  max-width: 100%;
+  height: fit-content;
+  padding: 0.5625rem;
+  border-radius: 3.1rem;
+  background: #0b0b14;
+  box-shadow:
+    0 0 0 2px #3a3c52,
+    0 40px 70px -24px rgb(4 8 30 / 0.6);
+}
+.say-phone img {
+  width: 100%;
+  height: auto;
+  border-radius: 2.55rem;
+  background: #f4f4f6;
+}
+.say-watch {
+  position: relative;
+  flex: none;
+  width: var(--say-watch);
+  height: calc(var(--say-watch) * 1.65);
+  --say-watch: 14.75rem;
+}
+.say-watch::before,
+.say-watch::after {
+  content: '';
+  position: absolute;
+}
+.say-watch::before {
+  inset: 0 18%;
+  border-radius: calc(var(--say-watch) * 0.11);
+  background: #f2923a;
+}
+.say-watch::after {
+  inset-block-start: 42%;
+  inset-inline-end: -3%;
+  width: 7%;
+  height: 14%;
+  border-radius: 4px;
+  background: #9598ac;
+}
+.say-watch-face {
+  position: absolute;
+  z-index: 1;
+  inset: 14.5% 0;
+  display: grid;
+  place-items: center;
+  border: calc(var(--say-watch) * 0.045) solid #c5c8d6;
+  border-radius: calc(var(--say-watch) * 0.29);
+  background: #07070e;
+  background-clip: padding-box;
+  color: #afd8f7;
+  font-weight: 700;
+  box-shadow: 0 24px 44px -14px rgb(4 8 30 / 0.55);
+}
+.say-watch-face > span {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--say-watch) * 0.04);
+  font-size: max(0.75rem, calc(var(--say-watch) * 0.075));
+}
+.say-added svg {
+  box-sizing: border-box;
+  width: calc(var(--say-watch) * 0.31);
+  height: calc(var(--say-watch) * 0.31);
+  padding: calc(var(--say-watch) * 0.07);
+  border-radius: 50%;
+  background: #378fe9;
+  color: #fff;
+}
+.say-added b {
+  color: #fff;
+  font-size: calc(var(--say-watch) * 0.135);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.say-watch-face .say-listening {
+  opacity: 0;
+  color: var(--say-amber);
+}
+.say-listening > span {
+  display: flex;
+  gap: 6px;
+}
+.say-listening i {
+  width: 7px;
+  height: 2.5rem;
+  border-radius: 9px;
+  background: #f2923a;
+}
+.say-wrist-pair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.125rem;
+}
+.say-widget {
+  width: 11.875rem;
+  padding: 1.5rem;
+  border-radius: 2.1rem;
+  background: #fff;
+  color: #54566b;
+  font-size: 0.94rem;
+}
+.say-widget > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #0a66c2;
+}
+.say-widget b {
+  display: block;
+  margin-block: 2.75rem 0.375rem;
+  color: var(--say-ink);
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+/* Things you say */
+.say-cloud {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem 0.75rem;
+  max-width: 55rem;
+  margin: 2.75rem auto 0;
+}
+.say-cloud li {
+  padding: 0.75rem 1.25rem;
+  border-radius: 22px 22px 6px 22px;
+  background: #17345c;
+  color: #bfe0ff;
+  font-size: 1.06rem;
+  font-weight: 700;
+  rotate: -1.5deg;
+  transition: translate 0.45s var(--ease-out);
+}
+.say-cloud li:nth-child(even) {
+  rotate: 1.5deg;
+}
+.say-cloud li:nth-child(5n) {
+  rotate: -2.2deg;
+}
+.say-cloud li[lang] {
+  background: #413792;
+  color: #e4e0ff;
+}
+.say-film {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  min-height: 18rem;
+  width: 100%;
+  margin-top: 4.5rem;
+  overflow: hidden;
+  border-radius: 2.25rem;
+  background: #000;
+}
+.say-film img {
+  object-fit: cover;
+}
+.say-film video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.say-film button {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 6rem;
+  height: 6rem;
+  margin: auto;
+  border-radius: 50%;
+  background: #0a66c2;
+  cursor: pointer;
+  transition: scale 0.25s var(--ease-out);
+}
+.say-film button:hover {
+  scale: 1.08;
+}
+.say-film svg {
+  width: 2.375rem;
+  fill: #fff;
+}
+.say-film > span {
+  position: absolute;
+  inset-block-end: 1.375rem;
+  inset-inline-start: 1.5rem;
+  padding: 0.6875rem 1.125rem;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--say-ink);
+  font-weight: 800;
+}
+.say-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+.say-text + .say-chips {
+  margin-top: 1.875rem;
+}
+.say-chips li {
+  padding: 0.625rem 1rem;
+  border-radius: 99px;
+  background: var(--say-chip);
+  color: #fff;
+  font-weight: 700;
+}
+.say-place {
+  padding-block: 1.125rem;
+  border-top: 1px solid var(--say-rule);
+}
+.say-text + dl {
+  margin-top: 1.875rem;
+}
+.say-place dt {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.say-place dd {
+  margin-top: 0.25rem;
+  color: #d3e6f3;
+  font-size: 1.06rem;
+  line-height: 1.5;
+}
+dl + .say-btn {
+  margin-top: 1.375rem;
+}
+.say-scrap {
+  position: absolute;
+  width: 14rem;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.say-scrap-end {
+  inset-block-end: 3rem;
+  inset-inline-end: -6rem;
+  rotate: -18deg;
+}
+.say-scrap-start {
+  inset-block-start: 5.5rem;
+  inset-inline-start: -6.5rem;
+  rotate: 24deg;
+}
+
+/* The assistant */
+.say-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 2rem;
+  border-radius: 2.125rem;
+  background: #0c2344;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+.say-ask {
+  align-self: flex-end;
+  padding: 0.8125rem 1.25rem;
+  border-radius: 22px 22px 6px 22px;
+  background: #378fe9;
+  color: #07121f;
+  font-weight: 700;
+}
+.say-from {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-top: 0.5rem;
+  color: #c9ddf3;
+}
+.say-chat dl {
+  padding: 0.375rem 1.375rem;
+  border-radius: 1.25rem;
+  background: #fff;
+  color: var(--say-ink);
+}
+.say-chat dl div {
+  display: flex;
+  justify-content: space-between;
+  padding-block: 0.875rem;
+}
+.say-chat dl div + div {
+  border-top: 1px solid #e6e6ec;
+}
+.say-chat dd,
+.say-chat b {
+  font-weight: 800;
+}
+.say-dots {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.25rem;
+  display: flex;
+  gap: 7px;
+  opacity: 0;
+}
+.say-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #7cc0ff;
+}
+
+/* Cards */
+.say-pair {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 1.5rem;
+}
+.say-spaces {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-top: 3rem;
+}
+.say-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 2.75rem;
+  border-radius: 2.25rem;
+}
+.say-pair .say-quote {
+  font-size: clamp(2.25rem, 4vw, 3.375rem);
+}
+.say-peek {
+  display: flex;
+  justify-content: center;
+  height: 22rem;
+  margin-block: auto -2.75rem;
+  padding-top: 2.25rem;
+  overflow: hidden;
+}
+.say-peek .say-phone {
+  width: 19rem;
+}
+.say-blue .say-note {
+  margin-top: auto;
+  padding-top: 1.375rem;
+}
+.say-space {
+  padding: 2.375rem 2rem 2.75rem;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+.say-space .say-who {
+  font-size: 1rem;
+}
+.say-space .say-quote {
+  font-size: clamp(2rem, 2.9vw, 2.5rem);
+}
+.say-space .say-link {
+  margin-top: 1rem;
+}
+.say-space .say-peek .say-phone {
+  width: 17.5rem;
+}
+.say-ticks {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  font-size: 1.06rem;
+  line-height: 1.4;
+}
+.say-ticks li {
+  display: flex;
+  gap: 0.6875rem;
+}
+.say-ticks svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.1em;
+  color: var(--say-mark);
+}
+
+/* The bill */
+.say-bill {
+  display: flex;
+  max-width: 51.25rem;
+  margin-inline: auto;
+  filter: drop-shadow(0 26px 34px rgb(10 50 100 / 0.22));
+}
+.say-strip {
+  flex: 1 1 0;
+  min-width: 0;
+  transition:
+    translate 0.5s cubic-bezier(0.3, 1.3, 0.5, 1),
+    rotate 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.say-strip[data-paid] {
+  translate: -4% 4.5rem;
+  rotate: -7deg;
+}
+.say-strip[data-paid]:nth-child(2) {
+  translate: -3% 4rem;
+  rotate: 3deg;
+}
+.say-strip[data-paid]:nth-child(3) {
+  translate: -8% 4.75rem;
+  rotate: 6deg;
+}
+.say-slice {
+  overflow: hidden;
+  height: 16.5rem;
+  background: #fff;
+}
+.say-strip + .say-strip .say-slice {
+  margin-inline-start: -1px;
+  border-inline-start: 2px dashed #b9bbcb;
+}
+.say-strip:first-child .say-slice {
+  border-start-start-radius: 0.875rem;
+}
+.say-strip:last-child .say-slice {
+  border-start-end-radius: 0.875rem;
+}
+.say-slice > div {
+  width: 400%;
+  padding-top: 1.75rem;
+}
+.say-slice-name {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.say-slice-note {
+  color: #54566b;
+}
+.say-slice-total {
+  margin: 1.125rem 7% 0;
+  border-top: 2px dashed #c9cad8;
+  font-size: clamp(4.25rem, 11vw, 8.25rem);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.05em;
+}
+.say-stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 5.75rem;
+  padding: 0.875rem 0.25rem 1.375rem;
+  background: #fff;
+  color: #54566b;
+  mask: conic-gradient(from -45deg at bottom, #000 90deg, transparent 0) 50% 100% / 18px 100%;
+}
+button.say-stub {
+  cursor: pointer;
+}
+button.say-stub:focus-visible {
+  outline-offset: -4px;
+}
+.say-stub b {
+  color: var(--say-ink);
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+.say-left {
+  margin-top: 6.75rem;
+  font-size: 1.875rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+/* Pricing */
+.say-price-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 2.75rem;
+}
+.say-price-head .say-h2 {
+  max-width: 13ch;
+}
+.say-period {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.3125rem;
+  border-radius: 99px;
+  background: #e0e1ea;
+}
+.say-period button {
+  min-height: 2.875rem;
+  padding-inline: 1.375rem;
+  border-radius: 99px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.say-period button[aria-pressed='true'] {
+  background: #fff;
+}
+.say-plans {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+.say-plan {
+  background: #fff;
+  --say-mark: #0a66c2;
+}
+.say-plan-pro {
+  background: #0a66c2;
+  color: #fff;
+  --say-mark: var(--say-amber);
+}
+.say-plan h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.875rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.say-plan h3 span {
+  padding: 0.4375rem 0.875rem;
+  border-radius: 99px;
+  background: var(--say-amber);
+  color: #3a1c02;
+  font-size: 0.94rem;
+  letter-spacing: 0;
+}
+.say-amount {
+  margin-top: 1.5rem;
+  font-size: 1.125rem;
+}
+.say-amount b {
+  margin-inline-end: 0.25rem;
+  font-size: 4.75rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+.say-plan .say-btn {
+  align-self: flex-start;
+  margin-top: auto;
+}
+.say-plan .say-ticks {
+  margin-bottom: 2rem;
+}
+.say-plan-free .say-btn {
+  background: var(--say-ink);
+  color: #fff;
+}
+.say-note {
+  line-height: 1.55;
+}
+.say-paper .say-note {
+  max-width: 78ch;
+  margin-top: 1.625rem;
+  color: #54566b;
+}
+
+/* Questions */
+.say-switch {
+  margin-top: 2.5rem;
+  padding: 1.75rem;
+  border-radius: 1.75rem;
+  background: #1e1e36;
+}
+.say-switch h3 {
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.say-switch p {
+  margin-block: 0.5rem 0.75rem;
+  color: #c6c6da;
+}
+.say-faq details {
+  border-top: 1px solid #34345a;
+}
+.say-faq summary {
+  padding-block: 1.375rem;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.say-faq details p {
+  max-width: 62ch;
+  padding-bottom: 1.375rem;
+  color: #c6c6da;
+  font-size: 1.06rem;
+  line-height: 1.6;
+}
+.say-more > summary {
+  font-size: 1.06rem;
+}
+
+/* Closing */
+.say-close {
+  padding-block: 6rem;
+}
+.say-close h2 {
+  margin-bottom: 2.25rem;
+  font-size: clamp(3rem, 8vw, 7.25rem);
+  line-height: 0.96;
+  letter-spacing: -0.055em;
+}
+.say-close p {
+  margin-top: 1.5rem;
+}
+
+/* Header: a full-width bar in the colour of the section under it (motion.tsx sets both values). */
+.say-header {
+  background: var(--say-bar, #0a66c2);
+  transition: background-color 0.35s;
+}
+.say-header,
+.say-header[data-tone='dark'] {
+  --w-ink: #fff;
+  --w-ink-2: #fff;
+  --w-ink-3: #c6d3e6;
+  --w-chip: rgb(255 255 255 / 0.14);
+  --w-surface: #14142b;
+  --w-accent-wash: #2a2a47;
+  --w-accent: #fff;
+  --w-accent-ink: #14142b;
+}
+.say-header[data-tone='light'] {
+  --w-ink: #14142b;
+  --w-ink-2: #14142b;
+  --w-ink-3: #54566b;
+  --w-chip: rgb(20 20 43 / 0.09);
+  --w-surface: #fff;
+  --w-accent-wash: #e8f3ff;
+  --w-accent: #14142b;
+  --w-accent-ink: #fff;
+}
+.say-header:not([data-tone='light']) a[aria-label='Waves'] rect {
+  fill: #fff;
+}
+.say-header:not([data-tone='light']) a[aria-label='Waves'] path {
+  stroke: #0a66c2;
+}
+.say-header:not([data-tone='light']) a[aria-label='Waves'] circle {
+  fill: #0a66c2;
+}
+
+@media (max-width: 900px) {
+  .say-pad {
+    padding-block: 5rem;
+  }
+  .say-wrap {
+    padding-inline: 1.25rem;
+  }
+  .say-two,
+  .say-hero-grid,
+  .say-pair,
+  .say-spaces,
+  .say-plans {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .say-two,
+  .say-hero-grid {
+    gap: 2.75rem;
+  }
+  .say-foot-phone {
+    padding-top: 5rem;
+  }
+  .say-foot-phone > div:not(.say-window) {
+    padding-bottom: 0;
+  }
+  .say-second {
+    order: 2;
+  }
+  .say-window {
+    height: 34rem;
+  }
+  .say-facts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .say-lead,
+  .say-text {
+    font-size: 1.125rem;
+  }
+  .say-stage {
+    width: 100%;
+    max-width: 32rem;
+    height: 38rem;
+    margin-inline: auto;
+  }
+  .say-widget,
+  .say-scrap {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .say-facts {
+    grid-template-columns: 1fr;
+  }
+  .say-talk {
+    display: none;
+  }
+  .say-stage .say-watch {
+    inset-inline-start: 0;
+  }
+  .say-card {
+    padding: 1.75rem 1.375rem 2.75rem;
+  }
+}
+
+/*
+ * Motion. [data-motion] is on .say only when motion.tsx is running and the visitor has not asked
+ * for less; [data-in] marks what has been scrolled to. Without either, everything just shows.
+ */
+[data-motion] .say-quote:not([data-in]) :is(.say-word, .say-mark) {
+  opacity: 0;
+  filter: blur(0.14em);
+  translate: 0 0.18em;
+}
+[data-motion] .say-quote[data-in] :is(.say-word, .say-mark) {
+  transition:
+    opacity 0.55s,
+    filter 0.55s,
+    translate 0.55s;
+  transition-delay: calc(0.2s + var(--i) * 0.09s);
+}
+[data-motion] :is(.say-card, .say-place, .say-film):not([data-in]) {
+  opacity: 0;
+  translate: 0 2.5rem;
+}
+[data-motion] :is(.say-card, .say-place, .say-film)[data-in] {
+  transition:
+    opacity 0.7s,
+    translate 0.8s var(--ease-out);
+}
+[data-motion] .say-rise:not([data-in]) {
+  translate: 0 10rem;
+}
+[data-motion] .say-rise[data-in] {
+  transition: translate 1.1s var(--ease-out);
+}
+[data-motion] .say-chips:not([data-in]) li {
+  opacity: 0;
+  scale: 0.6;
+}
+[data-motion] .say-chips[data-in] li {
+  transition:
+    opacity 0.3s,
+    scale 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+  transition-delay: calc(0.3s + var(--i) * 0.07s);
+}
+[data-motion] .say-chat:not([data-in]) > * {
+  opacity: 0;
+  translate: 0 0.875rem;
+}
+/* The assistant answers in order: the question, the dots, the ledger, the follow-up. */
+[data-motion] .say-chat[data-in] > * {
+  animation: say-arrive 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation-delay: 0.3s;
+}
+[data-motion] .say-chat[data-in] > :nth-child(2) {
+  animation-delay: 0.9s;
+}
+[data-motion] .say-chat[data-in] > :nth-child(3) {
+  animation-delay: 2.3s;
+}
+[data-motion] .say-chat[data-in] > :nth-child(4) {
+  animation-delay: 3.6s;
+}
+[data-motion] .say-chat[data-in] > :nth-child(5) {
+  animation-delay: 4.7s;
+}
+[data-motion] .say-chat[data-in] .say-dots {
+  inset-block-start: 2.9rem;
+  animation: say-blip 1.2s 1.1s both;
+}
+[data-motion] .say-wrist[data-in] .say-listening {
+  animation: say-blip 2.5s 0.1s both;
+}
+[data-motion] .say-wrist[data-in] .say-listening i {
+  animation: say-level 0.4s 7 ease-in-out alternate;
+}
+[data-motion] .say-wrist[data-in] .say-listening i:nth-child(2n) {
+  animation-delay: -0.2s;
+}
+[data-motion] .say-wrist[data-in] .say-listening i:nth-child(3n) {
+  animation-delay: -0.33s;
+}
+[data-motion] .say-wrist[data-in] .say-added {
+  animation: say-pop 0.5s 2.6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .say-talk li {
+    animation:
+      say-pop 0.6s 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both,
+      say-drift 6s 2s ease-in-out infinite;
+  }
+  .say-talk li:nth-child(2) {
+    animation-delay: 0.8s, 2.7s;
+  }
+  .say-talk li:nth-child(3) {
+    animation-delay: 1.2s, 3.4s;
+  }
+  .say-stage .say-watch {
+    animation: say-drift 7s ease-in-out infinite;
+  }
+  .say-scrap {
+    animation: say-drift 8s ease-in-out infinite;
+  }
+}
+@keyframes say-arrive {
+  from {
+    opacity: 0;
+    translate: 0 0.875rem;
+  }
+}
+@keyframes say-pop {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+}
+@keyframes say-drift {
+  50% {
+    translate: 0 -0.75rem;
+  }
+}
+@keyframes say-blip {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  88% {
+    opacity: 1;
+  }
+}
+@keyframes say-level {
+  from {
+    scale: 1 0.25;
+  }
+}

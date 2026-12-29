@@ -55,6 +55,7 @@ export function SiteHeader({
   appUrl,
   anchorBase = '',
   onDark = false,
+  followSections = false,
 }: {
   locale: Locale;
   nav: Nav;
@@ -63,9 +64,12 @@ export function SiteHeader({
   anchorBase?: string;
   /** The page opens on a dark hero: use the dark tokens until the bar detaches on scroll. */
   onDark?: boolean;
+  /** A full-width bar that takes the colour of the section under it (say/motion.tsx, say.css). */
+  followSections?: boolean;
 }) {
   const pathname = usePathname();
-  const [scrolled, setScrolled] = useState(false);
+  const [pastTop, setPastTop] = useState(false);
+  const scrolled = pastTop && !followSections; // detached into the floating pill
   const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null);
   const [langOpenOn, setLangOpenOn] = useState<string | null>(null);
   const menuOpen = menuOpenOn === pathname;
@@ -82,7 +86,7 @@ export function SiteHeader({
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10);
+    const onScroll = () => setPastTop(window.scrollY > 10);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -195,7 +199,7 @@ export function SiteHeader({
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-all duration-200 ${
           scrolled ? 'px-3 pt-3 sm:px-5 bg-transparent' : 'px-0 pt-0'
-        } ${onDark && !scrolled && !sheetOpen ? 'on-dark' : ''}`}
+        } ${onDark && !scrolled && !sheetOpen ? 'on-dark' : ''} ${followSections ? 'say-header' : ''}`}
       >
         <div
           className={`mx-auto flex h-14 max-w-[73rem] items-center gap-3 px-5 transition-all sm:h-16 sm:px-8 ${
@@ -225,10 +229,13 @@ export function SiteHeader({
           </nav>
 
           <div className="ms-auto flex items-center gap-1">
-            <ThemeToggle
-              label={nav.theme}
-              names={{ system: nav.themeSystem, light: nav.themeLight, dark: nav.themeDark }}
-            />
+            {/* That page has one fixed palette, so there is no theme to switch. */}
+            {followSections ? null : (
+              <ThemeToggle
+                label={nav.theme}
+                names={{ system: nav.themeSystem, light: nav.themeLight, dark: nav.themeDark }}
+              />
+            )}
 
             <a
               href={site.githubUrl}
