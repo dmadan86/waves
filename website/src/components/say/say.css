@@ -12,7 +12,7 @@
   font-family: var(--say-body);
   font-weight: 400;
   color: #fff;
-  background: #0e0e1a;
+  background: #fff;
 }
 .say :focus-visible {
   outline: 3px solid var(--say-amber);
@@ -25,12 +25,12 @@
 .say-wrap {
   position: relative;
   width: 100%;
-  max-width: 73rem;
+  max-width: 77.5rem;
   margin-inline: auto;
   padding-inline: 2rem;
 }
 .say-pad {
-  padding-block: 6.5rem;
+  padding-block: 8.5rem;
 }
 
 /* Grounds */
@@ -40,28 +40,30 @@
 .say-plan-pro {
   background: #0a66c2;
 }
-.say-night {
-  background: #0e0e1a;
+.say-plain {
+  background: #fff;
+  color: var(--say-ink);
+  --say-muted: #4c4a60;
 }
 .say-rust {
-  background: #9a4308;
-  --say-mark: #ffc24d;
-  --say-chip: #7a3305;
+  background: #c2410c;
+  --say-mark: #ffd27a;
+  --say-chip: #93300a;
 }
 .say-navy {
-  background: #12305a;
+  background: radial-gradient(50% 60% at 85% 10%, rgb(124 192 255 / 0.18), transparent 70%) #12305a;
   --say-mark: #7cc0ff;
   --say-rule: #345580;
 }
 .say-teal {
-  background: #0b4a4f;
+  background: radial-gradient(50% 60% at 15% 10%, rgb(127 224 210 / 0.16), transparent 70%) #0b4a4f;
   --say-mark: #7fe0d2;
   --say-rule: #2f7177;
 }
 .say-sun {
   background: #ffc24d;
   color: #241703;
-  --say-mark: #9a4308;
+  --say-mark: #b23c08;
   --say-chip: #241703;
 }
 .say-sky {
@@ -72,6 +74,7 @@
   background: #f4f4f6;
   color: var(--say-ink);
 }
+.say-plain :focus-visible,
 .say-sun :focus-visible,
 .say-sky :focus-visible,
 .say-paper :focus-visible {
@@ -98,6 +101,11 @@
   --say-mark: #ffb9b3;
 }
 
+/* Coloured cards stand on white sections, so they set their own text colour. */
+.say :is(.say-plum, .say-blue, .say-violet, .say-green, .say-brick) {
+  color: #fff;
+}
+
 /* Words */
 .say h1,
 .say-h2,
@@ -118,7 +126,7 @@
 }
 .say-h2 {
   max-width: 17ch;
-  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  font-size: clamp(2.6rem, 5.5vw, 4.75rem);
   line-height: 0.98;
   letter-spacing: -0.025em;
 }
@@ -126,11 +134,11 @@
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 .say-quote {
   margin-block: 1.125rem 1.375rem;
-  font-size: clamp(2.5rem, 4.8vw, 4rem);
+  font-size: clamp(2.6rem, 5.6vw, 5rem);
   line-height: 1;
   letter-spacing: -0.025em;
 }
@@ -141,6 +149,10 @@
 .say-mark {
   display: inline-block;
 }
+/* The opening quote hangs in the margin, so the words line up with the text below. */
+.say-mark:first-child {
+  margin-inline-start: -0.44em;
+}
 .say-lead,
 .say-text {
   max-width: 46ch;
@@ -149,11 +161,12 @@
 }
 .say-lead {
   max-width: 38ch;
-  margin-block: 1.75rem 2rem;
+  margin-block: 1.75rem 2.25rem;
+  font-size: 1.3125rem;
 }
-.say-night .say-h2 + .say-text {
-  margin-top: 1.375rem;
-  color: #c6c6da;
+.say-plain .say-h2 + .say-text {
+  margin-top: 1.75rem;
+  color: var(--say-muted);
 }
 .say-small {
   margin-block: 2rem 0.75rem;
@@ -165,6 +178,9 @@
 .say-centre .say-h2,
 .say-centre .say-text {
   margin-inline: auto;
+}
+.say-centre .say-text {
+  max-width: 60ch;
 }
 .say-sky .say-text {
   margin-block: 1.375rem 2.75rem;
@@ -301,6 +317,9 @@
   white-space: nowrap;
   box-shadow: 0 14px 28px -12px rgb(4 8 30 / 0.5);
 }
+.say-talk li:nth-child(2) {
+  margin-inline-start: -1.75rem;
+}
 .say-talk .say-icon {
   width: 1.125rem;
   height: 1.125rem;
@@ -320,7 +339,7 @@
   color: #dcecfd;
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
   line-height: 1.35;
   text-transform: uppercase;
 }
@@ -342,6 +361,7 @@
   width: 2.375rem;
   height: 2.375rem;
   color: #a9d3fb;
+  fill: rgb(169 211 251 / 0.3);
 }
 
 /* Devices */
@@ -467,10 +487,10 @@
 .say-cloud li {
   padding: 0.75rem 1.25rem;
   border-radius: 22px 22px 6px 22px;
-  background: #17345c;
-  color: #bfe0ff;
+  background: #dcecfd;
+  color: #0a5cb0;
   font-size: 1.06rem;
-  font-weight: 700;
+  font-weight: 600;
   rotate: -1.5deg;
   transition: translate 0.45s var(--ease-out);
 }
@@ -481,8 +501,8 @@
   rotate: -2.2deg;
 }
 .say-cloud li[lang] {
-  background: #413792;
-  color: #e4e0ff;
+  background: #e8e4ff;
+  color: #4f3fb5;
 }
 .say-film {
   position: relative;
@@ -493,6 +513,7 @@
   overflow: hidden;
   border-radius: 2.25rem;
   background: #000;
+  box-shadow: 0 40px 80px -30px rgb(20 20 60 / 0.45);
 }
 .say-film img {
   object-fit: cover;
@@ -907,7 +928,7 @@ button.say-stub:focus-visible {
   margin-top: 2.5rem;
   padding: 1.75rem;
   border-radius: 1.75rem;
-  background: #1e1e36;
+  background: #eef5fd;
 }
 .say-switch h3 {
   font-size: 1.4rem;
@@ -917,10 +938,10 @@ button.say-stub:focus-visible {
 }
 .say-switch p {
   margin-block: 0.5rem 0.75rem;
-  color: #c6c6da;
+  color: var(--say-muted);
 }
 .say-faq details {
-  border-top: 1px solid #34345a;
+  border-top: 1px solid #dddde6;
 }
 .say-faq summary {
   padding-block: 1.375rem;
@@ -932,7 +953,7 @@ button.say-stub:focus-visible {
 .say-faq details p {
   max-width: 62ch;
   padding-bottom: 1.375rem;
-  color: #c6c6da;
+  color: var(--say-muted);
   font-size: 1.06rem;
   line-height: 1.6;
 }
@@ -942,7 +963,21 @@ button.say-stub:focus-visible {
 
 /* Closing */
 .say-close {
-  padding-block: 6rem;
+  padding-block: 9rem;
+  background: radial-gradient(50% 60% at 50% 35%, rgb(74 160 240 / 0.55), transparent 70%) #0a66c2;
+  text-align: center;
+}
+.say-close .say-actions {
+  justify-content: center;
+}
+/* Store buttons as the page's one dark pill. */
+.say :is(.say-hero, .say-close) .say-actions ul > li > * {
+  height: 3.625rem;
+  padding-inline: 1.375rem 1.625rem;
+  border-color: transparent;
+  border-radius: 99px;
+  background: var(--say-ink);
+  box-shadow: 0 14px 30px -12px rgb(2 18 50 / 0.6);
 }
 .say-close h2 {
   margin-bottom: 2.25rem;
@@ -956,6 +991,21 @@ button.say-stub:focus-visible {
 }
 
 /* Header: a full-width bar in the colour of the section under it (motion.tsx sets both values). */
+.say-header > div {
+  max-width: 77.5rem;
+}
+.say-header a {
+  font-weight: 600;
+}
+.say-header nav a {
+  padding-inline: 0.75rem;
+  font-size: 0.9375rem;
+}
+.say-header a[href='#download'] {
+  background: var(--say-ink, #14142b);
+  color: #fff;
+  box-shadow: none;
+}
 .say-header {
   font-family:
     -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
@@ -994,7 +1044,27 @@ button.say-stub:focus-visible {
   fill: #0a66c2;
 }
 
+@media (min-width: 640px) {
+  .say-header > div {
+    height: 4.5rem;
+  }
+}
+/* The links sit beside the buttons, not beside the logo. */
+@media (min-width: 1280px) {
+  .say-header nav {
+    margin-inline-start: auto;
+  }
+  .say-header nav + div {
+    margin-inline-start: 0.5rem;
+  }
+}
 @media (max-width: 900px) {
+  .say-hero {
+    padding-top: 6rem;
+  }
+  .say-mark:first-child {
+    margin-inline-start: 0;
+  }
   .say-pad {
     padding-block: 5rem;
   }
@@ -1056,6 +1126,13 @@ button.say-stub:focus-visible {
   }
 }
 @media (max-width: 560px) {
+  .say-hero {
+    padding-top: 4.5rem;
+  }
+  .say :is(.say-hero, .say-close) .say-actions ul > li > * {
+    min-width: 0;
+    padding-inline: 1rem 1.125rem;
+  }
   .say h1 {
     font-size: clamp(2.65rem, 13.3vw, 3.25rem);
   }
@@ -1076,6 +1153,9 @@ button.say-stub:focus-visible {
     inset-inline: 0;
     align-items: center;
     gap: 0.75rem;
+  }
+  .say-talk li:nth-child(2) {
+    margin-inline-start: 0;
   }
   .say-stage .say-watch {
     --say-watch: 8.5rem;

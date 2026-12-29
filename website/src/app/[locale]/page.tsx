@@ -151,7 +151,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         )}
       </main>
 
-      <SiteFooter locale={locale} t={t.footer} legal={t.legal} appUrl={site.appUrl} />
+      <div className={say ? 'on-light flow-root' : undefined}>
+        <SiteFooter locale={locale} t={t.footer} legal={t.legal} appUrl={site.appUrl} />
+      </div>
     </>
   );
 }

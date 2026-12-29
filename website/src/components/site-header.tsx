@@ -180,11 +180,15 @@ export function SiteHeader({
   };
 
   // Just under the bar, which sits lower once it detaches on scroll.
-  const panelTop = scrolled ? 'top-[4.25rem] sm:top-[5.25rem]' : 'top-14 sm:top-[4.5rem]';
+  const panelTop = scrolled
+    ? 'top-[4.25rem] sm:top-[5.25rem]'
+    : `top-14 ${followSections ? 'sm:top-[5rem]' : 'sm:top-[4.5rem]'}`;
   // From sm up the panel is a card under the button; the bar's side padding is 2rem (3.25rem detached).
   const cardEnd = scrolled
     ? 'sm:end-[max(3.25rem,calc((100vw-73rem)/2+2rem))]'
-    : 'sm:end-[max(2rem,calc((100vw-73rem)/2+2rem))]';
+    : followSections
+      ? 'sm:end-[max(2rem,calc((100vw-77.5rem)/2+2rem))]'
+      : 'sm:end-[max(2rem,calc((100vw-73rem)/2+2rem))]';
   const closeMenu = () => setMenuOpenOn(null);
 
   return (

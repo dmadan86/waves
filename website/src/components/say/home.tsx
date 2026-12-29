@@ -321,7 +321,7 @@ export function SayHome({ t }: { t: Dictionary }) {
         </div>
       </section>
 
-      <section id="how" data-band="dark" className="say-night say-centre">
+      <section id="how" data-band="light" className="say-plain say-centre">
         <div id="voice" className="say-wrap say-pad">
           <h2 className="say-h2">Like telling a friend who paid.</h2>
           <p className="say-text">
@@ -406,7 +406,7 @@ export function SayHome({ t }: { t: Dictionary }) {
         </div>
       </section>
 
-      <section data-band="dark" className="say-night">
+      <section data-band="light" className="say-plain">
         <div className="say-wrap say-pad say-pair">
           <article className="say-card say-plum">
             <Quote who="You, a week later" icon="chat">
@@ -527,7 +527,7 @@ export function SayHome({ t }: { t: Dictionary }) {
         </div>
       </section>
 
-      <section data-band="dark" className="say-night">
+      <section data-band="light" className="say-plain">
         <div className="say-wrap say-pad">
           <h2 className="say-h2">Then there’s the money you don’t split.</h2>
           <p className="say-text">
@@ -635,7 +635,7 @@ export function SayHome({ t }: { t: Dictionary }) {
         </div>
       </section>
 
-      <section id="faq" data-band="dark" className="say-night">
+      <section id="faq" data-band="light" className="say-plain">
         <div className="say-wrap say-two say-pad say-top">
           <div>
             <h2 className="say-h2">Fair questions</h2>
