@@ -9068,6 +9068,31 @@ $$;
 
 ALTER FUNCTION business.waves_is_company(p_group_id uuid) OWNER TO postgres;
 
+-- One opening of an invite link, counted against the address it came from (business-invite-accept). A code this
+-- database never issued is a guess and spends the small allowance; any code it did issue, live or not, spends only the
+-- large one, so a whole crew can join from one Wi-Fi. Both are decided here in one step: requests sent at the same
+-- moment cannot slip past the count. Once the small one is spent, every code from that address is refused, or a right
+-- guess would still show.
+CREATE FUNCTION business.waves_invite_attempt(p_subject text, p_token_hash text, p_limit integer, p_miss_limit integer, p_window_seconds integer) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'business', 'public', 'pg_temp'
+    AS $$
+DECLARE v_all jsonb; v_miss jsonb; v_known boolean;
+BEGIN
+ v_all:=public.waves_rate_limit(p_subject,'business-invite-accept',p_limit,p_window_seconds);
+ IF NOT (v_all->>'allowed')::boolean THEN RETURN v_all; END IF;
+ v_known:=EXISTS(SELECT 1 FROM business.invites WHERE token_hash=p_token_hash);
+ BEGIN
+  v_miss:=public.waves_rate_limit(p_subject,'business-invite-miss',p_miss_limit,p_window_seconds);
+  -- Not a miss after all: undo the count, keep the answer.
+  IF v_known AND (v_miss->>'allowed')::boolean THEN RAISE SQLSTATE 'WV001'; END IF;
+ EXCEPTION WHEN SQLSTATE 'WV001' THEN NULL;
+ END;
+ RETURN CASE WHEN (v_miss->>'allowed')::boolean THEN v_all ELSE v_miss END;
+END $$;
+
+ALTER FUNCTION business.waves_invite_attempt(p_subject text, p_token_hash text, p_limit integer, p_miss_limit integer, p_window_seconds integer) OWNER TO postgres;
+
 CREATE FUNCTION business.waves_join_via_invite(p_invite_id uuid, p_profile_id uuid) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'business', 'public', 'pg_temp'
@@ -14202,6 +14227,9 @@ GRANT ALL ON FUNCTION business.waves_guard_membership_columns() TO service_role;
 REVOKE ALL ON FUNCTION business.waves_is_company(p_group_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION business.waves_is_company(p_group_id uuid) TO service_role;
 GRANT ALL ON FUNCTION business.waves_is_company(p_group_id uuid) TO authenticated;
+
+REVOKE ALL ON FUNCTION business.waves_invite_attempt(p_subject text, p_token_hash text, p_limit integer, p_miss_limit integer, p_window_seconds integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION business.waves_invite_attempt(p_subject text, p_token_hash text, p_limit integer, p_miss_limit integer, p_window_seconds integer) TO service_role;
 
 REVOKE ALL ON FUNCTION business.waves_join_via_invite(p_invite_id uuid, p_profile_id uuid) FROM PUBLIC;
 GRANT ALL ON FUNCTION business.waves_join_via_invite(p_invite_id uuid, p_profile_id uuid) TO service_role;

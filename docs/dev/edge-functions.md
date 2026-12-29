@@ -128,6 +128,13 @@ one on, add it to both lists and remove it from `NOT_DEPLOYED` in
 Shared by both apps, so there is no second copy: `account-delete` (one account,
 deleted once, in both schemas), `two-step-verify`, and all sign-in functions.
 
+`business-invite-accept` has its own limit, because a crew joins from one address.
+Per address and hour it allows 600 openings of links that were really issued
+(also revoked or expired ones) and 30 codes nobody issued. After those 30 every
+code from that address is refused until the hour is over. The database counts and
+looks the code up in one step, in `business.waves_invite_attempt`. Apply the
+migration before deploying the function: without it every invite answers 503.
+
 Deleting an account also ends the person's part in every business (trigger
 `business.waves_company_storage_profile_cleanup`). Employees and managers stop
 being employed on that day in the business's time zone, vendors and co-owners are

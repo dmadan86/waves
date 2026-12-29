@@ -55,6 +55,7 @@ beforeEach(() => {
   );
   const userOf = backend.userOf;
   backend.userOf = (token) => (token.startsWith('x.') ? { id: ME.id } : userOf(token));
+  backend.rpcs.waves_invite_attempt = () => ({ data: { allowed: true } });
   backend.tables.group_members = [
     { id: testUuid(0xb2, 1), group_id: COMPANY, profile_id: ME.id, role: 'admin', left_at: null },
   ];
@@ -350,6 +351,58 @@ describe('business-revenuecat-webhook', () => {
     });
     expect(body).toEqual({ ok: true, outcome: 'not_business' });
     expect(backend.calls).toEqual([]);
+  });
+});
+
+describe('invite links', () => {
+  const open = (name: string) =>
+    invoke(handlers[name]!, {
+      body: { token: 'abc', mode: 'preview' },
+      headers: { 'x-forwarded-for': 'forged, 203.0.113.7' },
+    });
+  const counted = () =>
+    backend.calls
+      .filter((c) => c.kind === 'rpc' && /rate_limit|invite_attempt/.test(c.name))
+      .map((c) => [c.name, c.body]);
+
+  it('the business one is counted by address and code, before the link is looked up', async () => {
+    backend.rpcs.waves_invite_attempt = () => ({ data: { allowed: false, retryAfter: 90 } });
+    const { status, body } = await open('business-invite-accept');
+    expect({ status, code: body.code }).toEqual({ status: 429, code: 'RATE_LIMITED' });
+    expect(counted()).toEqual([
+      [
+        'waves_invite_attempt',
+        {
+          p_subject: 'ip:203.0.113.7',
+          p_token_hash: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+          p_limit: 600,
+          p_miss_limit: 30,
+          p_window_seconds: 3600,
+        },
+      ],
+    ]);
+    expect(backend.callsTo('invites')).toEqual([]);
+  });
+
+  it('is refused when it cannot be counted', async () => {
+    backend.rpcs.waves_invite_attempt = () => ({ error: { message: 'down' } });
+    const { status, body } = await open('business-invite-accept');
+    expect({ status, code: body.code }).toEqual({ status: 503, code: 'RATE_LIMIT_UNAVAILABLE' });
+  });
+
+  it('the personal one keeps its own limit', async () => {
+    await open('invite-accept');
+    expect(counted()).toEqual([
+      [
+        'waves_rate_limit',
+        {
+          p_subject: 'ip:203.0.113.7',
+          p_bucket: 'invite-accept',
+          p_limit: 30,
+          p_window_seconds: 3600,
+        },
+      ],
+    ]);
   });
 });
 
