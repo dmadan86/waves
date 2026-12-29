@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { PostBody, PostCard, PostMeta, postDate } from '@/components/blog';
 import { CompareShell, comparePageUrl } from '@/components/compare-page';
 import { StoreBadges } from '@/components/store-badges';
+import { ResourceList } from '@/components/resource-list';
 import { findPost, posts, relatedPosts, wordCount } from '@/content/blog';
 import { isLocale } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
@@ -172,6 +173,8 @@ export default async function BlogPostPage({
             </dl>
           </section>
         ) : null}
+
+        {p.links ? <ResourceList id="links" heading="Useful next" items={p.links} /> : null}
 
         <section
           aria-labelledby="get-waves"
