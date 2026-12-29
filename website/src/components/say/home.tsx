@@ -6,10 +6,10 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { Dictionary } from '@/i18n/dictionaries';
 import { site } from '@/lib/site';
 import { AttributedLink } from '../attributed-link';
+import { ExploreGrid } from '../explore-grid';
 import { Check } from '../icons';
 import { WaveMark } from '../logo';
 import { StoreBadges } from '../store-badges';
-import { TearingBill } from './bill';
 import { SayFilm } from './film';
 import { SayMotion } from './motion';
 import { SayPricing } from './pricing';
@@ -67,24 +67,26 @@ function Quote({
   const words = children.split(' ');
   return (
     <>
-      <p className="say-who">
-        <Icon name={icon} />
-        {who}
-      </p>
-      <h2 id={id} className="say-quote">
-        <span className="say-mark" style={order(0)}>
-          “
-        </span>
-        {words.map((word, i) => (
-          <span key={i}>
-            <span className="say-word" style={order(i)}>
-              {word}
-            </span>
-            {i < words.length - 1 ? ' ' : null}
+      <h2 id={id}>
+        <span className="say-who">
+          <Icon name={icon} />
+          {who}
+        </span>{' '}
+        <span className="say-quote">
+          <span className="say-mark" style={order(0)}>
+            “
           </span>
-        ))}
-        <span className="say-mark" style={order(words.length)}>
-          ”
+          {words.map((word, i) => (
+            <span key={i}>
+              <span className="say-word" style={order(i)}>
+                {word}
+              </span>
+              {i < words.length - 1 ? ' ' : null}
+            </span>
+          ))}
+          <span className="say-mark" style={order(words.length)}>
+            ”
+          </span>
         </span>
       </h2>
     </>
@@ -261,8 +263,8 @@ export function SayHome({ t }: { t: Dictionary }) {
                 Split the bill <span>out loud</span>
               </h1>
               <p className="say-lead">
-                Say “dinner 84 dollars, Lisbon trip, split four ways.” Everyone’s balance is up to
-                date, and nobody did the math.
+                Waves is a free app to split bills with friends. Say “dinner 84 dollars, Lisbon
+                trip, split four ways” and everyone’s balance is up to date.
               </p>
               <div className="say-actions">
                 <StoreBadges t={t.stores} />
@@ -317,8 +319,9 @@ export function SayHome({ t }: { t: Dictionary }) {
         <div id="voice" className="say-wrap say-pad">
           <h2 className="say-h2">Like telling a friend who paid.</h2>
           <p className="say-text">
-            Say it, type it or scan it. It lands in one shared ledger, so the taxi you add from your
-            watch is on Maya’s phone before you’re out of the car.
+            Split rent, trips and dinners with friends, roommates or family. Say it, type it or scan
+            it. It lands in one shared ledger, so the taxi you add from your watch is on Maya’s
+            phone before you’re out of the car.
           </p>
           <ul className="say-cloud">
             {requests.map(({ text, lang }) => (
@@ -331,11 +334,11 @@ export function SayHome({ t }: { t: Dictionary }) {
         </div>
       </section>
 
-      <section id="features" data-band="dark" className="say-rust">
+      <section data-band="dark" className="say-rust">
         <Scrap className="say-scrap-end" />
         <div className="say-wrap say-two say-foot-phone">
           <div>
-            <Quote who="You, across the table" icon="scan">
+            <Quote who="You, splitting a restaurant bill" icon="scan">
               I had the pizza and the salad.
             </Quote>
             <p className="say-text">
@@ -384,7 +387,7 @@ export function SayHome({ t }: { t: Dictionary }) {
             </p>
           </div>
           <div>
-            <Quote who="You, to your own AI" icon="chat">
+            <Quote who="You, asking your own AI" icon="chat">
               Who owes me in Lisbon Trip?
             </Quote>
             <p className="say-text">
@@ -401,7 +404,7 @@ export function SayHome({ t }: { t: Dictionary }) {
       <section data-band="light" className="say-plain">
         <div className="say-wrap say-pad say-pair">
           <article className="say-card say-plum">
-            <Quote who="You, a week later" icon="chat">
+            <Quote who="You, reminding a friend to pay" icon="chat">
               Remind Sam.
             </Quote>
             <p className="say-text">
@@ -416,7 +419,7 @@ export function SayHome({ t }: { t: Dictionary }) {
             </div>
           </article>
           <article className="say-card say-blue">
-            <Quote who="You, squaring up" icon="wallet">
+            <Quote who="You, settling up" icon="wallet">
               I paid Omar back.
             </Quote>
             <p className="say-text">
@@ -452,7 +455,7 @@ export function SayHome({ t }: { t: Dictionary }) {
             />
           </div>
           <div>
-            <Quote who="You, with no bars" icon="offline">
+            <Quote who="You, adding an expense offline" icon="offline">
               Taxi to Alfama, 26.
             </Quote>
             <p className="say-text">
@@ -477,7 +480,7 @@ export function SayHome({ t }: { t: Dictionary }) {
         <Scrap className="say-scrap-end" />
         <div className="say-wrap say-two say-pad">
           <div>
-            <Quote who="You, to your wrist" icon="watch">
+            <Quote who="You, talking to your watch" icon="watch">
               Breakfast in Vegas, 80.
             </Quote>
             <p className="say-text">
@@ -508,16 +511,9 @@ export function SayHome({ t }: { t: Dictionary }) {
         </div>
       </section>
 
-      <section data-band="light" className="say-sky say-centre">
-        <div className="say-wrap say-pad">
-          <h2 className="say-h2">Every payment tears a piece off the bill.</h2>
-          <p className="say-text">
-            You paid for dinner. Tap a friend when they settle up, in whichever payment app you both
-            use.
-          </p>
-          <TearingBill />
-        </div>
-      </section>
+      <div data-band="light" className="say-doors on-light">
+        <ExploreGrid t={t.explore} wearables={t.wearables} locale="en" />
+      </div>
 
       <section data-band="light" className="say-plain">
         <div className="say-wrap say-pad">
@@ -529,7 +525,7 @@ export function SayHome({ t }: { t: Dictionary }) {
           <div className="say-spaces">
             <Space
               tone="violet"
-              who="You, on your own"
+              who="You, tracking your spending"
               icon="wallet"
               quote="Where did November go?"
               text="Your spending, seen only by you."
@@ -545,7 +541,7 @@ export function SayHome({ t }: { t: Dictionary }) {
             />
             <Space
               tone="green"
-              who="You two, at home"
+              who="You two, on a family budget"
               icon="chat"
               quote="Groceries, 54."
               text="One pot for the whole home, with no IOUs unless you want them."
@@ -561,7 +557,7 @@ export function SayHome({ t }: { t: Dictionary }) {
             />
             <Space
               tone="brick"
-              who="Sam, from the site"
+              who="Sam, claiming a work expense"
               icon="scan"
               quote="Diesel, 85. Photo attached."
               text="Your team adds expenses with a photo. You approve in a tap."
@@ -592,7 +588,7 @@ export function SayHome({ t }: { t: Dictionary }) {
       <section id="security" data-band="dark" className="say-navy">
         <div className="say-wrap say-two say-pad say-top">
           <div>
-            <Quote who="You, being sensible" icon="lock">
+            <Quote who="You, checking your privacy" icon="lock">
               So who can see this?
             </Quote>
             <p className="say-text">

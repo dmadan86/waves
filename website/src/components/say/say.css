@@ -66,17 +66,12 @@
   --say-mark: #b23c08;
   --say-chip: #241703;
 }
-.say-sky {
-  background: #cfe6fa;
-  color: var(--say-ink);
-}
 .say-paper {
   background: #f4f4f6;
   color: var(--say-ink);
 }
 .say-plain :focus-visible,
 .say-sun :focus-visible,
-.say-sky :focus-visible,
 .say-paper :focus-visible {
   outline-color: #0a66c2;
 }
@@ -137,6 +132,7 @@
   font-weight: 600;
 }
 .say-quote {
+  display: block;
   margin-block: 1.125rem 1.375rem;
   font-size: clamp(2.6rem, 5.6vw, 5rem);
   line-height: 1;
@@ -181,10 +177,6 @@
 }
 .say-centre .say-text {
   max-width: 60ch;
-}
-.say-sky .say-text {
-  margin-block: 1.375rem 2.75rem;
-  color: #2c4560;
 }
 .say-text a,
 .say-note a,
@@ -462,6 +454,19 @@
   letter-spacing: -0.025em;
 }
 
+/* The eight doors, shared with the other languages' home page, in this page's type and column. */
+.say-doors {
+  padding-block: 4rem;
+}
+.say-doors section > div {
+  max-width: 77.5rem;
+}
+.say-doors :is(h2, h3) {
+  font-family: var(--say-display);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+}
+
 /* Things you say */
 .say-cloud {
   position: relative;
@@ -726,97 +731,6 @@ dl + .say-btn {
   height: 1.25rem;
   margin-top: 0.1em;
   color: var(--say-mark);
-}
-
-/* The bill */
-.say-bill {
-  display: flex;
-  max-width: 51.25rem;
-  margin-inline: auto;
-  filter: drop-shadow(0 26px 34px rgb(10 50 100 / 0.22));
-}
-.say-strip {
-  flex: 1 1 0;
-  min-width: 0;
-  transition:
-    translate 0.5s cubic-bezier(0.3, 1.3, 0.5, 1),
-    rotate 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
-}
-.say-strip[data-paid] {
-  translate: -4% 4.5rem;
-  rotate: -7deg;
-}
-.say-strip[data-paid]:nth-child(2) {
-  translate: -3% 4rem;
-  rotate: 3deg;
-}
-.say-strip[data-paid]:nth-child(3) {
-  translate: -8% 4.75rem;
-  rotate: 6deg;
-}
-.say-slice {
-  overflow: hidden;
-  height: 16.5rem;
-  background: #fff;
-}
-.say-strip + .say-strip .say-slice {
-  margin-inline-start: -1px;
-  border-inline-start: 2px dashed #b9bbcb;
-}
-.say-strip:first-child .say-slice {
-  border-start-start-radius: 0.875rem;
-}
-.say-strip:last-child .say-slice {
-  border-start-end-radius: 0.875rem;
-}
-.say-slice > div {
-  width: 400%;
-  padding-top: 1.75rem;
-}
-.say-slice-name {
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-.say-slice-note {
-  color: #54566b;
-}
-.say-slice-total {
-  margin: 1.125rem 7% 0;
-  border-top: 2px dashed #c9cad8;
-  font-size: clamp(4.25rem, 11vw, 8.25rem);
-  font-weight: 800;
-  line-height: 1.25;
-  font-family: var(--say-display);
-  letter-spacing: -0.025em;
-}
-.say-stub {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  min-height: 5.75rem;
-  padding: 0.875rem 0.25rem 1.375rem;
-  background: #fff;
-  color: #54566b;
-  mask: conic-gradient(from -45deg at bottom, #000 90deg, transparent 0) 50% 100% / 18px 100%;
-}
-button.say-stub {
-  cursor: pointer;
-}
-button.say-stub:focus-visible {
-  outline-offset: -4px;
-}
-.say-stub b {
-  color: var(--say-ink);
-  font-size: 1.125rem;
-  font-weight: 700;
-}
-.say-left {
-  margin-top: 6.75rem;
-  font-size: 1.875rem;
-  font-weight: 800;
-  font-family: var(--say-display);
-  letter-spacing: -0.025em;
 }
 
 /* Pricing */
