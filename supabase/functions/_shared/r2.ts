@@ -60,7 +60,8 @@ export function r2Configured(): boolean {
 
 let client: AwsClient | null = null;
 
-function r2Account(): { client: AwsClient; endpoint: string } {
+/** The account and its keys, without a bucket: for `business-ota`, whose bucket is its own. */
+export function r2Account(): { client: AwsClient; endpoint: string } {
   const accountId = requiredEnv('R2_ACCOUNT_ID');
   if (!client) {
     client = new AwsClient({

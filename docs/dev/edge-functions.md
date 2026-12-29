@@ -117,6 +117,7 @@ The few account tables both apps share are read in `public`, from a fixed list i
 | `business-two-step-trust`         | Its notices go to `business.notifications`                                                                  |
 | `business-two-step-authenticator` | Its notices go to `business.notifications`                                                                  |
 | `business-voice-stream`           | Spelling hints are the business's names, not personal groups and friends                                    |
+| `business-ota`                    | Own bucket, runtimes `business-…` only, no check-ins recorded ([OTA](../ota.md#waves-business))             |
 | `business-revenuecat-webhook`     | Applies company storage and company slots only; plans are answered `not_business`                           |
 
 **Not deployed for launch:** `business-receipt-parse` and `business-voice-stream`.
@@ -124,6 +125,9 @@ The Business app has no bill scan, and it hears speech on the device, so nothing
 calls them. They are left out of `edge:deploy` and of the health probe. To turn
 one on, add it to both lists and remove it from `NOT_DEPLOYED` in
 `supabase/functions/_shared/deployList.test.ts`.
+
+`business-ota` reads files only. It has no database client, so it does not use
+`clientsFor`.
 
 Shared by both apps, so there is no second copy: `account-delete` (one account,
 deleted once, in both schemas), `two-step-verify`, and all sign-in functions.
@@ -266,14 +270,16 @@ curl -s "https://<project-ref>.supabase.co/rest/v1/groups_for_me?select=id&limit
 the schema cache`.
    - Back out: as step 3.
 5. **Deploy the functions.** Run the **Edge deploy** workflow from `main` with the
-   twelve `business-*` names from the `edge:deploy` list, all in one run, and no
-   personal function. The personal ones changed only in structure and can go out with
+   thirteen `business-*` names from the `edge:deploy` list, all in one run, and no
+   personal function. `business-ota` may stay without its setting
+   (`BUSINESS_OTA_R2_BUCKET`): it then answers "no update". Do not deploy it ahead of
+   the others, or the health job fails for the twelve that are missing. The personal ones changed only in structure and can go out with
    their next normal release. The business functions use the secrets the project already
    has (`R2_*`, `CLAIM_TOKEN_SECRET`, `REVENUECAT_WEBHOOK_SECRET`). `business-market`
    stays off without `MARKET_API_URL` and `MARKET_KEY`.
    - Check: the workflow's health job passes; it calls every business function once one
      of them answers. Then sign in with a test account, create a business and sync it.
-   - Back out: `supabase functions delete <name>` for all twelve, so that the health
+   - Back out: `supabase functions delete <name>` for all thirteen, so that the health
      probe skips them again. Once people use the app, revert on `main` and deploy
      again instead.
 6. **Connect the jobs and hooks.**

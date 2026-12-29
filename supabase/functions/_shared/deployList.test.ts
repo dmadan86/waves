@@ -65,9 +65,13 @@ describe('the edge:deploy list', () => {
     expect(probed.sort()).toEqual([...listed].sort());
   });
 
-  it.each(WEBHOOKS)('%s is deployed without the gateway JWT check', (name) => {
-    const config = read('supabase/config.toml');
-    const section = config.split(`\n[functions.${name}]`)[1]?.split('\n[')[0] ?? '';
-    expect(section).toMatch(/^verify_jwt = false\s*$/m);
-  });
+  // Phones ask for updates before anybody has signed in.
+  it.each([...WEBHOOKS, 'ota', 'business-ota'])(
+    '%s is deployed without the gateway JWT check',
+    (name) => {
+      const config = read('supabase/config.toml');
+      const section = config.split(`\n[functions.${name}]`)[1]?.split('\n[')[0] ?? '';
+      expect(section).toMatch(/^verify_jwt = false\s*$/m);
+    },
+  );
 });
