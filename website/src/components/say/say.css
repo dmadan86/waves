@@ -377,10 +377,10 @@
 /* The screen inside the picture of the watch. Physical sides: the picture never mirrors. */
 .say-watch-face {
   position: absolute;
-  top: 23.96%;
-  right: 15.7%;
-  bottom: 24.06%;
-  left: 11.48%;
+  top: 20.3%;
+  right: 11.92%;
+  bottom: 20%;
+  left: 6.57%;
   display: grid;
   place-items: center;
   color: #afd8f7;

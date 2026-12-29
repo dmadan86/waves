@@ -120,7 +120,7 @@ function Watch({ listens = false }: { listens?: boolean }) {
       role="img"
       aria-label="A watch showing: Added, Taxi 18"
     >
-      <Image src="/home/watch.webp" alt="" width={758} height={1293} sizes="16rem" />
+      <Image src="/home/watch-trail.webp" alt="" width={411} height={675} sizes="16rem" />
       <div className="say-watch-face">
         {listens ? (
           <span className="say-listening">
