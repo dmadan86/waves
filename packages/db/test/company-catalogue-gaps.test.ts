@@ -234,8 +234,93 @@ describe.each(['public', 'business'])('%s', (schema) => {
       // Money paid settles the vendor's balance, not one site's.
       expect(await line(randomUUID(), 'payment', a)).toContain('INVALID_DATA');
     });
-    it.todo(
-      'C0593 the bill counts in what the site has spent: it does not today, in the app or in the report',
-    );
+
+    // Waves Business only. The same numbers are in the app's test of `projectSpend`.
+    it.runIf(schema === 'business')('counts in what the site has spent, once', async () => {
+      const { group, owner, raju } = await company();
+      const [a, b] = [await site(group, 'A'), await site(group, 'B')];
+      const seller = await join(group, 'Sri', 'vendor');
+      const vendor = randomUUID();
+      const day = (ago: number) =>
+        new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+      const ok = async (who: string, sql: string, args: unknown[]) =>
+        expect(await as(who, sql, args)).not.toContain('refused');
+      await ok(owner.profile, 'SELECT waves_company_vendor_set($1,$2,$3)', [
+        group,
+        vendor,
+        JSON.stringify({ name: 'Cement Depot' }),
+      ]);
+      await db.query('UPDATE company_vendors SET member_id=$2 WHERE id=$1', [vendor, seller.id]);
+      await ok(owner.profile, 'SELECT waves_company_project_set($1,$2,$3)', [
+        group,
+        a,
+        JSON.stringify({ budgetMinor: '90000' }),
+      ]);
+      // A vendor can name a site only when put on it.
+      await ok(owner.profile, 'SELECT waves_company_member_projects_set($1,$2)', [seller.id, [a]]);
+      const line = async (
+        kind: string,
+        amount: string,
+        extra: { projectId?: string; ago?: number; by?: string } = {},
+      ) => {
+        const id = randomUUID();
+        const { projectId, ago = 5, by = owner.profile } = extra;
+        await ok(by, 'SELECT waves_company_vendor_entry_create($1,$2,$3,$4,$5)', [
+          group,
+          id,
+          vendor,
+          kind,
+          JSON.stringify({ amount, occurredOn: day(ago), projectId }),
+        ]);
+        return id;
+      };
+      const report = async (from: number) => {
+        const { projects } = (await as(
+          owner.profile,
+          'SELECT waves_company_project_report($1,$2,$3)',
+          [group, day(from), day(0)],
+        )) as { projects: { name: string; spent: string; remaining: string | null }[] };
+        return Object.fromEntries(projects.map((p) => [p.name, [p.spent, p.remaining]]));
+      };
+
+      await ok(owner.profile, 'SELECT waves_company_entry_create($1,$2,$3,$4,$5)', [
+        group,
+        randomUUID(),
+        raju.id,
+        'expense',
+        JSON.stringify({ amount: '30000', occurredOn: day(5), projectId: a }),
+      ]);
+      expect(await report(14)).toEqual({ A: ['30000', '60000'], B: ['0', null] });
+
+      await line('bill', '50000', { projectId: a, ago: 14 });
+      await line('bill', '20000', { projectId: a });
+      await line('bill', '7000', { projectId: b });
+      await line('bill', '9000');
+      const pending = await line('bill', '11000', { projectId: a, by: seller.profile });
+      const rejected = await line('bill', '13000', { projectId: a, by: seller.profile });
+      await ok(owner.profile, "SELECT waves_company_vendor_entry_review($1,'rejected','No',1)", [
+        rejected,
+      ]);
+      const voided = await line('bill', '17000', { projectId: a });
+      await ok(owner.profile, "SELECT waves_company_vendor_entry_void($1,'Twice')", [voided]);
+      await line('payment', '40000');
+      await line('advance', '5000');
+      await ok(owner.profile, 'SELECT waves_company_vendor_order_set($1,$2,$3,$4)', [
+        group,
+        randomUUID(),
+        vendor,
+        JSON.stringify({ items: [{ name: 'Cement', qty: '1', unit: 'bags', unitPrice: '60000' }] }),
+      ]);
+
+      expect(await report(14)).toEqual({ A: ['100000', '-10000'], B: ['7000', null] });
+      // The day of the bill decides the period.
+      expect(await report(13)).toEqual({ A: ['50000', '40000'], B: ['7000', null] });
+
+      // The vendor's bill counts from the moment it is approved.
+      await ok(owner.profile, "SELECT waves_company_vendor_entry_review($1,'approved',NULL,1)", [
+        pending,
+      ]);
+      expect((await report(14)).A).toEqual(['111000', '-21000']);
+    });
   });
 });

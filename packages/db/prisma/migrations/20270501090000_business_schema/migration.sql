@@ -6041,7 +6041,9 @@ BEGIN
  FROM business.company_projects p LEFT JOIN business.company_project_budgets b ON b.project_id=p.id
  CROSS JOIN LATERAL (SELECT coalesce(sum(CASE WHEN e.entry_kind='pool_return' THEN -e.amount ELSE e.amount END) FILTER(WHERE e.entry_kind IN ('allocation','pool_return','pool_adjustment','pool_request')),0) allocated,
  coalesce(sum(CASE WHEN e.entry_kind='wage_payment' THEN e.gross_minor-e.claims_minor ELSE e.amount END) FILTER(WHERE e.entry_kind IN ('expense','allowance','wages','wage_payment')),0)
-  + (SELECT coalesce(sum(s.amount_minor),0) FROM business.company_wage_splits s JOIN business.company_entries w ON w.id=s.entry_id WHERE s.project_id=p.id AND s.deleted_at IS NULL AND w.deleted_at IS NULL AND w.status IN ('approved','reimbursed') AND w.occurred_on BETWEEN p_from AND p_to) spent
+  + (SELECT coalesce(sum(s.amount_minor),0) FROM business.company_wage_splits s JOIN business.company_entries w ON w.id=s.entry_id WHERE s.project_id=p.id AND s.deleted_at IS NULL AND w.deleted_at IS NULL AND w.status IN ('approved','reimbursed') AND w.occurred_on BETWEEN p_from AND p_to)
+  -- A vendor's bill is the cost, on the day of the bill; paying it later is not a second one.
+  + (SELECT coalesce(sum(v.amount),0) FROM business.company_vendor_entries v WHERE v.group_id=p_group_id AND v.project_id=p.id AND v.kind='bill' AND v.status='approved' AND v.deleted_at IS NULL AND v.occurred_on BETWEEN p_from AND p_to) spent
  FROM business.company_entries e WHERE e.project_id=p.id AND e.deleted_at IS NULL AND e.status IN ('approved','reimbursed') AND e.occurred_on BETWEEN p_from AND p_to) a
  WHERE p.group_id=p_group_id AND p.deleted_at IS NULL;
  SELECT coalesce(jsonb_agg(jsonb_build_object('managerId',m.id,'name',coalesce(p.display_name,m.ghost_name),'balance',business.waves_company_pool_balance(p_group_id,m.id)->>'balance') ORDER BY m.id),'[]') INTO pools FROM business.group_members m LEFT JOIN public.profiles p ON p.id=m.profile_id WHERE m.group_id=p_group_id AND m.role::text='manager' AND m.left_at IS NULL AND m.removed_at IS NULL;
