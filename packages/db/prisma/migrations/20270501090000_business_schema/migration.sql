@@ -2865,7 +2865,7 @@ BEGIN
  IF p_amount>business.waves_company_advance_owed(p_group_id,p_member_id) THEN RAISE EXCEPTION 'WRITEOFF_TOO_HIGH' USING ERRCODE='check_violation'; END IF;
  SELECT default_currency INTO cur FROM business.groups WHERE id=p_group_id;
  INSERT INTO business.company_entries(id,group_id,member_id,entry_kind,amount,currency,calc_mode,occurred_on,status,note,created_by,updated_by,request_hash)
- VALUES(p_entry_id,p_group_id,p_member_id,'advance_writeoff',p_amount,cur,'typed',business.waves_company_day(p_local_day),'approved',v_reason,actor,actor,h);
+ VALUES(p_entry_id,p_group_id,p_member_id,'advance_writeoff',p_amount,cur,'typed',business.waves_company_day(coalesce(p_local_day,business.waves_company_day_at(p_group_id,now()))),'approved',v_reason,actor,actor,h);
  RETURN p_entry_id;
 END $$;
 
@@ -3762,7 +3762,7 @@ BEGIN
  IF EXISTS(SELECT 1 FROM business.company_documents WHERE id = p_bill_id) THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE = 'insufficient_privilege'; END IF;
  SELECT coalesce(max(number), 0) + 1 INTO v_n FROM business.company_documents WHERE group_id = r.group_id AND doc_type = 'bill';
  INSERT INTO business.company_documents(id, group_id, doc_type, number, customer_name, customer_phone, doc_date, items, discount_minor, total_minor, currency, notes, status, converted_from, created_by, updated_by, client_id, inquiry_id, tax_label, tax_bp, tax_minor)
- VALUES(p_bill_id, r.group_id, 'bill', v_n, r.customer_name, r.customer_phone, business.waves_company_day(p_local_day), r.items, r.discount_minor, r.total_minor, r.currency, r.notes, 'unpaid', r.id, v_me, v_me, r.client_id, r.inquiry_id, r.tax_label, r.tax_bp, r.tax_minor);
+ VALUES(p_bill_id, r.group_id, 'bill', v_n, r.customer_name, r.customer_phone, business.waves_company_day(coalesce(p_local_day,business.waves_company_day_at(r.group_id,now()))), r.items, r.discount_minor, r.total_minor, r.currency, r.notes, 'unpaid', r.id, v_me, v_me, r.client_id, r.inquiry_id, r.tax_label, r.tax_bp, r.tax_minor);
  UPDATE business.company_documents SET converted_to = p_bill_id, status = CASE WHEN status IN ('draft','sent') THEN 'accepted' ELSE status END,
   version = version + 1, updated_by = v_me, updated_at = now() WHERE id = p_doc_id;
  RETURN p_bill_id;
@@ -4026,7 +4026,7 @@ BEGIN
   RETURN;
  END IF;
  IF t.left_at IS NOT NULL OR t.removed_at IS NOT NULL THEN RETURN; END IF;
- v_day:=coalesce(p_ended_on,business.waves_company_day(p_local_day));
+ v_day:=coalesce(p_ended_on,business.waves_company_day(coalesce(p_local_day,business.waves_company_day_at(p_group_id,now()))));
  IF v_day>current_date+1 OR v_day<current_date-3650 OR length(coalesce(v_note,''))>200 THEN RAISE EXCEPTION 'INVALID_DATA' USING ERRCODE='check_violation'; END IF;
  IF t.role::text='manager' THEN
   IF (business.waves_company_pool_balance(p_group_id,t.id)->>'balance')::numeric<>0 THEN RAISE EXCEPTION 'MANAGER_HAS_POOL'; END IF;
@@ -4063,7 +4063,8 @@ CREATE FUNCTION business.waves_company_entry_bounds(p_amount numeric, p_day date
 BEGIN
  IF p_amount IS NULL OR p_amount > 100000000000 THEN RAISE EXCEPTION 'INVALID_AMOUNT: too large' USING ERRCODE='check_violation'; END IF;
  IF p_strict AND (p_day IS NULL OR p_day > current_date+1) THEN RAISE EXCEPTION 'INVALID_DATE: not in the future' USING ERRCODE='check_violation'; END IF;
- IF p_strict AND p_day < current_date-coalesce((SELECT value FROM public.app_config WHERE key='company_entry_back_days'),92) THEN
+ -- One day of slack: west of UTC the first day an app offers is a day earlier than the server's.
+ IF p_strict AND p_day < current_date-1-coalesce((SELECT value FROM public.app_config WHERE key='company_entry_back_days'),92) THEN
   RAISE EXCEPTION 'INVALID_DATE: older than % days',coalesce((SELECT value FROM public.app_config WHERE key='company_entry_back_days'),92) USING ERRCODE='check_violation'; END IF;
 END $$;
 
@@ -4366,7 +4367,7 @@ BEGIN
  IF NOT business.is_group_admin(p_group_id) AND NOT EXISTS(SELECT 1 FROM business.group_members WHERE id=v_me AND role::text='manager') THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege'; END IF;
  IF v_title='' OR length(v_title)>100 THEN RAISE EXCEPTION 'INVALID_DATA: title'; END IF;
  IF v_time IS NOT NULL AND v_time !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' THEN RAISE EXCEPTION 'INVALID_DATA: time'; END IF;
- IF p_day IS NULL OR p_day<current_date-400 OR p_day>current_date+730 THEN RAISE EXCEPTION 'INVALID_DATA: day'; END IF;
+ IF p_day IS NULL OR p_day<current_date-401 OR p_day>current_date+731 THEN RAISE EXCEPTION 'INVALID_DATA: day'; END IF;
  IF cardinality(v_people)>200 THEN RAISE EXCEPTION 'INVALID_DATA: people'; END IF;
  IF p_project_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM business.company_projects WHERE id=p_project_id AND group_id=p_group_id AND deleted_at IS NULL) THEN RAISE EXCEPTION 'INVALID_DATA: site'; END IF;
  SELECT array_agg(DISTINCT x) INTO v_people FROM unnest(v_people) x;
@@ -4742,7 +4743,7 @@ BEGIN
  v_me:=business.waves_company_actor(p_group_id);
  IF NOT business.is_group_admin(p_group_id) THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege'; END IF;
  IF v_name='' OR length(v_name)>80 THEN RAISE EXCEPTION 'INVALID_DATA: name'; END IF;
- IF p_start IS NULL OR p_end IS NULL OR p_end<p_start OR p_end-p_start>30 OR p_start<current_date-400 OR p_end>current_date+730 THEN RAISE EXCEPTION 'INVALID_DATA: day'; END IF;
+ IF p_start IS NULL OR p_end IS NULL OR p_end<p_start OR p_end-p_start>30 OR p_start<current_date-401 OR p_end>current_date+731 THEN RAISE EXCEPTION 'INVALID_DATA: day'; END IF;
  SELECT * INTO r FROM business.company_holidays WHERE id=p_id FOR UPDATE;
  IF FOUND THEN
   IF r.group_id<>p_group_id THEN RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE='insufficient_privilege'; END IF;
@@ -4970,7 +4971,7 @@ BEGIN
   IF p_leave_type_id IS NULL AND EXISTS(SELECT 1 FROM business.company_leave_types WHERE group_id=p_group_id AND deleted_at IS NULL) THEN RAISE EXCEPTION 'INVALID_DATA: leave type'; END IF;
  END IF;
  IF length(coalesce(v_reason,''))>200 THEN RAISE EXCEPTION 'INVALID_DATA: reason'; END IF;
- IF p_start IS NULL OR p_end IS NULL OR p_end<p_start OR p_end-p_start>59 OR p_end>current_date+365 THEN RAISE EXCEPTION 'INVALID_DATA: day'; END IF;
+ IF p_start IS NULL OR p_end IS NULL OR p_end<p_start OR p_end-p_start>59 OR p_end>current_date+366 THEN RAISE EXCEPTION 'INVALID_DATA: day'; END IF;
  -- Leave may go back to the day the person joined (their employment start), never before it.
  SELECT coalesce((SELECT joined_on FROM business.company_member_dates WHERE group_id=p_group_id AND member_id=p_member_id AND deleted_at IS NULL),
   (SELECT business.waves_company_day_at(p_group_id,created_at) FROM business.group_members WHERE id=p_member_id AND group_id=p_group_id)) INTO v_join;
@@ -5022,8 +5023,8 @@ BEGIN
   UPDATE business.company_leave_types SET name=v_name,accrual_days_per_month=p_accrual,carry_forward=p_carry,carry_forward_cap=CASE WHEN p_carry THEN p_carry_cap END,
    annual_cap=p_annual_cap,paid=p_paid,allow_overdraw=p_allow_overdraw,active=p_active,deleted_at=NULL,updated_at=now() WHERE id=p_id;
  ELSE
-  INSERT INTO business.company_leave_types(id,group_id,name,accrual_days_per_month,carry_forward,carry_forward_cap,annual_cap,paid,allow_overdraw,active)
-  VALUES(p_id,p_group_id,v_name,p_accrual,p_carry,CASE WHEN p_carry THEN p_carry_cap END,p_annual_cap,p_paid,p_allow_overdraw,p_active);
+  INSERT INTO business.company_leave_types(id,group_id,name,accrual_days_per_month,carry_forward,carry_forward_cap,annual_cap,paid,allow_overdraw,active,starts_on)
+  VALUES(p_id,p_group_id,v_name,p_accrual,p_carry,CASE WHEN p_carry THEN p_carry_cap END,p_annual_cap,p_paid,p_allow_overdraw,p_active,business.waves_company_day_at(p_group_id,now()));
  END IF;
 END $$;
 
@@ -5035,8 +5036,8 @@ CREATE FUNCTION business.waves_company_leave_types_seed(p_group_id uuid) RETURNS
     AS $$
 BEGIN
  IF EXISTS(SELECT 1 FROM business.company_leave_types WHERE group_id=p_group_id) THEN RETURN; END IF;
- INSERT INTO business.company_leave_types(group_id,name,kind,accrual_days_per_month,carry_forward,paid)
- SELECT g.id,v.name,v.kind,1,v.carry,g.company_paid_leave FROM business.groups g,
+ INSERT INTO business.company_leave_types(group_id,name,kind,accrual_days_per_month,carry_forward,paid,starts_on)
+ SELECT g.id,v.name,v.kind,1,v.carry,g.company_paid_leave,business.waves_company_day_at(g.id,now()) FROM business.groups g,
   (VALUES ('Casual','casual',true),('Sick','sick',false)) AS v(name,kind,carry) WHERE g.id=p_group_id;
 END $$;
 

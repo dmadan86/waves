@@ -180,8 +180,9 @@ describe("the person's own day", () => {
       ]).toEqual([by, code]);
   });
 
-  it('an older app, which sends no day, still converts with the day of the server', async () => {
+  it('an older app, which sends no day, still converts with the day of the company', async () => {
     const { group } = await company();
+    await db.query("UPDATE business.groups SET time_zone='UTC' WHERE id=$1", [group]);
     const [doc, bill] = [randomUUID(), randomUUID()];
     await estimate(group, doc);
     await db.query('SELECT business.waves_company_doc_convert(p_doc_id=>$1,p_bill_id=>$2)', [
@@ -311,6 +312,114 @@ describe('the day somebody was added', () => {
     // 09:05 on the 30th in India is still the evening of the due day in New York: not overdue there.
     expect(await sent('2026-12-30T03:35:00Z')).toEqual([]);
     expect(await sent('2026-12-30T14:05:00Z')).toEqual(['company_vendor_bill_overdue']);
+  });
+});
+
+describe("the company's day, when no day is sent", () => {
+  // One of the two is on another date than UTC at any moment: 14 hours ahead, 11 behind.
+  const ZONES = ['Pacific/Kiritimati', 'Pacific/Pago_Pago', 'UTC'];
+  const there = async (zone: string) =>
+    (await one<{ d: string }>('SELECT (now() AT TIME ZONE $1)::date::text AS d', [zone])).d;
+
+  it.each(ZONES)('dates a new leave type, and a change keeps it (%s)', async (zone) => {
+    const { group } = await company();
+    await db.query('UPDATE business.groups SET time_zone=$2 WHERE id=$1', [group, zone]);
+    const id = randomUUID();
+    const set = (name: string) =>
+      db.query(
+        'SELECT business.waves_company_leave_type_set($1,$2,$3,1,false,NULL,NULL,true,false,true)',
+        [group, id, name],
+      );
+    const starts = async () =>
+      (
+        await one<{ d: string }>(
+          'SELECT starts_on::text AS d FROM business.company_leave_types WHERE id=$1',
+          [id],
+        )
+      ).d;
+    await set('Festival');
+    expect(await starts()).toBe(await there(zone));
+    await db.query("UPDATE business.company_leave_types SET starts_on='2026-04-01' WHERE id=$1", [
+      id,
+    ]);
+    await set('Festivals');
+    expect(await starts()).toBe('2026-04-01');
+  });
+
+  it.each(ZONES)('dates the leave types a new company starts with (%s)', async (zone) => {
+    const { owner } = await company();
+    await as(owner);
+    const group = randomUUID();
+    await db.query(
+      "INSERT INTO business.groups(id,name,type,time_zone) VALUES($1,'Two','company',$2)",
+      [group, zone],
+    );
+    const { rows } = await db.query(
+      'SELECT starts_on::text AS d FROM business.company_leave_types WHERE group_id=$1',
+      [group],
+    );
+    expect(rows).toEqual([{ d: await there(zone) }, { d: await there(zone) }]);
+  });
+
+  it.each(ZONES)('dates a converted bill, a write-off and a last day (%s)', async (zone) => {
+    const { group, boss, staff } = await company();
+    await db.query('UPDATE business.groups SET time_zone=$2 WHERE id=$1', [group, zone]);
+    const [doc, bill, entry] = [randomUUID(), randomUUID(), randomUUID()];
+    await estimate(group, doc);
+    await db.query(
+      `INSERT INTO business.company_entries(id,group_id,member_id,entry_kind,amount,currency,calc_mode,occurred_on,status,created_by,updated_by,request_hash)
+       VALUES(gen_random_uuid(),$1,$2,'advance',5000,'INR','typed',current_date-9,'approved',$3,$3,'x')`,
+      [group, staff, boss],
+    );
+    await db.query('SELECT business.waves_company_doc_convert($1,$2)', [doc, bill]);
+    await db.query("SELECT business.waves_company_advance_writeoff($1,$2,$3,5000,'Left')", [
+      group,
+      entry,
+      staff,
+    ]);
+    await db.query('SELECT business.waves_company_employment_set($1,$2,false)', [group, staff]);
+    expect(
+      await one(
+        `SELECT (SELECT doc_date::text FROM business.company_documents WHERE id=$1) AS bill,
+                (SELECT occurred_on::text FROM business.company_entries WHERE id=$2) AS writeoff,
+                (SELECT employment_ended_on::text FROM business.group_members WHERE id=$3) AS ended`,
+        [bill, entry, staff],
+      ),
+    ).toEqual({ bill: await there(zone), writeoff: await there(zone), ended: await there(zone) });
+  });
+});
+
+// The apps offer days counted from the person's own today, which may be one day either side of the server's.
+describe('the first and last day an app offers is accepted, the one after is not', () => {
+  it.each([
+    ['entry', -92, -1],
+    ['event', -400, -1],
+    ['event', 730, 1],
+    ['holiday', -400, -1],
+    ['holiday', 730, 1],
+    ['leave', 365, 1],
+  ] as const)('%s, %i days', async (what, edge, side) => {
+    const { group, staff } = await company();
+    const at = async (d: string) =>
+      what === 'entry'
+        ? refusal('SELECT business.waves_company_entry_bounds(100,$1::date,true)', [d])
+        : what === 'event'
+          ? refusal(
+              "SELECT business.waves_company_event_set(p_group_id=>$1,p_id=>gen_random_uuid(),p_title=>'Visit',p_day=>$2::date,p_time=>NULL,p_project_id=>NULL,p_people=>'{}')",
+              [group, d],
+            )
+          : what === 'holiday'
+            ? refusal(
+                "SELECT business.waves_company_holiday_set($1,gen_random_uuid(),$2::date,$2::date,'Pongal')",
+                [group, d],
+              )
+            : refusal(
+                "SELECT business.waves_company_leave_set($1,gen_random_uuid(),$2,$3::date,$3::date,false,'casual',NULL)",
+                [group, staff, d],
+              );
+    expect(await at(await day(edge))).toBe('');
+    expect(await at(await day(edge + side))).toBe('');
+    expect(await at(await day(edge + 2 * side))).toMatch(/^INVALID_DAT/);
   });
 });
 

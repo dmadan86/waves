@@ -153,10 +153,14 @@ and on `business-export-data`, and `p_local_day` when it calls
 `waves_company_advance_writeoff` or `waves_company_employment_set` itself.
 `business.waves_company_day` accepts up to 92 days back, because a change made
 offline keeps the day it was made, and one day ahead. Anything else is
-`INVALID_DATE`; without a day it uses the server's. An export is made now, so it
-takes only a day next to the server's and falls back instead of refusing. Repeating a command keeps the first day. Jobs and joining
-days have no person to ask and use `business.groups.time_zone`, which the owner's
+`INVALID_DATE`; without a day it uses the company's
+(`waves_company_day_at`). An export is made now, so it
+takes only a day next to the server's and falls back instead of refusing.
+Repeating a command keeps the first day. Jobs, joining days and the start of a
+leave type have no person to ask and use `business.groups.time_zone`, which the owner's
 app has to set with `group.update`; the default is `Asia/Kolkata`.
+Checks on a range of days ("not in the future", "at most 92 days back") compare
+with the server's day and allow one day more, so no one's own today is refused.
 
 Phone numbers of clients, vendors, staff, documents and the business itself go
 through `business.waves_company_phone`: letters and impossible lengths are refused
