@@ -3193,6 +3193,8 @@ CREATE FUNCTION business.waves_company_block_guard() RETURNS trigger
     AS $$
 DECLARE g uuid;
 BEGIN
+ -- Deleting an account is never refused because of a business's state (see waves_company_storage_profile_cleanup).
+ IF current_setting('waves.account_erasure',true)='on' THEN RETURN COALESCE(NEW,OLD); END IF;
  IF TG_ARGV[0] IS DISTINCT FROM 'hard' AND public.waves_current_profile_id() IS NULL THEN RETURN COALESCE(NEW,OLD); END IF;
  g:=(to_jsonb(CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END)->>'group_id')::uuid;
  IF business.waves_company_is_blocked(g) THEN RAISE EXCEPTION 'COMPANY_BLOCKED' USING ERRCODE='insufficient_privilege'; END IF;
@@ -3207,11 +3209,10 @@ CREATE FUNCTION business.waves_company_block_member_guard() RETURNS trigger
     AS $$
 DECLARE keep text[]:=ARRAY['updated_at','updated_seq'];
 BEGIN
+ IF current_setting('waves.account_erasure',true)='on' THEN RETURN NEW; END IF;
  IF TG_OP='UPDATE' THEN
   -- Leaving also clears the person's manager link, so that rides along with a left_at change.
   IF NEW.left_at IS DISTINCT FROM OLD.left_at THEN keep:=keep||ARRAY['left_at','manager_id']; END IF;
-  -- Account erasure detaches the profile and blanks personal details; nothing else may edit them.
-  IF NEW.profile_id IS NULL AND OLD.profile_id IS NOT NULL THEN keep:=keep||ARRAY['profile_id','ghost_name','payment_handle','payment_rail','vpa','invite_email','invite_phone']; END IF;
   IF public.waves_current_profile_id() IS NULL OR (to_jsonb(NEW)-keep)=(to_jsonb(OLD)-keep) THEN RETURN NEW; END IF;
  END IF;
  IF business.waves_company_is_blocked(NEW.group_id) THEN RAISE EXCEPTION 'COMPANY_BLOCKED' USING ERRCODE='insufficient_privilege'; END IF;
@@ -5070,6 +5071,8 @@ CREATE FUNCTION business.waves_company_lifecycle_guard() RETURNS trigger
     SET search_path TO 'business', 'public', 'pg_temp'
     AS $$
 BEGIN
+ -- A deleted account has its own last-owner check, waves_company_owner_erase_guard, which names the business.
+ IF current_setting('waves.account_erasure',true)='on' THEN RETURN NEW; END IF;
  IF NOT business.waves_is_company(NEW.group_id) THEN RETURN NEW; END IF;
  IF OLD.role::text='admin' AND OLD.left_at IS NULL AND OLD.removed_at IS NULL
   AND (NEW.left_at IS NOT NULL OR NEW.removed_at IS NOT NULL OR NEW.role IS DISTINCT FROM OLD.role) THEN
@@ -5862,7 +5865,8 @@ BEGIN
  IF TG_OP='DELETE' THEN RETURN OLD; END IF;
  IF TG_OP='UPDATE' AND (NEW.funding_manager_id IS DISTINCT FROM OLD.funding_manager_id OR ((OLD.funding_manager_id IS NOT NULL OR OLD.wage_run_id IS NOT NULL) AND (NEW.member_id,NEW.group_id) IS DISTINCT FROM (OLD.member_id,OLD.group_id))) THEN RAISE EXCEPTION 'ENTRY_SCOPE_IMMUTABLE'; END IF;
  IF NEW.project_id IS NOT NULL AND (TG_OP='INSERT' OR NEW.project_id IS DISTINCT FROM OLD.project_id) AND NOT EXISTS(SELECT 1 FROM business.company_projects WHERE id=NEW.project_id AND group_id=NEW.group_id AND archived_at IS NULL AND deleted_at IS NULL) THEN RAISE EXCEPTION 'INVALID_PROJECT'; END IF;
- IF NEW.funding_manager_id IS NOT NULL AND TG_OP='INSERT' AND NOT EXISTS(SELECT 1 FROM business.group_members WHERE id=NEW.funding_manager_id AND group_id=NEW.group_id AND role::text='manager' AND left_at IS NULL AND removed_at IS NULL) THEN RAISE EXCEPTION 'INVALID_MANAGER'; END IF;
+ -- Cash a manager still held when they deleted their account can be taken back or corrected, but not added to.
+ IF NEW.funding_manager_id IS NOT NULL AND TG_OP='INSERT' AND NOT EXISTS(SELECT 1 FROM business.group_members WHERE id=NEW.funding_manager_id AND group_id=NEW.group_id AND role::text='manager' AND (NEW.entry_kind IN ('pool_return','pool_adjustment') OR left_at IS NULL AND removed_at IS NULL)) THEN RAISE EXCEPTION 'INVALID_MANAGER'; END IF;
  RETURN NEW;
 END $$;
 
@@ -5874,6 +5878,8 @@ CREATE FUNCTION business.waves_company_phase4_member_guard() RETURNS trigger
     AS $$
 DECLARE actor uuid;
 BEGIN
+ -- A deleted account goes with a team, open invites or cash in hand; waves_company_storage_profile_cleanup settles them.
+ IF current_setting('waves.account_erasure',true)='on' THEN RETURN NEW; END IF;
  IF NOT business.waves_is_company(NEW.group_id) THEN
   IF NEW.role::text='manager' OR NEW.manager_id IS NOT NULL THEN RAISE EXCEPTION 'COMPANY_ONLY'; END IF;
   RETURN NEW;
@@ -6515,12 +6521,53 @@ CREATE FUNCTION business.waves_company_storage_profile_cleanup() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'business', 'public', 'pg_temp'
     AS $$
+DECLARE m record;
 BEGIN
- -- The account is going: keep the business's records, drop the person from them.
- UPDATE business.group_members
-    SET profile_id=NULL, ghost_name='Former member', payment_handle=NULL, payment_rail=NULL,
-        vpa=NULL, invite_email=NULL, invite_phone=NULL
-  WHERE profile_id=OLD.id;
+ -- The account is going: end the person's part in every business, keep the business's records and drop the person from
+ -- them. All of it is one transaction with the deletion. The setting lets this trigger's writes past the guards on a
+ -- suspended or lapsed business, a team, cash in hand and two-step; it is off again before anything else runs.
+ PERFORM set_config('waves.account_erasure','on',true);
+ PERFORM 1 FROM business.groups g WHERE EXISTS(SELECT 1 FROM business.group_members x WHERE x.group_id=g.id AND x.profile_id=OLD.id) ORDER BY g.id FOR UPDATE;
+ FOR m IN SELECT id,group_id,role::text AS role,left_at IS NULL AND removed_at IS NULL AS live FROM business.group_members WHERE profile_id=OLD.id ORDER BY group_id,id LOOP
+  -- A fault in one step must not cost the person their deletion, nor stop the other steps and businesses: it is undone
+  -- alone and leaves a warning in the database log, without a name.
+  BEGIN
+   IF m.live AND m.role='manager' THEN
+    UPDATE business.group_members SET manager_id=NULL,updated_at=now() WHERE group_id=m.group_id AND manager_id=m.id;
+    UPDATE business.invites SET revoked_at=now() WHERE group_id=m.group_id AND company_manager_id=m.id AND revoked_at IS NULL;
+   END IF;
+  EXCEPTION WHEN OTHERS THEN
+   RAISE WARNING 'account deletion: business % member % step %: % %',m.group_id,m.id,'team',SQLSTATE,SQLERRM;
+  END;
+  BEGIN
+   UPDATE business.group_members
+      SET profile_id=NULL,ghost_name='Former member',payment_handle=NULL,payment_rail=NULL,vpa=NULL,invite_email=NULL,invite_phone=NULL,updated_at=now(),
+          left_at=CASE WHEN m.live THEN now() ELSE left_at END,
+          removed_at=CASE WHEN m.live AND m.role IN ('member','manager') THEN now() ELSE removed_at END,
+          employment_ended_on=CASE WHEN m.live AND m.role IN ('member','manager') THEN business.waves_company_day_at(m.group_id,now()) ELSE employment_ended_on END
+    WHERE id=m.id;
+  EXCEPTION WHEN OTHERS THEN
+   -- The only owner of a business that still has people in it: the one refusal, and it stops the whole deletion.
+   IF SQLERRM LIKE 'LAST_OWNER_COMPANY:%' THEN RAISE; END IF;
+   RAISE WARNING 'account deletion: business % member % step %: % %',m.group_id,m.id,'member',SQLSTATE,SQLERRM;
+   -- Erase the person all the same. The place stays open as "Former member" and an owner can end it by hand.
+   UPDATE business.group_members
+      SET profile_id=NULL,ghost_name='Former member',payment_handle=NULL,payment_rail=NULL,vpa=NULL,invite_email=NULL,invite_phone=NULL
+    WHERE id=m.id;
+  END;
+  BEGIN
+   IF m.live THEN
+    UPDATE business.company_leave SET status='rejected',decision_note='Employment ended',updated_at=now() WHERE group_id=m.group_id AND member_id=m.id AND status='pending' AND deleted_at IS NULL;
+    UPDATE business.company_work_tasks SET helper_ids=array_remove(helper_ids,m.id),updated_at=now() WHERE group_id=m.group_id AND m.id=ANY(helper_ids);
+   END IF;
+  EXCEPTION WHEN OTHERS THEN
+   RAISE WARNING 'account deletion: business % member % step %: % %',m.group_id,m.id,'leave and tasks',SQLSTATE,SQLERRM;
+  END;
+ END LOOP;
+ -- The foreign keys would clear these after this trigger, when a suspended business refuses the write again.
+ UPDATE business.group_members SET removed_by=NULL WHERE removed_by=OLD.id;
+ UPDATE business.invites SET created_by=NULL WHERE created_by=OLD.id;
+ PERFORM set_config('waves.account_erasure','',true);
  DELETE FROM business.storage_objects WHERE owner_profile_id=OLD.id AND company_group_id IS NULL;
  RETURN OLD;
 END $$;

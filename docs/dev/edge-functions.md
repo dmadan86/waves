@@ -128,6 +128,17 @@ one on, add it to both lists and remove it from `NOT_DEPLOYED` in
 Shared by both apps, so there is no second copy: `account-delete` (one account,
 deleted once, in both schemas), `two-step-verify`, and all sign-in functions.
 
+Deleting an account also ends the person's part in every business (trigger
+`business.waves_company_storage_profile_cleanup`). Employees and managers stop
+being employed on that day in the business's time zone, vendors and co-owners are
+marked as left, a manager's team is released and their open invites are
+cancelled, pending leave is declined. The records stay, under "Former member".
+No state of a business may refuse it; the only refusal is `LAST_OWNER_COMPANY`.
+It is one transaction. If ending the work in one business hits a fault, that part
+alone is undone, the person is still erased there, and the database log gets a
+warning `account deletion: business <id> member <id>`. The place then still
+counts as employed until an owner ends it by hand.
+
 The company row is read through the view `business.groups_for_me`, not
 `business.groups`. It gives the default daily wage to owners, managers and
 employees without a rate of their own; a vendor login, or an employee with their
