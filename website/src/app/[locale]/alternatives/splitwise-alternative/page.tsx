@@ -50,7 +50,7 @@ const free = [
   },
   {
     title: 'Free up to a point',
-    body: 'Your first 2 groups, 20 receipt scans and 10 AI voice commands a month. After that they use credits: 6 for another group, 2 for a scan, 1 for a voice command. Watching a short ad earns 6 credits.',
+    body: 'Your first 2 groups, then 20 receipt scans and 10 AI voice commands every month. Beyond that you use credits: 6 for another group, 2 for a scan, 1 for a voice command. Watching a short ad earns 6 credits.',
   },
   {
     title: 'The trade',
@@ -73,16 +73,16 @@ const steps = [
   },
   {
     title: 'Open the file in Waves',
-    body: 'In the phone app, go to Settings, Your data, Import from Splitwise. Tell Waves which name in the file is you. If you are adding to a group you already have in Waves, match the other names too. Nothing is saved until you have seen the preview.',
+    body: 'In the phone app, go to Settings, Your data, Import your data, then choose Import from Splitwise. Tell Waves which name in the file is you. If you are adding to a group you already have in Waves, match the other names too. The preview comes before anything is saved, and lists any row it could not read, such as a refund entered as a negative amount.',
   },
   {
     title: 'Compare the balances, then invite',
-    body: "Check each person's balance against Splitwise. When they match, share the group link. Friends open it in a browser or the app, and join with a free account.",
+    body: "Check each person's balance against Splitwise. When they match, share the group link. Friends open it in a browser or the app, join with a free account and pick their name. You may be asked to approve that, so nobody takes someone else's place.",
   },
 ];
 
 const comesAcross = [
-  'Every expense with its date, name, category and currency',
+  'Expenses with their date, name, category and currency',
   "Each person's balance, exact to the last cent",
   'Payments people already made to each other',
   'Friends who are not on Waves yet, kept as names you can invite later',
@@ -116,11 +116,11 @@ const faq: Faq[] = [
   },
   {
     q: 'Will my balances be the same after I move?',
-    a: 'Yes, if everyone finished adding to Splitwise before you exported the file. Waves takes the balances from the file to the cent and shows them before saving, so you can check them side by side. Who paid for a single expense is worked out, because the file does not say.',
+    a: 'Yes, to the cent, if everyone finished adding to Splitwise before the export and the preview lists no rows left out. One thing can delay it: when you import into a group whose members are already on Waves, a past payment may wait for the person who received it to confirm, and counts once they do.',
   },
   {
     q: 'My Splitwise group used several currencies. Does that work?',
-    a: 'Yes. Each expense keeps its own currency, and balances in different currencies are kept apart rather than added together, because the file does not say what rate you agreed.',
+    a: 'Yes. Each expense keeps its own currency, and balances in different currencies are kept apart rather than added together, because the file does not say what rate you agreed. The preview shows balances in the main currency and names the others, so check those in the group afterwards.',
   },
   {
     q: 'Should we settle up before switching?',
