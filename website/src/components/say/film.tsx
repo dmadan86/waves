@@ -1,16 +1,30 @@
 'use client';
 
 import Image from 'next/image';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /** The home film behind its poster: nothing downloads until someone presses play. */
 export function SayFilm() {
   const [on, setOn] = useState(false);
+  const film = useRef<HTMLVideoElement>(null);
+
+  // The play button is gone by now, so the keyboard moves on to the film's own controls.
+  useEffect(() => {
+    if (on) film.current?.focus();
+  }, [on]);
 
   return (
     <div className="say-film">
       {on ? (
-        <video src="/home/hero-film.mp4" autoPlay controls playsInline aria-label="The Waves film">
+        <video
+          ref={film}
+          tabIndex={-1}
+          src="/home/hero-film.mp4"
+          autoPlay
+          controls
+          playsInline
+          aria-label="The Waves film"
+        >
           <track kind="captions" src="/home/hero-film.en.vtt" srcLang="en" label="English" />
         </video>
       ) : (

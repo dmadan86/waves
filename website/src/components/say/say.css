@@ -75,6 +75,9 @@
 .say-paper :focus-visible {
   outline-color: #0a66c2;
 }
+.say-plan-pro :focus-visible {
+  outline-color: var(--say-amber);
+}
 .say-plum {
   background: #6b2a52;
   --say-mark: #ffb1c8;

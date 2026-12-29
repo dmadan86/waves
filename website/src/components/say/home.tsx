@@ -196,6 +196,7 @@ const requests: { text: string; lang?: string }[] = [
 ];
 
 function Space({
+  id,
   tone,
   who,
   icon,
@@ -207,6 +208,7 @@ function Space({
   href,
   link,
 }: {
+  id: string;
   tone: string;
   who: string;
   icon: keyof typeof icons;
@@ -219,7 +221,7 @@ function Space({
   link: string;
 }) {
   return (
-    <article className={`say-card say-space say-${tone}`}>
+    <article id={id} className={`say-card say-space say-${tone}`}>
       <Quote who={who} icon={icon}>
         {quote}
       </Quote>
@@ -515,7 +517,7 @@ export function SayHome({ t }: { t: Dictionary }) {
         <ExploreGrid t={t.explore} wearables={t.wearables} locale="en" />
       </div>
 
-      <section data-band="light" className="say-plain">
+      <section id="who" data-band="light" className="say-plain">
         <div className="say-wrap say-pad">
           <h2 className="say-h2">Then there’s the money you don’t split.</h2>
           <p className="say-text">
@@ -524,6 +526,7 @@ export function SayHome({ t }: { t: Dictionary }) {
           </p>
           <div className="say-spaces">
             <Space
+              id="personal"
               tone="violet"
               who="You, tracking your spending"
               icon="wallet"
@@ -540,6 +543,7 @@ export function SayHome({ t }: { t: Dictionary }) {
               link="See your own money"
             />
             <Space
+              id="family"
               tone="green"
               who="You two, on a family budget"
               icon="chat"
@@ -556,6 +560,7 @@ export function SayHome({ t }: { t: Dictionary }) {
               link="See Waves for your home"
             />
             <Space
+              id="companies"
               tone="brick"
               who="Sam, claiming a work expense"
               icon="scan"
@@ -616,7 +621,7 @@ export function SayHome({ t }: { t: Dictionary }) {
                 ],
               ]}
             />
-            <a href={site.githubUrl} rel="noopener" className="say-btn">
+            <a id="open-source" href={site.githubUrl} rel="noopener" className="say-btn">
               View the code on GitHub
             </a>
           </div>

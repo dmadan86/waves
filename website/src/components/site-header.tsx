@@ -209,7 +209,7 @@ export function SiteHeader({
           className={`mx-auto flex h-14 max-w-[73rem] items-center gap-3 px-5 transition-all sm:h-16 sm:px-8 ${
             scrolled
               ? 'rounded-2xl border border-white/12 bg-[color:var(--w-paper)]/88 shadow-[var(--w-shadow-md)] backdrop-blur-xl'
-              : sheetOpen
+              : sheetOpen && !followSections
                 ? 'bg-bg'
                 : 'bg-transparent'
           }`}
