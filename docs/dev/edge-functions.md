@@ -289,6 +289,12 @@ the schema cache`.
      previous worker.
 7. **Web.** Add the web address and `wavesbusiness://auth` to the Auth redirect URLs,
    then deploy `apps/business-web` (Waves Business repo) to production.
+   - First look whether the `ALLOWED_ORIGINS` secret is set (`supabase secrets list` shows
+     names, not values). Unset: nothing to do. Set: add the web address, such as
+     `https://<web address>`, to the comma-separated list, and **keep every address already
+     in it**, because setting it replaces the whole list and personal Waves uses it too.
+     Without the address the functions still run, but the browser hides every answer:
+     `/unsubscribe` stops the mails and then tells the person it failed.
    - Check: on the live address, sign in, create a business, add an entry, and open a
      join link signed in as a second person.
    - Then the links in mails: open `<web address>/unsubscribe` with the `address` and `sig`
