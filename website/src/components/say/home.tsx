@@ -35,7 +35,6 @@ const icons = {
   watch:
     'M9.500 6h5a3.500 3.500 0 0 1 3.500 3.500v5a3.500 3.500 0 0 1-3.500 3.500h-5A3.500 3.500 0 0 1 6 14.500v-5A3.500 3.500 0 0 1 9.500 6M8.500 6l.8-4h5.400l.8 4M8.500 18l.8 4h5.400l.8-4',
   offline: 'M7 18a4 4 0 0 1-.6-7.950A6 6 0 0 1 17.800 9.600 4.200 4.200 0 0 1 17.500 18M4 3l16 18',
-  gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 5.800 7 4.500S9.500 2.500 12 7c2.500-4.500 5-3.800 5-2.500S15 7 12 7',
   scan: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9h8M8 12h8M8 15h5',
   chat: 'M4 5h16v11H11l-5 4v-4H4z',
   lock: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',
@@ -106,7 +105,7 @@ function Phone({
         src={`/home/screens/${screen}.webp`}
         alt={alt}
         width={540}
-        height={1200}
+        height={1168}
         sizes="330px"
       />
     </div>
@@ -187,10 +186,10 @@ function Scrap({ className }: { className: string }) {
 }
 
 const facts: [keyof typeof icons, string, string][] = [
-  ['mic', 'Four languages', 'English, Hindi, Tamil, Arabic'],
+  ['lock', 'Home stays home', 'Family files live on your phone'],
   ['watch', 'On your wrist', 'Apple Watch and Wear OS'],
   ['offline', 'No signal needed', 'Saved now, synced later'],
-  ['gift', '15 days of Pro', 'No card at sign-up'],
+  ['chat', 'Ask your own AI', 'Claude or ChatGPT'],
 ];
 
 const requests: { text: string; lang?: string }[] = [
@@ -291,7 +290,10 @@ export function SayHome({ t }: { t: Dictionary }) {
                 <ul aria-hidden="true" className="say-talk">
                   {['“Dinner 84 dollars”', '“Split four ways”', '“Taxi 18”'].map((line) => (
                     <li key={line}>
-                      <Icon name="mic" />
+                      <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <rect x="8.5" y="2" width="7" height="12.5" rx="3.5" />
+                        <path d="M5 11.500a7 7 0 0 0 14 0M12 18.500V22" />
+                      </svg>
                       {line}
                     </li>
                   ))}
@@ -359,7 +361,7 @@ export function SayHome({ t }: { t: Dictionary }) {
           <div className="say-window">
             <Phone
               className="say-rise"
-              screen="scan-items"
+              screen="iphone-scan-items"
               alt="A scanned bill from Luigi’s Kitchen with pizza, salad and a shared garlic bread ticked. Your share is 38 dollars 50."
             />
           </div>
@@ -421,7 +423,7 @@ export function SayHome({ t }: { t: Dictionary }) {
             </p>
             <div className="say-peek">
               <Phone
-                screen="friends-remind"
+                screen="iphone-friends-remind"
                 alt="The Friends screen: 142 dollars 50 still to collect, with a Remind button beside each person"
               />
             </div>
@@ -458,7 +460,7 @@ export function SayHome({ t }: { t: Dictionary }) {
           <div className="say-window say-second">
             <Phone
               className="say-rise"
-              screen="offline-saved"
+              screen="iphone-offline-saved"
               alt="The Lisbon trip group with a taxi expense saved while offline"
             />
           </div>
@@ -549,7 +551,7 @@ export function SayHome({ t }: { t: Dictionary }) {
                 'Loans, EMIs and repeating bills',
                 'Bank messages and statements turned into entries',
               ]}
-              screen="money-transactions"
+              screen="iphone-money-transactions"
               alt="Transactions for November: income 4,250 dollars, expenses 1,862"
               href="/en/personal"
               link="See your own money"
@@ -565,7 +567,7 @@ export function SayHome({ t }: { t: Dictionary }) {
                 'Upcoming bills, with who pays',
                 'Mark an entry “Only me” to keep it private',
               ]}
-              screen="home-space"
+              screen="iphone-home-space"
               alt="A shared home space: 54 dollars spent this week"
               href="/en/family"
               link="See Waves for your home"
@@ -581,7 +583,7 @@ export function SayHome({ t }: { t: Dictionary }) {
                 'Attendance, tasks and wages',
                 'Vendors, clients and bills',
               ]}
-              screen="work-home"
+              screen="iphone-work-home"
               alt="The company home for Harbor Vans, with payments due and quick actions"
               href="/en/business"
               link="See Waves for business"
