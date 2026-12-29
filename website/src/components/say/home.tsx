@@ -272,7 +272,7 @@ export function SayHome({ t }: { t: Dictionary }) {
           <div className="say-hero-grid">
             <div>
               <h1 id="say-title">
-                Say the bill. <span>Waves splits it.</span>
+                Split the bill <span>out loud</span>
               </h1>
               <p className="say-lead">
                 Say “dinner 84 dollars, Lisbon trip, split four ways.” Everyone’s balance is up to
