@@ -257,16 +257,18 @@
   position: relative;
   height: 40rem;
 }
-.say-stage .say-phone {
+.say-stage .say-tilt {
   position: absolute;
   inset-block-start: 0;
-  inset-inline-end: 0;
-  width: 17.375rem;
+  inset-inline-start: 6.5rem;
+  width: auto;
+  height: 100%;
+  filter: drop-shadow(0 30px 34px rgb(4 8 30 / 0.45));
 }
 .say-stage .say-watch {
   position: absolute;
-  inset-block-end: 1.625rem;
-  inset-inline-start: 2.125rem;
+  inset-block-end: 0;
+  inset-inline-end: 0;
   --say-watch: 10.5rem;
 }
 .say-talk {
@@ -291,7 +293,7 @@
   box-shadow: 0 14px 28px -12px rgb(4 8 30 / 0.5);
 }
 .say-talk li:nth-child(2) {
-  margin-inline-start: 1.625rem;
+  margin-inline-start: -0.5rem;
 }
 .say-talk .say-icon {
   width: 1.125rem;
@@ -1017,8 +1019,14 @@ button.say-stub:focus-visible {
   .say-talk {
     display: none;
   }
-  .say-stage .say-watch {
+  .say-stage {
+    height: 34rem;
+  }
+  .say-stage .say-tilt {
     inset-inline-start: 0;
+  }
+  .say-stage .say-watch {
+    --say-watch: 8.5rem;
   }
   .say-card {
     padding: 1.75rem 1.375rem 2.75rem;

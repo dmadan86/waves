@@ -94,12 +94,10 @@ function Phone({
   screen,
   alt,
   className = '',
-  preload = false,
 }: {
   screen: string;
   alt: string;
   className?: string;
-  preload?: boolean;
 }) {
   return (
     <div className={`say-phone ${className}`}>
@@ -109,7 +107,6 @@ function Phone({
         width={540}
         height={1200}
         sizes="330px"
-        preload={preload}
       />
     </div>
   );
@@ -289,9 +286,13 @@ export function SayHome({ t }: { t: Dictionary }) {
               </p>
             </div>
             <div className="say-stage">
-              <Phone
-                screen="table-card"
+              <Image
+                className="say-tilt"
+                src="/home/hero-phone.webp"
                 alt="Waves turning a spoken sentence into a dinner expense of 84 dollars, split between four people"
+                width={764}
+                height={1400}
+                sizes="22rem"
                 preload
               />
               <Watch />
