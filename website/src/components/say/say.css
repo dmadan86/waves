@@ -267,7 +267,7 @@
   position: absolute;
   inset-block-end: 1.625rem;
   inset-inline-start: 2.125rem;
-  --say-watch: 9.375rem;
+  --say-watch: 10.5rem;
 }
 .say-talk {
   position: absolute;
@@ -345,40 +345,25 @@
   position: relative;
   flex: none;
   width: var(--say-watch);
-  height: calc(var(--say-watch) * 1.65);
-  --say-watch: 14.75rem;
+  --say-watch: 16rem;
 }
-.say-watch::before,
-.say-watch::after {
-  content: '';
-  position: absolute;
+.say-watch img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 18px 22px rgb(4 8 30 / 0.35));
 }
-.say-watch::before {
-  inset: 0 18%;
-  border-radius: calc(var(--say-watch) * 0.11);
-  background: #f2923a;
-}
-.say-watch::after {
-  inset-block-start: 42%;
-  inset-inline-end: -3%;
-  width: 7%;
-  height: 14%;
-  border-radius: 4px;
-  background: #9598ac;
-}
+/* The screen inside the picture of the watch. Physical sides: the picture never mirrors. */
 .say-watch-face {
   position: absolute;
-  z-index: 1;
-  inset: 14.5% 0;
+  top: 23.96%;
+  right: 15.7%;
+  bottom: 24.06%;
+  left: 11.48%;
   display: grid;
   place-items: center;
-  border: calc(var(--say-watch) * 0.045) solid #c5c8d6;
-  border-radius: calc(var(--say-watch) * 0.29);
-  background: #07070e;
-  background-clip: padding-box;
   color: #afd8f7;
   font-weight: 700;
-  box-shadow: 0 24px 44px -14px rgb(4 8 30 / 0.55);
 }
 .say-watch-face > span {
   grid-area: 1 / 1;
