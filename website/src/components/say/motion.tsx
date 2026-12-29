@@ -3,8 +3,7 @@
 import { useEffect } from 'react';
 
 /** Everything that arrives as it is scrolled to. say.css holds how each one moves. */
-const ARRIVES =
-  '.say-quote, .say-card, .say-place, .say-film, .say-rise, .say-chips, .say-chat, .say-wrist';
+const ARRIVES = '.say-quote, .say-card, .say-place, .say-film, .say-rise, .say-chips, .say-chat';
 
 const REACH = 140; // how near the pointer has to be to push a bubble, px
 const PUSH = 42; // how far the nearest bubble moves, px

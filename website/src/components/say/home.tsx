@@ -13,6 +13,7 @@ import { TearingBill } from './bill';
 import { SayFilm } from './film';
 import { SayMotion } from './motion';
 import { SayPricing } from './pricing';
+import { WatchFace } from './watch-face';
 import './say.css';
 
 /*
@@ -112,31 +113,17 @@ function Phone({
   );
 }
 
-function Watch({ listens = false }: { listens?: boolean }) {
+function Watch() {
   return (
-    <div
-      className={`say-watch ${listens ? 'say-wrist' : ''}`}
-      role="img"
-      aria-label="A watch showing: Added, Taxi 18"
-    >
-      <Image src="/home/watch-trail.webp" alt="" width={411} height={675} sizes="16rem" />
-      <div className="say-watch-face">
-        {listens ? (
-          <span className="say-listening">
-            <span>
-              {[0, 1, 2, 3, 4].map((i) => (
-                <i key={i} />
-              ))}
-            </span>
-            Listening
-          </span>
-        ) : null}
-        <span className="say-added">
-          <Check />
-          Added
-          <b>Taxi 18</b>
-        </span>
-      </div>
+    <div className="say-watch">
+      <Image
+        src="/home/watch-trail.webp"
+        alt="A watch running Waves. Breakfast in Vegas, 80 dollars, said out loud and added."
+        width={411}
+        height={675}
+        sizes="16rem"
+      />
+      <WatchFace />
     </div>
   );
 }
@@ -288,7 +275,7 @@ export function SayHome({ t }: { t: Dictionary }) {
             <div className="say-stage">
               <div className="say-side">
                 <ul aria-hidden="true" className="say-talk">
-                  {['“Dinner 84 dollars”', '“Split four ways”', '“Taxi 18”'].map((line) => (
+                  {['“Dinner 84 dollars”', '“Split four ways”', '“Breakfast 80”'].map((line) => (
                     <li key={line}>
                       <svg aria-hidden="true" viewBox="0 0 24 24">
                         <rect x="8.5" y="2" width="7" height="12.5" rx="3.5" />
@@ -491,7 +478,7 @@ export function SayHome({ t }: { t: Dictionary }) {
         <div className="say-wrap say-two say-pad">
           <div>
             <Quote who="You, to your wrist" icon="watch">
-              Taxi 18.
+              Breakfast in Vegas, 80.
             </Quote>
             <p className="say-text">
               Say it to your Apple Watch or Wear OS watch, and it lands on your phone. No time to
@@ -508,7 +495,7 @@ export function SayHome({ t }: { t: Dictionary }) {
             />
           </div>
           <div className="say-wrist-pair">
-            <Watch listens />
+            <Watch />
             <div className="say-widget" role="img" aria-label="The Speak an expense widget">
               <span>
                 <WaveMark className="h-9 w-9" />
