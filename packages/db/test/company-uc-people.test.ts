@@ -94,7 +94,7 @@ describe('owner leaves / last owner', () => {
     expect(res.filter((r) => r === 'left')).toHaveLength(1);
     expect(live.n).toBe(1);
   });
-  it.todo('C0086 sole owner deletes account: Missing, nothing hands the company on');
+  // C0086, the sole owner deletes the account: company-catalogue-gaps.test.ts.
 });
 
 describe('add person / invite', () => {

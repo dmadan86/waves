@@ -9,8 +9,8 @@ import { connect } from './helpers';
 
 const LOAD = 600;
 const MISSES = 30;
-// A day, so a test never runs across the end of a window.
-const WINDOW = 86_400;
+// Counted per clock window; this one ends in 2033, so no test runs across the end of it.
+const WINDOW = 1_000_000_000;
 
 let db: Client;
 let address: string;
