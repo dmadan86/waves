@@ -26,7 +26,11 @@ export function WatchFace() {
     sync.current = () => {
       const wanted = choice.current ?? (ready && !reduce.matches && !dataSaver());
       if (wanted && visible) {
-        if (!video.getAttribute('src')) video.src = '/home/watch-loop.mp4';
+        if (!video.getAttribute('src')) {
+          // Browsers shrink video roughly, so a small screen gets a copy already near its size.
+          const small = video.clientWidth * window.devicePixelRatio <= 256;
+          video.src = `/home/watch-loop${small ? '-small' : ''}.mp4`;
+        }
         video.play().catch(() => {}); // Refused by the browser: the still stays, a press retries.
       } else video.pause();
     };

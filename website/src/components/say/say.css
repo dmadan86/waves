@@ -289,10 +289,10 @@
   align-items: flex-end;
   justify-content: space-between;
   height: var(--say-tall);
-  padding-top: calc(var(--say-tall) * 0.2);
+  padding-top: calc(var(--say-tall) * 0.09);
 }
 .say-side .say-watch {
-  --say-watch: calc(var(--say-tall) * 0.275);
+  --say-watch: calc(var(--say-tall) * 0.34);
 }
 .say .say-hero-phone {
   width: auto;
@@ -1022,14 +1022,20 @@ button.say-stub:focus-visible {
   --w-accent: #14142b;
   --w-accent-ink: #fff;
 }
-.say-header:not([data-tone='light']) a[aria-label='Waves'] rect {
-  fill: #fff;
+/* The bare mark, in the bar's own ink: a tile reads as a sticker on a coloured bar. */
+.say-header a[aria-label='Waves'] svg {
+  overflow: visible;
+  scale: 1.45;
+  translate: 0 0.125rem;
 }
-.say-header:not([data-tone='light']) a[aria-label='Waves'] path {
-  stroke: #0a66c2;
+.say-header a[aria-label='Waves'] rect {
+  display: none;
 }
-.say-header:not([data-tone='light']) a[aria-label='Waves'] circle {
-  fill: #0a66c2;
+.say-header a[aria-label='Waves'] path {
+  stroke: var(--w-ink);
+}
+.say-header a[aria-label='Waves'] circle {
+  fill: var(--w-ink);
 }
 
 @media (min-width: 640px) {
@@ -1242,9 +1248,6 @@ button.say-stub:focus-visible {
   }
   .say-talk li:nth-child(3) {
     animation-delay: 1.2s, 3.4s;
-  }
-  .say-side .say-watch {
-    animation: say-drift 7s ease-in-out infinite;
   }
   .say-scrap {
     animation: say-drift 8s ease-in-out infinite;
