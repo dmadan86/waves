@@ -125,41 +125,54 @@ This signs a new manifest (fresh update id and date, old files) and then moves
 The Waves Business app has updates of its own. Same protocol, layout and
 publisher; everything else is separate:
 
-|                 | Waves                                                     | Waves Business                               |
-| --------------- | --------------------------------------------------------- | -------------------------------------------- |
-| Function        | `ota`                                                     | `business-ota`                               |
-| Bucket setting  | `OTA_R2_BUCKET`, else `R2_BUCKET`                         | `BUSINESS_OTA_R2_BUCKET`, nothing else       |
-| Runtimes served | Any that is published                                     | Only those starting with `business-`         |
-| Signing key     | `~/.waves-keys/updates/private-key.pem`                   | Its own pair; the certificate is in that app |
-| Check-ins       | Recorded (`waves_record_ota_checkin`), shown in the admin | Not recorded                                 |
+|                 | Waves                                                     | Waves Business                                        |
+| --------------- | --------------------------------------------------------- | ----------------------------------------------------- |
+| Function        | `ota`                                                     | `business-ota`                                        |
+| Bucket setting  | `OTA_R2_BUCKET`, else `R2_BUCKET`                         | `BUSINESS_OTA_R2_BUCKET`, nothing else                |
+| Read with       | `R2_ACCESS_KEY_ID`, shared with the other functions       | `BUSINESS_OTA_READ_ACCESS_KEY_ID`, its own, read only |
+| Runtimes served | Any that is published                                     | Only those starting with `business-`                  |
+| Signing key     | `~/.waves-keys/updates/private-key.pem`                   | Its own pair; the certificate is in that app          |
+| Check-ins       | Recorded (`waves_record_ota_checkin`), shown in the admin | Not recorded                                          |
 
-Without `BUSINESS_OTA_R2_BUCKET`, or for another runtime, `business-ota` answers
-"no update" and reads nothing. If the bucket cannot be read it answers 500, and the
-app starts with the code it has.
+If one of its four settings is missing, `business-ota` answers "no update", reads
+nothing and logs the name of the missing setting. For another runtime it also answers
+"no update" without reading. If the bucket cannot be read, or has not answered after
+5 seconds, it answers 500 and the app keeps the code it has. The app does not wait for
+the answer when it starts (`fallbackToCacheTimeout: 0`).
 
 ### Setup, once
 
 1. Create a second R2 bucket (e.g. `waves-business-ota`) with a public custom domain
    of its own.
-2. Create an R2 token with Object Read & Write on that bucket only, for publishing.
-3. Let the function read it: the token behind the function secrets `R2_ACCESS_KEY_ID`
-   and `R2_SECRET_ACCESS_KEY` needs read access to the new bucket too. The rest of the
-   project uses the same token, so add the bucket and keep its present access.
+2. Create two R2 tokens, both for that bucket only. No token of Waves changes.
+
+   |            | Publishing key                                                       | Reading key                                                              |
+   | ---------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+   | Permission | Object Read & Write                                                  | Object Read only                                                         |
+   | Kept in    | GitHub environments of the Waves Business repo                       | Supabase function secrets                                                |
+   | Names      | `BUSINESS_OTA_R2_ACCESS_KEY_ID`, `BUSINESS_OTA_R2_SECRET_ACCESS_KEY` | `BUSINESS_OTA_READ_ACCESS_KEY_ID`, `BUSINESS_OTA_READ_SECRET_ACCESS_KEY` |
+
+   Do not put the publishing key in Supabase: the function never writes.
+   `BUSINESS_OTA_R2_ACCOUNT_ID` and `BUSINESS_OTA_R2_BUCKET` have the same name and
+   value in both places.
+
+3. Set the four function secrets in Supabase (dashboard, or `supabase secrets set`):
+   `BUSINESS_OTA_R2_ACCOUNT_ID`, `BUSINESS_OTA_R2_BUCKET`,
+   `BUSINESS_OTA_READ_ACCESS_KEY_ID` and `BUSINESS_OTA_READ_SECRET_ACCESS_KEY`.
 4. In the Waves Business repo, make a new signing key pair with
    `apps/business/scripts/ota-keys.mjs generate`, giving `--key` a new path: the
    default path is the key of Waves. Delete the certificate that is there first: it was
    copied from Waves, and the script does not overwrite one. Commit the certificate, keep the private key
    outside the repo, and put it in that repo's GitHub environments with the
-   publishing token, the bucket and its address.
-5. `supabase secrets set BUSINESS_OTA_R2_BUCKET=<bucket>`.
-6. Deploy `business-ota`, together with the other business functions or after them
+   publishing key, the account, the bucket and its address.
+5. Deploy `business-ota`, together with the other business functions or after them
    ([release steps](dev/edge-functions.md)).
-7. Ship a store build of Waves Business that has updates turned on, with
+6. Ship a store build of Waves Business that has updates turned on, with
    `updates.url` = `https://<project-ref>.supabase.co/functions/v1/business-ota`, a
    `runtimeVersion` that starts with `business-`, and the new certificate. Only that
    build and later ones can receive updates.
 
-To turn it off, remove the secret: phones keep the update they have and get no more.
+To turn it off, remove `BUSINESS_OTA_R2_BUCKET` from Supabase: phones keep the update they have and get no more.
 
 ### Try an update without Cloudflare
 

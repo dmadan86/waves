@@ -4,16 +4,42 @@ import { createSign, createVerify, generateKeyPairSync } from 'node:crypto';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+/** One Cloudflare account: what was read, with which key, and how it answers. */
+const r2 = vi.hoisted(() => ({
+  objects: new Map<string, string>(),
+  read: [] as string[],
+  keys: new Set<string>(),
+  options: [] as { retries?: number }[],
+  status: 0,
+  hangs: false,
+}));
+vi.mock('npm:aws4fetch@1', () => ({
+  AwsClient: class {
+    constructor(readonly options: { accessKeyId: string; retries?: number }) {}
+    fetch(url: string, init?: { signal?: AbortSignal }): Promise<Response> {
+      const { host, pathname } = new URL(url);
+      r2.read.push(pathname);
+      r2.keys.add(`${host.split('.')[0]} ${this.options.accessKeyId}`);
+      r2.options.push(this.options);
+      if (r2.hangs)
+        return new Promise((_, reject) =>
+          init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason)),
+        );
+      const body = r2.objects.get(pathname);
+      const status = r2.status || (body === undefined ? 404 : 200);
+      return Promise.resolve(new Response(status === 200 ? body : '', { status }));
+    }
+  },
+}));
 vi.mock('npm:@supabase/supabase-js@2', () => import('../_shared/test/realSupabase.ts'));
 // Loaded only for a crash, and slow to load.
 const reportEdgeError = vi.hoisted(() => vi.fn());
 vi.mock('../_shared/observability.ts', () => ({ reportEdgeError, flushReports: async () => {} }));
 
-import { AwsClient } from 'npm:aws4fetch@1';
-
 import { edgeBackend, type FakeSupabase } from '../_shared/test/backend.ts';
 import { lastServeHandler } from '../_shared/test/setup.ts';
 import { NO_UPDATE_DIRECTIVE } from '../ota/handler.ts';
+import { READ_TIMEOUT_MS } from './bucket.ts';
 
 await import('../ota/index.ts');
 const personal = lastServeHandler();
@@ -23,8 +49,7 @@ const business = lastServeHandler();
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const sign = (text: string) => createSign('RSA-SHA256').update(text).sign(privateKey, 'base64');
 
-/** Every object of the account, by `/<bucket>/<key>`. */
-const objects = new Map<string, string>();
+const { objects } = r2;
 function publish(bucket: string, runtime: string, channel: string, id: string): string {
   const dir = `/${bucket}/ota/${runtime}/${channel}/android`;
   // Odd spacing on purpose: the bytes that were signed must arrive as they are.
@@ -43,26 +68,31 @@ publish('biz-ota', 'native-8', 'production', id(3));
 publish('waves-ota', 'business-1', 'production', id(4));
 const WAVES = publish('waves-ota', 'native-8', 'production', id(5));
 
+const SETTINGS = {
+  BUSINESS_OTA_R2_ACCOUNT_ID: 'biz-account',
+  BUSINESS_OTA_R2_BUCKET: 'biz-ota',
+  BUSINESS_OTA_READ_ACCESS_KEY_ID: 'biz-read-key',
+  BUSINESS_OTA_READ_SECRET_ACCESS_KEY: 'biz-read-secret',
+};
+
 let backend: FakeSupabase;
 let read: string[];
-let status: number;
+let logged: () => string;
 beforeEach(() => {
-  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  logged = () => log.mock.calls.map((line) => line.join(' ')).join('\n');
   backend = edgeBackend();
   for (const name of ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'])
     vi.stubEnv(name, name.toLowerCase());
   vi.stubEnv('R2_BUCKET', 'waves-photos');
   vi.stubEnv('OTA_R2_BUCKET', 'waves-ota');
-  vi.stubEnv('BUSINESS_OTA_R2_BUCKET', 'biz-ota');
-  read = [];
-  status = 0;
-  vi.spyOn(AwsClient.prototype, 'fetch').mockImplementation((url: unknown) => {
-    const { pathname } = new URL(String(url));
-    read.push(pathname);
-    const body = objects.get(pathname);
-    if (status) return Promise.resolve(new Response('', { status }));
-    return Promise.resolve(new Response(body ?? '', { status: body === undefined ? 404 : 200 }));
-  });
+  for (const [name, value] of Object.entries(SETTINGS)) vi.stubEnv(name, value);
+  read = r2.read = [];
+  r2.keys.clear();
+  r2.options = [];
+  r2.status = 0;
+  r2.hangs = false;
+  reportEdgeError.mockClear();
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -93,7 +123,7 @@ async function ask(app: typeof business, headers: Record<string, string> = {}, q
 }
 
 describe('business-ota', () => {
-  it('serves the signed manifest unchanged, from its own bucket only', async () => {
+  it('serves the signed manifest unchanged, from its own bucket with its own key', async () => {
     const answer = await ask(business);
     expect(answer).toMatchObject({ status: 200, type: 'manifest', content: LIVE });
     expect(
@@ -101,6 +131,7 @@ describe('business-ota', () => {
     ).toBe(true);
     expect(read.length).toBe(3);
     expect(read.filter((path) => !path.startsWith('/biz-ota/ota/business-1/'))).toEqual([]);
+    expect([...r2.keys]).toEqual(['biz-account biz-read-key']);
   });
 
   it('keeps preview and production apart', async () => {
@@ -124,21 +155,43 @@ describe('business-ota', () => {
     },
   );
 
-  it.each([undefined, ''])(
-    'has no update without its setting (%s), and no error',
-    async (value) => {
-      vi.stubEnv('BUSINESS_OTA_R2_BUCKET', value);
-      // Not even the account is needed to say so.
-      for (const name of ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'])
-        vi.stubEnv(name, undefined);
-      expect((await ask(business)).status).toBe(204);
+  it.each(Object.keys(SETTINGS))(
+    'has no update without %s, says which, and does not look',
+    async (name) => {
+      for (const value of [undefined, '']) {
+        vi.stubEnv(name, value);
+        expect((await ask(business)).status).toBe(204);
+      }
       expect((await ask(business, { 'expo-protocol-version': '0' })).status).toBe(204);
       expect(read).toEqual([]);
+      // One line per request, with the one name and no value, not of the settings that are there either.
+      const lines = logged().split('\n');
+      expect(lines).toHaveLength(3);
+      for (const line of lines) {
+        expect(line.match(/BUSINESS_OTA_[A-Z0-9_]+/g)).toEqual([name]);
+        for (const value of Object.values(SETTINGS)) expect(line).not.toContain(value);
+      }
+      expect(reportEdgeError).not.toHaveBeenCalled();
     },
   );
 
+  it('gives up on a bucket that does not answer', async () => {
+    r2.hangs = true;
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+      const stop = new AbortController();
+      setTimeout(() => stop.abort(new DOMException('timed out', 'TimeoutError')), 20);
+      return stop.signal;
+    });
+    expect((await ask(business)).status).toBe(500);
+    expect(read).toHaveLength(1);
+    // One limit for the whole request, and no retries inside the client that would outlast it.
+    expect(timeout.mock.calls).toEqual([[READ_TIMEOUT_MS]]);
+    expect(READ_TIMEOUT_MS).toBeLessThan(10_000); // the app's own network limit
+    expect(r2.options.map((o) => o.retries)).toEqual([0]);
+  });
+
   it('answers a failed read with an error, never with the other bucket', async () => {
-    status = 403;
+    r2.status = 403;
     expect((await ask(business)).status).toBe(500);
     expect(read).toEqual(['/biz-ota/ota/business-1/production/android/latest.json']);
     // The report names the app: the shared handler calls both of them `ota`.
@@ -156,6 +209,7 @@ describe('ota, for personal Waves', () => {
     const answer = await ask(personal, { 'expo-runtime-version': 'native-8' });
     expect(answer).toMatchObject({ status: 200, type: 'manifest', content: WAVES });
     expect(read.filter((path) => !path.startsWith('/waves-ota/'))).toEqual([]);
+    expect([...r2.keys]).toEqual(['r2_account_id r2_access_key_id']);
     await vi.waitFor(() =>
       expect(backend.calls.map((call) => call.name)).toEqual(['waves_record_ota_checkin']),
     );

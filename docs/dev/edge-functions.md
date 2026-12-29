@@ -271,11 +271,11 @@ the schema cache`.
    - Back out: as step 3.
 5. **Deploy the functions.** Run the **Edge deploy** workflow from `main` with the
    thirteen `business-*` names from the `edge:deploy` list, all in one run, and no
-   personal function. `business-ota` may stay without its setting
-   (`BUSINESS_OTA_R2_BUCKET`): it then answers "no update". Do not deploy it ahead of
-   the others, or the health job fails for the twelve that are missing. The personal ones changed only in structure and can go out with
-   their next normal release. The business functions use the secrets the project already
-   has (`R2_*`, `CLAIM_TOKEN_SECRET`, `REVENUECAT_WEBHOOK_SECRET`). `business-market`
+   personal function. `business-ota` may stay without its four settings
+   ([list](../ota.md#setup-once)): it then answers "no update". Do not deploy it ahead
+   of the others, or the health job fails for the twelve that are missing. The personal
+   ones changed only in structure and can go out with their next normal release. The
+   other business functions use the secrets the project already has (`R2_*`, `CLAIM_TOKEN_SECRET`, `REVENUECAT_WEBHOOK_SECRET`). `business-market`
    stays off without `MARKET_API_URL` and `MARKET_KEY`.
    - Check: the workflow's health job passes; it calls every business function once one
      of them answers. Then sign in with a test account, create a business and sync it.

@@ -9,7 +9,7 @@
  * <folder> holds what the publisher would upload, so it starts with `ota/`.
  */
 
-import { businessOtaText } from '../supabase/functions/business-ota/bucket.ts';
+import { onlyBusinessRuntimes } from '../supabase/functions/business-ota/bucket.ts';
 import { handleOta } from '../supabase/functions/ota/handler.ts';
 
 const [folder, port = '54390'] = Deno.args;
@@ -30,13 +30,10 @@ async function file(key: string): Promise<Uint8Array<ArrayBuffer> | null> {
   }
 }
 
-const getText = businessOtaText(
-  async (_bucket, key) => {
-    const bytes = await file(key);
-    return bytes && new TextDecoder().decode(bytes);
-  },
-  () => folder,
-);
+const getText = onlyBusinessRuntimes(async (key) => {
+  const bytes = await file(key);
+  return bytes && new TextDecoder().decode(bytes);
+});
 
 Deno.serve({ hostname: '127.0.0.1', port: Number(port) }, async (request) => {
   const { pathname } = new URL(request.url);
