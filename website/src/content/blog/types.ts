@@ -24,4 +24,6 @@ export type Post = {
   /** Shown at the end and sent as FAQPage structured data. */
   faq?: { q: string; a: string }[];
   body: Block[];
+  /** Pages on this site that carry the topic further, linked under the post. */
+  links?: { href: string; title: string; body: string }[];
 };
