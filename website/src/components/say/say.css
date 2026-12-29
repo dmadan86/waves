@@ -6,8 +6,11 @@
 .say {
   --say-amber: #ffc98f;
   --say-ink: #14142b;
-  font-family: var(--font-say), var(--font-sans);
-  font-weight: 500;
+  --say-display: ui-rounded, 'SF Pro Rounded', var(--font-say), system-ui, sans-serif;
+  --say-body:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--say-body);
+  font-weight: 400;
   color: #fff;
   background: #0e0e1a;
 }
@@ -100,13 +103,15 @@
 .say-h2,
 .say-quote,
 .say-close h2 {
-  font-weight: 800;
+  font-family: var(--say-display);
+  font-weight: 900;
   text-wrap: balance;
 }
 .say h1 {
-  font-size: clamp(3rem, 6.6vw, 5.6rem);
-  line-height: 0.98;
-  letter-spacing: -0.05em;
+  font-size: clamp(3.25rem, 7vw, 6.25rem);
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  text-shadow: 0 2px 0 rgb(4 38 84 / 0.22);
 }
 .say h1 span {
   display: block;
@@ -114,8 +119,8 @@
 .say-h2 {
   max-width: 17ch;
   font-size: clamp(2.5rem, 5vw, 4.25rem);
-  line-height: 1.04;
-  letter-spacing: -0.045em;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
 }
 .say-who {
   display: flex;
@@ -126,8 +131,8 @@
 .say-quote {
   margin-block: 1.125rem 1.375rem;
   font-size: clamp(2.5rem, 4.8vw, 4rem);
-  line-height: 1.06;
-  letter-spacing: -0.035em;
+  line-height: 1;
+  letter-spacing: -0.025em;
 }
 .say-mark {
   color: var(--say-mark);
@@ -143,7 +148,7 @@
   line-height: 1.55;
 }
 .say-lead {
-  max-width: 33ch;
+  max-width: 38ch;
   margin-block: 1.75rem 2rem;
 }
 .say-night .say-h2 + .say-text {
@@ -204,7 +209,7 @@
   border-radius: 99px;
   background: #fff;
   color: #0a3f7a;
-  font-weight: 800;
+  font-weight: 700;
 }
 .say-actions {
   display: flex;
@@ -243,37 +248,41 @@
 
 /* Hero */
 .say-hero {
-  padding-top: 4rem;
+  padding-top: 4.5rem;
+  background: radial-gradient(50% 60% at 75% 50%, rgb(74 160 240 / 0.55), transparent 70%) #0a66c2;
 }
 .say-hero-grid {
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-  gap: 1.5rem;
-  padding-block: 3.5rem 3.75rem;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 2.5rem;
+  padding-block: 1.5rem 2rem;
 }
 .say-team {
   margin-top: 1.375rem;
 }
+/* Sized to leave the facts on the first screen. */
 .say-stage {
   position: relative;
-  height: 40rem;
+  height: clamp(30rem, calc(100svh - 16.5rem), 40rem);
 }
 .say-stage .say-tilt {
   position: absolute;
   inset-block-start: 0;
-  inset-inline-start: 6.5rem;
-  width: auto;
+  inset-inline-start: 0;
+  width: 100%;
   height: 100%;
+  object-fit: contain;
+  object-position: right top;
   filter: drop-shadow(0 30px 34px rgb(4 8 30 / 0.45));
 }
 .say-stage .say-watch {
   position: absolute;
   inset-block-end: 0;
   inset-inline-end: 0;
-  --say-watch: 10.5rem;
+  --say-watch: 10rem;
 }
 .say-talk {
   position: absolute;
-  inset-block-start: 5.75rem;
+  inset-block-start: 1rem;
   inset-inline-start: 0;
   display: flex;
   flex-direction: column;
@@ -288,12 +297,9 @@
   border-radius: 99px;
   background: #fff;
   color: var(--say-ink);
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
   box-shadow: 0 14px 28px -12px rgb(4 8 30 / 0.5);
-}
-.say-talk li:nth-child(2) {
-  margin-inline-start: -0.5rem;
 }
 .say-talk .say-icon {
   width: 1.125rem;
@@ -302,27 +308,40 @@
 }
 .say-facts {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1.5rem;
-  padding-block: 1.875rem 2.375rem;
-  border-top: 1px solid #4b93d8;
+  grid-template-columns: repeat(4, auto);
+  padding-block: 0.5rem 2.5rem;
 }
 .say-facts li {
   display: flex;
   align-items: center;
-  gap: 0.875rem;
-  font-size: 0.94rem;
+  gap: 0.75rem;
+  padding: 0.5rem 1.25rem;
+  border-inline-start: 1px solid rgb(255 255 255 / 0.28);
+  color: #dcecfd;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+.say-facts li:first-child {
+  padding-inline-start: 0;
+  border-inline-start: 0;
 }
 .say-facts b {
   display: block;
-  font-size: 1.25rem;
+  color: #fff;
+  font-family: var(--say-display);
+  font-size: 1.5rem;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  text-transform: none;
 }
 .say-facts .say-icon {
-  width: 2rem;
-  height: 2rem;
-  color: var(--say-amber);
+  width: 2.375rem;
+  height: 2.375rem;
+  color: #a9d3fb;
 }
 
 /* Devices */
@@ -387,7 +406,7 @@
 .say-added b {
   color: #fff;
   font-size: calc(var(--say-watch) * 0.135);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
 }
 .say-watch-face .say-listening {
@@ -431,7 +450,8 @@
   font-size: 1.375rem;
   font-weight: 800;
   line-height: 1.15;
-  letter-spacing: -0.03em;
+  font-family: var(--say-display);
+  letter-spacing: -0.025em;
 }
 
 /* Things you say */
@@ -510,7 +530,7 @@
   border-radius: 99px;
   background: #fff;
   color: var(--say-ink);
-  font-weight: 800;
+  font-weight: 700;
 }
 .say-chips {
   display: flex;
@@ -537,7 +557,8 @@
 .say-place dt {
   font-size: 1.25rem;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  font-family: var(--say-display);
+  letter-spacing: -0.025em;
 }
 .say-place dd {
   margin-top: 0.25rem;
@@ -608,7 +629,7 @@ dl + .say-btn {
 }
 .say-chat dd,
 .say-chat b {
-  font-weight: 800;
+  font-weight: 700;
 }
 .say-dots {
   position: absolute;
@@ -745,7 +766,7 @@ dl + .say-btn {
 }
 .say-slice-name {
   font-size: 1.5rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .say-slice-note {
   color: #54566b;
@@ -756,7 +777,8 @@ dl + .say-btn {
   font-size: clamp(4.25rem, 11vw, 8.25rem);
   font-weight: 800;
   line-height: 1.25;
-  letter-spacing: -0.05em;
+  font-family: var(--say-display);
+  letter-spacing: -0.025em;
 }
 .say-stub {
   display: flex;
@@ -778,13 +800,14 @@ button.say-stub:focus-visible {
 .say-stub b {
   color: var(--say-ink);
   font-size: 1.125rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .say-left {
   margin-top: 6.75rem;
   font-size: 1.875rem;
   font-weight: 800;
-  letter-spacing: -0.03em;
+  font-family: var(--say-display);
+  letter-spacing: -0.025em;
 }
 
 /* Pricing */
@@ -810,7 +833,7 @@ button.say-stub:focus-visible {
   min-height: 2.875rem;
   padding-inline: 1.375rem;
   border-radius: 99px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
 }
 .say-period button[aria-pressed='true'] {
@@ -836,7 +859,8 @@ button.say-stub:focus-visible {
   justify-content: space-between;
   font-size: 1.875rem;
   font-weight: 800;
-  letter-spacing: -0.03em;
+  font-family: var(--say-display);
+  letter-spacing: -0.025em;
 }
 .say-plan h3 span {
   padding: 0.4375rem 0.875rem;
@@ -855,7 +879,8 @@ button.say-stub:focus-visible {
   font-size: 4.75rem;
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.055em;
+  font-family: var(--say-display);
+  letter-spacing: -0.025em;
 }
 .say-plan .say-btn {
   align-self: flex-start;
@@ -887,7 +912,8 @@ button.say-stub:focus-visible {
 .say-switch h3 {
   font-size: 1.4rem;
   font-weight: 800;
-  letter-spacing: -0.03em;
+  font-family: var(--say-display);
+  letter-spacing: -0.025em;
 }
 .say-switch p {
   margin-block: 0.5rem 0.75rem;
@@ -899,7 +925,7 @@ button.say-stub:focus-visible {
 .say-faq summary {
   padding-block: 1.375rem;
   font-size: 1.25rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.35;
   cursor: pointer;
 }
@@ -922,7 +948,8 @@ button.say-stub:focus-visible {
   margin-bottom: 2.25rem;
   font-size: clamp(3rem, 8vw, 7.25rem);
   line-height: 0.96;
-  letter-spacing: -0.055em;
+  font-family: var(--say-display);
+  letter-spacing: -0.025em;
 }
 .say-close p {
   margin-top: 1.5rem;
@@ -930,7 +957,10 @@ button.say-stub:focus-visible {
 
 /* Header: a full-width bar in the colour of the section under it (motion.tsx sets both values). */
 .say-header {
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
   background: var(--say-bar, #0a66c2);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.18);
   transition: background-color 0.35s;
 }
 .say-header,
@@ -994,8 +1024,21 @@ button.say-stub:focus-visible {
   .say-window {
     height: 34rem;
   }
+  .say-hero-grid > div:first-child {
+    text-align: center;
+  }
+  .say-hero .say-lead {
+    margin-inline: auto;
+  }
+  .say-hero :is(.say-actions, .say-actions > *) {
+    justify-content: center;
+  }
   .say-facts {
     grid-template-columns: 1fr 1fr;
+  }
+  .say-facts li:nth-child(odd) {
+    padding-inline-start: 0;
+    border-inline-start: 0;
   }
   .say-lead,
   .say-text {
@@ -1013,17 +1056,26 @@ button.say-stub:focus-visible {
   }
 }
 @media (max-width: 560px) {
+  .say h1 {
+    font-size: clamp(2.65rem, 13.3vw, 3.25rem);
+  }
   .say-facts {
     grid-template-columns: 1fr;
   }
-  .say-talk {
-    display: none;
+  .say-facts li {
+    padding-inline-start: 0;
+    border-inline-start: 0;
   }
+  /* The phone first, then what was said to it. */
   .say-stage {
-    height: 34rem;
+    height: 30rem;
+    margin-bottom: 11.5rem;
   }
-  .say-stage .say-tilt {
-    inset-inline-start: 0;
+  .say-talk {
+    inset-block-start: calc(100% + 1.5rem);
+    inset-inline: 0;
+    align-items: center;
+    gap: 0.75rem;
   }
   .say-stage .say-watch {
     --say-watch: 8.5rem;

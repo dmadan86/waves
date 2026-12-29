@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { Plus_Jakarta_Sans } from 'next/font/google';
+import { Nunito } from 'next/font/google';
 import type { CSSProperties, ReactNode } from 'react';
 
 import type { Dictionary } from '@/i18n/dictionaries';
@@ -21,8 +21,9 @@ import './say.css';
  * this copy is translated, so its strings live here rather than half-filled in four dictionaries.
  */
 
-// The app's own typeface. Latin only, which is all the English page draws.
-const jakarta = Plus_Jakarta_Sans({
+// The headings' face wherever the device has no rounded system face. Latin only, which is all the
+// English page draws. Everything else is set in the device's own text face, so nothing else loads.
+const nunito = Nunito({
   subsets: ['latin'],
   weight: 'variable',
   variable: '--font-say',
@@ -263,7 +264,7 @@ function WebAppLink({ className, placement }: { className: string; placement: st
 
 export function SayHome({ t }: { t: Dictionary }) {
   return (
-    <div className={`say ${jakarta.variable}`}>
+    <div className={`say ${nunito.variable}`}>
       <SayMotion />
 
       <section data-band="dark" className="say-hero" aria-labelledby="say-title">
@@ -288,11 +289,11 @@ export function SayHome({ t }: { t: Dictionary }) {
             <div className="say-stage">
               <Image
                 className="say-tilt"
-                src="/home/hero-phone.webp"
+                src="/home/hero-phone-lean.webp"
                 alt="Waves turning a spoken sentence into a dinner expense of 84 dollars, split between four people"
-                width={764}
+                width={1122}
                 height={1400}
-                sizes="22rem"
+                sizes="32rem"
                 preload
               />
               <Watch />
