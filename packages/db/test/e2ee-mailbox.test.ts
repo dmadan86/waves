@@ -8,7 +8,14 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Client } from 'pg';
 
-import { connect, expectDenied, seedGroup, seedVerifiedGroup, type SeededGroup } from './helpers';
+import {
+  connect,
+  expectDenied,
+  roomInWindow,
+  seedGroup,
+  seedVerifiedGroup,
+  type SeededGroup,
+} from './helpers';
 
 let client: Client;
 let family: SeededGroup;
@@ -564,6 +571,7 @@ describe('send validation', () => {
     const profile = family.profileIds[alice]!;
     const sender = await register(profile);
     const recipient = await register(profile);
+    await roomInWindow(client, 60, 25);
     for (let i = 0; i < 120; i++) {
       await send(profile, family.groupId, sender, [
         { recipient_device: recipient, ciphertext: ct(), delivery_id: randomUUID() },
@@ -574,7 +582,7 @@ describe('send validation', () => {
         { recipient_device: recipient, ciphertext: ct(), delivery_id: randomUUID() },
       ]),
     ).rejects.toThrow('Slow down');
-  }, 30_000);
+  }, 55_000);
 
   it('enforces 8192 4-KiB byte credits per 60 seconds at the call byte ceiling', async () => {
     // The 3-phone family cap is not what this test is about: register as a plain group.
@@ -584,6 +592,7 @@ describe('send validation', () => {
       Array.from({ length: 8 }, () => register(family.profileIds[bob]!)),
     );
     await client.query(`UPDATE groups SET type = 'home' WHERE id = $1`, [family.groupId]);
+    await roomInWindow(client, 60, 45);
     for (let call = 0; call < 64; call++) {
       await send(
         family.profileIds[alice]!,
@@ -601,7 +610,7 @@ describe('send validation', () => {
         { recipient_device: recipients[0]!, ciphertext: ct(4096) },
       ]),
     ).rejects.toThrow('BYTE_RATE_LIMIT_EXCEEDED');
-  }, 60_000);
+  }, 105_000);
 });
 
 describe('mailbox access', () => {
