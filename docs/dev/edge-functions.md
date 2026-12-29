@@ -188,6 +188,28 @@ into the personal side. A business mail that bounces still lands in the shared
 function to fix it exists (`business.waves_record_email_event`); nothing calls it
 yet.
 
+#### Business mail
+
+`business-notify-fanout` uses the wording, sender address and secrets of `notify-fanout`,
+with three differences:
+
+- The text and the sender's name say Waves Business. "Waves account" stays, since the
+  login is shared. The address is the one in `EMAIL_FROM`.
+- The button goes to `BUSINESS_EMAIL_WEB_URL`. It has no default and never falls back to
+  `EMAIL_WEB_URL` or `waves://`, which both lead to personal Waves. Unset, a mail has no
+  button and says to open the Waves Business app.
+- With that setting the "Stop emails like this" link opens `<web address>/unsubscribe`,
+  because a hosted project serves a function's HTML as plain text unless it has a custom
+  domain. The page has to POST the `address` and `sig` from its own address, as a form, to
+  `email-unsubscribe`. The mail client's own unsubscribe button posts to the function
+  directly and needs neither the page nor the setting.
+
+Unsubscribing puts the address on `public.email_suppressions`, which stops the mail of
+**both** apps, sign-in alerts included. The app's own email switch
+(`profiles.notification_prefs`) is shared too, but leaves the sign-in alerts on. Of the
+kinds that may be mailed, only `group_added` is written in the business schema today:
+leave, bill, task and other company notices are push only.
+
 Later: a change that needs a database function missing from the API's schema cache
 is refused, not retried, and holds back later changes of that business until the
 person taps retry. `TEMPORARY` in `supabase/functions/sync/handler.ts` would have to
@@ -269,8 +291,13 @@ the schema cache`.
    then deploy `apps/business-web` (Waves Business repo) to production.
    - Check: on the live address, sign in, create a business, add an entry, and open a
      join link signed in as a second person.
+   - Then the links in mails: open `<web address>/unsubscribe` with the `address` and `sig`
+     of a real mail, press the button, and see the address in `public.email_suppressions`
+     (delete that row afterwards). Only when that works, run
+     `supabase secrets set BUSINESS_EMAIL_WEB_URL=https://<web address>`. Setting it earlier
+     puts dead links in mails; leaving it unset is safe (see [Business mail](#business-mail)).
    - Back out: promote the previous deployment in Vercel. The first release has none:
-     take the domain off the project.
+     take the domain off the project. Unset `BUSINESS_EMAIL_WEB_URL` first.
 8. **Apps, last.** A phone keeps its version for months, so everything it calls has to
    be live and checked first. Send the build to internal testing and TestFlight, then
    to the stores.

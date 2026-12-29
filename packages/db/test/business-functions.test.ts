@@ -240,6 +240,60 @@ describe('notifications and mail', () => {
       await one('SELECT email_status::text s FROM business.notifications WHERE id=$1', [id]),
     ).toEqual({ s: 'bounced' });
   });
+
+  it('an unsubscribe, or the email switch, stops the next business mail', async () => {
+    // The local database has no GoTrue; the address is looked up there.
+    await db.query('CREATE SCHEMA IF NOT EXISTS auth');
+    await db.query(
+      'CREATE TABLE IF NOT EXISTS auth.users (id uuid PRIMARY KEY, email text, email_confirmed_at timestamptz)',
+    );
+    const added = async (stop?: (owner: string, address: string) => Promise<unknown>) => {
+      const { owner, group } = await company();
+      const address = `${owner}@b.test`;
+      await db.query('INSERT INTO auth.users(id,email,email_confirmed_at) VALUES($1,$2,now())', [
+        owner,
+        address,
+      ]);
+      await stop?.(owner, address);
+      const id = randomUUID();
+      await db.query(
+        `INSERT INTO business.notifications(id,profile_id,group_id,kind,title,body,push_status)
+         VALUES($1,$2,$3,'group_added','t','b','failed')`,
+        [id, owner, group],
+      );
+      const { rows } = await db.query<{ id: string; address: string; group_name: string }>(
+        'SELECT id, address, group_name FROM business.waves_claim_email_notifications(100)',
+      );
+      const { s } = await one<{ s: string }>(
+        'SELECT email_status::text s FROM business.notifications WHERE id=$1',
+        [id],
+      );
+      return { claimed: rows.filter((r) => r.id === id).length, status: s };
+    };
+    expect(await added()).toEqual({ claimed: 1, status: 'queued' });
+    expect(
+      await added((_owner, address) =>
+        // What the shared email-unsubscribe function calls.
+        db.query("SELECT public.waves_suppress_email($1,'unsubscribed','{}')", [address]),
+      ),
+    ).toEqual({ claimed: 0, status: 'suppressed' });
+    expect(
+      await added((owner) =>
+        db.query(
+          `UPDATE public.profiles SET notification_prefs = notification_prefs || '{"email":false}' WHERE id=$1`,
+          [owner],
+        ),
+      ),
+    ).toEqual({ claimed: 0, status: 'suppressed' });
+  });
+
+  it('no text written for the Business app sends people to Waves', async () => {
+    const { rows } = await db.query<{ proname: string }>(
+      `SELECT proname FROM pg_proc WHERE pronamespace='business'::regnamespace
+          AND prosrc ~ '(Open|Update) Waves(?! Business)'`,
+    );
+    expect(rows).toEqual([]);
+  });
 });
 
 describe('how an advance was paid', () => {

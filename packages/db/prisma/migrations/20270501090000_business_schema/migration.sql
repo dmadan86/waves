@@ -2702,7 +2702,7 @@ BEGIN
   RETURN QUERY
   SELECT n.id, n.kind,
          CASE WHEN g.require_two_step THEN 'New activity in your company' ELSE n.title END,
-         CASE WHEN g.require_two_step THEN 'Open Waves to see it.' ELSE n.body END,
+         CASE WHEN g.require_two_step THEN 'Open Waves Business to see it.' ELSE n.body END,
          CASE WHEN g.require_two_step THEN NULL ELSE n.deep_link END,
          CASE WHEN g.require_two_step THEN '{}'::jsonb ELSE n.payload END,
          COALESCE(p.locale, 'en'),
@@ -6326,7 +6326,7 @@ BEGIN
    AND m.left_at IS NULL AND m.removed_at IS NULL AND m.profile_id <> v_me.profile_id LOOP
   PERFORM business.waves_two_step_notify(r.profile_id, 'two_step_toggle',
    CASE WHEN p_on THEN v_name || ' now asks for two-step login' ELSE v_name || ' no longer asks for two-step login' END,
-   CASE WHEN p_on THEN 'Update Waves and keep it on your phone: it shows your code.' ELSE 'Nothing to do.' END,
+   CASE WHEN p_on THEN 'Update Waves Business and keep it on your phone: it shows your code.' ELSE 'Nothing to do.' END,
    'two_step_toggle:' || p_group_id || ':' || p_on || ':' || extract(epoch FROM now())::bigint);
  END LOOP;
 END $$;
@@ -10900,7 +10900,7 @@ BEGIN
  SELECT name INTO v_name FROM business.groups WHERE id = p_group_id;
  PERFORM business.waves_two_step_notify(v_req.profile_id, 'two_step_new_phone',
   CASE WHEN p_approve THEN 'Your new phone was approved' ELSE 'Your new phone was not approved' END,
-  CASE WHEN p_approve THEN 'Open Waves on it to keep working in ' || v_name || '.'
+  CASE WHEN p_approve THEN 'Open Waves Business on it to keep working in ' || v_name || '.'
    ELSE 'Ask an owner of ' || v_name || ' if this was not expected.' END,
   'two_step_device:' || v_req.id);
 END $$;
@@ -11047,7 +11047,7 @@ BEGIN
  SELECT name INTO v_name FROM business.groups WHERE id = p_group_id;
  SELECT display_name INTO v_who FROM public.profiles WHERE id = v_target.profile_id;
  PERFORM business.waves_two_step_notify(v_target.profile_id, 'two_step_reset', 'Your two-step login was reset',
-  'An owner or manager of ' || v_name || ' reset it. Open Waves on your phone to set it up again.',
+  'An owner or manager of ' || v_name || ' reset it. Open Waves Business on your phone to set it up again.',
   'two_step_reset:' || v_target.profile_id || ':' || extract(epoch FROM now())::bigint);
  FOR r IN SELECT DISTINCT m.profile_id FROM business.group_members m WHERE m.group_id = p_group_id AND m.role::text = 'admin'
    AND m.profile_id IS NOT NULL AND m.left_at IS NULL AND m.removed_at IS NULL AND m.profile_id <> v_target.profile_id LOOP

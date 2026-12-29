@@ -31,6 +31,7 @@ import {
   readPushTickets,
   type ExpoReceipt,
   type ExpoTicket,
+  type NotifyingApp,
   type PushProblem,
   type PushTicketRef,
 } from '../_shared/core.js';
@@ -90,7 +91,9 @@ export interface NotifyFanoutDeps {
   asService(): SupabaseClient;
   env(name: string): string | undefined;
   fetchImpl: typeof fetch;
-  dispatchEmail(service: SupabaseClient): Promise<EmailSummary>;
+  dispatchEmail(service: SupabaseClient, app?: NotifyingApp): Promise<EmailSummary>;
+  /** Which app the pushes and mails speak for; Waves when left out. */
+  app?: NotifyingApp;
 }
 
 const groupIdOf = (link: string | null): string =>
@@ -142,7 +145,7 @@ export async function handlePushFanout(
         claimed: 0,
         sent: 0,
         receipts: await checkReceipts(service, deps.fetchImpl),
-        email: await deps.dispatchEmail(service),
+        email: await deps.dispatchEmail(service, deps.app),
       });
     }
 
@@ -159,6 +162,7 @@ export async function handlePushFanout(
         locale: row.locale,
         tokens: row.tokens,
       })),
+      deps.app,
     );
 
     const delivered: string[] = [];
@@ -248,7 +252,7 @@ export async function handlePushFanout(
       problems: summary,
       misconfigured: isPushMisconfigured(summary),
       receipts: await checkReceipts(service, deps.fetchImpl),
-      email: await deps.dispatchEmail(service),
+      email: await deps.dispatchEmail(service, deps.app),
     });
   } catch (error) {
     return errorResponse(error, { fn: 'notify-fanout' });
@@ -345,7 +349,10 @@ export async function checkReceipts(
  * are closed, and a scheduler reading an error would tell us the wrong thing
  * about which half is broken.
  */
-export async function dispatchEmail(service: SupabaseClient): Promise<EmailSummary> {
+export async function dispatchEmail(
+  service: SupabaseClient,
+  app: NotifyingApp = 'waves',
+): Promise<EmailSummary> {
   const empty: EmailSummary = { claimed: 0, sent: 0, failed: 0, retry: 0 };
 
   try {
@@ -371,7 +378,7 @@ export async function dispatchEmail(service: SupabaseClient): Promise<EmailSumma
     let skipped = 0;
 
     for (const [index, row] of rows.entries()) {
-      const built = await buildFor(row);
+      const built = await buildFor(row, app);
       if (!built) {
         // A kind SQL claimed and `@waves/core` will not mail. The two lists
         // disagreeing is a bug, but stranding the row is not the way to find
@@ -383,7 +390,7 @@ export async function dispatchEmail(service: SupabaseClient): Promise<EmailSumma
       }
 
       if (index > 0) await pause(SEND_SPACING_MS);
-      results.push(await sendEmail(built));
+      results.push(await sendEmail(built, app));
     }
 
     const { error: finishError } = await service.rpc('waves_finish_email', { p_results: results });

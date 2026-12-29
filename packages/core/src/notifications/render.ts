@@ -15,7 +15,7 @@
  */
 
 import { format, money, type CurrencyCode } from '../money/index';
-import { copyFor, interpolate, type NotificationKind } from './copy';
+import { copyFor, interpolate, type NotificationKind, type NotifyingApp } from './copy';
 
 /**
  * The facts a notification row carries. Everything is optional because a kind
@@ -64,8 +64,9 @@ export function renderNotification(
   facts: NotificationFacts,
   locale: string,
   fallback?: RenderedNotification,
+  app: NotifyingApp = 'waves',
 ): RenderedNotification {
-  const copy = copyFor(locale);
+  const copy = copyFor(locale, app);
   const template = copy.notifications[kind as NotificationKind];
   if (!template) return fallback ?? { title: kind, body: '' };
 

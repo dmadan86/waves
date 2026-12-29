@@ -9,5 +9,6 @@ serveWithCors((request) =>
     env: (name) => Deno.env.get(name),
     fetchImpl: fetch,
     dispatchEmail,
+    app: 'business',
   }),
 );
