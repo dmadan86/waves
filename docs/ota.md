@@ -159,12 +159,12 @@ the answer when it starts (`fallbackToCacheTimeout: 0`).
 3. Set the four function secrets in Supabase (dashboard, or `supabase secrets set`):
    `BUSINESS_OTA_R2_ACCOUNT_ID`, `BUSINESS_OTA_R2_BUCKET`,
    `BUSINESS_OTA_READ_ACCESS_KEY_ID` and `BUSINESS_OTA_READ_SECRET_ACCESS_KEY`.
-4. In the Waves Business repo, make a new signing key pair with
-   `apps/business/scripts/ota-keys.mjs generate`, giving `--key` a new path: the
-   default path is the key of Waves. Delete the certificate that is there first: it was
-   copied from Waves, and the script does not overwrite one. Commit the certificate, keep the private key
-   outside the repo, and put it in that repo's GitHub environments with the
-   publishing key, the account, the bucket and its address.
+4. The signing key pair exists already: the certificate is committed in the Waves
+   Business repo, the private key is on the owner's computer and in no repository. Do
+   not make another one: phones refuse updates signed with a key that does not belong to
+   the certificate in their build. Put the private key into the GitHub environments of
+   that repo, with the publishing key, the account, the bucket and its address. That
+   repo's `docs/ota.md` has the names.
 5. Deploy `business-ota`, together with the other business functions or after them
    ([release steps](dev/edge-functions.md)).
 6. Ship a store build of Waves Business that has updates turned on, with
@@ -186,7 +186,7 @@ adb reverse tcp:54390 tcp:54390
 ```
 
 - `<folder>` holds the files the publisher would upload (`ota/business-1/...`), made
-  with `OTA_ASSET_BASE_URL=http://localhost:54390`.
+  with `BUSINESS_OTA_ASSET_BASE_URL=http://localhost:54390`.
 - The test build has `updates.url` = `http://localhost:54390/functions/v1/business-ota`,
   allows plain HTTP to `localhost`, and carries the certificate of a throwaway key.
   Never use a real signing key for this.
