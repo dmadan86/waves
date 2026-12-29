@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { PersonalBand } from '@/components/personal-band';
@@ -13,6 +12,7 @@ import { OpenSourceBand } from '@/components/open-source-band';
 import { OfflineBand } from '@/components/offline-band';
 import { ProofBand } from '@/components/proof-band';
 import { Story } from '@/components/story';
+import { SayHome } from '@/components/say/home';
 import { Pricing } from '@/components/pricing';
 import { PrivacyBand } from '@/components/privacy-band';
 import { SiteFooter } from '@/components/site-footer';
@@ -101,6 +101,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     ],
   };
 
+  // The English page has the new design; the others move over once its copy is translated.
+  const say = locale === 'en';
+
   return (
     <>
       <script
@@ -109,52 +112,48 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
 
-      <SiteHeader locale={locale} nav={t.nav} appUrl={site.appUrl} onDark />
+      <SiteHeader locale={locale} nav={t.nav} appUrl={site.appUrl} onDark followSections={say} />
 
       {/* The skip link targets this, so it has to be able to take focus —
           without the tabindex the jump lands on <body> and nothing changes. */}
       <main id="main" tabIndex={-1} className="overflow-x-clip">
-        <Hero t={t.hero} stores={t.stores} locale={locale} announce={t.announce} />
-        <Band light>
-          <ExploreGrid t={t.explore} wearables={t.wearables} locale={locale} />
-        </Band>
-        <ProofBand t={t.proof} stores={t.stores} locale={locale} />
-        <Story t={t.story} agents={t.agents} stores={t.stores} openWeb={t.hero.openWeb} />
-        <Band>
-          <OfflineBand t={t.offline} />
-          <VoiceBand t={t.voice} a={t.agents} locale={locale} />
-          <WearablesBand t={t.wearables} />
-        </Band>
-        <Band light>
-          <WhoFor t={t.whoFor} locale={locale} />
-          <PersonalBand t={t.personal} mock={t.personalMock} locale={locale} />
-          <HomeBand t={t.homeBand} locale={locale} />
-          <CompaniesBand t={t.companies} mock={t.companyMock} locale={locale} />
-          <Pricing t={t.pricing} locale={locale} />
-        </Band>
-        <Band>
-          <PrivacyBand t={t.privacy} locale={locale} />
-          <OpenSourceBand t={t.openSource} />
-        </Band>
-        <Band light>
-          <Faq t={t.faq} />
-          {locale === 'en' && (
-            <p className="mx-auto w-full max-w-[73rem] px-5 pb-6 text-[0.9rem] sm:px-8">
-              Coming from Splitwise?{' '}
-              <Link
-                href="/en/alternatives/splitwise-alternative"
-                className="font-semibold underline"
-              >
-                See Waves as a free Splitwise alternative
-              </Link>
-              .
-            </p>
-          )}
-        </Band>
-        <DownloadBanner t={t.cta} stores={t.stores} result={t.hero.split.result} />
+        {say ? (
+          <SayHome t={t} />
+        ) : (
+          <>
+            <Hero t={t.hero} stores={t.stores} locale={locale} announce={t.announce} />
+            <Band light>
+              <ExploreGrid t={t.explore} wearables={t.wearables} locale={locale} />
+            </Band>
+            <ProofBand t={t.proof} stores={t.stores} locale={locale} />
+            <Story t={t.story} agents={t.agents} stores={t.stores} openWeb={t.hero.openWeb} />
+            <Band>
+              <OfflineBand t={t.offline} />
+              <VoiceBand t={t.voice} a={t.agents} locale={locale} />
+              <WearablesBand t={t.wearables} />
+            </Band>
+            <Band light>
+              <WhoFor t={t.whoFor} locale={locale} />
+              <PersonalBand t={t.personal} mock={t.personalMock} locale={locale} />
+              <HomeBand t={t.homeBand} locale={locale} />
+              <CompaniesBand t={t.companies} mock={t.companyMock} locale={locale} />
+              <Pricing t={t.pricing} locale={locale} />
+            </Band>
+            <Band>
+              <PrivacyBand t={t.privacy} locale={locale} />
+              <OpenSourceBand t={t.openSource} />
+            </Band>
+            <Band light>
+              <Faq t={t.faq} />
+            </Band>
+            <DownloadBanner t={t.cta} stores={t.stores} result={t.hero.split.result} />
+          </>
+        )}
       </main>
 
-      <SiteFooter locale={locale} t={t.footer} legal={t.legal} appUrl={site.appUrl} />
+      <div className={say ? 'on-light flow-root' : undefined}>
+        <SiteFooter locale={locale} t={t.footer} legal={t.legal} appUrl={site.appUrl} />
+      </div>
     </>
   );
 }
