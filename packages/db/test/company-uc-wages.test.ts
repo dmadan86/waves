@@ -729,7 +729,7 @@ describe('wage runs: guards', () => {
       expect(r).toMatch(/ENTRY_FROZEN/);
       const fns = (
         await q(
-          "SELECT proname FROM pg_proc WHERE proname ~ 'wage.*(void|undo|cancel|reverse)|(void|undo|cancel|reverse).*wage'",
+          "SELECT proname FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname ~ 'wage.*(void|undo|cancel|reverse)|(void|undo|cancel|reverse).*wage'",
         )
       ).rows;
       expect(fns).toEqual([{ proname: 'waves_company_wage_undo' }]);
