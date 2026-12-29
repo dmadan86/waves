@@ -7,9 +7,21 @@ export const post: Post = {
   description:
     'A practical guide to splitting trip costs between families: by family or by person, uneven days, kids counting as half, and the fewest payments.',
   date: '2026-12-04',
-  updated: '2026-12-12',
+  updated: '2026-12-29',
   author: 'The Waves team',
   tags: ['trips', 'families', 'how-to'],
+  links: [
+    {
+      href: '/en/best-travel-expense-apps',
+      title: 'Best travel expense apps',
+      body: 'Six apps for trip costs, and which kind of trip each one suits.',
+    },
+    {
+      href: '/en/use-cases/trip-expense-splitter',
+      title: 'Splitting a trip in Waves',
+      body: 'How families, uneven days and several currencies work in the app.',
+    },
+  ],
   body: [
     'Splitting a trip between friends is easy: add everything up, divide by the number of people. Splitting it between families is where the arguments start. One family has four people and the other has three. One couple joined late. The kids ate less than the adults but the hotel room cost the same. Nobody wants to be the person who brings out a calculator over dinner.',
     'This guide is a set of rules that work in practice. They apply whether you use a notebook, a spreadsheet or Waves, and we will show how Waves handles each one.',

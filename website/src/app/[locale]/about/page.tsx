@@ -102,6 +102,13 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
     '@graph': [
       organizationNode(),
       {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Waves', item: comparePageUrl('') },
+          { '@type': 'ListItem', position: 2, name: 'About', item: url },
+        ],
+      },
+      {
         '@type': 'AboutPage',
         '@id': `${url}#page`,
         url,

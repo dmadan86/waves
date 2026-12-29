@@ -7,7 +7,7 @@ export const post: Post = {
   description:
     'What Splitwise Pro costs in 2026, what the free plan limits, what Pro adds, and a free alternative with no daily cap on new expenses.',
   date: '2026-12-19',
-  updated: '2026-12-19',
+  updated: '2026-12-29',
   author: 'The Waves team',
   tags: ['splitwise', 'pricing', 'comparison'],
   takeaways: [
@@ -38,6 +38,18 @@ export const post: Post = {
       a: 'In the US, $1.49 a month or $13.99 a year. Other countries are priced in their app store. New accounts get 15 days of Pro free, with no card needed.',
     },
   ],
+  links: [
+    {
+      href: '/en/alternatives/splitwise-alternative',
+      title: 'Moving from Splitwise to Waves',
+      body: 'What your exported file brings with it, and how to switch a group.',
+    },
+    {
+      href: '/en/compare/waves-vs-splitwise',
+      title: 'Waves vs Splitwise',
+      body: 'The two apps side by side, with sources.',
+    },
+  ],
   body: [
     'If you split bills with friends or a household, you have probably hit the Splitwise free-plan limit and wondered what Pro costs. Here is the short answer, what you get for it, and a free alternative if the cap is what bothers you.',
     'Prices below are as listed in app stores in December 2026. They change, so check Splitwise for your country before you subscribe.',
@@ -66,6 +78,5 @@ export const post: Post = {
 
     { h: 'Which should you pick?' },
     'If your group already uses Splitwise and the cap never gets in the way, there is no need to move. If the daily limit or the price is the problem, try Waves Free: it has no cap on new expenses, and you can import an existing expense export.',
-    'For a side-by-side table of the two apps, see Waves vs Splitwise under Compare in the site menu. Moving over is covered on the Splitwise alternative page.',
   ],
 };
