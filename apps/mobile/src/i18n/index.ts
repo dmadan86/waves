@@ -767,6 +767,8 @@ export interface UiStrings {
       spEyebrow: string;
       spTitle: string;
       spBody: string;
+      spBodyHome: string;
+      spAltHome: string;
       spAlt: string;
       personal: string;
       family: string;
@@ -1864,6 +1866,8 @@ export interface UiStrings {
     notificationsHint: string;
     importSplitwise: string;
     themeRow: string;
+    purposesRow: string;
+    purposesFootnote: string;
     dollarRow: string;
     dollarAsk: string;
     dollarFootnote: string;
@@ -10888,7 +10892,7 @@ const en: UiStrings = {
       flat: 'Flat or home',
       family: 'Family',
       own: 'Just my own money',
-      work: 'Work expenses',
+      work: 'Work or business',
     },
     suggested: { trip: 'Our trip', flat: 'Our flat', family: 'Family' },
     voiceTitle: 'Say it.\nWe\u2019ll write it.',
@@ -10991,6 +10995,9 @@ const en: UiStrings = {
       spEyebrow: 'Spaces',
       spTitle: 'Each part of life\ngets its own space.',
       spBody: 'Personal, family, trips and work stay separate. Switch between them with one tap.',
+      spBodyHome: 'Personal, family and trips stay separate. Switch between them with one tap.',
+      spAltHome:
+        'Example: three spaces side by side. Personal spending, a family bill due and a trip repayment.',
       spAlt:
         'Example: four spaces side by side. Personal spending, a family bill due, a trip repayment and business claims to approve.',
       personal: 'Personal',
@@ -11760,6 +11767,9 @@ const en: UiStrings = {
     notificationsHint: 'Only what involves me',
     importSplitwise: 'Import your data',
     themeRow: 'Appearance',
+    purposesRow: 'What you use Waves for',
+    purposesFootnote:
+      'Business tools show up when you pick work, or when you belong to a business. Nothing you have saved is ever removed.',
     dollarRow: 'Dollar ($) means',
     dollarAsk: 'Ask each time',
     dollarFootnote:

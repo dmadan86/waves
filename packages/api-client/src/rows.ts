@@ -418,6 +418,8 @@ export interface ProfileRow {
   default_currency: string;
   locale: string;
   notification_prefs?: NotificationPrefs | null;
+  /** Per-person preferences shared by phone and web; not part of the usual profile read. */
+  ui_prefs?: Record<string, unknown>;
 }
 
 /**

@@ -74,6 +74,7 @@ import { SharedReceiptHandler } from '@/lib/SharedReceiptHandler';
 import { ClipHandoffHandler } from '@/lib/ClipHandoffHandler';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { DollarMeansApply } from '@/lib/dollarMeansStore';
+import { PurposeSync } from '@/lib/purposeStore';
 import { markLaunchReady } from '@/lib/launchReady';
 import { lockGateView } from '@/lib/lockGateView';
 import { startupMark } from '@/lib/startupMarks';
@@ -393,6 +394,7 @@ function RootLayout() {
                                         <UpdateGate>
                                           <PushRouting />
                                           <DollarMeansApply />
+                                          <PurposeSync />
                                           <LockGate>
                                             {/* Below the lock and update gates so the watch
                                 bridge never turns a wrist tap into a capture
@@ -1184,6 +1186,7 @@ function AuthGate() {
           <Stack.Screen name="settings/storage" />
           <Stack.Screen name="settings/theme" />
           <Stack.Screen name="settings/dollar" />
+          <Stack.Screen name="settings/purposes" />
           <Stack.Screen name="settings/categories" />
           <Stack.Screen name="settings/language" />
           <Stack.Screen name="settings/packs" />

@@ -14,6 +14,7 @@ const s = vi.hoisted(() => ({
   calls: [] as unknown[],
   logo: null as string | null,
   role: 'admin',
+  showBusiness: true,
   anchor: { x: 0, y: 10, width: 50, height: 20 } as unknown,
 }));
 
@@ -66,6 +67,7 @@ vi.mock('@/lib/navigation', () => ({
   router: new Proxy({}, { get: (_t, k) => (href: unknown) => s.calls.push([String(k), href]) }),
 }));
 vi.mock('@/lib/toast', () => ({ useToast: () => ({ show: (m: string) => s.calls.push(m) }) }));
+vi.mock('@/lib/purposeStore', () => ({ useShowBusiness: () => s.showBusiness }));
 vi.mock('@/lib/useCompanyTab', () => ({
   useViewerCompanyIds: () => ['co', 'co2'],
   useViewerRole: () => s.role,

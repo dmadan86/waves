@@ -4,18 +4,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, directionalIcon, iconSize, Text, useTheme, type TintName } from '@waves/ui';
+import type { Purpose } from '@waves/core';
+import { Button, directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
+import { PurposeTiles } from '@/components/onboarding/PurposeTiles';
 import { useStrings } from '@/i18n';
-import { INTENTS, type Intent } from '@/lib/onboardingStory';
-
-const TILES: Record<Intent, { icon: keyof typeof Ionicons.glyphMap; tint: TintName }> = {
-  trip: { icon: 'airplane-outline', tint: 'sky' },
-  flat: { icon: 'home-outline', tint: 'peach' },
-  family: { icon: 'people-outline', tint: 'mint' },
-  work: { icon: 'receipt-outline', tint: 'coral' },
-  own: { icon: 'wallet-outline', tint: 'lilac' },
-};
 
 export function IntentStep({
   picked,
@@ -24,8 +17,8 @@ export function IntentStep({
   onDemo,
   onBack,
 }: {
-  picked: readonly Intent[];
-  onToggle: (key: Intent) => void;
+  picked: readonly Purpose[];
+  onToggle: (key: Purpose) => void;
   onContinue: () => void;
   onDemo: () => void;
   onBack: () => void;
@@ -78,66 +71,8 @@ export function IntentStep({
         <Text variant="body" tone="muted" style={{ marginTop: 6 }}>
           {s.intentHint}
         </Text>
-        <View style={{ marginTop: 16, gap: 8 }}>
-          {INTENTS.map((key) => {
-            const on = picked.includes(key);
-            const tint = theme.tint[TILES[key].tint];
-            return (
-              <Pressable
-                key={key}
-                onPress={() => onToggle(key)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: on }}
-                accessibilityLabel={s.intents[key]}
-                style={{
-                  minHeight: 60,
-                  paddingHorizontal: 14,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 12,
-                  borderRadius: theme.radius.xxl,
-                  borderWidth: on ? 2 : 1,
-                  borderColor: on ? theme.color.brand : theme.color.border,
-                  backgroundColor: on ? theme.color.brandSoft : theme.color.surface,
-                }}
-              >
-                <View
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 20,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: tint.bg,
-                  }}
-                >
-                  <Ionicons name={TILES[key].icon} size={iconSize.lg} color={tint.ink} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text variant="subheading">{s.intents[key]}</Text>
-                  <Text variant="caption" tone="muted">
-                    {s.intentSub[key]}
-                  </Text>
-                </View>
-                <View
-                  style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: 12,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderWidth: on ? 0 : 1.5,
-                    borderColor: theme.color.border,
-                    backgroundColor: on ? theme.color.brand : 'transparent',
-                  }}
-                >
-                  {on ? (
-                    <Ionicons name="checkmark" size={iconSize.sm} color={theme.color.onBrand} />
-                  ) : null}
-                </View>
-              </Pressable>
-            );
-          })}
+        <View style={{ marginTop: 16 }}>
+          <PurposeTiles picked={picked} onToggle={onToggle} />
         </View>
       </ScrollView>
       <Button

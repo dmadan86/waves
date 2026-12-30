@@ -12,6 +12,7 @@ import { useStrings } from '@/i18n-context';
 import { logoPath } from '@/lib/company/settings';
 import { createGate, fetchSlotStatus, isSlotRequired } from '@/lib/company/slots';
 import { friendlyError } from '@/lib/errors';
+import { noteInCompany } from '@/lib/purposes';
 import { useSync } from '@/lib/sync';
 import { putImage } from '@/lib/upload';
 import { useAuth } from '@/lib/auth';
@@ -93,6 +94,7 @@ function NewCompany() {
         }
       }
       await refresh().catch(() => undefined);
+      noteInCompany();
       router.replace(`/c/${groupId}`);
     } catch (caught) {
       setError(

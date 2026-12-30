@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { storyAmounts, storyPagesFor, togglePick } from '../src/lib/onboardingStory';
+import { storyAmounts, storyPagesFor } from '../src/lib/onboardingStory';
 
 describe('storyPagesFor', () => {
   it('everyone sees add and ask first', () => {
@@ -19,13 +19,6 @@ describe('storyPagesFor', () => {
   });
   it('skip or demo (nothing picked) shows no story', () => {
     expect(storyPagesFor([])).toEqual([]);
-  });
-});
-
-describe('togglePick', () => {
-  it('keeps pick order and removes on a second tap', () => {
-    expect(togglePick(togglePick([], 'work'), 'trip')).toEqual(['work', 'trip']);
-    expect(togglePick(['work', 'trip'], 'work')).toEqual(['trip']);
   });
 });
 

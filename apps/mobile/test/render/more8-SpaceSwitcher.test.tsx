@@ -4,7 +4,7 @@ import './setup-extra-more8';
 import { SpaceSwitchSheet } from '@/components/SpaceSwitcher';
 import { html } from './render';
 
-const data = vi.hoisted(() => ({ groups: [] as any[] }));
+const data = vi.hoisted(() => ({ groups: [] as any[], business: false }));
 vi.mock('@/data/hooks', () => ({
   useGroups: () => ({ data: data.groups }),
   useGroupLabeller: () => () => 'Group',
@@ -14,6 +14,7 @@ vi.mock('@/lib/auth', () => ({ useViewerId: () => 'me' }));
 vi.mock('@/lib/viewerIdentity', () => ({
   useViewerIdentity: () => ({ id: 'me', name: 'Asha', isGuest: false }),
 }));
+vi.mock('@/lib/purposeStore', () => ({ useShowBusiness: () => data.business }));
 vi.mock('@/lib/useCompanyTab', () => ({
   useViewerCompanyIds: () => [],
   useViewerRole: () => null,
@@ -39,5 +40,14 @@ describe('SpaceSwitchSheet', () => {
     );
     expect(out).toContain('Cabin');
     expect(out).toContain('3 members');
+  });
+
+  it('offers a new business only to people who use Waves for business', () => {
+    data.groups = [];
+    const sheet = () => html(<SpaceSwitchSheet current="personal" open onClose={() => {}} />);
+    data.business = false;
+    expect(sheet()).not.toContain('Create a new business');
+    data.business = true;
+    expect(sheet()).toContain('Create a new business');
   });
 });

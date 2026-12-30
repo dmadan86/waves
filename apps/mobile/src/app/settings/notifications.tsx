@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { PlainHeader } from '@/components/standard/PlainHeader';
 import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
-import { COMPANIES_ENABLED } from '@/lib/companiesEnabled';
+import { useShowBusiness } from '@/lib/purposeStore';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, AppState, Linking, Pressable, ScrollView, View } from 'react-native';
 
@@ -53,7 +53,7 @@ type PrefRow = {
 };
 
 /** The push notifications — everything the phone delivers. */
-function pushRows(t: UiStrings): PrefRow[] {
+function pushRows(t: UiStrings, showBusiness: boolean): PrefRow[] {
   return [
     {
       key: 'involvesMe',
@@ -62,7 +62,7 @@ function pushRows(t: UiStrings): PrefRow[] {
       icon: 'people-outline',
       tint: 'lilac',
     },
-    ...(COMPANIES_ENABLED
+    ...(showBusiness
       ? [
           {
             key: 'companyUpdates',
@@ -146,6 +146,7 @@ export default function NotificationSettingsScreen() {
   const [collapseRef, collapse] = useCollapsingTitle();
   const clearance = useTabBarClearance();
   const { t } = useStrings();
+  const showBusiness = useShowBusiness();
   const { profile, profileSettled, reloadProfile } = useAuth();
 
   // `null` until the server's own answer arrives: a switch saves the whole
@@ -487,7 +488,7 @@ export default function NotificationSettingsScreen() {
         ) : (
           <>
             <SectionHeader title={t.notifications.pushSection} subtitle={t.notifications.pushSub} />
-            <PrefSection rows={pushRows(t)} prefs={prefs} onToggle={toggle} />
+            <PrefSection rows={pushRows(t, showBusiness)} prefs={prefs} onToggle={toggle} />
 
             {/* Its own card because it is a different promise. Everything above
                 is something our servers send; this is the phone setting an
