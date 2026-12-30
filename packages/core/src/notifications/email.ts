@@ -220,13 +220,20 @@ export function webLinkFor(
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return safeDeepLink;
 
-  const base = webUrl.replace(/\/+$/, '');
+  const base = withoutTrailingSlashes(webUrl);
   if (!safeDeepLink) return base;
   if (safeDeepLink.startsWith('http://') || safeDeepLink.startsWith('https://'))
     return safeDeepLink;
 
   const group = /^waves:\/\/group\/([0-9a-fA-F-]{36})/.exec(safeDeepLink);
   return group ? `${base}/g/${group[1]}` : base;
+}
+
+/** A plain loop: the pattern `/\/+$/` takes quadratic time on a long run of slashes. */
+function withoutTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (url[end - 1] === '/') end -= 1;
+  return url.slice(0, end);
 }
 
 export function escapeHtml(value: string): string {
@@ -933,7 +940,7 @@ export function unsubscribePageFor(
 ): string | null {
   if (!webUrl || !/^https?:\/\//i.test(webUrl)) return null;
   const query = new URLSearchParams({ address: normaliseAddress(address), sig: signature });
-  return `${webUrl.replace(/\/+$/, '')}/unsubscribe?${query.toString()}`;
+  return `${withoutTrailingSlashes(webUrl)}/unsubscribe?${query.toString()}`;
 }
 
 export function unsubscribeUrlFor(
@@ -941,7 +948,7 @@ export function unsubscribeUrlFor(
   address: string,
   signature: string,
 ): string {
-  const base = functionsUrl.replace(/\/+$/, '');
+  const base = withoutTrailingSlashes(functionsUrl);
   const query = new URLSearchParams({ address: normaliseAddress(address), sig: signature });
   return `${base}/email-unsubscribe?${query.toString()}`;
 }

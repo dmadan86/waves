@@ -25,7 +25,10 @@ import {
 import { lastServeHandler, type DenoServeHandler } from './test/setup.ts';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
-const names = readdirSync(new URL('../', import.meta.url)).filter((n) => n.startsWith('business-'));
+// `business-ota` reads files and has no database client at all; its own tests cover it.
+const names = readdirSync(new URL('../', import.meta.url)).filter(
+  (n) => n.startsWith('business-') && n !== 'business-ota',
+);
 
 const handlers: Record<string, DenoServeHandler> = {};
 for (const name of [...names, ...names.map((n) => n.slice('business-'.length))]) {
