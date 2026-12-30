@@ -79,6 +79,10 @@ additional_redirect_urls = [
   "waves://auth",
   "https://app.wavs.co.in",
   "https://app.wavs.co.in/auth/callback",
+  # Waves Business, the phone app and the website. The hosted project's list is
+  # edited in the dashboard, never with `config push`: docs/dev/sign-in.md.
+  "wavesbusiness://auth",
+  "https://business.openwaves.ai/auth/callback",
   "http://localhost:3000",
   "http://localhost:3000/auth/callback",
 ]

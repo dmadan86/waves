@@ -150,6 +150,13 @@ alone is undone, the person is still erased there, and the database log gets a
 warning `account deletion: business <id> member <id>`. The place then still
 counts as employed until an owner ends it by hand.
 
+A business has no guests. Creating one or joining one with an anonymous login is refused
+with `ACCOUNT_REQUIRED`, by the trigger `a_no_guests` on `business.groups` and
+`business.group_members`, whichever function or table the request goes through.
+`business-sync` answers the same code for every change a guest sends. People recorded
+without a login (workers, clients, vendors) are not guests. Personal Waves keeps its
+guests.
+
 The company row is read through the view `business.groups_for_me`, not
 `business.groups`. It gives the default daily wage to owners, managers and
 employees without a rate of their own; a vendor login, or an employee with their
@@ -246,10 +253,10 @@ curl -s "https://<project-ref>.supabase.co/rest/v1/groups_for_me?select=id&limit
 
 1. **Migrate.** Take a backup first (run the `db-backup` workflow and see it finish).
    Then `pnpm db:push --dry-run`, which must list only
-   `20270501090000_business_schema` and `20270502090000_business_jobs`, then
-   `pnpm db:push`. The first file is 0.9 MB, twice the largest so far, and has only
-   been applied to local databases: apply it to a throwaway hosted project before
-   production.
+   `20270501090000_business_schema`, `20270502090000_business_jobs` and
+   `20270503090000_business_no_guests`, then `pnpm db:push`. The first file is 0.9 MB,
+   twice the largest so far, and has only been applied to local databases: apply it to a
+   throwaway hosted project before production.
    - Check: `pnpm db:push --dry-run` says `Up to date.`, and
      `select count(*) from pg_tables where schemaname = 'business'` gives 54.
    - Back out: each file is one transaction, so a failure leaves nothing. After
@@ -293,8 +300,17 @@ the schema cache`.
      RevenueCat's test event gets a 2xx answer.
    - Back out: `select cron.unschedule('<job>')`, remove the webhook, and deploy the
      previous worker.
-7. **Web.** Add the web address and `wavesbusiness://auth` to the Auth redirect URLs,
-   then deploy `apps/business-web` (Waves Business repo) to production.
+7. **Sign-in.** In the dashboard, **Authentication, URL Configuration, Redirect URLs**,
+   add `wavesbusiness://auth` and `https://business.openwaves.ai/auth/callback`, letter
+   for letter. Leave the Site URL and every address already there. Then set up Google and
+   Apple as in [Sign-in: Waves Business](sign-in.md#waves-business).
+   - Do not use `supabase config push` for this. It sends the whole of
+     `supabase/config.toml` to the live project, for both apps: every other setting that
+     differs from the file is overwritten too.
+   - Check: the requests in that section, then sign in with Google and Apple in a test
+     build. Personal Waves still signs in with both. The website's turn is step 8.
+   - Back out: remove the two addresses.
+8. **Web.** Deploy `apps/business-web` (Waves Business repo) to production.
    - First look whether the `ALLOWED_ORIGINS` secret is set (`supabase secrets list` shows
      names, not values). Unset: nothing to do. Set: add the web address, such as
      `https://<web address>`, to the comma-separated list, and **keep every address already
@@ -310,14 +326,14 @@ the schema cache`.
      puts dead links in mails; leaving it unset is safe (see [Business mail](#business-mail)).
    - Back out: promote the previous deployment in Vercel. The first release has none:
      take the domain off the project. Unset `BUSINESS_EMAIL_WEB_URL` first.
-8. **Apps, last.** A phone keeps its version for months, so everything it calls has to
+9. **Apps, last.** A phone keeps its version for months, so everything it calls has to
    be live and checked first. Send the build to internal testing and TestFlight, then
    to the stores.
    - Check: on the store-signed build, sign in, work offline, reconnect, and see the
      change on the web. Check a push, a photo and an invite link.
    - Back out: a phone cannot be moved back. Stop the release in Play Console and App
      Store Connect (a first release cannot be staged, so that means taking it off sale)
-     and ship a fixed build. From here on, do not undo steps 1 to 6: fix forward.
+     and ship a fixed build. From here on, do not undo steps 1 to 7: fix forward.
 
 **If `business-sync` answers 500**, no queued change is lost. The app treats it like
 being offline: every change stays in the queue and is sent again after 2 seconds, then

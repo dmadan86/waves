@@ -234,6 +234,18 @@ describe('every business function', () => {
     expect(backend.calls.filter((call) => call.schema !== 'public')).toEqual([]);
   });
 
+  it('business-sync takes nothing from a guest, however new; personal sync does', async () => {
+    const guest = { id: ME.id, is_anonymous: true, created_at: new Date().toISOString() };
+    backend.userOf = () => guest;
+    const refused = await invoke(handlers['business-sync']!, REQUESTS.sync);
+    expect(refused.status).toBe(200);
+    expect(refused.body.outcomes).toMatchObject([{ status: 'rejected', code: 'ACCOUNT_REQUIRED' }]);
+    expect(backend.callsTo('waves_company_work_set')).toEqual([]);
+
+    const personal = await invoke(handlers.sync!, REQUESTS.sync);
+    expect(personal.body.outcomes[0].code).not.toBe('ACCOUNT_REQUIRED');
+  });
+
   it('ignores a schema named in the request', async () => {
     await invoke(handlers.sync!, {
       as: ME,

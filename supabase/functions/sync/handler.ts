@@ -642,8 +642,11 @@ export async function handleSync(request: Request, app: AppClients): Promise<Res
     // A guest's writes stop after the trial (ADR-006 addendum); the pull below
     // still runs, so everything they made stays visible — read-only, not gone.
     // Mirrors GUEST_TRIAL_DAYS in @waves/core, the number the app gates on too.
+    const guest = user.user.is_anonymous === true;
+    // Waves Business has no guests; the database refuses them too (20270503090000).
+    const noGuests = guest && app.schema === 'business';
     const guestExpired =
-      user.user.is_anonymous === true &&
+      guest &&
       Date.now() >=
         new Date(user.user.created_at).getTime() + GUEST_TRIAL_DAYS * 24 * 60 * 60 * 1000;
 
@@ -657,6 +660,15 @@ export async function handleSync(request: Request, app: AppClients): Promise<Res
     const outcomes: Outcome[] = [];
 
     for (const mutation of mutations) {
+      if (noGuests) {
+        outcomes.push({
+          clientMutationId: mutation.clientMutationId ?? '',
+          status: 'rejected',
+          code: 'ACCOUNT_REQUIRED',
+          message: 'Sign up to use Waves Business',
+        });
+        continue;
+      }
       if (guestExpired) {
         // Rejected per mutation, not by failing the request: the client keeps
         // the queued write to replay once they sign up, and still gets its pull.
