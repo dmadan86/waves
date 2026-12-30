@@ -103,7 +103,7 @@ export const post: Post = {
       phone: true,
       caption: 'The $1,100 lake house. The ½ next to Mia is remembered for every bill.',
     },
-    'The next three bills need no thought at all. You can even say it: “I paid 55 for gas, split by family.”',
+    'The other three go in the same way: type the amount, choose Families, then By size. Nobody works out shares.',
     {
       table: {
         caption: 'Each bill, split by family and by size',
