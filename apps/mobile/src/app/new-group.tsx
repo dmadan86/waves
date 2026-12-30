@@ -87,7 +87,7 @@ import { sameHuman, suggestPeople } from '@/lib/addFromAnotherGroup';
 import { mergePeople } from '@/lib/mergePeople';
 import { membersToClone } from '@/lib/cloneMembers';
 import { NEW_GROUP_TILES, tileForType } from '@/lib/newGroupType';
-import { COMPANIES_ENABLED } from '@/lib/companiesEnabled';
+import { useShowBusiness } from '@/lib/purposeStore';
 import { HomeHeroBackground } from '@/components/home/HomeHeroBackground';
 import { useHeroStatusBar } from '@/components/ScenicScreenHero';
 import { useHomeHero } from '@/lib/useHomeHero';
@@ -183,6 +183,7 @@ function NewGroupScreen() {
   const [pickedCur, setCompanyCur] = useState<string | null>(null);
   const currency = pickedCur ?? defaultCurrency;
   const guard = useGuestGuard();
+  const showBusiness = useShowBusiness();
   const { mutate, status, flush } = useSync();
   const toast = useToast();
 
@@ -1321,7 +1322,7 @@ function NewGroupScreen() {
             </Row>
             <GroupTagField filled type={type} value={customTag} onChange={setCustomTag} />
             {/* People make a "Company 1" split group for work spending; a company keeps each person's own entries instead. */}
-            {COMPANIES_ENABLED && !cloning && !assignCaptureId ? (
+            {showBusiness && !cloning && !assignCaptureId ? (
               <Pressable
                 accessibilityRole="link"
                 onPress={() =>

@@ -63,6 +63,7 @@ import { CommandPalette, ShortcutsSheet } from '@/components/CommandPalette';
 import { shellStrings } from '@/i18n-shell';
 import { polishStrings } from '@/i18n-polish';
 import { paletteData, type PaletteData } from '@/lib/paletteData';
+import { usePurposes } from '@/lib/purposes';
 import { toggleRail, useRailCollapsed } from '@/lib/railState';
 import { useShortcuts, useShortcutsEnabled, type ShortcutHandlers } from '@/lib/shortcuts';
 import { webHidden } from '@/lib/webFeatures';
@@ -123,6 +124,9 @@ export function Shell({
   const pl = polishStrings(language);
   const router = useRouter();
   const pathname = usePathname();
+  // Companies is for people who use Waves for business; it also stays put while they are on it.
+  const { showBusiness } = usePurposes(profileId);
+  const companies = showBusiness || current === Section.Companies;
 
   const nav: Destination[] = (
     [
@@ -139,7 +143,7 @@ export function Shell({
         Icon: ChartPie,
       },
     ] as Destination[]
-  ).filter((item) => !webHidden(item.href));
+  ).filter((item) => !webHidden(item.href) && (companies || item.key !== Section.Companies));
   const settle: Destination = {
     key: Section.Settle,
     label: s.settleUp,

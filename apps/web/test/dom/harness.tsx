@@ -15,6 +15,8 @@ export const api = {
   handlers: {} as Record<string, (...args: unknown[]) => unknown>,
   calls: [] as { path: string; args: unknown[] }[],
   signedIn: true,
+  /** When the signed-in account was made; unset reads as an older account. */
+  createdAt: undefined as string | undefined,
   router: { push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), back: vi.fn(), prefetch: vi.fn() },
   params: {
     groupId: 'g1',
@@ -29,6 +31,7 @@ export const api = {
     this.handlers = {};
     this.calls = [];
     this.signedIn = true;
+    this.createdAt = undefined;
     this.params = {
       groupId: 'g1',
       memberId: 'm1',
@@ -159,7 +162,12 @@ export async function installDom(): Promise<void> {
     useAuth: () => ({
       session: api.signedIn
         ? {
-            user: { id: 'u1', email: 'ana@example.com', user_metadata: { full_name: 'Ana' } },
+            user: {
+              id: 'u1',
+              email: 'ana@example.com',
+              user_metadata: { full_name: 'Ana' },
+              created_at: api.createdAt,
+            },
             access_token: 'tok',
           }
         : null,

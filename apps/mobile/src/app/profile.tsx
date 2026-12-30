@@ -32,7 +32,7 @@ import { SkeletonList } from '@/components/Skeletons';
 import { fill, isRtlLanguage, LANGUAGE_NAMES, useStrings } from '@/i18n';
 import { useLanguage } from '@/i18n/language';
 import { useAuth } from '@/lib/auth';
-import { COMPANIES_ENABLED } from '@/lib/companiesEnabled';
+import { usePurposes, useShowBusiness } from '@/lib/purposeStore';
 import { notificationsRowStatus } from '@/lib/notificationStatus';
 import { pushPermission, type PushPermission } from '@/lib/push';
 import { useAvatarEditor } from '@/lib/avatarEditor';
@@ -133,6 +133,8 @@ function ProfileForm() {
   const referralsLive = useReferralsLive();
   const { profile, isGuest, signOut, session } = useAuth();
   const { isPaid } = useEntitlement();
+  const showBusiness = useShowBusiness();
+  const { picks: purposes } = usePurposes();
   const credits = useQuery({
     queryKey: ['credits', profile?.id],
     queryFn: queryCredits,
@@ -389,7 +391,7 @@ function ProfileForm() {
               route: '/settings/upgrade',
             },
             // The first company is free; the create flow shows the paywall for an extra one.
-            ...(COMPANIES_ENABLED && profile?.id && !isGuest
+            ...(showBusiness && profile?.id && !isGuest
               ? [
                   {
                     icon: 'business-outline' as const,
@@ -489,6 +491,14 @@ function ProfileForm() {
                   },
                 ]
               : []),
+            {
+              icon: 'options-outline',
+              label: t.account.purposesRow,
+              hint: purposes.length
+                ? purposes.map((key) => t.firstRun.intents[key]).join(' · ')
+                : t.firstRun.intentHint,
+              route: '/settings/purposes',
+            },
             {
               icon: 'contrast-outline',
               label: t.account.themeRow,

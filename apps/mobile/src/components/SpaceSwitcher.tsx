@@ -22,6 +22,7 @@ import { usePendingCount } from '@/lib/companyPending';
 import { router } from '@/lib/navigation';
 import { companyTint, familyTile, switcherRows } from '@/lib/topSwitcher';
 import { useToast } from '@/lib/toast';
+import { useShowBusiness } from '@/lib/purposeStore';
 import { spaceMove, type Space } from '@/lib/spaces';
 import { useViewerCompanyIds, useViewerRole } from '@/lib/useCompanyTab';
 import { useRememberSpace } from '@/lib/useSpaces';
@@ -142,7 +143,7 @@ function CompanyRow({
   );
 }
 
-/** The "Switch space" sheet: With people, Personal, the viewer's Family spaces, their companies, and Create a new company. */
+/** The "Switch space" sheet: With people, Personal, the viewer's Family spaces, their companies, and Create a new company (only for people who use Waves for business). */
 export function SpaceSwitchSheet({
   current,
   open,
@@ -166,6 +167,7 @@ export function SpaceSwitchSheet({
   const remember = useRememberSpace();
   const toast = useToast();
   const companyIds = useViewerCompanyIds();
+  const showBusiness = useShowBusiness();
   const groups = useGroups().data ?? [];
   const companies = companyIds.flatMap((id) => groups.filter((g) => g.id === id));
   const families = groups.filter((g) => g.type === 'home');
@@ -264,7 +266,7 @@ export function SpaceSwitchSheet({
           onSettings={() => closeThen(() => router.push(`/group/${g.id}/settings`))}
         />
       ))}
-      {onSelect ? null : (
+      {onSelect || !showBusiness ? null : (
         <TopSwitcherAdd
           label={t.spaces.createTitle}
           onPress={() => closeThen(() => router.push('/new-company'))}
