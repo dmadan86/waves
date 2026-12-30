@@ -447,6 +447,10 @@ verify_jwt = false
 [functions.ota]
 verify_jwt = false
 
+# The same server for the Waves Business app, with its own bucket.
+[functions.business-ota]
+verify_jwt = false
+
 [functions.email-unsubscribe]
 verify_jwt = false
 
