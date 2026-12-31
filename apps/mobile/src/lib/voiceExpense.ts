@@ -1552,14 +1552,104 @@ const LOCALIZED_VOICE_WORDS: ReadonlyMap<string, string> = new Map([
   ['سبعون', 'seventy'],
   ['ثمانون', 'eighty'],
   ['تسعون', 'ninety'],
+  // The same tens as people mostly say them.
+  ['عشرين', 'twenty'],
+  ['ثلاثين', 'thirty'],
+  ['أربعين', 'forty'],
+  ['اربعين', 'forty'],
+  ['خمسين', 'fifty'],
+  ['ستين', 'sixty'],
+  ['سبعين', 'seventy'],
+  ['ثمانين', 'eighty'],
+  ['تسعين', 'ninety'],
   ['مئة', 'hundred'],
   ['مائة', 'hundred'],
+  // Two to nine hundred are one written word each.
+  ['مئتان', 'two hundred'],
+  ['مئتين', 'two hundred'],
+  ['مائتان', 'two hundred'],
+  ['مائتين', 'two hundred'],
+  ['ثلاثمئة', 'three hundred'],
+  ['ثلاثمائة', 'three hundred'],
+  ['أربعمئة', 'four hundred'],
+  ['أربعمائة', 'four hundred'],
+  ['اربعمئة', 'four hundred'],
+  ['اربعمائة', 'four hundred'],
+  ['خمسمئة', 'five hundred'],
+  ['خمسمائة', 'five hundred'],
+  ['ستمئة', 'six hundred'],
+  ['ستمائة', 'six hundred'],
+  ['سبعمئة', 'seven hundred'],
+  ['سبعمائة', 'seven hundred'],
+  ['ثمانمئة', 'eight hundred'],
+  ['ثمانمائة', 'eight hundred'],
+  ['ثمانيمئة', 'eight hundred'],
+  ['ثمانيمائة', 'eight hundred'],
+  ['تسعمئة', 'nine hundred'],
+  ['تسعمائة', 'nine hundred'],
   ['ألف', 'thousand'],
   ['الف', 'thousand'],
+  // Three to ten thousand take the plural ("5 آلاف"), eleven and up may take the
+  // accusative ("25 ألفاً"), and two thousand is one word of its own.
+  ['آلاف', 'thousand'],
+  ['الاف', 'thousand'],
+  ['ألاف', 'thousand'],
+  ['ألفاً', 'thousand'],
+  ['ألفًا', 'thousand'],
+  ['الفاً', 'thousand'],
+  ['الفًا', 'thousand'],
+  ['ألفين', 'two thousand'],
+  ['الفين', 'two thousand'],
+  ['ألفان', 'two thousand'],
+  ['الفان', 'two thousand'],
+  ['ألفي', 'two thousand'],
+  ['الفي', 'two thousand'],
   ['مليون', 'million'],
 ]);
 
+const ARABIC_UNITS = new Set([
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+]);
+const ARABIC_TENS = new Set([
+  'twenty',
+  'thirty',
+  'forty',
+  'fifty',
+  'sixty',
+  'seventy',
+  'eighty',
+  'ninety',
+]);
+
+/**
+ * Arabic writes "and" as a letter joined to the next word, so the rest of a
+ * number ("5 آلاف و500", "ألف وخمسمئة", "خمسة وعشرون ألف") hides behind it and
+ * was dropped or read as a second amount. True when `rest`, already translated,
+ * continues the number that ended on `previous`. Only a smaller part does (or the
+ * tens after a unit: "five and twenty"); anything else may start another expense.
+ */
+function continuesArabicNumber(previous: string, rest: string): boolean {
+  if (ARABIC_UNITS.has(previous)) return ARABIC_TENS.has(rest);
+  const small = ARABIC_UNITS.has(rest) || ARABIC_TENS.has(rest) || rest === 'ten';
+  if (previous.endsWith('hundred')) return small;
+  if (previous.endsWith('thousand')) {
+    return small || rest.endsWith('hundred') || /^\d{1,3}$/.test(rest);
+  }
+  return false;
+}
+
 function normalizeLocalizedVoiceWords(text: string): string {
+  // The word before, translated: empty once punctuation closes it, so a number
+  // never runs on across a comma.
+  let previous = '';
   return text
     .split(/(\s+)/)
     .map((part) => {
@@ -1572,11 +1662,32 @@ function normalizeLocalizedVoiceWords(text: string): string {
       const match = /^([\p{P}\p{S}]*)(.*?)([\p{P}\p{S}]*)$/u.exec(part);
       if (!match) return part;
       const [, prefix, core, suffix] = match;
-      if (!core) return part;
-      const replacement = LOCALIZED_VOICE_WORDS.get(core.normalize('NFKC'));
+      if (!core) {
+        if (part) previous = '';
+        return part;
+      }
+      const before = prefix ? '' : previous;
+      const word = core.normalize('NFKC');
+      let replacement = LOCALIZED_VOICE_WORDS.get(word);
+      if (!replacement && /^[أا]لفا$/u.test(word) && isNumberToken(before)) {
+        // "25 ألفا": the accusative with its marks left off. On its own the same
+        // spelling can mean two thousand, so without a number it is not guessed.
+        replacement = 'thousand';
+      }
+      if (!replacement && word.startsWith('و')) {
+        const rest = word.slice(1);
+        const value = LOCALIZED_VOICE_WORDS.get(rest) ?? rest;
+        if (continuesArabicNumber(before, value)) replacement = `and ${value}`;
+      }
+      previous = suffix ? '' : (replacement ?? word).replace(/^and /, '');
       return replacement ? `${prefix}${replacement}${suffix}` : part;
     })
     .join('');
+}
+
+/** A token that is already a number: digits, or a translated number word. */
+function isNumberToken(token: string): boolean {
+  return /^\d[\d.,]*$/.test(token) || NUMBER_WORDS.has(token) || token.endsWith('hundred');
 }
 
 /**

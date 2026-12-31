@@ -1137,6 +1137,40 @@ describe('parseVoiceExpenses in the app languages', () => {
     expect(spoken.items[0]?.note).toBe('قهوة');
   });
 
+  it.each([
+    ['5 آلاف درهم', 5000],
+    ['٥ آلاف درهم', 5000],
+    ['5 الاف درهم', 5000],
+    ['خمسة آلاف درهم', 5000],
+    ['ألف درهم', 1000],
+    ['ألفين درهم', 2000],
+    ['ألفي درهم', 2000],
+    ['25 ألف درهم', 25000],
+    ['25 ألفا درهم', 25000],
+    ['25 ألفاً درهم', 25000],
+    ['ألف و500 درهم', 1500],
+    ['5 آلاف و500 درهم', 5500],
+    ['ألف وخمسمئة درهم', 1500],
+    ['ألفين وخمسين درهم', 2050],
+    ['ثلاثة آلاف ومئتين وخمسين درهم', 3250],
+    ['خمسة وعشرون ألف درهم', 25000],
+    ['خمسة وعشرين ألف درهم', 25000],
+    ['مئة وعشرون درهم', 120],
+  ])('reads the Arabic amount %s as one amount of %i', (sentence, amount) => {
+    const { items } = parseVoiceExpenses(sentence, groups);
+    expect(items.map((item) => item.amountMajor)).toEqual([amount]);
+    expect(items[0]?.currency).toBe('AED');
+  });
+
+  it('does not join an Arabic "and" that is not part of the number', () => {
+    // A comma closes the number: 500 is not the rest of the thousand.
+    expect(
+      parseVoiceExpenses('ألف، و500 درهم', groups).items.map((i) => i.amountMajor),
+    ).not.toContain(1500);
+    // "ألفا" on its own may be one thousand or two: never guessed.
+    expect(parseVoiceExpenses('ألفا درهم', groups).items).toEqual([]);
+  });
+
   it('recognises a currency word carrying trailing punctuation', () => {
     // "रुपये," / "روبية،" — a comma (ASCII or the Arabic comma) stuck to the
     // currency word must not stop it being recognised: the token is looked up
