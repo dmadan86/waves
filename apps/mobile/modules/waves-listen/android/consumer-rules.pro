@@ -1,0 +1,1 @@
+-keep class expo.modules.waveslisten.Listener { native <methods>; }

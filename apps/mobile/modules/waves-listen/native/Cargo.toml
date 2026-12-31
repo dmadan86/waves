@@ -1,0 +1,19 @@
+[package]
+name = "waves-listen"
+version = "1.0.0"
+edition = "2024"
+publish = false
+description = "The on-device listener of the Waves app: TinyASR behind a five-function C interface."
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+# Pinned to one reviewed commit; the language packs in src/lib/voicePacksPure.ts
+# are pinned to the same one. Move both together.
+tinyasr = { git = "https://github.com/dkaraush/tinyasr", rev = "c2e03f26442ab2e4b9e14c3919a85eede2f86d84" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
