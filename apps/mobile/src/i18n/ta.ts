@@ -16,6 +16,7 @@ import { personalToolsTa } from './personalTools';
 import { switcherTa } from './switcher';
 import { reviewPromptTa } from './reviewPrompt';
 import { voiceEntryTa } from './voiceEntry';
+import { voicePacksTa } from './voicePacks';
 import { balancesSimpleTa } from './balancesSimple';
 import { askSessionsTa } from './askSessions';
 import { ledgerImportTa } from './ledgerImport';
@@ -99,6 +100,7 @@ export const ta: UiStrings = {
   switcher: switcherTa,
   reviewPrompt: reviewPromptTa,
   voiceEntry: voiceEntryTa,
+  voicePacks: voicePacksTa,
   balancesSimple: balancesSimpleTa,
   askSessions: askSessionsTa,
   ledgerImport: ledgerImportTa,

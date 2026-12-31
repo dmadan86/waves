@@ -137,6 +137,11 @@ function onCall(call: RawCall): void {
   );
 }
 
+/** Note a connection native code made for the app, which the `fetch` wrapper cannot see. */
+export function recordConnection(call: RawCall): void {
+  onCall(call);
+}
+
 /** Wrap `fetch` once. Safe to call again; does nothing the second time. */
 export function installNetLog(): void {
   if (installed) return;
