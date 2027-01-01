@@ -314,6 +314,7 @@ describe('PersonalToday', () => {
       paidTxns: [txn('s1', '2026-06-17', 1000n, 'food', 'expense', 'Milk')],
       askSpace: 'g1',
       payments: [],
+      hasPayments: false,
       needs: 'All set here',
       go,
     };
@@ -386,6 +387,7 @@ describe('the money cards on Home', () => {
       upcoming: [],
       paidTxns: [],
       payments: [],
+      hasPayments: false,
       askSpace: 'g1',
       recordsSpace: 'g1',
       needs: null,

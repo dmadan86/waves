@@ -49,6 +49,7 @@ describe('PersonalToday scope and empty summary', () => {
       monthlyIncome: 0n,
       paidTxns: [],
       payments: [],
+      hasPayments: false,
       needs: 'All caught up',
       go: {
         entry: vi.fn(),

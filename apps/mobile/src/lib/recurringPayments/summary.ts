@@ -29,6 +29,10 @@ export function personalPayments(rules: readonly PersonalRecurring[]): readonly 
     .sort(soonestFirst);
 }
 
+/** Whether Personal has any repeating bill to look at, paused and finished ones included. */
+export const hasPersonalPayments = (rules: readonly PersonalRecurring[]): boolean =>
+  rules.some((r) => r.txnKind === 'expense');
+
 /** A shared space's active bills, soonest first. */
 export function spacePayments(rules: readonly GroupRecurringRule[]): readonly RepeatingPayment[] {
   return rules

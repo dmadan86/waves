@@ -72,7 +72,8 @@ export const iconChoice = (id: string, icon: string): Choice => ({
 /** Sold in this country. An unknown country gets only what is sold everywhere. */
 export function offeredIn(choice: Choice, country: string | null | undefined): boolean {
   const here = country?.toUpperCase() ?? '';
-  return (!choice.only || choice.only.includes(here)) && !(choice.except?.includes(here) ?? false);
+  if (!here) return !choice.only && !choice.except;
+  return (!choice.only || choice.only.includes(here)) && !choice.except?.includes(here);
 }
 
 export type Labels = Readonly<Record<string, string>>;

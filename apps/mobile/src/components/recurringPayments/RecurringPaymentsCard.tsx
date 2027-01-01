@@ -19,11 +19,14 @@ import { ServiceLogo } from './ServiceLogo';
 
 export function RecurringPaymentsCard({
   payments,
+  hasSaved,
   today,
   space,
 }: {
   /** Active payments, soonest first. */
   payments: readonly RepeatingPayment[];
+  /** Any saved payment, paused ones included: the card then opens the list, to resume them. */
+  hasSaved: boolean;
   today: string;
   /** The group's id in a shared space; absent in Personal. */
   space?: string;
@@ -59,7 +62,7 @@ export function RecurringPaymentsCard({
       : fill(r.cardNext, { name: nameOf(next), date: showDate(next.nextDate, locale) });
 
   const open = (): void => {
-    if (!next) router.push({ pathname: '/recurring-payments', params: spaceParams(space) });
+    if (!hasSaved) router.push({ pathname: '/recurring-payments', params: spaceParams(space) });
     else if (space) router.push({ pathname: '/group/[id]/recurring', params: { id: space } });
     else openPlanning('recurring');
   };

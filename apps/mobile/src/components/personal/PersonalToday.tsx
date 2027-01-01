@@ -54,7 +54,11 @@ import { personalTxnCategoryLabel } from '@/lib/personalTxnCategoryLabel';
 import { WEEK_START } from '@/lib/calendarGrid';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { router } from '@/lib/navigation';
-import { personalPayments, type RepeatingPayment } from '@/lib/recurringPayments/summary';
+import {
+  hasPersonalPayments,
+  personalPayments,
+  type RepeatingPayment,
+} from '@/lib/recurringPayments/summary';
 import { openPlanning } from '@/lib/openPlanning';
 import { entryRecord } from '@/lib/personalEntry';
 import { billRows } from '@/lib/personalUpcoming';
@@ -83,6 +87,8 @@ export interface PeriodScope {
   readonly askSpace?: string;
   /** What the space pays again and again, soonest first (Home's Recurring payments card). */
   readonly payments: readonly RepeatingPayment[];
+  /** Any repeating payment at all, paused ones included. */
+  readonly hasPayments: boolean;
   /** The space whose shared loans, investments and goals Home lists; absent where it keeps none. */
   readonly recordsSpace?: string;
   /** The "Needs you" card, or its all-set line. */
@@ -483,6 +489,7 @@ export function PersonalToday({
 
       <RecurringPaymentsCard
         payments={scope ? scope.payments : personalPayments(ledger.recurrings)}
+        hasSaved={scope ? scope.hasPayments : hasPersonalPayments(ledger.recurrings)}
         today={today}
         space={scope?.askSpace}
       />

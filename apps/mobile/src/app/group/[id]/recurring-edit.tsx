@@ -174,7 +174,7 @@ function EditForm({
   const title = creating ? t.recurringPay.newTitle : r.editTitle;
 
   const [state, setState] = useState<ExpenseEditState>(() => editStateFromRule(rule));
-  const [today] = useState(todayIso);
+  const today = todayIso();
   const [notes, setNotes] = useState(rule.notes ?? '');
   const [when, setWhen] = useState<GroupRecurringWhen>(() => ({
     ...editFromRule(rule).when,
@@ -248,6 +248,11 @@ function EditForm({
   const save = async (): Promise<void> => {
     if (saving) return;
     if (creating) {
+      // The form may have stayed open past midnight.
+      if (when.anchorDate < todayIso()) {
+        setError(t.recurringPay.startPassed);
+        return;
+      }
       setError(null);
       try {
         await createRule.mutateAsync({ ruleId: rule.id, template, when });

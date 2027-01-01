@@ -9,17 +9,19 @@ import { useMemo } from 'react';
 import type { Goal } from '@waves/core';
 
 import { useRentalStore } from '@/data/personalWealth';
+import { useE2eeReady } from '@/e2ee/runtime';
 import { useViewerId } from '@/lib/auth';
-import { decodeGoal, encodeGoal, goalsByDate } from '@/lib/goals';
+import { decodeGoal, encodeGoal, goalsByDate, rebaseGoal } from '@/lib/goals';
 import { forecastStore } from '@/lib/forecast/storeDb';
 import { useForecastState } from '@/lib/forecast/useForecastState';
 
 export interface Goals {
-  /** False only while Personal's store is still being read from disk. */
+  /** False only while the goals are still being read from disk. */
   readonly loaded: boolean;
   /** Soonest first. */
   readonly goals: readonly Goal[];
-  readonly put: (goal: Goal) => Promise<unknown>;
+  /** `opened` is the goal as the form first showed it; absent for a new one. */
+  readonly put: (goal: Goal, opened?: Goal | null) => Promise<unknown>;
   readonly remove: (id: string) => Promise<unknown>;
 }
 
@@ -27,6 +29,7 @@ export function useGoals(space?: string): Goals {
   const ownerId = useViewerId() ?? '';
   const personal = useForecastState();
   const store = useRentalStore(space);
+  const sharedReady = useE2eeReady(ownerId);
   const goals = useMemo(
     () =>
       goalsByDate(
@@ -39,12 +42,15 @@ export function useGoals(space?: string): Goals {
     [space, store.records, personal.state.goals],
   );
   return {
-    loaded: space ? true : personal.loaded,
+    loaded: space ? sharedReady : personal.loaded,
     goals,
-    put: (goal) =>
-      space
+    put: (edited, opened) => {
+      const latest = opened ? goals.find((g) => g.id === opened.id) : undefined;
+      const goal = opened && latest ? rebaseGoal(opened, edited, latest) : edited;
+      return space
         ? store.upsert(goal.id, 'goal', encodeGoal(goal))
-        : forecastStore.putGoal(ownerId, goal),
+        : forecastStore.putGoal(ownerId, goal);
+    },
     remove: (id) => (space ? store.del(id) : forecastStore.removeGoal(ownerId, id)),
   };
 }
