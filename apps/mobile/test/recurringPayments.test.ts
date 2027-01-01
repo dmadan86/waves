@@ -4,7 +4,7 @@ import { e2ee, Frequency, type Goal } from '@waves/core';
 
 import { recurringPayEn } from '../src/i18n/recurringPay';
 import { frequencyParam } from '../src/lib/frequencyLabel';
-import { decodeGoal, encodeGoal, goalRatio, goalsByDate } from '../src/lib/goals';
+import { decodeGoal, encodeGoal, goalRatio, goalsByDate, rebaseGoal } from '../src/lib/goals';
 import { newRuleDraft } from '../src/lib/groupRecurringEdit';
 import { BRAND_MARKS } from '../src/lib/recurringPayments/brandMarks';
 import { popularServices, serviceNamed, SERVICES } from '../src/lib/recurringPayments/catalog';
@@ -58,6 +58,9 @@ describe('the catalogs', () => {
     expect(ids('IN')).toContain('jio');
     expect(ids('IN')).not.toContain('hulu');
     expect(ids('us')).toContain('hulu');
+    // Nobody knows the country: nothing that is missing somewhere.
+    for (const c of pickFrom(SERVICES, null, '', labels))
+      expect(c.only ?? c.except).toBeUndefined();
     expect(ids('US')).not.toContain('jio');
     expect(ids(null)).toContain('netflix');
     expect(ids(null)).not.toContain('jio');
@@ -159,6 +162,13 @@ describe('goals', () => {
   };
   it('survives the shared record exactly, past what a float can hold', () => {
     expect(decodeGoal(goal.id, JSON.parse(JSON.stringify(encodeGoal(goal))))).toEqual(goal);
+  });
+  it("keeps somebody else's newer saving when only the name was edited", () => {
+    const latest = { ...goal, saved: goal.saved + 500n };
+    expect(rebaseGoal(goal, { ...goal, name: 'Renamed' }, latest)).toEqual({
+      ...latest,
+      name: 'Renamed',
+    });
   });
   it('drops a record it cannot read', () => {
     expect(decodeGoal('x', { name: 'No target' })).toBeNull();

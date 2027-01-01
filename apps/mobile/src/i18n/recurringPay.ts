@@ -39,6 +39,7 @@ export interface RecurringPayStrings {
   added: string;
   viewAdded: string;
   newTitle: string;
+  startPassed: string;
   newHint: string;
   sections: Record<ServiceSection, string>;
   services: Record<GenericServiceId, string>;
@@ -78,6 +79,7 @@ export const recurringPayEn: RecurringPayStrings = {
   added: 'Added',
   viewAdded: 'See your recurring payments',
   newTitle: 'New recurring payment',
+  startPassed: 'The start date has passed. Pick today or later.',
   newHint: "Waves adds it here on the day it's due.",
   sections: {
     watch: 'Watch',

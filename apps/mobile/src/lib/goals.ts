@@ -29,6 +29,15 @@ export function decodeGoal(id: string, data: Record<string, unknown>): Goal | nu
   });
 }
 
+/**
+ * An edit made against an older copy of a goal, put on top of the goal as it is now: what the
+ * person did not touch keeps the newest value, so somebody else's saving is never undone.
+ */
+export function rebaseGoal(opened: Goal, edited: Goal, latest: Goal): Goal {
+  const kept = (Object.keys(latest) as (keyof Goal)[]).filter((k) => edited[k] === opened[k]);
+  return { ...edited, ...Object.fromEntries(kept.map((k) => [k, latest[k]])) };
+}
+
 export function goalsByDate(goals: readonly Goal[]): readonly Goal[] {
   return [...goals].sort(
     (a, b) => a.dueDate.localeCompare(b.dueDate) || a.name.localeCompare(b.name),

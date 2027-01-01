@@ -12,7 +12,11 @@ import { router } from '@/lib/navigation';
 import { openPlanning } from '@/lib/openPlanning';
 import { serviceNamed, type Service } from '@/lib/recurringPayments/catalog';
 import { choiceLabel } from '@/lib/recurringPayments/marks';
-import { personalPayments, spacePayments } from '@/lib/recurringPayments/summary';
+import {
+  hasPersonalPayments,
+  personalPayments,
+  spacePayments,
+} from '@/lib/recurringPayments/summary';
 
 export function useServicePicker() {
   const { t } = useStrings();
@@ -64,7 +68,7 @@ export function useServicePicker() {
     country: profile?.country_code ?? deviceCountry(),
     labels,
     added,
-    hasPayments: payments.length > 0,
+    hasPayments: space ? rules.length > 0 : hasPersonalPayments(recurrings),
     add,
     viewAdded,
   };

@@ -422,6 +422,7 @@ export function HouseholdScreen({ groupId }: { groupId: string }) {
     monthlyIncome: income,
     askSpace: groupId,
     payments: spacePayments(rules),
+    hasPayments: rules.length > 0,
     recordsSpace: hasGroupRentals(group.data.type) ? groupId : undefined,
     needs: needsNode,
     // A shared entry has no posting rule: any entry paid today or yesterday is Done.

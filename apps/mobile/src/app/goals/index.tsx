@@ -46,14 +46,16 @@ function GoalsBody() {
   const add = (): void => setEditing({ goal: null });
   const close = (): void => setEditing(null);
   // One write at a time (a second tap would mint a second goal); the sheet closes only once it is
-  // saved, so a failure keeps what was typed.
+  // saved, so a failure keeps what was typed. Only the sheet that wrote closes: another goal may
+  // have been opened meanwhile.
   const writing = useRef(false);
   const write = (work: () => Promise<unknown>): void => {
     if (writing.current) return;
     writing.current = true;
+    const wrote = editing;
     attempt(
       work()
-        .then(close)
+        .then(() => setEditing((now) => (now === wrote ? null : now)))
         .finally(() => {
           writing.current = false;
         }),
@@ -116,7 +118,7 @@ function GoalsBody() {
         currency={editing?.goal?.currency ?? currency}
         today={today}
         onClose={close}
-        onSave={(goal) => write(() => put(goal))}
+        onSave={(goal) => write(() => put(goal, editing?.goal))}
         onDelete={(id) => write(() => remove(id))}
       />
     </Screen>
