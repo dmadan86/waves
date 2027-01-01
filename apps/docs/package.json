@@ -17,7 +17,7 @@
     "@docusaurus/preset-classic": "3.10.2",
     "@docusaurus/theme-common": "3.10.2",
     "@fontsource/ibm-plex-mono": "^5.3.2",
-    "@fontsource/noto-sans-arabic": "^5.3.1",
+    "@fontsource/noto-sans-arabic": "^6.0.0",
     "@fontsource/noto-sans-devanagari": "^5.3.2",
     "@fontsource/noto-sans-tamil": "^5.3.1",
     "@mdx-js/react": "^3.1.0",
