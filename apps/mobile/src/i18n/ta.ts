@@ -13,6 +13,7 @@ import { remindersTa } from './reminders';
 import { photosEn } from './photos';
 import { forecastTa } from './forecast';
 import { personalToolsTa } from './personalTools';
+import { recurringPayEn } from './recurringPay';
 import { switcherTa } from './switcher';
 import { reviewPromptTa } from './reviewPrompt';
 import { voiceEntryTa } from './voiceEntry';
@@ -91,6 +92,7 @@ export const ta: UiStrings = {
   askWaves: askWavesTa,
   askResults: askResultsTa,
   personalTools: personalToolsTa,
+  recurringPay: recurringPayEn,
   forecast: forecastTa,
   loanTerms: loanTermsTa,
   reminders: remindersTa,

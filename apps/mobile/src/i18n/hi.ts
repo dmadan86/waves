@@ -13,6 +13,7 @@ import { remindersHi } from './reminders';
 import { photosEn } from './photos';
 import { forecastHi } from './forecast';
 import { personalToolsHi } from './personalTools';
+import { recurringPayEn } from './recurringPay';
 import { switcherHi } from './switcher';
 import { reviewPromptHi } from './reviewPrompt';
 import { voiceEntryHi } from './voiceEntry';
@@ -76,6 +77,7 @@ export const hi: UiStrings = {
   askWaves: askWavesHi,
   askResults: askResultsHi,
   personalTools: personalToolsHi,
+  recurringPay: recurringPayEn,
   forecast: forecastHi,
   loanTerms: loanTermsHi,
   reminders: remindersHi,

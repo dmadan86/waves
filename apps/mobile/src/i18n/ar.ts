@@ -13,6 +13,7 @@ import { remindersAr } from './reminders';
 import { photosEn } from './photos';
 import { forecastAr } from './forecast';
 import { personalToolsAr } from './personalTools';
+import { recurringPayEn } from './recurringPay';
 import { switcherAr } from './switcher';
 import { reviewPromptAr } from './reviewPrompt';
 import { voiceEntryAr } from './voiceEntry';
@@ -81,6 +82,7 @@ export const ar: UiStrings = {
   askWaves: askWavesAr,
   askResults: askResultsAr,
   personalTools: personalToolsAr,
+  recurringPay: recurringPayEn,
   forecast: forecastAr,
   loanTerms: loanTermsAr,
   reminders: remindersAr,

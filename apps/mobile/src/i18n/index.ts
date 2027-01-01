@@ -42,6 +42,7 @@ import { loanTermsEn, type LoanTermsStrings } from './loanTerms';
 import { remindersEn, type ReminderStrings } from './reminders';
 import { photosEn, type PhotosStrings } from './photos';
 import { forecastEn, type ForecastStrings } from './forecast';
+import { recurringPayEn, type RecurringPayStrings } from './recurringPay';
 import { personalToolsEn, type PersonalToolStrings } from './personalTools';
 import { switcherEn, type SwitcherStrings } from './switcher';
 import { reviewPromptEn, type ReviewPromptStrings } from './reviewPrompt';
@@ -265,6 +266,7 @@ export interface UiStrings {
   askResults: AskResultsStrings;
   personalTools: PersonalToolStrings;
   forecast: ForecastStrings;
+  recurringPay: RecurringPayStrings;
   loanTerms: LoanTermsStrings;
   reminders: ReminderStrings;
   /** A group's Photos tab (A88). English in every language until the translation pass. */
@@ -10226,6 +10228,7 @@ const en: UiStrings = {
   askResults: askResultsEn,
   personalTools: personalToolsEn,
   forecast: forecastEn,
+  recurringPay: recurringPayEn,
   loanTerms: loanTermsEn,
   reminders: remindersEn,
   photos: photosEn,

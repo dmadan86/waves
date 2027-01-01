@@ -76,7 +76,8 @@ export interface RentalStore {
       | 'vehicle'
       | 'licence'
       | 'loan'
-      | 'child',
+      | 'child'
+      | 'goal',
     data: Record<string, unknown>,
   ) => Promise<unknown>;
   readonly del: (recordId: string) => Promise<unknown>;
@@ -124,7 +125,10 @@ export function useRentalStore(groupId?: string): RentalStore {
         : {
             records,
             upsert: (recordId, recordKind, data) =>
-              upsertPersonal.mutateAsync({ recordId, recordKind, data }),
+              // Personal goals live in the phone's own forecast store, never on the server's ledger.
+              recordKind === 'goal'
+                ? Promise.reject(new Error('Personal goals are not ledger records'))
+                : upsertPersonal.mutateAsync({ recordId, recordKind, data }),
             del: (recordId) => delPersonal.mutateAsync(recordId),
             isPending: upsertPersonal.isPending,
           },

@@ -46,6 +46,7 @@ import { router } from '@/lib/navigation';
 import { friendlyError } from '@/lib/errors';
 import { useEntitlement } from '@/lib/useEntitlement';
 import { regionOf, typeHint } from '@/lib/wealthPlan';
+import { spaceParams } from '@/lib/rentalScope';
 import { INVESTMENT_ICON } from '@/lib/wizardIcons';
 
 const FREQS: readonly RentFrequency[] = ['weekly', 'fortnightly', 'monthly', 'quarterly', 'yearly'];
@@ -60,7 +61,12 @@ function AddBody() {
   const { profile } = useAuth();
   const region = regionOf(profile?.country_code);
   const [picked, setPicked] = useState<string | null>(null);
-  const { space } = useLocalSearchParams<{ space?: string }>();
+  // `type` and `name` come from the investment picker.
+  const { space, type, name } = useLocalSearchParams<{
+    space?: string;
+    type?: string;
+    name?: string;
+  }>();
   const defaultCurrency = useSpaceCurrency(space);
   const currency = (picked ?? defaultCurrency) as CurrencyCode;
   const writes = useWealthWrites(space);
@@ -68,7 +74,14 @@ function AddBody() {
   const subtitle = useSpaceName(space);
   const { isPro } = useEntitlement();
   const [today] = useState(() => todayIso());
-  const [f, setF] = useState<InvestmentForm>(() => investmentFormStart(today));
+  const [f, setF] = useState<InvestmentForm>(() => {
+    const start = investmentFormStart(today);
+    return {
+      ...start,
+      type: INVESTMENT_TYPES.find((x) => x === type) ?? start.type,
+      name: name ?? start.name,
+    };
+  });
   const [sheet, setSheet] = useState<'type' | 'freq' | 'day' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const set = (p: Partial<InvestmentForm>): void => setF((c) => ({ ...c, ...p }));
@@ -104,7 +117,9 @@ function AddBody() {
       setError(friendlyError(error, t.couldNotSave, 'investments.add.save'));
       return;
     }
-    router.back();
+    // From the picker, land on the list with the new one in it.
+    if (type) router.dismissTo({ pathname: '/investments', params: spaceParams(space) });
+    else router.back();
   };
 
   const row = (label: string, selected: boolean, onPress: () => void, icon?: ReactElement) => (

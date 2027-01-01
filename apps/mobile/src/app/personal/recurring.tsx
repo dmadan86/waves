@@ -17,7 +17,7 @@ import {
 import { IconButton, iconSize, Row, Text, useTheme } from '@waves/ui';
 
 import { PlanningScreen } from '@/components/PlanningTabs';
-import { CategoryBadge } from '@/components/Category';
+import { PaymentMark } from '@/components/recurringPayments/PaymentMark';
 import { FoldHeader } from '@/components/plan/FoldHeader';
 import { PlannedCard } from '@/components/plan/PlannedCard';
 import { PlanMonthRow } from '@/components/plan/PlanMonthRow';
@@ -151,10 +151,12 @@ function RecurringScreenBody() {
     },
   ];
 
-  const addRule = (kind: 'expense' | 'income' = 'expense', currency?: string): void =>
+  // A payment starts from the picker (Netflix, rent, or your own); income goes to its form.
+  const addPayment = (): void => router.push('/recurring-payments');
+  const addIncome = (currency: string): void =>
     router.push({
       pathname: '/personal/entry',
-      params: { repeats: '1', addRecurring: '1', kind, ...(currency ? { currency } : {}) },
+      params: { repeats: '1', addRecurring: '1', kind: 'income', currency },
     });
 
   const rowOf = (item: PlanItem, divider: boolean) => (
@@ -233,7 +235,7 @@ function RecurringScreenBody() {
     <PlanningScreen
       value="recurring"
       addLabel={t.personal.addRecurringItem.replace(/^\+\s*/, '')}
-      onAdd={recurrings.length > 0 ? () => addRule() : undefined}
+      onAdd={recurrings.length > 0 ? addPayment : undefined}
     >
       <ListCard>
         <ListItem
@@ -251,7 +253,7 @@ function RecurringScreenBody() {
               <PlannedCard
                 items={items.filter((i) => i.rule.currency === totalCurrency)}
                 moneyText={moneyText}
-                onAddIncome={() => addRule('income', totalCurrency)}
+                onAddIncome={() => addIncome(totalCurrency)}
               />
               {items.some((i) => i.rule.currency !== totalCurrency) ? (
                 <Text variant="caption" tone="muted" style={{ textAlign: 'center' }}>
@@ -317,7 +319,7 @@ function RecurringScreenBody() {
           title={t.personal.noRecurringExpense}
           body={t.personal.recurringEmptyBody}
           action={t.personal.addRecurringItem.replace(/^\+\s*/, '')}
-          onAction={() => addRule()}
+          onAction={addPayment}
         />
       )}
     </PlanningScreen>
@@ -383,12 +385,7 @@ function RecurringRow({
             {income ? (
               <SourceGlyph id={rule.category} size={LIST_TILE} />
             ) : (
-              <CategoryBadge
-                category={rule.category ?? 'other'}
-                description={rule.note ?? undefined}
-                meta={null}
-                size={LIST_TILE}
-              />
+              <PaymentMark category={rule.category ?? 'other'} name={rule.note} size={LIST_TILE} />
             )}
           </Row>
         }

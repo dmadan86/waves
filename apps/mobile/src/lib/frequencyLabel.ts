@@ -14,7 +14,7 @@
  * either.
  */
 
-import { Frequency } from '@waves/core';
+import { FREQUENCIES, Frequency } from '@waves/core';
 
 import { fill, type UiStrings } from '@/i18n';
 
@@ -39,4 +39,9 @@ export function frequencyLabel(t: UiStrings, frequency: Frequency, interval: num
     default:
       return t.personal.monthly;
   }
+}
+
+/** A frequency handed over in a route; anything unknown (or absent) is monthly. */
+export function frequencyParam(value: string | undefined): Frequency {
+  return FREQUENCIES.find((f) => f === value) ?? Frequency.Monthly;
 }
