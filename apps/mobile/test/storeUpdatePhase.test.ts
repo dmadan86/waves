@@ -7,6 +7,8 @@ import {
   phaseAfter,
   phaseFromCheck,
   progressOf,
+  ringShare,
+  storeRow,
   type PlayUpdateInfo,
 } from '@/lib/storeUpdatePhase';
 
@@ -140,5 +142,33 @@ describe('"Not now"', () => {
   it('never hides a download or a finished one', () => {
     expect(isPutOff({ kind: 'downloading', version: '9', progress: 0.5 }, '9')).toBe(false);
     expect(isPutOff({ kind: 'ready', version: '9' }, '9')).toBe(false);
+  });
+});
+
+describe('the ring around the mark', () => {
+  it('fills with the download, closes when it is in, and is absent on an offer', () => {
+    expect(ringShare({ kind: 'available', version: '9' })).toBe(0);
+    expect(ringShare({ kind: 'downloading', version: '9', progress: 0.42 })).toBe(0.42);
+    expect(ringShare({ kind: 'ready', version: '9' })).toBe(1);
+  });
+
+  it('shows a short arc while the size is unknown', () => {
+    const share = ringShare({ kind: 'downloading', version: '9', progress: null });
+    expect(share).toBeGreaterThan(0);
+    expect(share).toBeLessThan(0.2);
+  });
+});
+
+describe('the store row in Settings', () => {
+  it('runs the update in the app whenever the store has one', () => {
+    const phase = { kind: 'available', version: '9' } as const;
+    expect(storeRow(phase, 'none')).toEqual({ kind: 'in-app', phase });
+    expect(storeRow(phase, 'available')).toEqual({ kind: 'in-app', phase });
+  });
+
+  it('falls back to the release policy when the store has nothing to say', () => {
+    expect(storeRow(NO_UPDATE, 'available')).toEqual({ kind: 'store-page' });
+    expect(storeRow(NO_UPDATE, 'current')).toEqual({ kind: 'current' });
+    expect(storeRow(NO_UPDATE, 'none')).toEqual({ kind: 'none' });
   });
 });
