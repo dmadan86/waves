@@ -44,10 +44,12 @@ import { ENDONYM } from '@/components/LanguagePicker';
 import { Section } from '@/components/Shell';
 import { useStrings } from '@/i18n-context';
 import { useTwoStepStatus } from '@/components/TwoStepGuard';
+import { purposeStrings } from '@/i18n-purposes';
 import { shellStrings } from '@/i18n-shell';
 import { useAuth } from '@/lib/auth';
 import { setShortcutsEnabled, useShortcutsEnabled } from '@/lib/shortcuts';
 import { useFlagEnabled } from '@/lib/flags';
+import { usePurposes } from '@/lib/purposes';
 import { THEME_HIDDEN, useTheme } from '@/lib/theme';
 import { webHidden } from '@/lib/webFeatures';
 
@@ -58,7 +60,11 @@ interface RowLink {
 }
 
 export default function SettingsPage() {
-  return <AppFrame current={Section.Settings}>{() => <Settings />}</AppFrame>;
+  return (
+    <AppFrame current={Section.Settings}>
+      {({ profileId }) => <Settings profileId={profileId} />}
+    </AppFrame>
+  );
 }
 
 /** Off switch for the single-key shortcuts (Cmd/Ctrl+K stays). */
@@ -83,9 +89,11 @@ function ShortcutsToggle() {
   );
 }
 
-function Settings() {
+function Settings({ profileId }: { profileId: string }) {
   const { t, language } = useStrings();
   const { isGuest, signOut, signInWithGoogle } = useAuth();
+  const ps = purposeStrings(language);
+  const { picks } = usePurposes(profileId);
   const { choice } = useTheme();
   const twoStepStatus = useTwoStepStatus();
   const showTwoStep = useFlagEnabled('company_two_step') || !!twoStepStatus?.requiring.length;
@@ -116,6 +124,11 @@ function Settings() {
       title: t.settings.sectionPreferences,
       rows: [
         { href: '/settings/language', title: t.settings.language, hint: ENDONYM[language] },
+        {
+          href: '/settings/purposes',
+          title: ps.row,
+          hint: picks.length ? picks.map((key) => ps.names[key]).join(' · ') : ps.hint,
+        },
         // Appearance is hidden while THEME_HIDDEN stands — see lib/theme. The
         // page itself still answers on its own URL; it is simply not offered.
         ...(THEME_HIDDEN

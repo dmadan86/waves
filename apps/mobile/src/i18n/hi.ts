@@ -13,9 +13,11 @@ import { remindersHi } from './reminders';
 import { photosEn } from './photos';
 import { forecastHi } from './forecast';
 import { personalToolsHi } from './personalTools';
+import { recurringPayEn } from './recurringPay';
 import { switcherHi } from './switcher';
 import { reviewPromptHi } from './reviewPrompt';
 import { voiceEntryHi } from './voiceEntry';
+import { voicePacksHi } from './voicePacks';
 import { balancesSimpleHi } from './balancesSimple';
 import { askSessionsHi } from './askSessions';
 import { ledgerImportHi } from './ledgerImport';
@@ -76,6 +78,7 @@ export const hi: UiStrings = {
   askWaves: askWavesHi,
   askResults: askResultsHi,
   personalTools: personalToolsHi,
+  recurringPay: recurringPayEn,
   forecast: forecastHi,
   loanTerms: loanTermsHi,
   reminders: remindersHi,
@@ -84,6 +87,7 @@ export const hi: UiStrings = {
   switcher: switcherHi,
   reviewPrompt: reviewPromptHi,
   voiceEntry: voiceEntryHi,
+  voicePacks: voicePacksHi,
   balancesSimple: balancesSimpleHi,
   askSessions: askSessionsHi,
   ledgerImport: ledgerImportHi,
@@ -838,6 +842,8 @@ export const hi: UiStrings = {
       spEyebrow: 'स्पेस',
       spTitle: 'ज़िंदगी के हर हिस्से का\nअपना स्पेस।',
       spBody: 'निजी, परिवार, ट्रिप और काम अलग रहते हैं। एक टैप में बदलें।',
+      spBodyHome: 'निजी, परिवार और ट्रिप अलग रहते हैं। एक टैप में बदलें।',
+      spAltHome: 'उदाहरण: तीन स्पेस साथ-साथ। निजी ख़र्च, परिवार का देय बिल और ट्रिप का भुगतान।',
       spAlt:
         'उदाहरण: चार स्पेस साथ-साथ। निजी ख़र्च, परिवार का देय बिल, ट्रिप का भुगतान और मंज़ूर करने वाले बिज़नेस क्लेम।',
       personal: 'निजी',
@@ -1588,6 +1594,9 @@ export const hi: UiStrings = {
     notificationsHint: 'सिर्फ़ वही जिनसे मेरा वास्ता है',
     importSplitwise: 'अपना डेटा आयात करें',
     themeRow: 'रूप-रंग',
+    purposesRow: 'आप Waves किस लिए इस्तेमाल करते हैं',
+    purposesFootnote:
+      'काम चुनने पर, या किसी बिज़नेस में होने पर, बिज़नेस टूल दिखते हैं। आपका सहेजा हुआ कुछ भी नहीं हटता।',
     dollarRow: 'डॉलर ($) का मतलब',
     dollarAsk: 'हर बार पूछें',
     dollarFootnote:

@@ -349,6 +349,8 @@ describe('plural forms interpolate the count', () => {
 const OWED_TRANSLATIONS: readonly string[] = [
   // Group Photos tab (A88): English only while the screens settle.
   'photos.',
+  // Home's Recurring payments, Loans, Investments and Goals (English-first phase).
+  'recurringPay.',
 ];
 
 describe('translation hygiene', () => {

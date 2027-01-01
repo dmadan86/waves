@@ -4,13 +4,12 @@
  * without a screen.
  */
 
-export const INTENTS = ['trip', 'flat', 'family', 'work', 'own'] as const;
-export type Intent = (typeof INTENTS)[number];
+import type { Purpose } from '@waves/core';
 
 export type StoryPage = 'add' | 'ask' | 'fewest' | 'link' | 'private' | 'spaces';
 
 /** The pages after the two everyone sees, by the first thing picked. */
-const TAIL: Record<Intent, readonly StoryPage[]> = {
+const TAIL: Record<Purpose, readonly StoryPage[]> = {
   trip: ['fewest', 'link', 'private'],
   flat: ['link', 'fewest', 'private'],
   family: ['spaces', 'private'],
@@ -19,14 +18,10 @@ const TAIL: Record<Intent, readonly StoryPage[]> = {
 };
 
 /** The first pick leads; nothing picked (skip, demo) means no story at all. */
-export function storyPagesFor(picked: readonly Intent[]): readonly StoryPage[] {
+export function storyPagesFor(picked: readonly Purpose[]): readonly StoryPage[] {
   const lead = picked[0];
   return lead ? ['add', 'ask', ...TAIL[lead]] : [];
 }
-
-/** Tapping a tile adds it at the end (the first pick stays the lead) or removes it. */
-export const togglePick = (now: readonly Intent[], key: Intent): Intent[] =>
-  now.includes(key) ? now.filter((k) => k !== key) : [...now, key];
 
 export interface StoryAmounts {
   dinner: number;

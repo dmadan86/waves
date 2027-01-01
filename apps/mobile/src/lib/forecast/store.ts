@@ -73,7 +73,7 @@ function parseStream(value: unknown): IncomeStream | null {
   return { ...value, amount, low, expected } as IncomeStream;
 }
 
-function parseGoal(value: unknown): Goal | null {
+export function parseGoal(value: unknown): Goal | null {
   if (!record(value)) return null;
   const target = parseMoney(value.target);
   const saved = parseMoney(value.saved);

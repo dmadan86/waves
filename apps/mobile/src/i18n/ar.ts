@@ -13,9 +13,11 @@ import { remindersAr } from './reminders';
 import { photosEn } from './photos';
 import { forecastAr } from './forecast';
 import { personalToolsAr } from './personalTools';
+import { recurringPayEn } from './recurringPay';
 import { switcherAr } from './switcher';
 import { reviewPromptAr } from './reviewPrompt';
 import { voiceEntryAr } from './voiceEntry';
+import { voicePacksAr } from './voicePacks';
 import { balancesSimpleAr } from './balancesSimple';
 import { askSessionsAr } from './askSessions';
 import { ledgerImportAr } from './ledgerImport';
@@ -81,6 +83,7 @@ export const ar: UiStrings = {
   askWaves: askWavesAr,
   askResults: askResultsAr,
   personalTools: personalToolsAr,
+  recurringPay: recurringPayEn,
   forecast: forecastAr,
   loanTerms: loanTermsAr,
   reminders: remindersAr,
@@ -89,6 +92,7 @@ export const ar: UiStrings = {
   switcher: switcherAr,
   reviewPrompt: reviewPromptAr,
   voiceEntry: voiceEntryAr,
+  voicePacks: voicePacksAr,
   balancesSimple: balancesSimpleAr,
   askSessions: askSessionsAr,
   ledgerImport: ledgerImportAr,
@@ -898,6 +902,8 @@ export const ar: UiStrings = {
       spEyebrow: 'المساحات',
       spTitle: 'لكل جزء من حياتك\nمساحته الخاصة.',
       spBody: 'الشخصي والعائلة والرحلات والعمل تبقى منفصلة. تنتقل بينها بلمسة.',
+      spBodyHome: 'الشخصي والعائلة والرحلات تبقى منفصلة. تنتقل بينها بلمسة.',
+      spAltHome: 'مثال: ثلاث مساحات جنبًا إلى جنب. إنفاق شخصي، فاتورة عائلية مستحقة، ودفعة رحلة.',
       spAlt:
         'مثال: أربع مساحات جنبًا إلى جنب. إنفاق شخصي، فاتورة عائلية مستحقة، دفعة رحلة، ومطالبات عمل للموافقة.',
       personal: 'شخصي',
@@ -1735,6 +1741,9 @@ export const ar: UiStrings = {
     notificationsHint: 'ما يخصّني فقط',
     importSplitwise: 'استيراد بياناتك',
     themeRow: 'المظهر',
+    purposesRow: 'فيمَ تستخدم Waves',
+    purposesFootnote:
+      'تظهر أدوات الأعمال عندما تختار العمل أو تنتمي إلى شركة. لا يُحذف أي شيء حفظته.',
     dollarRow: 'الدولار ($) يعني',
     dollarAsk: 'اسأل كل مرة',
     dollarFootnote:

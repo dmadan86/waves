@@ -19,6 +19,14 @@ another there would mean gating a dozen tables and every service-role reader. In
 The design came out of a read-only Codex analysis plus a review of the same code; the
 trade-offs it raised that Phase 1 does not take are listed under "Deferred".
 
+## Who is offered it
+
+Business is hidden until it is wanted. The first-run question "What brings you to Waves?" is saved in
+`profiles.ui_prefs` (`intent`, `intentAt`) and can be changed in Settings, on phone and web. Business entry points show
+when the answer includes `work`, or the person is already in a business (`showsBusiness` in `@waves/core`). The screens
+themselves are not gated: an invite or a direct link always opens. Gate a new entry point with `useShowBusiness()`
+(phone) or `usePurposes().showBusiness` (web).
+
 ## Data model
 
 `groups.type = 'company'` (new `GroupType` value; the type cannot be changed into or out of

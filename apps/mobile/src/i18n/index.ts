@@ -42,10 +42,12 @@ import { loanTermsEn, type LoanTermsStrings } from './loanTerms';
 import { remindersEn, type ReminderStrings } from './reminders';
 import { photosEn, type PhotosStrings } from './photos';
 import { forecastEn, type ForecastStrings } from './forecast';
+import { recurringPayEn, type RecurringPayStrings } from './recurringPay';
 import { personalToolsEn, type PersonalToolStrings } from './personalTools';
 import { switcherEn, type SwitcherStrings } from './switcher';
 import { reviewPromptEn, type ReviewPromptStrings } from './reviewPrompt';
 import { voiceEntryEn, type VoiceEntryStrings } from './voiceEntry';
+import { voicePacksEn, type VoicePacksStrings } from './voicePacks';
 import { balancesSimpleEn, type BalancesSimpleStrings } from './balancesSimple';
 import { askSessionsEn, type AskSessionsStrings } from './askSessions';
 import { ledgerImportEn, type LedgerImportStrings } from './ledgerImport';
@@ -265,6 +267,7 @@ export interface UiStrings {
   askResults: AskResultsStrings;
   personalTools: PersonalToolStrings;
   forecast: ForecastStrings;
+  recurringPay: RecurringPayStrings;
   loanTerms: LoanTermsStrings;
   reminders: ReminderStrings;
   /** A group's Photos tab (A88). English in every language until the translation pass. */
@@ -275,6 +278,7 @@ export interface UiStrings {
   /** The one-time "Enjoying Waves?" ask. */
   reviewPrompt: ReviewPromptStrings;
   voiceEntry: VoiceEntryStrings;
+  voicePacks: VoicePacksStrings;
   /** The simplified Balances tab: your cards, everyone, between others, history. */
   balancesSimple: BalancesSimpleStrings;
   /** Ask Waves day sessions: the history sheet and a past day's read-only view. */
@@ -767,6 +771,8 @@ export interface UiStrings {
       spEyebrow: string;
       spTitle: string;
       spBody: string;
+      spBodyHome: string;
+      spAltHome: string;
       spAlt: string;
       personal: string;
       family: string;
@@ -1864,6 +1870,8 @@ export interface UiStrings {
     notificationsHint: string;
     importSplitwise: string;
     themeRow: string;
+    purposesRow: string;
+    purposesFootnote: string;
     dollarRow: string;
     dollarAsk: string;
     dollarFootnote: string;
@@ -10222,6 +10230,7 @@ const en: UiStrings = {
   askResults: askResultsEn,
   personalTools: personalToolsEn,
   forecast: forecastEn,
+  recurringPay: recurringPayEn,
   loanTerms: loanTermsEn,
   reminders: remindersEn,
   photos: photosEn,
@@ -10229,6 +10238,7 @@ const en: UiStrings = {
   switcher: switcherEn,
   reviewPrompt: reviewPromptEn,
   voiceEntry: voiceEntryEn,
+  voicePacks: voicePacksEn,
   balancesSimple: balancesSimpleEn,
   askSessions: askSessionsEn,
   ledgerImport: ledgerImportEn,
@@ -10889,7 +10899,7 @@ const en: UiStrings = {
       flat: 'Flat or home',
       family: 'Family',
       own: 'Just my own money',
-      work: 'Work expenses',
+      work: 'Work or business',
     },
     suggested: { trip: 'Our trip', flat: 'Our flat', family: 'Family' },
     voiceTitle: 'Say it.\nWe\u2019ll write it.',
@@ -10992,6 +11002,9 @@ const en: UiStrings = {
       spEyebrow: 'Spaces',
       spTitle: 'Each part of life\ngets its own space.',
       spBody: 'Personal, family, trips and work stay separate. Switch between them with one tap.',
+      spBodyHome: 'Personal, family and trips stay separate. Switch between them with one tap.',
+      spAltHome:
+        'Example: three spaces side by side. Personal spending, a family bill due and a trip repayment.',
       spAlt:
         'Example: four spaces side by side. Personal spending, a family bill due, a trip repayment and business claims to approve.',
       personal: 'Personal',
@@ -11761,6 +11774,9 @@ const en: UiStrings = {
     notificationsHint: 'Only what involves me',
     importSplitwise: 'Import your data',
     themeRow: 'Appearance',
+    purposesRow: 'What you use Waves for',
+    purposesFootnote:
+      'Business tools show up when you pick work, or when you belong to a business. Nothing you have saved is ever removed.',
     dollarRow: 'Dollar ($) means',
     dollarAsk: 'Ask each time',
     dollarFootnote:

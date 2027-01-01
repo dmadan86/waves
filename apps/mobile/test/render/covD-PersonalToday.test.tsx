@@ -28,8 +28,18 @@ const txn = (
 });
 
 const h = vi.hoisted(() => ({
-  ledger: { txns: [] as unknown[], budgets: [] as unknown[], recurrings: [] as unknown[] },
-  wealth: { properties: [] as unknown[], tenancies: [] as unknown[] },
+  ledger: {
+    txns: [] as unknown[],
+    budgets: [] as unknown[],
+    recurrings: [] as unknown[],
+    loans: [] as unknown[],
+  },
+  wealth: {
+    properties: [] as unknown[],
+    tenancies: [] as unknown[],
+    investments: [] as unknown[],
+  },
+  goals: { loaded: true, goals: [] as unknown[] },
   verdict: {} as Record<string, unknown>,
   upcoming: [] as unknown[],
   push: vi.fn(),
@@ -40,7 +50,11 @@ const h = vi.hoisted(() => ({
   forecast: false,
 }));
 vi.mock('@/lib/navigation', () => ({ router: { push: h.push, back: vi.fn(), navigate: vi.fn() } }));
-vi.mock('@/lib/openPlanning', () => ({ openPlanning: h.openPlanning }));
+vi.mock('@/lib/openPlanning', async (orig) => ({
+  ...(await orig<object>()),
+  openPlanning: h.openPlanning,
+}));
+vi.mock('@/data/goals', () => ({ useGoals: () => h.goals }));
 vi.mock('@/lib/forecast/enabled', () => ({ useForecastEnabled: () => h.forecast }));
 vi.mock('@/components/forecast/ForecastHomeCard', () => ({ ForecastHomeCard: () => null }));
 vi.mock('@/data/personal', async (orig) => ({
@@ -55,7 +69,7 @@ vi.mock('@/data/personalWealth', () => ({
 vi.mock('@/data/postRecurring', () => ({ usePostRecurring: () => ({ post: h.post }) }));
 vi.mock('@/lib/auth', () => ({
   useViewerId: () => 'v1',
-  useAuth: () => ({ session: null, isGuest: true }),
+  useAuth: () => ({ session: null, isGuest: true, profile: { country_code: 'IN' } }),
 }));
 vi.mock('@/lib/dismissed', () => ({
   useDismissed: () => ({ dismissed: false, dismiss: h.dismiss }),
@@ -184,7 +198,10 @@ beforeEach(() => {
         active: true,
       },
     ],
+    loans: [],
   };
+  h.wealth.investments = [];
+  h.goals = { loaded: true, goals: [] };
   h.verdict = verdict();
   h.upcoming = [
     {
@@ -269,7 +286,7 @@ describe('PersonalToday', () => {
   });
 
   it('an empty ledger asks for the first expense; a shared scope routes its own way', async () => {
-    h.ledger = { txns: [], budgets: [], recurrings: [] };
+    h.ledger = { txns: [], budgets: [], recurrings: [], loans: [] };
     h.upcoming = [];
     h.verdict = verdict({ status: 'noIncome', nudge: null, safeToday: null });
     const go = {
@@ -296,6 +313,8 @@ describe('PersonalToday', () => {
       monthlyIncome: 100000n,
       paidTxns: [txn('s1', '2026-06-17', 1000n, 'food', 'expense', 'Milk')],
       askSpace: 'g1',
+      payments: [],
+      hasPayments: false,
       needs: 'All set here',
       go,
     };
@@ -312,6 +331,79 @@ describe('PersonalToday', () => {
     await m2.press(p.month);
     expect(m2.text()).toContain(p.income);
     await m2.unmount();
+  });
+});
+
+describe('the money cards on Home', () => {
+  const r = t.recurringPay;
+  const goal = {
+    id: 'goal-1',
+    name: 'Goa',
+    currency: 'INR',
+    target: 100000n,
+    saved: 25000n,
+    dueDate: '2027-01-01',
+    startFrom: null,
+    priority: null,
+  };
+
+  it('with nothing yet, each opens its picker', async () => {
+    h.ledger = { txns: [], budgets: [], recurrings: [], loans: [] };
+    const m = await mountB(<PersonalToday today={TODAY} currency="INR" />);
+    await m.press(`${r.title}. ${r.cardAsk}`);
+    expect(h.push).toHaveBeenLastCalledWith({ pathname: '/recurring-payments', params: {} });
+    await m.press(`${r.loans.title}. ${r.loans.card}`);
+    expect(h.push).toHaveBeenLastCalledWith({ pathname: '/loans/pick', params: {} });
+    await m.press(`${r.investments.title}. ${r.investments.card}`);
+    expect(h.push).toHaveBeenLastCalledWith({ pathname: '/investments/pick', params: {} });
+    expect(m.text()).toContain(r.goals.emptyTitle);
+    await m.unmount();
+  });
+
+  it('with records, each says what is there and opens its list', async () => {
+    h.ledger.loans = [
+      { id: 'l1', status: 'active', counterpart: 'HSBC', kind: 'bank', direction: 'borrowed' },
+      { id: 'l2', status: 'active', counterpart: 'Sam', direction: 'lent' },
+      { id: 'l3', status: 'closed', counterpart: 'Old', direction: 'lent' },
+    ];
+    h.wealth.investments = [{ id: 'i1', status: 'active', name: 'Zerodha', type: 'stocks' }];
+    h.goals = { loaded: true, goals: [goal] };
+    const m = await mountB(<PersonalToday today={TODAY} currency="INR" />);
+    await m.press(`${r.title}. ${r.cardDue.replace('{name}', 'Phone')}`);
+    expect(h.openPlanning).toHaveBeenLastCalledWith('recurring');
+    await m.press(`${r.loans.title}. HSBC and 1 more`);
+    expect(h.openPlanning).toHaveBeenLastCalledWith('loans');
+    await m.press(`${r.investments.title}. Zerodha`);
+    expect(h.push).toHaveBeenLastCalledWith({ pathname: '/investments', params: {} });
+    await m.press(/^Goa, /);
+    expect(h.push).toHaveBeenLastCalledWith({ pathname: '/goals', params: { goal: 'goal-1' } });
+    await m.unmount();
+  });
+
+  it('in a shared space, everything stays in that space', async () => {
+    const scope = {
+      txns: [],
+      budgets: [],
+      upcoming: [],
+      paidTxns: [],
+      payments: [],
+      hasPayments: false,
+      askSpace: 'g1',
+      recordsSpace: 'g1',
+      needs: null,
+      go: {},
+    };
+    const m = await mountB(
+      <PersonalToday today={TODAY} currency="INR" scope={scope as never} bare />,
+    );
+    const params = { space: 'g1' };
+    await m.press(`${r.title}. ${r.cardPosts}`);
+    expect(h.push).toHaveBeenLastCalledWith({ pathname: '/recurring-payments', params });
+    await m.press(`${r.loans.title}. ${r.loans.card}`);
+    expect(h.push).toHaveBeenLastCalledWith({ pathname: '/loans/pick', params });
+    await m.press(r.goals.seeAll);
+    expect(h.push).toHaveBeenLastCalledWith({ pathname: '/goals', params });
+    await m.unmount();
   });
 });
 

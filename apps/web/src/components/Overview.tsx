@@ -32,6 +32,7 @@ import { waves } from '@/lib/waves';
 import { SkeletonRows } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
+import { PurposePrompt } from '@/components/PurposePicker';
 import { ValueTick } from '@/components/ValueTick';
 import { money, signedMoney } from '@/lib/money';
 import { activityAmount, describeActivity, VerbIcon, type ExpenseFigures } from '@/lib/activity';
@@ -249,6 +250,8 @@ export function Overview({ profileId, query }: { profileId: string; query: strin
             </button>
           }
         />
+
+        <PurposePrompt profileId={profileId} />
 
         {/* One dominant answer instead of four boxes of equal weight: are you
             up, down, or square. The per-group rows below carry the detail. */}

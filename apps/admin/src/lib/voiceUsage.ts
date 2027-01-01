@@ -36,6 +36,7 @@ export const ENGINE_CLASS_LABEL: Record<EngineClass, string> = {
 
 export const ENGINE_LABEL: Record<string, string> = {
   phone: 'Phone recogniser',
+  pack: 'Phone, language pack',
   'cloud-stream': 'Cloud, streaming',
   'cloud-batch': 'Cloud, batch',
   none: 'No engine started',

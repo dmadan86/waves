@@ -647,7 +647,17 @@ function PrivateVisual({ t, s }: { t: Clock; s: Strings }) {
 }
 
 // ── page 3 (family, work, own money): spaces ──
-function SpacesVisual({ t, s, businessFirst }: { t: Clock; s: Strings; businessFirst: boolean }) {
+function SpacesVisual({
+  t,
+  s,
+  businessFirst,
+  showWork,
+}: {
+  t: Clock;
+  s: Strings;
+  businessFirst: boolean;
+  showWork: boolean;
+}) {
   const theme = useTheme();
   const amt = useAmount();
   const a = storyAmounts(sampleDinnerAmount(useDefaultCurrency()));
@@ -657,7 +667,12 @@ function SpacesVisual({ t, s, businessFirst }: { t: Clock; s: Strings; businessF
     { name: s.trip, sub: fill(s.youPay, { to: 'Asha' }), v: a.payA },
     { name: s.business, sub: s.claimsApprove, v: a.claims },
   ];
-  const spaces = businessFirst ? [all[3]!, all[0]!, all[1]!, all[2]!] : all;
+  const spaces = businessFirst
+    ? [all[3]!, all[0]!, all[1]!, all[2]!]
+    : showWork
+      ? all
+      : all.slice(0, 3);
+  const turn = 1 / spaces.length;
   return (
     <View style={{ flex: 1, gap: 10 }}>
       <View
@@ -675,8 +690,8 @@ function SpacesVisual({ t, s, businessFirst }: { t: Clock; s: Strings; businessF
             <Beat
               key={sp.name}
               t={t}
-              a={i * 0.25 - 0.04}
-              b={(i + 1) * 0.25}
+              a={i * turn - 0.04}
+              b={(i + 1) * turn}
               mode="show"
               still={i === 0}
               style={{ position: 'absolute', inset: 0 }}
@@ -719,8 +734,8 @@ function SpacesVisual({ t, s, businessFirst }: { t: Clock; s: Strings; businessF
           <Text variant="heading">{amt(sp.v)}</Text>
           <Beat
             t={t}
-            a={i * 0.25 - 0.04}
-            b={(i + 1) * 0.25}
+            a={i * turn - 0.04}
+            b={(i + 1) * turn}
             mode="show"
             still={i === 0}
             style={{
@@ -742,7 +757,17 @@ function SpacesVisual({ t, s, businessFirst }: { t: Clock; s: Strings; businessF
   );
 }
 
-function Visual({ page, s, lead }: { page: StoryPage; s: Strings; lead: boolean }) {
+function Visual({
+  page,
+  s,
+  lead,
+  showWork,
+}: {
+  page: StoryPage;
+  s: Strings;
+  lead: boolean;
+  showWork: boolean;
+}) {
   const t = useLoop(10_000);
   switch (page) {
     case 'add':
@@ -756,13 +781,14 @@ function Visual({ page, s, lead }: { page: StoryPage; s: Strings; lead: boolean 
     case 'private':
       return <PrivateVisual t={t} s={s} />;
     case 'spaces':
-      return <SpacesVisual t={t} s={s} businessFirst={lead} />;
+      return <SpacesVisual t={t} s={s} businessFirst={lead} showWork={showWork} />;
   }
 }
 
 function copy(
   page: StoryPage,
   s: Strings,
+  showWork: boolean,
 ): { eyebrow: string; title: string; body: string; plan?: string } {
   switch (page) {
     case 'add':
@@ -781,13 +807,14 @@ function copy(
     case 'private':
       return { eyebrow: s.privEyebrow, title: s.privTitle, body: s.privBody };
     case 'spaces':
-      return { eyebrow: s.spEyebrow, title: s.spTitle, body: s.spBody };
+      return { eyebrow: s.spEyebrow, title: s.spTitle, body: showWork ? s.spBody : s.spBodyHome };
   }
 }
 
 export function StoryPages({
   pages,
   workLead,
+  showWork,
   initialIndex = 0,
   onBack,
   onDone,
@@ -795,6 +822,8 @@ export function StoryPages({
   pages: readonly StoryPage[];
   /** Work was picked first: the spaces page leads with the business. */
   workLead: boolean;
+  /** Work was picked at all: only then does the spaces page show a business. */
+  showWork: boolean;
   initialIndex?: number;
   onBack: () => void;
   onDone: () => void;
@@ -805,7 +834,7 @@ export function StoryPages({
   const [index, setIndex] = useState(Math.min(initialIndex, pages.length - 1));
   const page = pages[index]!;
   const s = t.firstRun.story;
-  const c = copy(page, s);
+  const c = copy(page, s, showWork);
   const last = index === pages.length - 1;
   const back = (): void => (index === 0 ? onBack() : setIndex(index - 1));
 
@@ -860,11 +889,11 @@ export function StoryPages({
             fewest: s.fewAlt,
             link: s.linkAlt,
             private: s.privAlt,
-            spaces: s.spAlt,
+            spaces: showWork ? s.spAlt : s.spAltHome,
           }[page]
         }
       >
-        <Visual page={page} s={s} lead={workLead} />
+        <Visual page={page} s={s} lead={workLead} showWork={showWork} />
       </View>
       <View style={{ gap: 8, marginTop: 12 }}>
         <Text variant="caption" tone="brand">

@@ -27,7 +27,13 @@ describe('StoryPages', () => {
       const onBack = vi.fn();
       const onDone = vi.fn();
       const m = await mount(
-        <StoryPages pages={ALL} workLead={reduce} onBack={onBack} onDone={onDone} />,
+        <StoryPages
+          pages={ALL}
+          workLead={reduce}
+          showWork={reduce}
+          onBack={onBack}
+          onDone={onDone}
+        />,
       );
       const seen = new Set<string>();
       for (let i = 0; i < ALL.length; i++) {
@@ -54,6 +60,7 @@ describe('StoryPages', () => {
       <StoryPages
         pages={['link', 'spaces']}
         workLead={false}
+        showWork={false}
         initialIndex={9}
         onBack={vi.fn()}
         onDone={onDone}

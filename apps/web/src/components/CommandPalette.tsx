@@ -15,6 +15,7 @@ import { shellStrings } from '@/i18n-shell';
 import { fill } from '@/i18n';
 import { useStrings } from '@/i18n-context';
 import { paletteData, type PaletteData } from '@/lib/paletteData';
+import { usePurposes } from '@/lib/purposes';
 import { filterItems, type PaletteItem } from '@/lib/paletteSearch';
 import { webHidden } from '@/lib/webFeatures';
 
@@ -33,6 +34,7 @@ export function CommandPalette({
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [data, setData] = useState<PaletteData | null>(null);
+  const { showBusiness } = usePurposes(profileId);
 
   useEffect(() => {
     if (!open) return;
@@ -56,7 +58,7 @@ export function CommandPalette({
       { id: 'g-act', group: 'goto', label: t.dash.nav.activity, href: '/activity' },
       { id: 'g-fr', group: 'goto', label: t.dash.nav.friends, href: '/friends' },
       { id: 'g-set', group: 'goto', label: t.settings.title, href: '/settings' },
-    ].filter((i) => !webHidden(i.href)) as PaletteItem[];
+    ].filter((i) => !webHidden(i.href) && (showBusiness || i.id !== 'g-co')) as PaletteItem[];
     if (!data) return base;
     return [
       ...base,
@@ -80,7 +82,7 @@ export function CommandPalette({
         href: `/g/${e.groupId}/expense/${e.id}`,
       })),
     ];
-  }, [data, t, s]);
+  }, [data, t, s, showBusiness]);
 
   const shown = useMemo(() => filterItems(items, query), [items, query]);
   const activeId = shown[active]?.id;

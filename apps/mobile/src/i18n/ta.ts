@@ -13,9 +13,11 @@ import { remindersTa } from './reminders';
 import { photosEn } from './photos';
 import { forecastTa } from './forecast';
 import { personalToolsTa } from './personalTools';
+import { recurringPayEn } from './recurringPay';
 import { switcherTa } from './switcher';
 import { reviewPromptTa } from './reviewPrompt';
 import { voiceEntryTa } from './voiceEntry';
+import { voicePacksTa } from './voicePacks';
 import { balancesSimpleTa } from './balancesSimple';
 import { askSessionsTa } from './askSessions';
 import { ledgerImportTa } from './ledgerImport';
@@ -91,6 +93,7 @@ export const ta: UiStrings = {
   askWaves: askWavesTa,
   askResults: askResultsTa,
   personalTools: personalToolsTa,
+  recurringPay: recurringPayEn,
   forecast: forecastTa,
   loanTerms: loanTermsTa,
   reminders: remindersTa,
@@ -99,6 +102,7 @@ export const ta: UiStrings = {
   switcher: switcherTa,
   reviewPrompt: reviewPromptTa,
   voiceEntry: voiceEntryTa,
+  voicePacks: voicePacksTa,
   balancesSimple: balancesSimpleTa,
   askSessions: askSessionsTa,
   ledgerImport: ledgerImportTa,
@@ -869,6 +873,8 @@ export const ta: UiStrings = {
       spEyebrow: 'இடங்கள்',
       spTitle: 'வாழ்க்கையின் ஒவ்வொரு பகுதிக்கும்\nதனி இடம்.',
       spBody: 'தனிப்பட்டது, குடும்பம், பயணம், பணி தனித்தனியாக இருக்கும். ஒரே தொடுதலில் மாறலாம்.',
+      spBodyHome: 'தனிப்பட்டது, குடும்பம், பயணம் தனித்தனியாக இருக்கும். ஒரே தொடுதலில் மாறலாம்.',
+      spAltHome: 'எடுத்துக்காட்டு: மூன்று இடங்கள் அருகருகே. தனிப்பட்ட செலவு, குடும்பக் கட்டணம், பயணச் செலுத்தல்.',
       spAlt:
         'எடுத்துக்காட்டு: நான்கு இடங்கள் அருகருகே. தனிப்பட்ட செலவு, குடும்பக் கட்டணம், பயணச் செலுத்தல், வணிகக் கோரிக்கைகள்.',
       personal: 'தனிப்பட்டது',
@@ -1629,6 +1635,9 @@ export const ta: UiStrings = {
     notificationsHint: 'என்னைச் சார்ந்தவை மட்டும்',
     importSplitwise: 'உங்கள் தரவை இறக்குமதி செய்',
     themeRow: 'தோற்றம்',
+    purposesRow: 'Waves-ஐ எதற்குப் பயன்படுத்துகிறீர்கள்',
+    purposesFootnote:
+      'பணியைத் தேர்ந்தெடுத்தால், அல்லது ஒரு வணிகத்தில் இருந்தால், வணிகக் கருவிகள் தெரியும். நீங்கள் சேமித்த எதுவும் நீக்கப்படாது.',
     dollarRow: 'டாலர் ($) என்பது',
     dollarAsk: 'ஒவ்வொரு முறையும் கேள்',
     dollarFootnote:

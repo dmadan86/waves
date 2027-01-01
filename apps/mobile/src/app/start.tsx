@@ -24,7 +24,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { format } from '@waves/core';
+import { format, togglePurpose, type Purpose } from '@waves/core';
 import { Avatar, Button, directionalIcon, iconSize, Text, useTheme } from '@waves/ui';
 
 import { HOME_HERO_PHOTOS } from '@/components/home/HomeHeroBackground';
@@ -46,11 +46,11 @@ import {
 } from '@/lib/firstRunFlow';
 import { ensureMicPermission } from '@/lib/micPermission';
 import { router } from '@/lib/navigation';
-import { storyPagesFor, togglePick, type Intent } from '@/lib/onboardingStory';
+import { storyPagesFor } from '@/lib/onboardingStory';
+import { usePurposes } from '@/lib/purposeStore';
 import { usePromptSlot } from '@/lib/promptQueue';
 import { useReducedMotion } from '@/lib/reducedMotion';
 import { COMPACT_TYPE_CAP } from '@/lib/typeCap';
-import { patchUiPrefs } from '@/lib/uiPrefsStore';
 import { useSignedUrl } from '@/lib/useSignedUrl';
 import { useDefaultCurrency } from '@/lib/currency';
 
@@ -129,7 +129,7 @@ export default function StartScreen() {
   usePromptSlot({ id: 'first-run', priority: 1010, active: true });
 
   const [step, setStep] = useState<Step>('hello');
-  const [picks, setPicks] = useState<Intent[]>([]);
+  const [picks, setPicks] = useState<Purpose[]>([]);
   // The field shows the profile's name until the person types; the profile can land a beat late.
   const [typed, setTyped] = useState<string | null>(null);
   const name = typed ?? nameForField(profile?.display_name);
@@ -160,11 +160,18 @@ export default function StartScreen() {
     setStep('intent');
   };
 
+  const purposes = usePurposes();
   const pages = storyPagesFor(picks);
   const afterStory = (): void => (Recorder ? setStep('mic') : void finish());
   const saveIntents = (): void => {
-    if (profile) patchUiPrefs(profile.id, (prefs) => ({ ...prefs, intent: [...picks] }));
+    purposes.setPicks(picks);
     setStep('story');
+  };
+
+  // A skip is an answer too, so neither the phone nor the web asks again.
+  const skipIntents = (): void => {
+    if (!purposes.answered) purposes.skip();
+    void finish();
   };
 
   // ── step 2: the mic ──
@@ -253,9 +260,9 @@ export default function StartScreen() {
     return (
       <IntentStep
         picked={picks}
-        onToggle={(key) => setPicks((now) => togglePick(now, key))}
+        onToggle={(key) => setPicks((now) => togglePurpose(now, key))}
         onContinue={saveIntents}
-        onDemo={() => void finish()}
+        onDemo={skipIntents}
         onBack={() => setStep('hello')}
       />
     );
@@ -265,6 +272,7 @@ export default function StartScreen() {
       <StoryPages
         pages={pages}
         workLead={picks[0] === 'work'}
+        showWork={picks.includes('work')}
         onBack={() => setStep('intent')}
         onDone={afterStory}
       />

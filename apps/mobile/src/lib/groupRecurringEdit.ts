@@ -84,3 +84,37 @@ export function templateFromState(
     notes,
   };
 }
+
+/** A rule that does not exist yet: monthly from today, split equally, paid by whoever is adding it. */
+export function newRuleDraft(input: {
+  id: string;
+  groupId: string;
+  me: string;
+  members: readonly string[];
+  currency: string;
+  name: string;
+  category: string | null;
+  today: string;
+}): GroupRecurringRule {
+  return {
+    id: input.id,
+    groupId: input.groupId,
+    createdBy: input.me,
+    description: input.name,
+    category: input.category,
+    currency: input.currency,
+    amount: 0n,
+    splitParams: { kind: 'equal' },
+    participants: input.members,
+    payers: { [input.me]: 0n },
+    notes: null,
+    cadence: 'monthly',
+    interval: 1,
+    secondDay: null,
+    anchorDate: input.today,
+    nextDate: input.today,
+    endDate: null,
+    status: 'active',
+    lastGeneratedOn: null,
+  };
+}

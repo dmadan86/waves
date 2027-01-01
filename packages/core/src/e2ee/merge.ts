@@ -307,6 +307,8 @@ const FIELDS: Record<string, ReadonlySet<string>> = {
   vehicle: new Set<string>(),
   licence: new Set<string>(),
   child: new Set<string>(),
+  // A savings goal a Family or Couple space shares. An app from before this kind ignores it.
+  goal: new Set<string>(),
   recurring: new Set([
     'txnKind',
     'amount',

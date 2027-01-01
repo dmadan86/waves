@@ -21,6 +21,9 @@ import { PersonalEmpty } from '@/components/personal/PersonalEmpty';
 import { PeriodBars } from '@/components/personal/PeriodBars';
 import { PeriodSwitch } from '@/components/personal/PeriodSwitch';
 import { MINUS, TxnRow } from '@/components/personal/TxnRow';
+import { GoalsHomeSection } from '@/components/goals/GoalsHomeSection';
+import { InvestmentsCard, LoansCard } from '@/components/recurringPayments/MoneyCards';
+import { RecurringPaymentsCard } from '@/components/recurringPayments/RecurringPaymentsCard';
 import { ForecastHomeCard } from '@/components/forecast/ForecastHomeCard';
 import { useForecastEnabled } from '@/lib/forecast/enabled';
 import { CalmBar } from '@/components/calm/SummaryLine';
@@ -51,6 +54,11 @@ import { personalTxnCategoryLabel } from '@/lib/personalTxnCategoryLabel';
 import { WEEK_START } from '@/lib/calendarGrid';
 import { dateTimeFormat } from '@/lib/dateTimeFormat';
 import { router } from '@/lib/navigation';
+import {
+  hasPersonalPayments,
+  personalPayments,
+  type RepeatingPayment,
+} from '@/lib/recurringPayments/summary';
 import { openPlanning } from '@/lib/openPlanning';
 import { entryRecord } from '@/lib/personalEntry';
 import { billRows } from '@/lib/personalUpcoming';
@@ -77,6 +85,12 @@ export interface PeriodScope {
   readonly paidTxns: readonly PersonalTxn[];
   /** The group's id: the Home ask card asks about this space instead of the owner's ledger. */
   readonly askSpace?: string;
+  /** What the space pays again and again, soonest first (Home's Recurring payments card). */
+  readonly payments: readonly RepeatingPayment[];
+  /** Any repeating payment at all, paused ones included. */
+  readonly hasPayments: boolean;
+  /** The space whose shared loans, investments and goals Home lists; absent where it keeps none. */
+  readonly recordsSpace?: string;
   /** The "Needs you" card, or its all-set line. */
   readonly needs: ReactNode;
   readonly go: {
@@ -471,6 +485,20 @@ export function PersonalToday({
           action={t.personal.addExpense}
           onAction={go.add}
         />
+      ) : null}
+
+      <RecurringPaymentsCard
+        payments={scope ? scope.payments : personalPayments(ledger.recurrings)}
+        hasSaved={scope ? scope.hasPayments : hasPersonalPayments(ledger.recurrings)}
+        today={today}
+        space={scope?.askSpace}
+      />
+      {!scope || scope.recordsSpace ? (
+        <>
+          <LoansCard space={scope?.recordsSpace} />
+          <InvestmentsCard space={scope?.recordsSpace} />
+          <GoalsHomeSection space={scope?.recordsSpace} />
+        </>
       ) : null}
 
       {period.kind === 'month' || period.kind === 'year' ? (

@@ -95,7 +95,7 @@ function InvestmentsBody() {
   })).filter((g) => g.rows.length > 0);
 
   const add = (): void =>
-    router.push(limit ? '/paywall' : { pathname: '/investments/add', params: spaceParams(space) });
+    router.push(limit ? '/paywall' : { pathname: '/investments/pick', params: spaceParams(space) });
 
   if (investments.length === 0) {
     return (

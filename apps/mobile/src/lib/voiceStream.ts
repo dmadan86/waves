@@ -165,6 +165,16 @@ export function streamingAvailable(): boolean {
 /** The single owner of the recorder: a buffering capture or a live stream. */
 let active: { cancel: () => void } | null = null;
 
+/** A transcription attached to the capture now owns the recorder. */
+export function ownRecorder(owner: { cancel: () => void }): void {
+  active = owner;
+}
+
+/** `owner` is done with the recorder; nothing changes if another already has it. */
+export function releaseRecorder(owner: { cancel: () => void }): void {
+  if (active === owner) active = null;
+}
+
 /** Release the recorder from whoever holds it (a new capture is starting). */
 function takeRecorder(): void {
   if (active) {
@@ -193,7 +203,8 @@ export interface MicCapture {
   discard: () => Promise<void>;
 }
 
-interface CaptureInternals extends MicCapture {
+/** What an engine attached to the capture needs of it; not for screens. */
+export interface CaptureInternals extends MicCapture {
   readonly buffer: PcmBuffer<ArrayBuffer>;
   /** Stop the recorder, keeping whatever was already forwarded. */
   stopRecorder: () => Promise<void>;

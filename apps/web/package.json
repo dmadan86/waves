@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
-    "@sentry/nextjs": "^11.29.0",
+    "@sentry/nextjs": "^11.30.0",
     "@supabase/supabase-js": "^2.121.0",
     "@waves/agent-mcp": "workspace:*",
     "@waves/api-client": "workspace:*",

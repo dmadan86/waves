@@ -15,7 +15,7 @@
     "@supabase/supabase-js": "^2.121.0",
     "@waves/api-client": "workspace:*",
     "@waves/core": "workspace:*",
-    "hono": "^5.0.5",
+    "hono": "^5.0.6",
     "next": "^16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

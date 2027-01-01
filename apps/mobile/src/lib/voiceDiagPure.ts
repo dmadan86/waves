@@ -3,7 +3,7 @@
  * heard the sentence and how fast it got going. Never shown in production.
  */
 
-export type DiagEngine = 'cloud-stream' | 'cloud-batch' | 'phone';
+export type DiagEngine = 'cloud-stream' | 'cloud-batch' | 'phone' | 'pack';
 
 export interface VoiceDiag {
   engine: DiagEngine;
