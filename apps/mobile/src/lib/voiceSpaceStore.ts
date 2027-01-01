@@ -32,6 +32,7 @@ import {
 export function profileStore<T>(prefix: string, empty: T) {
   let owner: string | null = null;
   let value = empty;
+  let reading: Promise<void> = Promise.resolve();
   const subs = new Set<() => void>();
   const emit = (): void => subs.forEach((fn) => fn());
   const set = (next: T): void => {
@@ -48,7 +49,8 @@ export function profileStore<T>(prefix: string, empty: T) {
     if (!profileId) return;
     try {
       const raw = await AsyncStorage.getItem(`${prefix}:${profileId}`);
-      if (owner === profileId && raw) {
+      // Something set while the disk was being read is newer than what it holds.
+      if (owner === profileId && raw && value === empty) {
         value = JSON.parse(raw) as T;
         emit();
       }
@@ -56,9 +58,17 @@ export function profileStore<T>(prefix: string, empty: T) {
       // A bad or missing local value is the empty one.
     }
   };
+  /** Resolves once this person's value has been read from the phone. */
+  const ready = (profileId: string): Promise<void> => {
+    if (owner !== profileId) reading = load(profileId);
+    return reading;
+  };
   const use = (): readonly [T, (next: T) => void] => {
     const profileId = useViewerId();
-    useEffect(() => void load(profileId), [profileId]);
+    useEffect(() => {
+      if (profileId) void ready(profileId);
+      else void load(null);
+    }, [profileId]);
     const current = useSyncExternalStore(
       (fn) => {
         subs.add(fn);
@@ -68,7 +78,7 @@ export function profileStore<T>(prefix: string, empty: T) {
     );
     return [current, set];
   };
-  return { use, get: () => value, set };
+  return { use, get: () => value, set, ready };
 }
 
 // ───────────────────────────────────────────────────────── default space ──

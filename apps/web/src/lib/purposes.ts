@@ -96,24 +96,37 @@ async function load(profileId: string): Promise<void> {
   }
   if (Date.now() - readAt < STALE_MS) return;
   readAt = Date.now();
+  const inCompanyBefore = state.inCompany;
   const [prefs, company] = await Promise.allSettled([readPrefs(), readInCompany()]);
   if (state.owner !== profileId) return;
   const remote = prefs.status === 'fulfilled' ? purposesFromPrefs(prefs.value) : state.answer;
   set({
     owner: profileId,
     answer: remote.at >= state.answer.at ? remote : state.answer,
-    inCompany: company.status === 'fulfilled' ? company.value : state.inCompany,
+    // A business created while this was being read is not in what it read.
+    inCompany:
+      company.status === 'fulfilled' && state.inCompany === inCompanyBefore
+        ? company.value
+        : state.inCompany,
     loaded: prefs.status === 'fulfilled',
   });
   // A failed read is tried again by the next page, not a minute later.
   if (prefs.status === 'rejected' || company.status === 'rejected') readAt = 0;
 }
 
-/** Saved to the account; throws (and changes nothing) when it could not be. */
-export async function savePurposes(profileId: string, picks: readonly Purpose[]): Promise<void> {
-  const answer = { picks: [...picks], at: Date.now() };
-  const next = prefsWithPurposes(await readPrefs(), answer);
-  await waves.updateProfile({ ui_prefs: next });
+/**
+ * Saved to the account; throws (and changes nothing) when it could not be. `change` gets the
+ * answer as the account has it now, so a tap before the page has read it loses nothing.
+ * shortcut: the whole `ui_prefs` bag is written back, so a phone saving another preference in the
+ * same moment can lose it; move to a server-side merge if a third writer appears.
+ */
+export async function savePurposes(
+  profileId: string,
+  change: (now: readonly Purpose[]) => readonly Purpose[],
+): Promise<void> {
+  const prefs = await readPrefs();
+  const answer = { picks: [...change(purposesFromPrefs(prefs).picks)], at: Date.now() };
+  await waves.updateProfile({ ui_prefs: prefsWithPurposes(prefs, answer) });
   if (state.owner === profileId) set({ ...state, answer, loaded: true });
 }
 

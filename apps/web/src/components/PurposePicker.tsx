@@ -79,7 +79,7 @@ export function PurposePrompt({ profileId }: { profileId: string }) {
     setBusy(true);
     setFailed(false);
     try {
-      await savePurposes(profileId, picks);
+      await savePurposes(profileId, () => picks);
     } catch {
       setFailed(true);
     } finally {

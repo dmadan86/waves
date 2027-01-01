@@ -18,9 +18,11 @@ const TILES: Record<Purpose, { icon: keyof typeof Ionicons.glyphMap; tint: TintN
 
 export function PurposeTiles({
   picked,
+  disabled = false,
   onToggle,
 }: {
   picked: readonly Purpose[];
+  disabled?: boolean;
   onToggle: (key: Purpose) => void;
 }) {
   const theme = useTheme();
@@ -34,9 +36,10 @@ export function PurposeTiles({
         return (
           <Pressable
             key={key}
+            disabled={disabled}
             onPress={() => onToggle(key)}
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: on }}
+            accessibilityState={{ checked: on, disabled }}
             accessibilityLabel={s.intents[key]}
             style={{
               minHeight: 60,
