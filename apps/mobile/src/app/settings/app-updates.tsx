@@ -7,12 +7,15 @@ import { directionalIcon, iconSize, Text, useTabBarClearance, useTheme } from '@
 
 import { ListRow, PlainHeader, RowTile, StandardCard } from '@/components/standard';
 import { LargeTitle, useCollapsingTitle } from '@/components/standard/CollapsingTitle';
+import { UpdateRing } from '@/components/UpdateRing';
 import { useStrings } from '@/i18n';
 import { router } from '@/lib/navigation';
 import { useAppStatus } from '@/lib/appStatus';
 import { formatUpdateDate, shortUpdateId, storeUpdateRow } from '@/lib/otaStatus';
 import { markOtaPending, restartIntoUpdate } from '@/lib/otaUpdate';
 import { loadUpdates } from '@/lib/restart';
+import { useStoreUpdate } from '@/lib/storeUpdate';
+import { storeRow } from '@/lib/storeUpdatePhase';
 
 /** The native build number, or null when expo-application is absent from this binary. */
 function buildNumber(): string | null {
@@ -42,6 +45,7 @@ export default function AppUpdatesScreen() {
   const [collapseRef, collapse] = useCollapsingTitle();
   const { t } = useStrings();
   const { installed, latestVersion, openStore } = useAppStatus();
+  const { storePhase, update: startStoreUpdate, restart: finishStoreUpdate } = useStoreUpdate();
   const [showTech, setShowTech] = useState(false);
   const updates = loadUpdates();
   const enabled = updates?.isEnabled === true;
@@ -101,7 +105,33 @@ export default function AppUpdatesScreen() {
       }[phase];
 
   const build = buildNumber();
-  const store = storeUpdateRow(installed, latestVersion);
+  const policy = storeUpdateRow(installed, latestVersion);
+  const store = storeRow(storePhase, policy);
+  const available =
+    policy === 'available'
+      ? t.otaUpdates.storeAvailable.replace('{version}', latestVersion ?? '')
+      : t.storeUpdate.available;
+  const downloaded = storePhase.kind === 'downloading' ? storePhase.progress : null;
+  const storeLine =
+    store.kind === 'current'
+      ? t.otaUpdates.storeCurrent
+      : storePhase.kind === 'ready'
+        ? t.storeUpdate.readyTitle
+        : storePhase.kind === 'downloading'
+          ? downloaded === null
+            ? t.storeUpdate.downloading
+            : `${t.storeUpdate.downloadingAction} ${Math.round(downloaded * 100)}%`
+          : available;
+  // The same update the card above the navigation runs; the store page is only
+  // for a build the store itself has nothing to say about.
+  const storeAction =
+    store.kind === 'store-page'
+      ? { label: t.otaUpdates.storeUpdate, run: openStore }
+      : storePhase.kind === 'ready'
+        ? { label: t.storeUpdate.restart, run: finishStoreUpdate }
+        : storePhase.kind === 'available'
+          ? { label: t.otaUpdates.storeUpdate, run: startStoreUpdate }
+          : null;
   const overTheAir = enabled && updates?.isEmbeddedLaunch === false;
   const updatedOn = overTheAir ? formatUpdateDate(updates?.createdAt ?? null) : '';
   const tech: [string, string][] = [
@@ -146,23 +176,25 @@ export default function AppUpdatesScreen() {
         </StandardCard>
 
         <StandardCard style={{ paddingVertical: theme.spacing.sm }}>
-          {store !== 'none' ? (
+          {store.kind !== 'none' ? (
             <ListRow
               leading={tile('storefront-outline')}
               title={t.otaUpdates.storeTitle}
-              subtitle={
-                store === 'available'
-                  ? t.otaUpdates.storeAvailable.replace('{version}', latestVersion ?? '')
-                  : t.otaUpdates.storeCurrent
-              }
+              subtitle={storeLine}
               divider
               accessibilityRole="text"
               trailing={
-                store === 'available' ? (
+                store.kind === 'current' ? (
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={iconSize.lg}
+                    color={theme.color.positive}
+                  />
+                ) : storeAction ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={t.otaUpdates.storeUpdate}
-                    onPress={openStore}
+                    accessibilityLabel={storeAction.label}
+                    onPress={storeAction.run}
                     style={{
                       paddingHorizontal: theme.spacing.md,
                       paddingVertical: 6,
@@ -174,15 +206,11 @@ export default function AppUpdatesScreen() {
                       variant="caption"
                       style={{ color: theme.color.onBrand, fontWeight: '600' }}
                     >
-                      {t.otaUpdates.storeUpdate}
+                      {storeAction.label}
                     </Text>
                   </Pressable>
                 ) : (
-                  <Ionicons
-                    name="checkmark-circle"
-                    size={iconSize.lg}
-                    color={theme.color.positive}
-                  />
+                  <UpdateRing phase={storePhase} />
                 )
               }
             />
