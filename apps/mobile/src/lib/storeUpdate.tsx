@@ -68,6 +68,8 @@ const DISMISSED_KEY = 'waves.storeUpdate.dismissed';
 interface StoreUpdateValue {
   /** What the bar should show, already net of a "Not now" for this version. */
   readonly phase: UpdatePhase;
+  /** The same, ignoring "Not now": Settings still offers what the bar put away. */
+  readonly storePhase: UpdatePhase;
   /** Start the update: Play's sheet on Android, the store page on iOS. */
   readonly update: () => void;
   /** Install a downloaded update and restart (Android). */
@@ -78,6 +80,7 @@ interface StoreUpdateValue {
 
 const StoreUpdateContext = createContext<StoreUpdateValue>({
   phase: NO_UPDATE,
+  storePhase: NO_UPDATE,
   update: () => {},
   restart: () => {},
   dismiss: () => {},
@@ -186,6 +189,7 @@ export function StoreUpdateProvider({ children }: { children: ReactNode }) {
   const value = useMemo<StoreUpdateValue>(
     () => ({
       phase: isPutOff(phase, dismissed) ? NO_UPDATE : phase,
+      storePhase: phase,
       update,
       restart,
       dismiss,

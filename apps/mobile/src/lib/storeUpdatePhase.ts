@@ -121,3 +121,31 @@ export function newerStoreVersion(installed: string | null, lookup: unknown): st
 export function isPutOff(phase: UpdatePhase, dismissedVersion: string | null): boolean {
   return phase.kind === 'available' && dismissedVersion === phase.version;
 }
+
+/** An arc that says "started" while the size of the download is unknown. */
+const UNKNOWN_SHARE = 0.08;
+
+/** How much of the ring around the mark is drawn, 0 (no ring) to 1 (closed). */
+export function ringShare(phase: UpdatePhase): number {
+  if (phase.kind === 'ready') return 1;
+  if (phase.kind === 'downloading') return Math.max(UNKNOWN_SHARE, phase.progress ?? 0);
+  return 0;
+}
+
+/**
+ * The store row on Settings > App updates.
+ *
+ * The store itself is believed first: when it has an offer, a download or a
+ * finished one, the row carries the same update the card does (`in-app`).
+ * Otherwise the release policy decides, and all it can offer is the store page.
+ */
+export type StoreRow =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'current' }
+  | { readonly kind: 'store-page' }
+  | { readonly kind: 'in-app'; readonly phase: Exclude<UpdatePhase, { kind: 'none' }> };
+
+export function storeRow(phase: UpdatePhase, policy: 'none' | 'available' | 'current'): StoreRow {
+  if (phase.kind !== 'none') return { kind: 'in-app', phase };
+  return { kind: policy === 'available' ? 'store-page' : policy };
+}

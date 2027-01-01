@@ -4984,7 +4984,8 @@ export const ar: UiStrings = {
   storeUpdate: {
     available: 'يتوفر إصدار جديد',
     downloading: 'جارٍ تنزيل التحديث',
-    ready: 'تم تنزيل التحديث. أعد التشغيل لإكماله.',
+    readyTitle: 'تم تنزيل التحديث',
+    ready: 'أعد التشغيل لإكماله.',
     downloadingAction: 'جارٍ التنزيل',
     restart: 'إعادة التشغيل',
     notNow: 'ليس الآن',
