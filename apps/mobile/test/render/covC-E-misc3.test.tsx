@@ -144,7 +144,7 @@ describe('UpdateBar', () => {
       text(<UpdateBar />);
       m.phase = { kind: 'ready' };
       H.reset();
-      text(<UpdateBar />);
+      expect(text(<UpdateBar />)).toContain('Update downloaded');
       await H.fire();
     }
     expect(m.store.update).toHaveBeenCalled();
