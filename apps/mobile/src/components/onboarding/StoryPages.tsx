@@ -672,6 +672,7 @@ function SpacesVisual({
     : showWork
       ? all
       : all.slice(0, 3);
+  const turn = 1 / spaces.length;
   return (
     <View style={{ flex: 1, gap: 10 }}>
       <View
@@ -689,8 +690,8 @@ function SpacesVisual({
             <Beat
               key={sp.name}
               t={t}
-              a={i * 0.25 - 0.04}
-              b={(i + 1) * 0.25}
+              a={i * turn - 0.04}
+              b={(i + 1) * turn}
               mode="show"
               still={i === 0}
               style={{ position: 'absolute', inset: 0 }}
@@ -733,8 +734,8 @@ function SpacesVisual({
           <Text variant="heading">{amt(sp.v)}</Text>
           <Beat
             t={t}
-            a={i * 0.25 - 0.04}
-            b={(i + 1) * 0.25}
+            a={i * turn - 0.04}
+            b={(i + 1) * turn}
             mode="show"
             still={i === 0}
             style={{

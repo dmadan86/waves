@@ -16,7 +16,7 @@ export default function PurposesSettingsScreen() {
   const theme = useTheme();
   const clearance = useTabBarClearance();
   const { t } = useStrings();
-  const { picks, setPicks } = usePurposes();
+  const { picks, ready, setPicks } = usePurposes();
 
   return (
     <Screen edges={[]}>
@@ -37,7 +37,11 @@ export default function PurposesSettingsScreen() {
         <Text variant="body" tone="muted">
           {t.firstRun.intentHint}
         </Text>
-        <PurposeTiles picked={picks} onToggle={(key) => setPicks(togglePurpose(picks, key))} />
+        <PurposeTiles
+          picked={picks}
+          disabled={!ready}
+          onToggle={(key) => setPicks(togglePurpose(picks, key))}
+        />
         <Text variant="micro" tone="muted" align="center">
           {t.account.purposesFootnote}
         </Text>

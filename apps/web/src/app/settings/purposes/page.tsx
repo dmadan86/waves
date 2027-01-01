@@ -33,7 +33,7 @@ function Purposes({ profileId }: { profileId: string }) {
     setBusy(true);
     setFailed(false);
     try {
-      await savePurposes(profileId, togglePurpose(picks, key));
+      await savePurposes(profileId, (now) => togglePurpose(now, key));
     } catch {
       setFailed(true);
     } finally {

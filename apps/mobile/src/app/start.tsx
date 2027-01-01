@@ -170,7 +170,7 @@ export default function StartScreen() {
 
   // A skip is an answer too, so neither the phone nor the web asks again.
   const skipIntents = (): void => {
-    if (!purposes.answered) purposes.setPicks([]);
+    if (!purposes.answered) purposes.skip();
     void finish();
   };
 
