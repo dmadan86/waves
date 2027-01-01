@@ -42,6 +42,44 @@ export function PostCard({ post, outline = false }: { post: Post; outline?: bool
   );
 }
 
+/** Figures side by side; scrolls inside itself on a phone, so the page never does. */
+function PostTable({ caption, head, rows }: { caption: string; head: string[]; rows: string[][] }) {
+  const end = (i: number) => (i === 0 ? 'text-start' : 'text-end');
+  return (
+    <div role="region" aria-label={caption} tabIndex={0} className="mt-6 overflow-x-auto">
+      <table className="w-full border-collapse text-[0.92rem] leading-[1.5] tabular-nums">
+        <caption className="pb-2 text-start text-[0.85rem] text-ink-3">{caption}</caption>
+        <thead>
+          <tr className="border-b border-line text-ink">
+            {head.map((h, i) => (
+              <th key={h} scope="col" className={`py-2 pe-4 font-semibold last:pe-0 ${end(i)}`}>
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row[0]} className="border-b border-line">
+              {row.map((cell, i) =>
+                i === 0 ? (
+                  <th key={i} scope="row" className="py-2 pe-4 text-start font-medium text-ink">
+                    {cell}
+                  </th>
+                ) : (
+                  <td key={i} className="py-2 pe-4 text-end whitespace-nowrap last:pe-0">
+                    {cell}
+                  </td>
+                ),
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** Reading column: ~65 characters wide, generous leading, design-token colours only. */
 export function PostBody({ body }: { body: Block[] }) {
   return (
@@ -59,15 +97,29 @@ export function PostBody({ body }: { body: Block[] }) {
             {b.h}
           </h2>
         ) : 'img' in b ? (
-          <Image
-            key={i}
-            src={b.img}
-            alt={b.alt}
-            width={b.width}
-            height={b.height}
-            unoptimized
-            className="mt-8 h-auto w-full rounded-xl"
-          />
+          <figure key={i} className={b.phone ? 'mx-auto mt-8 max-w-[26rem]' : 'mt-8'}>
+            <Image
+              src={b.img}
+              alt={b.alt}
+              width={b.width}
+              height={b.height}
+              unoptimized
+              className="h-auto w-full rounded-xl"
+            />
+            {b.caption ? (
+              <figcaption className="mt-2 text-[0.85rem] leading-[1.6] text-ink-3">
+                {b.caption}
+              </figcaption>
+            ) : null}
+          </figure>
+        ) : 'table' in b ? (
+          <PostTable key={i} {...b.table} />
+        ) : 'link' in b ? (
+          <p key={i} className="mt-5">
+            <Link href={b.link} className="text-blue underline">
+              {b.text}
+            </Link>
+          </p>
         ) : (
           <ul key={i} className="mt-5 list-disc space-y-2 ps-6 marker:text-ink-3">
             {b.list.map((item) => (
