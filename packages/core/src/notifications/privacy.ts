@@ -5,7 +5,7 @@
  * only what leaves the server for the lock screen is made generic.
  */
 
-import { copyFor, interpolate, NotificationKind } from './copy';
+import { appNameOf, copyFor, interpolate, NotificationKind, type NotifyingApp } from './copy';
 import { renderNotification, type NotificationFacts, type RenderedNotification } from './render';
 
 /** Group types whose notifications stay generic: couple, and home (the family space). */
@@ -64,13 +64,14 @@ export function renderPrivateNotification(
   facts: NotificationFacts,
   locale: string,
   fallback?: RenderedNotification,
+  app: NotifyingApp = 'waves',
 ): RenderedNotification {
   const stripped: NotificationFacts = { ...facts, amount: undefined, description: undefined };
   const template = copyFor(locale).notifications[kind as NotificationKind];
   // An unknown kind only has the stored English row, which may hold the amount.
   if (!template) return { title: kind, body: '' };
   if (!/\{(amount|amountOf|description)\}/.test(template.title + template.body)) {
-    return renderNotification(kind, stripped, locale, fallback);
+    return renderNotification(kind, stripped, locale, fallback, app);
   }
   const words = GENERIC[locale] ?? GENERIC.en;
   const shape: Shape =
@@ -82,6 +83,6 @@ export function renderPrivateNotification(
   const group = facts.group?.trim() || copyFor(locale).notificationFallbacks.group;
   return {
     title: interpolate(words[shape], { actor: facts.counterparty ?? '', group }),
-    body: words.body,
+    body: words.body.replace('Waves', appNameOf(app)),
   };
 }

@@ -19,6 +19,7 @@
  * Expo takes at most 100 messages per request, so the chunking lives here too.
  */
 
+import type { NotifyingApp } from './copy';
 import { renderPrivateNotification } from './privacy';
 import { renderNotification, type NotificationFacts } from './render';
 
@@ -62,16 +63,22 @@ export interface PushBatch {
   readonly targets: readonly PushTarget[];
 }
 
-export function buildPushBatch(rows: readonly PushableNotification[]): PushBatch {
+export function buildPushBatch(
+  rows: readonly PushableNotification[],
+  app: NotifyingApp = 'waves',
+): PushBatch {
   const messages: ExpoPushMessage[] = [];
   const targets: PushTarget[] = [];
 
   for (const row of rows) {
     const render = row.private ? renderPrivateNotification : renderNotification;
-    const { title, body } = render(row.kind, row.facts ?? {}, row.locale ?? 'en', {
-      title: row.title,
-      body: row.body,
-    });
+    const { title, body } = render(
+      row.kind,
+      row.facts ?? {},
+      row.locale ?? 'en',
+      { title: row.title, body: row.body },
+      app,
+    );
 
     for (const token of row.tokens) {
       messages.push({

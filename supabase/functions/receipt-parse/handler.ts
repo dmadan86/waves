@@ -25,7 +25,14 @@
  */
 
 import { checkReceipt, type ParsedReceipt } from '../_shared/core.js';
-import { HttpError, json, requireMembership, type SupabaseClient } from '../_shared/auth.ts';
+import {
+  HttpError,
+  json,
+  personalOnly,
+  requireMembership,
+  type AppSchema,
+  type SupabaseClient,
+} from '../_shared/auth.ts';
 import { readPath } from '../r2-sign/handler.ts';
 
 /** The media type the model is told, keyed off the stored object's extension. */
@@ -241,6 +248,8 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
 }
 
 export interface Deps {
+  /** Whose request: a business bill is only read, because kept receipts are personal records. */
+  readonly schema?: AppSchema;
   readonly env: (name: string) => string | undefined;
   readonly caller: SupabaseClient;
   readonly service: SupabaseClient;
@@ -286,6 +295,9 @@ export async function handleReceiptParse(request: Request, deps: Deps): Promise<
     // No group: the caller's own monthly scan quota is the only gate, nothing is
     // stored or recorded (a receipt row belongs to a group), the photo rides inline.
     const grouped = typeof body.groupId === 'string' && body.groupId.length > 0;
+    if (deps.schema === 'business' && grouped) {
+      throw personalOnly('A receipt kept in a group');
+    }
     if (!grouped) {
       if (body.storagePath || body.receiptId) {
         throw new HttpError(400, 'BAD_INPUT', 'A scan without a group cannot use stored images');

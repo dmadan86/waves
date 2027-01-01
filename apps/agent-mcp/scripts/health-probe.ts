@@ -6,6 +6,9 @@
  *
  * 1. Boot: POST `{}` to every deployed edge function with the publishable key. A function that answers at all
  *    (even 400/401) has booted; BOOT_ERROR, WORKER_ERROR or a 502/503/504/546 means it is down.
+ *    While none of the business-* functions is deployed, Waves Business is not released and they are skipped.
+ *    Once one of them answers, a missing one fails like any other.
+ *    business-receipt-parse and business-voice-stream are not listed: they are not deployed for launch.
  * 2. Read: /sync pull signed in as a dedicated health account.
  * 3. Write: through the MCP server (the same path as the assistant connector and expense-write), add an expense
  *    to the health account's own group, then delete it.
@@ -71,6 +74,19 @@ const FUNCTIONS = [
   'revenuecat-webhook',
   'admob-ssv',
   'market',
+  'business-export-data',
+  'business-invite-accept',
+  'business-invite-mint',
+  'business-market',
+  'business-notify-fanout',
+  'business-r2-sign',
+  'business-revenuecat-webhook',
+  'business-storage-recount',
+  'business-storage-sweep',
+  'business-sync',
+  'business-two-step-authenticator',
+  'business-two-step-trust',
+  'business-ota',
 ];
 const DOWN_STATUS = new Set([502, 503, 504, 546]);
 const DOWN_CODE = /BOOT_ERROR|WORKER_ERROR|WORKER_LIMIT|Function failed to start/i;
@@ -91,6 +107,7 @@ const fail = (line: string) => {
 };
 
 async function bootCheck(): Promise<void> {
+  const missing: string[] = [];
   await Promise.all(
     FUNCTIONS.map(async (fn) => {
       try {
@@ -105,7 +122,7 @@ async function bootCheck(): Promise<void> {
           signal: AbortSignal.timeout(30_000),
         });
         const text = (await res.text()).slice(0, 200);
-        if (res.status === 404 && /not found/i.test(text)) fail(`${fn}: not deployed (404)`);
+        if (res.status === 404 && /not found/i.test(text)) missing.push(fn);
         else if (DOWN_STATUS.has(res.status) || DOWN_CODE.test(text))
           fail(`${fn}: down (${res.status}) ${text}`);
         else log(`ok   ${fn} (${res.status})`);
@@ -114,6 +131,12 @@ async function bootCheck(): Promise<void> {
       }
     }),
   );
+  const business = FUNCTIONS.filter((fn) => fn.startsWith('business-'));
+  const released = business.some((fn) => !missing.includes(fn));
+  if (!released)
+    log(`skip ${business.length} business-* functions (Waves Business is not deployed)`);
+  for (const fn of missing)
+    if (released || !business.includes(fn)) fail(`${fn}: not deployed (404)`);
 }
 
 async function ensureHealthAccount(): Promise<void> {

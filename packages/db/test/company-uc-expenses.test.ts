@@ -615,5 +615,5 @@ describe('reimbursement', () => {
       ).rows[0].b;
       expect(BigInt(before.balance) - BigInt(after.balance)).toBe(1000n);
     }));
-  it.todo('C0472 reversal of a reimbursement: Missing (no RPC)');
+  // C0472, reversing a reimbursement: company-catalogue-gaps.test.ts.
 });

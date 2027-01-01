@@ -600,5 +600,5 @@ describe('sites (projects)', () => {
         ]),
       );
     }));
-  it.todo('C0593 vendor bill tagged to a site: Missing');
+  // C0593, a vendor bill for a site: company-catalogue-gaps.test.ts.
 });
