@@ -201,8 +201,8 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/noto-sans-devanagari':
-        specifier: ^5.3.2
-        version: 5.3.2
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/noto-sans-tamil':
         specifier: ^5.3.1
         version: 5.3.1
@@ -3077,8 +3077,8 @@ packages:
   '@fontsource/noto-sans-arabic@5.3.1':
     resolution: {integrity: sha512-kQoLozJlnAR0r5FUiY/oeZ1B73CDFvETdtgG4nmmDaZli8R4jWWxoBQbeq2LB/jDmf9k35/NwgnZe4xfwBITcg==}
 
-  '@fontsource/noto-sans-devanagari@5.3.2':
-    resolution: {integrity: sha512-+Xavw/t+nCMCdfY/SF0HSkObUjBK09I60fKTy4JMK8jEHKy1ihXJksO47qyiwN9ZH3JviQubvIKJCA3yfHiPHA==}
+  '@fontsource/noto-sans-devanagari@6.0.0':
+    resolution: {integrity: sha512-gDOWkfmsrB/ohAcqm3tH8VHktFpp6mm/ykY3E563Qs4ytUBWx6kZHqZPlyUUo0PVzsQgjW8HOJOjyMxBF3o2Bg==}
 
   '@fontsource/noto-sans-tamil@5.3.1':
     resolution: {integrity: sha512-cAXcviqqdgi8I1dtS8ijIyPN+69aDfVZFthQKUuq8J7KyLSwfmIzy3e24Kz28hHPs5iv6wL2GQkZMuiqSOzZCA==}
@@ -17554,7 +17554,7 @@ snapshots:
 
   '@fontsource/noto-sans-arabic@5.3.1': {}
 
-  '@fontsource/noto-sans-devanagari@5.3.2': {}
+  '@fontsource/noto-sans-devanagari@6.0.0': {}
 
   '@fontsource/noto-sans-tamil@5.3.1': {}
 
