@@ -136,7 +136,7 @@ export default function OfflineVoiceScreen() {
         <Text tone="muted">{s.body}</Text>
         {packs.length > 0 ? (
           <StandardCard style={{ paddingVertical: theme.spacing.sm }}>
-            {packs.map(row)}
+            {packs.map((pack, index) => row(pack, index))}
           </StandardCard>
         ) : null}
         <Text variant="caption" tone="muted">
