@@ -28,7 +28,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Client } from 'pg';
 
-import { asRole, connect, expectDenied } from './helpers.js';
+import { asRole, connect, expectDenied, roomInWindow } from './helpers.js';
 
 let client: Client;
 
@@ -730,6 +730,7 @@ describe('the rate limit is on the person, not only on the key', () => {
       await setKnob('api_rate_limit_per_minute_user', 2);
 
       const first = await mintPersonalToken(['expenses.read']);
+      await roomInWindow(client, 60, 5);
       expect(await authorize(first, 'expenses.read')).toMatchObject({ allowed: true });
       expect(await authorize(first, 'expenses.read')).toMatchObject({ allowed: true });
       expect(await authorize(first, 'expenses.read')).toMatchObject({ allowed: false });
@@ -745,6 +746,7 @@ describe('the rate limit is on the person, not only on the key', () => {
     await asRole(client, 'authenticated', auth(userProfile), async () => {
       await setKnob('api_rate_limit_per_minute_user', 1);
       const token = await mintPersonalToken(['expenses.read']);
+      await roomInWindow(client, 60, 5);
       await authorize(token, 'expenses.read');
 
       const verdict = await authorize(token, 'expenses.read');

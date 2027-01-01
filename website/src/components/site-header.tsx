@@ -55,6 +55,7 @@ export function SiteHeader({
   appUrl,
   anchorBase = '',
   onDark = false,
+  followSections = false,
 }: {
   locale: Locale;
   nav: Nav;
@@ -63,9 +64,12 @@ export function SiteHeader({
   anchorBase?: string;
   /** The page opens on a dark hero: use the dark tokens until the bar detaches on scroll. */
   onDark?: boolean;
+  /** A full-width bar that takes the colour of the section under it (say/motion.tsx, say.css). */
+  followSections?: boolean;
 }) {
   const pathname = usePathname();
-  const [scrolled, setScrolled] = useState(false);
+  const [pastTop, setPastTop] = useState(false);
+  const scrolled = pastTop && !followSections; // detached into the floating pill
   const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null);
   const [langOpenOn, setLangOpenOn] = useState<string | null>(null);
   const menuOpen = menuOpenOn === pathname;
@@ -82,7 +86,7 @@ export function SiteHeader({
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 10);
+    const onScroll = () => setPastTop(window.scrollY > 10);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -176,11 +180,15 @@ export function SiteHeader({
   };
 
   // Just under the bar, which sits lower once it detaches on scroll.
-  const panelTop = scrolled ? 'top-[4.25rem] sm:top-[5.25rem]' : 'top-14 sm:top-[4.5rem]';
+  const panelTop = scrolled
+    ? 'top-[4.25rem] sm:top-[5.25rem]'
+    : `top-14 ${followSections ? 'sm:top-[5rem]' : 'sm:top-[4.5rem]'}`;
   // From sm up the panel is a card under the button; the bar's side padding is 2rem (3.25rem detached).
   const cardEnd = scrolled
     ? 'sm:end-[max(3.25rem,calc((100vw-73rem)/2+2rem))]'
-    : 'sm:end-[max(2rem,calc((100vw-73rem)/2+2rem))]';
+    : followSections
+      ? 'sm:end-[max(2rem,calc((100vw-77.5rem)/2+2rem))]'
+      : 'sm:end-[max(2rem,calc((100vw-73rem)/2+2rem))]';
   const closeMenu = () => setMenuOpenOn(null);
 
   return (
@@ -195,13 +203,13 @@ export function SiteHeader({
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-all duration-200 ${
           scrolled ? 'px-3 pt-3 sm:px-5 bg-transparent' : 'px-0 pt-0'
-        } ${onDark && !scrolled && !sheetOpen ? 'on-dark' : ''}`}
+        } ${onDark && !scrolled && !sheetOpen ? 'on-dark' : ''} ${followSections ? 'say-header' : ''}`}
       >
         <div
           className={`mx-auto flex h-14 max-w-[73rem] items-center gap-3 px-5 transition-all sm:h-16 sm:px-8 ${
             scrolled
               ? 'rounded-2xl border border-white/12 bg-[color:var(--w-paper)]/88 shadow-[var(--w-shadow-md)] backdrop-blur-xl'
-              : sheetOpen
+              : sheetOpen && !followSections
                 ? 'bg-bg'
                 : 'bg-transparent'
           }`}
@@ -225,10 +233,13 @@ export function SiteHeader({
           </nav>
 
           <div className="ms-auto flex items-center gap-1">
-            <ThemeToggle
-              label={nav.theme}
-              names={{ system: nav.themeSystem, light: nav.themeLight, dark: nav.themeDark }}
-            />
+            {/* That page has one fixed palette, so there is no theme to switch. */}
+            {followSections ? null : (
+              <ThemeToggle
+                label={nav.theme}
+                names={{ system: nav.themeSystem, light: nav.themeLight, dark: nav.themeDark }}
+              />
+            )}
 
             <a
               href={site.githubUrl}

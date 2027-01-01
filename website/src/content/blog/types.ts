@@ -1,9 +1,14 @@
-/** One block of a post body: a paragraph, a heading, a bullet list, or an illustration. */
+/** One block of a post body: a paragraph, a heading, a bullet list, a table, a link, or an illustration. */
 export type Block =
   | string
   | { h: string }
   | { list: string[] }
-  | { img: string; alt: string; width: number; height: number };
+  /** `caption` names the table for readers and screen readers; the first cell of a row is its header. */
+  | { table: { caption: string; head: string[]; rows: string[][] } }
+  /** A paragraph that is one link: a page of this site ("/en/...") or a full URL. */
+  | { link: string; text: string }
+  /** `phone` keeps a phone screen near its real size instead of the full column width. */
+  | { img: string; alt: string; width: number; height: number; phone?: true; caption?: string };
 
 export type Post = {
   slug: string;
@@ -24,4 +29,6 @@ export type Post = {
   /** Shown at the end and sent as FAQPage structured data. */
   faq?: { q: string; a: string }[];
   body: Block[];
+  /** Pages on this site that carry the topic further, linked under the post. */
+  links?: { href: string; title: string; body: string }[];
 };

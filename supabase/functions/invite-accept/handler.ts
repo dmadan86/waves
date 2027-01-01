@@ -27,6 +27,8 @@ export interface InviteAcceptDeps {
     request: Request,
     bucket: 'invite-accept',
   ): Promise<void>;
+  /** Counts by the code as well as the address, in place of `enforceRateLimit`. Waves Business only. */
+  enforceInviteLimit?(service: SupabaseClient, request: Request, tokenHash: string): Promise<void>;
   /** CLAIM_TOKEN_SECRET: verifies the Telegram claim token riding on the link. */
   claimSecret?: string;
 }
@@ -102,14 +104,16 @@ export async function handleInviteAccept(
     // Keyed on the client address because there is no profile yet — preview
     // deliberately answers before anybody signs in (ADR-006), which is exactly
     // what makes it worth guarding.
-    await deps.enforceRateLimit(service, request, 'invite-accept');
-
     // A Telegram claim link is `<invite token>~<claim token>`; the invite part is all that is hashed.
     const [inviteToken = '', claimToken] = body.token.split('~', 2);
+    const tokenHash = await sha256Hex(inviteToken);
+    if (deps.enforceInviteLimit) await deps.enforceInviteLimit(service, request, tokenHash);
+    else await deps.enforceRateLimit(service, request, 'invite-accept');
+
     const { data: invite, error } = await service
       .from('invites')
       .select('id, group_id, expires_at, revoked_at, max_uses, use_count, company_vendor_id')
-      .eq('token_hash', await sha256Hex(inviteToken))
+      .eq('token_hash', tokenHash)
       .maybeSingle();
     if (error) throw new HttpError(500, 'INTERNAL', error.message);
 

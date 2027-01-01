@@ -10,9 +10,11 @@
 
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
+import { routeSharedToPublic, type AppSchema } from './business.ts';
+
 // Re-exported so the version above is pinned in one place. `rateLimit.ts` needs
 // the type and should not be a second file deciding which SDK major this is.
-export type { SupabaseClient };
+export type { AppSchema, SupabaseClient };
 
 export const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -173,33 +175,77 @@ function requiredEnv(name: string): string {
   return value;
 }
 
-export function asCaller(request: Request): SupabaseClient {
+export function asCaller(request: Request, schema: AppSchema = 'public'): SupabaseClient {
   const authorization = request.headers.get('Authorization');
   if (!authorization) {
     throw new HttpError(401, 'NOT_AUTHENTICATED', 'Missing Authorization header');
   }
-  return callerWithAuthorization(authorization);
+  return callerWithAuthorization(authorization, schema);
 }
 
 /**
  * The caller's client from a bare access token, for a request that cannot carry
  * an Authorization header (a WebSocket upgrade: see `voice-stream`).
  */
-export function asCallerFromToken(accessToken: string): SupabaseClient {
-  return callerWithAuthorization(`Bearer ${accessToken}`);
+export function asCallerFromToken(
+  accessToken: string,
+  schema: AppSchema = 'public',
+): SupabaseClient {
+  return callerWithAuthorization(`Bearer ${accessToken}`, schema);
 }
 
-function callerWithAuthorization(authorization: string): SupabaseClient {
-  return createClient(requiredEnv('SUPABASE_URL'), requiredEnv('SUPABASE_ANON_KEY'), {
+function callerWithAuthorization(
+  authorization: string,
+  schema: AppSchema = 'public',
+): SupabaseClient {
+  return clientOn(schema, requiredEnv('SUPABASE_ANON_KEY'), {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false },
   });
 }
 
-export function asService(): SupabaseClient {
-  return createClient(requiredEnv('SUPABASE_URL'), requiredEnv('SUPABASE_SERVICE_ROLE_KEY'), {
+export function asService(schema: AppSchema = 'public'): SupabaseClient {
+  return clientOn(schema, requiredEnv('SUPABASE_SERVICE_ROLE_KEY'), {
     auth: { persistSession: false },
   });
+}
+
+/** One client, made for one request. Personal Waves gets exactly the client it always had. */
+function clientOn(
+  schema: AppSchema,
+  key: string,
+  options: { auth: { persistSession: boolean }; global?: { headers: Record<string, string> } },
+): SupabaseClient {
+  const url = requiredEnv('SUPABASE_URL');
+  if (schema === 'public') return createClient(url, key, options);
+  const client = createClient(url, key, { ...options, db: { schema } });
+  return routeSharedToPublic(client as unknown as SupabaseClient);
+}
+
+/** The two clients a handler takes, bound to one app's data. An entrypoint picks the app; a request never does. */
+export interface AppClients {
+  readonly schema: AppSchema;
+  asCaller(request: Request): SupabaseClient;
+  asCallerFromToken(accessToken: string): SupabaseClient;
+  asService(): SupabaseClient;
+}
+
+export function clientsFor(schema: AppSchema): AppClients {
+  return {
+    schema,
+    asCaller: (request) => asCaller(request, schema),
+    asCallerFromToken: (accessToken) => asCallerFromToken(accessToken, schema),
+    asService: () => asService(schema),
+  };
+}
+
+/** The refusal for anything that belongs to personal Waves when it reaches a business function. */
+export function personalOnly(what: string): HttpError {
+  return new HttpError(
+    403,
+    'PERSONAL_ONLY',
+    `${what} belongs to personal Waves, not Waves Business`,
+  );
 }
 
 /** Throws unless the caller is a live member of the group. */

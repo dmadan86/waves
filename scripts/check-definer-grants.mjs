@@ -40,7 +40,7 @@ function stripComments(sql) {
  */
 function definerFunctions(sql) {
   const create =
-    /\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:public\.)?("?[a-zA-Z0-9_]+"?)\s*\(/gi;
+    /\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:(?:public|business)\.)?("?[a-zA-Z0-9_]+"?)\s*\(/gi;
   const starts = [];
   let m;
   while ((m = create.exec(sql)) !== null) {

@@ -30,7 +30,7 @@
 
 import { renderNotification, type NotificationFacts } from './render';
 import { format, money, type CurrencyCode } from '../money/index';
-import { copyFor, interpolate } from './copy';
+import { appNameOf, copyFor, interpolate, type NotifyingApp } from './copy';
 
 /**
  * The templates that exist. TDR §7.3 names six; these are the three with
@@ -169,6 +169,13 @@ export interface EmailOptions {
   readonly webUrl?: string | null;
   /** Signed, address-specific, and safe to POST without a session. */
   readonly unsubscribeUrl: string;
+  /** Where the link a person reads goes, when it is a page rather than `unsubscribeUrl` itself. */
+  readonly unsubscribePage?: string | null;
+  /**
+   * Which app this mail speaks for; Waves when left out. For Waves Business there is no `waves://` fallback, which
+   * would open the wrong app: without a `webUrl` the mail has no button and says to open the app.
+   */
+  readonly app?: NotifyingApp;
   /**
    * When the mail is built — the sign-in alert's "Time" row. The fanout runs
    * every few minutes, so this is within minutes of the sign-in itself.
@@ -213,13 +220,20 @@ export function webLinkFor(
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return safeDeepLink;
 
-  const base = webUrl.replace(/\/+$/, '');
+  const base = withoutTrailingSlashes(webUrl);
   if (!safeDeepLink) return base;
   if (safeDeepLink.startsWith('http://') || safeDeepLink.startsWith('https://'))
     return safeDeepLink;
 
   const group = /^waves:\/\/group\/([0-9a-fA-F-]{36})/.exec(safeDeepLink);
   return group ? `${base}/g/${group[1]}` : base;
+}
+
+/** A plain loop: the pattern `/\/+$/` takes quadratic time on a long run of slashes. */
+function withoutTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (url[end - 1] === '/') end -= 1;
+  return url.slice(0, end);
 }
 
 export function escapeHtml(value: string): string {
@@ -237,11 +251,19 @@ export function buildEmail(row: EmailableNotification, options: EmailOptions): B
 
   const locale = row.locale ?? 'en';
   const language = locale.slice(0, 2).toLowerCase();
-  const copy = copyFor(locale);
-  const { title, body } = renderNotification(row.kind, row.facts ?? {}, locale, {
-    title: row.title,
-    body: row.body,
-  });
+  const app = options.app ?? 'waves';
+  const business = app === 'business';
+  const copy = copyFor(locale, app);
+  const { title, body } = renderNotification(
+    row.kind,
+    row.facts ?? {},
+    locale,
+    {
+      title: row.title,
+      body: row.body,
+    },
+    app,
+  );
 
   const security = isSecurityTemplate(template);
   const action = security
@@ -249,7 +271,14 @@ export function buildEmail(row: EmailableNotification, options: EmailOptions): B
     : template === 'settlement-confirm'
       ? copy.email.confirmAction
       : copy.email.openAction;
-  const link = webLinkFor(row.deepLink, options.webUrl);
+  const target = webLinkFor(row.deepLink, options.webUrl);
+  const link = business && !/^https?:/i.test(target ?? '') ? null : target;
+  const openInApp = business && !link ? copy.email.openInApp : null;
+  // "Tap to open the group", with nothing to tap: here the line about the app is the body.
+  const bodyIsTheTap = openInApp !== null && template === EmailTemplate.GroupAdded;
+  const message = bodyIsTheTap ? openInApp : body;
+  const hint = bodyIsTheTap ? null : openInApp;
+  const unsubscribePage = options.unsubscribePage ?? options.unsubscribeUrl;
   // Why this arrived, and the answer is different for each shape of mail. A
   // digest summarises every group, so naming one is impossible; a security
   // notice is about the account, not a ledger. Only mail that *is* about a group
@@ -257,13 +286,14 @@ export function buildEmail(row: EmailableNotification, options: EmailOptions): B
   // (`waves_notify` allows a null group), the honest fallback is "you use
   // Waves", not the app's own name dropped into the `{group}` slot, which read
   // as "You are getting this because of Waves on Waves."
-  const why = security
+  const reason = security
     ? copy.email.securityReason
     : template === EmailTemplate.Digest
       ? copy.email.digestReason
       : row.groupName
         ? interpolate(copy.email.why, { group: row.groupName })
         : copy.email.promoReason;
+  const why = business && !security ? `${reason} ${copy.email.stopInApp}` : reason;
   const direction = RIGHT_TO_LEFT.has(language) ? 'rtl' : 'ltr';
 
   if (template === EmailTemplate.Digest) {
@@ -272,9 +302,12 @@ export function buildEmail(row: EmailableNotification, options: EmailOptions): B
       direction,
       title,
       link,
+      hint,
       why,
       copy: copy.email,
+      app,
       unsubscribeUrl: options.unsubscribeUrl,
+      unsubscribePage,
     });
   }
 
@@ -285,6 +318,7 @@ export function buildEmail(row: EmailableNotification, options: EmailOptions): B
       title,
       link,
       copy: copy.email,
+      app,
       now: options.now ?? new Date(),
     });
   }
@@ -296,23 +330,24 @@ export function buildEmail(row: EmailableNotification, options: EmailOptions): B
     html: renderHtml({
       direction,
       title,
-      body,
+      body: message,
       action,
       link,
+      hint,
       why,
       unsubscribe: security ? null : copy.email.unsubscribe,
-      unsubscribeUrl: security ? null : options.unsubscribeUrl,
+      unsubscribeUrl: security ? null : unsubscribePage,
       signature: copy.email.signature,
     }),
     text: [
       title,
       '',
-      body,
+      message,
       '',
-      link ?? '',
+      link ?? hint ?? '',
       '',
       why,
-      security ? '' : `${copy.email.unsubscribe}: ${options.unsubscribeUrl}`,
+      security ? '' : `${copy.email.unsubscribe}: ${unsubscribePage}`,
     ]
       .join('\n')
       .trim(),
@@ -332,6 +367,8 @@ interface HtmlParts {
   readonly body: string;
   readonly action: string;
   readonly link: string | null;
+  /** Said where the button would be. */
+  readonly hint: string | null;
   readonly why: string;
   /** Both null on a security mail, which offers no way out. */
   readonly unsubscribe: string | null;
@@ -358,7 +395,9 @@ function renderHtml(parts: HtmlParts): string {
       : '';
   const button = parts.link
     ? `<a href="${escapeHtml(parts.link)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#1c1917;color:#ffffff;text-decoration:none;font-size:15px;">${escapeHtml(parts.action)}</a>`
-    : '';
+    : parts.hint
+      ? `<p style="margin:0;font-size:15px;line-height:1.6;color:#44403c;">${escapeHtml(parts.hint)}</p>`
+      : '';
   return `<!doctype html>
 <html dir="${parts.direction}">
 <body style="margin:0;padding:24px;background:#f5f5f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
@@ -433,6 +472,7 @@ interface SecurityParts {
   readonly title: string;
   readonly link: string | null;
   readonly copy: ReturnType<typeof copyFor>['email'];
+  readonly app: NotifyingApp;
   readonly now: Date;
 }
 
@@ -451,10 +491,16 @@ function buildSecurityEmail(
   // The subject says the device the way the headline does, rather than the
   // raw fact's "Pixel 9 · android".
   const subject = row.facts?.device
-    ? renderNotification(row.kind, { ...row.facts, device: named }, parts.locale, {
-        title: row.title,
-        body: row.body,
-      }).title
+    ? renderNotification(
+        row.kind,
+        { ...row.facts, device: named },
+        parts.locale,
+        {
+          title: row.title,
+          body: row.body,
+        },
+        parts.app,
+      ).title
     : parts.title;
 
   // The headline is the translated title with the device dropped in, and the
@@ -465,6 +511,7 @@ function buildSecurityEmail(
     { ...row.facts, device: DEVICE_SLOT },
     parts.locale,
     { title: row.title, body: row.body },
+    parts.app,
   ).title;
   const deviceHtml = platform
     ? `${escapeHtml(label)} - <span style="color:${BRAND};">${escapeHtml(platform)}</span>`
@@ -494,6 +541,7 @@ function buildSecurityEmail(
       manage: copy.securityManage,
       why: copy.securityReason,
       signature: copy.signature,
+      appName: appNameOf(parts.app),
       platform,
     }),
     text: [
@@ -532,6 +580,7 @@ interface SecurityHtml {
   readonly manage: string;
   readonly why: string;
   readonly signature: string;
+  readonly appName: string;
   readonly platform: string | null;
 }
 
@@ -567,7 +616,7 @@ function renderSecurityHtml(parts: SecurityHtml): string {
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-radius:110px;background:#ede9fe;padding:28px;"><tr><td align="center">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="112" style="width:112px;border:6px solid #1c1917;border-radius:24px;background:#f5f3ff;"><tr>
 <td align="center" valign="middle" height="190" style="height:190px;font-family:inherit;">
-<div style="font-size:22px;font-weight:800;color:${BRAND};letter-spacing:-0.5px;">Waves</div>
+<div style="font-size:22px;font-weight:800;color:${BRAND};letter-spacing:-0.5px;">${parts.appName}</div>
 ${parts.platform ? `<div style="font-size:15px;font-weight:700;color:#1c1917;margin-top:6px;">${escapeHtml(parts.platform)}</div>` : ''}
 <div style="margin:16px auto 0;width:44px;height:44px;line-height:44px;border-radius:22px;background:${BRAND};color:#ffffff;font-size:24px;font-weight:700;text-align:center;">&#10003;</div>
 </td></tr></table>
@@ -584,7 +633,7 @@ ${parts.platform ? `<div style="font-size:15px;font-weight:700;color:#1c1917;mar
 </head>
 <body style="margin:0;padding:24px 12px;background:#f5f5f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:680px;margin:0 auto;">
-<tr><td style="padding:0 8px 16px;text-align:${align};font-size:26px;font-weight:800;color:${BRAND};letter-spacing:-0.5px;">Waves</td></tr>
+<tr><td style="padding:0 8px 16px;text-align:${align};font-size:26px;font-weight:800;color:${BRAND};letter-spacing:-0.5px;">${parts.appName}</td></tr>
 <tr><td class="waves-card" style="background:#ffffff;border-radius:20px;padding:36px 40px;text-align:${align};">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
 <td valign="top">
@@ -616,9 +665,12 @@ interface DigestParts {
   readonly direction: 'ltr' | 'rtl';
   readonly title: string;
   readonly link: string | null;
+  readonly hint: string | null;
   readonly why: string;
   readonly copy: ReturnType<typeof copyFor>['email'];
+  readonly app: NotifyingApp;
   readonly unsubscribeUrl: string;
+  readonly unsubscribePage: string;
 }
 
 /**
@@ -652,6 +704,7 @@ function buildDigestEmail(
 ): BuiltEmail {
   const { copy } = parts;
   const stats = digestStats(row.facts, parts.locale);
+  const lead = parts.hint ? `${copy.digestLead} ${parts.hint}` : copy.digestLead;
   const tiles: DigestHtml['tiles'] = [
     ...(stats.count
       ? [
@@ -675,26 +728,27 @@ function buildDigestEmail(
       direction: parts.direction,
       badge: copy.digestBadge,
       headline: copy.digestHeadline,
-      lead: copy.digestLead,
+      lead,
       tiles,
       action: copy.openAction,
       link: parts.link,
       why: parts.why,
       unsubscribe: copy.unsubscribe,
-      unsubscribeUrl: parts.unsubscribeUrl,
+      unsubscribeUrl: parts.unsubscribePage,
       signature: copy.signature,
+      app: parts.app,
     }),
     text: [
       parts.title,
       '',
-      copy.digestLead,
+      lead,
       '',
       ...tiles.map((tile) => `${tile.label}: ${tile.value}`),
       '',
       parts.link ? `${copy.openAction}: ${parts.link}` : '',
       '',
       parts.why,
-      `${copy.unsubscribe}: ${parts.unsubscribeUrl}`,
+      `${copy.unsubscribe}: ${parts.unsubscribePage}`,
     ]
       .join('\n')
       .replace(/\n{3,}/g, '\n\n')
@@ -727,6 +781,7 @@ interface DigestHtml {
   readonly unsubscribe: string;
   readonly unsubscribeUrl: string;
   readonly signature: string;
+  readonly app: NotifyingApp;
 }
 
 /**
@@ -739,6 +794,11 @@ function renderDigestHtml(parts: DigestHtml): string {
   const rtl = parts.direction === 'rtl';
   const align = rtl ? 'right' : 'left';
   const [before = '', after = ''] = parts.headline.split('{brand}');
+  // The hosted logo is the one of Waves.
+  const logo =
+    parts.app === 'business'
+      ? ''
+      : `<img src="${EMAIL_ASSET_BASE}/digest-logo.png" width="42" height="22" alt="" style="vertical-align:middle;border:0;margin:0 8px;" />`;
   const strokes = `<span style="display:inline-block;vertical-align:top;margin:-6px 0 0 6px;white-space:nowrap;">${[
     '30deg',
     '-5deg',
@@ -750,7 +810,7 @@ function renderDigestHtml(parts: DigestHtml): string {
     )
     .join('')}</span>`;
   // nowrap keeps the strokes on the same line as the word they decorate.
-  const headlineHtml = `${escapeHtml(before)}<span style="white-space:nowrap;"><span style="display:inline-block;padding:0 12px;border-radius:14px;background:#fde7a6;">Waves</span>${strokes}</span>${escapeHtml(after)}`;
+  const headlineHtml = `${escapeHtml(before)}<span style="white-space:nowrap;"><span style="display:inline-block;padding:0 12px;border-radius:14px;background:#fde7a6;">${appNameOf(parts.app)}</span>${strokes}</span>${escapeHtml(after)}`;
 
   const tiles = parts.tiles
     .map(
@@ -801,7 +861,7 @@ ${tiles}
 <tr><td class="waves-card" style="background:#ffffff;border-radius:28px;padding:36px 44px;text-align:${align};">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"><tr>
 <td valign="middle" style="text-align:${align};font-size:26px;font-weight:800;color:${NAVY};letter-spacing:-0.5px;">
-<img src="${EMAIL_ASSET_BASE}/digest-logo.png" width="42" height="22" alt="" style="vertical-align:middle;border:0;margin:0 8px;" />Waves
+${logo}${appNameOf(parts.app)}
 </td>
 <td valign="middle" align="${rtl ? 'left' : 'right'}">
 <span style="display:inline-block;padding:10px 20px;border-radius:999px;background:#eaf1ff;color:#1d3a8a;font-size:15px;font-weight:600;white-space:nowrap;">&#128197; ${escapeHtml(parts.badge)}</span>
@@ -868,12 +928,27 @@ export function normaliseAddress(address: string): string {
   return address.trim().toLowerCase();
 }
 
+/**
+ * The unsubscribe page of a website, for the link a person clicks. A hosted Supabase project serves a function's HTML
+ * as plain text on its own domain, so the function can answer a mail client's one-click POST but cannot show a page.
+ * The page has to POST the same `address` and `sig` to `email-unsubscribe`. Null without a usable web address.
+ */
+export function unsubscribePageFor(
+  webUrl: string | null | undefined,
+  address: string,
+  signature: string,
+): string | null {
+  if (!webUrl || !/^https?:\/\//i.test(webUrl)) return null;
+  const query = new URLSearchParams({ address: normaliseAddress(address), sig: signature });
+  return `${withoutTrailingSlashes(webUrl)}/unsubscribe?${query.toString()}`;
+}
+
 export function unsubscribeUrlFor(
   functionsUrl: string,
   address: string,
   signature: string,
 ): string {
-  const base = functionsUrl.replace(/\/+$/, '');
+  const base = withoutTrailingSlashes(functionsUrl);
   const query = new URLSearchParams({ address: normaliseAddress(address), sig: signature });
   return `${base}/email-unsubscribe?${query.toString()}`;
 }

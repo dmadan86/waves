@@ -120,6 +120,80 @@ node scripts/ota-publish.mjs --rollback <folderId> --channel production
 This signs a new manifest (fresh update id and date, old files) and then moves
 `latest.json`, so devices see a newer update and move back on their next check.
 
+## Waves Business
+
+The Waves Business app has updates of its own. Same protocol, layout and
+publisher; everything else is separate:
+
+|                 | Waves                                                     | Waves Business                                        |
+| --------------- | --------------------------------------------------------- | ----------------------------------------------------- |
+| Function        | `ota`                                                     | `business-ota`                                        |
+| Bucket setting  | `OTA_R2_BUCKET`, else `R2_BUCKET`                         | `BUSINESS_OTA_R2_BUCKET`, nothing else                |
+| Read with       | `R2_ACCESS_KEY_ID`, shared with the other functions       | `BUSINESS_OTA_READ_ACCESS_KEY_ID`, its own, read only |
+| Runtimes served | Any that is published                                     | Only those starting with `business-`                  |
+| Signing key     | `~/.waves-keys/updates/private-key.pem`                   | Its own pair; the certificate is in that app          |
+| Check-ins       | Recorded (`waves_record_ota_checkin`), shown in the admin | Not recorded                                          |
+
+If one of its four settings is missing, `business-ota` answers "no update", reads
+nothing and logs the name of the missing setting. For another runtime it also answers
+"no update" without reading. If the bucket cannot be read, or has not answered after
+5 seconds, it answers 500 and the app keeps the code it has. The app does not wait for
+the answer when it starts (`fallbackToCacheTimeout: 0`).
+
+### Setup, once
+
+1. Create a second R2 bucket (e.g. `waves-business-ota`) with a public custom domain
+   of its own.
+2. Create two R2 tokens, both for that bucket only. No token of Waves changes.
+
+   |            | Publishing key                                                       | Reading key                                                              |
+   | ---------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+   | Permission | Object Read & Write                                                  | Object Read only                                                         |
+   | Kept in    | GitHub environments of the Waves Business repo                       | Supabase function secrets                                                |
+   | Names      | `BUSINESS_OTA_R2_ACCESS_KEY_ID`, `BUSINESS_OTA_R2_SECRET_ACCESS_KEY` | `BUSINESS_OTA_READ_ACCESS_KEY_ID`, `BUSINESS_OTA_READ_SECRET_ACCESS_KEY` |
+
+   Do not put the publishing key in Supabase: the function never writes.
+   `BUSINESS_OTA_R2_ACCOUNT_ID` and `BUSINESS_OTA_R2_BUCKET` have the same name and
+   value in both places.
+
+3. Set the four function secrets in Supabase (dashboard, or `supabase secrets set`):
+   `BUSINESS_OTA_R2_ACCOUNT_ID`, `BUSINESS_OTA_R2_BUCKET`,
+   `BUSINESS_OTA_READ_ACCESS_KEY_ID` and `BUSINESS_OTA_READ_SECRET_ACCESS_KEY`.
+4. The signing key pair exists already: the certificate is committed in the Waves
+   Business repo, the private key is on the owner's computer and in no repository. Do
+   not make another one: phones refuse updates signed with a key that does not belong to
+   the certificate in their build. Put the private key into the GitHub environments of
+   that repo, with the publishing key, the account, the bucket and its address. That
+   repo's `docs/ota.md` has the names.
+5. Deploy `business-ota`, together with the other business functions or after them
+   ([release steps](dev/edge-functions.md)).
+6. Ship a store build of Waves Business that has updates turned on, with
+   `updates.url` = `https://<project-ref>.supabase.co/functions/v1/business-ota`, a
+   `runtimeVersion` that starts with `business-`, and the new certificate. Only that
+   build and later ones can receive updates.
+
+To turn it off, remove `BUSINESS_OTA_R2_BUCKET` from Supabase: phones keep the update they have and get no more.
+
+### Try an update without Cloudflare
+
+`scripts/business-ota-local.ts` serves a folder in place of the bucket, through the
+real handler:
+
+```
+deno run --no-config --node-modules-dir=none --allow-net --allow-env --allow-read \
+  scripts/business-ota-local.ts <folder> 54390
+adb reverse tcp:54390 tcp:54390
+```
+
+- `<folder>` holds the files the publisher would upload (`ota/business-1/...`), made
+  with `BUSINESS_OTA_ASSET_BASE_URL=http://localhost:54390`.
+- The test build has `updates.url` = `http://localhost:54390/functions/v1/business-ota`,
+  allows plain HTTP to `localhost`, and carries the certificate of a throwaway key.
+  Never use a real signing key for this.
+- Keep `--no-config`: without it Deno edits the root `package.json`.
+- The server prints one line per request, so you can see the phone ask, and then fetch
+  the bundle. The update runs from the next start.
+
 ## Check on a phone
 
 Settings > App updates shows "Built-in" or "Over-the-air", the update id and

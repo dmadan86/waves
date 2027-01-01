@@ -984,6 +984,8 @@ export interface CompanyDocStatusPayload {
 export interface CompanyDocConvertPayload {
   readonly docId: string;
   readonly billId: string;
+  /** Waves Business: the person's calendar day (YYYY-MM-DD) when they converted; it dates the bill. */
+  readonly localDay?: string;
 }
 export interface CompanyDocPaymentPayload {
   readonly docId: string;

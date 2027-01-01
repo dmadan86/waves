@@ -158,6 +158,7 @@ describe('where the button goes', () => {
 
   it('does not double the slash when the base has one', () => {
     expect(webLinkFor(null, 'https://b.example/')).toBe('https://b.example');
+    expect(webLinkFor(null, 'https://b.example/a///')).toBe('https://b.example/a');
   });
 
   /**

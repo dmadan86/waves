@@ -74,6 +74,13 @@ export default async function BlogIndex({ params }: { params: Promise<{ locale: 
     '@graph': [
       organizationNode(),
       {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Waves', item: comparePageUrl('') },
+          { '@type': 'ListItem', position: 2, name: 'Blog', item: comparePageUrl('/blog') },
+        ],
+      },
+      {
         '@type': 'Blog',
         '@id': `${comparePageUrl('/blog')}#blog`,
         url: comparePageUrl('/blog'),

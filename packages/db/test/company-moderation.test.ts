@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { connect, expectDenied, seedGroup, setCompanyEntryBackDays } from './helpers';
+import { connect, expectDenied, seedGroup, setCompanyEntryBackDays, verifyPhones } from './helpers';
 
 // Members: 0 owner, 1 manager, 2 employee (team of manager), 3 vendor login, 4 outsider (not in the company).
 let db: Client;
@@ -92,6 +92,8 @@ afterAll(async () => {
 
 beforeAll(async () => {
   db = await connect();
+  // Only for the `auth.users` stub: a freshly migrated CI database has none until some suite makes it.
+  await verifyPhones(db, []);
   g = await seedGroup(db, { memberCount: 5 });
   await db.query('DELETE FROM groups WHERE id=$1', [g.groupId]);
   g.groupId = randomUUID();

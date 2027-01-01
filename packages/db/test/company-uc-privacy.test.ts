@@ -867,5 +867,8 @@ describe('hostile input, bounds, moderation, deletion', () => {
         ).rowCount,
       ).toBe(1);
     }));
-  it.todo('C1172 signed photo URL expires after 60 seconds: storage layer, not database');
+  // That the link is signed for 60 seconds is tested in supabase/functions/r2-sign/handler.test.ts.
+  it.todo(
+    'C1172 a photo link is refused after 60 seconds: only Cloudflare R2 checks the time in it, so this needs a real bucket',
+  );
 });

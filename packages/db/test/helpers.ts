@@ -439,3 +439,22 @@ export async function seedVerifiedGroup(
   await verifyPhones(client, seeded.profileIds);
   return seeded;
 }
+
+/**
+ * `waves_rate_limit` counts per clock window (`floor(epoch / window)`), so a burst that crosses a boundary starts again
+ * from zero and the call that should be refused is allowed. Call this before a burst: if less than `needSeconds` of the
+ * current window is left, it waits for the next one. Give the test's timeout `needSeconds` more.
+ */
+export async function roomInWindow(
+  client: Client,
+  windowSeconds: number,
+  needSeconds: number,
+): Promise<void> {
+  // The database's clock, not this machine's: that is the one the limiter reads.
+  const { rows } = await client.query<{ left: number }>(
+    `SELECT ($1::int - extract(epoch FROM clock_timestamp())::numeric % $1::int)::float8 AS left`,
+    [windowSeconds],
+  );
+  const left = rows[0]!.left;
+  if (left < needSeconds) await new Promise((resolve) => setTimeout(resolve, left * 1000 + 100));
+}

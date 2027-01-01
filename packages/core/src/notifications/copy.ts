@@ -147,6 +147,8 @@ export enum NotificationKind {
   CompanyVendorOrderAccepted = 'company_vendor_order_accepted',
   CompanyVendorOrderRejected = 'company_vendor_order_rejected',
   CompanyVendorOrderDelivered = 'company_vendor_order_delivered',
+  /** Waves Business: staff closed the order of a vendor without a login. */
+  CompanyVendorOrderReceived = 'company_vendor_order_received',
   CompanyVendorBillDue = 'company_vendor_bill_due',
   CompanyVendorBillOverdue = 'company_vendor_bill_overdue',
   CompanyVendorBillsSummary = 'company_vendor_bills_summary',
@@ -211,6 +213,10 @@ export interface EmailChrome {
   readonly digestSpent: string;
   readonly unsubscribe: string;
   readonly signature: string;
+  /** In place of the button when there is no web address to link to. Waves Business only. */
+  readonly openInApp: string;
+  /** Where the email switch is in the app, beside the unsubscribe link. Waves Business only. */
+  readonly stopInApp: string;
 }
 
 export interface CopyStrings {
@@ -494,6 +500,10 @@ const en: CopyStrings = {
       title: '{name} delivered your order',
       body: 'Order #{count}',
     },
+    [NotificationKind.CompanyVendorOrderReceived]: {
+      title: '{name} marked your order as received',
+      body: 'Order #{count}',
+    },
     [NotificationKind.CompanyVendorBillDue]: {
       title: "{name}'s bill is due tomorrow",
       body: '{amount} · {group}',
@@ -530,6 +540,9 @@ const en: CopyStrings = {
     digestSpent: 'total spent',
     unsubscribe: 'Stop emails like this',
     signature: 'Waves',
+    openInApp: 'Open the Waves app on your phone to see this.',
+    stopInApp:
+      'To stop these emails, open Waves › Settings › Notifications and turn off “Email me at all”.',
   },
 };
 
@@ -797,6 +810,10 @@ const ta: CopyStrings = {
       title: '{name} உங்கள் ஆர்டரை வழங்கினார்',
       body: 'ஆர்டர் #{count}',
     },
+    [NotificationKind.CompanyVendorOrderReceived]: {
+      title: '{name} உங்கள் ஆர்டர் பெறப்பட்டதாகக் குறித்தார்',
+      body: 'ஆர்டர் #{count}',
+    },
     [NotificationKind.CompanyVendorBillDue]: {
       title: '{name} பில் நாளை செலுத்த வேண்டியது',
       body: '{amount} · {group}',
@@ -833,6 +850,9 @@ const ta: CopyStrings = {
     digestSpent: 'மொத்த செலவு',
     unsubscribe: 'இதுபோன்ற மின்னஞ்சல்களை நிறுத்தவும்',
     signature: 'Waves',
+    openInApp: 'இதைப் பார்க்க உங்கள் ஃபோனில் Waves செயலியைத் திறக்கவும்.',
+    stopInApp:
+      'இந்த மின்னஞ்சல்களை நிறுத்த, Waves › அமைப்புகள் › அறிவிப்புகள் சென்று “மின்னஞ்சல் அனுப்பவும்” என்பதை அணைக்கவும்.',
   },
 };
 
@@ -1097,6 +1117,10 @@ const hi: CopyStrings = {
       title: '{name} ने आपका ऑर्डर पहुँचा दिया',
       body: 'ऑर्डर #{count}',
     },
+    [NotificationKind.CompanyVendorOrderReceived]: {
+      title: '{name} ने आपके ऑर्डर को मिला हुआ चिह्नित किया',
+      body: 'ऑर्डर #{count}',
+    },
     [NotificationKind.CompanyVendorBillDue]: {
       title: '{name} का बिल कल देय है',
       body: '{amount} · {group}',
@@ -1132,6 +1156,8 @@ const hi: CopyStrings = {
     digestSpent: 'कुल खर्च',
     unsubscribe: 'ऐसे मेल बंद करें',
     signature: 'Waves',
+    openInApp: 'इसे देखने के लिए अपने फ़ोन पर Waves ऐप खोलें।',
+    stopInApp: 'ये ईमेल बंद करने के लिए Waves › सेटिंग्स › सूचनाएँ में “मुझे ईमेल भेजें” बंद करें।',
   },
 };
 
@@ -1396,6 +1422,10 @@ const ar: CopyStrings = {
       title: 'سلّم {name} طلبك',
       body: 'الطلب #{count}',
     },
+    [NotificationKind.CompanyVendorOrderReceived]: {
+      title: 'حدّد {name} طلبك كمستلَم',
+      body: 'الطلب #{count}',
+    },
     [NotificationKind.CompanyVendorBillDue]: {
       title: 'فاتورة {name} مستحقة غدًا',
       body: '{amount} · {group}',
@@ -1431,6 +1461,8 @@ const ar: CopyStrings = {
     digestSpent: 'إجمالي المصروف',
     unsubscribe: 'أوقف هذه الرسائل',
     signature: 'Waves',
+    openInApp: 'افتح تطبيق Waves على هاتفك لرؤية ذلك.',
+    stopInApp: 'لإيقاف هذه الرسائل، افتح Waves › الإعدادات › الإشعارات وأوقف «راسلني بالبريد».',
   },
 };
 
@@ -1441,9 +1473,33 @@ export const COPY: Readonly<Record<LanguageCode, CopyStrings>> = {
   [LanguageCode.Ar]: ar,
 };
 
-export function copyFor(language: string): CopyStrings {
+/** Which app a mail or push speaks for. Both use the same tables. */
+export type NotifyingApp = 'waves' | 'business';
+
+export function appNameOf(app: NotifyingApp): string {
+  return app === 'business' ? 'Waves Business' : 'Waves';
+}
+
+/** Lines about the login, which both apps share: it stays a "Waves account". */
+const ACCOUNT_LINES: ReadonlySet<string> = new Set(['securityReason', 'securityLead']);
+
+/** The same table with the app called Waves Business. Only our own templates are touched, never a person's words. */
+function forBusiness<T>(node: T): T {
+  if (typeof node === 'string') return node.replaceAll('Waves', appNameOf('business')) as T;
+  return Object.fromEntries(
+    Object.entries(node as Record<string, unknown>).map(([key, value]) => [
+      key,
+      ACCOUNT_LINES.has(key) ? value : forBusiness(value),
+    ]),
+  ) as T;
+}
+
+const BUSINESS_COPY = forBusiness(COPY);
+
+export function copyFor(language: string, app: NotifyingApp = 'waves'): CopyStrings {
   const base = language.slice(0, 2).toLowerCase() as LanguageCode;
-  return COPY[base] ?? en;
+  const tables = app === 'business' ? BUSINESS_COPY : COPY;
+  return tables[base] ?? tables[LanguageCode.En];
 }
 
 export function interpolate(template: string, values: Readonly<Record<string, string>>): string {

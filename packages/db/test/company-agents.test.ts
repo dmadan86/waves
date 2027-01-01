@@ -12,7 +12,7 @@ import { randomUUID } from 'node:crypto';
 import type { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { connect, expectDenied, seedGroup } from './helpers';
+import { connect, expectDenied, roomInWindow, seedGroup } from './helpers';
 
 // Profiles: 0 owner (also owner of `other`), 1 manager, 2 employee A, 3 employee B, 4 stranger (member of nothing).
 let db: Client;
@@ -222,6 +222,7 @@ describe('the gate', () => {
       await db.query(
         "INSERT INTO app_config(key,value,description) VALUES('agent_company_rpm',2,'test') ON CONFLICT (key) DO UPDATE SET value=2",
       );
+      await roomInWindow(db, 60, 5);
       await gate(0);
       await gate(0);
       expect(await denied(() => gate(0))).toMatch(/RATE_LIMITED/);

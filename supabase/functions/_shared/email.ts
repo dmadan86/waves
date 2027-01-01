@@ -18,9 +18,11 @@ import {
   buildEmail,
   renderCampaignEmail,
   signUnsubscribe,
+  unsubscribePageFor,
   unsubscribeUrlFor,
   type BuiltCampaignEmail,
   type BuiltEmail,
+  type NotifyingApp,
 } from './core.js';
 import { HttpError } from './auth.ts';
 
@@ -156,9 +158,8 @@ function splitFrom(value: string): { email: string; name?: string } {
 async function sendVia(
   provider: EmailProviderId,
   message: OutgoingEmail,
+  from = emailFrom(),
 ): Promise<ProviderOutcome> {
-  const from = emailFrom();
-
   const request: { url: string; init: RequestInit } =
     provider === 'sendgrid'
       ? {
@@ -311,12 +312,29 @@ function emailWebUrl(): string | null {
   return Deno.env.get('EMAIL_WEB_URL') ?? 'https://app.wavs.co.in';
 }
 
+/** The verified address of `EMAIL_FROM` under the name Waves Business: a second sending domain would need its own setup. */
+function businessFrom(): string {
+  return `Waves Business <${splitFrom(emailFrom()).email}>`;
+}
+
+/**
+ * Where a Waves Business mail links to: `BUSINESS_EMAIL_WEB_URL`. It has no default and never borrows `EMAIL_WEB_URL`,
+ * because a business does not exist on the Waves site. Unset or empty means no button, and a line saying to open the app.
+ */
+function businessWebUrl(): string | null {
+  return Deno.env.get('BUSINESS_EMAIL_WEB_URL')?.trim() || null;
+}
+
 /** Where an unsubscribe click lands. Same origin as every other function. */
 function functionsUrl(): string {
   return `${requiredEnv('SUPABASE_URL').replace(/\/+$/, '')}/functions/v1`;
 }
 
-export async function buildFor(row: EmailableRow): Promise<BuiltEmail | null> {
+export async function buildFor(
+  row: EmailableRow,
+  app: NotifyingApp = 'waves',
+): Promise<BuiltEmail | null> {
+  const webUrl = app === 'business' ? businessWebUrl() : emailWebUrl();
   const signature = await signUnsubscribe(row.address, requiredEnv('EMAIL_UNSUBSCRIBE_SECRET'));
   return buildEmail(
     {
@@ -331,8 +349,11 @@ export async function buildFor(row: EmailableRow): Promise<BuiltEmail | null> {
       groupName: row.group_name,
     },
     {
-      webUrl: emailWebUrl(),
+      app,
+      webUrl,
       unsubscribeUrl: unsubscribeUrlFor(functionsUrl(), row.address, signature),
+      unsubscribePage:
+        app === 'business' ? unsubscribePageFor(webUrl, row.address, signature) : null,
     },
   );
 }
@@ -410,18 +431,25 @@ export async function sendAuthEmail(message: AuthEmail): Promise<AuthEmailResult
   }
 }
 
-export async function sendEmail(built: BuiltEmail): Promise<EmailResult> {
+export async function sendEmail(
+  built: BuiltEmail,
+  app: NotifyingApp = 'waves',
+): Promise<EmailResult> {
   let outcome: ProviderOutcome;
 
   try {
-    outcome = await sendVia(emailProvider(), {
-      to: built.to,
-      subject: built.subject,
-      html: built.html,
-      text: built.text,
-      headers: built.headers,
-      key: built.notificationId,
-    });
+    outcome = await sendVia(
+      emailProvider(),
+      {
+        to: built.to,
+        subject: built.subject,
+        html: built.html,
+        text: built.text,
+        headers: built.headers,
+        key: built.notificationId,
+      },
+      app === 'business' ? businessFrom() : emailFrom(),
+    );
   } catch (unreachable) {
     return {
       id: built.notificationId,
