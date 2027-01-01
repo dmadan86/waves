@@ -23,7 +23,7 @@
     "@shopify/flash-list": "2.3.3",
     "@siteed/audio-studio": "4.0.1",
     "@supabase/supabase-js": "^2.121.0",
-    "@tanstack/react-query": "^5.108.9",
+    "@tanstack/react-query": "^5.109.0",
     "@waves/core": "workspace:*",
     "@waves/ui": "workspace:*",
     "base64-arraybuffer": "^1.0.2",
