@@ -7,7 +7,7 @@
 import type { EventProps } from '@/lib/eventsCore';
 import { serviceWord } from '@/lib/speechServicePure';
 
-export type ClipEngine = 'cloud-stream' | 'cloud-batch' | 'phone';
+export type ClipEngine = 'cloud-stream' | 'cloud-batch' | 'phone' | 'pack';
 
 /** Lowercase, anything outside [a-z0-9_-] becomes `_`, at most 32 characters; '' when empty. */
 export function word(value: unknown): string {

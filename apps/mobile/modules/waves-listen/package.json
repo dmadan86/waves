@@ -1,0 +1,7 @@
+{
+  "name": "waves-listen",
+  "version": "1.0.0",
+  "description": "Speech recognition on the phone from a downloaded language pack, for the Waves app.",
+  "main": "index.ts",
+  "private": true
+}

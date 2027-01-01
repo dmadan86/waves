@@ -23,6 +23,9 @@ import { useStrings } from '@/i18n';
  * Regenerate it from `apps/mobile/package.json` when a dependency is added.
  */
 const LICENSES: readonly { name: string; license: string }[] = [
+  // Offline voice (`modules/waves-listen`): the engine with its packs, and the speech detector.
+  { name: 'TinyASR', license: 'Apache-2.0' },
+  { name: 'Silero VAD', license: 'MIT' },
   { name: '@expo/ui', license: 'MIT' },
   { name: '@expo/vector-icons', license: 'MIT' },
   { name: '@formatjs/intl-displaynames', license: 'MIT' },

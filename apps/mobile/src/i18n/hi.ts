@@ -17,6 +17,7 @@ import { recurringPayEn } from './recurringPay';
 import { switcherHi } from './switcher';
 import { reviewPromptHi } from './reviewPrompt';
 import { voiceEntryHi } from './voiceEntry';
+import { voicePacksHi } from './voicePacks';
 import { balancesSimpleHi } from './balancesSimple';
 import { askSessionsHi } from './askSessions';
 import { ledgerImportHi } from './ledgerImport';
@@ -86,6 +87,7 @@ export const hi: UiStrings = {
   switcher: switcherHi,
   reviewPrompt: reviewPromptHi,
   voiceEntry: voiceEntryHi,
+  voicePacks: voicePacksHi,
   balancesSimple: balancesSimpleHi,
   askSessions: askSessionsHi,
   ledgerImport: ledgerImportHi,

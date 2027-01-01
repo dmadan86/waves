@@ -26,9 +26,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MantaCheer } from '@/components/companion/Manta3D';
 import { mantaWidth } from '@/components/companion/mantaTheme';
 import type { CaptureStage } from '@/components/VoiceCapture';
-import { fill, plural, useStrings } from '@/i18n';
+import { fill, LANGUAGE_NAMES, plural, useStrings } from '@/i18n';
 import { settleEntering } from '@/lib/anim';
+import { router } from '@/lib/navigation';
 import { useReducedMotion } from '@/lib/reducedMotion';
+import { packToOffer, usePacks } from '@/lib/voicePacks';
 
 import { EntryBadge, TypeField } from './EntryParts';
 import { MantaSpot } from './MantaFlight';
@@ -125,7 +127,9 @@ export function EntryIdle({
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
   const { width: winW } = useWindowDimensions();
-  const { t, locale } = useStrings();
+  const { t, language, locale } = useStrings();
+  usePacks(); // Re-render when a pack arrives, so the offer goes.
+  const offer = packToOffer(language);
   const s = t.voiceEntry;
   const [typing, setTyping] = useState(false);
   // A mid size: about 45% of the screen wide, as in the mockup (120+ would fill the width).
@@ -250,6 +254,19 @@ export function EntryIdle({
             </Text>
           </Pressable>
         )}
+        {offer && !live && !typing ? (
+          <Pressable
+            testID="entry-offline-voice"
+            accessibilityRole="link"
+            hitSlop={12}
+            onPress={() => router.push('/settings/offline-voice')}
+            style={{ alignSelf: 'center', paddingVertical: theme.spacing.xs }}
+          >
+            <Text variant="caption" tone="muted">
+              {fill(t.voicePacks.offer, { language: LANGUAGE_NAMES[offer.language].own })}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );

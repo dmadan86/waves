@@ -31,6 +31,8 @@ import { SignOutSheet } from '@/components/SignOutSheet';
 import { SkeletonList } from '@/components/Skeletons';
 import { fill, isRtlLanguage, LANGUAGE_NAMES, useStrings } from '@/i18n';
 import { useLanguage } from '@/i18n/language';
+import { packsSupported, usePacks } from '@/lib/voicePacks';
+import { packsToShow } from '@/lib/voicePacksPure';
 import { useAuth } from '@/lib/auth';
 import { usePurposes, useShowBusiness } from '@/lib/purposeStore';
 import { notificationsRowStatus } from '@/lib/notificationStatus';
@@ -153,6 +155,8 @@ function ProfileForm() {
   const { preference: syncNetwork } = useSyncNetwork();
   const { preference: themePreference, overridden: themeOverridden } = useThemePreference();
   const { language, stored: languageChosen, restartNeeded } = useLanguage();
+  const packs = usePacks();
+  const offlineVoice = packsSupported() && packsToShow(language, packs.installed).length > 0;
   // The phone's own permission is local and cheap; the per-kind switches live
   // on the server, so the row reports only what the phone allows.
   const [osPush, setOsPush] = useState<PushPermission | null>(null);
@@ -482,6 +486,17 @@ function ProfileForm() {
               hint: languageSummary,
               route: '/settings/language',
             },
+            // Only where a language pack can be used, or is on the phone to delete.
+            ...(offlineVoice
+              ? [
+                  {
+                    icon: 'cloud-offline-outline' as const,
+                    label: t.voicePacks.title,
+                    hint: t.voicePacks.rowHint,
+                    route: '/settings/offline-voice' as const,
+                  },
+                ]
+              : []),
             ...(showCreditsRow(isPaid, credits.data)
               ? [
                   {

@@ -17,6 +17,7 @@ import { recurringPayEn } from './recurringPay';
 import { switcherAr } from './switcher';
 import { reviewPromptAr } from './reviewPrompt';
 import { voiceEntryAr } from './voiceEntry';
+import { voicePacksAr } from './voicePacks';
 import { balancesSimpleAr } from './balancesSimple';
 import { askSessionsAr } from './askSessions';
 import { ledgerImportAr } from './ledgerImport';
@@ -91,6 +92,7 @@ export const ar: UiStrings = {
   switcher: switcherAr,
   reviewPrompt: reviewPromptAr,
   voiceEntry: voiceEntryAr,
+  voicePacks: voicePacksAr,
   balancesSimple: balancesSimpleAr,
   askSessions: askSessionsAr,
   ledgerImport: ledgerImportAr,

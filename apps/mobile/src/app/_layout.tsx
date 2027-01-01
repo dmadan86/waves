@@ -1189,6 +1189,7 @@ function AuthGate() {
           <Stack.Screen name="settings/purposes" />
           <Stack.Screen name="settings/categories" />
           <Stack.Screen name="settings/language" />
+          <Stack.Screen name="settings/offline-voice" />
           <Stack.Screen name="settings/packs" />
           <Stack.Screen name="settings/packs/[slug]" />
           <Stack.Screen name="settings/paying" />
