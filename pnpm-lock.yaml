@@ -198,8 +198,8 @@ importers:
         specifier: ^6.0.1
         version: 6.0.1
       '@fontsource/noto-sans-arabic':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/noto-sans-devanagari':
         specifier: ^6.0.0
         version: 6.0.0
@@ -3074,8 +3074,8 @@ packages:
   '@fontsource/ibm-plex-mono@6.0.1':
     resolution: {integrity: sha512-toZqdB27XPNgxVFgI9Tb+plJW+bYpppIKFObbFZCG31Vf5RC3e5xvRK1n7vxTTVGf3Z7qfHvFmTZ/GaawWpY5w==}
 
-  '@fontsource/noto-sans-arabic@5.3.1':
-    resolution: {integrity: sha512-kQoLozJlnAR0r5FUiY/oeZ1B73CDFvETdtgG4nmmDaZli8R4jWWxoBQbeq2LB/jDmf9k35/NwgnZe4xfwBITcg==}
+  '@fontsource/noto-sans-arabic@6.0.0':
+    resolution: {integrity: sha512-1o+7NXKsptntoqyLh6PJMirHBP34XoANYh5jA+kQyCRcX6BWHymXDnethsLy9NpE1maVvp9kPN7cjZHqGuYoKw==}
 
   '@fontsource/noto-sans-devanagari@6.0.0':
     resolution: {integrity: sha512-gDOWkfmsrB/ohAcqm3tH8VHktFpp6mm/ykY3E563Qs4ytUBWx6kZHqZPlyUUo0PVzsQgjW8HOJOjyMxBF3o2Bg==}
@@ -17552,7 +17552,7 @@ snapshots:
 
   '@fontsource/ibm-plex-mono@6.0.1': {}
 
-  '@fontsource/noto-sans-arabic@5.3.1': {}
+  '@fontsource/noto-sans-arabic@6.0.0': {}
 
   '@fontsource/noto-sans-devanagari@6.0.0': {}
 
