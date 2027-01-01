@@ -204,8 +204,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       '@fontsource/noto-sans-tamil':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.0
+        version: 6.0.0
       '@mdx-js/react':
         specifier: ^3.1.0
         version: 3.1.1(@types/react@19.3.4)(react@19.3.1)
@@ -3080,8 +3080,8 @@ packages:
   '@fontsource/noto-sans-devanagari@6.0.0':
     resolution: {integrity: sha512-gDOWkfmsrB/ohAcqm3tH8VHktFpp6mm/ykY3E563Qs4ytUBWx6kZHqZPlyUUo0PVzsQgjW8HOJOjyMxBF3o2Bg==}
 
-  '@fontsource/noto-sans-tamil@5.3.1':
-    resolution: {integrity: sha512-cAXcviqqdgi8I1dtS8ijIyPN+69aDfVZFthQKUuq8J7KyLSwfmIzy3e24Kz28hHPs5iv6wL2GQkZMuiqSOzZCA==}
+  '@fontsource/noto-sans-tamil@6.0.0':
+    resolution: {integrity: sha512-qCYuclkvRFlkHxMJBIxvN/2xzMLNmYgA1KC2C+fRU0GwxVhpQyaH9Ge8t2JcnUV7x33SgMyrZQXkoxKQLH1jkg==}
 
   '@formatjs/bigdecimal@0.2.12':
     resolution: {integrity: sha512-KSFLj/KBZfanDW3BpMytGLrZFB8gGvxbtJkB2NBkw3SW0nR8Yno2Ea2s62vCFaJ4GHfGMWDoXfBxzpfKwOfgAg==}
@@ -17556,7 +17556,7 @@ snapshots:
 
   '@fontsource/noto-sans-devanagari@6.0.0': {}
 
-  '@fontsource/noto-sans-tamil@5.3.1': {}
+  '@fontsource/noto-sans-tamil@6.0.0': {}
 
   '@formatjs/bigdecimal@0.2.12': {}
 
