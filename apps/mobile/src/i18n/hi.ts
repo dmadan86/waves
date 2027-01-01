@@ -4707,7 +4707,8 @@ export const hi: UiStrings = {
   storeUpdate: {
     available: 'नया वर्ज़न उपलब्ध है',
     downloading: 'अपडेट डाउनलोड हो रहा है',
-    ready: 'अपडेट डाउनलोड हो गया। पूरा करने के लिए रीस्टार्ट करें।',
+    readyTitle: 'अपडेट डाउनलोड हो गया',
+    ready: 'पूरा करने के लिए रीस्टार्ट करें।',
     downloadingAction: 'डाउनलोड हो रहा है',
     restart: 'रीस्टार्ट',
     notNow: 'अभी नहीं',
