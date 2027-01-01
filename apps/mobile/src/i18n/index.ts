@@ -5062,6 +5062,7 @@ export interface UiStrings {
   storeUpdate: {
     available: string;
     downloading: string;
+    readyTitle: string;
     ready: string;
     downloadingAction: string;
     restart: string;
@@ -14909,7 +14910,8 @@ const en: UiStrings = {
   storeUpdate: {
     available: 'A new version is available',
     downloading: 'Downloading…',
-    ready: 'Downloaded. Restart to finish.',
+    readyTitle: 'Update downloaded',
+    ready: 'Restart to finish.',
     downloadingAction: 'Downloading',
     restart: 'Restart',
     notNow: 'Not now',
