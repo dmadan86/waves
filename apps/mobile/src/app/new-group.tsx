@@ -56,6 +56,7 @@ import { isPhoneCountryError, normaliseContactPhone } from '@/lib/phone';
 import { type PickedContact } from '@/components/ContactPicker';
 import { CoverEmojiPicker } from '@/components/CoverEmojiPicker';
 import { coverTone } from '@/lib/groupCoverColor';
+import { PHOTO_INK } from '@/lib/photoInk';
 import { GroupTagField } from '@/components/GroupTagField';
 import { GROUP_TAG_MAX, normaliseGroupTag } from '@/lib/groupTypeTag';
 import {
@@ -935,7 +936,7 @@ function NewGroupScreen() {
         <View onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}>
           <NewGroupHeader
             title={cloning ? t.clone.duplicateTitle : t.newGroupForm.title}
-            ink={theme.color.onBrand}
+            ink={PHOTO_INK}
           />
         </View>
 
@@ -1813,7 +1814,7 @@ function NewGroupHeader({ title, ink: headerInk }: { title: string; ink: string 
       }}
     >
       <TranslucentBackButton
-        dark={headerInk !== theme.color.onBrand}
+        dark={headerInk !== PHOTO_INK}
         label={t.common.back}
         onPress={() => router.back()}
       />

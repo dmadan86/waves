@@ -23,7 +23,7 @@ interface Saved {
 const store = profileStore<Saved>('waves.dollar_means', { means: null, at: 0 });
 
 export function useDollarMeans(): { means: DollarMeans; setMeans: (next: DollarMeans) => void } {
-  const [saved, setSaved] = store.use();
+  const [saved, setSaved] = store.useValue();
   const profileId = useViewerId();
   const defaultCurrency = useDefaultCurrency();
   const means = effectiveDollarMeans(saved.means, defaultCurrency);

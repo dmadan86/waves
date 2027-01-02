@@ -115,4 +115,47 @@ describe('GroupHero', () => {
     expect(out).toContain('Search expenses');
     expect(out).not.toContain('Invite people');
   });
+
+  it('keeps the words white on the photograph in dark mode', () => {
+    const group = {
+      id: 'g1',
+      name: 'Weekend trip',
+      type: 'trip',
+      created_at: '2026-12-01T00:00:00Z',
+      default_currency: 'INR',
+      start_date: '2026-12-10',
+      end_date: '2026-12-12',
+    } as never;
+    const claim = {
+      id: 's1',
+      amount: 5000,
+      currency: 'INR',
+      from_member_id: 'm2',
+      to_member_id: 'm1',
+      initiated_at: new Date().toISOString(),
+    } as never;
+    const colours = (scheme: 'light' | 'dark') => {
+      const out = html(
+        <GroupHero
+          groupId="g1"
+          group={group}
+          members={[]}
+          profileId="me"
+          currency="INR"
+          myBalance={-2350n}
+          pending={0n}
+          pendingForMe={[claim]}
+          nameOf={() => 'Asha'}
+          onOpenMenu={() => {}}
+        />,
+        scheme,
+      );
+      return ['Weekend trip', 'You owe', 'Asha says', 'Not received'].map((words) => {
+        const before = out.slice(0, out.lastIndexOf(words));
+        return before.slice(before.lastIndexOf('style="')).match(/color:[^;"]+/)?.[0];
+      });
+    };
+    expect(colours('dark')).toEqual(colours('light'));
+    expect(new Set(colours('dark')).size).toBe(1);
+  });
 });

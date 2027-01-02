@@ -63,7 +63,9 @@ export function profileStore<T>(prefix: string, empty: T) {
     if (owner !== profileId) reading = load(profileId);
     return reading;
   };
-  const use = (): readonly [T, (next: T) => void] => {
+  // Must be named like a hook: React Compiler caches a plain `store.use()` and skips it on the
+  // next render, which breaks the order of hooks and takes the whole screen down.
+  const useValue = (): readonly [T, (next: T) => void] => {
     const profileId = useViewerId();
     useEffect(() => {
       if (profileId) void ready(profileId);
@@ -78,7 +80,7 @@ export function profileStore<T>(prefix: string, empty: T) {
     );
     return [current, set];
   };
-  return { use, get: () => value, set, ready };
+  return { useValue, get: () => value, set, ready };
 }
 
 // ───────────────────────────────────────────────────────── default space ──
@@ -95,7 +97,7 @@ export function useVoiceDefaultSpace(): {
   defaultId: string | null;
   setDefault: (id: string | null) => void;
 } {
-  const [saved, setSaved] = defaultStore.use();
+  const [saved, setSaved] = defaultStore.useValue();
   const profileId = useViewerId();
 
   // Another device may have set it more recently: the newest `at` wins.
@@ -149,7 +151,7 @@ export function useVoiceAdded(): {
   markSeenNow: (groupId: string) => void;
   forget: (id: string) => void;
 } {
-  const [state, set] = addedStore.use();
+  const [state, set] = addedStore.useValue();
   return {
     state,
     newIds: (groupId, live) => newVoiceIds(state, groupId, live),

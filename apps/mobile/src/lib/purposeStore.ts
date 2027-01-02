@@ -51,7 +51,7 @@ export function usePurposes(): {
   skip: () => void;
   setPicks: (picks: readonly Purpose[]) => void;
 } {
-  const [saved, setSaved] = store.use();
+  const [saved, setSaved] = store.useValue();
   const profileId = useViewerId();
   const checked = useSyncExternalStore(
     (fn) => {
@@ -84,7 +84,7 @@ export function usePurposes(): {
 
 /** Whether to offer business tools: they chose it, or they already belong to a business. */
 export function useShowBusiness(): boolean {
-  const [saved] = store.use();
+  const [saved] = store.useValue();
   const inCompany = useViewerInCompany();
   return COMPANIES_ENABLED && showsBusiness(saved.picks, inCompany);
 }
@@ -94,7 +94,7 @@ export function useShowBusiness(): boolean {
  * offline. Runs again when the app comes back to the front, so an offline answer is not stuck.
  */
 export function PurposeSync(): null {
-  store.use();
+  store.useValue();
   const profileId = useViewerId();
   useEffect(() => {
     if (!profileId) return;
