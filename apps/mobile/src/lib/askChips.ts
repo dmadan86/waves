@@ -8,7 +8,12 @@ import type { PersonalTxn } from '@waves/core';
 import { spendEntries } from '@/lib/calm/weekPace';
 
 export type AskChip =
-  { kind: 'up'; category: string; pct: number } | { kind: 'where' } | { kind: 'subs' };
+  | { kind: 'up'; category: string; pct: number }
+  | { kind: 'where' }
+  | { kind: 'subs' }
+  | { kind: 'biggest' }
+  | { kind: 'month' }
+  | { kind: 'owed' };
 
 /** Fewer entries than this this month and there is nothing worth asking about yet. */
 const MIN_ENTRIES = 3;
@@ -61,6 +66,8 @@ export function chooseAskChips(input: {
   today: string;
   /** Repeating payments exist (rules or bills). */
   hasRepeating: boolean;
+  /** A shared space's Home: its chat reads the group's spend, not who owes whom. */
+  shared?: boolean;
 }): AskChip[] {
   const { txns, currency, today, hasRepeating } = input;
   if (!enoughThisMonth(txns, currency, today)) return [];
@@ -68,6 +75,8 @@ export function chooseAskChips(input: {
   const chips: AskChip[] = up ? [{ kind: 'up', ...up }] : [];
   chips.push({ kind: 'where' });
   if (hasRepeating) chips.push({ kind: 'subs' });
+  chips.push({ kind: 'biggest' }, { kind: 'month' });
+  if (!input.shared) chips.push({ kind: 'owed' });
   return chips;
 }
 

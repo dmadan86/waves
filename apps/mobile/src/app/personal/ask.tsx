@@ -29,7 +29,6 @@ import { useLocalSearchParams } from 'expo-router';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   Pressable,
@@ -46,6 +45,7 @@ import {
   iconSize,
   Row,
   Screen,
+  Skeleton,
   Text,
   useTheme,
 } from '@waves/ui';
@@ -53,7 +53,7 @@ import {
 import { AskAnswerCard } from '@/components/ask/AskAnswerCard';
 import { AskSessionsSheet } from '@/components/ask/AskSessionsSheet';
 import { ChatBubble } from '@/components/chat/ChatBubble';
-import { ChatHeaderAction } from '@/components/chat/ChatCard';
+import { ChatCard, ChatHeaderAction } from '@/components/chat/ChatCard';
 import { AiConsentSheet } from '@/components/AiConsentSheet';
 import { IdleExamples } from '@/components/ask/IdleExamples';
 import { AskMark } from '@/components/personal/AskCard';
@@ -71,6 +71,7 @@ import { useSpaceName } from '@/data/personalWealth';
 import { fill, useStrings } from '@/i18n';
 import { homeCreditsAction } from '@/lib/isHomeCreditsLow';
 import { homeChipRequest } from '@/lib/ask/chips';
+import { heldAnswerId, HOLD_MS } from '@/lib/ask/arrival';
 import { scopeKey } from '@/lib/ask/scope';
 import { readAskDay } from '@/lib/ask/sessionStore';
 import { mayAsk } from '@/lib/ask/sessions';
@@ -85,16 +86,17 @@ const MAX = 500;
 /** Shown once the question is this close to the limit. */
 const COUNTER_FROM = 400;
 
+/** The answer's own card, still empty: the real one takes its place. */
 function Thinking({ label }: { label: string }) {
   const theme = useTheme();
   return (
-    <Row
-      style={{ alignItems: 'center', gap: theme.spacing.sm, paddingVertical: theme.spacing.sm }}
-      accessibilityLiveRegion="polite"
-    >
-      <ActivityIndicator color={theme.color.brand} />
-      <Text tone="muted">{label}</Text>
-    </Row>
+    <View style={{ paddingTop: theme.spacing.sm }}>
+      <ChatCard label={{ icon: 'sparkles', text: label }}>
+        <Skeleton width="62%" />
+        <Skeleton width="88%" />
+        <Skeleton width="40%" />
+      </ChatCard>
+    </View>
   );
 }
 
@@ -169,7 +171,19 @@ function AskScreenBody({
   } | null>(null);
   const readOnly = viewing !== null;
   const [openedAt] = useState(() => Date.now());
-  const shown = viewing ? viewing.messages : chat.messages;
+  // An answer that was ready at once is held for a beat, then arrives (`lib/ask/arrival`).
+  const [releasedId, setReleasedId] = useState<string | null>(null);
+  const heldId = heldAnswerId(chat.messages, openedAt, releasedId);
+  useEffect(() => {
+    if (!heldId) return;
+    const id = setTimeout(() => setReleasedId(heldId), HOLD_MS);
+    return () => clearTimeout(id);
+  }, [heldId]);
+  const working = chat.thinking || heldId !== null;
+  const today = heldId ? chat.messages.slice(0, -1) : chat.messages;
+  const shown = viewing ? viewing.messages : today;
+  // Only the newest answer plays its entrance, so scrolling back never replays one.
+  const newestId = today[today.length - 1]?.id;
 
   const openDay = (day: string, label: string): void => {
     setSessionsOpen(false);
@@ -192,7 +206,7 @@ function AskScreenBody({
     if (shownCount === 0) return;
     const id = setTimeout(() => list.current?.scrollToEnd({ animated: true }), 80);
     return () => clearTimeout(id);
-  }, [shownCount, chat.thinking, viewing?.day]);
+  }, [shownCount, working, viewing?.day]);
 
   // The keyboard shrinks the list from below: keep the last answer above the composer.
   useEffect(() => {
@@ -269,7 +283,10 @@ function AskScreenBody({
           />
         ) : (
           <AskAnswerCard
+            // A recycled row must mount afresh, or the new answer would not play its entrance.
+            key={item.id}
             message={item}
+            arriving={item.id === newestId && item.at >= openedAt}
             busy={chat.thinking}
             onChip={chat.askChip}
             inlineExpense={!space}
@@ -312,7 +329,7 @@ function AskScreenBody({
       />
       <PlainHeader
         title={s.title}
-        titleMark={<AskMark box={30} />}
+        titleMark={<AskMark width={40} />}
         trailing={
           <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
             {chat.isPaid ? (
@@ -418,7 +435,7 @@ function AskScreenBody({
           <FlashList
             ref={list}
             data={shown}
-            extraData={`${locale}|${theme.scheme}|${chat.thinking}|${viewing?.day ?? ''}`}
+            extraData={`${locale}|${theme.scheme}|${chat.thinking}|${newestId ?? ''}|${viewing?.day ?? ''}`}
             keyExtractor={(item) => item.id}
             getItemType={(item) => item.role}
             drawDistance={1500}
@@ -434,9 +451,7 @@ function AskScreenBody({
                 />
               ) : null
             }
-            ListFooterComponent={
-              chat.thinking && !readOnly ? <Thinking label={s.thinking} /> : null
-            }
+            ListFooterComponent={working && !readOnly ? <Thinking label={s.thinking} /> : null}
             contentContainerStyle={{
               paddingHorizontal: theme.spacing.lg,
               paddingBottom: theme.spacing.md,

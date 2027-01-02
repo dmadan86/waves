@@ -10,7 +10,9 @@
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { randomUUID } from 'expo-crypto';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Pressable, View, type ViewStyle } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Button, Chip, iconSize, ProgressBar, Row, Text, useTheme } from '@waves/ui';
 
@@ -26,6 +28,8 @@ import { CategoryBadge } from '@/components/Category';
 import { Donut, RANK_COLORS, REST_COLOR } from '@/components/SpendingCharts';
 import { ListCard, ListItem } from '@/components/standard';
 import { fill, plural, useStrings } from '@/i18n';
+import { EASE_OUT, staggerDelay } from '@/lib/anim';
+import { useReducedMotion } from '@/lib/reducedMotion';
 import type { AskAnswerMessage, AskCard, AskCardLink, AskChipSpec } from '@/lib/ask/types';
 import {
   answerParts,
@@ -41,8 +45,25 @@ import { donutSlices } from '@/lib/spendingChart';
 import { AskExpenseCard } from '@/components/ask/AskExpenseCard';
 import { issueLinkNonce } from '@/lib/voiceLinkTrustPure';
 
+/** Whether this card is arriving now (read once, as it mounts), for the parts that land one by one. */
+const Arriving = createContext(false);
+
+/** A part of a new answer: it rises in after `delay`. Already on screen, or reduced motion: still. */
+function Arrive({ delay = 0, children }: { delay?: number; children: ReactNode }) {
+  const arriving = useContext(Arriving);
+  return (
+    <Animated.View
+      entering={arriving ? FadeInDown.duration(260).easing(EASE_OUT).delay(delay) : undefined}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
 export interface AskAnswerCardProps {
   message: AskAnswerMessage;
+  /** The newest answer, just given: it plays its entrance once. */
+  arriving?: boolean;
   /** A follow-up or a no-match chip was tapped. */
   onChip: (chip: AskChipSpec) => void;
   onFeedback: (value: 'up' | 'down') => void;
@@ -143,6 +164,7 @@ function DonutBody({ card }: { card: Extract<AskCard, { kind: 'donut' }> }) {
   const theme = useTheme();
   const { t } = useStrings();
   const money = useMoney();
+  const arriving = useContext(Arriving);
   const slices = donutSlices(
     card.slices.map((sl, i) => ({
       item: {
@@ -159,6 +181,7 @@ function DonutBody({ card }: { card: Extract<AskCard, { kind: 'donut' }> }) {
       <View style={{ alignItems: 'center' }}>
         <Donut
           size={140}
+          sweep={arriving}
           slices={slices}
           centre={money(card.total.minor, card.total.currency)}
           caption={t.askChat.donutCaption}
@@ -166,27 +189,28 @@ function DonutBody({ card }: { card: Extract<AskCard, { kind: 'donut' }> }) {
       </View>
       <View style={{ gap: theme.spacing.sm }}>
         {card.slices.map((sl, i) => (
-          <Row
-            key={sl.key || `none${i}`}
-            accessible
-            accessibilityLabel={`${sl.label}, ${money(sl.minor, card.total.currency)}, ${sl.percent}%`}
-            style={{ alignItems: 'center', gap: theme.spacing.sm }}
-          >
-            <CategoryBadge
-              category={sl.category}
-              size={28}
-              accent={sl.key === '__rest' ? REST_COLOR : (RANK_COLORS[i] ?? REST_COLOR)}
-            />
-            <Text variant="caption" numberOfLines={1} style={{ flex: 1 }}>
-              {sl.label}
-            </Text>
-            <Text variant="caption" tabular style={{ fontWeight: '600' }}>
-              {money(sl.minor, card.total.currency)}
-            </Text>
-            <Text variant="micro" tone="muted" style={{ minWidth: 36, textAlign: 'right' }}>
-              {`${sl.percent}%`}
-            </Text>
-          </Row>
+          <Arrive key={sl.key || `none${i}`} delay={150 + staggerDelay(i)}>
+            <Row
+              accessible
+              accessibilityLabel={`${sl.label}, ${money(sl.minor, card.total.currency)}, ${sl.percent}%`}
+              style={{ alignItems: 'center', gap: theme.spacing.sm }}
+            >
+              <CategoryBadge
+                category={sl.category}
+                size={28}
+                accent={sl.key === '__rest' ? REST_COLOR : (RANK_COLORS[i] ?? REST_COLOR)}
+              />
+              <Text variant="caption" numberOfLines={1} style={{ flex: 1 }}>
+                {sl.label}
+              </Text>
+              <Text variant="caption" tabular style={{ fontWeight: '600' }}>
+                {money(sl.minor, card.total.currency)}
+              </Text>
+              <Text variant="micro" tone="muted" style={{ minWidth: 36, textAlign: 'right' }}>
+                {`${sl.percent}%`}
+              </Text>
+            </Row>
+          </Arrive>
         ))}
       </View>
     </View>
@@ -735,6 +759,7 @@ function FeedbackButton({
 
 export function AskAnswerCard({
   message,
+  arriving = false,
   onChip,
   onFeedback,
   busy,
@@ -748,6 +773,9 @@ export function AskAnswerCard({
   };
   const theme = useTheme();
   const { t } = useStrings();
+  const reduceMotion = useReducedMotion();
+  // Kept from the first draw: a later answer must not cut this one's entrance short.
+  const [entering] = useState(arriving && !reduceMotion);
   const card = message.card;
   const link = 'link' in card ? card.link : undefined;
   const fromModel = card.kind === 'ai';
@@ -762,49 +790,55 @@ export function AskAnswerCard({
       />
     ) : null;
   return (
-    <View style={{ gap: theme.spacing.sm }}>
-      <ChatCard label={fromModel ? { icon: 'sparkles', text: t.askChat.ai } : undefined}>
-        <CardBody card={card} onChip={onChip} busy={busy} extra={extra} />
-        {link ? <LinkButton link={link} /> : null}
-        {!readOnly &&
-        card.kind !== 'upsell' &&
-        card.kind !== 'error' &&
-        card.kind !== 'topup' &&
-        card.kind !== 'credits' ? (
-          <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-            {seeAll}
-            <View style={{ flex: 1 }} />
-            <FeedbackButton
-              value="up"
-              selected={message.feedback === 'up'}
-              onPress={() => onFeedback('up')}
-            />
-            <FeedbackButton
-              value="down"
-              selected={message.feedback === 'down'}
-              onPress={() => onFeedback('down')}
-            />
-          </Row>
-        ) : (
-          seeAll
-        )}
-        {message.quick ? (
-          <Text variant="micro" tone="muted">
-            {t.askV2.quickAnswer}
-          </Text>
+    <Arriving.Provider value={entering}>
+      <View style={{ gap: theme.spacing.sm }}>
+        <Arrive>
+          <ChatCard label={fromModel ? { icon: 'sparkles', text: t.askChat.ai } : undefined}>
+            <CardBody card={card} onChip={onChip} busy={busy} extra={extra} />
+            {link ? <LinkButton link={link} /> : null}
+            {!readOnly &&
+            card.kind !== 'upsell' &&
+            card.kind !== 'error' &&
+            card.kind !== 'topup' &&
+            card.kind !== 'credits' ? (
+              <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
+                {seeAll}
+                <View style={{ flex: 1 }} />
+                <FeedbackButton
+                  value="up"
+                  selected={message.feedback === 'up'}
+                  onPress={() => onFeedback('up')}
+                />
+                <FeedbackButton
+                  value="down"
+                  selected={message.feedback === 'down'}
+                  onPress={() => onFeedback('down')}
+                />
+              </Row>
+            ) : (
+              seeAll
+            )}
+            {message.quick ? (
+              <Text variant="micro" tone="muted">
+                {t.askV2.quickAnswer}
+              </Text>
+            ) : null}
+          </ChatCard>
+        </Arrive>
+        {message.followUps.length > 0 ? (
+          <Arrive delay={450}>
+            <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
+              {message.followUps.map((chip) => (
+                <Chip
+                  key={chip.id}
+                  label={chip.label}
+                  onPress={busy ? undefined : () => onChip(chip)}
+                />
+              ))}
+            </Row>
+          </Arrive>
         ) : null}
-      </ChatCard>
-      {message.followUps.length > 0 ? (
-        <Row style={{ flexWrap: 'wrap', gap: theme.spacing.sm }}>
-          {message.followUps.map((chip) => (
-            <Chip
-              key={chip.id}
-              label={chip.label}
-              onPress={busy ? undefined : () => onChip(chip)}
-            />
-          ))}
-        </Row>
-      ) : null}
-    </View>
+      </View>
+    </Arriving.Provider>
   );
 }

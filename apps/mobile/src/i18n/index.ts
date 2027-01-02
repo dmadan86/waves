@@ -7641,6 +7641,9 @@ export interface UiStrings {
     chipUp: string;
     chipWhere: string;
     chipSubs: string;
+    chipBiggest: string;
+    chipMonth: string;
+    chipOwed: string;
     followUp: string;
     close: string;
     retry: string;
@@ -17101,6 +17104,9 @@ const en: UiStrings = {
     chipUp: 'Why is {category} up {pct}%?',
     chipWhere: 'Where did most go this month?',
     chipSubs: 'Which subscriptions do I pay?',
+    chipBiggest: 'What was my biggest expense?',
+    chipMonth: 'How much did I spend this month?',
+    chipOwed: 'Who owes me money?',
     followUp: 'Ask a follow-up',
     close: 'Close',
     retry: 'Try again',
