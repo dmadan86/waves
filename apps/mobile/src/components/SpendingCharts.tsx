@@ -7,12 +7,20 @@
  * ticks, slices and curves is `lib/spendingChart`, where it is tested.
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, View, type LayoutChangeEvent } from 'react-native';
+import Animated, {
+  FadeIn,
+  useAnimatedProps,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { Text, useTheme } from '@waves/ui';
 
+import { EASE_IN_OUT } from '@/lib/anim';
 import {
   arcPath,
   compactNumber,
@@ -82,18 +90,62 @@ export interface DonutPart {
   color: string | null;
 }
 
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const SWEEP_MS = 700;
+
+/** A slice drawn as the ring's sweep passes over it, clockwise from the top. */
+function SweptArc({
+  d,
+  r,
+  start,
+  end,
+  sweep,
+  color,
+  strokeWidth,
+}: {
+  d: string;
+  r: number;
+  start: number;
+  end: number;
+  /** The angle the sweep has reached, in radians. */
+  sweep: SharedValue<number>;
+  color: string;
+  strokeWidth: number;
+}) {
+  const props = useAnimatedProps(() => {
+    const drawn = Math.min(Math.max(sweep.get() - start, 0), end - start) * r;
+    return { strokeDasharray: [drawn, Math.PI * 4 * r] };
+  });
+  return (
+    <AnimatedPath
+      d={d}
+      stroke={color}
+      strokeWidth={strokeWidth}
+      fill="none"
+      animatedProps={props}
+    />
+  );
+}
+
 /** A ring of slices with the total in the middle and a percentage on each big one. */
 export function Donut({
   slices,
   centre,
   caption,
   size = 150,
+  sweep = false,
 }: {
   slices: readonly DonutSlice<DonutPart>[];
   centre: string;
   caption: string;
   size?: number;
+  /** Draw the ring round once as it mounts. The caller leaves it off for reduced motion. */
+  sweep?: boolean;
 }) {
+  const reached = useSharedValue(sweep ? 0 : Math.PI * 2);
+  useEffect(() => {
+    if (sweep) reached.set(withTiming(Math.PI * 2, { duration: SWEEP_MS, easing: EASE_IN_OUT }));
+  }, [sweep, reached]);
   const stroke = size * 0.27;
   const r = (size - stroke) / 2;
   const c = size / 2;
@@ -106,7 +158,22 @@ export function Donut({
       <Svg width={size} height={size}>
         {slices.map(({ item, start, end }) => {
           const color = item.color ?? REST_COLOR;
-          return end - start >= Math.PI * 2 - 0.001 ? (
+          const whole = end - start >= Math.PI * 2 - 0.001;
+          if (sweep)
+            return (
+              <SweptArc
+                key={item.key}
+                // An arc cannot end where it starts, so a whole ring stops a hair short.
+                d={arcPath(c, c, r, start, whole ? start + Math.PI * 2 - 0.001 : end)}
+                r={r}
+                start={start}
+                end={end}
+                sweep={reached}
+                color={color}
+                strokeWidth={stroke}
+              />
+            );
+          return whole ? (
             <Circle
               key={item.key}
               cx={c}
@@ -133,21 +200,28 @@ export function Donut({
         if (percent < 8 || item.color === null) return null;
         const mid = (start + end) / 2;
         return (
-          <Text
+          <Animated.View
             key={item.key}
-            variant="micro"
+            // Each label shows once the sweep has coloured the slice under it.
+            entering={
+              sweep
+                ? FadeIn.duration(180).delay(SWEEP_MS * (0.4 + (0.5 * mid) / (Math.PI * 2)))
+                : undefined
+            }
             style={{
               position: 'absolute',
               width: 34,
-              textAlign: 'center',
-              fontWeight: '700',
-              color: '#2A2F4F',
               left: c + r * Math.sin(mid) - 17,
               top: c - r * Math.cos(mid) - 8,
             }}
           >
-            {`${percent}%`}
-          </Text>
+            <Text
+              variant="micro"
+              style={{ textAlign: 'center', fontWeight: '700', color: '#2A2F4F' }}
+            >
+              {`${percent}%`}
+            </Text>
+          </Animated.View>
         );
       })}
       <View

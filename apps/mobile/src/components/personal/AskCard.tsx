@@ -1,25 +1,24 @@
 /**
  * "Ask Waves" on Home, under the summary card: a doorway into the full Ask Waves screen.
- * Tapping the card or its text line opens the chat; a chip opens it with that question already
+ * One compact row: the manta, the text line and the mic. Tapping the card opens the chat; a chip opens it with that question already
  * asked; the mic opens voice. Nothing is answered inside the card: one place to ask, not two.
  */
 
 import { useEffect } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Reanimated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
   withRepeat,
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
 
-import { directionalIcon, iconSize, Row, Text, useTheme } from '@waves/ui';
+import { iconSize, Row, Text, useTheme } from '@waves/ui';
 
-import { readPoster } from '@/components/companion/mantaPoster';
 import { StandardCard } from '@/components/standard';
 import { fill, useStrings } from '@/i18n';
 import { homeChipParams } from '@/lib/ask/chips';
@@ -27,76 +26,50 @@ import type { AskChip } from '@/lib/askChips';
 import { router } from '@/lib/navigation';
 import { useReducedMotion } from '@/lib/reducedMotion';
 
-/** Where each star sits round the mark, and when it twinkles. */
-const STARS = [
-  { top: -3, end: -4, size: 11, delay: 0 },
-  { bottom: -2, start: -4, size: 8, delay: 700 },
-  { top: 2, start: -6, size: 6, delay: 1300 },
-] as const;
+const FIN_STROKE = require('../../../assets/mascot/manta/fin-stroke.webp') as number;
 
-function Star({ star, color }: { star: (typeof STARS)[number]; color: string }) {
+/** The manta's own fin stroke, pre-rendered from the 3D model (scripts/render-manta-strip.mjs). */
+const SHEET = { cols: 6, frames: 24, width: 168, height: 63 } as const;
+/** Milliseconds per stroke: long glides with a couple of real flaps between them, never a steady beat. */
+const STROKES = [4200, 1100, 1300, 5200, 4600, 1200, 5600, 1000, 1150, 1500, 6200];
+
+/** The Ask mark: the manta gliding, its fins beating now and then. Still for reduced motion. */
+export function AskMark({ width }: { width: number }) {
   const still = useReducedMotion();
-  const t = useSharedValue(still ? 1 : 0);
+  const height = Math.round((width * SHEET.height) / SHEET.width);
+  const stroke = useSharedValue(0);
   useEffect(() => {
     if (still) return;
-    t.set(
-      withDelay(
-        star.delay,
-        withRepeat(
-          withSequence(
-            withTiming(1, { duration: 600, easing: Easing.out(Easing.quad) }),
-            withTiming(0, { duration: 900, easing: Easing.in(Easing.quad) }),
-            withTiming(0, { duration: 900 }),
+    stroke.set(
+      withRepeat(
+        withSequence(
+          ...STROKES.map((duration, i) =>
+            withTiming(i + 1, { duration, easing: Easing.inOut(Easing.sin) }),
           ),
-          -1,
         ),
+        -1,
       ),
     );
-  }, [still, star.delay, t]);
-  const style = useAnimatedStyle(() => ({
-    opacity: 0.25 + 0.75 * t.value,
-    transform: [{ scale: 0.6 + 0.5 * t.value }, { rotate: `${t.value * 45}deg` }],
-  }));
-  const { size, delay: _d, ...at } = star;
+    return () => cancelAnimation(stroke);
+  }, [still, stroke]);
+  const sheet = useAnimatedStyle(() => {
+    const frame = Math.floor(stroke.value * SHEET.frames) % SHEET.frames;
+    return {
+      transform: [
+        { translateX: -(frame % SHEET.cols) * width },
+        { translateY: -Math.floor(frame / SHEET.cols) * height },
+      ],
+    };
+  });
   return (
-    <Reanimated.View pointerEvents="none" style={[{ position: 'absolute', ...at }, style]}>
-      <Ionicons name="sparkles" size={size} color={color} />
-    </Reanimated.View>
-  );
-}
-
-/** The Ask mark: the manta (its saved picture, once the voice screen has drawn it) gently bobbing, with stars twinkling round it. */
-export function AskMark({ box }: { box: number }) {
-  const theme = useTheme();
-  const still = useReducedMotion();
-  const poster = readPoster();
-  const bob = useSharedValue(0);
-  useEffect(() => {
-    if (still) return;
-    bob.set(
-      withRepeat(withTiming(1, { duration: 1600, easing: Easing.inOut(Easing.sin) }), -1, true),
-    );
-  }, [still, bob]);
-  const bobStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: -2 * bob.value }, { rotate: `${(bob.value - 0.5) * 8}deg` }],
-  }));
-  return (
-    <View style={{ width: box * 1.6, height: box, alignItems: 'center', justifyContent: 'center' }}>
-      <Reanimated.View style={bobStyle}>
-        {poster ? (
-          <Image
-            source={{ uri: poster }}
-            accessibilityIgnoresInvertColors
-            style={{ width: box * 1.6, height: box * 1.6 * 0.7 }}
-            resizeMode="contain"
-          />
-        ) : (
-          <Ionicons name="sparkles" size={iconSize.sm} color={theme.color.brand} />
-        )}
-      </Reanimated.View>
-      {STARS.map((star, i) => (
-        <Star key={i} star={star} color={i === 1 ? theme.color.brand : '#f5b83d'} />
-      ))}
+    <View style={{ width, height, overflow: 'hidden' }}>
+      <Reanimated.Image
+        source={FIN_STROKE}
+        accessibilityIgnoresInvertColors
+        fadeDuration={0}
+        resizeMode="stretch"
+        style={[{ width: width * SHEET.cols, height: height * (SHEET.frames / SHEET.cols) }, sheet]}
+      />
     </View>
   );
 }
@@ -141,9 +114,13 @@ export function AskCard({
   const chipText = (chip: AskChip): string =>
     chip.kind === 'up'
       ? fill(c.chipUp, { category: categoryLabel(chip.category), pct: chip.pct })
-      : chip.kind === 'where'
-        ? c.chipWhere
-        : c.chipSubs;
+      : {
+          where: c.chipWhere,
+          subs: c.chipSubs,
+          biggest: c.chipBiggest,
+          month: c.chipMonth,
+          owed: c.chipOwed,
+        }[chip.kind];
 
   const openChat = (chip?: AskChip): void => {
     router.push(askChatHref(space, chip ? { chip, label: chipText(chip) } : undefined));
@@ -160,68 +137,68 @@ export function AskCard({
           ...(tinted ? { backgroundColor: theme.color.brandSoft } : null),
         }}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={c.title}
-          onPress={() => openChat()}
-        >
-          <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
-            <View
-              style={{
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <AskMark box={tinted ? 42 : 40} />
-            </View>
-            <Text style={{ flex: 1, fontSize: 15, fontWeight: '700' }}>{c.title}</Text>
-            <Ionicons
-              name={directionalIcon('chevron-forward')}
-              size={iconSize.sm}
-              color={theme.color.textFaint}
-            />
-          </Row>
-        </Pressable>
-
-        <Row
-          style={{
-            alignItems: 'center',
-            gap: theme.spacing.sm,
-            minHeight: tinted ? 44 : 40,
-            paddingStart: theme.spacing.md,
-            paddingEnd: 5,
-            borderRadius: theme.radius.pill,
-            backgroundColor: tinted ? theme.color.surface : theme.color.surfaceMuted,
-          }}
-        >
-          <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, color: theme.color.textFaint }}>
-            {c.placeholder}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={c.speak}
-            hitSlop={8}
-            onPress={() =>
-              router.push({
-                pathname: '/voice',
-                params: space ? { group: space } : { scope: 'personal' },
-              })
-            }
+        <Row style={{ alignItems: 'center', gap: theme.spacing.sm }}>
+          <AskMark width={64} />
+          <Row
             style={{
-              width: tinted ? 34 : 30,
-              height: tinted ? 34 : 30,
-              borderRadius: theme.radius.pill,
+              flex: 1,
               alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: theme.color.brand,
+              minHeight: 44,
+              paddingEnd: 5,
+              borderRadius: theme.radius.pill,
+              backgroundColor: tinted ? theme.color.surface : theme.color.surfaceMuted,
             }}
           >
-            <Ionicons name="mic" size={iconSize.sm} color={theme.color.onBrand} />
-          </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={c.title}
+              onPress={() => openChat()}
+              style={{
+                flex: 1,
+                minHeight: 44,
+                justifyContent: 'center',
+                paddingHorizontal: theme.spacing.md,
+              }}
+            >
+              <Text numberOfLines={1} style={{ fontSize: 14, color: theme.color.textMuted }}>
+                {c.placeholder}
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={c.speak}
+              hitSlop={8}
+              onPress={() =>
+                router.push({
+                  pathname: '/voice',
+                  params: space ? { group: space } : { scope: 'personal' },
+                })
+              }
+              style={{
+                width: tinted ? 34 : 30,
+                height: tinted ? 34 : 30,
+                borderRadius: theme.radius.pill,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: theme.color.brand,
+              }}
+            >
+              <Ionicons name="mic" size={iconSize.sm} color={theme.color.onBrand} />
+            </Pressable>
+          </Row>
         </Row>
 
         {chips.length > 0 ? (
-          <Row style={{ flexWrap: 'wrap', gap: theme.spacing.xs }}>
+          // One line that scrolls sideways, out to the card's own edges.
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginHorizontal: -(theme.spacing.md + 2) }}
+            contentContainerStyle={{
+              gap: theme.spacing.xs,
+              paddingHorizontal: theme.spacing.md + 2,
+            }}
+          >
             {chips.map((chip, i) => (
               <Pressable
                 key={i}
@@ -234,7 +211,6 @@ export function AskCard({
                   ...(tinted ? { backgroundColor: theme.color.surface } : null),
                   paddingHorizontal: theme.spacing.sm,
                   paddingVertical: 5,
-                  maxWidth: '100%',
                 }}
               >
                 <Text variant="caption" numberOfLines={1}>
@@ -242,7 +218,7 @@ export function AskCard({
                 </Text>
               </Pressable>
             ))}
-          </Row>
+          </ScrollView>
         ) : null}
       </StandardCard>
     </Pressable>

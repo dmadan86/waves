@@ -305,6 +305,7 @@ export function PersonalToday({
         currency,
         today,
         hasRepeating: scope ? scope.upcoming.length > 0 : ledger.recurrings.length > 0,
+        shared: Boolean(scope),
       }),
     [txns, currency, today, scope, ledger.recurrings],
   );

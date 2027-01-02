@@ -421,7 +421,7 @@ describe('ExpenseForm: families', () => {
     api.handlers.writeExpense = () => ({});
     await render();
     fireEvent.change(screen.getByLabelText('Amount in INR'), { target: { value: '90' } });
-    expect(await screen.findByText('Each family pays')).toBeTruthy();
+    expect(await screen.findByText('Each subgroup pays')).toBeTruthy();
     expect(screen.getByText('On their own')).toBeTruthy();
     // pay as the family
     fireEvent.click(screen.getAllByRole('button', { name: 'Team A' })[0]!);
@@ -433,8 +433,8 @@ describe('ExpenseForm: families', () => {
     expect(familyChip().getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(btn('By shares'));
     fireEvent.click(btn('People'));
-    expect(screen.queryByText('Each family pays')).toBeNull();
-    fireEvent.click(btn('Families'));
+    expect(screen.queryByText('Each subgroup pays')).toBeNull();
+    fireEvent.click(btn('Subgroups'));
     fireEvent.click(btn('Split equally'));
     fireEvent.click(btn('Save'));
     await waitFor(() => expect(calls('writeExpense')).toHaveLength(1));
