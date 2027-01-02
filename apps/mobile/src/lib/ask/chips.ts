@@ -89,6 +89,12 @@ export function homeChipRequest(
       return { kind: 'where', query: baseQuery(today) };
     case 'subs':
       return { kind: 'upcoming' };
+    case 'biggest':
+      return { kind: 'spend', query: { ...baseQuery(today), metric: 'max' } };
+    case 'month':
+      return { kind: 'spend', query: baseQuery(today) };
+    case 'owed':
+      return { kind: 'owed', direction: 'owed' };
     default:
       return null;
   }

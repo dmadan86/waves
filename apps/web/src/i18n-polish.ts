@@ -7,8 +7,8 @@
 import { Language } from '@/i18n';
 
 const en = {
-  famNote: 'Families settle as one: {settler} pays for {family}.',
-  famNoteGeneric: 'Families settle as one: one person pays for the whole family.',
+  famNote: 'Subgroups settle as one: {settler} pays for {family}.',
+  famNoteGeneric: 'Subgroups settle as one: one person pays for the whole subgroup.',
   familyTotal: '{family} together',
   moreTab: 'More',
   moreMenu: 'More destinations',
@@ -25,8 +25,8 @@ const en = {
 export type PolishStrings = typeof en;
 
 const ta: PolishStrings = {
-  famNote: 'குடும்பங்கள் ஒன்றாகத் தீர்க்கின்றன: {family} சார்பாக {settler} செலுத்துகிறார்.',
-  famNoteGeneric: 'குடும்பங்கள் ஒன்றாகத் தீர்க்கின்றன: ஒருவர் முழுக் குடும்பத்துக்கும் செலுத்துகிறார்.',
+  famNote: 'துணைக்குழுக்கள் ஒன்றாகத் தீர்க்கின்றன: {family} சார்பாக {settler} செலுத்துகிறார்.',
+  famNoteGeneric: 'துணைக்குழுக்கள் ஒன்றாகத் தீர்க்கின்றன: ஒருவர் முழுத் துணைக்குழுவிற்கும் செலுத்துகிறார்.',
   familyTotal: '{family} மொத்தம்',
   moreTab: 'மேலும்',
   moreMenu: 'மேலும் இடங்கள்',
@@ -41,8 +41,8 @@ const ta: PolishStrings = {
 };
 
 const hi: PolishStrings = {
-  famNote: 'परिवार एक इकाई की तरह हिसाब करते हैं: {family} की ओर से {settler} भुगतान करते हैं।',
-  famNoteGeneric: 'परिवार एक इकाई की तरह हिसाब करते हैं: पूरे परिवार की ओर से एक व्यक्ति भुगतान करता है।',
+  famNote: 'उपसमूह एक इकाई की तरह हिसाब करते हैं: {family} की ओर से {settler} भुगतान करते हैं।',
+  famNoteGeneric: 'उपसमूह एक इकाई की तरह हिसाब करते हैं: पूरे उपसमूह की ओर से एक व्यक्ति भुगतान करता है।',
   familyTotal: '{family} कुल',
   moreTab: 'और',
   moreMenu: 'और जगहें',
@@ -57,8 +57,9 @@ const hi: PolishStrings = {
 };
 
 const ar: PolishStrings = {
-  famNote: 'تسوّي العائلات حسابها كوحدة واحدة: {settler} يدفع عن {family}.',
-  famNoteGeneric: 'تسوّي العائلات حسابها كوحدة واحدة: شخص واحد يدفع عن العائلة كلها.',
+  famNote: 'تسوّي المجموعات الفرعية حسابها كوحدة واحدة: {settler} يدفع عن {family}.',
+  famNoteGeneric:
+    'تسوّي المجموعات الفرعية حسابها كوحدة واحدة: شخص واحد يدفع عن المجموعة الفرعية كلها.',
   familyTotal: '{family} مجتمعة',
   moreTab: 'المزيد',
   moreMenu: 'وجهات أخرى',

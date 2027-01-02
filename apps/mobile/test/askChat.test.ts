@@ -373,6 +373,17 @@ describe('commands: read on the phone, never written from the chat', () => {
     expect(
       homeChipRequest(homeChipParams({ kind: 'up', category: 'food', pct: 30 }), TODAY),
     ).toMatchObject({ kind: 'spend', query: { category: 'food', periodKey: 'thisMonth' } });
+    expect(homeChipRequest(homeChipParams({ kind: 'biggest' }), TODAY)).toMatchObject({
+      query: { metric: 'max', periodKey: 'thisMonth' },
+    });
+    expect(homeChipRequest(homeChipParams({ kind: 'month' }), TODAY)).toMatchObject({
+      kind: 'spend',
+      query: { periodKey: 'thisMonth' },
+    });
+    expect(homeChipRequest(homeChipParams({ kind: 'owed' }), TODAY)).toEqual({
+      kind: 'owed',
+      direction: 'owed',
+    });
     expect(homeChipRequest({}, TODAY)).toBeNull();
   });
 

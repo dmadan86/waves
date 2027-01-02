@@ -144,7 +144,7 @@ export const groupsDepthEn: GroupsDepthStrings = {
   othersBody: 'Debts between other people in this group. They settle it between themselves.',
   othersPays: '{from} pays {to}',
   recordFor: 'Record payment',
-  familySettles: '{name} settles for your family',
+  familySettles: '{name} settles for your subgroup',
   proofAdd: 'Add proof',
   proofView: 'View proof',
   proofRemove: 'Remove proof',
