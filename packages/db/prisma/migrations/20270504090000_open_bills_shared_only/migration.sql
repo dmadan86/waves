@@ -44,6 +44,9 @@ BEGIN
 END
 $$;
 
+REVOKE ALL ON FUNCTION public.waves_publish_receipt_items(uuid, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.waves_publish_receipt_items(uuid, jsonb) TO authenticated, service_role;
+
 -- p_include_unshared is for the voice follow-up, which offers "split by item" from a bill that was scanned and never
 -- shared. Dropped first: a second overload would make the one-argument call ambiguous.
 DROP FUNCTION public.waves_open_receipts(uuid);

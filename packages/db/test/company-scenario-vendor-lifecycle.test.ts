@@ -5,6 +5,8 @@ import { connect, seedGroup } from './helpers';
 
 let db: Client;
 let g: Awaited<ReturnType<typeof seedGroup>>;
+// Relative: the database refuses entries older than 92 days.
+const day = (n: number) => new Date(Date.now() - (30 - n) * 86_400_000).toISOString().slice(0, 10);
 async function as<T>(i: number, run: () => Promise<T>): Promise<T> {
   await db.query('SAVEPOINT actor');
   try {
@@ -87,7 +89,7 @@ describe('vendor lifecycle compositions', () => {
           bill,
           vendor,
           'bill',
-          JSON.stringify({ amount: '1200', occurredOn: '2026-10-01' }),
+          JSON.stringify({ amount: '1200', occurredOn: day(1) }),
         ]),
       );
       let r = (
@@ -109,7 +111,7 @@ describe('vendor lifecycle compositions', () => {
           payment,
           vendor,
           'payment',
-          JSON.stringify({ amount: '1200', occurredOn: '2026-10-02' }),
+          JSON.stringify({ amount: '1200', occurredOn: day(2) }),
         ]),
       );
       r = (
@@ -141,7 +143,7 @@ describe('vendor lifecycle compositions', () => {
             randomUUID(),
             v,
             kind,
-            JSON.stringify({ amount, occurredOn: '2026-10-01' }),
+            JSON.stringify({ amount, occurredOn: day(1) }),
           ]),
         );
       const bal = (
@@ -185,7 +187,7 @@ describe('vendor lifecycle compositions', () => {
             randomUUID(),
             foreign,
             'payment',
-            '{"amount":"1","occurredOn":"2026-10-01"}',
+            `{"amount":"1","occurredOn":"${day(1)}"}`,
           ]),
         );
       } catch {
@@ -226,7 +228,7 @@ describe('vendor lifecycle compositions', () => {
           b,
           v,
           'bill',
-          '{"amount":"475","occurredOn":"2026-10-01"}',
+          `{"amount":"475","occurredOn":"${day(1)}"}`,
         ]),
       );
       await as(1, () =>
@@ -251,7 +253,7 @@ describe('vendor lifecycle compositions', () => {
           p,
           v,
           'payment',
-          '{"amount":"475","occurredOn":"2026-10-02"}',
+          `{"amount":"475","occurredOn":"${day(2)}"}`,
         ]),
       );
       expect(
@@ -276,7 +278,7 @@ describe('vendor lifecycle compositions', () => {
           id,
           v,
           'bill',
-          '{"amount":"250","occurredOn":"2026-10-01"}',
+          `{"amount":"250","occurredOn":"${day(1)}"}`,
         ]),
       );
       let denied = false;
@@ -287,7 +289,7 @@ describe('vendor lifecycle compositions', () => {
             randomUUID(),
             v,
             'payment',
-            '{"amount":"250","occurredOn":"2026-10-01"}',
+            `{"amount":"250","occurredOn":"${day(1)}"}`,
           ]),
         );
       } catch {
@@ -307,7 +309,7 @@ describe('vendor lifecycle compositions', () => {
       );
       await db.query('UPDATE company_vendors SET member_id=$1 WHERE id=$2', [g.memberIds[3], v]);
       await db.query(
-        "INSERT INTO company_vendor_entries(id,group_id,vendor_id,kind,amount,occurred_on,status,created_by) VALUES(gen_random_uuid(),$1,$2,'bill',1000,'2026-10-01','approved',$3)",
+        `INSERT INTO company_vendor_entries(id,group_id,vendor_id,kind,amount,occurred_on,status,created_by) VALUES(gen_random_uuid(),$1,$2,'bill',1000,'${day(1)}','approved',$3)`,
         [g.groupId, v, g.memberIds[0]],
       );
       const p = randomUUID();
@@ -317,7 +319,7 @@ describe('vendor lifecycle compositions', () => {
           p,
           v,
           'payment',
-          '{"amount":"88","occurredOn":"2026-10-01"}',
+          `{"amount":"88","occurredOn":"${day(1)}"}`,
         ]),
       );
       await as(3, () => db.query('SELECT waves_company_vendor_entry_received($1,true)', [p]));
@@ -344,7 +346,7 @@ describe('vendor lifecycle compositions', () => {
             id,
             v,
             'bill',
-            JSON.stringify({ amount, occurredOn: '2026-10-01' }),
+            JSON.stringify({ amount, occurredOn: day(1) }),
           ]),
         );
       await create('19');
@@ -380,7 +382,7 @@ describe('vendor lifecycle compositions', () => {
           advance,
           v,
           'advance',
-          '{"amount":"200","occurredOn":"2026-10-01"}',
+          `{"amount":"200","occurredOn":"${day(1)}"}`,
         ]),
       );
       await as(1, () =>
@@ -389,7 +391,7 @@ describe('vendor lifecycle compositions', () => {
           bill,
           v,
           'bill',
-          '{"amount":"750","occurredOn":"2026-10-02"}',
+          `{"amount":"750","occurredOn":"${day(2)}"}`,
         ]),
       );
       await as(1, () =>
@@ -398,7 +400,7 @@ describe('vendor lifecycle compositions', () => {
           payment,
           v,
           'payment',
-          '{"amount":"300","occurredOn":"2026-10-03"}',
+          `{"amount":"300","occurredOn":"${day(3)}"}`,
         ]),
       );
       const totals = (
