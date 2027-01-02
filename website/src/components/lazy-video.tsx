@@ -29,6 +29,9 @@ const V2 = new Set([
   'home-offline-sync',
   'home-offline-voice',
   'personal-transactions',
+  'blog-offline',
+  'blog-backup',
+  'blog-family',
 ]);
 const url = (name: string, ext: 'mp4' | 'jpg') =>
   V2.has(name) ? `/films/${name}-v2.${ext}` : `${BASE}/${name}.${ext}`;
@@ -146,7 +149,14 @@ export function LazyVideo({
         onPause={() => setPlaying(false)}
         className={`${frame} absolute inset-0 h-full transition-opacity duration-300 motion-reduce:transition-none ${shown ? 'opacity-100' : 'opacity-0'}`}
       >
-        <track kind="captions" src={`/films/${name}.en.vtt`} srcLang="en" label="English" default />
+        {/* The blog films already carry their captions in the picture. */}
+        <track
+          kind="captions"
+          src={`/films/${name}.en.vtt`}
+          srcLang="en"
+          label="English"
+          default={!name.startsWith('blog-')}
+        />
       </video>
       <button
         type="button"

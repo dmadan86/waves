@@ -1,6 +1,7 @@
 import { post as voice } from './add-expenses-by-voice';
 import { post as families } from './families-in-a-group-trip';
 import { post as introducing } from './introducing-waves';
+import { post as offline } from './offline-encryption-family-sync';
 import { post as crew } from './pay-a-small-crew';
 import { post as scenarios } from './scenarios';
 import { post as price } from './splitwise-pro-price';
@@ -14,6 +15,7 @@ export type { Block, Post };
 
 /** Newest first. */
 export const posts: Post[] = [
+  offline,
   families,
   scenarios,
   introducing,
@@ -32,6 +34,7 @@ const textOf = (b: Block) => {
   if (typeof b === 'string') return b;
   if ('h' in b) return b.h;
   if ('list' in b) return b.list.join(' ');
+  if ('film' in b) return b.caption;
   if ('link' in b) return b.text;
   if ('table' in b) return [b.table.head, ...b.table.rows].flat().join(' ');
   return '';

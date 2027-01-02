@@ -390,7 +390,7 @@
       {
         "c": "privacy",
         "q": "What do you do with my data?",
-        "a": "As little as we can. The ledger on your device is encrypted at rest, receipt photos can stay on your device or in your own cloud storage, and we never sell data. Free is ad-supported, with banner ads on some screens and short ads you can watch for credits; Pro has none. The shared ledger is on our server because that is what lets several phones agree — it is not end-to-end encrypted, and we would rather say so plainly."
+        "a": "As little as we can. The ledger on your device is encrypted at rest, receipt photos in Personal stay on your device unless you back them up to your own cloud storage, and we never sell data. Free is ad-supported, with banner ads on some screens and short ads you can watch for credits; Pro has none. The shared ledger is on our server because that is what lets several phones agree — it is not end-to-end encrypted, and we would rather say so plainly."
       },
       {
         "c": "pricing",
@@ -1873,7 +1873,7 @@
       },
       {
         "title": "Receipts are yours alone",
-        "body": "Receipt photos live in a private bucket where only you are given access, and are deleted with the entry."
+        "body": "Receipt photos in Personal stay on your phone. They leave it only if you scan one or turn on backup to your own cloud."
       },
       {
         "title": "Only me, inside a shared home",

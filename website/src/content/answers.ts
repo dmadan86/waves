@@ -283,8 +283,8 @@ export const answerTopics: AnswerTopic[] = [
       },
       {
         id: 'backup-google-drive',
-        q: 'Can I back up my Waves data to Google Drive?',
-        a: 'Yes. Waves can keep an encrypted backup of your private Personal records and receipts in your own Google Drive. Google Drive is the only backup provider at the moment.',
+        q: 'Can I back up my Waves data to iCloud or Google Drive?',
+        a: 'Yes. Waves can keep an encrypted backup of your Personal records, receipts and end-to-end encrypted Family records in your own iCloud on iPhone, or in your own Google Drive. It is off until you turn it on.',
       },
       {
         id: 'export-data',
