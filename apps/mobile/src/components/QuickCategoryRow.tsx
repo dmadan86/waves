@@ -120,9 +120,12 @@ export function QuickCategoryRow({
                   color={tint.ink}
                 />
               </View>
-              {/* Wraps to two lines rather than truncating: "Food & drink". */}
+              {/* Wraps to two lines rather than truncating: "Food & drink". A single long word
+                  ("Lebensmittel") shrinks instead of breaking in the middle. */}
               <Text
-                numberOfLines={2}
+                numberOfLines={entry.label.includes(' ') ? 2 : 1}
+                adjustsFontSizeToFit={!entry.label.includes(' ')}
+                minimumFontScale={0.75}
                 style={{
                   fontSize: 12,
                   // Two lines tall for every label, so a wrapped "Food & drink" does not

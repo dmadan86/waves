@@ -34,12 +34,16 @@ import '@formatjs/intl-pluralrules/locale-data/en';
 import '@formatjs/intl-pluralrules/locale-data/hi';
 import '@formatjs/intl-pluralrules/locale-data/ta';
 import '@formatjs/intl-pluralrules/locale-data/ar';
+import '@formatjs/intl-pluralrules/locale-data/de';
+import '@formatjs/intl-pluralrules/locale-data/id';
 
 import '@formatjs/intl-relativetimeformat/polyfill';
 import '@formatjs/intl-relativetimeformat/locale-data/en';
 import '@formatjs/intl-relativetimeformat/locale-data/hi';
 import '@formatjs/intl-relativetimeformat/locale-data/ta';
 import '@formatjs/intl-relativetimeformat/locale-data/ar';
+import '@formatjs/intl-relativetimeformat/locale-data/de';
+import '@formatjs/intl-relativetimeformat/locale-data/id';
 
 // Currency names — "Vietnamese dong" rather than "VND" — which the trip-rate
 // picker and the settle-currency list are built around (`lib/tripRates.ts`).
