@@ -81,7 +81,7 @@ export default function DatesScreen() {
             <Button
               label={t.dates.addDate}
               size="sm"
-              icon={<Ionicons name="add" size={iconSize.md} color={theme.color.onBrand} />}
+              icon={<Ionicons name="add" size={iconSize.md} color={theme.color.onButtonPrimary} />}
               onPress={() => router.push('/dates/edit')}
             />
           </View>

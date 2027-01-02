@@ -149,7 +149,7 @@ function HeroButton({
         opacity: pressed ? 0.5 : 1,
       })}
     >
-      <Ionicons name={icon} size={iconSize.lg} color={theme.color.onBrand} />
+      <Ionicons name={icon} size={iconSize.lg} color={theme.color.fixedWhite} />
     </Pressable>
   );
 }
@@ -672,7 +672,7 @@ function ExpenseDetailScreen() {
               <Ionicons
                 name={directionalIcon('chevron-back')}
                 size={iconSize.xl}
-                color={theme.color.onBrand}
+                color={theme.color.fixedWhite}
               />
             </Pressable>
             <View style={{ flex: 1, minWidth: 0 }}>
@@ -680,7 +680,7 @@ function ExpenseDetailScreen() {
                 accessibilityRole="header"
                 numberOfLines={1}
                 style={{
-                  color: theme.color.onBrand,
+                  color: theme.color.fixedWhite,
                   fontSize: 16,
                   lineHeight: 20,
                   fontWeight: '700',
@@ -695,7 +695,12 @@ function ExpenseDetailScreen() {
                 locale={locale}
                 variant="caption"
                 numberOfLines={1}
-                style={{ color: theme.color.onBrand, fontSize: 12, lineHeight: 16, opacity: 0.9 }}
+                style={{
+                  color: theme.color.fixedWhite,
+                  fontSize: 12,
+                  lineHeight: 16,
+                  opacity: 0.9,
+                }}
               />
             </View>
             {/* The same actions, and handlers, as the full hero's: Edit (not on a
@@ -772,7 +777,7 @@ function ExpenseDetailScreen() {
                   borderRadius: 20,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: theme.color.onBrand,
+                  backgroundColor: theme.color.surface,
                   opacity: pressed ? 0.6 : 1,
                 })}
               >
@@ -796,7 +801,7 @@ function ExpenseDetailScreen() {
                   >
                     <Text
                       variant="subheading"
-                      tone="onBrand"
+                      tone="fixedWhite"
                       numberOfLines={2}
                       style={changedFields.has('description') ? changedLine : undefined}
                     >
@@ -812,7 +817,7 @@ function ExpenseDetailScreen() {
                 </Row>
                 {markLabel ? <NewPill label={markLabel} onDark /> : null}
                 {replaced ? (
-                  <Text variant="micro" tone="onBrand">
+                  <Text variant="micro" tone="fixedWhite">
                     {fill(t.expense.replacedEdit, {
                       name: replaced.byMemberId ? nameOf(replaced.byMemberId) : t.misc.someone,
                     })}
@@ -833,11 +838,11 @@ function ExpenseDetailScreen() {
                   <Ionicons
                     name={heroCategory.icon as keyof typeof Ionicons.glyphMap}
                     size={iconSize.sm}
-                    color={theme.color.onBrand}
+                    color={theme.color.fixedWhite}
                   />
                   <Text
                     variant="micro"
-                    tone="onBrand"
+                    tone="fixedWhite"
                     numberOfLines={1}
                     style={{ fontWeight: '600', flexShrink: 1 }}
                   >
@@ -883,7 +888,7 @@ function ExpenseDetailScreen() {
                   currency={currency}
                   locale={locale}
                   variant="display"
-                  style={{ color: theme.color.onBrand, fontSize: 32, lineHeight: 38 }}
+                  style={{ color: theme.color.fixedWhite, fontSize: 32, lineHeight: 38 }}
                 />
               ) : (
                 <Pressable
@@ -909,7 +914,7 @@ function ExpenseDetailScreen() {
                     currency={currency}
                     locale={locale}
                     variant="display"
-                    style={{ color: theme.color.onBrand, fontSize: 32, lineHeight: 38 }}
+                    style={{ color: theme.color.fixedWhite, fontSize: 32, lineHeight: 38 }}
                   />
                 </Pressable>
               )}
@@ -927,8 +932,8 @@ function ExpenseDetailScreen() {
                     backgroundColor: HERO_GLASS,
                   }}
                 >
-                  <Ionicons name="eye-outline" size={iconSize.sm} color={theme.color.onBrand} />
-                  <Text variant="micro" tone="onBrand" style={{ fontWeight: '600' }}>
+                  <Ionicons name="eye-outline" size={iconSize.sm} color={theme.color.fixedWhite} />
+                  <Text variant="micro" tone="fixedWhite" style={{ fontWeight: '600' }}>
                     {t.expense.notInvolvedChip}
                   </Text>
                 </View>
@@ -938,10 +943,10 @@ function ExpenseDetailScreen() {
             with what it came to in the group's money and the rate, small. */}
             {version.fx && convertedHome ? (
               <View style={{ gap: 2 }}>
-                <Text variant="caption" style={{ color: theme.color.onBrand }}>
+                <Text variant="caption" style={{ color: theme.color.fixedWhite }}>
                   {`= ${format(convertedHome, { locale })}`}
                 </Text>
-                <Text variant="micro" tone="onBrand" style={{ opacity: 0.8 }}>
+                <Text variant="micro" tone="fixedWhite" style={{ opacity: 0.8 }}>
                   {rateAt(version.fx, t.fx.viewAt)}
                 </Text>
               </View>
@@ -976,11 +981,15 @@ function ExpenseDetailScreen() {
                 {group.data?.cover_emoji ? (
                   <Text variant="caption">{group.data.cover_emoji}</Text>
                 ) : (
-                  <Ionicons name="people-outline" size={iconSize.sm} color={theme.color.onBrand} />
+                  <Ionicons
+                    name="people-outline"
+                    size={iconSize.sm}
+                    color={theme.color.fixedWhite}
+                  />
                 )}
                 <Text
                   variant="caption"
-                  tone="onBrand"
+                  tone="fixedWhite"
                   numberOfLines={1}
                   style={{ fontWeight: '600', flexShrink: 1 }}
                 >
@@ -988,10 +997,14 @@ function ExpenseDetailScreen() {
                 </Text>
               </Pressable>
               <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-                <Ionicons name="calendar-outline" size={iconSize.sm} color={theme.color.onBrand} />
+                <Ionicons
+                  name="calendar-outline"
+                  size={iconSize.sm}
+                  color={theme.color.fixedWhite}
+                />
                 <Text
                   variant="caption"
-                  tone="onBrand"
+                  tone="fixedWhite"
                   style={[{ fontWeight: '600' }, changedFields.has('date') ? changedLine : null]}
                 >
                   {heroDate}

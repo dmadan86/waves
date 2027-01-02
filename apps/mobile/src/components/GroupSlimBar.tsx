@@ -41,7 +41,7 @@ export function GroupSlimBar({
   const goBack = onBack ?? defaultBack;
   const { hidden: stored, ready } = useBalanceHidden();
   const masked = hiddenOverride ?? (stored || !ready);
-  const ink = theme.color.onBrand;
+  const ink = theme.color.fixedWhite;
   const whole = myBalance < 0n ? -myBalance : myBalance;
   return (
     <Row style={{ flex: 1, gap: theme.spacing.sm, alignItems: 'center' }}>
@@ -58,7 +58,7 @@ export function GroupSlimBar({
         emoji={group.cover_emoji}
         color={group.cover_color}
         size={32}
-        background={ink}
+        background={theme.color.onBrand}
       />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text
@@ -110,7 +110,7 @@ export function GroupSlimBar({
             backgroundColor: theme.color.brand,
           }}
         >
-          <Ionicons name="search" size={iconSize.md} color={ink} />
+          <Ionicons name="search" size={iconSize.md} color={theme.color.onBrand} />
         </Pressable>
       ) : null}
       <Pressable
@@ -127,7 +127,7 @@ export function GroupSlimBar({
           backgroundColor: theme.color.brand,
         }}
       >
-        <Ionicons name="add" size={iconSize.xl} color={ink} />
+        <Ionicons name="add" size={iconSize.xl} color={theme.color.onBrand} />
       </Pressable>
     </Row>
   );

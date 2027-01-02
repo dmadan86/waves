@@ -325,7 +325,7 @@ function PersonalUpcomingBody() {
                 <Ionicons
                   name="checkmark-circle-outline"
                   size={iconSize.md}
-                  color={theme.color.onBrand}
+                  color={theme.color.onButtonPrimary}
                 />
               }
               label={acting.rule.txnKind === 'income' ? t.personal.postNow : h.markPaid}
