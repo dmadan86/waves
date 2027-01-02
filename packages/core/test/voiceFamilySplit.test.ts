@@ -310,3 +310,75 @@ it('blocks an unknown family rather than saving only the payer', () => {
     name: 'jones',
   });
 });
+
+describe('subgroups said by name', () => {
+  const ROOMS: GroupUnits = {
+    'unit-room': { name: 'Room', members: ['m-raj'] },
+    'unit-blue': { name: 'Blue Room', members: ['m-sara', 'm-kiran'] },
+    'unit-room2': { name: 'Room 2', members: ['m-anand', 'm-meena'] },
+  };
+  const THREE: GroupUnits = {
+    'unit-sharma': { name: 'Sharma', members: ['m-raj'] },
+    'unit-patel': { name: 'Patel', members: ['m-sara', 'm-kiran'] },
+    'unit-jones': { name: 'Jones', members: ['m-anand', 'm-meena'] },
+  };
+  const split = (say: string, families: GroupUnits) => {
+    const intent = parse(say, { members: MEMBERS, now: NOW, families });
+    const result = buildVoiceSplit(intent, {
+      memberIds: ALL_MEMBER_IDS,
+      meMemberId: 'm-priya',
+      amountMinor: 60000n,
+      families,
+      members: MEMBERS,
+    });
+    return {
+      amount: intent.amountMinor,
+      units:
+        result.params.kind === 'units'
+          ? Object.keys(result.params.units)
+              .filter((k) => k !== 'm-priya')
+              .sort()
+          : null,
+      problems: result.problems,
+    };
+  };
+
+  it.each([
+    'i paid 600 split between subgroup Sharma and subgroup Patel',
+    'i paid 600 split between subgroup Sharma and Patel',
+    'i paid 600 split between subgroups Sharma and Patel',
+    'i paid 600 split between Sharma subgroup and subgroup Patel',
+    'i paid 600 split between family Sharma and family Patel',
+  ])('leaves out the subgroup nobody named: "%s"', (say) => {
+    expect(split(say, THREE)).toEqual({
+      amount: 60000n,
+      units: ['unit-patel', 'unit-sharma'],
+      problems: [],
+    });
+  });
+
+  it.each([
+    ['i paid 600 split by Blue Room subgroup', 'unit-blue'],
+    ['i paid 600 split by Room subgroup', 'unit-room'],
+    ['i paid 600 split by subgroup Blue Room', 'unit-blue'],
+    ['i paid 600 split by Room 2 subgroup', 'unit-room2'],
+    ['i paid 600 split by room two subgroup', 'unit-room2'],
+  ])('takes the whole name: "%s"', (say, unit) => {
+    expect(split(say, ROOMS)).toEqual({ amount: 60000n, units: [unit], problems: [] });
+  });
+
+  it.each([
+    'i paid 600 split between subgroup Sharma and subgroup Smith',
+    'i paid 600 split between subgroup Smith and subgroup Sharma',
+    'i paid 600 split between Smith subgroup and Sharma subgroup',
+  ])('asks about a subgroup it does not know: "%s"', (say) => {
+    expect(split(say, THREE).problems).toEqual([{ code: 'participant_unresolved', name: 'smith' }]);
+  });
+
+  it.each(['i paid 600 split by subgroup', 'i paid 600 split by family room rent'])(
+    'still means every subgroup: "%s"',
+    (say) => {
+      expect(split(say, ROOMS).units).toEqual(['unit-blue', 'unit-room', 'unit-room2']);
+    },
+  );
+});

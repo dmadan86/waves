@@ -6074,7 +6074,7 @@ export const hi: UiStrings = {
     archivedOn: '{date} को संग्रहित',
     nobodyOwes: 'इस ग्रुप में किसी पर किसी का कुछ बाकी नहीं है।',
     spendLine: 'कुल {total} · आपका हिस्सा {share}',
-    spendLineFamily: 'कुल {total} · आपके परिवार का हिस्सा {share}',
+    spendLineFamily: 'कुल {total} · आपके उपसमूह का हिस्सा {share}',
     recordedNotMoved: 'दर्ज किया गया, Waves ने पैसा नहीं भेजा',
     rejectSettlement: 'नहीं मिला',
     rejectTitle: 'कहें कि आपको यह नहीं मिला?',

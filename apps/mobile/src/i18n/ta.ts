@@ -6180,7 +6180,7 @@ export const ta: UiStrings = {
     archivedOn: '{date} அன்று காப்பகப்படுத்தப்பட்டது',
     nobodyOwes: 'இந்தக் குழுவில் யாரும் யாருக்கும் தர வேண்டியதில்லை.',
     spendLine: 'மொத்தம் {total} · உங்கள் பங்கு {share}',
-    spendLineFamily: 'மொத்தம் {total} · உங்கள் குடும்பப் பங்கு {share}',
+    spendLineFamily: 'மொத்தம் {total} · உங்கள் துணைக்குழுவின் பங்கு {share}',
     recordedNotMoved: 'பதிவு செய்யப்பட்டது, Waves பணத்தை அனுப்பவில்லை',
     rejectSettlement: 'கிடைக்கவில்லை',
     rejectTitle: 'இது உங்களுக்குக் கிடைக்கவில்லையா?',

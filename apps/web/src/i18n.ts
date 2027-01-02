@@ -2146,7 +2146,7 @@ export const en: WebStrings = {
       shares: 'By shares',
       adjustment: 'With adjustments',
       itemized: 'Itemised',
-      units: 'By family',
+      units: 'By subgroup',
     },
   },
   activity: {

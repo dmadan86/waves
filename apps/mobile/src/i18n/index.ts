@@ -8666,7 +8666,7 @@ export interface UiStrings {
     byPeople: string;
     byFamilies: string;
     byFamily: string;
-    /** Group header for a family member who is not its settler: "{name} settles for your family". */
+    /** Group header for a family member who is not its settler: "{name} settles for your subgroup". */
     settlesForYou: string;
     /** Group header verdicts for a family's settler, who carries the family's balance. */
     familyOwes: string;
@@ -16296,7 +16296,7 @@ const en: UiStrings = {
     archivedOn: 'Archived {date}',
     nobodyOwes: 'Nobody owes anybody in this group.',
     spendLine: 'Total {total} · your share {share}',
-    spendLineFamily: 'Total {total} · your family’s share {share}',
+    spendLineFamily: 'Total {total} · your subgroup’s share {share}',
     recordedNotMoved: 'Recorded, not moved by Waves',
     rejectSettlement: 'Not received',
     rejectTitle: 'Say you didn’t get this?',

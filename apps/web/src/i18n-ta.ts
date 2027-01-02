@@ -286,7 +286,7 @@ const groupsDepthTa: GroupsDepthStrings = {
   othersBody: 'இந்தக் குழுவில் மற்றவர்களுக்கு இடையேயான கடன்கள். அவர்களே தீர்த்துக்கொள்வார்கள்.',
   othersPays: '{from} → {to} செலுத்த வேண்டும்',
   recordFor: 'கட்டணத்தைப் பதிவு செய்',
-  familySettles: 'உங்கள் குடும்பத்துக்காக {name} தீர்க்கிறார்',
+  familySettles: '{name} உங்கள் துணைக்குழுவிற்காகத் தீர்க்கிறார்',
   proofAdd: 'ஆதாரம் சேர்',
   proofView: 'ஆதாரத்தைப் பார்',
   proofRemove: 'ஆதாரத்தை நீக்கு',
@@ -1013,7 +1013,7 @@ export const ta: WebStrings = {
       shares: 'பங்குகளில்',
       adjustment: 'சரிசெய்தல்களுடன்',
       itemized: 'பொருள்வாரியாக',
-      units: 'குடும்பம் வாரியாக',
+      units: 'துணைக்குழு வாரியாக',
     },
   },
   activity: {

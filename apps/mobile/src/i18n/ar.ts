@@ -6553,7 +6553,7 @@ export const ar: UiStrings = {
     archivedOn: 'أُرشفت في {date}',
     nobodyOwes: 'لا أحد يدين لأحد في هذه المجموعة.',
     spendLine: 'الإجمالي {total} · حصتك {share}',
-    spendLineFamily: 'الإجمالي {total} · حصة عائلتك {share}',
+    spendLineFamily: 'الإجمالي {total} · حصة مجموعتك الفرعية {share}',
     recordedNotMoved: 'مسجَّل، ولم يحوّل Waves المال',
     rejectSettlement: 'لم يصل',
     rejectTitle: 'هل تقول إنك لم تستلم هذا؟',

@@ -284,7 +284,7 @@ const groupsDepthAr: GroupsDepthStrings = {
   othersBody: 'ديون بين أشخاص آخرين في هذه المجموعة. يسوّونها فيما بينهم.',
   othersPays: '{from} يدفع إلى {to}',
   recordFor: 'تسجيل الدفعة',
-  familySettles: '{name} يسوّي عن عائلتك',
+  familySettles: '{name} يسدّد عن مجموعتك الفرعية',
   proofAdd: 'إضافة إثبات',
   proofView: 'عرض الإثبات',
   proofRemove: 'إزالة الإثبات',
@@ -1041,7 +1041,7 @@ export const ar: WebStrings = {
       shares: 'بالحصص',
       adjustment: 'مع تعديلات',
       itemized: 'بالأصناف',
-      units: 'حسب العائلة',
+      units: 'حسب المجموعة الفرعية',
     },
   },
   activity: {

@@ -31,6 +31,7 @@ import {
   bindGroupNameNumbers,
   createSpokenGroupResolver,
   groupEndsInNumber,
+  groupNameWords,
   numberHomophone,
   resolveSpokenName,
   type GroupResolution,
@@ -840,6 +841,11 @@ interface SharePair {
   readonly percent: boolean;
 }
 
+/** Subgroups as names to listen for, so a number in one ("Room 2") is bound like a group's. */
+export function unitCandidates(units: GroupUnits | null | undefined): VoiceGroupCandidate[] {
+  return Object.entries(units ?? {}).map(([id, unit]) => ({ id, name: unit.name }));
+}
+
 export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {}): VoiceIntent {
   const now = ctx.now ?? new Date();
   const members = ctx.members ?? [];
@@ -857,8 +863,8 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
         return found;
       }
     : null;
-  // A number that is part of a group's name ("testing 1") is never money.
-  const bound = bindGroupNameNumbers(transcript, groups);
+  // A number that is part of a group's or subgroup's name ("testing 1", "Room 2") is never money.
+  const bound = bindGroupNameNumbers(transcript, [...groups, ...unitCandidates(ctx.families)]);
   const tok = repairMisheard(unglueFor(tokenise(prepare(bound)), fit), fit);
   const n = tok.length;
   /** The token at `i`, or an empty string past either end. */
@@ -1314,8 +1320,81 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
   const FAMILY_WISE_WORDS = new Set(['wise', 'wari', 'vaariyaaga', 'vaari', 'anusaar']);
   const FAMILY_BY_PREPS = new Set(['by', 'per', 'ke', 'hisab', 'se', 'wari', 'vari']);
 
+  /** The group's subgroups, by the words of their names: "Blue Room" is "blue room". */
+  const unitByWords = new Map(
+    Object.values(ctx.families ?? {})
+      .map((unit) => [groupNameWords(unit.name).join(' '), unit.name.toLowerCase()] as const)
+      .filter(([words]) => words !== ''),
+  );
+  const longestUnit = Math.max(0, ...[...unitByWords.keys()].map((key) => key.split(' ').length));
+  const unitAt = (from: number, to: number): string | undefined =>
+    tok.slice(from, to).every((_t, k) => free(from + k))
+      ? unitByWords.get(groupNameWords(tok.slice(from, to).join(' ')).join(' '))
+      : undefined;
+
+  // Subgroups said by name, on either side of the word: "Blue Room subgroup", "between subgroup
+  // Sharma and subgroup Patel", "subgroups Sharma and Patel". Read before the generic phrases
+  // below, which mean every subgroup and would bring in people nobody named.
+  const named: { name: string; from: number; to: number; known: boolean }[] = [];
+  const isBetween = (i: number): boolean => ['between', 'among', 'amongst'].includes(at(i));
+  for (let i = 0; hasFamilies && i < n; i += 1) {
+    const plural = at(i) === 'families' || at(i) === 'subgroups';
+    if (!free(i) || !(plural || at(i) === 'family' || at(i) === 'subgroup')) continue;
+    const start = named.at(-1)?.to ?? 0;
+    let before = Math.max(start, i - longestUnit);
+    while (before < i && !unitAt(before, i)) before += 1;
+    if (before < i) {
+      named.push({ name: unitAt(before, i) ?? '', from: before, to: i + 1, known: true });
+      continue;
+    }
+    // "… Sharma and Patel subgroup": the name was already read, this is only its word.
+    if (i > 0 && i === start) {
+      named.push({ ...named[named.length - 1]!, from: i, to: i + 1 });
+      continue;
+    }
+    let from = i;
+    let next = i + 1;
+    for (;;) {
+      let end = Math.min(n, next + longestUnit);
+      while (end > next && !unitAt(next, end)) end -= 1;
+      if (end === next) break;
+      // "split by family room rent" is a note about a room, not the subgroup Room.
+      const runsOn =
+        free(end) &&
+        isAlpha(at(end)) &&
+        !SEPARATORS.has(at(end)) &&
+        !NEVER_PART_OF_A_NAME.has(at(end));
+      if ((at(i - 1) === 'by' || at(i - 1) === 'per') && runsOn) break;
+      named.push({ name: unitAt(next, end) ?? '', from, to: end, known: true });
+      from = end;
+      next = end;
+      while (free(next) && SEPARATORS.has(at(next))) next += 1;
+      if (next === end) break;
+    }
+    if (from > i || plural) continue;
+    // A name this group does not have still counts, so the split stops and asks who was meant.
+    const stranger = nameLike(i + 1) && !knownName(at(i + 1));
+    if (
+      stranger &&
+      ((isBetween(i - 1) && SEPARATORS.has(at(i + 2))) ||
+        (named.length > 0 && SEPARATORS.has(at(i - 1))))
+    )
+      named.push({ name: at(i + 1), from: i, to: i + 2, known: true });
+    else if (i > start && nameLike(i - 1))
+      named.push({ name: at(i - 1), from: i - 1, to: i + 1, known: false });
+  }
+  /** Takes the named subgroups, with the words that only join them. */
+  const takeNamed = (): void => {
+    spokenFamilyNames = [...new Set(named.map(({ name }) => name))];
+    for (const { from, to } of named) {
+      mark(from, to);
+      if (free(to) && (at(to) === 'and' || at(to) === 'aur')) mark(to);
+    }
+  };
+
   // Scan for generic "split by family" / "per family" / "family wise" phrases.
-  let detectedFamilySplit = false;
+  let detectedFamilySplit = named.some(({ known }) => known);
+  if (detectedFamilySplit) takeNamed();
   for (let i = 0; i < n && !detectedFamilySplit; i += 1) {
     if (!free(i)) continue;
     const t = at(i);
@@ -1364,23 +1443,10 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
     }
   }
 
-  // "split between Sharma family and Patel family" — specific family names.
-  // Scan for "[name] family" patterns when the group has families defined.
-  if (!detectedFamilySplit && hasFamilies) {
-    const familyNames: string[] = [];
-    for (let i = 0; i < n - 1; i += 1) {
-      if (!free(i) || !free(i + 1)) continue;
-      if ((at(i + 1) === 'family' || at(i + 1) === 'subgroup') && nameLike(i)) {
-        familyNames.push(at(i));
-        mark(i, i + 2);
-        // skip "and"/"aur" separator
-        if (free(i + 2) && (at(i + 2) === 'and' || at(i + 2) === 'aur')) mark(i + 2);
-      }
-    }
-    if (familyNames.length > 0) {
-      detectedFamilySplit = true;
-      spokenFamilyNames = familyNames;
-    }
+  // "Jones family" when the group has no such subgroup: kept as said, so the split asks who it is.
+  if (!detectedFamilySplit && named.length > 0) {
+    detectedFamilySplit = true;
+    takeNamed();
   }
 
   if (detectedFamilySplit) {

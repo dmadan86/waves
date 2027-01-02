@@ -283,7 +283,7 @@ const groupsDepthHi: GroupsDepthStrings = {
   othersBody: 'इस समूह में दूसरे लोगों के बीच के कर्ज़। वे आपस में चुकता करेंगे।',
   othersPays: '{from} को {to} को देना है',
   recordFor: 'भुगतान दर्ज करें',
-  familySettles: '{name} आपके परिवार की ओर से चुकाते हैं',
+  familySettles: '{name} आपके उपसमूह के लिए हिसाब चुकाते हैं',
   proofAdd: 'प्रमाण जोड़ें',
   proofView: 'प्रमाण देखें',
   proofRemove: 'प्रमाण हटाएँ',
@@ -988,7 +988,7 @@ export const hi: WebStrings = {
       shares: 'हिस्सों से',
       adjustment: 'समायोजन के साथ',
       itemized: 'मद-वार',
-      units: 'परिवार के अनुसार',
+      units: 'उपसमूह के हिसाब से',
     },
   },
   activity: {
