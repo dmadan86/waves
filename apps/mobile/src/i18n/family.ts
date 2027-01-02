@@ -300,12 +300,26 @@ export const familyAr: FamilyStrings = {
   phoneTaken: 'هذا الرقم مسجّل بالفعل على حساب آخر في Waves.',
 };
 
-/** By language, for code that reads the language without a hook (`friendlyError`). */
-export const familyByLanguage: Readonly<Record<string, FamilyStrings>> = {
+/** The refusals by language, for code that reads the language without a hook (`friendlyError`). */
+export const familyByLanguage: Readonly<
+  Record<string, Pick<FamilyStrings, 'refusalNeedsAccount' | 'refusalNeedsPhone'>>
+> = {
   en: familyEn,
   ta: familyTa,
   hi: familyHi,
   ar: familyAr,
+  de: {
+    refusalNeedsAccount:
+      'Familiengruppen haben nur Personen mit eigenem Waves-Konto. Lade per Telefonnummer ein.',
+    refusalNeedsPhone:
+      'Familiengruppen brauchen eine bestätigte Nummer. Füge deine unter Einstellungen, Dein Konto hinzu.',
+  },
+  id: {
+    refusalNeedsAccount:
+      'Grup Keluarga hanya berisi orang dengan akun Waves sendiri. Undang lewat nomor telepon saja.',
+    refusalNeedsPhone:
+      'Grup Keluarga butuh nomor telepon terverifikasi. Tambahkan di Pengaturan, Akunmu.',
+  },
 };
 
 /**
@@ -457,21 +471,59 @@ export const familyPeopleTa: FamilyPeopleStrings = {
 };
 
 export const familyPeopleHi: FamilyPeopleStrings = {
-  ...familyPeopleEn,
+  relationship: 'रिश्ता',
+  relationshipNotSet: 'तय नहीं',
   relationshipTitleSelf: 'परिवार में आप कौन हैं?',
   relationshipTitleOther: 'परिवार में {name} कौन हैं?',
+  relationshipClear: 'हटाएँ',
   relationshipAdminOnly: 'किसी और का रिश्ता सिर्फ़ एडमिन बदल सकते हैं।',
+  relationships: {
+    wife: 'पत्नी',
+    husband: 'पति',
+    partner: 'पार्टनर',
+    son: 'बेटा',
+    daughter: 'बेटी',
+    father: 'पिता',
+    mother: 'माँ',
+    father_in_law: 'ससुर',
+    mother_in_law: 'सास',
+    brother: 'भाई',
+    sister: 'बहन',
+    grandparent: 'दादा-दादी / नाना-नानी',
+    other: 'अन्य',
+  },
+  dependentsTitle: 'बच्चे और आश्रित',
   dependentsHint: 'बिना फ़ोन वाले बच्चे। वे कभी बँटवारे में शामिल नहीं होते।',
+  addDependent: 'बच्चा जोड़ें',
   addDependentTitle: 'बच्चा या आश्रित जोड़ें',
+  editDependentTitle: '{name} को बदलें',
+  nameLabel: 'नाम',
+  namePlaceholder: 'जैसे आरव',
+  birthYearLabel: 'जन्म का साल (वैकल्पिक)',
+  birthYearPlaceholder: 'e.g. 2018',
+  save: 'सहेजें',
+  remove: 'हटाएँ',
+  removeTitle: '{name} को हटाएँ?',
   removeBody: 'उनके लिए चिह्नित ख़र्चों की रकम नहीं बदलती; बस टैग दिखना बंद हो जाता है।',
+  problemName: 'नाम जोड़ें',
   problemNameLong: 'यह नाम बहुत लंबा है',
   problemBirthYear: '2018 जैसा चार अंकों का साल लिखें',
+  bornIn: 'जन्म {year}',
   manageOnly: 'इसे सिर्फ़ एडमिन या जोड़ने वाला व्यक्ति बदल सकता है।',
+  forTag: '{name} के लिए',
+  forLabel: 'किसके लिए',
+  forNobody: 'किसी खास के लिए नहीं',
   forTitle: 'यह किसके लिए था?',
   forHint: 'यह सिर्फ़ एक लेबल है। इससे किसका कितना बकाया है, वह नहीं बदलता।',
+  thisMonth: 'इस महीने',
+  allTime: 'पूरा समय',
+  nothingYet: 'अभी तक कुछ खर्च नहीं',
+  taggedTitle: '{name} के लिए खर्च',
   noTagged: 'कोई ख़र्च खोलें और बताएँ कि वह किसके लिए था, तो वह यहाँ दिखेगा।',
   dependentGone: 'यह बच्चा अब परिवार में नहीं है।',
+  sheetTitle: 'सदस्य जोड़ें',
   sheetBody: 'परिवार के किसी सदस्य या किसी को भी इस ग्रुप में बुलाएँ।',
+  or: 'या',
   addChild: 'बच्चा जोड़ें (बिना फ़ोन)',
 };
 

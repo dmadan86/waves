@@ -187,7 +187,7 @@ export function companyError(raw: string | null | undefined): CompanyErrorInfo |
 
 type Words = Readonly<Record<CompanyReason, string>>;
 
-const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar', Words>> = {
+const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar' | 'de' | 'id', Words>> = {
   en: {
     overpayment: 'This is more than is owed. Record the extra as an advance.',
     dueBeforeDate: 'The due date cannot be before the bill date.',
@@ -283,13 +283,59 @@ const WORDS: Readonly<Record<'en' | 'ta' | 'hi' | 'ar', Words>> = {
     busy: 'مشغول الآن. جارٍ المحاولة مرة أخرى.',
     reasonNeeded: 'اذكر سبب الرفض حتى يعرفوا ما يجب إصلاحه.',
   },
+  de: {
+    overpayment: 'Das ist mehr als offen ist. Erfasse den Rest als Vorschuss.',
+    dueBeforeDate: 'Die Fälligkeit darf nicht vor dem Rechnungsdatum liegen.',
+    overlap: 'Diese Person ist für einige dieser Tage schon bezahlt.',
+    outOfOrder: 'Zahle zuerst die früheren Tage, dann diese.',
+    amountsChanged: 'Die Beträge haben sich geändert. Prüf die neuen Zahlen und zahle erneut.',
+    duplicateId: 'In dieser Firma hat schon jemand diese Personalnummer.',
+    noLeave: 'Nicht genug Resturlaub für diese Tage.',
+    blocked:
+      'Diese Firma ist pausiert, nichts kann geändert werden. Wende dich an den Waves-Support.',
+    slot: 'Eine weitere Firma braucht ein eigenes Abo. Abonniere über „Firma hinzufügen“.',
+    changed: 'Jemand anderes hat das gleichzeitig geändert. Prüf es und versuch es erneut.',
+    settled: 'Schon ausgeglichen und daher nicht mehr änderbar.',
+    alreadyReviewed:
+      'Die Firma hat diese Rechnung schon bestätigt oder abgelehnt, sie lässt sich nicht mehr zurückziehen.',
+    permission: 'Dafür fehlt dir die Berechtigung.',
+    secondOwner: 'Eine andere Inhaberperson muss das genehmigen.',
+    limit: 'Ein Limit ist erreicht. Schaff Platz oder nimm weniger auf einmal.',
+    gone: 'Etwas, worauf sich das bezieht, wurde entfernt.',
+    policy: 'Das verstößt gegen eine Firmenregel. Frag die Inhaber.',
+    invalid: 'Etwas ist ungültig. Prüf die Angaben.',
+    gstin: 'Diese GSTIN ist ungültig. Prüf alle 15 Zeichen.',
+    busy: 'Gerade ausgelastet. Neuer Versuch läuft.',
+    reasonNeeded: 'Sag, warum du ablehnst, damit klar ist, was zu korrigieren ist.',
+  },
+  id: {
+    overpayment: 'Ini melebihi utangnya. Catat kelebihannya sebagai uang muka.',
+    dueBeforeDate: 'Tanggal jatuh tempo tidak boleh sebelum tanggal tagihan.',
+    overlap: 'Orang ini sudah dibayar untuk sebagian hari ini.',
+    outOfOrder: 'Bayar hari-hari sebelumnya dulu, baru yang ini.',
+    amountsChanged: 'Jumlah berubah. Cek angka baru lalu bayar lagi.',
+    duplicateId: 'ID karyawan itu sudah dipakai orang lain di bisnis ini.',
+    noLeave: 'Sisa cuti tidak cukup untuk hari-hari ini.',
+    blocked: 'Bisnis ini dijeda, jadi tidak ada yang bisa diubah. Hubungi dukungan Waves.',
+    slot: 'Bisnis tambahan perlu langganan sendiri. Berlangganan dari Tambah bisnis.',
+    changed: 'Orang lain mengubah ini bersamaan. Cek lalu coba lagi.',
+    settled: 'Ini sudah lunas, jadi tidak bisa diubah lagi.',
+    alreadyReviewed:
+      'Bisnis sudah mengonfirmasi atau menolak tagihan ini, jadi tidak bisa ditarik lagi.',
+    permission: 'Kamu tidak punya izin untuk ini.',
+    secondOwner: 'Pemilik lain harus menyetujui ini.',
+    limit: 'Batas tercapai. Kosongkan ruang atau coba lebih sedikit sekaligus.',
+    gone: 'Sesuatu yang dirujuk sudah dihapus.',
+    policy: 'Ini melebihi aturan bisnis. Tanyakan pemilik.',
+    invalid: 'Ada yang tidak valid. Cek detailnya.',
+    gstin: 'GSTIN ini tidak valid. Cek 15 karakternya.',
+    busy: 'Sedang sibuk. Mencoba lagi.',
+    reasonNeeded: 'Tulis alasan penolakan, agar dia tahu apa yang perlu diperbaiki.',
+  },
 };
 
 /** The sentence for a code in the person's language, or null if the code is not a company code. */
-export function companyErrorText(
-  raw: string | null | undefined,
-  language: 'en' | 'ta' | 'hi' | 'ar' | string,
-): string | null {
+export function companyErrorText(raw: string | null | undefined, language: string): string | null {
   const info = companyError(raw);
   if (!info) return null;
   const words = (WORDS as Record<string, Words>)[language] ?? WORDS.en;

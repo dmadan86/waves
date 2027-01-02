@@ -65,7 +65,7 @@ describe('UpdateGate', () => {
       ...base(),
       gate: AppGate.UpdateRequired,
       latestVersion: '2.0.0',
-      gateText: { text: 'Bitte aktualisieren', lang: 'de', matchesReader: false },
+      gateText: { text: 'Veuillez mettre à jour', lang: 'fr', matchesReader: false },
     };
     s.status = st;
     const m = await mount(
@@ -76,8 +76,8 @@ describe('UpdateGate', () => {
     const t = m.text();
     expect(t).not.toContain('app body');
     expect(t).toContain('Waves needs updating');
-    expect(t).toContain('Bitte aktualisieren');
-    expect(t).toContain('Written in de.');
+    expect(t).toContain('Veuillez mettre à jour');
+    expect(t).toContain('Written in fr.');
     expect(t).toContain('You have 1.2.0');
     await press('Update Waves');
     expect(st.openStore).toHaveBeenCalled();

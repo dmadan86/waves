@@ -79,7 +79,7 @@ export const switcherHi: SwitcherStrings = {
   benefitSplit: 'दोस्तों और ग्रुप के साथ बिल इसी ऐप में बाँटें।',
   bonusPromise: 'साथ ही, Waves पर आने के लिए एक बार मुफ़्त Ask Waves सवाल।',
   nextTitle: 'अपने इतिहास पर आज़माएँ',
-  nextAsk: 'Ask Waves',
+  nextAsk: 'Waves से पूछें',
   nextSpending: 'खर्च',
   nextSubscriptions: 'सब्सक्रिप्शन',
   nextBudgets: 'बजट',

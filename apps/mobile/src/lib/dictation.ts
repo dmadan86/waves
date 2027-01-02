@@ -27,6 +27,8 @@ const SPEECH_FALLBACK_REGION: Readonly<Record<Language, string>> = {
   ta: 'IN',
   hi: 'IN',
   ar: 'SA',
+  de: 'DE',
+  id: 'ID',
 };
 
 export function speechLocale(language: Language, deviceLocale: string): string {

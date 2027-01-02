@@ -31,14 +31,14 @@ const alias = {
   'expo-localization': here('./test/mocks/expo-localization.ts'),
 };
 
-/** `src/i18n/index.ts` `require`s the ta/hi/ar tables on demand (Metro); Node cannot require .ts,
+/** `src/i18n/index.ts` `require`s the other languages' tables on demand (Metro); Node cannot require .ts,
  *  so under test the requires become static imports. */
 const i18nRequires = {
   name: 'i18n-lazy-requires',
   enforce: 'pre' as const,
   transform(code: string, id: string) {
     if (!id.endsWith('src/i18n/index.ts')) return null;
-    const langs = ['ta', 'hi', 'ar'];
+    const langs = ['ta', 'hi', 'ar', 'de', 'id'];
     const imports = langs.map((l) => `import * as __lang_${l} from './${l}';`).join('\n');
     let out = code;
     for (const l of langs) out = out.replace(`require('./${l}')`, `__lang_${l}`);

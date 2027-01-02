@@ -11,7 +11,7 @@ import { SITE_URL } from './webUrl';
 
 const SITE = SITE_URL;
 /** The languages the site publishes these pages in; anything else gets English. */
-const SITE_LANGUAGES = new Set(['en', 'ta', 'hi', 'ar']);
+const SITE_LANGUAGES = new Set(['en', 'ta', 'hi', 'ar', 'de', 'id']);
 
 export type LegalDoc = 'terms' | 'privacy';
 

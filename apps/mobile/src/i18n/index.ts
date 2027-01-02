@@ -77,10 +77,19 @@ export enum Language {
   Ta = 'ta',
   Hi = 'hi',
   Ar = 'ar',
+  De = 'de',
+  Id = 'id',
 }
 
 /** Every language this app speaks, in the order the picker lists them. */
-export const LANGUAGES: readonly Language[] = [Language.En, Language.Ta, Language.Hi, Language.Ar];
+export const LANGUAGES: readonly Language[] = [
+  Language.En,
+  Language.Ta,
+  Language.Hi,
+  Language.Ar,
+  Language.De,
+  Language.Id,
+];
 
 /** The languages that read right to left. */
 export const RTL_LANGUAGES: readonly Language[] = [Language.Ar];
@@ -98,6 +107,8 @@ export const LANGUAGE_NAMES: Readonly<Record<Language, { own: string; english: s
   [Language.Ta]: { own: 'தமிழ்', english: 'Tamil' },
   [Language.Hi]: { own: 'हिन्दी', english: 'Hindi' },
   [Language.Ar]: { own: 'العربية', english: 'Arabic' },
+  [Language.De]: { own: 'Deutsch', english: 'German' },
+  [Language.Id]: { own: 'Bahasa Indonesia', english: 'Indonesian' },
 };
 
 export function isRtlLanguage(language: Language): boolean {
@@ -174,7 +185,11 @@ function selectRule(locale: string, count: number): Intl.LDMLPluralRule | null {
   // Tamil and Hindi both take `one` for exactly one. Hindi also takes it for 0,
   // which English does not — "0 बदलाव है" is right and "0 changes" is too.
   if (language === 'hi') return count === 0 || count === 1 ? 'one' : 'other';
-  if (language === 'en' || language === 'ta') return count === 1 ? 'one' : 'other';
+  if (language === 'en' || language === 'ta' || language === 'de') {
+    return count === 1 ? 'one' : 'other';
+  }
+  // Indonesian has one form for every number.
+  if (language === 'id') return 'other';
 
   // A language Waves does not speak. Let Intl answer if it can.
   return null;
@@ -189,7 +204,7 @@ function selectRule(locale: string, count: number): Intl.LDMLPluralRule | null {
  */
 export function plural(locale: string, count: number, forms: PluralForms): string {
   // Our own rules first, Intl only for a language we do not ship. Asking the
-  // platform about the four languages we already know the answer for makes the
+  // platform about the languages we already know the answer for makes the
   // wording depend on which Android build somebody happens to be holding.
   let rule = selectRule(locale, count);
   if (rule === null) {
@@ -19553,6 +19568,8 @@ const LOADERS: Record<Exclude<Language, Language.En>, () => UiStrings> = {
   [Language.Ta]: () => (require('./ta') as { ta: UiStrings }).ta,
   [Language.Hi]: () => (require('./hi') as { hi: UiStrings }).hi,
   [Language.Ar]: () => (require('./ar') as { ar: UiStrings }).ar,
+  [Language.De]: () => (require('./de') as { de: UiStrings }).de,
+  [Language.Id]: () => (require('./id') as { id: UiStrings }).id,
   /* eslint-enable @typescript-eslint/no-require-imports */
 };
 const loaded: Partial<Record<Language, UiStrings>> = { [Language.En]: en };
@@ -19577,13 +19594,9 @@ export const STRINGS_BY_LANGUAGE: Readonly<Record<Language, UiStrings>> = Object
 
 export function deviceLanguage(): Language {
   const tag = getLocales()[0]?.languageCode ?? 'en';
-  return tag === 'ta'
-    ? Language.Ta
-    : tag === 'hi'
-      ? Language.Hi
-      : tag === 'ar'
-        ? Language.Ar
-        : Language.En;
+  // Java's old code for Indonesian is `in`, and some Android phones still report it.
+  const code = tag === 'in' ? 'id' : tag;
+  return LANGUAGES.find((language) => language === code) ?? Language.En;
 }
 
 /**
@@ -19630,7 +19643,8 @@ export function deviceLocale(): string {
   const l = getLocales()[0];
   // A phone language Waves does not speak shows English strings, so plurals must follow
   // English rules too (ru-RU would call 21 "one"): keep the region, swap the language.
-  if (l?.languageCode && !['en', 'ta', 'hi', 'ar'].includes(l.languageCode)) {
+  if (l?.languageCode === 'in') return l.regionCode ? `id-${l.regionCode}` : 'id';
+  if (l?.languageCode && !LANGUAGES.some((language) => language === l.languageCode)) {
     return l.regionCode ? `en-${l.regionCode}` : 'en';
   }
   return l?.languageTag ?? 'en-US';

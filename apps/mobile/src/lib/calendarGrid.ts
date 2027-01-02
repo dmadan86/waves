@@ -119,11 +119,11 @@ export function firstWeekday(locale: string): number {
   if (region) return weekStartFromTable(region);
 
   // A bare language tag, with no region to look up. Arabic without one is
-  // likeliest to be read in Egypt, where the week opens on Saturday; the other
-  // three languages Waves speaks are read where it opens on Sunday.
+  // likeliest to be read in Egypt, where the week opens on Saturday; English,
+  // Hindi, Tamil and Indonesian are read where it opens on Sunday, German on Monday.
   const language = parts[0]?.toLowerCase();
   if (language === 'ar') return 6;
-  if (language === 'en' || language === 'hi' || language === 'ta') return 0;
+  if (language === 'en' || language === 'hi' || language === 'ta' || language === 'id') return 0;
   return 1;
 }
 

@@ -40,15 +40,16 @@ import { canRestart, restartApp } from '@/lib/restart';
  * The glyphs are literals in this file, not translated strings: a badge shows
  * *that language's* own script regardless of the app's current locale, so it is
  * a fixed property of the language, not UI copy. Tints are hand-picked from the
- * app's pastel family (never new hex) so the four hues stay maximally distinct —
- * a cool blue, a warm coral, an amber, a violet — rather than colliding the way
- * a hash-based assignment eventually would across only four keys.
+ * app's pastel family (never new hex) so every language has its own hue, rather than
+ * colliding the way a hash-based assignment eventually would.
  */
 const LANGUAGE_BADGE: Readonly<Record<Language, { glyph: string; tint: TintName }>> = {
   [Language.En]: { glyph: 'A', tint: 'sky' },
   [Language.Ta]: { glyph: 'அ', tint: 'coral' },
   [Language.Hi]: { glyph: 'अ', tint: 'peach' },
   [Language.Ar]: { glyph: 'ع', tint: 'lilac' },
+  [Language.De]: { glyph: 'ß', tint: 'mint' },
+  [Language.Id]: { glyph: 'I', tint: 'pink' },
 };
 
 /** The diameter of the leading badge — matched to the default Avatar size. */
