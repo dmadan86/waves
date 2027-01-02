@@ -387,6 +387,8 @@ export function expenseWritePayload(input: {
   expenseId: string;
   state: ExpenseEditState;
   editing: ExpenseVersionRow | null | undefined;
+  /** The scan that filled this form in, so the bill is not left looking unsplit. */
+  receiptId?: string | null;
 }): Record<string, unknown> {
   const { expenseId, state, editing } = input;
   const splitParams = splitParamsFor(state);
@@ -424,7 +426,7 @@ export function expenseWritePayload(input: {
     balanceDueMinor: state.balanceDueMinor == null ? null : state.balanceDueMinor.toString(),
     balanceDueDate: state.balanceDueDate,
     notes: editing?.notes ?? undefined,
-    receiptId: editing?.receipt_id ?? undefined,
+    receiptId: input.receiptId ?? editing?.receipt_id ?? undefined,
     receiptShareUrl: editing?.receipt_share_url ?? undefined,
     expectedShares: preview
       ? Object.fromEntries([...preview].map(([id, share]) => [id, share.toString()]))

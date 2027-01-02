@@ -1058,6 +1058,8 @@ model Receipt {
   /// Strict JSON schema from the vision model (TDR §6).
   parsed      Json?
   confidence  Json?
+  /// When somebody opened the bill for the group to claim lines; null for an ordinary scan.
+  sharedAt    DateTime?     @map("shared_at") @db.Timestamptz(6)
   createdBy   String?       @map("created_by") @db.Uuid
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)

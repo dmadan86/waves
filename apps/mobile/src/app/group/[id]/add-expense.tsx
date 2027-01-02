@@ -708,6 +708,7 @@ function AddExpenseScreen() {
   const [scanNote, setScanNote] = useState<string | null>(null);
   /** Set once a scan has read line items, so the offer to itemize is real. */
   const [scannedItems, setScannedItems] = useState(0);
+  const [scanReceiptId, setScanReceiptId] = useState<string | null>(null);
   // The kept bill for this expense (E2): a URI to show as the thumbnail, and the
   // R2 storage path the viewer resolves from. Both null until a scan or attach
   // uploads one, or the seeding probe below finds one an earlier edit already
@@ -1862,6 +1863,7 @@ function AddExpenseScreen() {
           balanceDueDate: effectiveIsDeposit ? balanceDueDate : null,
         },
         editing: editing?.currentVersion,
+        receiptId: scanReceiptId,
       });
       const writeExpense = (): Promise<unknown> =>
         mutate(
@@ -2152,6 +2154,7 @@ function AddExpenseScreen() {
       if (result.parsed.grandTotal > 0) setAmount(BigInt(result.parsed.grandTotal));
       if (result.parsed.merchant && !description.trim()) setDescription(result.parsed.merchant);
       setScannedItems(result.parsed.items.length);
+      setScanReceiptId(result.receiptId);
 
       // Keep the photographed bill too (E2): upload it to the group's R2 storage
       // so the owner and every member can view it later. The scan's own server

@@ -501,6 +501,7 @@ function ItemizeScreen() {
         items.map((item) => ({ label: item.label, total: Number(item.total) })),
       );
       setSharedId(scanId);
+      void queryClient.invalidateQueries({ queryKey: ['open-receipts', groupId] });
       setScanNote(t.itemize.sharedNow);
     } catch (caught) {
       setError(friendlyError(caught, t.couldNotSave, 'itemize.publish'));
