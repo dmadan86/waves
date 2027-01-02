@@ -1,0 +1,2300 @@
+{
+  "meta": {
+    "title": "Waves: aplikasi split bill, anggaran keluarga, biaya tim",
+    "description": "Aplikasi gratis untuk split bill dan patungan bareng teman, atur anggaran keluarga, dan catat biaya tim. Untuk iPhone, Android, dan web.",
+    "ogAlt": "Waves — bagi, catat, dan lunasi bersama",
+    "priceCurrency": "IDR"
+  },
+  "nav": {
+    "features": "Fitur",
+    "how": "Cara kerja",
+    "security": "Keamanan",
+    "pricing": "Harga",
+    "faq": "FAQ",
+    "download": "Unduh",
+    "openApp": "Buka web",
+    "signIn": "Masuk",
+    "dashboard": "Dasbor",
+    "menu": "Menu",
+    "close": "Tutup",
+    "language": "Bahasa",
+    "theme": "Tema",
+    "themeSystem": "Sistem",
+    "themeLight": "Terang",
+    "themeDark": "Gelap",
+    "skip": "Langsung ke konten",
+    "agents": "Asisten AI",
+    "offline": "Offline",
+    "voice": "Suara AI",
+    "wearables": "Jam & widget",
+    "companies": "Bisnis",
+    "personal": "Uangmu",
+    "github": "Waves di GitHub",
+    "home": "Keluarga"
+  },
+  "stores": {
+    "downloadOn": "Unduh di",
+    "getItOn": "DAPATKAN DI",
+    "appStore": "App Store",
+    "googlePlay": "Google Play",
+    "soon": "Segera hadir",
+    "label": "Unduh aplikasinya"
+  },
+  "hero": {
+    "openWeb": "Buka aplikasi web",
+    "titleStart": "Patungan bareng teman.",
+    "titleAccent": "Lunas dalam hitungan detik.",
+    "subtitle": "Bagi biaya sewa, liburan, dan makan bareng, lihat siapa berutang berapa, lalu melunasi lewat transfer bank, e-wallet, atau tunai. Gratis untuk mulai, plus Pro 15 hari dari kami.",
+    "trust": ["Akun baru dapat Pro gratis 15 hari", "Tanpa kartu kredit", "Bisa offline"],
+    "ctaBusiness": "Punya bisnis? Lihat Waves untuk bisnis",
+    "split": {
+      "result": "Sam berutang $28 ke Asha"
+    },
+    "demo": {
+      "nav": "Waves saat dipakai",
+      "pause": "Jeda animasi",
+      "play": "Putar animasi",
+      "label": "Contoh animasi dalam lima adegan. Di meja makan: kamu bilang \"Dinner 90, split with everyone\", konfirmasi, dan semua orang diberi tahu. Di jam tanganmu: kamu bilang \"Fuel 60\"; disimpan untuk ditinjau, sekali ketuk di ponsel membaginya dengan Ride crew, dan seorang teman diberi tahu bahwa ia berutang $15. Tanpa sinyal: pengeluaran disimpan di ponsel dan tersinkron saat kamu online lagi. Di tempat kerja: seorang sopir memotret struk bensin, pemilik diberi tahu lalu menyetujuinya. Di rumah: \"Groceries 54\" dipotong dari anggaran bulanan bersama, dan tidak ada yang berutang ke siapa pun.",
+      "steps": ["Di meja makan", "Di jam tanganmu", "Tanpa sinyal", "Di tempat kerja", "Di rumah"],
+      "owed": "Piutangmu",
+      "table": {
+        "group": "Liburan Lisbon",
+        "rows": [
+          ["Taksi", "$18"],
+          ["Museum", "$36"]
+        ],
+        "bal": ["$27", "$94.50"],
+        "say": "Dinner 90, split with everyone",
+        "item": "Makan malam",
+        "amount": "$90",
+        "meta": "Kamu yang bayar · 4 orang · $22.50 per orang",
+        "confirm": "Confirm",
+        "edit": "Edit",
+        "added": "Ditambahkan ke Liburan Lisbon",
+        "notified": "Semua sudah diberi tahu"
+      },
+      "watch": {
+        "group": "Teman motoran",
+        "rows": [
+          ["Kopi", "$12"],
+          ["Tol", "$8"]
+        ],
+        "bal": ["$10", "$55"],
+        "say": "Fuel 60",
+        "saved": "Disimpan untuk ditinjau",
+        "savedNote": "Cek di ponselmu",
+        "item": "Bensin",
+        "amount": "$60",
+        "from": "Dari jam tanganmu",
+        "split": "Bagi dengan Teman motoran",
+        "done": "Dibagi 4 · $15 per orang",
+        "notifTitle": "Utangmu $15",
+        "notifBody": "Bensin di Teman motoran",
+        "now": "baru saja"
+      },
+      "offline": {
+        "group": "Naik gunung",
+        "rows": [
+          ["Biaya camp", "$80"],
+          ["Gas kompor", "$20"]
+        ],
+        "bal": ["$50", "$80"],
+        "off": "Tidak ada koneksi · tersimpan di ponsel ini",
+        "on": "Online lagi · tersinkron",
+        "typed": "Makan malam 40",
+        "item": "Makan malam",
+        "amount": "$40",
+        "waiting": "Menunggu sinkron",
+        "synced": "Tersinkron",
+        "updated": "Semua melihat saldo terbaru"
+      },
+      "work": {
+        "group": "Harbor Vans",
+        "rows": [
+          ["Ban", "$120"],
+          ["Parkir", "$12"]
+        ],
+        "pending": "Menunggu persetujuan",
+        "item": "Bensin",
+        "amount": "$64",
+        "sent": "Terkirim ke Harbor Vans",
+        "notifTitle": "Ana mengajukan pengeluaran",
+        "notifBody": "$64 · Bensin",
+        "who": "Ana",
+        "approve": "Approve",
+        "approved": "Disetujui"
+      },
+      "home": {
+        "group": "Rumah",
+        "rows": [
+          ["Sewa", "$900"],
+          ["Listrik", "$60"]
+        ],
+        "left": "Sisa bulan ini",
+        "bal": ["$666", "$612"],
+        "say": "Groceries 54",
+        "item": "Belanja harian",
+        "amount": "$54",
+        "added": "Ditambahkan ke Rumah",
+        "even": "Tidak ada yang berutang"
+      }
+    }
+  },
+  "explore": {
+    "eyebrow": "Jelajahi Waves",
+    "titleStart": "Delapan pintu masuk.",
+    "titleAccent": "Satu catatan.",
+    "lead": "Semua di bawah ini bisa dipakai di paket gratis, tanpa kartu saat daftar. Pilih pintu mana pun — saldomu ikut ke mana saja.",
+    "alsoLabel": "Lainnya",
+    "facts": ["$0 selamanya", "Tanpa kartu", "Open source"],
+    "cards": [
+      {
+        "id": "split",
+        "label": "Teman & liburan",
+        "title": "Bagi",
+        "body": "Sesukamu"
+      },
+      {
+        "id": "scan",
+        "label": "Struk",
+        "title": "Pindai",
+        "body": "Catat tagihan dalam hitungan detik"
+      },
+      {
+        "id": "voice",
+        "label": "Suara AI · 4 bahasa",
+        "title": "Ucapkan",
+        "body": "Ucapkan, cek kartunya, selesai"
+      },
+      {
+        "id": "settle",
+        "label": "Lunasi di aplikasi apa pun",
+        "title": "Lunasi",
+        "body": "Sekali ketuk, aplikasi pembayaranmu terbuka"
+      },
+      {
+        "id": "offline",
+        "label": "Tanpa sinyal",
+        "title": "Offline",
+        "body": "Simpan dulu, sinkron nanti"
+      },
+      {
+        "id": "ask",
+        "label": "MCP · asisten apa pun",
+        "title": "Tanya",
+        "body": "AI-mu yang mencatat"
+      },
+      {
+        "id": "personal",
+        "label": "Pribadi",
+        "title": "Uangmu",
+        "body": "Anggaran, pinjaman, tagihan"
+      },
+      {
+        "id": "companies",
+        "label": "Tim & lokasi kerja",
+        "title": "Bisnis",
+        "body": "Setujui sekali ketuk"
+      }
+    ]
+  },
+  "features": {
+    "label": "Yang dilakukan Waves",
+    "items": [
+      {
+        "title": "Pindai tagihan",
+        "body": "Catat pengeluaran dalam hitungan detik"
+      },
+      {
+        "title": "Bagi dengan siapa saja",
+        "body": "Teman, keluarga, atau teman serumah"
+      },
+      {
+        "title": "Pantau belanja",
+        "body": "Lihat ke mana uangmu pergi"
+      },
+      {
+        "title": "Kelola grup",
+        "body": "Liburan, rumah, makan, dan lainnya"
+      },
+      {
+        "title": "Datamu tetap milikmu",
+        "body": "Privat, aman, dan tidak pernah dijual"
+      }
+    ]
+  },
+  "how": {
+    "eyebrow": "Cara kerja",
+    "title": "Catat, bagi, dan lunasi bersama",
+    "subtitle": "Tambahkan pengeluaran, bagi dengan orang lain, dan jaga saldo tetap jelas — semua dalam satu aplikasi.",
+    "cta": "Mulai",
+    "steps": [
+      {
+        "title": "Catat pengeluaran",
+        "body": "Masukkan tagihan dalam hitungan detik."
+      },
+      {
+        "title": "Bagi dengan orang",
+        "body": "Pilih siapa yang bayar dan cara membaginya."
+      },
+      {
+        "title": "Lunasi",
+        "body": "Bayar di aplikasi pembayaranmu, lalu tandai lunas."
+      }
+    ],
+    "mock": {
+      "dinner": "Makan malam",
+      "total": "$120",
+      "paidBy": "kamu yang bayar",
+      "type": "Ketik",
+      "scan": "Pindai",
+      "say": "Ucapkan",
+      "you": "Kamu",
+      "sam": "Sam",
+      "priya": "Jess",
+      "each": "$40",
+      "equally": "Sama rata",
+      "exact": "Nominal pas",
+      "percent": "%",
+      "samPays": "Sam membayarmu $40",
+      "openPay": "Open payment app",
+      "settled": "Lunas"
+    }
+  },
+  "moments": {
+    "eyebrow": "Dibuat untuk hidup sehari-hari",
+    "title": "Cocok untuk semua momenmu",
+    "items": [
+      {
+        "title": "Liburan & perjalanan",
+        "body": "Simpan biaya perjalanan semua orang di satu tempat.",
+        "alt": "Sebuah van parkir di pantai yang cerah"
+      },
+      {
+        "title": "Makan di luar",
+        "body": "Bagi tagihan dengan teman, gampang.",
+        "alt": "Teman-teman makan malam di tepi air saat matahari terbenam"
+      },
+      {
+        "title": "Rumah & teman serumah",
+        "body": "Catat pengeluaran rumah bersama.",
+        "alt": "Ruang keluarga yang terang dengan sofa dan tanaman"
+      },
+      {
+        "title": "Keuangan pribadi",
+        "body": "Pengeluaranmu sendiri juga tetap terpantau.",
+        "alt": "Meja dengan tanaman, buku catatan, dan secangkir kopi"
+      }
+    ]
+  },
+  "pricing": {
+    "eyebrow": "Pilih paketmu",
+    "title": "Harga simpel untuk kehidupan nyata",
+    "monthly": "Bulanan",
+    "yearly": "Tahunan",
+    "saveUpTo": "Hemat hingga {pct}%",
+    "perMonth": "/bulan",
+    "perYear": "/tahun",
+    "billedYearly": "Ditagih setahun sekali",
+    "groupLabel": "Periode tagihan",
+    "planLabel": "Paket",
+    "plans": [
+      {
+        "id": "free",
+        "name": "Gratis",
+        "tagline": "Semua yang penting, selamanya",
+        "badge": "",
+        "features": [
+          "Orang, pengeluaran, mata uang, dan pembagian tanpa batas",
+          "Settle up tanpa batas",
+          "Tonton iklan pendek untuk 6 kredit; simpan hingga 30",
+          "Suara AI: 10 per bulan, lalu 1 kredit · pindai struk 2 · ekspor 6 · grup tambahan 6 (2 grup pertama gratis)"
+        ]
+      },
+      {
+        "id": "pro",
+        "name": "Pro",
+        "tagline": "Semua yang kamu butuhkan",
+        "badge": "Disarankan",
+        "features": [
+          "Tanpa iklan",
+          "100 perintah suara AI per bulan",
+          "300 pindai struk per bulan",
+          "Dipakai di hingga 3 perangkat"
+        ]
+      }
+    ],
+    "freeNote": "Paket gratis didukung iklan: iklan banner tampil di beberapa layar, dan kamu bisa menonton iklan pendek kapan saja untuk 6 kredit (simpan hingga 30). Suara AI 1 kredit setelah 10 pertama tiap bulan, pindai struk 2 kredit setelah 20 pertama tiap bulan, ekspor 6, dan grup tambahan 6; dua grup pertamamu gratis. Orang, pengeluaran, mata uang, pembagian, dan pelunasan tanpa batas, tanpa kartu saat daftar. Pro bebas iklan.",
+    "priceNote": "Harga yang tertera adalah harga di AS. Di negara lain, toko aplikasi menampilkan harga lokalmu. Berlangganan dari dalam aplikasi. Akun baru dapat Pro gratis 15 hari, tanpa kartu.",
+    "ctaFree": "Mulai gratis",
+    "ctaPro": "Coba Pro gratis 15 hari"
+  },
+  "privacy": {
+    "eyebrow": "Datamu, selalu milikmu",
+    "title": "Privat, aman, dan tidak pernah dijual.",
+    "body": "Datamu milikmu. Kami tidak pernah menjual datamu. Paket gratis didukung iklan, dengan iklan banner di beberapa layar dan iklan pendek yang bisa kamu tonton untuk kredit, tidak pernah di layar Settle up. Pro bebas iklan.",
+    "cta": "Baca janji privasi kami",
+    "pills": ["Privat sejak awal", "Tidak pernah dijual", "Datamu milikmu"],
+    "alt": "Perisai biru dengan tanda centang, dibingkai daun hijau"
+  },
+  "faq": {
+    "eyebrow": "Pertanyaan umum",
+    "title": "Pertanyaan yang sering diajukan",
+    "viewAll": "Lihat semua FAQ",
+    "viewLess": "Tampilkan lebih sedikit",
+    "helpBefore": "Pertanyaan lain? Tanyakan langsung ke tim kami:",
+    "helpEmail": "{supportEmail}",
+    "categoriesLabel": "Topik",
+    "searchPlaceholder": "Cari pertanyaan",
+    "noResults": "Tidak ada pertanyaan yang cocok. Coba kata lain, atau tulis ke kami.",
+    "categories": {
+      "all": "Semua",
+      "start": "Memulai",
+      "split": "Bagi & grup",
+      "voice": "Suara & AI",
+      "money": "Pembayaran",
+      "pricing": "Harga",
+      "privacy": "Privasi & data"
+    },
+    "items": [
+      {
+        "c": "pricing",
+        "q": "Apakah Waves benar-benar gratis?",
+        "a": "Ya. Orang, pengeluaran, mata uang, pembagian, pemakaian offline, dan pelunasan tanpa batas di paket gratis, dan dua grup pertamamu gratis. Beberapa hal memakai kredit, yang kamu dapat dengan menonton iklan pendek. Paket gratis tidak pernah kedaluwarsa, dan akun baru juga dapat Pro gratis 15 hari, tanpa kartu."
+      },
+      {
+        "c": "start",
+        "q": "Apakah semua orang harus memasang aplikasinya?",
+        "a": "Tidak. Bagikan tautan atau kode QR, lalu orang bisa bergabung dan melihat grup di browser, tanpa mengunduh. Untuk bergabung perlu akun gratis, dibuat dalam semenit dengan Google, Apple, atau alamat email. Kalau nanti mereka ingin memakai aplikasinya, catatannya ikut."
+      },
+      {
+        "c": "split",
+        "q": "Bagaimana cara membagi tagihan?",
+        "a": "Sama rata, nominal pas, per porsi, persentase, atau per item. Pilih siapa yang bayar dan siapa yang ikut, lalu Waves yang menghitung."
+      },
+      {
+        "c": "money",
+        "q": "Apakah Waves memindahkan uang?",
+        "a": "Tidak, dan itu disengaja. Waves menghitung siapa membayar siapa dan berapa, lalu kamu membayar lewat aplikasi yang sudah kamu pakai — Venmo, Zelle, Cash App, PayPal, transfer bank atau tunai, serta PayID, Aani, QRIS, UPI, Pix, atau PayNow sesuai tempat tinggalmu. Uangmu tidak pernah lewat kami, dan Waves bukan bank."
+      },
+      {
+        "c": "voice",
+        "q": "Bisakah menambah pengeluaran lewat suara?",
+        "a": "Bisa. Paket gratis termasuk 10 perintah suara AI per bulan; setelah itu tiap perintah 1 kredit. Pro bebas iklan dan termasuk 100 perintah suara AI per bulan."
+      },
+      {
+        "c": "start",
+        "q": "Bagaimana kalau tidak ada sinyal?",
+        "a": "Menambah, mengedit, dan membagi tetap berjalan. Waves menulis setiap pengeluaran ke ponselmu dulu, jadi semua itu tidak butuh jaringan. Saat tersambung lagi, data tersinkron di latar belakang dan apa pun yang berubah selama kamu offline diselaraskan."
+      },
+      {
+        "c": "privacy",
+        "q": "Apa yang kalian lakukan dengan dataku?",
+        "a": "Sesedikit mungkin. Catatan di perangkatmu dienkripsi saat tersimpan, foto struk bisa tetap di perangkatmu atau di penyimpanan cloud milikmu, dan kami tidak pernah menjual data. Paket gratis didukung iklan, dengan iklan banner di beberapa layar dan iklan pendek yang bisa kamu tonton untuk kredit; Pro bebas iklan. Catatan bersama ada di server kami karena itulah yang membuat beberapa ponsel bisa sepakat — tidak dienkripsi end-to-end, dan kami lebih baik mengatakannya terus terang."
+      },
+      {
+        "c": "pricing",
+        "q": "Apa tambahan di Pro?",
+        "a": "Pro bebas iklan dan menambah 100 perintah suara AI serta 300 pindai struk per bulan, dipakai di hingga 3 perangkat. Di AS, Pro $1.49 per bulan atau $13.99 per tahun; negara lain dihargai di toko aplikasinya."
+      },
+      {
+        "c": "start",
+        "q": "Bisakah menambahkan orang yang tidak memakai Waves?",
+        "a": "Bisa. Cukup nama untuk memulai. Mereka tidak perlu aplikasi atau akun untuk masuk grupmu. Kirim tautan undangan saat mereka siap bergabung."
+      },
+      {
+        "c": "start",
+        "q": "Apakah ada aplikasi web?",
+        "a": "Ada. Buka {appHost} di browser apa pun dan masuk dengan akun yang sama. Grup, pengeluaran, dan saldonya sama dengan yang kamu lihat di ponsel. Uang pribadi ada di aplikasi ponsel."
+      },
+      {
+        "c": "start",
+        "q": "Apakah Waves bisa di jam tangan? Ada widget?",
+        "a": "Di Apple Watch dan Wear OS, ya. Ucapkan pengeluaran atau putar nominalnya, lalu masuk ke ponselmu. Ada juga widget layar utama untuk iPhone dan Android."
+      },
+      {
+        "c": "start",
+        "q": "Di mana bisa dipakai?",
+        "a": "Waves tidak terikat jaringan pembayaran atau izin perbankan, jadi tidak perlu diluncurkan negara per negara — kamu bisa memakainya di mana pun kamu bisa memasang aplikasinya atau membuka aplikasi web. Venmo, Zelle, PayPal, Wise, Revolut, PayID, UPI, dan aplikasi pembayaran lain bekerja dengan cara yang sama: Waves menampilkan nominalnya dan kamu yang membayar."
+      },
+      {
+        "c": "start",
+        "q": "Mendukung bahasa apa saja?",
+        "a": "Inggris, Hindi, Tamil, dan Arab, dengan tata letak kanan-ke-kiri untuk bahasa Arab. Situs web ini juga tersedia dalam Bahasa Indonesia, tetapi aplikasinya belum."
+      },
+      {
+        "c": "split",
+        "q": "Bisakah satu keluarga dihitung sebagai satu dalam pembagian?",
+        "a": "Bisa. Di dalam grup, satukan orang-orang yang membayar bersama menjadi satu keluarga. Lalu kamu bisa membagi tagihan antar keluarga, bukan antar orang, dan tiap keluarga melunasi sebagai satu, lewat orang yang kamu pilih."
+      },
+      {
+        "c": "split",
+        "q": "Bisakah keluarga berbagi anggaran rumah tangga?",
+        "a": "Bisa. Buat ruang Family dan pilih Share it. Rumah punya satu kas bersama, anggaran bulanan, tagihan dan pemasukan mendatang, dan tidak ada yang berutang. Entri bertanda Only me tetap privat bagi yang menambahkannya."
+      },
+      {
+        "c": "split",
+        "q": "Bisakah mengatur tagihan berulang, seperti sewa?",
+        "a": "Bisa. Tambahkan pengeluaran sekali lalu aktifkan Repeat. Waves menambahkannya pada tanggalnya untuk semua orang di grup. Kamu bisa menentukan tanggal berakhir."
+      },
+      {
+        "c": "split",
+        "q": "Bagaimana kalau teman keluar dari grup?",
+        "a": "Waves memintanya melunasi dulu, jadi tidak ada saldo yang menggantung. Setelah ia keluar, grup tetap berjalan dan apa yang ia tambahkan tetap ada di riwayat."
+      },
+      {
+        "c": "split",
+        "q": "Apakah Waves bisa lebih dari satu mata uang?",
+        "a": "Bisa. Setiap nominal disimpan dalam mata uang saat dibelanjakan, sebagai satuan terkecil utuh, bukan desimal, jadi tidak ada selisih yang merayap. Kamu bisa mengunci kurs yang benar-benar kamu dapat untuk satu tagihan, satu orang, atau seluruh perjalanan, dan semua mata uang ISO 4217 didukung."
+      },
+      {
+        "c": "split",
+        "q": "Bisakah mencatat pengeluaranku sendiri juga?",
+        "a": "Bisa. Ruang Personal di aplikasi ponsel hanya untukmu. Isinya belanja per kategori, anggaran bulanan, pinjaman yang kamu berikan atau terima, dan tagihan berulang. Tidak ada yang dibagikan ke grup."
+      },
+      {
+        "c": "split",
+        "q": "Bisakah bisnis memakai Waves?",
+        "a": "Bisa. Dengan Waves untuk bisnis, staf menambahkan pengeluaran dengan foto dan kamu menyetujui sekali ketuk. Waves juga mencatat uang muka, uang harian, upah, dan kehadiran. Berjalan di iPhone, Android, dan web."
+      },
+      {
+        "c": "voice",
+        "q": "Bisakah memindai struk?",
+        "a": "Bisa. Foto tagihannya dan Waves akan membacanya. Kamu cek detailnya sebelum disimpan. Paket gratis termasuk 20 pindai per bulan, lalu 2 kredit per pindai; Pro termasuk 300 per bulan."
+      },
+      {
+        "c": "voice",
+        "q": "Bisakah memakai Waves dari Claude atau ChatGPT?",
+        "a": "Bisa. Waves punya server MCP di {appUrl}/api/mcp. Tambahkan alamat itu ke Claude, ChatGPT, atau klien MCP lain, lalu setujui di browser. Asisten hanya melihat datamu, dan tidak pernah bisa memindahkan uang. Langkah pengaturannya ada di {siteHost}/mcp."
+      },
+      {
+        "c": "money",
+        "q": "Bagaimana cara melunasi?",
+        "a": "Buka Settle up dan Waves menunjukkan siapa membayar siapa, dan berapa. Bayar dengan aplikasi yang sudah kamu pakai: Venmo, Zelle, Cash App, atau PayPal di AS, PayID di Australia, Aani di Uni Emirat Arab, QRIS di Indonesia, UPI di India, atau transfer bank, Wise, atau Revolut di Eropa. Sebagian aplikasi terbuka dengan nominal sudah terisi; untuk lainnya, aplikasi di HP menampilkan data penerima untuk disalin. Bayar tunai? Catat saja dan saldonya beres."
+      },
+      {
+        "c": "money",
+        "q": "Apakah Waves mengurangi jumlah pembayaran?",
+        "a": "Ya. Waves menghitung selisih utang antar orang dan memberi jumlah pembayaran paling sedikit. Sembilan tagihan dalam satu perjalanan bisa berakhir jadi hanya dua pembayaran."
+      },
+      {
+        "c": "money",
+        "q": "Apakah Waves terhubung ke rekening bankku?",
+        "a": "Tidak. Waves tidak punya sambungan ke bank atau kartu. Di Personal kamu bisa menempel pesan bank untuk membuat entri, dan Pro bisa mengimpor mutasi rekening."
+      },
+      {
+        "c": "pricing",
+        "q": "Bagaimana cara kerja uji coba Pro gratis?",
+        "a": "Setiap akun baru dapat Pro gratis 15 hari. Tidak perlu kartu, jadi tidak ada tagihan saat berakhir. Setelah itu kamu lanjut dengan paket gratis, kecuali memilih Pro."
+      },
+      {
+        "c": "pricing",
+        "q": "Apakah Waves menampilkan iklan?",
+        "a": "Di paket gratis, ya. Iklan banner tampil di beberapa layar, seperti Home, Friends, dan daftar pengeluaran grup, tidak pernah di layar Settle up. Kamu juga bisa menonton iklan pendek untuk 6 kredit (simpan hingga 30). Kredit dipakai untuk suara AI (1 kredit), pindai struk setelah 20 pertama tiap bulan (2), ekspor (6), dan grup tambahan (6; dua grup pertamamu gratis). Iklannya tidak dipersonalisasi dan kami tidak melacakmu lintas aplikasi. Pro sama sekali bebas iklan."
+      },
+      {
+        "c": "pricing",
+        "q": "Bisakah memakai Waves di lebih dari satu ponsel?",
+        "a": "Bisa. Masuk dengan akun yang sama di tiap ponsel dan catatanmu tersinkron. Pro mencakup hingga 3 perangkat sekaligus; paket gratis lebih sedikit."
+      },
+      {
+        "c": "privacy",
+        "q": "Bisakah mengimpor atau mengekspor dataku?",
+        "a": "Bisa. Ekspor catatanmu sebagai JSON, CSV, atau PDF; di paket gratis satu ekspor 6 kredit. Kamu juga bisa mengimpor pengeluaran ke grup dari file CSV atau Excel, termasuk file hasil ekspor aplikasi split bill lain. Datamu milikmu untuk dibawa."
+      },
+      {
+        "c": "privacy",
+        "q": "Bisakah menghapus akunku?",
+        "a": "Bisa. Buka Settings, lalu Delete account, di aplikasi atau di web. Akun dan data pribadimu dihapus. Pengeluaran yang kamu tambahkan ke grup bersama tetap ada, tanpa namamu, karena itu juga catatan temanmu. Kalau kamu punya Pro, batalkan dulu di toko aplikasimu."
+      },
+      {
+        "c": "privacy",
+        "q": "Apakah Waves open source?",
+        "a": "Ya. Seluruh aplikasi Waves bersifat open source di bawah lisensi AGPL-3.0, dan kodenya ada di GitHub. Siapa pun bisa membaca bagaimana uang, data, dan sinkronisasi ditangani."
+      }
+    ]
+  },
+  "cta": {
+    "title": "Pakai Waves, urusan uang jadi simpel",
+    "subtitle": "Mulai gratis hari ini. Tanpa kartu kredit.",
+    "alt": "Pantai saat matahari terbenam dengan tas perjalanan, kacamata hitam, dan topi pantai"
+  },
+  "footer": {
+    "tagline": "Cara yang lebih simpel untuk membagi, mencatat, dan melunasi uang dengan orang-orang terdekatmu.",
+    "notABank": "Waves bukan bank dan tidak pernah memegang uangmu.",
+    "product": "Produk",
+    "company": "Perusahaan",
+    "support": "Bantuan",
+    "language": "Bahasa",
+    "links": {
+      "features": "Fitur",
+      "how": "Cara kerja",
+      "security": "Keamanan",
+      "pricing": "Harga",
+      "faq": "FAQ",
+      "webApp": "Aplikasi web",
+      "contact": "Kontak",
+      "privacy": "Privasi",
+      "terms": "Ketentuan",
+      "refund": "Pembatalan & refund",
+      "support": "Bantuan",
+      "markdown": "Halaman ini dalam Markdown",
+      "deleteAccount": "Hapus akunmu",
+      "agents": "Asisten AI",
+      "offline": "Offline",
+      "voice": "Suara AI",
+      "wearables": "Jam & widget",
+      "companies": "Bisnis",
+      "personal": "Uangmu",
+      "github": "GitHub",
+      "home": "Keluarga & rumah"
+    },
+    "rights": "Hak cipta dilindungi."
+  },
+  "legal": {
+    "privacyTitle": "Privasi",
+    "termsTitle": "Ketentuan",
+    "refundTitle": "Kebijakan Pembatalan & Pengembalian Dana",
+    "supportTitle": "Bantuan",
+    "lastUpdated": "Terakhir diperbarui",
+    "backHome": "Kembali ke beranda",
+    "englishOnly": "Dokumen hukum kami diterbitkan dalam bahasa Inggris.",
+    "deleteTitle": "Cara menghapus akun Waves",
+    "mcpTitle": "Hubungkan agen AI",
+    "privacyDesc": "Pelajari apa yang dikumpulkan Waves, bagaimana data catatan dan bisnis disimpan, penyedia dan asisten AI mana yang bisa mengaksesnya, serta cara mengekspor atau menghapus akunmu.",
+    "termsDesc": "Ketentuan penggunaan Waves: akun, grup bersama, langganan, pemakaian yang diperbolehkan, dan penanganan sengketa.",
+    "refundDesc": "Cara kerja refund untuk langganan Waves Pro yang dibeli lewat Google Play, App Store, atau web, dan cara memintanya.",
+    "supportDesc": "Dapatkan bantuan soal Waves, pengeluaran bersama, akses akun, dan pemecahan masalah, atau hubungi tim dukungan.",
+    "deleteDesc": "Pelajari cara menghapus akun Waves dan catatan grup bersama mana yang tetap ada setelah dihapus."
+  },
+  "notFound": {
+    "title": "Halaman ini sudah lunas lalu pergi.",
+    "body": "Tautannya rusak atau halamannya sudah pindah. Catatanmu aman.",
+    "back": "Kembali ke beranda"
+  },
+  "agents": {
+    "askLabel": "Kamu bertanya",
+    "clientsLabel": "Bekerja dengan",
+    "clients": ["Claude", "ChatGPT", "dan lainnya"],
+    "cta": "Atur",
+    "examples": [
+      {
+        "title": "Cek saldo",
+        "sub": "Tanya siapa yang berutang padamu di grup.",
+        "ask": "Siapa yang berutang padaku di Liburan Lisbon?",
+        "reply": "",
+        "replySub": "",
+        "rows": [
+          {
+            "k": "Sam",
+            "v": "$60"
+          },
+          {
+            "k": "Maya",
+            "v": "$40"
+          }
+        ]
+      },
+      {
+        "title": "Catat dan bagi pengeluaran",
+        "sub": "Catat pengeluaran dan bagi rata.",
+        "ask": "Tambahkan taksi $80 ke Liburan Lisbon, bagi rata.",
+        "reply": "Taksi ditambahkan ke Liburan Lisbon",
+        "replySub": "4 orang · $20 per orang",
+        "rows": []
+      },
+      {
+        "title": "Lunasi pembayaran",
+        "sub": "Catat pembayaran dan lunasi.",
+        "ask": "Lunasi utang dengan Omar.",
+        "reply": "Kamu berutang $65 ke Omar",
+        "replySub": "Tercatat sebagai menunggu. Kamu membayar di aplikasi pembayaranmu.",
+        "rows": []
+      }
+    ],
+    "note": "Tidak pernah bisa memindahkan uang sendiri."
+  },
+  "mcpPage": {
+    "metaTitle": "Server MCP Waves: pakai di Claude, ChatGPT, Cursor",
+    "metaDescription": "Hubungkan Claude, ChatGPT, Cursor, atau klien MCP apa pun ke catatan Waves: alamat, langkah pengaturan, semua tool, batasannya, dan cara memutuskan.",
+    "eyebrow": "Asisten AI · MCP",
+    "titleStart": "Hubungkan asisten AI-mu",
+    "titleAccent": "ke Waves",
+    "subtitle": "Pakai server MCP (Model Context Protocol) Waves agar asisten AI-mu bisa membaca grupmu dan menambahkan pengeluaran untukmu, atas namamu. Bisa dipakai dengan Claude, ChatGPT, Cursor, VS Code, dan klien MCP apa pun, dan tetap mati sampai kamu mengaturnya.",
+    "endpointLabel": "Alamat server",
+    "copy": "Salin",
+    "copied": "Tersalin",
+    "copyLabel": "Salin alamat server",
+    "updated": "Diperbarui",
+    "clientsLabel": "Bekerja dengan",
+    "clients": ["Claude", "ChatGPT", "Cursor", "VS Code", "Klien MCP apa pun"],
+    "heroCard": ["Tambah $84", "Makan malam bareng teman", "Dibagi 4 orang"],
+    "whatTitle": "Apa ini?",
+    "what": "MCP adalah cara standar agar asisten AI bisa memakai software yang tidak bawaan. Dengan Waves terhubung, asistenmu bisa membaca grupmu, mengecek saldo, dan menambahkan pengeluaran, dengan izin yang sama dengan yang sudah kamu punya di aplikasi. Ia terhubung ke akunmu, bukan ke Waves secara umum: ia tidak bisa melihat grup yang tidak kamu ikuti, dan asisten orang lain tidak bisa melihat milikmu.",
+    "features": [
+      "Hanya melihat datamu",
+      "Izin sama dengan aplikasimu",
+      "Opsional dan mudah diatur"
+    ],
+    "signinTitle": "Cara masuk",
+    "signinIntro": "Ini alur OAuth biasa, dan semuanya diurus klienmu. Kamu hanya menempel alamatnya.",
+    "signin": [
+      ["Tambahkan alamat", "Tambahkan alamat server di klien MCP-mu."],
+      ["Setujui di browser", "Kamu diarahkan ke Waves untuk masuk dan menyetujui akses."],
+      ["Mulai pakai", "Asistenmu sekarang bisa membaca grupmu dan menambahkan pengeluaran."]
+    ],
+    "signinVisual": {
+      "approve": "Approve",
+      "ask": "Tambahkan makan malam $85 bareng teman, dibagi 3",
+      "done": "Ditambahkan ke Waves",
+      "doneSub": "Makan malam bareng teman · 3 orang"
+    },
+    "signinNote": "Waves tidak menjamin software pihak lain, dan layar persetujuan menyatakannya. Setujui hanya asisten yang memang kamu pilih untuk dipasang.",
+    "filmTitle": "Tonton pengaturannya",
+    "filmCaption": "Pasang Waves dalam sekitar satu menit: salin alamat, tambahkan ke Claude, setujui di Waves, lalu bertanya. Claude Code cukup satu baris.",
+    "filmLabel": "Video, 1 menit: memasang server MCP Waves di Claude dan Claude Code, langkah demi langkah, dengan teks.",
+    "filmTrack": "English",
+    "setupTitle": "Atur",
+    "setupIntro": "Pilih klienmu. Kalau nama menu di versimu berbeda, cari “add a custom connector” atau “add an MCP server”.",
+    "snippet": "Konfigurasi",
+    "tabs": [
+      {
+        "id": "claude",
+        "name": "Claude",
+        "steps": [
+          "Buka Claude di web atau aplikasi desktop, lalu masuk ke Settings, kemudian Connectors.",
+          "Pilih Add custom connector, beri nama Waves, tempel alamat server di atas, lalu simpan.",
+          "Tekan Connect. Halaman Waves terbuka di browser: masuk dan setujui.",
+          "Mulai obrolan dan tanyakan tentang grupmu."
+        ],
+        "snippetLabel": "Claude Code, di terminal",
+        "after": "Lalu jalankan /mcp di dalam Claude Code dan pilih Waves untuk masuk."
+      },
+      {
+        "id": "chatgpt",
+        "name": "ChatGPT",
+        "steps": [
+          "Di ChatGPT, buka pengaturan dan cari connectors. Kalau diminta, aktifkan developer mode. Custom connector tidak ada di semua paket.",
+          "Tambahkan connector baru, beri nama Waves, dan tempel alamat server di atas sebagai URL server MCP.",
+          "Kalau diminta autentikasi, pilih OAuth.",
+          "Buat connector-nya, lalu masuk dan setujui di halaman Waves yang terbuka."
+        ]
+      },
+      {
+        "id": "grok",
+        "name": "Grok",
+        "steps": [
+          "Buka grok.com dan masuk ke Connectors. Custom connector mungkin butuh paket berbayar.",
+          "Pilih New connector, lalu Custom, dan tempel alamat server di atas. Koneksimu harus bisa dijangkau di internet publik, dan Waves memang begitu.",
+          "Masuk dan setujui di halaman Waves yang terbuka.",
+          "Tanyakan grupmu ke Grok. Minta ia hanya melihat dulu kalau kamu tidak ingin ia menambahkan apa pun."
+        ]
+      },
+      {
+        "id": "perplexity",
+        "name": "Perplexity",
+        "steps": [
+          "Di Perplexity, buka pengaturan connectors atau plugins dan pilih untuk menambah yang custom. Ini ada di paket berbayar.",
+          "Tempel alamat server di atas, beri nama Waves, dan pilih OAuth kalau ditanya cara masuk.",
+          "Setujui di halaman Waves yang terbuka, lalu tanyakan tentang grupmu."
+        ]
+      },
+      {
+        "id": "codex",
+        "name": "Codex",
+        "steps": [
+          "Tambahkan entri di bawah ke ~/.codex/config.toml (atau .codex/config.toml di proyek tepercaya), atau jalankan: codex mcp add waves --url {appUrl}/api/mcp",
+          "Jalankan codex mcp login waves. Browser terbuka: masuk ke Waves dan setujui. Di mesin tanpa browser, tambahkan --no-browser dan tempel kembali URL redirect-nya.",
+          "Jalankan codex mcp list untuk mengecek, lalu tanyakan grupmu ke Codex."
+        ],
+        "snippetLabel": "~/.codex/config.toml"
+      },
+      {
+        "id": "cursor",
+        "name": "Cursor",
+        "steps": [
+          "Buka pengaturan MCP, atau edit mcp.json di folder .cursor di home (atau .cursor/mcp.json di dalam proyek).",
+          "Tambahkan entri di bawah lalu simpan.",
+          "Cursor menampilkan Waves perlu login. Pilih itu, setujui di browser, dan tool-nya muncul."
+        ],
+        "snippetLabel": ".cursor/mcp.json"
+      },
+      {
+        "id": "vscode",
+        "name": "VS Code",
+        "steps": [
+          "Buat .vscode/mcp.json di proyekmu, atau jalankan “MCP: Add Server” dari command palette dan pilih HTTP.",
+          "Tambahkan entri di bawah lalu simpan.",
+          "Jalankan server dari file itu. VS Code membuka halaman masuk Waves; setujui, dan tool-nya tersedia di chat."
+        ],
+        "snippetLabel": ".vscode/mcp.json"
+      },
+      {
+        "id": "other",
+        "name": "Klien MCP apa pun",
+        "steps": [
+          "Tambahkan server MCP remote yang memakai streamable HTTP, dengan alamat di atas.",
+          "Klienmu harus mendukung login OAuth. Ia menemukan sendiri tempat masuknya: panggilan tanpa autentikasi dijawab dengan 401 dan penunjuk ke dokumen metadata di bawah.",
+          "Sebagian besar klien mendaftarkan diri sendiri ke server login, jadi tidak ada lagi yang perlu disalin. Kalau klienmu meminta client ID, tulis ke kami.",
+          "Balasan berupa JSON biasa lewat POST. Tidak ada sesi dan tidak ada event stream."
+        ],
+        "snippetLabel": "Cek alamatnya dari terminal",
+        "metaLabel": "Dokumen discovery OAuth",
+        "after": "401 dengan header WWW-Authenticate artinya server hidup dan menunggu login."
+      }
+    ],
+    "toolsTitle": "Yang bisa dilakukan",
+    "toolsIntro": "Inilah semua tool yang ditawarkan Waves ke asisten, tidak ada yang lain. Setiap penulisan adalah operasi bernama yang divalidasi, bukan akses database mentah. Koneksi lihat-saja hanya mendapat tool baca.",
+    "colTool": "Tool",
+    "colDoes": "Fungsinya",
+    "colKind": "Ketik",
+    "read": "Baca",
+    "write": "Tulis",
+    "companyTools": "Tool bisnis: hanya di satu bisnis yang kamu pilih saat menyetujui, dan hanya selama pemiliknya mengizinkan asisten",
+    "toolsNote": "Nominal dikirim sebagai satuan terkecil utuh (paise atau sen), tidak pernah sebagai floating point.",
+    "toolDoes": {
+      "whoami": "Menyebut akun mana yang dipakai asisten.",
+      "list_groups": "Menampilkan daftar grupmu.",
+      "list_members": "Menampilkan orang-orang di sebuah grup.",
+      "get_balances": "Menunjukkan siapa berutang berapa di grup, per orang dan mata uang.",
+      "settlement_plan": "Menunjukkan siapa harus membayar siapa untuk melunasi grup, plus pembayaran yang menunggu konfirmasi.",
+      "list_settlements": "Menampilkan pelunasan yang tercatat di grup dan apakah sudah dikonfirmasi.",
+      "list_expenses": "Menampilkan pengeluaran grup, yang terbaru dulu.",
+      "list_agent_writes": "Menampilkan semua yang diubah asisten atas namamu.",
+      "payment_link": "Membuat tautan Cash App, PayPal, atau UPI untuk kamu buka dan bayar di aplikasimu sendiri. Membuatnya tidak membayar apa pun.",
+      "create_group": "Membuat grup dengan kamu sebagai admin.",
+      "add_expense": "Menambahkan pengeluaran ke grup. Pembagiannya dihitung ulang oleh Waves, tidak dipercaya dari asisten.",
+      "add_expense_with_person": "Menambahkan pengeluaran antara kamu dan satu orang, di grup berdua kalian.",
+      "edit_expense": "Mengoreksi pengeluaran dengan menambah versi baru. Riwayat disimpan.",
+      "delete_expense": "Menghapus pengeluaran. Ini soft delete dan grup bisa melihatnya.",
+      "record_settlement": "Mencatat bahwa satu anggota membayar anggota lain. Tidak membayar siapa pun.",
+      "add_people": "Menambahkan orang ke grup dengan nama, sebagai anggota yang belum punya akun.",
+      "invite_link": "Memberikan tautan gabung grup untuk dikirim ke seseorang.",
+      "confirm_expense": "Menampilkan pengeluaran untuk dicek sebelum ditambahkan. Tidak menulis apa pun; add_expense baru berjalan setelah kamu bilang ya.",
+      "company_overview": "Bisnis yang terhubung ke koneksi ini, peranmu di dalamnya, dan apakah entri perlu persetujuan.",
+      "list_company_people": "Orang di bisnis yang bisa kamu lihat, sama seperti di aplikasi: pemilik melihat semua, manajer melihat timnya.",
+      "list_company_entries": "Klaim pengeluaran dan entri lain yang boleh kamu lihat, beserta status persetujuannya.",
+      "list_attendance": "Catatan kehadiran (hadir, setengah hari, absen) di antara dua tanggal.",
+      "list_work_tasks": "Tugas kerja, hari terbaru dulu.",
+      "list_clients": "Klien dan prospek. Hanya pemilik dan manajer.",
+      "list_company_agent_writes": "Semua yang diubah asisten di bisnis, dan siapa yang menghubungkannya. Hanya pemilik dan manajer.",
+      "add_company_entry": "Mencatat klaim pengeluaran. Kalau pemilik ingin perubahan dari agen disetujui dulu, klaim menunggu persetujuan.",
+      "set_attendance": "Menandai satu orang hadir, setengah hari, atau absen untuk satu hari. Oleh pemilik atau manajer orang itu.",
+      "set_work_task": "Membuat atau memperbarui tugas kerja. Karyawan hanya bisa mengubah status dan catatan tugasnya sendiri.",
+      "upsert_client": "Membuat atau memperbarui klien atau prospek. Hanya pemilik dan manajer.",
+      "save_estimate_draft": "Menyimpan draf estimasi. Dari sini tidak pernah dikirim atau dijadikan tagihan."
+    },
+    "toolsCardTitle": "Semua tool yang dibutuhkan asistenmu",
+    "toolsCardBody": "Setiap penulisan adalah operasi bernama yang divalidasi. Tidak ada yang lain yang ditawarkan.",
+    "neverTitle": "Yang tidak pernah bisa dilakukan",
+    "never": [
+      [
+        "Memindahkan uangmu",
+        "Tidak ada tool yang membayar siapa pun. Mencatat pelunasan hanya menuliskan bahwa pembayaran terjadi; membayar tetap urusanmu, di aplikasi bankmu sendiri."
+      ],
+      [
+        "Menjangkau di luar akunmu",
+        "Ia berjalan atas namamu, di bawah aturan database yang sama dengan aplikasi. Ia tidak bisa melihat grup yang tidak kamu ikuti."
+      ],
+      [
+        "Mengubah sesuatu tanpa jejak",
+        "Setiap perubahannya tercatat untukmu: tanyakan padanya, atau baca tool list_agent_writes. Satu pengeluaran dan jumlah penulisan per hari punya batas maksimum, ditegakkan di database."
+      ],
+      [
+        "Mengakses data tersembunyi",
+        "Ia melihat yang kamu lihat di aplikasi, tidak lebih. Tidak ada admin key di jalur ini dan tidak ada cara menjalankan query mentah."
+      ]
+    ],
+    "revokeTitle": "Putuskan",
+    "revokeIntro": "Kamu bisa membuat koneksinya lihat-saja, atau menghapusnya, kapan saja dari akun Waves-mu.",
+    "revokeSteps": [
+      ["Buka Settings", "Di aplikasi Waves atau di web."],
+      ["Masuk ke Connected apps", "Cari asisten AI-mu di daftar."],
+      ["Putuskan", "Loginnya dibatalkan dan ia harus minta persetujuan lagi."]
+    ],
+    "revokeNote": "Kamu juga bisa menghapus Waves dari daftar connector di asistenmu. Token login yang sudah dipegangnya masih bisa berfungsi hingga satu jam setelah diputus.",
+    "selfTitle": "Menjalankan sendiri",
+    "selfBody": "Kamu juga bisa menjalankan server MCP Waves di mesinmu sendiri. Open source, memakai stdio, dan masuk dengan kode enam digit yang dikirim ke emailmu. Ditujukan untuk developer; selain itu pakai alamat hosted di atas.",
+    "selfChecks": [
+      "Open source di GitHub",
+      "Berjalan di mesinmu lewat stdio",
+      "Tersedia mode baca-saja"
+    ],
+    "selfLink": "Lihat panduan self-hosting",
+    "faqTitle": "Pertanyaan",
+    "faq": [
+      [
+        "Apakah ini aktif secara bawaan?",
+        "Tidak. Tidak terjadi apa-apa sampai kamu menambahkan alamatnya ke asisten dan menyetujuinya. Waves bekerja sama saja, mau kamu pakai ini atau tidak."
+      ],
+      [
+        "Bisakah dipakai bersama teman dan keluarga?",
+        "Bisa. Tiap orang menghubungkan asistennya ke akunnya sendiri, dan asisten hanya bertindak atas nama orang yang menyetujuinya. Grup yang kalian bagikan tetap grup yang sama untuk kalian semua."
+      ],
+      [
+        "Bisakah dipakai di bisnisku?",
+        "Bisa, kalau pemilik bisnis mengizinkan asisten AI. Sebelum menekan Approve, pilih bisnisnya di Business access. Asisten lalu bekerja hanya di bisnis itu, dengan peranmu sendiri, dan pemilik bisa mematikannya kapan saja. Ia tidak bisa menghapus apa pun, menyetujui klaim, mengubah pengaturan, atau membayar upah."
+      ],
+      [
+        "Bisakah asisten membayar temanku?",
+        "Tidak. Ia bisa mencatat bahwa kamu sudah melunasi dan memberimu tautan pembayaran, tapi kamu yang membuka tautannya dan membayar di aplikasimu sendiri."
+      ],
+      [
+        "Apakah grupku akan melihat yang ditambahkannya?",
+        "Ya. Pengeluaran yang ditambahkan asisten adalah entri sungguhan di grup, seperti yang kamu tambahkan sendiri. Coba dulu di grup percobaan."
+      ],
+      [
+        "Bisakah dibuat baca-saja?",
+        "Bisa. Di Settings, Connected apps, pilih Make view only: asisten lalu hanya mendapat tool baca. Pilih Allow changes untuk membatalkannya. Server lokal juga punya mode baca-saja."
+      ],
+      [
+        "Klienku tidak bisa terhubung. Bagaimana?",
+        "Pastikan alamatnya persis seperti yang ditampilkan, berakhiran /api/mcp, dan klienmu mendukung login OAuth untuk server remote. Kalau masih gagal, tulis ke kami beserta nama kliennya."
+      ]
+    ],
+    "faqAll": "Lihat semua FAQ",
+    "contact": "Pertanyaan soal semua ini:"
+  },
+  "offline": {
+    "eyebrow": "Bisa offline",
+    "title": "Tanpa sinyal? Tetap bisa bagi.",
+    "body": "Setiap pengeluaran disimpan di ponselmu dulu, jadi Waves tidak pernah menunggu jaringan. Catat, lihat, lanjutkan. Saat online lagi, data tersinkron sendiri dan saldo semua orang ikut diperbarui.",
+    "scenarios": [
+      {
+        "title": "Di pesawat",
+        "body": "Bagi biaya camilan dan taksi ke bandara sebelum mendarat."
+      },
+      {
+        "title": "Homestay di pegunungan",
+        "body": "Catat makan malam dan kayu bakar di tempat tanpa sinyal."
+      },
+      {
+        "title": "Kafe di basement",
+        "body": "Catat tagihan di meja, bukan nanti dari ingatan."
+      }
+    ],
+    "demoTitle": "Liburan Lisbon",
+    "chipOffline": "Offline · 3 perubahan menunggu",
+    "chipSynced": "Tersinkron",
+    "offlineCaption": "Di jalur pendakian, tanpa sinyal",
+    "syncedCaption": "Kembali di kafe, online",
+    "items": [
+      {
+        "title": "Makan bareng",
+        "amount": "$90",
+        "meta": "Kamu yang bayar · 4 orang"
+      },
+      {
+        "title": "Taksi",
+        "amount": "$18",
+        "meta": "Kamu yang bayar · 4 orang"
+      },
+      {
+        "title": "Kopi",
+        "amount": "$6",
+        "meta": "Kamu yang bayar · 4 orang"
+      }
+    ],
+    "waiting": "Menunggu",
+    "sent": "Terkirim",
+    "balanceLabel": "Sam berutang padamu",
+    "balanceAmount": "$28.50",
+    "balanceNote": "Terbaru untuk semua",
+    "pointsTitle": "Yang terjadi di balik layar",
+    "points": [
+      "Disimpan di ponsel dulu, lalu dikirim berurutan. Tidak ada yang hilang, dan percobaan ulang tidak pernah terhitung dua kali.",
+      "Kalau server menolak suatu perubahan, perubahan itu tetap di layarmu dengan pilihan Try again atau Discard.",
+      "Foto struk menunggu di antrean dan diunggah saat kamu online.",
+      "Pilih sinkron lewat Wi‑Fi saja, data seluler, atau keduanya."
+    ],
+    "voiceTitle": "Suara juga bisa offline",
+    "voiceBody": "Unduh bahasa ucapan sekali di pengaturan Offline voice dan mikrofon bekerja tanpa koneksi. Suara dasar berjalan di ponselmu; ketersediaan suatu bahasa secara offline tergantung layanan ucapan ponselmu.",
+    "videoLabel": "Video: tanpa sinyal, tiga pengeluaran disimpan di ponsel dan menunggu. Saat sinyal kembali, semuanya dikirim berurutan dan saldo diperbarui di ponsel setiap teman.",
+    "voiceVideoLabel": "Video: tanpa sinyal, seseorang mengetuk mikrofon dan berkata “Dinner eighty, split with four”. Ponsel memahaminya sendiri, dan pengeluaran disimpan untuk disinkronkan nanti."
+  },
+  "voice": {
+    "eyebrow": "Suara AI dan asisten",
+    "title": "Ucapkan saja. Sisanya urusan Waves.",
+    "body": "Bicara di aplikasi, atau tanya asisten AI yang sudah kamu pakai. Kamu konfirmasi dulu sebelum apa pun disimpan.",
+    "languagesLabel": "Memahami",
+    "languages": ["English", "हिन्दी", "தமிழ்", "العربية", "Hinglish"],
+    "sayLabel": "Kamu bilang",
+    "doesLabel": "Waves melakukan",
+    "confirm": "Confirm",
+    "edit": "Edit",
+    "planLine": "Suara AI di semua paket, perintah lebih banyak di Pro.",
+    "examples": [
+      {
+        "lang": "en",
+        "tag": "English",
+        "say": "Dinner 90 split with Sam and Maya",
+        "title": "Makan malam",
+        "amount": "$90",
+        "lines": ["Kamu yang bayar", "3 orang · $30 per orang"]
+      },
+      {
+        "lang": "hi-Latn",
+        "tag": "Hinglish",
+        "say": "Sam ne 6 diye coffee ke liye",
+        "title": "Kopi",
+        "amount": "$6",
+        "lines": ["Sam yang bayar", "Bagi rata"]
+      },
+      {
+        "lang": "ta",
+        "tag": "தமிழ்",
+        "say": "டாக்ஸி 96 டாலர், சாம் கொடுத்தார், எல்லோரும் சமமாகப் பிரி",
+        "title": "Taksi",
+        "amount": "$96",
+        "lines": ["Sam yang bayar", "Liburan Lisbon · 4 orang · $24 per orang"]
+      }
+    ],
+    "tabApp": "Di aplikasi",
+    "tabAssistant": "Di asisten AI-mu"
+  },
+  "wearables": {
+    "eyebrow": "Yang bisa kamu lakukan",
+    "title": "Lebih banyak bisa dari jam tanganmu",
+    "availableLabel": "Tersedia",
+    "soonLabel": "Segera hadir",
+    "chips": [
+      {
+        "id": "watchos",
+        "label": "Apple Watch",
+        "status": "available"
+      },
+      {
+        "id": "ios",
+        "label": "Widget iPhone",
+        "status": "available"
+      },
+      {
+        "id": "android",
+        "label": "Widget Android",
+        "status": "available"
+      },
+      {
+        "id": "wear",
+        "label": "Wear OS",
+        "status": "available"
+      }
+    ],
+    "examples": [
+      {
+        "where": "Jam",
+        "title": "Ucapkan ke pergelangan tanganmu",
+        "body": "Buka Speak dan ucapkan “Taxi 18”. Jam merekamnya, menampilkan “Added $18 · Taxi”, lalu mengirimnya ke ponselmu."
+      },
+      {
+        "where": "Jam",
+        "title": "Putar nominalnya",
+        "body": "Tidak sempat bicara? Putar Digital Crown untuk mengatur nominal dan ketuk Add. Di Wear OS, pakai tombol plus dan minus."
+      },
+      {
+        "where": "Jam",
+        "title": "Lihat yang baru kamu catat",
+        "body": "Lihat pengeluaran terbaru beserta nominal dan waktunya, langsung di jam."
+      },
+      {
+        "where": "Widget",
+        "title": "Mulai dari layar utama",
+        "body": "Ketuk widget Speak dan ucapkan “Lunch 12”. Waves terbuka dengan apa yang didengarnya, siap disimpan sekali ketuk."
+      }
+    ],
+    "points": [
+      {
+        "title": "Selalu sinkron",
+        "body": "Jam hanya menampilkan dan mengirim. Setiap pengeluaran ditulis oleh ponselmu lewat antrean offline yang sama."
+      },
+      {
+        "title": "Input lebih pintar",
+        "body": "Input suara yang butuh keputusan, seperti pembagian atau orang lain yang bayar, disimpan untuk ditinjau."
+      },
+      {
+        "title": "Cepat & fokus",
+        "body": "Widget adalah pintasan. Tidak menampilkan saldo, dan bekerja dengan layar aplikasi itu sendiri."
+      }
+    ],
+    "soonNote": "Apple Watch, Wear OS, dan widget untuk iPhone dan Android semuanya sudah tersedia.",
+    "lead": "Aksi cepat, kabar terbaru, dan pengeluaran, langsung di pergelangan tanganmu."
+  },
+  "companies": {
+    "eyebrow": "Waves untuk bisnis",
+    "title": "Kelola uang tim semudah chat.",
+    "body": "Karyawan menambahkan pengeluaran dengan foto. Kamu menyetujui sekali ketuk. Uang muka, uang harian, upah, vendor, dan tagihan semuanya tetap rapi.",
+    "points": [
+      "Pengeluaran dan klaim dengan bukti foto",
+      "Uang harian dan upah sesuai tarifmu",
+      "Vendor, klien, dan tagihan di satu tempat",
+      "Kehadiran dan tugas harian tim"
+    ],
+    "cta": "Lihat Waves untuk bisnis",
+    "availability": "Di iPhone, Android, dan web."
+  },
+  "companyMock": {
+    "title": "Persetujuan",
+    "who": "Sam",
+    "item": "Solar",
+    "item2": "Bensin",
+    "waiting": "Menunggu",
+    "approved": "Disetujui",
+    "approve": "Approve",
+    "balance": "Terutang ke Sam",
+    "allowance": {
+      "title": "Uang harian",
+      "days": "6 hari dengan tarif bisnis",
+      "total": "Tunjangan"
+    },
+    "wages": {
+      "title": "Minggu ini",
+      "days": ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"],
+      "total": "Upah",
+      "record": "Record payment"
+    },
+    "bills": {
+      "title": "Tagihan",
+      "line1": "Kunjungan lokasi",
+      "line2": "Material",
+      "total": "Total tagihan",
+      "scan": "QR pembayaran"
+    },
+    "tickets": {
+      "title": "Keluhan",
+      "open": "Terbuka",
+      "progress": "Diproses",
+      "resolved": "Beres",
+      "ticket": "Keran bocor"
+    },
+    "attendance": {
+      "title": "Kehadiran",
+      "today": "Hadir hari ini",
+      "count": "9 dari 12"
+    },
+    "tasks": {
+      "title": "Tugas",
+      "todo": "Akan dikerjakan",
+      "doing": "Dikerjakan",
+      "done": "Selesai",
+      "task": "Perbaiki pompa",
+      "site": "Lokasi 2"
+    }
+  },
+  "companiesPage": {
+    "metaTitle": "Pencatat pengeluaran karyawan untuk tim kecil",
+    "metaDescription": "Karyawan catat pengeluaran dengan foto, kamu setujui sekali ketuk. Uang muka, upah, kehadiran, tugas, dan tagihan dalam satu aplikasi.",
+    "eyebrow": "Bisnis",
+    "titleStart": "Uang timmu,",
+    "titleAccent": "semudah chat.",
+    "subtitle": "Karyawan menambahkan pengeluaran dengan foto. Kamu menyetujui sekali ketuk. Uang muka, uang harian, upah, vendor, dan tagihan tetap rapi, tanpa spreadsheet.",
+    "ctaPrimary": "Mulai bisnis gratis",
+    "ctaSecondary": "Bawa bisnismu ke Waves",
+    "avail": {
+      "title": "Tersedia di mana",
+      "labels": {
+        "available": "Tersedia",
+        "rolling": "Bertahap",
+        "soon": "Segera hadir"
+      },
+      "items": [
+        {
+          "name": "Android",
+          "status": "available",
+          "text": "Buat bisnis dan undang timmu hari ini."
+        },
+        {
+          "name": "Aplikasi web",
+          "status": "available",
+          "text": "Buat bisnis dan bekerja dari komputer juga."
+        },
+        {
+          "name": "iPhone",
+          "status": "available",
+          "text": "Unduh dari App Store."
+        }
+      ]
+    },
+    "rolesTitle": "Tiap orang hanya melihat yang perlu",
+    "rolesLead": "Tiga peran, tetap sederhana. Karyawan hanya melihat entrinya sendiri.",
+    "rolesLabel": "Peran",
+    "roles": [
+      {
+        "name": "Pemilik",
+        "blurb": "Kamu melihat seluruh bisnis dan menetapkan aturan.",
+        "can": [
+          "Setujui atau tolak klaim",
+          "Atur tarif uang harian dan jarak tempuh",
+          "Catat uang muka dan upah, serta ekspor laporan"
+        ],
+        "mockTitle": "Bisnis",
+        "rows": [
+          {
+            "k": "Menunggumu",
+            "v": "3"
+          },
+          {
+            "k": "Orang",
+            "v": "12"
+          },
+          {
+            "k": "Belanja bulan ini",
+            "v": "$12,400"
+          }
+        ]
+      },
+      {
+        "name": "Manajer",
+        "blurb": "Mengurus tim dan menjaga klaimnya terus berjalan.",
+        "can": [
+          "Tinjau klaim tim",
+          "Tandai kehadiran tim dan beri tugas",
+          "Catat uang muka dan upah tim",
+          "Beri uang ke tim dan lihat sisanya"
+        ],
+        "mockTitle": "Timku",
+        "rows": [
+          {
+            "k": "Menunggumu",
+            "v": "2"
+          },
+          {
+            "k": "Orang",
+            "v": "5"
+          },
+          {
+            "k": "Uang di tangan",
+            "v": "$650"
+          }
+        ]
+      },
+      {
+        "name": "Karyawan",
+        "blurb": "Mencatat yang dibelanjakan. Hanya melihat entrinya sendiri.",
+        "can": [
+          "Catat pengeluaran dengan foto",
+          "Catat uang harian atau jarak tempuh",
+          "Lihat rekapnya sendiri dan utang bisnis kepadanya",
+          "Lihat tugas dan kehadirannya sendiri"
+        ],
+        "mockTitle": "Akunku",
+        "rows": [
+          {
+            "k": "Menunggu",
+            "v": "1"
+          },
+          {
+            "k": "Disetujui",
+            "v": "$205"
+          },
+          {
+            "k": "Utang ke aku",
+            "v": "$205"
+          }
+        ]
+      }
+    ],
+    "featuresTitle": "Semua yang dibutuhkan tim kecil",
+    "features": [
+      {
+        "id": "approvals",
+        "eyebrow": "Pengeluaran",
+        "title": "Catat dengan foto. Setujui sekali ketuk.",
+        "body": "Karyawan memotret struk dan memasukkan nominal. Pemilik atau manajer melihatnya di antrean lalu menyetujui atau menolak. Hanya entri yang disetujui yang dihitung ke saldo.",
+        "points": [
+          "Bukti foto di setiap klaim",
+          "Diajukan, disetujui, atau ditolak, selalu jelas",
+          "Rekap berjalan untuk tiap orang"
+        ]
+      },
+      {
+        "id": "allowance",
+        "eyebrow": "Tunjangan dan uang muka",
+        "title": "Uang harian dan jarak tempuh sesuai tarifmu",
+        "body": "Atur tarif sekali. Karyawan memasukkan jumlah hari atau kilometer dan nominalnya terhitung sendiri. Uang muka dicatat dan dipotong dari yang kamu utang.",
+        "points": [
+          "Uang harian per hari",
+          "Biaya perjalanan per jarak",
+          "Uang muka dipotong dari saldo"
+        ]
+      },
+      {
+        "id": "attendance",
+        "eyebrow": "Kehadiran",
+        "title": "Tandai kehadiran tim sekali ketuk",
+        "body": "Ketuk nama untuk menandai hadir, setengah hari, atau absen. Lihat sebulan penuh sekilas dan berapa yang masuk hari ini. Orang yang cutinya disetujui tampil sebagai cuti. Tandanya langsung masuk ke upah.",
+        "points": [
+          "Hadir, setengah hari, absen, atau cuti",
+          "Tampilan hari, minggu, dan bulan",
+          "Tandai semua hadir sekaligus"
+        ]
+      },
+      {
+        "id": "wages",
+        "eyebrow": "Upah dan kehadiran",
+        "title": "Dari kehadiran ke upah, sekali jalan",
+        "body": "Saat waktunya bayar, proses upah menjumlahkan hari dari kehadiran dan tunjangan yang belum dibayar. Catat pembayarannya setelah dibayar.",
+        "points": [
+          "Jumlah hari langsung dari kehadiran",
+          "Kalender dengan cuti dan hari libur",
+          "Catat pembayaran setelah dibayar"
+        ]
+      },
+      {
+        "id": "tasks",
+        "eyebrow": "Tugas",
+        "title": "Beri pekerjaan. Lihat sampai selesai.",
+        "body": "Buat tugas, berikan ke seseorang, dan tambahkan tenggat dan foto. Tiap tugas bernomor dan bergerak dari To do ke Doing ke Done, atau Blocked beserta alasannya.",
+        "points": [
+          "Tugaskan ke satu orang atau lebih, dengan tenggat",
+          "Foto dan catatan di setiap tugas",
+          "Bernomor, dan tampil bersama lokasinya"
+        ]
+      },
+      {
+        "id": "bills",
+        "eyebrow": "Estimasi dan tagihan",
+        "title": "Kirim estimasi. Tagih dengan QR pembayaran.",
+        "body": "Buat estimasi, jadikan tagihan, dan tampilkan QR pembayaran untuk sisa tagihan. Kamu mencatat tiap pembayaran yang masuk.",
+        "points": [
+          "Rincian item dengan jumlah dan tarif",
+          "QR pembayaran untuk sisa tagihan",
+          "Belum dibayar, dibayar sebagian, atau lunas, sekilas"
+        ]
+      },
+      {
+        "id": "tickets",
+        "eyebrow": "Keluhan",
+        "title": "Keluhan, dipantau sampai beres",
+        "body": "Catat keluhan, berikan ke seseorang, dan pantau dari terbuka sampai beres. Yang terlambat ditandai dan dieskalasi.",
+        "points": [
+          "Tugaskan ke seseorang",
+          "Terbuka, diproses, beres, atau ditutup",
+          "Prioritas dan eskalasi saat terlambat"
+        ]
+      }
+    ],
+    "billsNote": "Estimasi dan tagihan di sini adalah dokumen sederhana, bukan faktur pajak GST.",
+    "moreTitle": "Semua kebutuhanmu, dalam satu aplikasi",
+    "moreLead": "Alat kecil yang berdampak besar, untukmu dan timmu.",
+    "more": [
+      {
+        "title": "Vendor",
+        "body": "Tambahkan vendor pilihanmu, pantau pesanan, dan catat pembayaran yang kamu lakukan."
+      },
+      {
+        "title": "Klien",
+        "body": "Simpan data klien dan tindak lanjut di satu tempat. Jangan lewatkan peluang."
+      },
+      {
+        "title": "Anggaran dan lokasi",
+        "body": "Beri tiap lokasi anggaran, kelola pengeluaran, dan lihat apa yang sudah terpakai."
+      },
+      {
+        "title": "Impor",
+        "body": "Masukkan karyawan, klien, atau vendor dari file, kontakmu, atau Google Sheet."
+      },
+      {
+        "title": "Ekspor",
+        "body": "Unduh rekap dan ringkasan sebagai PDF atau Excel."
+      },
+      {
+        "title": "Aktivitas",
+        "body": "Lihat siapa menambah, menyetujui, atau mengubah apa."
+      },
+      {
+        "title": "Foto dan penyimpanan",
+        "body": "Struk dan foto disimpan bersama tiap entri. Tambah paket penyimpanan kalau butuh ruang lebih."
+      },
+      {
+        "title": "Asisten AI",
+        "body": "Pemilik bisa mengizinkan asisten AI mencari entri dan menjawab pertanyaan soal pembukuan dengan bahasa sehari-hari. Satu sakelar mematikannya, dan perubahan bisa diwajibkan lewat persetujuanmu."
+      },
+      {
+        "title": "Cuti",
+        "body": "Catat cuti tahunan, sakit, dan lainnya tiap orang, dan lihat berdampingan dengan kehadiran."
+      },
+      {
+        "title": "Uang muka",
+        "body": "Beri uang muka, catat yang dipakai dan dikembalikan, dan lihat sisa saldo tiap orang."
+      }
+    ],
+    "videos": {
+      "hero": "Film pendek: Sam memotret struk bensin dan mengajukannya, Marco menyetujui sekali ketuk, kehadiran seminggu menjadi upah, dan Anita melihat kas bisnis diperbarui.",
+      "approvals": "Film pendek: menyetujui pengeluaran",
+      "wages": "Film pendek: kehadiran menjadi total upah",
+      "bills": "Film pendek: tagihan dengan QR pembayaran",
+      "attendance": "Film pendek: bulan terisi tanda kehadiran",
+      "tasks": "Film pendek: tugas pindah dari To do ke Done",
+      "allowance": "Film pendek: uang harian per hari dan biaya perjalanan per km dijumlahkan, lalu uang muka dipotong"
+    },
+    "films": {
+      "title": "Lihat cara kerjanya",
+      "lead": "Empat film pendek, dari awal sampai akhir.",
+      "label": "Film produk",
+      "watch": "Tonton film",
+      "tabs": [
+        {
+          "id": "inquiries",
+          "tab": "Permintaan masuk",
+          "caption": "Permintaan masuk, ditugaskan, ditindaklanjuti, diberi penawaran dan dimenangkan, lalu pindah ke Klien.",
+          "alt": "Film pendek: permintaan ditugaskan, diberi penawaran dan dimenangkan, dan orangnya masuk ke Klien",
+          "video": "companies-inquiry"
+        },
+        {
+          "id": "approvals",
+          "tab": "Persetujuan",
+          "caption": "Karyawan menambahkan pengeluaran dengan foto. Manajer dan pemilik menyetujui, pemilik mencatat pembayaran, dan semua melihatnya lunas.",
+          "alt": "Film pendek: pengeluaran disetujui manajer dan pemilik, lalu dibayar",
+          "video": "companies-approval-flow"
+        },
+        {
+          "id": "bills",
+          "tab": "Tagihan",
+          "caption": "Estimasi dikirim dan diterima, menjadi tagihan dengan QR pembayaran, dan dibayar bertahap sampai berstatus Paid. Estimasi dan tagihan, bukan faktur pajak.",
+          "alt": "Film pendek: estimasi menjadi tagihan, dibayar dua kali dengan QR pembayaran",
+          "video": "companies-invoice"
+        },
+        {
+          "id": "complaints",
+          "tab": "Keluhan",
+          "caption": "Keluhan dicatat dengan prioritas dan penanggung jawab, pindah ke diproses, dieskalasi kalau terlambat, dan ditutup dengan catatan.",
+          "alt": "Film pendek: keluhan dicatat, dieskalasi, dan dibereskan dengan catatan",
+          "video": "companies-complaints"
+        }
+      ]
+    },
+    "steps": {
+      "eyebrow": "Mulai",
+      "title": "Bawa bisnismu ke Waves dalam 3 langkah mudah",
+      "items": [
+        {
+          "title": "Buat bisnismu",
+          "body": "Pilih Business saat membuat grup baru. Bisnis pertamamu gratis."
+        },
+        {
+          "title": "Undang timmu",
+          "body": "Bagikan tautan undangan. Staf bergabung lewat Android atau web."
+        },
+        {
+          "title": "Setujui dan bayar",
+          "body": "Tinjau klaim sekali ketuk, lalu pantau kehadiran, uang muka, upah, dan pengeluaran."
+        }
+      ],
+      "lead": "Siapkan bisnismu, undang tim, dan mulai kelola pengeluaran hari ini."
+    },
+    "faq": {
+      "title": "Pertanyaan pertama para pemilik",
+      "items": [
+        {
+          "q": "Apakah dataku aman?",
+          "a": "Karyawan hanya melihat entrinya sendiri, manajer melihat timnya, dan pemilik melihat seluruh bisnis. Foto struk bersifat privat dan dibuka lewat tautan yang cepat kedaluwarsa. Di aplikasi Android, catatan yang tersimpan di ponsel dienkripsi; salinan di browser tidak. Catatan bersama ada di server kami agar ponsel-ponsel bisa sepakat; tidak dienkripsi end-to-end, dan kami tidak pernah menjual data."
+        },
+        {
+          "q": "Apakah stafku perlu smartphone?",
+          "a": "Staf yang menambahkan pengeluaran atau tugasnya sendiri perlu aplikasi iPhone atau Android, atau browser web. Pemilik dan manajer bisa menandai kehadiran serta mencatat uang muka dan upah tim, jadi orang yang hanya perlu dibayar tidak perlu mengetik apa pun."
+        },
+        {
+          "q": "Apakah bisa offline?",
+          "a": "Kamu bisa mencatat pengeluaran saat offline dan akan tersinkron saat sinyal kembali. Bergabung ke bisnis, fitur AI, dan pembayaran butuh koneksi."
+        },
+        {
+          "q": "Berapa biayanya?",
+          "a": "Bisnis pertamamu gratis. Bisnis tambahan adalah langganan bulanan terpisah di toko aplikasi, jadi cek harga di sana sebelum menambahnya. Waves Pro, yang menghilangkan iklan, opsional: di AS $1.49 per bulan atau $13.99 per tahun."
+        }
+      ]
+    },
+    "contact": {
+      "title": "Bawa bisnismu ke Waves",
+      "body": "Tulis ke kami dan kami bantu kamu memulai. Kami membalas secara pribadi.",
+      "whatsapp": "Chat via WhatsApp",
+      "email": "Kirim email",
+      "whatsappText": "Halo, saya ingin menyiapkan bisnis saya di Waves.",
+      "emailSubject": "Waves untuk bisnisku"
+    },
+    "moreEyebrow": "Dan urusan kantor lainnya"
+  },
+  "personal": {
+    "eyebrow": "Waves untuk uangmu sendiri",
+    "title": "Uangmu sendiri, hanya untukmu.",
+    "body": "Pantau belanja, atur anggaran, ingat siapa berutang ke siapa, dan lihat semua tagihan berulang. Catat dengan mengetik, bicara, menempel pesan bank, atau mengimpor mutasi rekening.",
+    "points": [
+      "Belanja per kategori, bulan demi bulan",
+      "Anggaran bulanan, total atau per kategori",
+      "Pinjaman yang kamu beri atau terima, dan tagihan berulang",
+      "Pesan bank dan mutasi diubah jadi entri"
+    ],
+    "cta": "Lihat Waves untuk uangmu",
+    "availability": "Di aplikasi ponsel. Privat, tidak dibagikan ke grup."
+  },
+  "personalMock": {
+    "demo": {
+      "title": "Bulan ini",
+      "month": "November",
+      "bank": "Pesan bank",
+      "sms": "$24.00 spent on card ending 4821 at CORNER CAFE",
+      "item": "Corner Cafe",
+      "added": "Ditambahkan ke Makanan",
+      "budget": "Anggaran makan",
+      "of": "dari $300"
+    },
+    "spending": {
+      "title": "Belanja bulan ini",
+      "cats": [
+        {
+          "name": "Makanan & minuman",
+          "amount": "$490"
+        },
+        {
+          "name": "Belanja",
+          "amount": "$320"
+        },
+        {
+          "name": "Perjalanan",
+          "amount": "$230"
+        },
+        {
+          "name": "Lainnya",
+          "amount": "$190"
+        }
+      ]
+    },
+    "budgets": {
+      "title": "Anggaran bulanan",
+      "items": [
+        {
+          "name": "Total",
+          "of": "$1,230 dari $1,500",
+          "pct": 82,
+          "left": "Sisa $270"
+        },
+        {
+          "name": "Makanan & minuman",
+          "of": "$490 dari $400",
+          "pct": 100,
+          "left": "Lebih $90"
+        },
+        {
+          "name": "Belanja",
+          "of": "$320 dari $500",
+          "pct": 64,
+          "left": "Sisa $180"
+        }
+      ]
+    },
+    "loans": {
+      "title": "Pinjaman",
+      "items": [
+        {
+          "name": "Sam",
+          "amount": "$250",
+          "dir": "Kamu meminjamkan",
+          "note": "Sisa $100",
+          "pct": 60
+        },
+        {
+          "name": "Maya",
+          "amount": "$60",
+          "dir": "Kamu meminjam",
+          "note": "Sisa $45",
+          "pct": 25
+        }
+      ]
+    },
+    "recurring": {
+      "title": "Berulang",
+      "items": [
+        {
+          "icon": "🏠",
+          "name": "Sewa",
+          "when": "Bulanan",
+          "amount": "$1,200"
+        },
+        {
+          "icon": "💪",
+          "name": "Gym",
+          "when": "Bulanan",
+          "amount": "$40"
+        },
+        {
+          "icon": "🛡️",
+          "name": "Asuransi",
+          "when": "Tahunan",
+          "amount": "$600"
+        }
+      ]
+    },
+    "transactions": {
+      "title": "Transaksi",
+      "tabs": ["Semua", "Pengeluaran", "Pemasukan", "Transfer"],
+      "rows": [
+        {
+          "name": "Corner Cafe",
+          "amount": "$24",
+          "income": false
+        },
+        {
+          "name": "Gaji",
+          "amount": "+$3,200",
+          "income": true
+        },
+        {
+          "name": "Belanja harian",
+          "amount": "$62",
+          "income": false
+        },
+        {
+          "name": "Taksi",
+          "amount": "$12",
+          "income": false
+        }
+      ]
+    },
+    "sms": {
+      "bank": "Pesan bank",
+      "text": "$24.00 spent on card ending 4821 at CORNER CAFE on 11/03/26",
+      "fields": [
+        {
+          "k": "Nominal",
+          "v": "$24"
+        },
+        {
+          "k": "Di mana",
+          "v": "Corner Cafe"
+        },
+        {
+          "k": "Kapan",
+          "v": "3 Nov"
+        }
+      ],
+      "save": "Add to Review"
+    },
+    "statement": {
+      "title": "Mutasi rekening",
+      "count": "42 baris",
+      "rows": [
+        {
+          "name": "Corner Cafe",
+          "amount": "$24",
+          "credit": false
+        },
+        {
+          "name": "Sewa",
+          "amount": "$1,200",
+          "credit": false
+        },
+        {
+          "name": "Gaji",
+          "amount": "+$3,200",
+          "credit": true
+        }
+      ],
+      "note": "Debit sudah dicentang. Kamu pilih mana yang ditambahkan."
+    },
+    "voice": {
+      "said": "Spent six on coffee, just for me",
+      "item": "Kopi",
+      "cat": "Makanan & minuman · Hanya aku"
+    },
+    "receipt": {
+      "fields": [
+        {
+          "k": "Catatan",
+          "v": "Belanja harian"
+        },
+        {
+          "k": "Nominal",
+          "v": "$62"
+        },
+        {
+          "k": "Struk",
+          "v": "Foto terlampir"
+        }
+      ]
+    }
+  },
+  "personalPage": {
+    "metaTitle": "Aplikasi catatan keuangan pribadi dan anggaran",
+    "metaDescription": "Pantau belanja per kategori, atur anggaran bulanan, catat pinjaman, dan lihat tagihan berulang. Catat lewat ketik, suara, pesan bank, atau mutasi.",
+    "eyebrow": "Uangmu sendiri",
+    "titleStart": "Semua yang kamu belanjakan,",
+    "titleAccent": "hanya untukmu.",
+    "subtitle": "Catatan pribadi di samping grupmu. Belanja per kategori, anggaran, pinjaman, dan tagihan berulang, dengan pesan bank dan mutasi diubah jadi entri yang kamu tinjau.",
+    "ctaPrimary": "Mulai gratis",
+    "ctaSecondary": "Lihat isinya",
+    "avail": {
+      "title": "Tersedia di mana",
+      "labels": {
+        "all": "Aplikasi ponsel",
+        "android": "Khusus Android",
+        "account": "Akun"
+      },
+      "items": [
+        {
+          "name": "Belanja, anggaran, pinjaman, tagihan",
+          "status": "all",
+          "text": "Di aplikasi ponsel Waves. Entri, suara, tempel pesan bank, dan impor mutasi berjalan di aplikasi iPhone dan Android."
+        },
+        {
+          "name": "Membaca kotak masukmu",
+          "status": "android",
+          "text": "Membaca pesan bank secara otomatis hanya ada di Android, harus kamu aktifkan, dan baru menyala untuk sebagian orang. Di tempat lain, kamu menempel pesannya."
+        },
+        {
+          "name": "Masuk",
+          "status": "account",
+          "text": "Catatan pribadimu butuh akun yang sudah masuk. Sesi tamu tidak bisa dimasuki lagi, jadi tidak ada tempat menyimpannya."
+        }
+      ]
+    },
+    "films": {
+      "title": "Lihat cara kerjanya",
+      "lead": "Putaran pendek, dari awal sampai akhir.",
+      "label": "Film produk",
+      "tabs": [
+        {
+          "id": "sms",
+          "tab": "Pesan bank",
+          "caption": "Pesan bank dibaca di ponselmu, diubah jadi pengeluaran, dan menunggu di Review sampai kamu konfirmasi.",
+          "alt": "Film pendek: pesan bank menjadi draf pengeluaran",
+          "video": "personal-sms"
+        },
+        {
+          "id": "statement",
+          "tab": "Mutasi rekening",
+          "caption": "Pilih mutasi rekening, lihat isinya, centang baris yang mau ditambahkan, dan masuk ke Review sebagai draf.",
+          "alt": "Film pendek: baris mutasi dicentang dan ditambahkan",
+          "video": "personal-statement"
+        },
+        {
+          "id": "voice",
+          "tab": "Suara",
+          "caption": "Ucapkan belanjaanmu. Kamu melihat entrinya sebelum apa pun disimpan.",
+          "alt": "Film pendek: kalimat yang diucapkan menjadi pengeluaran",
+          "video": "personal-voice"
+        },
+        {
+          "id": "budgets",
+          "tab": "Anggaran",
+          "caption": "Batas bulanan, total atau per kategori, dan bilah yang menunjukkan sisa atau kelebihannya.",
+          "alt": "Film pendek: bilah anggaran terisi saat belanja ditambahkan",
+          "video": "personal-budgets"
+        }
+      ]
+    },
+    "featuresTitle": "Apa isinya",
+    "features": [
+      {
+        "id": "spending",
+        "eyebrow": "Belanja",
+        "title": "Lihat ke mana uang bulan ini pergi",
+        "body": "Entrimu sendiri, dipilah supaya angka yang bisa kamu tindaklanjuti tidak tertutup biaya sewa.",
+        "points": [
+          "Kategori teratas bulan ini, dengan kelompok Lainnya dan perbandingan dengan bulan lalu",
+          "Enam bulan pemasukan vs pengeluaran, dan bulan yang bisa kamu telusuri",
+          "Pemasukan, belanja, dan sisanya, yang tidak sama dengan tabungan",
+          "Satu mata uang setiap kali: tidak ada konversi, dan entri mata uang lain dicantumkan sebagai tidak dihitung"
+        ],
+        "note": ""
+      },
+      {
+        "id": "budgets",
+        "eyebrow": "Anggaran",
+        "title": "Batas untuk sebulan",
+        "body": "Atur batas bulanan untuk semua atau satu kategori dan lihat terisinya.",
+        "points": [
+          "Bilah yang menunjukkan sisa, atau seberapa lebih",
+          "Belanja enam bulan terakhir tampil saat kamu memilih nominal",
+          "Cicilan pinjaman tidak pernah dihitung ke anggaran",
+          "Tab Me menyebut kategori yang paling jauh melebihi"
+        ],
+        "note": "Anggaran menampilkan statusnya di layar. Tidak mengirim peringatan."
+      },
+      {
+        "id": "loans",
+        "eyebrow": "Pinjaman",
+        "title": "Siapa berutang ke siapa, dengan saldo berjalan",
+        "body": "Catat uang yang kamu pinjamkan atau pinjam, tambahkan pembayaran saat terjadi, dan lihat sisanya.",
+        "points": [
+          "Pilih orangnya dari kontak atau dari pinjaman sebelumnya",
+          "Catat pembayaran atas pinjaman; sisanya adalah nominal dikurangi pembayaran",
+          "Tutup dan buka lagi pinjaman saat sudah lunas",
+          "Bagikan dengan orangnya: jadi saldo di antara kalian berdua, sehingga bisa dilunasi"
+        ],
+        "note": ""
+      },
+      {
+        "id": "recurring",
+        "eyebrow": "Berulang",
+        "title": "Tagihan dan pemasukan yang datang lagi",
+        "body": "Sewa, langganan, gaji: atur sekali dan datang lagi sesuai jadwal.",
+        "points": [
+          "Mingguan, dua mingguan, dua kali sebulan, bulanan, triwulan, semesteran, tahunan, atau tiap N bulan, dengan tanggal berakhir opsional",
+          "Tambah otomatis saat aplikasi dibuka, atau cukup ditampilkan yang jatuh tempo lalu tambahkan sekali ketuk",
+          "Bulan yang terlewat disusulkan tanpa duplikat, dan angka yang kamu ubah manual tidak pernah ditimpa",
+          "Tampilan bulan per bulan untuk tiap item: diterima, terlewat, diperkirakan, atau jatuh tempo"
+        ],
+        "note": "Item jatuh tempo ditampilkan di aplikasi. Tidak ada notifikasi pengingat untuknya."
+      },
+      {
+        "id": "transactions",
+        "eyebrow": "Transaksi",
+        "title": "Setiap entri, mudah dicari",
+        "body": "Terbaru dulu, dikelompokkan per hari, dengan filter yang biasa kamu pakai.",
+        "points": [
+          "All, Expenses, Income, dan Transfers (pembayaran pinjaman)",
+          "Cari berdasarkan catatan, kategori, atau nominal, dan filter per kategori",
+          "Metode pembayaran di tiap entri: tunai, kartu, transfer bank, dompet digital, UPI, atau lainnya",
+          "Lima belas sumber pemasukan dari Salary sampai Refund, dan tanda Reimbursable untuk belanja kerja"
+        ],
+        "note": ""
+      },
+      {
+        "id": "sms",
+        "eyebrow": "Pesan bank",
+        "title": "Pesan bank menjadi entri",
+        "body": "Tempel pesan bank dan Waves membaca nominal, merchant, dan tanggalnya untuk kamu cek.",
+        "points": [
+          "Bisa di semua ponsel: salin pesannya, tempel, centang yang mau ditambahkan",
+          "Dibaca di ponselmu, tanpa jaringan. Teks pesan tidak dikirim ke mana pun",
+          "Baris yang dicentang menunggu di Review sebagai draf; tidak ada yang disimpan sampai kamu konfirmasi",
+          "Di Android, jika diaktifkan, Waves bisa membaca sendiri kotak masuk setelah penjelasan yang jelas dan izinmu"
+        ],
+        "note": "Membaca kotak masuk hanya ada di Android dan belum aktif untuk semua orang."
+      },
+      {
+        "id": "statement",
+        "eyebrow": "Mutasi rekening",
+        "title": "Satu mutasi penuh sekaligus",
+        "body": "Masukkan mutasi sebagai PDF, spreadsheet, CSV, OFX, atau tangkapan layar, lalu centang baris yang kamu mau.",
+        "points": [
+          "Debit dicentang, kredit tidak, dan baris yang tampak berulang tidak dicentang di awal",
+          "Baris yang saldonya tidak cocok ditandai",
+          "Baris yang dicentang masuk Review sebagai draf, dan tidak ada yang disimpan sampai kamu konfirmasi",
+          "Nomor rekening disembunyikan sebelum AI membaca halaman, dan kata sandi PDF tetap di ponselmu"
+        ],
+        "note": "Gratis: dibaca di ponselmu dan bisa dipratinjau dua kali sebulan. Pro: impor hingga 30 mutasi per bulan."
+      },
+      {
+        "id": "voice",
+        "eyebrow": "Suara",
+        "title": "Ucapkan, tidak perlu mengetik",
+        "body": "Ucapkan pengeluaran, termasuk beberapa dalam satu kalimat, lalu cek sebelum disimpan.",
+        "points": [
+          "Memahami nominal, mata uang, dan ungkapan seperti “500 diya dinner ka”",
+          "Ucapkan “just for me” dan masuk ke catatan pribadimu",
+          "Pengenalan suara hanya bahasa Inggris",
+          "Audio tidak disimpan"
+        ],
+        "note": "Perintah suara AI lanjutan: 10 per bulan di paket gratis, 100 di Pro."
+      },
+      {
+        "id": "receipt",
+        "eyebrow": "Struk",
+        "title": "Simpan struk bersama entrinya",
+        "body": "Lampirkan foto ke entri pribadi dari kamera atau galeri, dan buka layar penuh kapan saja.",
+        "points": [
+          "Ganti atau hapus fotonya kapan saja",
+          "Disimpan secara privat: hanya kamu yang bisa membacanya",
+          "Menghapus entri juga menghapus fotonya"
+        ],
+        "note": "Foto di entri pribadi adalah fitur berbayar. Memindai tagihan untuk membaca item dan totalnya berlaku saat membagi tagihan di grup: 20 pindai per bulan di paket gratis, 300 di Pro."
+      },
+      {
+        "id": "dashboard",
+        "eyebrow": "Dasbor",
+        "title": "Bulan ini sekilas",
+        "body": "Bulanmu dalam satu tampilan: apa yang akan datang, apa utangmu, dan apa yang kamu belanjakan.",
+        "points": [
+          "Tagihan dan pemasukan berulang bulan ini",
+          "Pinjaman jatuh tempo",
+          "Belanja per kategori, tiap baris membuka entrinya",
+          "Mundur ke bulan-bulan sebelumnya"
+        ],
+        "note": ""
+      },
+      {
+        "id": "assets",
+        "eyebrow": "Lebih dari belanja",
+        "title": "Investasi dan sewa",
+        "body": "Simpan sisa uangmu di samping belanjaanmu.",
+        "points": [
+          "Investasi, dengan entri yang bisa diedit",
+          "Properti sewaan dan penyewa, dengan uang sewa yang diterima",
+          "Bisa offline, dan tetap privat untukmu"
+        ],
+        "note": ""
+      }
+    ],
+    "plansTitle": "Apa yang gratis dan apa yang Pro",
+    "plansLead": "Menulis entri sendiri gratis dan tanpa batas. Pro menambah kemudahan.",
+    "plans": [
+      {
+        "name": "Gratis",
+        "points": [
+          "Entri manual, anggaran, pinjaman, dan item berulang",
+          "Tempel pesan bank",
+          "Pratinjau mutasi: 2 per bulan, dibaca di ponselmu",
+          "10 perintah suara lanjutan per bulan",
+          "20 pindai tagihan per bulan"
+        ]
+      },
+      {
+        "name": "Pro",
+        "points": [
+          "Impor mutasi: 30 per bulan, termasuk PDF dan tangkapan layar",
+          "100 perintah suara lanjutan per bulan",
+          "300 pindai tagihan per bulan",
+          "Foto di entri pribadi"
+        ]
+      }
+    ],
+    "plansNote": "Akun baru mulai dengan uji coba Pro gratis. Harga ditetapkan toko aplikasi untuk tiap negara, jadi tidak ditampilkan di sini.",
+    "privacyTitle": "Privat untukmu",
+    "privacyLead": "Catatan pribadimu terpisah dari grupmu. Inilah yang dilakukan aplikasi, tidak lebih.",
+    "privacy": [
+      {
+        "title": "Tidak dibagikan ke grup",
+        "body": "Tab Me mengatakannya terus terang: privat untukmu, tidak dibagikan ke grup. Hanya pinjaman yang kamu pilih untuk dibagikan yang sampai ke orang lain."
+      },
+      {
+        "title": "Terkunci di ponselmu",
+        "body": "Salinan tersimpan di perangkatmu dienkripsi dengan kunci di secure keystore ponsel, dan terhapus saat kamu keluar."
+      },
+      {
+        "title": "Terikat ke akunmu",
+        "body": "Entri tersinkron ke akunmu sehingga tetap ada kalau ponsel hilang. Server menyimpannya tanpa membacanya. Kami tidak mengklaim enkripsi end-to-end."
+      },
+      {
+        "title": "Pesan tetap di ponsel",
+        "body": "Pesan bank diurai di perangkatmu. Teks pesan yang dibaca dari kotak masukmu tidak disimpan, disinkronkan, atau dikirim untuk analitik."
+      },
+      {
+        "title": "Mutasi dipangkas dulu",
+        "body": "Nama, alamat, dan ID dibuang dan nomor rekening disamarkan sebelum AI membaca mutasi. Kata sandi PDF hanya dipakai di ponselmu, dan tidak disimpan."
+      },
+      {
+        "title": "Struk hanya milikmu",
+        "body": "Foto struk tersimpan di bucket privat yang aksesnya hanya untukmu, dan terhapus bersama entrinya."
+      },
+      {
+        "title": "Only me, di dalam rumah bersama",
+        "body": "Di ruang Family, tandai entri Only me. Anggota keluarga lain tidak akan melihatnya, dan entri disimpan ke Personal-mu."
+      }
+    ],
+    "privacyLink": "Baca halaman privasi lengkap",
+    "videos": {
+      "hero": "Film pendek: pesan bank menjadi pengeluaran dan bilah anggaran terisi",
+      "spending": "Film pendek: belanja sebulan dipilah per kategori",
+      "budgets": "Film pendek: bilah anggaran terisi saat belanja ditambahkan",
+      "loans": "Film pendek: pinjaman diberikan, dibayar sebagian, lalu lunas",
+      "recurring": "Film pendek: tagihan berulang tiap bulan",
+      "transactions": "Film pendek: semua entri terbaru dulu, difilter ke pemasukan, lalu dicari",
+      "sms": "Film pendek: pesan bank menjadi draf pengeluaran",
+      "statement": "Film pendek: baris mutasi dicentang dan ditambahkan",
+      "voice": "Film pendek: kalimat yang diucapkan menjadi pengeluaran",
+      "receipt": "Film pendek: foto struk dilampirkan ke entri"
+    }
+  },
+  "whoFor": {
+    "eyebrow": "Untuk siapa",
+    "title": "Satu aplikasi, tiga cara pakai",
+    "items": [
+      {
+        "title": "Teman, anak kos, dan liburan",
+        "body": "Catat tagihan, bagi sesukamu, dan buka aplikasi pembayaranmu untuk bayar. Undang lewat tautan, QR, atau di aplikasi.",
+        "cta": "Bagi tagihan pertamamu",
+        "href": "#download"
+      },
+      {
+        "title": "Keluarga dan uang pribadimu",
+        "body": "Kelola rumah dari satu kas bersama dengan anggaran dan tagihan, dan simpan belanja, anggaran, dan pinjamanmu sendiri secara privat di sampingnya.",
+        "cta": "Lihat Waves untuk rumahmu",
+        "href": "/family"
+      },
+      {
+        "title": "Toko, kontraktor, dan tim lapangan",
+        "body": "Staf menambahkan pengeluaran dengan foto dan kamu menyetujui sekali ketuk. Kelola kehadiran, tugas, upah, uang muka, dan tagihan di satu tempat.",
+        "cta": "Lihat Waves untuk bisnis",
+        "href": "/business"
+      }
+    ]
+  },
+  "openSource": {
+    "eyebrow": "Open source",
+    "title": "Open source, jadi bisa kamu cek.",
+    "body": "Seluruh aplikasi Waves bersifat open source di bawah lisensi AGPL-3.0. Tidak perlu percaya begitu saja — lihat kodenya, pelajari cara kerjanya, dan kembangkan.",
+    "points": [
+      {
+        "title": "Lihat cara kerjanya",
+        "body": "Baca bagaimana uang, data, dan sinkronisasi ditangani, langsung di kodenya."
+      },
+      {
+        "title": "Verifikasi klaim kami",
+        "body": "Peneliti dan pengguna bisa mengecek ucapan kami, bukan sekadar percaya."
+      },
+      {
+        "title": "Ikuti setiap perubahan",
+        "body": "Perubahan dilakukan terbuka, dalam riwayat publik yang bisa diikuti siapa saja."
+      },
+      {
+        "title": "Bebas mengembangkan",
+        "body": "Berlisensi AGPL-3.0: bebas dibaca, dijalankan, dan dikembangkan."
+      }
+    ],
+    "cta": "Lihat kode di GitHub",
+    "license": "Baca lisensi"
+  },
+  "homeBand": {
+    "eyebrow": "Waves untuk keluarga",
+    "title": "Satu kas untuk seisi rumah.",
+    "body": "Buat ruang Family untuk dua orang atau lebih, tanpa batas jumlah. Cara kerjanya seperti ruang Personal bersama: tagihan, anggaran, dan pemasukan disatukan, dan tidak ada yang berutang.",
+    "points": [
+      "Share it: satu kas, tanpa utang-utangan. Atau Split it, kalau lebih suka",
+      "Anggaran rumah tangga dan sisa bulan ini",
+      "Tagihan mendatang, dengan siapa yang bayar dan kapan",
+      "Tandai entri Only me dan anggota rumah lain tidak akan melihatnya"
+    ],
+    "cta": "Lihat Waves untuk rumahmu",
+    "availability": "Di aplikasi ponsel, di iPhone dan Android."
+  },
+  "homePage": {
+    "metaTitle": "Aplikasi anggaran keluarga untuk rumah tangga",
+    "metaDescription": "Kelola uang rumah tangga bersama. Anggaran keluarga, tagihan, dan pemasukan di satu tempat, dengan entri Only me tetap privat. iPhone dan Android.",
+    "eyebrow": "Keluarga",
+    "titleStart": "Uang rumahmu,",
+    "titleAccent": "dibagi semudah chat.",
+    "subtitle": "Ruang Family untuk dua orang atau lebih, tanpa batas jumlah. Cara kerjanya seperti ruang Personal bersama: satu kas, anggaran rumah tangga, tagihan rutin, dan pemasukan, dalam satu catatan.",
+    "ctaPrimary": "Unduh Waves",
+    "ctaSecondary": "Lihat fungsinya",
+    "modesTitle": "Dibagi, atau disatukan",
+    "modesLead": "Saat kamu membuat grup Family atau lainnya, Waves bertanya satu hal. Kamu bisa mengubahnya nanti di pengaturan.",
+    "modes": [
+      {
+        "title": "Split it",
+        "body": "Catat siapa yang bayar dan siapa yang berutang. Cocok untuk teman kos dan liburan.",
+        "points": ["Saldo antar orang", "Lunasi dengan aplikasi pembayaran yang sudah kamu pakai"]
+      },
+      {
+        "title": "Share it",
+        "body": "Satu kas untuk rumah. Tidak ada yang berutang.",
+        "points": ["Tambahkan tagihan dan anggaran bersama", "Ruang Family dimulai dari sini"]
+      }
+    ],
+    "featuresTitle": "Yang didapat rumah tangga",
+    "features": [
+      {
+        "title": "Anggaran rumah tangga",
+        "body": "Tentukan rencana belanja rumah per bulan dan lihat sisanya, atau seberapa lebih."
+      },
+      {
+        "title": "Tagihan mendatang",
+        "body": "Sewa, utilitas, dan langganan yang berulang. Masing-masing menunjukkan siapa yang bayar dan kapan, dan bisa ditandai sudah dibayar."
+      },
+      {
+        "title": "Rencana pemasukan",
+        "body": "Tambahkan pemasukan tiap orang, supaya rencana bulan itu ada di tempat yang sama dengan tagihannya."
+      },
+      {
+        "title": "Siapa yang bayar",
+        "body": "Lihat kontribusi tiap orang, bulan demi bulan."
+      },
+      {
+        "title": "Only me",
+        "body": "Jaga entri tetap privat. Pasanganmu tidak akan melihatnya, dan entri disimpan ke Personal-mu sendiri."
+      },
+      {
+        "title": "Move to family",
+        "body": "Belanja sesuatu dari Personal? Pindahkan ke rumah. Personal-mu tetap privat."
+      },
+      {
+        "title": "Semua mata uang, offline",
+        "body": "Entri disimpan di ponselmu dulu dan tersinkron saat kamu online lagi."
+      },
+      {
+        "title": "Pengingat",
+        "body": "Colekan tiga hari sebelum tagihan jatuh tempo, dan sekali lagi pada harinya."
+      }
+    ],
+    "availTitle": "Tersedia di mana",
+    "availText": "Di aplikasi ponsel Waves, di iPhone dan Android. Semua anggota rumah perlu akun gratis.",
+    "privacyTitle": "Privat di tempat yang semestinya",
+    "privacyBody": "Berbagi rumah bukan berarti berbagi segalanya. Uang, anggaran, dan pinjaman Personal-mu tetap milikmu, dan kamu yang memilih apa yang masuk kas bersama.",
+    "privacyLink": "Baca cara Waves menangani privasi",
+    "personalLink": "Lihat Waves untuk uangmu"
+  },
+  "announce": {
+    "text": "Baru: pinjaman dengan cicilan (EMI) dan rencana pelunasan, satu ruang Family untuk semua, dan klaim pengeluaran kerja dalam PDF.",
+    "cta": "Lihat cara kerjanya",
+    "href": "#showcase"
+  },
+  "proof": {
+    "eyebrow": "Dibuat untuk di mana saja",
+    "title": "Satu aplikasi untuk uang antar orang.",
+    "lead": "Waves bekerja sama di setiap mata uang, bahasa, dan negara, jadi liburan, kos bersama, atau tim tidak butuh alat kedua.",
+    "stats": [
+      {
+        "value": 5,
+        "suffix": "",
+        "label": "pasar peluncuran",
+        "body": "AS, Inggris, Uni Emirat Arab, Australia, dan India."
+      },
+      {
+        "value": 4,
+        "suffix": "",
+        "label": "bahasa",
+        "body": "Inggris, Hindi, Tamil, dan Arab, dengan input suara di masing-masing."
+      },
+      {
+        "value": 15,
+        "suffix": " hari",
+        "label": "Pro dari kami",
+        "body": "Setiap akun baru mulai dengan aplikasi lengkap. Tanpa kartu."
+      },
+      {
+        "value": 0,
+        "suffix": "",
+        "label": "biaya untuk mulai",
+        "body": "Grup, pembagian, dan pelunasan gratis, selalu."
+      }
+    ],
+    "getOn": {
+      "label": "Pasang Waves di",
+      "web": "Aplikasi web",
+      "watch": "Apple Watch",
+      "wear": "Wear OS",
+      "ai": "Di dalam ChatGPT & Claude",
+      "soon": "Segera hadir"
+    }
+  },
+  "showcase": {
+    "eyebrow": "Lihat cara kerjanya",
+    "title": "Dari tagihan sampai lunas, dalam beberapa ketukan.",
+    "lead": "Lihat siapa berutang, ingatkan sekali ketuk, dan pindai tagihannya.",
+    "items": [
+      {
+        "title": "Lihat piutangmu",
+        "body": "Satu layar utama menampilkan yang harus ditagih dan dibayar, beserta orang di balik tiap angka.",
+        "alt": "Layar utama Waves menampilkan uang yang akan diterima dan dibayar, beserta orang yang berutang padamu"
+      },
+      {
+        "title": "Colek sekali ketuk",
+        "body": "Ingatkan teman dengan pesan dan tautan. Mereka tidak perlu aplikasi untuk melihat pembagian dan membayar.",
+        "alt": "Layar teman Waves menampilkan pembagian makan malam, tombol Remind, dan pesan terkirim ke teman"
+      },
+      {
+        "title": "Pindai tagihan, pilih milikmu",
+        "body": "Foto struk, centang itemmu, dan pajak serta tip ikut dibagi. Tidak ada yang membayari meja lain.",
+        "alt": "Layar pindai Waves berisi item struk dengan bagian pengguna yang sudah dikonfirmasi"
+      }
+    ]
+  },
+  "story": {
+    "title": "Waves, selangkah demi selangkah",
+    "screenLabel": "Di layar:",
+    "askMock": {
+      "header": "Asistenmu",
+      "tool": "Waves"
+    },
+    "beats": [
+      {
+        "id": "meet",
+        "chapter": "Kenalan dengan Waves",
+        "title": "Uang antar orang, dibuat simpel.",
+        "chips": ["Piutangmu", "Utangmu", "Dengan siapa"],
+        "caption": "Satu layar utama menampilkan yang harus ditagih dan dibayar, serta orang di balik tiap angka.",
+        "alt": "Layar utama Waves: $142.50 untuk ditagih dari tiga orang, $38 untuk dibayar, dan tombol Remind di samping Sam, Priya, dan Omar."
+      },
+      {
+        "id": "voice",
+        "chapter": "Lebih ringan",
+        "title": "Ucapkan saja.",
+        "chips": [
+          "“Dinner 84 dollars, Lisbon trip, split four ways”",
+          "Waves yang menghitung",
+          "Inggris, Hindi, Tamil, atau Arab"
+        ],
+        "caption": "Ucapkan pengeluaran seperti bercerita ke teman. Waves mengisi nominal, grup, dan pembagiannya, dan kamu cek sebelum ditambahkan.",
+        "alt": "Ucapkan pengeluaran: kalimatnya menjadi Dinner $84, dibayar olehmu, dibagi rata 4 orang di Lisbon trip, lalu Added $84.00 dengan tombol Undo."
+      },
+      {
+        "id": "scan",
+        "chapter": "Lebih ringan",
+        "title": "Pindai tagihan. Centang milikmu.",
+        "chips": ["Pajak dan tip ikut dibagi", "Tidak ada yang membayari meja lain"],
+        "caption": "Foto struk, ketuk itemmu, dan bagianmu dihitungkan.",
+        "alt": "Ketuk milikmu, untuk Luigi's Kitchen: pizza, salad, dan roti bawang bersama dicentang, bagianmu $38.50, dan Confirm my share."
+      },
+      {
+        "id": "split",
+        "chapter": "Bersama",
+        "title": "Bagi sesukamu.",
+        "chips": [
+          "Rata, nominal pas, atau persen",
+          "Liburan, kos, dan makan bareng",
+          "Saldo diperbarui untuk semua"
+        ],
+        "caption": "Tambahkan ke grup dan saldo semua orang langsung berubah. Tanpa spreadsheet, tanpa hitung-hitungan di chat.",
+        "alt": "Grup Lisbon trip: piutangmu $63, makan malam $84 yang kamu bayar, dan satu pengeluaran lewat suara menunggu ditinjau."
+      },
+      {
+        "id": "nudge",
+        "chapter": "Bersama",
+        "title": "Lihat siapa berutang. Colek sekali ketuk.",
+        "chips": ["Pesan dan tautan", "Teman tidak perlu aplikasi"],
+        "caption": "Ingatkan seseorang dengan pesan ramah. Tautannya menunjukkan pembagiannya, dan mereka bisa membayar tanpa mendaftar.",
+        "alt": "Friends: $142.50 belum tertagih, tombol Remind untuk Sam dan Priya, pengingat terkirim ke Sam, dan Omar membayarmu $32."
+      },
+      {
+        "id": "settle",
+        "chapter": "Bersama",
+        "title": "Lunasi di aplikasi yang biasa kamu pakai bayar.",
+        "chips": ["Venmo, Zelle, Cash App, atau apa pun", "Ingatkan atau lunasi dari satu layar"],
+        "caption": "Bayar, atau terima bayaran, di aplikasi pembayaran biasamu, lalu ketuk Settle up dan Waves mencatatnya.",
+        "alt": "Halaman Maya: berutang $21 padamu, dengan tombol Remind dan Settle up serta Lisbon trip yang kalian bagikan."
+      },
+      {
+        "id": "personal",
+        "chapter": "Lebih dari bagi tagihan",
+        "title": "Uangmu sendiri, hanya untukmu.",
+        "chips": ["Anggaran, tagihan, dan pinjaman", "Pemasukan dan belanja", "Privat untukmu"],
+        "caption": "Ruang privat untuk belanjaanmu sendiri, di samping grupmu. Tidak ada orang di grup yang melihatnya.",
+        "alt": "Transaksi November 2026: pemasukan $4,250, pengeluaran $1,862, dengan pembayaran freelance, belanja harian, tagihan listrik, dan makan malam."
+      },
+      {
+        "id": "ask",
+        "chapter": "Lebih dari bagi tagihan",
+        "title": "Tanya AI-mu. Ia yang mencatat.",
+        "chips": [
+          "Bekerja dengan Claude, ChatGPT, dan lainnya",
+          "Tidak pernah bisa memindahkan uang sendiri"
+        ],
+        "caption": "Hubungkan Waves ke asisten yang sudah kamu pakai, lalu tanya siapa yang berutang, atau catat pengeluaran dengan kata-kata biasa.",
+        "alt": "Obrolan asisten AI: ditanya “Who owes me in Lisbon Trip?”, ia menjawab dari Waves: Sam $60, Maya $40."
+      },
+      {
+        "id": "offline",
+        "chapter": "Di mana saja",
+        "title": "Tanpa sinyal? Lanjut saja.",
+        "chips": ["Disimpan di ponsel dulu", "Sinkron sendiri"],
+        "caption": "Di pesawat atau di atas gunung, catat saja. Saat online lagi, saldo semua orang ikut diperbarui.",
+        "alt": "Lisbon trip tanpa koneksi: Taxi to Alfama, $26, ditambahkan di ponsel, lalu daftar yang sama setelah tersinkron."
+      },
+      {
+        "id": "watch",
+        "chapter": "Di mana saja",
+        "title": "Ucapkan ke jam tanganmu.",
+        "chips": ["Apple Watch dan Wear OS", "Ponselmu yang mencatat"],
+        "caption": "Ketuk Speak an expense di jam, ucapkan “Taxi 18”, dan masuk ke ponselmu.",
+        "alt": "Jam menjalankan Waves: Speak an expense, mikrofon mendengarkan, lalu Added Taxi 18."
+      },
+      {
+        "id": "free",
+        "chapter": "Gratis untuk mulai",
+        "title": "Gratis untuk mulai. Pro kalau kamu mau.",
+        "chips": [
+          "$0 untuk mulai",
+          "Tanpa kartu saat daftar",
+          "15 hari Pro dari kami",
+          "Open source"
+        ],
+        "caption": "Grup, pembagian, dan pelunasan gratis, selalu. Setiap akun baru mulai dengan Pro 15 hari.",
+        "alt": "Beranda Waves: aksi cepat untuk mencatat pengeluaran, memindai tagihan, menambah lewat suara, atau tanya AI, serta ruang untuk uang pribadi, keluarga dan sewa, grup, dan perusahaan."
+      }
+    ]
+  },
+  "feedback": {
+    "kicker": "Masukan",
+    "title": "Apa yang sebaiknya kami buat berikutnya?",
+    "subtitle": "Minta fitur, laporkan bug, atau vote yang paling kamu inginkan. Kami membaca setiap postingan, dan yang sudah dirilis muncul di roadmap dan changelog.",
+    "metaTitle": "Papan masukan Waves: minta fitur dan vote",
+    "metaDescription": "Usulkan fitur, laporkan bug, atau vote apa yang dibuat Waves berikutnya. Lihat yang direncanakan, dikerjakan, dan dirilis.",
+    "search": "Cari postingan",
+    "sortLabel": "Urutkan",
+    "sort": {
+      "top": "Teratas",
+      "trending": "Tren",
+      "new": "Baru"
+    },
+    "categoryLabel": "Kategori",
+    "allCategories": "Semua kategori",
+    "categories": {
+      "feature": "Permintaan fitur",
+      "improvement": "Peningkatan",
+      "bug": "Bug",
+      "splitting": "Bagi & grup",
+      "personal": "Uang pribadi & keluarga",
+      "voice": "Suara & AI",
+      "web": "Web",
+      "other": "Lainnya"
+    },
+    "statuses": {
+      "under_review": "Sedang ditinjau",
+      "planned": "Direncanakan",
+      "in_progress": "Diproses",
+      "shipped": "Dirilis",
+      "closed": "Ditutup"
+    },
+    "votes": "suara",
+    "vote": "Vote",
+    "voted": "Sudah vote",
+    "comments": "komentar",
+    "noPosts": "Belum ada apa-apa. Jadilah yang pertama.",
+    "prev": "Sebelumnya",
+    "next": "Berikutnya",
+    "page": "Halaman {page} dari {pages}",
+    "createPost": "Buat postingan",
+    "postTitle": "Judul",
+    "postTitleHint": "Satu baris pendek, maksimal 120 karakter",
+    "postBody": "Detail",
+    "postBodyHint": "Apa yang ingin kamu lakukan, dan apa yang menghalangi? Maksimal 4000 karakter",
+    "postCategory": "Kategori",
+    "submitPost": "Kirim",
+    "guidelinesTitle": "Panduan memposting",
+    "guidelines": [
+      "Cari dulu. Kalau sudah ada yang meminta, vote postingannya, jangan buat duplikat.",
+      "Satu ide atau bug per postingan, beserta apa yang ingin kamu lakukan.",
+      "Bersikap baik. Tanpa data pribadi, spam, atau iklan. Postingan yang melanggar dihapus.",
+      "Kami tidak bisa menjanjikan tanggal. Status menunjukkan posisi tiap postingan."
+    ],
+    "signInTo": "Masuk dengan akun Waves untuk memposting, vote, atau berkomentar.",
+    "emailLabel": "Email di akun Waves-mu",
+    "sendCode": "Kirim kode",
+    "codeLabel": "Kode 6 digit dari email",
+    "verifyCode": "Masuk",
+    "codeSent": "Kami mengirim kode ke {email}.",
+    "signedInAs": "Sudah masuk",
+    "signOut": "Keluar",
+    "comment": "Komentar",
+    "addComment": "Tambah komentar",
+    "commentPlaceholder": "Tulis komentar",
+    "delete": "Hapus",
+    "back": "Semua postingan",
+    "by": "oleh {name}",
+    "errors": {
+      "sign_in_required": "Masuk dulu dengan akun Waves-mu.",
+      "invalid_input": "Cek judul, detail, dan kategori, lalu coba lagi.",
+      "rate_limited": "Kamu terlalu sering melakukannya. Coba lagi sebentar lagi.",
+      "not_found": "Postingan itu sudah tidak ada.",
+      "has_votes": "Orang lain sudah memberi vote pada postingan ini, jadi hanya kami yang bisa menghapusnya.",
+      "no_account": "Kami tidak menemukan akun Waves untuk email itu. Daftar dulu di aplikasi.",
+      "bad_code": "Kodenya tidak cocok. Cek dan coba lagi.",
+      "unavailable": "Papan ini belum bisa diakses. Coba lagi nanti.",
+      "network": "Ada yang salah. Coba lagi."
+    },
+    "roadmapKicker": "Roadmap",
+    "roadmapTitle": "Yang sedang kami kerjakan",
+    "roadmapSubtitle": "Postingan yang kami rencanakan, kerjakan, atau rilis, beserta vote yang membawanya ke sana.",
+    "roadmapMetaTitle": "Roadmap Waves: direncanakan, dikerjakan, dirilis",
+    "roadmapMetaDescription": "Apa yang direncanakan, dikerjakan, dan sudah dirilis Waves, berdasarkan vote di papan masukan.",
+    "roadmapEmpty": "Belum ada.",
+    "changelogKicker": "Changelog",
+    "changelogTitle": "Yang baru di Waves",
+    "changelogSubtitle": "Setiap peningkatan yang kami rilis, terbaru dulu.",
+    "changelogMetaTitle": "Changelog Waves: yang baru",
+    "changelogMetaDescription": "Semua pembaruan Waves, terbaru dulu: fitur baru, peningkatan, dan perbaikan.",
+    "changelogEmpty": "Belum ada pembaruan.",
+    "shippedFrom": "Dirilis dari masukanmu",
+    "navFeedback": "Masukan",
+    "navRoadmap": "Roadmap",
+    "navChangelog": "Changelog"
+  }
+}

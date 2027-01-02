@@ -20,7 +20,9 @@ export type TextTone =
   | 'owe'
   | 'onBrand'
   /** Ink on a `buttonPrimary` fill: white in both themes (`onBrand` is navy in dark). */
-  | 'onButtonPrimary';
+  | 'onButtonPrimary'
+  /** Ink on a photo, a camera view or a brand wash, which stay dark in both themes. */
+  | 'fixedWhite';
 
 /**
  * The colour a tone resolves to.
@@ -46,6 +48,8 @@ export function toneColor(theme: Theme, tone: TextTone): string {
       return theme.color.oweText;
     case 'onButtonPrimary':
       return theme.color.onButtonPrimary;
+    case 'fixedWhite':
+      return theme.color.fixedWhite;
     case 'onBrand':
       return theme.color.onBrand;
     default:

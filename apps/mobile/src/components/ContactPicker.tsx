@@ -1218,7 +1218,7 @@ function CompactConfirmBar({
           style={{ height: 48, justifyContent: 'center', paddingHorizontal: theme.spacing.xl }}
         >
           <Row style={{ alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 15, fontWeight: '700', color: theme.color.onBrand }}>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: theme.color.fixedWhite }}>
               {count === 0
                 ? t.pickers.nobodyPickedYet
                 : plural(locale, count, t.pickers.addPeopleToWaves)}
@@ -1227,7 +1227,7 @@ function CompactConfirmBar({
               <Ionicons
                 name={directionalIcon('arrow-forward')}
                 size={iconSize.lg}
-                color={theme.color.onBrand}
+                color={theme.color.fixedWhite}
                 style={{ position: 'absolute', end: 0 }}
               />
             ) : null}

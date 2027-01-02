@@ -1353,7 +1353,7 @@ function GroupSettingsScreen() {
                       borderColor: theme.color.surface,
                     }}
                   >
-                    <Ionicons name="camera" size={14} color={theme.color.onBrand} />
+                    <Ionicons name="camera" size={14} color={theme.color.onSelectedFill} />
                   </View>
                 </Pressable>
                 <View style={{ flex: 1, gap: 2 }}>

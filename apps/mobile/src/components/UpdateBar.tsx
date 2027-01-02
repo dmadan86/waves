@@ -144,10 +144,12 @@ export function UpdateBar() {
                 style={{ paddingStart: 14, paddingEnd: 8, height: 34, justifyContent: 'center' }}
               >
                 <Row style={{ alignItems: 'center', gap: 2 }}>
-                  <Text style={{ fontSize: 13.5, fontWeight: '700', color: theme.color.onBrand }}>
+                  <Text
+                    style={{ fontSize: 13.5, fontWeight: '700', color: theme.color.fixedWhite }}
+                  >
                     {action}
                   </Text>
-                  <Ionicons name="chevron-forward" size={14} color={theme.color.onBrand} />
+                  <Ionicons name="chevron-forward" size={14} color={theme.color.fixedWhite} />
                 </Row>
               </Gradient>
             ) : (

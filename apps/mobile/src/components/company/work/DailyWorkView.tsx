@@ -250,7 +250,9 @@ export default function DailyWorkView({
                   label={t.company.workAdd}
                   onPress={openAdd}
                   disabled={busy}
-                  icon={<Ionicons name="add" size={iconSize.md} color={theme.color.onBrand} />}
+                  icon={
+                    <Ionicons name="add" size={iconSize.md} color={theme.color.onButtonPrimary} />
+                  }
                 />
               ) : null}
               <WorkToolbar

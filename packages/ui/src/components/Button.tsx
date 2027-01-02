@@ -165,11 +165,13 @@ export function Button({
         tone={
           variant === 'primary'
             ? 'onButtonPrimary'
-            : variant === 'brand' || variant === 'onBrandOutline' || variant === 'danger'
-              ? 'onBrand'
-              : variant === 'ghostDanger'
-                ? 'negative'
-                : 'brand'
+            : variant === 'onBrandOutline'
+              ? 'fixedWhite'
+              : variant === 'brand' || variant === 'danger'
+                ? 'onBrand'
+                : variant === 'ghostDanger'
+                  ? 'negative'
+                  : 'brand'
         }
       >
         {label}

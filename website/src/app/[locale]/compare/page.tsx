@@ -47,7 +47,7 @@ const groups = [
     id: 'payments',
     title: 'Splitting inside a payments app',
     note: 'Group features in apps that move money',
-    slugs: ['venmo', 'google-pay', 'phonepe'],
+    slugs: ['venmo', 'beem', 'gopay-split-bill', 'dana-split-bill', 'google-pay', 'phonepe'],
   },
   {
     id: 'other',

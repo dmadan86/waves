@@ -2,12 +2,12 @@ import type { Post } from './types';
 
 export const post: Post = {
   slug: 'splitwise-pro-price',
-  title: 'Splitwise Pro price in 2026: what it costs and a free alternative',
-  seoTitle: 'Splitwise Pro price in 2026: cost and a free alternative',
+  title: 'Splitwise Pro price: what it costs, and is it worth it?',
+  seoTitle: 'Is Splitwise Pro worth it? Price, limits, alternative',
   description:
     'What Splitwise Pro costs in 2026, what the free plan limits, what Pro adds, and a free alternative with no daily cap on new expenses.',
   date: '2026-12-19',
-  updated: '2026-12-29',
+  updated: '2027-01-03',
   author: 'The Waves team',
   tags: ['splitwise', 'pricing', 'comparison'],
   takeaways: [
@@ -36,6 +36,10 @@ export const post: Post = {
     {
       q: 'How much is Waves Pro?',
       a: 'In the US, $1.49 a month or $13.99 a year. Other countries are priced in their app store. New accounts get 15 days of Pro free, with no card needed.',
+    },
+    {
+      q: 'Is Splitwise Pro worth it?',
+      a: 'It can be, if your whole group already uses Splitwise, you often reach the daily limit, and you would use receipt scanning or currency conversion. If you only want to add more than a few expenses a day, a free app without a daily cap does that at no cost.',
     },
   ],
   links: [
@@ -76,7 +80,8 @@ export const post: Post = {
     'Free is ad-supported: banner ads show on some screens, never on the settle-up screen. A few extras use credits, which you earn by watching a short ad whenever you like: AI voice (10 a month free), receipt scans (20 a month free), exports and extra groups.',
     'Waves Pro has no ads, 100 AI voice commands and 300 receipt scans a month, and works on up to 3 devices. In the US it is $1.49 a month or $13.99 a year. Other countries are priced in their app store, and new accounts get 15 days of Pro free.',
 
-    { h: 'Which should you pick?' },
+    { h: 'Is Splitwise Pro worth it?' },
+    'It is worth paying for if your group is settled on Splitwise, you reach the daily limit most weeks, and you would use the scanning or currency conversion. It is hard to justify for one trip, or if the limit is the only thing in your way.',
     'If your group already uses Splitwise and the cap never gets in the way, there is no need to move. If the daily limit or the price is the problem, try Waves Free: it has no cap on new expenses, and you can import an existing expense export.',
   ],
 };

@@ -17,11 +17,11 @@ function walk(dir) {
 }
 
 // Legal pages state company facts (India governing law, rupee price) and stay as they are.
-// plans.ts and the ta/hi/ar dictionaries carry rupees for the regional languages on purpose.
+// plans.ts and the ta/hi dictionaries carry rupees for the regional languages on purpose.
 const allowed = [
   /app\/\[locale\]\/(terms|privacy|refund)\//,
   /lib\/plans\.ts$/,
-  /i18n\/dictionaries\/(ta|hi|ar)\.json$/,
+  /i18n\/dictionaries\/(ta|hi)\.json$/,
   /\.css$/,
 ];
 test('English site leads with the US', () => {

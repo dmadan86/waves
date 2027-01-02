@@ -221,7 +221,9 @@ export function BigBills({
               <Button
                 style={{ marginTop: theme.spacing.md, minWidth: '58%', alignSelf: 'center' }}
                 label={c.addBigBill}
-                icon={<Ionicons name="add" size={iconSize.lg} color={theme.color.onBrand} />}
+                icon={
+                  <Ionicons name="add" size={iconSize.lg} color={theme.color.onButtonPrimary} />
+                }
                 onPress={() => router.push(addRoute(groupId, ''))}
               />
             </View>

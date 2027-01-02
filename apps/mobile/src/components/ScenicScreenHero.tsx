@@ -123,7 +123,7 @@ export function HeroPillButton({
   const solid = variant === 'solid';
   // Filled, the ink is the wash's own darkest stop on white; hollow, the pill
   // *is* the wash, so the ink is the white everything else on the panel uses.
-  const ink = solid ? (gradient[0] ?? theme.color.brand) : theme.color.onBrand;
+  const ink = solid ? (gradient[0] ?? theme.color.brand) : theme.color.fixedWhite;
   return (
     <Pressable
       accessibilityRole="button"

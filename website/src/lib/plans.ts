@@ -22,7 +22,7 @@ export const receiptScans = { free: 20, pro: 300 } as const;
 /**
  * The same plans in US dollars: USD 1.49 a month, 13.99 a year. Hard-coded on
  * purpose; these mirror the live store prices, not packages/core's plans.ts.
- * The English site leads with them and the other languages keep rupees.
+ * Hindi and Tamil show rupees; every other language shows these.
  */
 export const usdPlans = {
   free: { monthly: 0, yearly: 0 },
@@ -31,9 +31,9 @@ export const usdPlans = {
 
 export type PlanId = keyof typeof plans;
 
-/** Prices for a locale: dollars for English, rupees for the regional languages. */
+/** Prices for a locale: rupees for Hindi and Tamil, dollars for the rest. */
 export function plansFor(locale: string) {
-  const usd = locale === 'en';
+  const usd = locale !== 'hi' && locale !== 'ta';
   const table = usd ? usdPlans : plans;
   const money = (n: number) => (usd ? `$${n.toFixed(n % 1 ? 2 : 0)}` : `₹${n}`);
   const saving = (id: PlanId) => {

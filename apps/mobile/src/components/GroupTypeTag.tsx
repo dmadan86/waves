@@ -76,7 +76,7 @@ export function GroupTypeTag({
     }
   })();
   const bg = onBrand ? 'rgba(255,255,255,0.18)' : tint.bg;
-  const fg = onBrand ? theme.color.onBrand : tint.fg;
+  const fg = onBrand ? theme.color.fixedWhite : tint.fg;
   return (
     <View
       accessibilityElementsHidden

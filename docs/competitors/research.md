@@ -93,6 +93,104 @@ Method: each app's own home page, read on 2026-12-15 (WebFetch, and curl where W
 | Splitwise: "Currency conversion" and "Receipt scanning" are listed as Pro features; free plan has a daily expense limit (existing rows above)                                                                                                                                            | https://www.splitwise.com, Splitwise help page                           |
 | Waves facts on the page come from W in website/src/content/competitors.ts: offline, every currency with a rate you set (not live), simplifies debts (Fewer repayments), free account to join (no guest mode in a group link), ads on Free                                                | this repo                                                                |
 
+## Beem, GoPay and DANA, checked 2027-01-03
+
+### Rivals: Beem, GoPay Split Bill, DANA Split Bill (checked 3 Jan 2027)
+
+Rule: "Not listed" = not found on the pages opened, not proof the feature is absent.
+Blocked: beem.com.au/support and beemit.com.au returned 403 (not read); docs.beem.com.au failed TLS. dana.id pages timed out directly and were read through the r.jina.ai reader. Quotes are in the page's own language.
+
+URL keys
+
+- PDS = https://a.storyblok.com/f/164765/x/e3aca60eed/beem_pds_tc-june-2026-final-v3-clean.pdf (dated June 2026; newer than the June 2025 PDS in the brief)
+- BIOS = https://apps.apple.com/au/app/beem-digital-wallet/id1363864739
+- BPLAY = https://play.google.com/store/apps/details?id=it.beem.app
+- G26 = https://gopay.co.id/blog/split-bill-aplikasi-gopay (dated 10 September 2026; JSON-LD says 2024-03-18)
+- GLIB = https://gopay.co.id/blog/split-bill-liburan (20 Aug 2025)
+- GAI = https://gopay.co.id/blog/patungan-pakai-fitur-split-bill-ai (4 Oct 2024)
+- GOLD = https://gopay.co.id/blog/patungan-pakai-gopay (15 Feb 2022, old; chat-group flow)
+- GTC = https://gopay.co.id/syarat-dan-ketentuan ("Mulai berlaku sejak 10 Juni 2021")
+- GPLUS = https://gopay.co.id/gopay-plus
+- GLIM = https://gopay.co.id/bantuan/tentang-gopay/berapa-batas-saldo-gopay-saya (2023-06-30)
+- GIOS = https://apps.apple.com/id/app/id6446321594 (?l=id for Indonesian)
+- GPLAY = https://play.google.com/store/apps/details?id=com.gojek.gopay
+- DHELP = https://www.dana.id/help-center/article/bagaimana-cara-menggunakan-fitur-minta-uang-atau-split-bill-atau-patungan (no date)
+- DGUIDE = https://www.dana.id/blog/panduan-lengkap-cara-menggunakan-fitur-split-bill-di-aplikasi-dana/ (23 Sep 2025)
+- DWHAT = https://www.dana.id/blog/apa-itu-split-bill-dan-manfaatnya-untuk-patungan-lebih-praktis/ (13 May 2026)
+- DONLINE = https://www.dana.id/blog/cara-split-bill-online-pakai-fitur-dana-split-bill/ (15 May 2026)
+- DPADEL = https://www.dana.id/blog/main-padel-bareng-teman-anti-ribet-patungan-sewa-court-pakai-dana/ (31 Oct 2026)
+- DIOS = https://apps.apple.com/id/app/id1437123008
+- DPLAY = https://play.google.com/store/apps/details?id=id.dana
+
+### Beem (Australia)
+
+| fact                | value                                                                               | quote                                                                                        | URL             |
+| ------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------- |
+| Price/fees          | Free; no Beem fees now; card issuer may charge                                      | "There are currently no fees charged by us for using the Beem facility."                     | PDS s5(a)       |
+| Country             | Registration in Australia + AU address                                              | "be registered from within Australia with an Australian residential address"                 | PDS s3.1        |
+| ID                  | Identity verified before approval                                                   | "after collecting and verifying your identification information"                             | PDS s1.2(d)     |
+| Card                | Needed to pay/receive, not to track groups                                          | "valid Visa or Mastercard debit card attached to an Australian bank account is required"     | BIOS            |
+| Age                 | 14+ per PDS (store ratings differ: iOS 16+, Play 3+)                                | "be aged 14 or over"                                                                         | PDS s3.1        |
+| Group vs one-off    | Both: ongoing groups and payment requests                                           | "You can even create multiple groups for friends, family or workmates." / "who-owes-what"    | BIOS            |
+| Balance netting     | Fewest payments                                                                     | "least amount of payments are required to settle up"                                         | PDS s2.2(d)     |
+| Uneven splits       | Not listed                                                                          |                                                                                              |                 |
+| Receipt scanning    | Not listed                                                                          |                                                                                              |                 |
+| Currencies          | AUD only for payments                                                               | "can currently only be used for payments in Australian dollars"                              | PDS s6.8        |
+| Offline             | Needs internet                                                                      | "not connected to the internet" (app cannot be used)                                         | PDS risks (d)   |
+| Voice entry         | Not listed (listing says "Supports Siri", not expense entry)                        | "Use this app with Siri"                                                                     | BIOS            |
+| Export              | Transaction history, via web wallet                                                 | "view and export your transaction history via the Beem web wallet"                           | PDS s4.5(c)     |
+| Store languages     | English (iOS); Play: not listed                                                     | "Languages English"                                                                          | BIOS            |
+| Platforms           | iOS 15+, Android; web wallet for history/export                                     | "Android or iPhone devices" / "web application that allows you to export, filter and search" | PDS definitions |
+| In-app payment      | Yes                                                                                 | "You can then pay via Beem or outside of the app using cash."                                | PDS s2.2(d)     |
+| Limits              | Pay $2,000/day, send $10,000/month, receive $10,000/month                           | "The maximum amount you can pay through the Beem app in one day is $2,000."                  | PDS s4.3-4.4    |
+| Everyone needs app? | To pay via Beem yes; group members without it: Not listed (cash settlement allowed) | "other Beem users registered within Australia"                                               | PDS s2.2(a)     |
+| Page date           | PDS June 2026; iOS 5.3.13 23/12/2026; Play 22 Dec 2026                              | "Dated June 2026"                                                                            | PDS             |
+
+Better than a no-money expense tracker: (1) settle inside the app by debit card, no bank details ("No bank details needed.", BIOS); (2) request payment / custom-amount QR ("generate a custom QR code", PDS s2.2(e)); (3) scheduled/recurring payments and BPAY (PDS s2.2(g),(i)).
+
+### GoPay Split Bill (Indonesia)
+
+| fact                     | value                                                                                                  | quote                                                                                                                                   | URL   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| Price/fees               | App free; Split Bill fee: Not listed (old 2022 post: friend transfer no extra fee)                     | "tanpa biaya tambahan"                                                                                                                  | GOLD  |
+| Country                  | Indonesian-law terms; country restriction for split: Not listed                                        | "berdasarkan hukum Republik Indonesia"                                                                                                  | GTC   |
+| Age                      | 21+ or married per GoPay terms (terms effective 2021)                                                  | "berusia minimal 21 tahun atau telah menikah" (otherwise parent/guardian approval: "telah disetujui oleh orang tua atau pengampu Anda") | GTC   |
+| ID                       | Needed for GoPay Plus: eKTP (citizens) or passport (foreigners). Whether split needs Plus: Not listed  | "eKTP untuk Warga Negara Indonesia dan PASPOR untuk Warga Negara Asing"                                                                 | GPLUS |
+| Card                     | Not listed                                                                                             |                                                                                                                                         |       |
+| Group vs one-off         | Per-bill request with paid status and history; ongoing running balance: Not listed                     | "meminta seseorang membayar bagiannya"                                                                                                  | G26   |
+| Uneven splits            | Yes, equal or set amounts                                                                              | "Bagi rata atau Tentuin nominal"                                                                                                        | G26   |
+| Receipt scanning         | Yes, OCR, includes tax/service; ">90% accuracy" claim                                                  | "Cukup dengan memfoto struk, teks otomatis terbaca dengan akurasi lebih dari 90%"                                                       | GAI   |
+| Currencies               | Not listed for split (limits stated in Rupiah)                                                         |                                                                                                                                         |       |
+| Offline / Voice / Export | Not listed (has monthly spending recap, not export)                                                    | "rekap bulanan, grafik mingguan"                                                                                                        | GLIB  |
+| Store languages          | iOS "English" (description also available in Indonesian); Play: not listed                             | "Languages English"                                                                                                                     | GIOS  |
+| Platforms                | iOS 15+, Android; web: Not listed                                                                      | "Requires iOS 15.0 or later."                                                                                                           | GIOS  |
+| In-app payment           | Yes, choose method; payer can reject with a note                                                       | "Bayar bagianmu" / "Tolak permintaan ini"                                                                                               | G26   |
+| Limits                   | Wallet balance Rp2m (basic) / Rp20m (Plus); monthly incoming Rp20m / Rp40m. Split-specific: Not listed | "Sudah upgrade akun GoPay ke GoPay Plus: Rp20.000.000"                                                                                  | GLIM  |
+| Group size               | 51 incl. creator (2022 chat flow, may be stale)                                                        | "Batas maksimal anggota grup adalah 51 orang"                                                                                           | GOLD  |
+| Everyone needs app?      | Friend without GoPay/Gojek is notified by WhatsApp (2024); how they pay: Not listed                    | "notifikasi tagihan akan dikirimkan melalui aplikasi Whatsapp"                                                                          | GAI   |
+| Page date                | 10 Sep 2026 article; Play updated 17 Des 2026                                                          | "10 September 2026"                                                                                                                     | G26   |
+
+Better than a no-money tracker: (1) receipt photo to payment requests ("Cukup foto struk, lalu transaksi akan langsung ditagih di e-wallet GoPay.", GPLAY); (2) payment inside the app and status flips to done automatically ("status pembayaran kamu akan otomatis diperbarui menjadi Selesai", G26); (3) start a split from a real recent transaction ("Bikin dari transaksi terakhirmu", G26).
+
+### DANA Split Bill / Patungan (Indonesia)
+
+| fact                                  | value                                                                                                                      | quote                                                                        | URL            |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------- |
+| Price/fees                            | App free; split fee: Not listed                                                                                            | "Free"                                                                       | DIOS           |
+| Country / ID / card / age             | Not listed (terms page body did not load; App Store rating 9+)                                                             | "9+ Years"                                                                   | DIOS           |
+| Group vs one-off                      | Per-bill request with paid/unpaid view; ongoing running balance: Not listed                                                | "melihat siapa yang sudah membayar dan siapa yang belum"                     | DONLINE        |
+| Uneven splits                         | Yes                                                                                                                        | "dibagi rata, atau kamu bisa mengaturnya per partisipan"                     | DHELP          |
+| Receipt scanning                      | Not listed                                                                                                                 |                                                                              |                |
+| Currencies / Offline / Voice / Export | Not listed                                                                                                                 |                                                                              |                |
+| Store languages                       | English and Indonesian (iOS)                                                                                               | "Languages English and Indonesian"                                           | DIOS           |
+| Platforms                             | iOS 15+, Android; web version of split: Not listed                                                                         | "Requires iOS 15.0 or later."                                                | DIOS           |
+| In-app payment                        | Yes                                                                                                                        | "bisa langsung membayar melalui aplikasi DANA"                               | DWHAT          |
+| Limits                                | Not listed                                                                                                                 |                                                                              |                |
+| Everyone needs app?                   | CONFLICT: help page says add DANA users; blog says link/QRIS works if friend not in DANA contacts. Do not claim either way | "Tambahkan partisipan pengguna DANA" vs "membagikan tautan (link) atau QRIS" | DHELP / DGUIDE |
+| Page date                             | Help: none; newest blog 31 Oct 2026; Play updated 20 Des 2026                                                              |                                                                              | DPADEL         |
+
+Better than a no-money tracker: (1) friends pay in DANA from the request ("Teman yang menerima permintaan tersebut bisa langsung membayar melalui aplikasi DANA.", DWHAT); (2) share a request as link or QR ("bagikan kode QR atau link", DHELP); (3) see who has paid (DONLINE).
+
 ## Dropped / not covered
 
 - No named app was found to be discontinued. SpendSync, Gully, yelepaise (India) were found but are early or unverified, so not given pages. Regional candidates for later: Revolut Group Bills (UK), Beem (AU), Ziina (UAE), Splyt (US) - sources below.
