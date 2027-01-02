@@ -5,6 +5,7 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and each secti
 ## Unreleased
 
 - Fixed: in dark mode the name and balance at the top of a group were too dark to read.
+- Fixed: in dark mode the top of an expense, and some buttons and icons, were too dark to read.
 - Fixed: Settings could show "Something went wrong" instead of opening.
 - Offline voice on Android: download Tamil, Hindi or Arabic once in Settings, and Waves can hear it on the phone with no connection.
 - Fixed: on iPhone the amount box could hide the first digit while you typed, so 1200 looked like 200.

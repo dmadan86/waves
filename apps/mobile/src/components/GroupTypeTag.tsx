@@ -5,7 +5,6 @@ import { View } from 'react-native';
 import { Text, useTheme } from '@waves/ui';
 
 import { GroupType } from '@/data/types';
-import { PHOTO_INK } from '@/lib/photoInk';
 import { useStrings } from '@/i18n';
 import {
   groupTypeTag,
@@ -77,7 +76,7 @@ export function GroupTypeTag({
     }
   })();
   const bg = onBrand ? 'rgba(255,255,255,0.18)' : tint.bg;
-  const fg = onBrand ? PHOTO_INK : tint.fg;
+  const fg = onBrand ? theme.color.fixedWhite : tint.fg;
   return (
     <View
       accessibilityElementsHidden

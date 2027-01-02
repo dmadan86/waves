@@ -40,7 +40,7 @@ function namesLostByCompiler(code: string, filename: string): string[] {
   const built = babel.transformSync(code, { ...options, plugins: [compilerPlugin] }).code;
   return globals(babel.parseSync(built, options)).filter(
     // `Symbol` and `undefined` are the compiler's own, and exist everywhere.
-    (name) => !before.has(name) && !(name in globalThis),
+    (name) => !before.has(name) && name !== 'Symbol' && name !== 'undefined',
   );
 }
 

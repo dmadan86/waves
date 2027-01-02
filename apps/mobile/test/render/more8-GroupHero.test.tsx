@@ -151,11 +151,12 @@ describe('GroupHero', () => {
         scheme,
       );
       return ['Weekend trip', 'You owe', 'Asha says', 'Not received'].map((words) => {
+        expect(out).toContain(words);
         const before = out.slice(0, out.lastIndexOf(words));
         return before.slice(before.lastIndexOf('style="')).match(/color:[^;"]+/)?.[0];
       });
     };
     expect(colours('dark')).toEqual(colours('light'));
-    expect(new Set(colours('dark')).size).toBe(1);
+    expect(new Set(colours('dark'))).toEqual(new Set(['color:rgba(255,255,255,1.00)']));
   });
 });

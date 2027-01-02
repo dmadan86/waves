@@ -237,13 +237,13 @@ function Banner() {
               style={{ paddingStart: 14, paddingEnd: 8, height: 34, justifyContent: 'center' }}
             >
               <Row style={{ alignItems: 'center', gap: 2 }}>
-                <Text style={{ fontSize: 13.5, fontWeight: '700', color: theme.color.onBrand }}>
+                <Text style={{ fontSize: 13.5, fontWeight: '700', color: theme.color.fixedWhite }}>
                   {t.otaUpdates.bannerRestart}
                 </Text>
                 <Ionicons
                   name={directionalIcon('chevron-forward')}
                   size={14}
-                  color={theme.color.onBrand}
+                  color={theme.color.fixedWhite}
                 />
               </Row>
             </Gradient>

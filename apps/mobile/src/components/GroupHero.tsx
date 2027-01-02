@@ -38,7 +38,6 @@ import { HeroPillButton } from '@/components/ScenicScreenHero';
 import { HOME_HERO_PHOTOS } from '@/components/home/HomeHeroBackground';
 import { PersonAvatar } from '@/components/PersonAvatar';
 import { useHomeHero } from '@/lib/useHomeHero';
-import { PHOTO_INK } from '@/lib/photoInk';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useBlockedUsers } from '@/data/blocked';
 import { SyncStatusIcon } from '@/components/SyncBanner';
@@ -245,7 +244,7 @@ export function GroupHero({
   // Every photo is busy or bright, so the ink is always light, over a scrim.
   const hero = useHomeHero();
   const darkInk = false;
-  const ink = PHOTO_INK;
+  const ink = theme.color.fixedWhite;
   const pillInk = theme.color.brand;
   const shownMembers = members.slice(0, MAX_FACES);
   const extraMembers = Math.max(0, members.length - shownMembers.length);

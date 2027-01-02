@@ -8,7 +8,6 @@ import { GroupPhoto } from '@/components/GroupPhoto';
 import { useStrings } from '@/i18n';
 import { useBalanceHidden } from '@/lib/balanceHidden';
 import { router, useGoBack } from '@/lib/navigation';
-import { PHOTO_INK } from '@/lib/photoInk';
 import type { GroupRow } from '@/data/types';
 
 /** The group hero folded to one row: back, tile, name and balance, add expense. */
@@ -42,7 +41,7 @@ export function GroupSlimBar({
   const goBack = onBack ?? defaultBack;
   const { hidden: stored, ready } = useBalanceHidden();
   const masked = hiddenOverride ?? (stored || !ready);
-  const ink = PHOTO_INK;
+  const ink = theme.color.fixedWhite;
   const whole = myBalance < 0n ? -myBalance : myBalance;
   return (
     <Row style={{ flex: 1, gap: theme.spacing.sm, alignItems: 'center' }}>
