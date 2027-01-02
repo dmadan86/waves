@@ -38,6 +38,8 @@ const buttonLabels: Record<string, { play: string; pause: string }> = {
   ta: { play: 'வீடியோவை இயக்கு', pause: 'வீடியோவை இடைநிறுத்து' },
   hi: { play: 'वीडियो चलाएँ', pause: 'वीडियो रोकें' },
   ar: { play: 'تشغيل الفيديو', pause: 'إيقاف الفيديو مؤقتًا' },
+  de: { play: 'Video abspielen', pause: 'Video anhalten' },
+  id: { play: 'Putar video', pause: 'Jeda video' },
 };
 
 export function LazyVideo({

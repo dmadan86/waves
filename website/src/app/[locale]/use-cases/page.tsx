@@ -30,13 +30,20 @@ const sections: { id: string; heading: string; slugs: string[] }[] = [
       'split-bills-with-roommates',
       'couple-expense-tracker',
       'college-student-expense-splitter',
+      'share-house-bills-australia',
+      'split-rent-dubai-uae',
       'split-rent-india',
     ],
   },
   {
     id: 'trips-h',
     heading: 'Travel and trips',
-    slugs: ['trip-expense-splitter', 'road-trip-expense-splitter'],
+    slugs: [
+      'trip-expense-splitter',
+      'road-trip-expense-splitter',
+      'europe-trip-expense-splitter',
+      'bali-trip-expense-splitter',
+    ],
   },
   {
     id: 'social-h',

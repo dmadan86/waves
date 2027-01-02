@@ -97,6 +97,8 @@ const scriptFont: Record<Locale, string> = {
   ar: notoArabic.variable,
   hi: notoDevanagari.variable,
   ta: notoTamil.variable,
+  de: '',
+  id: '',
 };
 
 export function generateStaticParams() {

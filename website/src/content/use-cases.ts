@@ -640,6 +640,214 @@ export const useCases: UseCase[] = [
       },
     ],
   },
+  {
+    slug: 'share-house-bills-australia',
+    title: 'Split share house bills in Australia | Waves',
+    description:
+      'Split rent, bond, power, internet and groceries with housemates in Australia. Free plan with no daily limits; copy a PayID to settle up. Works offline.',
+    eyebrow: 'Share houses in Australia',
+    h1: 'Split share house bills in Australia, and settle up by PayID',
+    intro:
+      'Rent, bond, power, internet, the weekly shop. Keep them in one group for the house, see who owes what, and pay each other from your own bank app.',
+    steps: [
+      {
+        title: 'Make a group for the house',
+        body: 'Send housemates a link or show them the QR code. They join in a browser or the app with a free account.',
+      },
+      {
+        title: 'Add bills as they land',
+        body: 'Type the bill, scan the receipt or say it. Choose who paid and how it splits. Amounts can be in Australian dollars or any other currency.',
+      },
+      {
+        title: 'Settle up by PayID',
+        body: 'The phone app shows who pays whom, with the PayID and the amount to copy into your bank app. You make the payment there, then record it in Waves.',
+      },
+    ],
+    points: [
+      {
+        title: 'Different rooms, different rent',
+        body: 'Split by exact amounts, shares or percentages, so the housemate with the ensuite pays more and everyone can see why.',
+      },
+      {
+        title: 'Keep the bond on record',
+        body: 'Add the bond as an expense when it is paid, with who put in what. When someone moves out, the numbers are still there.',
+      },
+      {
+        title: 'No daily cap on Free',
+        body: 'People, expenses and settling up are unlimited on the Free plan, which has ads on some screens. Pro removes them; the app store shows the price in Australian dollars.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Does Waves send the money by PayID?',
+        a: 'No. The phone app shows your housemate’s PayID and the exact amount to copy, and you pay in your own bank app. Waves is not a bank and never holds your money.',
+      },
+      {
+        q: 'Rent is weekly but bills are quarterly. Does that work?',
+        a: 'Yes. Add each one when it is due and split it your way. The balance covers all of them, so you can settle whenever suits the house.',
+      },
+      {
+        q: 'Can a housemate use it without installing the app?',
+        a: 'Yes. They can open the group in a browser. Joining needs a free account.',
+      },
+    ],
+  },
+  {
+    slug: 'split-rent-dubai-uae',
+    title: 'Split rent and bills in Dubai and the UAE | Waves',
+    description:
+      'Split rent, DEWA, chiller, internet and groceries with flatmates in Dubai, Abu Dhabi and Sharjah. In dirhams, in Arabic or English, with no daily limits.',
+    eyebrow: 'Flatmates in the UAE',
+    h1: 'Split rent and bills with flatmates in Dubai and across the UAE',
+    intro:
+      'Rent cheques, DEWA, chiller, internet, the cleaner, groceries. One group keeps them in dirhams and shows each flatmate what they owe.',
+    steps: [
+      {
+        title: 'Add who paid the big bills',
+        body: 'When one flatmate covers the rent cheque or the deposit, add it once and split it. Everyone sees their share straight away.',
+      },
+      {
+        title: 'Add the monthly ones',
+        body: 'Type it, scan the bill or say it in Arabic, English, Hindi or Tamil. You check every entry before it is saved.',
+      },
+      {
+        title: 'Settle in the app you use',
+        body: 'Waves shows who pays whom. Copy your flatmate’s Aani number or bank details from the phone app, pay in your own app, then record it. Cash works too.',
+      },
+    ],
+    points: [
+      {
+        title: 'In Arabic, right to left',
+        body: 'The whole app is available in Arabic, and each person picks their own language, so a mixed flat can share one group.',
+      },
+      {
+        title: 'Dirhams, and home currencies too',
+        body: 'Each expense keeps the currency it was spent in. Useful when a flatmate pays for a flight or sends money home in another currency.',
+      },
+      {
+        title: 'Rooms of different sizes',
+        body: 'Split by exact amounts, shares or percentages, so the master bedroom pays its part and a partition pays less.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Does Waves pay my flatmate through Aani?',
+        a: 'No. The phone app shows the number registered with Aani and the amount to copy. You make the payment in your bank’s app or the Aani app. Waves never holds your money.',
+      },
+      {
+        q: 'Is the app in Arabic?',
+        a: 'Yes, laid out right to left, and voice entry understands Arabic.',
+      },
+      {
+        q: 'What does it cost in the UAE?',
+        a: 'The Free plan has no time limit and has ads on some screens. Pro has no ads; your app store shows the local price before you subscribe.',
+      },
+    ],
+  },
+  {
+    slug: 'europe-trip-expense-splitter',
+    title: 'Split costs on a Europe trip, in any currency | Waves',
+    description:
+      'Split hotels, trains and dinners on a trip around Europe. Euros, francs, pounds and koruna in one group, with the rate you choose. Works without signal.',
+    eyebrow: 'Trips around Europe',
+    h1: 'Split the costs of a Europe trip, whatever the currency',
+    intro:
+      'Euros in Berlin and Barcelona, francs in Zurich, koruna in Prague, pounds in London. Add each cost as you pay it and let one group keep the total.',
+    steps: [
+      {
+        title: 'Start one group for the trip',
+        body: 'Pick the currency you want to settle in and share the link. Everyone adds what they pay along the way.',
+      },
+      {
+        title: 'Add costs in the local currency',
+        body: 'Each expense keeps the currency it was spent in. Use the day’s market rate, the rate your card gave you, or one rate for the whole trip.',
+      },
+      {
+        title: 'Settle once at the end',
+        body: 'Waves works out a short list of payments. Pay by bank transfer, Wise, Revolut, PayPal or cash, then record it.',
+      },
+    ],
+    points: [
+      {
+        title: 'Works on the train',
+        body: 'Adding, editing and splitting work with no signal. Expenses are saved on your phone and sync when you reconnect.',
+      },
+      {
+        title: 'Not everyone joins everything',
+        body: 'Choose who was there for each cost, so the friend who skipped the museum does not pay for it.',
+      },
+      {
+        title: 'No limit on currencies',
+        body: 'Every ISO 4217 currency is included on the Free plan, with unlimited people and expenses.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Which exchange rate does Waves use?',
+        a: 'You choose: the day’s market rate, the rate you actually got for one bill, or one rate for the whole trip. The rate is fixed when the expense is saved, so old totals do not move.',
+      },
+      {
+        q: 'Can we settle with an IBAN?',
+        a: 'Yes. The Waves phone app can show the other person’s IBAN and the amount to copy. You make the transfer in your own bank app, then record it.',
+      },
+      {
+        q: 'Is the app in German, French or Spanish?',
+        a: 'Not yet. The app is in English, Hindi, Tamil and Arabic.',
+      },
+    ],
+  },
+  {
+    slug: 'bali-trip-expense-splitter',
+    title: 'Split Bali trip costs in rupiah or your currency | Waves',
+    description:
+      'Split the villa, scooters, drivers and dinners on a Bali trip. Add costs in rupiah, settle in your own currency, and keep going without signal.',
+    eyebrow: 'Trips to Bali and Indonesia',
+    h1: 'Split the costs of a Bali trip without counting zeros',
+    intro:
+      'The villa was paid in dollars, the driver in cash, dinner in rupiah. Put it all in one group and settle in one currency when you get home.',
+    steps: [
+      {
+        title: 'Set up the group before you fly',
+        body: 'Add the villa and flights that are already paid, and choose the currency you want to settle in.',
+      },
+      {
+        title: 'Add rupiah as you spend',
+        body: 'Type or say “dinner 850,000 rupiah”, or scan the receipt. Waves shows the amount so you can check the zeros before saving.',
+      },
+      {
+        title: 'Settle at home',
+        body: 'Waves converts each cost at the rate you chose and shows who pays whom. Pay by bank transfer, PayID, Wise, PayPal or cash, then record it.',
+      },
+    ],
+    points: [
+      {
+        title: 'Cash counts too',
+        body: 'Scooters, warungs and drivers often take cash. Add it in a few seconds, before anyone forgets.',
+      },
+      {
+        title: 'Your rate, not a guess',
+        body: 'Use the rate from the ATM or money changer for the whole trip, so the numbers match what you really paid.',
+      },
+      {
+        title: 'No signal needed',
+        body: 'Add expenses on the boat or up the volcano. They are saved on your phone and sync later.',
+      },
+    ],
+    faq: [
+      {
+        q: 'Can friends in different countries settle up?',
+        a: 'Yes. Each person can pay in their own way, such as a bank transfer, Wise, Revolut or PayPal, and you record the payment in Waves.',
+      },
+      {
+        q: 'Does Waves work with QRIS, GoPay or DANA?',
+        a: 'Waves does not connect to them. Pay in the app you already use, then add the expense or record the payment in Waves.',
+      },
+      {
+        q: 'Is it free?',
+        a: 'Yes, with unlimited people, expenses and currencies. Free has ads on some screens; Pro has none.',
+      },
+    ],
+  },
 ];
 
 export const findUseCase = (slug: string) => useCases.find((u) => u.slug === slug);

@@ -1,0 +1,2310 @@
+{
+  "meta": {
+    "title": "Waves: Kosten teilen App für WG, Urlaub & Gruppen",
+    "description": "Kosten teilen mit Freunden und WG: Gruppenkosten im Urlaub abrechnen, Familienbudget und Teamausgaben im Blick. Kostenlos für iPhone, Android und Web.",
+    "ogAlt": "Waves – gemeinsam aufteilen, verfolgen und abrechnen",
+    "priceCurrency": "EUR"
+  },
+  "nav": {
+    "features": "Funktionen",
+    "how": "So geht’s",
+    "security": "Sicherheit",
+    "pricing": "Preise",
+    "faq": "FAQ",
+    "download": "App laden",
+    "openApp": "Web-App öffnen",
+    "signIn": "Anmelden",
+    "dashboard": "Übersicht",
+    "menu": "Menü",
+    "close": "Schließen",
+    "language": "Sprache",
+    "theme": "Design",
+    "themeSystem": "System",
+    "themeLight": "Hell",
+    "themeDark": "Dunkel",
+    "skip": "Zum Inhalt",
+    "agents": "KI-Assistent",
+    "offline": "Offline",
+    "voice": "KI-Spracheingabe",
+    "wearables": "Uhr & Widgets",
+    "companies": "Für Firmen",
+    "personal": "Dein Geld",
+    "github": "Waves auf GitHub",
+    "home": "Familie"
+  },
+  "stores": {
+    "downloadOn": "Laden im",
+    "getItOn": "JETZT BEI",
+    "appStore": "App Store",
+    "googlePlay": "Google Play",
+    "soon": "Bald verfügbar",
+    "label": "App holen"
+  },
+  "hero": {
+    "openWeb": "Web-App öffnen",
+    "titleStart": "Kosten teilen mit Freunden.",
+    "titleAccent": "In Sekunden abgerechnet.",
+    "subtitle": "Teile Miete, Reisen und Gruppenessen auf, sieh, wer wem was schuldet, und gleiche per PayPal, Überweisung oder bar aus. Kostenlos starten, dazu 15 Tage Pro geschenkt.",
+    "trust": [
+      "Neue Konten bekommen 15 Tage Pro gratis",
+      "Keine Kreditkarte nötig",
+      "Funktioniert offline"
+    ],
+    "ctaBusiness": "Du führst eine Firma? Waves für Unternehmen",
+    "split": {
+      "result": "Sam schuldet Asha 28 $"
+    },
+    "demo": {
+      "nav": "Waves in Aktion",
+      "pause": "Animation anhalten",
+      "play": "Animation abspielen",
+      "label": "Animiertes Beispiel in fünf Szenen. Am Tisch: Du sagst „Dinner 90, split with everyone“ (Essen 90, auf alle aufteilen), bestätigst, und alle werden benachrichtigt. An deiner Uhr: Du sagst „Fuel 60“ (Tanken 60); es wird zum Prüfen gespeichert, ein Tipp auf dem Handy teilt es mit der Fahrgemeinschaft, und eine Freundin oder ein Freund erfährt, dass 15 $ offen sind. Kein Netz: Eine Ausgabe wird auf dem Handy gespeichert und synchronisiert, sobald du wieder online bist. Bei der Arbeit: Jemand am Steuer fotografiert einen Tankbeleg, die Chefin oder der Chef wird benachrichtigt und gibt ihn frei. Zu Hause: „Groceries 54“ (Lebensmittel 54) geht vom gemeinsamen Monatsbudget ab, und niemand schuldet niemandem etwas.",
+      "steps": ["Am Tisch", "An der Uhr", "Kein Netz", "Bei der Arbeit", "Zu Hause"],
+      "owed": "Du bekommst",
+      "table": {
+        "group": "Lissabon-Reise",
+        "rows": [
+          ["Taxi", "$18"],
+          ["Museum", "$36"]
+        ],
+        "bal": ["$27", "$94.50"],
+        "say": "Dinner 90, split with everyone",
+        "item": "Abendessen",
+        "amount": "$90",
+        "meta": "Du hast bezahlt · 4 Personen · je 22,50 $",
+        "confirm": "Bestätigen",
+        "edit": "Ändern",
+        "added": "Zur Lissabon-Reise hinzugefügt",
+        "notified": "Alle benachrichtigt"
+      },
+      "watch": {
+        "group": "Fahrgemeinschaft",
+        "rows": [
+          ["Kaffee", "$12"],
+          ["Maut", "$8"]
+        ],
+        "bal": ["$10", "$55"],
+        "say": "Fuel 60",
+        "saved": "Zum Prüfen gespeichert",
+        "savedNote": "Auf dem Handy prüfen",
+        "item": "Tanken",
+        "amount": "$60",
+        "from": "Von deiner Uhr",
+        "split": "Mit Fahrgemeinschaft teilen",
+        "done": "Durch 4 geteilt · je 15 $",
+        "notifTitle": "Du schuldest 15 $",
+        "notifBody": "Tanken in Fahrgemeinschaft",
+        "now": "jetzt"
+      },
+      "offline": {
+        "group": "Bergtour",
+        "rows": [
+          ["Zeltplatz", "$80"],
+          ["Gas für den Kocher", "$20"]
+        ],
+        "bal": ["$50", "$80"],
+        "off": "Kein Netz · auf diesem Handy gespeichert",
+        "on": "Wieder online · synchronisiert",
+        "typed": "Abendessen 40",
+        "item": "Abendessen",
+        "amount": "$40",
+        "waiting": "Wartet auf Sync",
+        "synced": "Synchronisiert",
+        "updated": "Alle sehen die neuen Salden"
+      },
+      "work": {
+        "group": "Harbor Vans",
+        "rows": [
+          ["Reifen", "$120"],
+          ["Parken", "$12"]
+        ],
+        "pending": "Wartet auf Freigabe",
+        "item": "Tanken",
+        "amount": "$64",
+        "sent": "An Harbor Vans gesendet",
+        "notifTitle": "Ana hat eine Ausgabe eingereicht",
+        "notifBody": "64 $ · Tanken",
+        "who": "Ana",
+        "approve": "Freigeben",
+        "approved": "Freigegeben"
+      },
+      "home": {
+        "group": "Zuhause",
+        "rows": [
+          ["Miete", "$900"],
+          ["Strom", "$60"]
+        ],
+        "left": "Rest diesen Monat",
+        "bal": ["$666", "$612"],
+        "say": "Groceries 54",
+        "item": "Lebensmittel",
+        "amount": "$54",
+        "added": "Zu „Zuhause“ hinzugefügt",
+        "even": "Niemand schuldet etwas"
+      }
+    }
+  },
+  "explore": {
+    "eyebrow": "Waves entdecken",
+    "titleStart": "Acht Zugänge.",
+    "titleAccent": "Ein Kontobuch.",
+    "lead": "Alles hier geht im Gratis-Tarif, ohne Karte bei der Anmeldung. Wähl einen Einstieg – deine Salden kommen überallhin mit.",
+    "alsoLabel": "Außerdem",
+    "facts": ["Für immer 0 $", "Ohne Karte", "Open Source"],
+    "cards": [
+      {
+        "id": "split",
+        "label": "Freunde & Reisen",
+        "title": "Aufteilen",
+        "body": "Wie du willst"
+      },
+      {
+        "id": "scan",
+        "label": "Belege",
+        "title": "Scannen",
+        "body": "Rechnung in Sekunden erfasst"
+      },
+      {
+        "id": "voice",
+        "label": "KI-Spracheingabe · 4 Sprachen",
+        "title": "Sag es",
+        "body": "Sagen, Karte prüfen, fertig"
+      },
+      {
+        "id": "settle",
+        "label": "In jeder App zahlen",
+        "title": "Abrechnen",
+        "body": "Ein Tipp öffnet deine Bezahl-App"
+      },
+      {
+        "id": "offline",
+        "label": "Kein Netz",
+        "title": "Offline",
+        "body": "Erst gespeichert, später synchronisiert"
+      },
+      {
+        "id": "ask",
+        "label": "MCP · jeder Assistent",
+        "title": "Fragen",
+        "body": "Deine KI führt Buch"
+      },
+      {
+        "id": "personal",
+        "label": "Persönlich",
+        "title": "Dein Geld",
+        "body": "Budgets, Kredite, Rechnungen"
+      },
+      {
+        "id": "companies",
+        "label": "Teams & Baustellen",
+        "title": "Firmen",
+        "body": "Mit einem Tipp freigeben"
+      }
+    ]
+  },
+  "features": {
+    "label": "Was Waves kann",
+    "items": [
+      {
+        "title": "Belege scannen",
+        "body": "Ausgaben in Sekunden erfassen"
+      },
+      {
+        "title": "Mit allen teilen",
+        "body": "Freunde, Familie oder WG"
+      },
+      {
+        "title": "Ausgaben im Blick",
+        "body": "Sieh, wohin dein Geld geht"
+      },
+      {
+        "title": "Gruppen verwalten",
+        "body": "Reisen, Zuhause, Essen und mehr"
+      },
+      {
+        "title": "Deine Daten bleiben deine",
+        "body": "Privat, sicher und nie verkauft"
+      }
+    ]
+  },
+  "how": {
+    "eyebrow": "So geht’s",
+    "title": "Erfassen, teilen, gemeinsam abrechnen",
+    "subtitle": "Ausgaben erfassen, mit anderen teilen und Salden klar halten – alles in einer App.",
+    "cta": "Loslegen",
+    "steps": [
+      {
+        "title": "Ausgabe erfassen",
+        "body": "Rechnung in Sekunden eintragen."
+      },
+      {
+        "title": "Mit anderen teilen",
+        "body": "Wähle, wer bezahlt hat und wie geteilt wird."
+      },
+      {
+        "title": "Ausgleichen",
+        "body": "In deiner Bezahl-App zahlen und als beglichen markieren."
+      }
+    ],
+    "mock": {
+      "dinner": "Abendessen",
+      "total": "$120",
+      "paidBy": "von dir bezahlt",
+      "type": "Art",
+      "scan": "Scannen",
+      "say": "Sag es",
+      "you": "Du",
+      "sam": "Sam",
+      "priya": "Jess",
+      "each": "$40",
+      "equally": "Gleich",
+      "exact": "Genau",
+      "percent": "%",
+      "samPays": "Sam zahlt dir 40 $",
+      "openPay": "Bezahl-App öffnen",
+      "settled": "Beglichen"
+    }
+  },
+  "moments": {
+    "eyebrow": "Für den Alltag gemacht",
+    "title": "Passt zu all deinen Momenten",
+    "items": [
+      {
+        "title": "Reisen & Urlaub",
+        "body": "Alle Reisekosten der Gruppe an einem Ort.",
+        "alt": "Ein Van an einem sonnigen Strand"
+      },
+      {
+        "title": "Essen gehen",
+        "body": "Rechnungen mit Freunden einfach teilen.",
+        "alt": "Freunde beim Abendessen am Wasser bei Sonnenuntergang"
+      },
+      {
+        "title": "WG & Zuhause",
+        "body": "Gemeinsame Haushaltsausgaben im Blick.",
+        "alt": "Ein helles Wohnzimmer mit Sofas und Pflanzen"
+      },
+      {
+        "title": "Eigene Finanzen",
+        "body": "Auch deine eigenen Ausgaben im Blick.",
+        "alt": "Ein Schreibtisch mit Pflanze, Notizbuch und einer Tasse Kaffee"
+      }
+    ]
+  },
+  "pricing": {
+    "eyebrow": "Wähl deinen Tarif",
+    "title": "Einfache Preise für echte Menschen",
+    "monthly": "Monatlich",
+    "yearly": "Jährlich",
+    "saveUpTo": "Bis zu {pct} % sparen",
+    "perMonth": "/Monat",
+    "perYear": "/Jahr",
+    "billedYearly": "Einmal im Jahr abgerechnet",
+    "groupLabel": "Abrechnungszeitraum",
+    "planLabel": "Tarif",
+    "plans": [
+      {
+        "id": "free",
+        "name": "Gratis",
+        "tagline": "Alles Wichtige, für immer",
+        "badge": "",
+        "features": [
+          "Unbegrenzt Personen, Ausgaben, Währungen und Aufteilungen",
+          "Ausgleichen ohne Limit",
+          "Kurze Werbung ansehen und 6 Credits erhalten; bis zu 30 sammeln",
+          "KI-Spracheingabe: 10 pro Monat, dann 1 Credit · Belegscan 2 · Export 6 · weitere Gruppe 6 (die ersten 2 Gruppen gratis)"
+        ]
+      },
+      {
+        "id": "pro",
+        "name": "Pro",
+        "tagline": "Alles, was du brauchst",
+        "badge": "Empfohlen",
+        "features": [
+          "Keine Werbung",
+          "100 KI-Sprachbefehle pro Monat",
+          "300 Belegscans pro Monat",
+          "Auf bis zu 3 Geräten nutzen"
+        ]
+      }
+    ],
+    "freeNote": "Der Gratis-Tarif finanziert sich durch Werbung: Auf manchen Bildschirmen erscheinen Banner, und du kannst jederzeit eine kurze Werbung für 6 Credits ansehen (bis zu 30). KI-Spracheingabe kostet nach den ersten 10 pro Monat 1 Credit, ein Belegscan nach den ersten 20 pro Monat 2, ein Export 6 und eine weitere Gruppe 6; deine ersten zwei Gruppen sind gratis. Personen, Ausgaben, Währungen, Aufteilungen und Ausgleichen sind unbegrenzt, ohne Karte bei der Anmeldung. Pro ist werbefrei.",
+    "priceNote": "Die angezeigten Preise sind US-Preise. In anderen Ländern zeigt dir der App-Store deinen lokalen Preis. Das Abo schließt du in der App ab. Neue Konten bekommen 15 Tage Pro gratis, ohne Karte.",
+    "ctaFree": "Gratis starten",
+    "ctaPro": "15 Tage Pro gratis testen"
+  },
+  "privacy": {
+    "eyebrow": "Deine Daten gehören dir",
+    "title": "Privat, sicher und nie verkauft.",
+    "body": "Deine Daten gehören dir. Wir verkaufen sie nie. Der Gratis-Tarif finanziert sich durch Werbung, mit Bannern auf manchen Bildschirmen und kurzen Anzeigen, die du für Credits ansehen kannst, nie auf dem Bildschirm zum Ausgleichen. Pro hat keine Werbung.",
+    "cta": "Unser Datenschutzversprechen lesen",
+    "pills": ["Von Haus aus privat", "Nie verkauft", "Deine Daten, dein Eigentum"],
+    "alt": "Ein blaues Schild mit Häkchen, umrahmt von grünen Blättern"
+  },
+  "faq": {
+    "eyebrow": "Häufige Fragen",
+    "title": "Häufig gestellte Fragen",
+    "viewAll": "Alle Fragen anzeigen",
+    "viewLess": "Weniger anzeigen",
+    "helpBefore": "Alles andere? Frag einen Menschen:",
+    "helpEmail": "{supportEmail}",
+    "categoriesLabel": "Themen",
+    "searchPlaceholder": "Fragen durchsuchen",
+    "noResults": "Dazu passt keine Frage. Probier ein anderes Wort oder schreib uns.",
+    "categories": {
+      "all": "Alle",
+      "start": "Erste Schritte",
+      "split": "Aufteilen & Gruppen",
+      "voice": "Sprache & KI",
+      "money": "Zahlungen",
+      "pricing": "Preise",
+      "privacy": "Datenschutz & Daten"
+    },
+    "items": [
+      {
+        "c": "pricing",
+        "q": "Ist Waves wirklich kostenlos?",
+        "a": "Ja. Personen, Ausgaben, Währungen, Aufteilungen, die Offline-Nutzung und das Ausgleichen sind im Gratis-Tarif unbegrenzt, und deine ersten zwei Gruppen sind gratis. Ein paar Dinge kosten Credits, die du durch eine kurze Werbung bekommst. Der Gratis-Tarif läuft nie ab, und neue Konten erhalten zusätzlich 15 Tage Pro gratis, ohne Karte."
+      },
+      {
+        "c": "start",
+        "q": "Müssen alle die App installieren?",
+        "a": "Nein. Teile einen Link oder QR-Code, und alle können beitreten und die Gruppe im Browser ansehen, ohne Download. Zum Beitreten braucht man ein kostenloses Konto, in einer Minute mit Google, Apple oder E-Mail erstellt. Wer später die App will, findet sein Kontobuch dort wieder."
+      },
+      {
+        "c": "split",
+        "q": "Wie kann ich eine Rechnung aufteilen?",
+        "a": "Zu gleichen Teilen, nach genauen Beträgen, nach Anteilen, prozentual oder Posten für Posten. Wähle, wer bezahlt hat und wer dabei war, und Waves rechnet."
+      },
+      {
+        "c": "money",
+        "q": "Überweist Waves Geld?",
+        "a": "Nein, und das ist Absicht. Waves rechnet aus, wer wem wie viel zahlt, und du zahlst mit einer App, die du schon nutzt – Venmo, Zelle, Cash App, PayPal, Überweisung oder Bargeld, und je nach Wohnort PayID, Aani, QRIS, UPI, Pix oder PayNow. Dein Geld läuft nie über uns, und Waves ist keine Bank."
+      },
+      {
+        "c": "voice",
+        "q": "Kann ich Ausgaben per Sprache erfassen?",
+        "a": "Ja. Im Gratis-Tarif sind 10 KI-Sprachbefehle pro Monat enthalten; danach kostet jeder 1 Credit. Pro ist werbefrei und enthält 100 KI-Sprachbefehle pro Monat."
+      },
+      {
+        "c": "start",
+        "q": "Was passiert ohne Netz?",
+        "a": "Erfassen, Bearbeiten und Aufteilen funktionieren weiter. Waves speichert jede Ausgabe zuerst auf deinem Handy, dafür braucht es kein Netz. Bist du wieder verbunden, synchronisiert es im Hintergrund und gleicht ab, was sich inzwischen geändert hat."
+      },
+      {
+        "c": "privacy",
+        "q": "Was macht ihr mit meinen Daten?",
+        "a": "So wenig wie möglich. Das Kontobuch auf deinem Gerät ist verschlüsselt gespeichert, Belegfotos können auf deinem Gerät oder in deinem eigenen Cloud-Speicher bleiben, und wir verkaufen nie Daten. Der Gratis-Tarif finanziert sich durch Werbung, mit Bannern auf manchen Bildschirmen und kurzen Anzeigen für Credits; Pro hat keine. Das gemeinsame Kontobuch liegt auf unserem Server, damit mehrere Handys denselben Stand haben – es ist nicht Ende-zu-Ende-verschlüsselt, und das sagen wir lieber offen."
+      },
+      {
+        "c": "pricing",
+        "q": "Was bringt Pro zusätzlich?",
+        "a": "Pro ist werbefrei und bietet 100 KI-Sprachbefehle und 300 Belegscans pro Monat, nutzbar auf bis zu 3 Geräten. In den USA kostet Pro 1,49 $ im Monat oder 13,99 $ im Jahr; in anderen Ländern gilt der Preis im App-Store."
+      },
+      {
+        "c": "start",
+        "q": "Kann ich jemanden hinzufügen, der nicht bei Waves ist?",
+        "a": "Ja. Ein Name reicht für den Anfang. Man braucht weder App noch Konto, um in deiner Gruppe zu stehen. Schick den Einladungslink, sobald die Person beitreten möchte."
+      },
+      {
+        "c": "start",
+        "q": "Gibt es eine Web-App?",
+        "a": "Ja. Öffne {appHost} in einem beliebigen Browser und melde dich mit demselben Konto an. Gruppen, Ausgaben und Salden sind dieselben wie auf dem Handy. Dein persönliches Geld findest du in der Handy-App."
+      },
+      {
+        "c": "start",
+        "q": "Läuft Waves auf der Uhr? Gibt es Widgets?",
+        "a": "Auf Apple Watch und Wear OS: ja. Sag eine Ausgabe oder stell den Betrag ein, und er landet auf deinem Handy. Widgets für den Startbildschirm gibt es auch für iPhone und Android."
+      },
+      {
+        "c": "start",
+        "q": "Wo kann ich es nutzen?",
+        "a": "Waves hängt an keinem Zahlungsnetzwerk und keiner Banklizenz, es muss also nicht Land für Land eingeführt werden – du kannst es überall nutzen, wo du die App installieren oder die Web-App öffnen kannst. Venmo, Zelle, PayPal, Wise, Revolut, PayID, UPI und andere Bezahl-Apps funktionieren alle gleich: Waves zeigt den Betrag, und du zahlst."
+      },
+      {
+        "c": "start",
+        "q": "Welche Sprachen kann Waves?",
+        "a": "Die App gibt es auf Englisch, Hindi, Tamil und Arabisch, Arabisch mit Leserichtung von rechts nach links. Diese Website gibt es auch auf Deutsch, die App noch nicht."
+      },
+      {
+        "c": "split",
+        "q": "Kann eine Familie beim Aufteilen als eins zählen?",
+        "a": "Ja. Fasse in einer Gruppe die Personen, die zusammen zahlen, zu einer Familie zusammen. Dann kannst du eine Rechnung zwischen Familien statt zwischen Personen aufteilen, und jede Familie gleicht als Einheit aus, über die Person, die du wählst."
+      },
+      {
+        "c": "split",
+        "q": "Können Familien ein Haushaltsbudget teilen?",
+        "a": "Ja. Leg einen Family-Bereich (Familie) an und wähle „Share it“ (teilen). Der Haushalt hat einen Topf, ein Monatsbudget, anstehende Rechnungen und Einnahmen, und niemand schuldet etwas. Einträge mit „Only me“ (nur ich) bleiben für die Person privat, die sie angelegt hat."
+      },
+      {
+        "c": "split",
+        "q": "Kann ich wiederkehrende Rechnungen wie Miete anlegen?",
+        "a": "Ja. Leg die Ausgabe einmal an und schalte „Repeat“ (wiederholen) ein. Waves trägt sie zum Termin für alle in der Gruppe ein. Du kannst ein Enddatum festlegen."
+      },
+      {
+        "c": "split",
+        "q": "Was passiert, wenn jemand eine Gruppe verlässt?",
+        "a": "Waves bittet die Person, vorher auszugleichen, damit kein Betrag offen bleibt. Danach läuft die Gruppe weiter, und ihre Einträge bleiben im Verlauf."
+      },
+      {
+        "c": "split",
+        "q": "Kann Waves mehrere Währungen?",
+        "a": "Ja. Jeder Betrag wird in der Währung gespeichert, in der er ausgegeben wurde, als ganze kleinste Einheiten statt als Dezimalzahl, damit nichts abweicht. Du kannst den Wechselkurs, den du wirklich bekommen hast, für eine Rechnung, eine Person oder eine ganze Reise festlegen, und alle ISO-4217-Währungen werden unterstützt."
+      },
+      {
+        "c": "split",
+        "q": "Kann ich auch meine eigenen Ausgaben erfassen?",
+        "a": "Ja. Der Bereich „Personal“ (Persönlich) in der Handy-App ist nur für dich. Er zeigt Ausgaben nach Kategorie, Monatsbudgets, verliehenes und geliehenes Geld und wiederkehrende Rechnungen. Nichts davon wird mit einer Gruppe geteilt."
+      },
+      {
+        "c": "split",
+        "q": "Kann eine Firma Waves nutzen?",
+        "a": "Ja. Mit Waves für Unternehmen erfassen Mitarbeitende Ausgaben mit Foto, und du gibst sie mit einem Tipp frei. Außerdem verwaltet es Vorschüsse, Tagespauschalen, Löhne und Anwesenheit. Es läuft auf iPhone, Android und im Web."
+      },
+      {
+        "c": "voice",
+        "q": "Kann ich einen Kassenbon scannen?",
+        "a": "Ja. Fotografiere die Rechnung, und Waves liest sie aus. Du prüfst die Angaben, bevor sie gespeichert werden. Gratis sind 20 Scans im Monat, danach je 2 Credits; Pro enthält 300 im Monat."
+      },
+      {
+        "c": "voice",
+        "q": "Kann ich Waves in Claude oder ChatGPT nutzen?",
+        "a": "Ja. Waves hat einen MCP-Server unter {appUrl}/api/mcp. Füge diese Adresse in Claude, ChatGPT oder einem anderen MCP-Client hinzu und bestätige sie im Browser. Der Assistent sieht nur deine Daten und kann nie Geld bewegen. Die Einrichtung steht auf {siteHost}/mcp."
+      },
+      {
+        "c": "money",
+        "q": "Wie gleiche ich aus?",
+        "a": "Öffne „Settle up“ (ausgleichen), und Waves zeigt, wer wem wie viel zahlt. Zahle mit der App, die du schon nutzt: Venmo, Zelle, Cash App oder PayPal in den USA, PayID in Australien, Aani in den VAE, QRIS in Indonesien, UPI in Indien oder Überweisung, Wise oder Revolut in Europa. Manche Apps öffnen sich mit ausgefülltem Betrag; bei den anderen zeigt dir die Handy-App die Empfängerdaten zum Kopieren. Bar bezahlt? Trag es ein, und der Saldo ist ausgeglichen."
+      },
+      {
+        "c": "money",
+        "q": "Reduziert Waves die Zahl der Zahlungen?",
+        "a": "Ja. Waves verrechnet, wer wem etwas schuldet, und schlägt die wenigsten Zahlungen vor. Aus neun Rechnungen auf einer Reise können am Ende nur zwei Zahlungen werden."
+      },
+      {
+        "c": "money",
+        "q": "Verbindet sich Waves mit meinem Bankkonto?",
+        "a": "Nein. Waves hat keine Anbindung an Bank oder Karte. Unter „Personal“ kannst du eine Nachricht deiner Bank einfügen, um einen Eintrag anzulegen, und Pro kann einen Kontoauszug importieren."
+      },
+      {
+        "c": "pricing",
+        "q": "Wie funktioniert die kostenlose Pro-Testphase?",
+        "a": "Jedes neue Konto bekommt 15 Tage Pro gratis. Du brauchst keine Karte, also wird am Ende nichts abgebucht. Danach nutzt du den Gratis-Tarif weiter, außer du wählst Pro."
+      },
+      {
+        "c": "pricing",
+        "q": "Zeigt Waves Werbung?",
+        "a": "Im Gratis-Tarif ja. Banner erscheinen auf manchen Bildschirmen, etwa Start, Freunde und der Ausgabenliste einer Gruppe, nie auf dem Bildschirm zum Ausgleichen. Du kannst auch eine kurze Werbung für 6 Credits ansehen (bis zu 30 sammeln). Mit Credits bezahlst du KI-Spracheingabe (1 Credit), Belegscans nach den ersten 20 im Monat (2), Exporte (6) und weitere Gruppen (6; die ersten zwei sind gratis). Die Anzeigen sind nicht personalisiert, und wir verfolgen dich nicht über Apps hinweg. Pro hat gar keine Werbung."
+      },
+      {
+        "c": "pricing",
+        "q": "Kann ich Waves auf mehreren Handys nutzen?",
+        "a": "Ja. Melde dich auf jedem mit demselben Konto an, und dein Kontobuch wird zwischen ihnen synchronisiert. Pro gilt für bis zu 3 Geräte gleichzeitig; der Gratis-Tarif für weniger."
+      },
+      {
+        "c": "privacy",
+        "q": "Kann ich Daten importieren oder exportieren?",
+        "a": "Ja. Exportiere dein Kontobuch als JSON, CSV oder PDF; im Gratis-Tarif kostet ein Export 6 Credits. Du kannst auch Ausgaben aus einer CSV- oder Excel-Datei in eine Gruppe importieren, auch aus einer Datei, die aus einer anderen App zum Aufteilen exportiert wurde. Deine Daten gehören dir."
+      },
+      {
+        "c": "privacy",
+        "q": "Kann ich mein Konto löschen?",
+        "a": "Ja. Geh in der App oder im Web auf „Settings“ (Einstellungen) und dann „Delete account“ (Konto löschen). Dein Konto und deine persönlichen Angaben werden entfernt. Ausgaben, die du in gemeinsamen Gruppen erfasst hast, bleiben ohne deinen Namen erhalten, weil sie auch zu den Unterlagen deiner Freunde gehören. Hast du Pro, kündige es zuerst im App-Store."
+      },
+      {
+        "c": "privacy",
+        "q": "Ist Waves Open Source?",
+        "a": "Ja. Die gesamte Waves-App ist unter der Lizenz AGPL-3.0 Open Source, der Code liegt auf GitHub. Jeder kann nachlesen, wie mit Geld, Daten und Synchronisierung umgegangen wird."
+      }
+    ]
+  },
+  "cta": {
+    "title": "Hol dir Waves und mach Geldsachen einfacher",
+    "subtitle": "Starte heute kostenlos. Keine Kreditkarte nötig.",
+    "alt": "Ein Strand bei Sonnenuntergang mit Reisetasche, Sonnenbrille und Sonnenhut"
+  },
+  "footer": {
+    "tagline": "Einfacher Geld aufteilen, verfolgen und ausgleichen – mit den Menschen, die dir wichtig sind.",
+    "notABank": "Waves ist keine Bank und verwahrt nie dein Geld.",
+    "product": "Produkt",
+    "company": "Unternehmen",
+    "support": "Hilfe",
+    "language": "Sprache",
+    "links": {
+      "features": "Funktionen",
+      "how": "So geht’s",
+      "security": "Sicherheit",
+      "pricing": "Preise",
+      "faq": "FAQ",
+      "webApp": "Web-App",
+      "contact": "Kontakt",
+      "privacy": "Datenschutz",
+      "terms": "Bedingungen",
+      "refund": "Kündigung & Erstattung",
+      "support": "Hilfe",
+      "markdown": "Diese Seite als Markdown",
+      "deleteAccount": "Konto löschen",
+      "agents": "KI-Assistent",
+      "offline": "Offline",
+      "voice": "KI-Spracheingabe",
+      "wearables": "Uhr & Widgets",
+      "companies": "Für Firmen",
+      "personal": "Dein Geld",
+      "github": "GitHub",
+      "home": "Familie & Zuhause"
+    },
+    "rights": "Alle Rechte vorbehalten."
+  },
+  "legal": {
+    "privacyTitle": "Datenschutz",
+    "termsTitle": "Bedingungen",
+    "refundTitle": "Kündigung und Erstattung",
+    "supportTitle": "Hilfe",
+    "lastUpdated": "Zuletzt aktualisiert",
+    "backHome": "Zur Startseite",
+    "englishOnly": "Unsere Rechtsdokumente erscheinen auf Englisch.",
+    "deleteTitle": "So löschst du dein Waves-Konto",
+    "mcpTitle": "KI-Agenten verbinden",
+    "privacyDesc": "Was Waves erfasst, wie Kontobuch- und Firmendaten gespeichert werden, welche Anbieter und KI-Assistenten darauf zugreifen können und wie du dein Konto exportierst oder löschst.",
+    "termsDesc": "Die Bedingungen für die Nutzung von Waves: Konten, gemeinsame Gruppen, Abos, zulässige Nutzung und wie Streitfälle geregelt werden.",
+    "refundDesc": "Wie Erstattungen für Waves-Pro-Abos aus Google Play, dem App Store oder dem Web funktionieren und wie du eine anfragst.",
+    "supportDesc": "Hilfe zu Waves, gemeinsamen Ausgaben, Kontozugriff und Fehlersuche, oder kontaktiere das Support-Team.",
+    "deleteDesc": "So löschst du dein Waves-Konto und erfährst, welche Einträge in gemeinsamen Gruppen danach erhalten bleiben."
+  },
+  "notFound": {
+    "title": "Diese Seite hat abgerechnet und ist weg.",
+    "body": "Der Link ist kaputt oder die Seite umgezogen. Dem Kontobuch geht’s gut.",
+    "back": "Zur Startseite"
+  },
+  "agents": {
+    "askLabel": "Du fragst",
+    "clientsLabel": "Funktioniert mit",
+    "clients": ["Claude", "ChatGPT", "und mehr"],
+    "cta": "Einrichten",
+    "examples": [
+      {
+        "title": "Salden prüfen",
+        "sub": "Frag, wer dir in einer Gruppe Geld schuldet.",
+        "ask": "Wer schuldet mir was in der Lissabon-Reise?",
+        "reply": "",
+        "replySub": "",
+        "rows": [
+          {
+            "k": "Sam",
+            "v": "$60"
+          },
+          {
+            "k": "Maya",
+            "v": "$40"
+          }
+        ]
+      },
+      {
+        "title": "Ausgaben erfassen und teilen",
+        "sub": "Ausgabe erfassen und zu gleichen Teilen aufteilen.",
+        "ask": "Füge 80 $ Taxi zur Lissabon-Reise hinzu, gleich aufgeteilt.",
+        "reply": "Taxi zur Lissabon-Reise hinzugefügt",
+        "replySub": "4 Personen · je 20 $",
+        "rows": []
+      },
+      {
+        "title": "Zahlungen ausgleichen",
+        "sub": "Zahlung festhalten und abrechnen.",
+        "ask": "Rechne mit Omar ab.",
+        "reply": "Du schuldest Omar 65 $",
+        "replySub": "Als ausstehend erfasst. Du zahlst in deiner Bezahl-App.",
+        "rows": []
+      }
+    ],
+    "note": "Von sich aus kann er nie Geld bewegen."
+  },
+  "mcpPage": {
+    "metaTitle": "Waves MCP-Server: Waves in Claude, ChatGPT, Cursor",
+    "metaDescription": "Verbinde Claude, ChatGPT, Cursor oder jeden MCP-Client mit deinem Waves-Kontobuch: Adresse, Einrichtung, alle Werkzeuge, Grenzen und das Trennen.",
+    "eyebrow": "KI-Assistent · MCP",
+    "titleStart": "Verbinde deinen KI-Assistenten",
+    "titleAccent": "mit Waves",
+    "subtitle": "Mit dem Waves-MCP-Server (Model Context Protocol) liest dein KI-Assistent deine Gruppen und erfasst Ausgaben für dich, in deinem Namen. Er funktioniert mit Claude, ChatGPT, Cursor, VS Code und jedem MCP-Client und bleibt aus, bis du ihn einrichtest.",
+    "endpointLabel": "Serveradresse",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "copyLabel": "Serveradresse kopieren",
+    "updated": "Aktualisiert",
+    "clientsLabel": "Funktioniert mit",
+    "clients": ["Claude", "ChatGPT", "Cursor", "VS Code", "Jeder MCP-Client"],
+    "heroCard": ["84 $ hinzufügen", "Essen mit Freunden", "Auf 4 Personen aufgeteilt"],
+    "whatTitle": "Was ist das?",
+    "what": "MCP ist ein Standard, mit dem KI-Assistenten Software nutzen, die nicht eingebaut ist. Ist Waves verbunden, kann dein Assistent deine Gruppen lesen, Salden prüfen und Ausgaben erfassen, mit denselben Rechten, die du in der App hast. Er verbindet sich mit deinem Konto, nicht mit Waves allgemein: Gruppen, in denen du nicht bist, sieht er nicht, und fremde Assistenten sehen deine nicht.",
+    "features": [
+      "Sieht nur deine Daten",
+      "Dieselben Rechte wie in deiner App",
+      "Freiwillig und leicht einzurichten"
+    ],
+    "signinTitle": "So läuft die Anmeldung",
+    "signinIntro": "Es ist der übliche OAuth-Ablauf, und dein Client erledigt alles. Du fügst nur die Adresse ein.",
+    "signin": [
+      ["Adresse hinzufügen", "Trag die Serveradresse in deinem MCP-Client ein."],
+      [
+        "Im Browser bestätigen",
+        "Du wirst zu Waves geleitet, meldest dich an und erlaubst den Zugriff."
+      ],
+      ["Loslegen", "Dein Assistent kann jetzt deine Gruppen lesen und Ausgaben erfassen."]
+    ],
+    "signinVisual": {
+      "approve": "Freigeben",
+      "ask": "Füge 85 $ Essen mit Freunden hinzu, durch 3 geteilt",
+      "done": "Zu Waves hinzugefügt",
+      "doneSub": "Essen mit Freunden · 3 Personen"
+    },
+    "signinNote": "Waves bürgt für keine fremde Software, und das steht auch auf der Bestätigungsseite. Bestätige nur Assistenten, die du selbst installiert hast.",
+    "filmTitle": "Einrichtung ansehen",
+    "filmCaption": "Waves in etwa einer Minute einrichten: Adresse kopieren, in Claude einfügen, in Waves bestätigen, dann fragen. Bei Claude Code reicht eine Zeile.",
+    "filmLabel": "Video, 1 Minute: Den Waves-MCP-Server Schritt für Schritt in Claude und Claude Code installieren, mit Untertiteln.",
+    "filmTrack": "Englisch",
+    "setupTitle": "Einrichten",
+    "setupIntro": "Wähl deinen Client. Heißt ein Menü in deiner Version anders, such nach „add a custom connector“ oder „add an MCP server“.",
+    "snippet": "Konfiguration",
+    "tabs": [
+      {
+        "id": "claude",
+        "name": "Claude",
+        "steps": [
+          "Öffne Claude im Web oder in der Desktop-App und geh zu „Settings“ (Einstellungen), dann „Connectors“.",
+          "Wähle „Add custom connector“, nenne ihn Waves, füge die Serveradresse oben ein und speichere.",
+          "Drücke „Connect“. Im Browser öffnet sich eine Waves-Seite: anmelden und bestätigen.",
+          "Starte einen Chat und frag nach deinen Gruppen."
+        ],
+        "snippetLabel": "Claude Code, im Terminal",
+        "after": "Führe dann in Claude Code /mcp aus und wähle Waves zum Anmelden."
+      },
+      {
+        "id": "chatgpt",
+        "name": "ChatGPT",
+        "steps": [
+          "Öffne in ChatGPT die Einstellungen und such nach Connectors. Falls gefragt, aktiviere den Entwicklermodus. Eigene Connectors gibt es nicht in jedem Tarif.",
+          "Füge einen neuen Connector hinzu, nenne ihn Waves und trage die Serveradresse oben als MCP-Server-URL ein.",
+          "Wird nach der Authentifizierung gefragt, wähle OAuth.",
+          "Erstelle ihn, dann melde dich auf der geöffneten Waves-Seite an und bestätige."
+        ]
+      },
+      {
+        "id": "grok",
+        "name": "Grok",
+        "steps": [
+          "Öffne grok.com und geh zu „Connectors“. Ein eigener Connector braucht eventuell einen kostenpflichtigen Tarif.",
+          "Wähle „New connector“, dann „Custom“, und füge die Serveradresse oben ein. Die Verbindung muss aus dem öffentlichen Internet erreichbar sein, und das ist Waves.",
+          "Auf der geöffneten Waves-Seite anmelden und bestätigen.",
+          "Frag Grok nach deinen Gruppen. Soll nichts hinzugefügt werden, bitte ihn, zunächst nur zu lesen."
+        ]
+      },
+      {
+        "id": "perplexity",
+        "name": "Perplexity",
+        "steps": [
+          "Öffne in Perplexity die Einstellungen für Connectors oder Plugins und wähle, einen eigenen hinzuzufügen. Das geht in kostenpflichtigen Tarifen.",
+          "Füge die Serveradresse oben ein, nenne sie Waves und wähle OAuth, falls nach der Anmeldeart gefragt wird.",
+          "Auf der geöffneten Waves-Seite bestätigen, dann nach deinen Gruppen fragen."
+        ]
+      },
+      {
+        "id": "codex",
+        "name": "Codex",
+        "steps": [
+          "Füge den Eintrag unten in ~/.codex/config.toml ein (oder in .codex/config.toml in einem vertrauenswürdigen Projekt), oder führe aus: codex mcp add waves --url {appUrl}/api/mcp",
+          "Führe codex mcp login waves aus. Ein Browser öffnet sich: bei Waves anmelden und bestätigen. Auf einem Rechner ohne Browser ergänze --no-browser und füge die Weiterleitungs-URL wieder ein.",
+          "Prüfe mit codex mcp list, dann frag Codex nach deinen Gruppen."
+        ],
+        "snippetLabel": "~/.codex/config.toml"
+      },
+      {
+        "id": "cursor",
+        "name": "Cursor",
+        "steps": [
+          "Öffne die MCP-Einstellungen oder bearbeite mcp.json im Ordner .cursor in deinem Benutzerverzeichnis (oder .cursor/mcp.json in einem Projekt).",
+          "Füge den Eintrag unten ein und speichere.",
+          "Cursor zeigt an, dass Waves eine Anmeldung braucht. Wähle es aus, bestätige im Browser, und die Werkzeuge erscheinen."
+        ],
+        "snippetLabel": ".cursor/mcp.json"
+      },
+      {
+        "id": "vscode",
+        "name": "VS Code",
+        "steps": [
+          "Lege .vscode/mcp.json in deinem Projekt an oder starte „MCP: Add Server“ in der Befehlspalette und wähle HTTP.",
+          "Füge den Eintrag unten ein und speichere.",
+          "Starte den Server aus der Datei. VS Code öffnet die Waves-Anmeldung; bestätige sie, und die Werkzeuge stehen im Chat bereit."
+        ],
+        "snippetLabel": ".vscode/mcp.json"
+      },
+      {
+        "id": "other",
+        "name": "Jeder MCP-Client",
+        "steps": [
+          "Füge einen Remote-MCP-Server mit streamable HTTP und der Adresse oben hinzu.",
+          "Dein Client muss OAuth-Anmeldung unterstützen. Wo er sich anmelden muss, findet er selbst: Ein Aufruf ohne Anmeldung wird mit 401 und einem Verweis auf das Metadaten-Dokument unten beantwortet.",
+          "Die meisten Clients registrieren sich selbst beim Anmeldeserver, du musst also nichts weiter kopieren. Fragt deiner nach einer Client-ID, schreib uns.",
+          "Antworten sind einfaches JSON über POST. Es gibt keine Sitzung und keinen Event-Stream."
+        ],
+        "snippetLabel": "Adresse im Terminal prüfen",
+        "metaLabel": "OAuth-Discovery-Dokument",
+        "after": "Ein 401 mit einem WWW-Authenticate-Header heißt: Der Server läuft und wartet auf die Anmeldung."
+      }
+    ],
+    "toolsTitle": "Was es kann",
+    "toolsIntro": "Das sind alle Werkzeuge, die Waves einem Assistenten bietet, und sonst nichts. Jeder Schreibzugriff ist eine benannte, geprüfte Aktion, kein roher Datenbankzugriff. Eine Verbindung nur zum Ansehen bekommt nur die Lesezugriffe.",
+    "colTool": "Werkzeug",
+    "colDoes": "Was es tut",
+    "colKind": "Art",
+    "read": "Lesen",
+    "write": "Schreiben",
+    "companyTools": "Firmen-Werkzeuge: nur in der einen Firma, die du beim Bestätigen wählst, und nur solange die Inhaberin oder der Inhaber Assistenten erlaubt",
+    "toolsNote": "Beträge werden als ganze kleinste Einheiten (Paise oder Cent) übertragen, nie als Gleitkommazahl.",
+    "toolDoes": {
+      "whoami": "Nennt das Konto, in dessen Namen der Assistent handelt.",
+      "list_groups": "Listet deine Gruppen auf.",
+      "list_members": "Listet die Personen einer Gruppe auf.",
+      "get_balances": "Zeigt pro Person und Währung, wer in einer Gruppe wem was schuldet.",
+      "settlement_plan": "Zeigt, wer wem zahlen sollte, um eine Gruppe auszugleichen, plus Zahlungen, die noch auf Bestätigung warten.",
+      "list_settlements": "Listet die in einer Gruppe erfassten Ausgleichszahlungen auf und ob sie bestätigt sind.",
+      "list_expenses": "Listet die Ausgaben einer Gruppe auf, die neuesten zuerst.",
+      "list_agent_writes": "Listet alles auf, was ein Assistent in deinem Namen geändert hat.",
+      "payment_link": "Erstellt einen Cash-App-, PayPal- oder UPI-Link, den du in deiner eigenen App öffnest und bezahlst. Durch das Erstellen wird nichts bezahlt.",
+      "create_group": "Erstellt eine Gruppe mit dir als Admin.",
+      "add_expense": "Fügt einer Gruppe eine Ausgabe hinzu. Die Aufteilung berechnet Waves selbst, sie wird nicht vom Assistenten übernommen.",
+      "add_expense_with_person": "Fügt eine Ausgabe zwischen dir und einer Person in eurer Zweiergruppe hinzu.",
+      "edit_expense": "Korrigiert eine Ausgabe durch eine neue Version. Der Verlauf bleibt erhalten.",
+      "delete_expense": "Entfernt eine Ausgabe. Sie wird nur als gelöscht markiert, und die Gruppe kann das sehen.",
+      "record_settlement": "Hält fest, dass ein Mitglied ein anderes bezahlt hat. Es bezahlt niemanden.",
+      "add_people": "Fügt Personen per Name zu einer Gruppe hinzu, als Mitglieder noch ohne Konto.",
+      "invite_link": "Gibt den Beitrittslink der Gruppe zum Verschicken zurück.",
+      "confirm_expense": "Zeigt dir eine Ausgabe zum Prüfen, bevor sie hinzugefügt wird. Es schreibt nichts; add_expense läuft erst nach deinem Ja.",
+      "company_overview": "Die Firma, mit der diese Verbindung verknüpft ist, deine Rolle darin und ob Einträge freigegeben werden müssen.",
+      "list_company_people": "Die Personen der Firma, die du sehen darfst, wie in der App: Inhaber sehen alle, Manager ihr Team.",
+      "list_company_entries": "Spesenanträge und andere Einträge, die du sehen darfst, mit Freigabestatus.",
+      "list_attendance": "Anwesenheiten (anwesend, halber Tag, abwesend) zwischen zwei Tagen.",
+      "list_work_tasks": "Arbeitsaufgaben, neuester Tag zuerst.",
+      "list_clients": "Kunden und Interessenten. Nur für Inhaber und Manager.",
+      "list_company_agent_writes": "Alles, was Assistenten in der Firma geändert haben und wer sie verbunden hat. Nur für Inhaber und Manager.",
+      "add_company_entry": "Erfasst einen Spesenantrag. Will die Firmenleitung Änderungen durch Agenten freigeben, wartet er auf Freigabe.",
+      "set_attendance": "Markiert eine Person für einen Tag als anwesend, halber Tag oder abwesend. Für Inhaber oder die zuständigen Manager.",
+      "set_work_task": "Erstellt oder ändert eine Arbeitsaufgabe. Mitarbeitende können nur Status und Notiz ihrer eigenen Aufgabe ändern.",
+      "upsert_client": "Erstellt oder ändert einen Kunden oder Interessenten. Nur für Inhaber und Manager.",
+      "save_estimate_draft": "Speichert einen Angebotsentwurf. Von hier aus wird er nie versendet oder zur Rechnung gemacht."
+    },
+    "toolsCardTitle": "Alle Werkzeuge, die dein Assistent braucht",
+    "toolsCardBody": "Jeder Schreibzugriff ist eine benannte, geprüfte Aktion. Mehr gibt es nicht.",
+    "neverTitle": "Was er niemals kann",
+    "never": [
+      [
+        "Dein Geld bewegen",
+        "Kein Werkzeug bezahlt jemanden. Eine Ausgleichszahlung zu erfassen, notiert nur, dass gezahlt wurde; bezahlen musst du selbst, in deiner Banking-App."
+      ],
+      [
+        "Über dein Konto hinausgreifen",
+        "Er handelt in deinem Namen, mit denselben Datenbankregeln wie die App. Gruppen, in denen du nicht bist, sieht er nicht."
+      ],
+      [
+        "Unbemerkt etwas ändern",
+        "Jede Änderung wird für dich aufgelistet: Frag den Assistenten oder nutze das Werkzeug list_agent_writes. Eine einzelne Ausgabe und die Schreibzugriffe eines Tages haben eine Obergrenze, die in der Datenbank durchgesetzt wird."
+      ],
+      [
+        "Auf Verborgenes zugreifen",
+        "Er sieht, was du in der App siehst, und sonst nichts. Auf diesem Weg gibt es keinen Admin-Schlüssel und keine Möglichkeit für freie Abfragen."
+      ]
+    ],
+    "revokeTitle": "Trennen",
+    "revokeIntro": "Du kannst die Verbindung jederzeit in deinem Waves-Konto auf „nur ansehen“ stellen oder entfernen.",
+    "revokeSteps": [
+      ["„Settings“ öffnen", "In der Waves-App oder im Web."],
+      ["Zu „Connected apps“ gehen", "Suche deinen KI-Assistenten in der Liste."],
+      ["Trennen", "Seine Anmeldung wird aufgehoben, und er muss erneut um Erlaubnis bitten."]
+    ],
+    "revokeNote": "Du kannst Waves auch aus der Connector-Liste deines Assistenten entfernen. Ein bereits vorhandenes Anmelde-Token kann nach dem Trennen noch bis zu einer Stunde funktionieren.",
+    "selfTitle": "Selbst betreiben",
+    "selfBody": "Du kannst den Waves-MCP-Server auch auf deinem eigenen Rechner betreiben. Er ist Open Source, spricht stdio und meldet sich mit einem sechsstelligen Code an, der an deine E-Mail geht. Er ist für Entwickler gedacht; sonst nutze die gehostete Adresse oben.",
+    "selfChecks": [
+      "Open Source auf GitHub",
+      "Läuft über stdio auf deinem Rechner",
+      "Nur-Lesen-Modus verfügbar"
+    ],
+    "selfLink": "Anleitung zum Selbsthosten",
+    "faqTitle": "Fragen",
+    "faq": [
+      [
+        "Ist das standardmäßig an?",
+        "Nein. Nichts passiert, bis du die Adresse in einem Assistenten einträgst und bestätigst. Waves funktioniert genauso, ob du es je tust oder nicht."
+      ],
+      [
+        "Kann ich das mit Freunden und Familie nutzen?",
+        "Ja. Jede Person verbindet ihren eigenen Assistenten mit ihrem eigenen Konto, und ein Assistent handelt nur für die Person, die ihn bestätigt hat. Eine geteilte Gruppe ist für euch alle dieselbe."
+      ],
+      [
+        "Geht das in meiner Firma?",
+        "Ja, wenn die Firmenleitung KI-Assistenten erlaubt. Wähle vor dem Tippen auf „Approve“ (bestätigen) unter „Business access“ die Firma. Der Assistent arbeitet dann nur in dieser Firma, mit deiner Rolle, und die Firmenleitung kann ihn jederzeit abschalten. Er kann nichts löschen, keine Anträge freigeben, keine Einstellungen ändern und keine Löhne zahlen."
+      ],
+      [
+        "Kann ein Assistent meine Freunde bezahlen?",
+        "Nein. Er kann festhalten, dass du ausgeglichen hast, und dir einen Zahlungslink geben, aber den Link öffnest du und bezahlst in deiner eigenen App."
+      ],
+      [
+        "Sieht meine Gruppe, was er hinzufügt?",
+        "Ja. Eine Ausgabe vom Assistenten ist ein echter Eintrag in der Gruppe, wie ein selbst erfasster. Probier es zuerst in einer Testgruppe aus."
+      ],
+      [
+        "Kann ich nur Lesezugriff geben?",
+        "Ja. Wähle unter „Settings“, „Connected apps“ die Option „Make view only“ (nur ansehen): Dann bekommt der Assistent nur die lesenden Werkzeuge. Mit „Allow changes“ (Änderungen erlauben) machst du das rückgängig. Auch der lokale Server hat einen Nur-Lesen-Modus."
+      ],
+      [
+        "Mein Client verbindet sich nicht. Was nun?",
+        "Prüfe, ob die Adresse genau wie angezeigt ist, mit /api/mcp am Ende, und ob dein Client OAuth-Anmeldung für Remote-Server unterstützt. Klappt es weiterhin nicht, schreib uns mit dem Namen des Clients."
+      ]
+    ],
+    "faqAll": "Alle Fragen anzeigen",
+    "contact": "Fragen dazu:"
+  },
+  "offline": {
+    "eyebrow": "Funktioniert offline",
+    "title": "Kein Netz? Einfach weiter teilen.",
+    "body": "Jede Ausgabe wird zuerst auf deinem Handy gespeichert, Waves wartet also nie aufs Netz. Erfassen, ansehen, weitermachen. Bist du wieder online, synchronisiert es sich von selbst, und alle Salden ziehen nach.",
+    "scenarios": [
+      {
+        "title": "Im Flugzeug",
+        "body": "Teil Snacks und Taxi zum Flughafen auf, noch vor der Landung."
+      },
+      {
+        "title": "Unterkunft in den Bergen",
+        "body": "Erfasse Abendessen und Brennholz, wo kein Netz mehr ist."
+      },
+      {
+        "title": "Ein Café im Keller",
+        "body": "Trag die Rechnung am Tisch ein, nicht später aus dem Gedächtnis."
+      }
+    ],
+    "demoTitle": "Lissabon-Reise",
+    "chipOffline": "Offline · 3 Änderungen warten",
+    "chipSynced": "Synchronisiert",
+    "offlineCaption": "Auf dem Wanderweg, kein Netz",
+    "syncedCaption": "Zurück im Café, online",
+    "items": [
+      {
+        "title": "Gruppenessen",
+        "amount": "$90",
+        "meta": "Du hast bezahlt · 4 Personen"
+      },
+      {
+        "title": "Taxi",
+        "amount": "$18",
+        "meta": "Du hast bezahlt · 4 Personen"
+      },
+      {
+        "title": "Kaffee",
+        "amount": "$6",
+        "meta": "Du hast bezahlt · 4 Personen"
+      }
+    ],
+    "waiting": "Wartet",
+    "sent": "Gesendet",
+    "balanceLabel": "Sam schuldet dir",
+    "balanceAmount": "$28.50",
+    "balanceNote": "Für alle auf dem neuesten Stand",
+    "pointsTitle": "Was im Hintergrund passiert",
+    "points": [
+      "Erst auf deinem Handy gespeichert, dann der Reihe nach gesendet. Nichts geht verloren, und ein neuer Versuch zählt nie doppelt.",
+      "Lehnt der Server eine Änderung ab, bleibt sie auf deinem Bildschirm mit „Try again“ (erneut versuchen) oder „Discard“ (verwerfen).",
+      "Belegfotos warten in einer Schlange und werden hochgeladen, sobald du online bist.",
+      "Wähle, ob nur über WLAN, über mobile Daten oder beides synchronisiert wird."
+    ],
+    "voiceTitle": "Sprache geht auch offline",
+    "voiceBody": "Lade in den „Offline voice“-Einstellungen einmal eine Sprache herunter, und das Mikrofon funktioniert ohne Verbindung. Die einfache Spracherkennung läuft auf deinem Handy; ob eine Sprache offline verfügbar ist, hängt vom Sprachdienst deines Handys ab.",
+    "videoLabel": "Video: Ohne Netz werden drei Ausgaben auf dem Handy gespeichert und warten. Ist das Netz zurück, werden sie der Reihe nach gesendet, und der Saldo aktualisiert sich bei allen.",
+    "voiceVideoLabel": "Video: Ohne Netz tippt jemand auf das Mikrofon und sagt „Dinner eighty, split with four“ (Essen 80, durch vier). Das Handy versteht es selbst, und die Ausgabe wird zum späteren Synchronisieren gespeichert."
+  },
+  "voice": {
+    "eyebrow": "KI-Spracheingabe und Assistenten",
+    "title": "Sag es einfach. Waves macht den Rest.",
+    "body": "Sprich in der App oder frag den KI-Assistenten, den du schon nutzt. Du bestätigst, bevor etwas gespeichert wird.",
+    "languagesLabel": "Versteht",
+    "languages": ["Englisch", "हिन्दी", "தமிழ்", "العربية", "Hinglish"],
+    "sayLabel": "Du sagst",
+    "doesLabel": "Waves macht",
+    "confirm": "Bestätigen",
+    "edit": "Ändern",
+    "planLine": "KI-Spracheingabe in jedem Tarif, mehr Befehle mit Pro.",
+    "examples": [
+      {
+        "lang": "en",
+        "tag": "Englisch",
+        "say": "Dinner 90 split with Sam and Maya",
+        "title": "Abendessen",
+        "amount": "$90",
+        "lines": ["Du hast bezahlt", "3 Personen · je 30 $"]
+      },
+      {
+        "lang": "hi-Latn",
+        "tag": "Hinglish",
+        "say": "Sam ne 6 diye coffee ke liye",
+        "title": "Kaffee",
+        "amount": "$6",
+        "lines": ["Sam hat bezahlt", "Zu gleichen Teilen"]
+      },
+      {
+        "lang": "ta",
+        "tag": "தமிழ்",
+        "say": "டாக்ஸி 96 டாலர், சாம் கொடுத்தார், எல்லோரும் சமமாகப் பிரி",
+        "title": "Taxi",
+        "amount": "$96",
+        "lines": ["Sam hat bezahlt", "Lissabon-Reise · 4 Personen · je 24 $"]
+      }
+    ],
+    "tabApp": "In der App",
+    "tabAssistant": "Im KI-Assistenten"
+  },
+  "wearables": {
+    "eyebrow": "Was du tun kannst",
+    "title": "Mehr mit deiner Uhr",
+    "availableLabel": "Verfügbar",
+    "soonLabel": "Bald verfügbar",
+    "chips": [
+      {
+        "id": "watchos",
+        "label": "Apple Watch",
+        "status": "available"
+      },
+      {
+        "id": "ios",
+        "label": "iPhone-Widgets",
+        "status": "available"
+      },
+      {
+        "id": "android",
+        "label": "Android-Widgets",
+        "status": "available"
+      },
+      {
+        "id": "wear",
+        "label": "Wear OS",
+        "status": "available"
+      }
+    ],
+    "examples": [
+      {
+        "where": "Uhr",
+        "title": "Sag es deinem Handgelenk",
+        "body": "Öffne „Speak“ (sprechen) und sag „Taxi 18“. Die Uhr nimmt es auf, zeigt „Added $18 · Taxi“ und schickt es an dein Handy."
+      },
+      {
+        "where": "Uhr",
+        "title": "Betrag eindrehen",
+        "body": "Keine Zeit zum Reden? Stell den Betrag mit der Digital Crown ein und tippe auf „Add“ (hinzufügen). Bei Wear OS nutzt du die Plus- und Minus-Tasten."
+      },
+      {
+        "where": "Uhr",
+        "title": "Sieh, was du gerade erfasst hast",
+        "body": "Die letzten Ausgaben mit Betrag und Zeitpunkt, direkt auf der Uhr."
+      },
+      {
+        "where": "Widgets",
+        "title": "Start vom Startbildschirm",
+        "body": "Tippe auf das Widget „Speak“ und sag „Lunch 12“. Waves öffnet sich mit dem Gehörten, bereit zum Speichern mit einem Tipp."
+      }
+    ],
+    "points": [
+      {
+        "title": "Immer synchron",
+        "body": "Die Uhr zeigt nur an und sendet. Jede Ausgabe schreibt dein Handy über dieselbe Offline-Warteschlange."
+      },
+      {
+        "title": "Klügere Eingabe",
+        "body": "Braucht eine Spracheingabe eine Entscheidung, etwa eine Aufteilung oder jemand anderes hat bezahlt, wird sie zum Prüfen gespeichert."
+      },
+      {
+        "title": "Schnell & fokussiert",
+        "body": "Die Widgets sind Abkürzungen. Sie zeigen keine Salden und arbeiten mit den Bildschirmen der App."
+      }
+    ],
+    "soonNote": "Apple Watch, Wear OS und Widgets für iPhone und Android sind jetzt verfügbar.",
+    "lead": "Schnelle Aktionen, Neuigkeiten und Ausgaben, direkt am Handgelenk."
+  },
+  "companies": {
+    "eyebrow": "Waves für Unternehmen",
+    "title": "Teamfinanzen so einfach wie ein Chat.",
+    "body": "Mitarbeitende erfassen Ausgaben mit Foto. Du gibst sie mit einem Tipp frei. Vorschüsse, Tagespauschalen, Löhne, Lieferanten und Rechnungen bleiben geordnet.",
+    "points": [
+      "Ausgaben und Spesen mit Fotobeleg",
+      "Tagespauschalen und Löhne zu deinen Sätzen",
+      "Lieferanten, Kunden und Rechnungen an einem Ort",
+      "Anwesenheit und Tagesaufgaben fürs Team"
+    ],
+    "cta": "Waves für Unternehmen ansehen",
+    "availability": "Auf iPhone, Android und im Web."
+  },
+  "companyMock": {
+    "title": "Freigaben",
+    "who": "Sam",
+    "item": "Diesel",
+    "item2": "Tanken",
+    "waiting": "Wartet",
+    "approved": "Freigegeben",
+    "approve": "Freigeben",
+    "balance": "Sam bekommt",
+    "allowance": {
+      "title": "Tagespauschale",
+      "days": "6 Tage zum Firmensatz",
+      "total": "Pauschale"
+    },
+    "wages": {
+      "title": "Diese Woche",
+      "days": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+      "total": "Löhne",
+      "record": "Zahlung erfassen"
+    },
+    "bills": {
+      "title": "Rechnung",
+      "line1": "Besuch vor Ort",
+      "line2": "Material",
+      "total": "Gesamt offen",
+      "scan": "Zahlungs-QR"
+    },
+    "tickets": {
+      "title": "Beschwerde",
+      "open": "Offen",
+      "progress": "In Arbeit",
+      "resolved": "Gelöst",
+      "ticket": "Tropfender Wasserhahn"
+    },
+    "attendance": {
+      "title": "Anwesenheit",
+      "today": "Heute anwesend",
+      "count": "9 von 12"
+    },
+    "tasks": {
+      "title": "Aufgaben",
+      "todo": "Zu tun",
+      "doing": "Läuft",
+      "done": "Erledigt",
+      "task": "Pumpe reparieren",
+      "site": "Standort 2"
+    }
+  },
+  "companiesPage": {
+    "metaTitle": "Spesen erfassen: App für kleine Teams",
+    "metaDescription": "Mitarbeitende erfassen Ausgaben per Foto, du gibst sie mit einem Tipp frei. Vorschüsse, Löhne, Anwesenheit und Rechnungen. iPhone, Android, Web.",
+    "eyebrow": "Für Firmen",
+    "titleStart": "Teamfinanzen,",
+    "titleAccent": "so einfach wie ein Chat.",
+    "subtitle": "Mitarbeitende erfassen Ausgaben mit Foto. Du gibst sie mit einem Tipp frei. Vorschüsse, Tagespauschalen, Löhne, Lieferanten und Rechnungen bleiben geordnet, ganz ohne Tabelle.",
+    "ctaPrimary": "Firma gratis starten",
+    "ctaSecondary": "Hol deine Firma zu Waves",
+    "avail": {
+      "title": "Wo es läuft",
+      "labels": {
+        "available": "Verfügbar",
+        "rolling": "Wird eingeführt",
+        "soon": "Bald verfügbar"
+      },
+      "items": [
+        {
+          "name": "Android",
+          "status": "available",
+          "text": "Leg noch heute eine Firma an und lade dein Team ein."
+        },
+        {
+          "name": "Web-App",
+          "status": "available",
+          "text": "Leg eine Firma an und arbeite auch am Computer."
+        },
+        {
+          "name": "iPhone",
+          "status": "available",
+          "text": "Im App Store laden."
+        }
+      ]
+    },
+    "rolesTitle": "Jeder sieht nur, was er soll",
+    "rolesLead": "Drei Rollen, ganz einfach. Mitarbeitende sehen nur ihre eigenen Einträge.",
+    "rolesLabel": "Rolle",
+    "roles": [
+      {
+        "name": "Inhaber",
+        "blurb": "Du siehst die ganze Firma und legst die Regeln fest.",
+        "can": [
+          "Anträge freigeben oder ablehnen",
+          "Tagespauschale und Kilometersatz festlegen",
+          "Vorschüsse und Löhne erfassen, Berichte exportieren"
+        ],
+        "mockTitle": "Firmen",
+        "rows": [
+          {
+            "k": "Warten auf dich",
+            "v": "3"
+          },
+          {
+            "k": "Personen",
+            "v": "12"
+          },
+          {
+            "k": "Diesen Monat ausgegeben",
+            "v": "$12,400"
+          }
+        ]
+      },
+      {
+        "name": "Manager",
+        "blurb": "Betreut ein Team und hält dessen Anträge in Bewegung.",
+        "can": [
+          "Anträge des Teams prüfen",
+          "Anwesenheit des Teams erfassen und Aufgaben zuweisen",
+          "Vorschüsse und Löhne fürs Team erfassen",
+          "Dem Team Geld geben und sehen, was übrig ist"
+        ],
+        "mockTitle": "Mein Team",
+        "rows": [
+          {
+            "k": "Warten auf dich",
+            "v": "2"
+          },
+          {
+            "k": "Personen",
+            "v": "5"
+          },
+          {
+            "k": "Bargeldbestand",
+            "v": "$650"
+          }
+        ]
+      },
+      {
+        "name": "Mitarbeiter",
+        "blurb": "Erfasst eigene Ausgaben. Sieht nur eigene Einträge.",
+        "can": [
+          "Ausgabe mit Foto erfassen",
+          "Tagespauschale oder Kilometer erfassen",
+          "Eigene Abrechnung sehen und was die Firma schuldet",
+          "Eigene Aufgaben und Anwesenheit sehen"
+        ],
+        "mockTitle": "Mein Konto",
+        "rows": [
+          {
+            "k": "Wartet",
+            "v": "1"
+          },
+          {
+            "k": "Freigegeben",
+            "v": "$205"
+          },
+          {
+            "k": "Mir geschuldet",
+            "v": "$205"
+          }
+        ]
+      }
+    ],
+    "featuresTitle": "Alles, was ein kleines Team braucht",
+    "features": [
+      {
+        "id": "approvals",
+        "eyebrow": "Ausgaben",
+        "title": "Mit Foto erfassen. Mit einem Tipp freigeben.",
+        "body": "Mitarbeitende fotografieren den Beleg und tragen den Betrag ein. Inhaber oder Manager sehen ihn in einer Liste und geben ihn frei oder lehnen ab. Nur freigegebene Einträge zählen zum Saldo.",
+        "points": [
+          "Fotobeleg zu jedem Antrag",
+          "Eingereicht, freigegeben oder abgelehnt, immer klar",
+          "Eine laufende Abrechnung für jede Person"
+        ]
+      },
+      {
+        "id": "allowance",
+        "eyebrow": "Pauschale und Vorschüsse",
+        "title": "Pauschalen und Kilometer zu deinen Sätzen",
+        "body": "Leg den Satz einmal fest. Mitarbeitende tragen Tage oder Kilometer ein, der Betrag rechnet sich selbst aus. Vorschüsse werden erfasst und von deiner Schuld abgezogen.",
+        "points": [
+          "Tagespauschale nach Tagen",
+          "Kilometergeld nach Strecke",
+          "Vorschüsse vom Saldo abgezogen"
+        ]
+      },
+      {
+        "id": "attendance",
+        "eyebrow": "Anwesenheit",
+        "title": "Den Tag des Teams mit einem Tipp erfassen",
+        "body": "Tippe auf einen Namen, um anwesend, halber Tag oder abwesend zu markieren. Sieh den ganzen Monat auf einen Blick und wie viele heute da sind. Wer genehmigten Urlaub hat, erscheint als im Urlaub. Die Einträge fließen direkt in die Löhne.",
+        "points": [
+          "Anwesend, halber Tag, abwesend oder im Urlaub",
+          "Tages-, Wochen- und Monatsansicht",
+          "Alle auf einmal als anwesend markieren"
+        ]
+      },
+      {
+        "id": "wages",
+        "eyebrow": "Löhne und Anwesenheit",
+        "title": "Von der Anwesenheit zum Lohn, in einem Durchlauf",
+        "body": "Steht die Zahlung an, addiert der Lohnlauf die Tage aus der Anwesenheit und offene Pauschalen. Erfasse die Zahlung, sobald gezahlt ist.",
+        "points": [
+          "Tage kommen direkt aus der Anwesenheit",
+          "Kalender mit Urlaub und Feiertagen",
+          "Zahlung erfassen, sobald gezahlt ist"
+        ]
+      },
+      {
+        "id": "tasks",
+        "eyebrow": "Aufgaben",
+        "title": "Arbeit vergeben. Erledigung sehen.",
+        "body": "Erstelle eine Aufgabe, weise sie einer Person zu und ergänze Frist und Foto. Jede Aufgabe bekommt eine Nummer und wandert von „To do“ (zu tun) über „Doing“ (läuft) zu „Done“ (erledigt), oder „Blocked“ (blockiert) mit Grund.",
+        "points": [
+          "Einer oder mehreren Personen zuweisen, mit Frist",
+          "Fotos und Notizen zu jeder Aufgabe",
+          "Nummeriert und mit ihrem Standort angezeigt"
+        ]
+      },
+      {
+        "id": "bills",
+        "eyebrow": "Angebote und Rechnungen",
+        "title": "Angebot senden. Per Zahlungs-QR kassieren.",
+        "body": "Erstelle ein Angebot, mach daraus eine Rechnung und zeige einen Zahlungs-QR für den offenen Betrag. Jede eingehende Zahlung erfasst du selbst.",
+        "points": [
+          "Posten mit Mengen und Sätzen",
+          "Zahlungs-QR für den offenen Betrag",
+          "Offen, teilweise oder ganz bezahlt auf einen Blick"
+        ]
+      },
+      {
+        "id": "tickets",
+        "eyebrow": "Beschwerden",
+        "title": "Beschwerden, verfolgt bis zum Schluss",
+        "body": "Erfasse eine Beschwerde, weise sie jemandem zu und verfolge sie von offen bis gelöst. Verspätete werden markiert und eskaliert.",
+        "points": [
+          "Einer Person zuweisen",
+          "Offen, in Arbeit, gelöst oder geschlossen",
+          "Priorität und Eskalation bei Verzug"
+        ]
+      }
+    ],
+    "billsNote": "Angebote und Rechnungen hier sind einfache Dokumente, keine GST-Steuerrechnungen.",
+    "moreTitle": "Alles, was du brauchst, in einer App",
+    "moreLead": "Kleine Werkzeuge mit großer Wirkung, für dich und dein Team.",
+    "more": [
+      {
+        "title": "Lieferanten",
+        "body": "Trag deine Lieferanten ein, verfolge Bestellungen und halte deine Zahlungen fest."
+      },
+      {
+        "title": "Kunden",
+        "body": "Kundendaten und Wiedervorlagen an einem Ort. Keine Chance verpassen."
+      },
+      {
+        "title": "Budgets und Standorte",
+        "body": "Gib jedem Standort ein Budget, steuere die Ausgaben und sieh, was davon verbraucht ist."
+      },
+      {
+        "title": "Import",
+        "body": "Hol Mitarbeitende, Kunden oder Lieferanten aus einer Datei, deinen Kontakten oder einem Google Sheet."
+      },
+      {
+        "title": "Export",
+        "body": "Lade Abrechnungen und Übersichten als PDF oder Excel herunter."
+      },
+      {
+        "title": "Aktivität",
+        "body": "Sieh, wer was hinzugefügt, freigegeben oder geändert hat."
+      },
+      {
+        "title": "Fotos und Speicher",
+        "body": "Belege und Fotos werden bei jedem Eintrag aufbewahrt. Brauchst du mehr Platz, füge ein Speicherpaket hinzu."
+      },
+      {
+        "title": "KI-Assistent",
+        "body": "Inhaber können einem KI-Assistenten erlauben, Einträge zu finden und Fragen zu den Büchern in normaler Sprache zu beantworten. Ein Schalter stellt ihn ab, und Änderungen können deine Freigabe brauchen."
+      },
+      {
+        "title": "Urlaub",
+        "body": "Erfasse Erholungsurlaub, Krankheit und andere Fehlzeiten pro Person, neben der Anwesenheit."
+      },
+      {
+        "title": "Vorschüsse",
+        "body": "Gib einen Vorschuss, erfasse Ausgaben und Rückzahlungen und sieh den Restbetrag pro Person."
+      }
+    ],
+    "videos": {
+      "hero": "Ein kurzer Film: Sam fotografiert einen Tankbeleg und reicht ihn ein, Marco gibt ihn mit einem Tipp frei, eine Woche Anwesenheit wird zu Löhnen, und Anita sieht den aktuellen Firmenbestand.",
+      "approvals": "Ein kurzer Film: eine Ausgabe freigeben",
+      "wages": "Ein kurzer Film: Aus Anwesenheit wird eine Lohnsumme",
+      "bills": "Ein kurzer Film: eine Rechnung mit Zahlungs-QR",
+      "attendance": "Ein kurzer Film: Der Monat füllt sich mit Anwesenheiten",
+      "tasks": "Ein kurzer Film: Eine Aufgabe wandert von „To do“ zu „Done“",
+      "allowance": "Ein kurzer Film: Tagespauschale nach Tagen und Kilometergeld werden addiert, der Vorschuss wird abgezogen"
+    },
+    "films": {
+      "title": "In Aktion erleben",
+      "lead": "Vier kurze Filme, von Anfang bis Ende.",
+      "label": "Produktfilme",
+      "watch": "Film ansehen",
+      "tabs": [
+        {
+          "id": "inquiries",
+          "tab": "Anfragen",
+          "caption": "Eine Anfrage kommt rein, wird zugewiesen, nachverfolgt, mit Angebot gewonnen und wandert dann zu „Kunden“.",
+          "alt": "Ein kurzer Film: Eine Anfrage wird zugewiesen, angeboten und gewonnen, und die Person landet bei den Kunden",
+          "video": "companies-inquiry"
+        },
+        {
+          "id": "approvals",
+          "tab": "Freigaben",
+          "caption": "Jemand erfasst eine Ausgabe mit Foto. Manager und Inhaber geben sie frei, der Inhaber erfasst die Zahlung, und alle sehen sie als beglichen.",
+          "alt": "Ein kurzer Film: Eine Ausgabe wird von Manager und Inhaber freigegeben und dann bezahlt",
+          "video": "companies-approval-flow"
+        },
+        {
+          "id": "bills",
+          "tab": "Rechnungen",
+          "caption": "Ein Angebot wird verschickt und angenommen, wird zur Rechnung mit Zahlungs-QR und in Teilen bezahlt, bis „Paid“ (bezahlt) erscheint. Angebote und Rechnungen, keine Steuerrechnungen.",
+          "alt": "Ein kurzer Film: Aus einem Angebot wird eine Rechnung, in zwei Teilen per Zahlungs-QR bezahlt",
+          "video": "companies-invoice"
+        },
+        {
+          "id": "complaints",
+          "tab": "Beschwerden",
+          "caption": "Eine Beschwerde wird mit Priorität und Zuständigen erfasst, geht in Bearbeitung, wird bei Verzug eskaliert und mit einer Notiz geschlossen.",
+          "alt": "Ein kurzer Film: Eine Beschwerde wird erfasst, eskaliert und mit Notiz gelöst",
+          "video": "companies-complaints"
+        }
+      ]
+    },
+    "steps": {
+      "eyebrow": "Loslegen",
+      "title": "In 3 einfachen Schritten zu Waves für deine Firma",
+      "items": [
+        {
+          "title": "Firma anlegen",
+          "body": "Wähle „Business“ (Firma), wenn du eine neue Gruppe anlegst. Deine erste Firma ist gratis."
+        },
+        {
+          "title": "Team einladen",
+          "body": "Teile den Einladungslink. Mitarbeitende treten über Android oder das Web bei."
+        },
+        {
+          "title": "Freigeben und zahlen",
+          "body": "Anträge mit einem Tipp prüfen, dann Anwesenheit, Vorschüsse, Löhne und Ausgaben im Blick behalten."
+        }
+      ],
+      "lead": "Richte deine Firma ein, lade dein Team ein und verwalte noch heute Ausgaben."
+    },
+    "faq": {
+      "title": "Was Inhaber zuerst fragen",
+      "items": [
+        {
+          "q": "Sind meine Daten sicher?",
+          "a": "Mitarbeitende sehen nur ihre eigenen Einträge, Manager die ihres Teams, und Inhaber die ganze Firma. Belegfotos sind privat und öffnen sich über Links, die schnell ablaufen. In der Android-App ist das auf dem Handy gespeicherte Kontobuch verschlüsselt; die Kopie im Browser nicht. Das gemeinsame Kontobuch liegt auf unserem Server, damit alle Handys übereinstimmen; es ist nicht Ende-zu-Ende-verschlüsselt, und wir verkaufen nie Daten."
+        },
+        {
+          "q": "Braucht mein Team Smartphones?",
+          "a": "Wer selbst Ausgaben oder Aufgaben erfasst, braucht die iPhone- oder Android-App oder einen Browser. Inhaber und Manager können Anwesenheit, Vorschüsse und Löhne fürs Team erfassen, wer nur bezahlt wird, muss also nichts tippen."
+        },
+        {
+          "q": "Funktioniert es offline?",
+          "a": "Ausgaben kannst du offline erfassen, sie synchronisieren, sobald wieder Netz da ist. Einer Firma beitreten, KI-Funktionen und Zahlungen brauchen eine Verbindung."
+        },
+        {
+          "q": "Was kostet es?",
+          "a": "Deine erste Firma ist gratis. Weitere Firmen sind ein separates Monatsabo im App-Store, prüf also den dort angezeigten Preis, bevor du eine anlegst. Waves Pro, das die Werbung entfernt, ist optional: in den USA 1,49 $ im Monat oder 13,99 $ im Jahr."
+        }
+      ]
+    },
+    "contact": {
+      "title": "Hol deine Firma zu Waves",
+      "body": "Schreib uns, wir helfen dir beim Start. Wir antworten persönlich.",
+      "whatsapp": "Auf WhatsApp chatten",
+      "email": "E-Mail schreiben",
+      "whatsappText": "Hallo, ich möchte meine Firma bei Waves einrichten.",
+      "emailSubject": "Waves für meine Firma"
+    },
+    "moreEyebrow": "Und der Rest des Büros"
+  },
+  "personal": {
+    "eyebrow": "Waves für dein eigenes Geld",
+    "title": "Dein eigenes Geld, nur für dich.",
+    "body": "Ausgaben verfolgen, Budgets setzen, merken, wer wem was schuldet, und alle wiederkehrenden Rechnungen sehen. Erfassen per Tippen, Sprache, Banknachricht oder Kontoauszug.",
+    "points": [
+      "Ausgaben nach Kategorie, Monat für Monat",
+      "Monatsbudgets, gesamt oder je Kategorie",
+      "Verliehenes und Geliehenes, dazu wiederkehrende Rechnungen",
+      "Banknachrichten und Auszüge werden zu Einträgen"
+    ],
+    "cta": "Waves für dein eigenes Geld ansehen",
+    "availability": "In der Handy-App. Nur für dich, nicht mit Gruppen geteilt."
+  },
+  "personalMock": {
+    "demo": {
+      "title": "Dieser Monat",
+      "month": "November",
+      "bank": "Banknachricht",
+      "sms": "24,00 $ mit Karte mit Endziffer 4821 bei CORNER CAFE bezahlt",
+      "item": "Corner Cafe",
+      "added": "Zu „Essen“ hinzugefügt",
+      "budget": "Essensbudget",
+      "of": "von 300 $"
+    },
+    "spending": {
+      "title": "Diesen Monat ausgegeben",
+      "cats": [
+        {
+          "name": "Essen & Trinken",
+          "amount": "$490"
+        },
+        {
+          "name": "Einkaufen",
+          "amount": "$320"
+        },
+        {
+          "name": "Reisen",
+          "amount": "$230"
+        },
+        {
+          "name": "Sonstiges",
+          "amount": "$190"
+        }
+      ]
+    },
+    "budgets": {
+      "title": "Monatsbudgets",
+      "items": [
+        {
+          "name": "Gesamt",
+          "of": "1.230 $ von 1.500 $",
+          "pct": 82,
+          "left": "270 $ übrig"
+        },
+        {
+          "name": "Essen & Trinken",
+          "of": "490 $ von 400 $",
+          "pct": 100,
+          "left": "90 $ drüber"
+        },
+        {
+          "name": "Einkaufen",
+          "of": "320 $ von 500 $",
+          "pct": 64,
+          "left": "180 $ übrig"
+        }
+      ]
+    },
+    "loans": {
+      "title": "Kredite",
+      "items": [
+        {
+          "name": "Sam",
+          "amount": "$250",
+          "dir": "Verliehen",
+          "note": "100 $ offen",
+          "pct": 60
+        },
+        {
+          "name": "Maya",
+          "amount": "$60",
+          "dir": "Geliehen",
+          "note": "45 $ offen",
+          "pct": 25
+        }
+      ]
+    },
+    "recurring": {
+      "title": "Wiederkehrend",
+      "items": [
+        {
+          "icon": "🏠",
+          "name": "Miete",
+          "when": "Monatlich",
+          "amount": "$1,200"
+        },
+        {
+          "icon": "💪",
+          "name": "Fitnessstudio",
+          "when": "Monatlich",
+          "amount": "$40"
+        },
+        {
+          "icon": "🛡️",
+          "name": "Versicherung",
+          "when": "Jährlich",
+          "amount": "$600"
+        }
+      ]
+    },
+    "transactions": {
+      "title": "Buchungen",
+      "tabs": ["Alle", "Ausgaben", "Einnahmen", "Überweisungen"],
+      "rows": [
+        {
+          "name": "Corner Cafe",
+          "amount": "$24",
+          "income": false
+        },
+        {
+          "name": "Gehalt",
+          "amount": "+$3,200",
+          "income": true
+        },
+        {
+          "name": "Lebensmittel",
+          "amount": "$62",
+          "income": false
+        },
+        {
+          "name": "Taxi",
+          "amount": "$12",
+          "income": false
+        }
+      ]
+    },
+    "sms": {
+      "bank": "Banknachricht",
+      "text": "24,00 $ mit Karte mit Endziffer 4821 bei CORNER CAFE am 03.11.26 bezahlt",
+      "fields": [
+        {
+          "k": "Betrag",
+          "v": "$24"
+        },
+        {
+          "k": "Wo",
+          "v": "Corner Cafe"
+        },
+        {
+          "k": "Wann",
+          "v": "3. Nov."
+        }
+      ],
+      "save": "Zu „Review“ hinzufügen"
+    },
+    "statement": {
+      "title": "Kontoauszug",
+      "count": "42 Zeilen",
+      "rows": [
+        {
+          "name": "Corner Cafe",
+          "amount": "$24",
+          "credit": false
+        },
+        {
+          "name": "Miete",
+          "amount": "$1,200",
+          "credit": false
+        },
+        {
+          "name": "Gehalt",
+          "amount": "+$3,200",
+          "credit": true
+        }
+      ],
+      "note": "Abbuchungen sind angehakt. Du wählst, was dazukommt."
+    },
+    "voice": {
+      "said": "Sechs für Kaffee ausgegeben, nur für mich",
+      "item": "Kaffee",
+      "cat": "Essen & Trinken · Nur für mich"
+    },
+    "receipt": {
+      "fields": [
+        {
+          "k": "Notiz",
+          "v": "Lebensmittel"
+        },
+        {
+          "k": "Betrag",
+          "v": "$62"
+        },
+        {
+          "k": "Beleg",
+          "v": "Foto angehängt"
+        }
+      ]
+    }
+  },
+  "personalPage": {
+    "metaTitle": "Ausgaben-App & Haushaltsbuch für dein Geld",
+    "metaDescription": "Ausgaben nach Kategorie, Monatsbudgets, Kredite und wiederkehrende Rechnungen. Erfassen per Tippen, Sprache, Banknachricht oder Auszugsimport.",
+    "eyebrow": "Dein eigenes Geld",
+    "titleStart": "Alles, was du ausgibst,",
+    "titleAccent": "nur für dich.",
+    "subtitle": "Ein privates Kontobuch neben deinen Gruppen. Ausgaben nach Kategorie, Budgets, Kredite und wiederkehrende Rechnungen; Banknachrichten und Auszüge werden zu Einträgen, die du prüfst.",
+    "ctaPrimary": "Gratis starten",
+    "ctaSecondary": "Sieh, was drin ist",
+    "avail": {
+      "title": "Wo es läuft",
+      "labels": {
+        "all": "Handy-App",
+        "android": "Nur Android",
+        "account": "Konto"
+      },
+      "items": [
+        {
+          "name": "Ausgaben, Budgets, Kredite, Rechnungen",
+          "status": "all",
+          "text": "In der Waves-Handy-App. Einträge, Sprache, eingefügte Banknachrichten und Auszugsimport funktionieren in der App auf iPhone und Android."
+        },
+        {
+          "name": "Posteingang lesen",
+          "status": "android",
+          "text": "Banknachrichten selbst zu lesen, geht nur auf Android, nur mit Zustimmung und ist zuerst für einige Personen aktiviert. Überall sonst fügst du die Nachricht ein."
+        },
+        {
+          "name": "Anmelden",
+          "status": "account",
+          "text": "Dein persönliches Kontobuch braucht ein angemeldetes Konto. In eine Gastsitzung kann man sich nicht wieder anmelden, also gäbe es keinen Ort dafür."
+        }
+      ]
+    },
+    "films": {
+      "title": "In Aktion erleben",
+      "lead": "Kurze Clips, von Anfang bis Ende.",
+      "label": "Produktfilme",
+      "tabs": [
+        {
+          "id": "sms",
+          "tab": "Banknachricht",
+          "caption": "Eine Banknachricht wird auf deinem Handy gelesen, zur Ausgabe gemacht und wartet unter „Review“ (Prüfen), bis du sie bestätigst.",
+          "alt": "Ein kurzer Film: Aus einer Banknachricht wird ein Ausgabenentwurf",
+          "video": "personal-sms"
+        },
+        {
+          "id": "statement",
+          "tab": "Kontoauszug",
+          "caption": "Wähle einen Kontoauszug, sieh, was drin ist, hake die Zeilen an, und sie landen als Entwürfe unter „Review“.",
+          "alt": "Ein kurzer Film: Zeilen eines Auszugs werden angehakt und hinzugefügt",
+          "video": "personal-statement"
+        },
+        {
+          "id": "voice",
+          "tab": "Sprache",
+          "caption": "Sag, was du ausgegeben hast. Du siehst den Eintrag, bevor etwas gespeichert wird.",
+          "alt": "Ein kurzer Film: Ein gesprochener Satz wird zur Ausgabe",
+          "video": "personal-voice"
+        },
+        {
+          "id": "budgets",
+          "tab": "Budgets",
+          "caption": "Ein Monatslimit, gesamt oder je Kategorie, und ein Balken zeigt, was übrig ist oder wie weit du drüber bist.",
+          "alt": "Ein kurzer Film: Ein Budgetbalken füllt sich mit neuen Ausgaben",
+          "video": "personal-budgets"
+        }
+      ]
+    },
+    "featuresTitle": "Was drin ist",
+    "features": [
+      {
+        "id": "spending",
+        "eyebrow": "Ausgaben",
+        "title": "Sieh, wohin der Monat ging",
+        "body": "Deine Einträge, so aufgeschlüsselt, dass die Zahl, auf die du reagieren kannst, nicht hinter der Miete verschwindet.",
+        "points": [
+          "Top-Kategorien des Monats, mit „Others“ (Sonstiges) und Vergleich zum Vormonat",
+          "Sechs Monate Einnahmen gegen Ausgaben, und Monate zum Durchblättern",
+          "Einnahmen, Ausgaben und was übrig blieb – nicht dasselbe wie gespart",
+          "Eine Währung auf einmal: Nichts wird umgerechnet, Einträge in anderen Währungen werden als ausgelassen aufgeführt"
+        ],
+        "note": ""
+      },
+      {
+        "id": "budgets",
+        "eyebrow": "Budgets",
+        "title": "Ein Limit für den Monat",
+        "body": "Setz ein Monatslimit für alles oder eine Kategorie und sieh, wie es sich füllt.",
+        "points": [
+          "Ein Balken zeigt, wie viel übrig ist oder wie viel du drüber bist",
+          "Die Ausgaben der letzten sechs Monate, während du den Betrag wählst",
+          "Kreditrückzahlungen zählen nie gegen ein Budget",
+          "Der Tab „Me“ (Ich) nennt die Kategorie, die am weitesten drüber ist"
+        ],
+        "note": "Budgets zeigen ihren Stand auf dem Bildschirm. Sie senden keine Warnungen."
+      },
+      {
+        "id": "loans",
+        "eyebrow": "Kredite",
+        "title": "Wer wem was schuldet, mit laufendem Saldo",
+        "body": "Halte fest, was du verliehen oder geliehen hast, ergänze Zahlungen und sieh, was offen ist.",
+        "points": [
+          "Wähle die Person aus deinen Kontakten oder früheren Krediten",
+          "Zahlung zum Kredit erfassen; offen ist der Betrag minus die Zahlungen",
+          "Kredit schließen, wenn er abbezahlt ist, und wieder öffnen",
+          "Mit der anderen Person teilen: Er wird zum Saldo zwischen euch, den ihr ausgleichen könnt"
+        ],
+        "note": ""
+      },
+      {
+        "id": "recurring",
+        "eyebrow": "Wiederkehrend",
+        "title": "Rechnungen und Einnahmen, die wiederkommen",
+        "body": "Miete, Abos, Gehalt: einmal einrichten, und es kommt nach Plan wieder.",
+        "points": [
+          "Wöchentlich, alle zwei Wochen, zweimal im Monat, monatlich, vierteljährlich, halbjährlich, jährlich oder alle N Monate, mit optionalem Enddatum",
+          "Beim Öffnen der App automatisch hinzufügen, oder nur anzeigen, was fällig ist, und mit einem Tipp hinzufügen",
+          "Verpasste Monate werden ohne Doppelte nachgeholt, und von Hand geänderte Beträge werden nie überschrieben",
+          "Eine Monatsansicht für jeden Posten: erhalten, verpasst, erwartet oder fällig"
+        ],
+        "note": "Fälliges wird in der App angezeigt. Push-Erinnerungen gibt es dafür nicht."
+      },
+      {
+        "id": "transactions",
+        "eyebrow": "Buchungen",
+        "title": "Jeder Eintrag leicht zu finden",
+        "body": "Neueste zuerst, nach Tagen gruppiert, mit den Filtern, die du brauchst.",
+        "points": [
+          "Alle, Ausgaben, Einnahmen und Überweisungen (Kreditzahlungen)",
+          "Nach Notiz, Kategorie oder Betrag suchen und nach Kategorie filtern",
+          "Zahlungsart pro Eintrag: Bar, Karte, Überweisung, Wallet, UPI oder andere",
+          "Fünfzehn Einnahmequellen von Gehalt bis Erstattung, dazu eine Markierung „Reimbursable“ (erstattungsfähig) für Arbeitsausgaben"
+        ],
+        "note": ""
+      },
+      {
+        "id": "sms",
+        "eyebrow": "Banknachrichten",
+        "title": "Aus einer Banknachricht wird ein Eintrag",
+        "body": "Füge eine Banknachricht ein, und Waves liest Betrag, Händler und Datum zum Prüfen aus.",
+        "points": [
+          "Geht auf jedem Handy: Nachricht kopieren, einfügen, anhaken, was dazukommt",
+          "Wird auf deinem Handy gelesen, ohne Netz. Der Text wird nirgendwohin gesendet",
+          "Angehakte Zeilen warten als Entwürfe unter „Review“; nichts wird ohne Bestätigung gespeichert",
+          "Auf Android, wo es aktiviert ist, kann Waves nach klarer Erklärung und mit deiner Erlaubnis den Posteingang selbst lesen"
+        ],
+        "note": "Den Posteingang zu lesen geht nur auf Android und ist noch nicht für alle aktiviert."
+      },
+      {
+        "id": "statement",
+        "eyebrow": "Kontoauszüge",
+        "title": "Ein ganzer Auszug auf einmal",
+        "body": "Lade einen Auszug als PDF, Tabelle, CSV, OFX oder Screenshot hoch und hake die gewünschten Zeilen an.",
+        "points": [
+          "Abbuchungen sind angehakt, Gutschriften nicht, und mögliche Doppelte sind zunächst nicht angehakt",
+          "Zeilen, deren Saldo nicht aufgeht, werden markiert",
+          "Angehakte Zeilen landen als Entwürfe unter „Review“, und nichts wird ohne Bestätigung gespeichert",
+          "Kontonummern werden verdeckt, bevor eine KI eine Seite liest, und ein PDF-Passwort bleibt auf deinem Handy"
+        ],
+        "note": "Gratis: zweimal im Monat auf deinem Handy gelesen und als Vorschau. Pro: bis zu 30 Auszüge im Monat importieren."
+      },
+      {
+        "id": "voice",
+        "eyebrow": "Sprache",
+        "title": "Sag es, statt zu tippen",
+        "body": "Sprich eine Ausgabe ein, auch mehrere in einem Satz, und prüfe sie vor dem Speichern.",
+        "points": [
+          "Versteht Beträge, Währungen und Formulierungen wie „500 diya dinner ka“",
+          "Sag „just for me“ (nur für mich), und es landet in deinem persönlichen Kontobuch",
+          "Die Spracherkennung gibt es nur auf Englisch",
+          "Audio wird nicht gespeichert"
+        ],
+        "note": "Erweiterte KI-Sprachbefehle: 10 im Monat gratis, 100 mit Pro."
+      },
+      {
+        "id": "receipt",
+        "eyebrow": "Belege",
+        "title": "Der Beleg bleibt beim Eintrag",
+        "body": "Häng ein Foto aus Kamera oder Galerie an einen persönlichen Eintrag und öffne es jederzeit im Vollbild.",
+        "points": [
+          "Foto jederzeit ersetzen oder entfernen",
+          "Privat gespeichert: Nur du kannst es lesen",
+          "Löschst du den Eintrag, wird das Foto gelöscht"
+        ],
+        "note": "Fotos an persönlichen Einträgen sind kostenpflichtig. Eine Rechnung scannen, um Posten und Summe zu lesen, geht beim Aufteilen in einer Gruppe: 20 Scans im Monat gratis, 300 mit Pro."
+      },
+      {
+        "id": "dashboard",
+        "eyebrow": "Übersicht",
+        "title": "Dieser Monat auf einen Blick",
+        "body": "Dein Monat in einer Ansicht: was ansteht, was du schuldest und was du ausgegeben hast.",
+        "points": [
+          "Wiederkehrende Rechnungen und Einnahmen des Monats",
+          "Fällige Kredite",
+          "Ausgaben nach Kategorie, jede Zeile öffnet die Einträge",
+          "Durch frühere Monate zurückblättern"
+        ],
+        "note": ""
+      },
+      {
+        "id": "assets",
+        "eyebrow": "Über die Ausgaben hinaus",
+        "title": "Geldanlagen und Vermietung",
+        "body": "Den Rest deines Geldes neben den Ausgaben behalten.",
+        "points": [
+          "Geldanlagen, mit Einträgen, die du bearbeiten kannst",
+          "Vermietungen und Mieter, mit erhaltener Miete",
+          "Funktioniert offline und bleibt privat"
+        ],
+        "note": ""
+      }
+    ],
+    "plansTitle": "Was gratis ist und was Pro bietet",
+    "plansLead": "Selbst Einträge zu erfassen ist gratis und unbegrenzt. Pro bringt die Extras.",
+    "plans": [
+      {
+        "name": "Gratis",
+        "points": [
+          "Manuelle Einträge, Budgets, Kredite und Wiederkehrendes",
+          "Eingefügte Banknachrichten",
+          "Auszugsvorschau: 2 im Monat, auf dem Handy gelesen",
+          "10 erweiterte Sprachbefehle im Monat",
+          "20 Belegscans im Monat"
+        ]
+      },
+      {
+        "name": "Pro",
+        "points": [
+          "Auszugsimport: 30 im Monat, auch PDFs und Screenshots",
+          "100 erweiterte Sprachbefehle im Monat",
+          "300 Belegscans im Monat",
+          "Fotos an persönlichen Einträgen"
+        ]
+      }
+    ],
+    "plansNote": "Neue Konten starten mit einer kostenlosen Pro-Testphase. Die Preise legen die App-Stores je Land fest, daher steht hier keiner.",
+    "privacyTitle": "Nur für dich",
+    "privacyLead": "Dein persönliches Kontobuch ist von deinen Gruppen getrennt. Das macht die App, und nicht mehr.",
+    "privacy": [
+      {
+        "title": "Nicht mit Gruppen geteilt",
+        "body": "Der Tab „Me“ sagt es klar: privat, nicht mit Gruppen geteilt. Nur ein Kredit, den du teilst, erreicht eine andere Person."
+      },
+      {
+        "title": "Auf deinem Handy versiegelt",
+        "body": "Die Kopie auf deinem Gerät ist mit einem Schlüssel aus dem sicheren Schlüsselspeicher verschlüsselt und wird beim Abmelden gelöscht."
+      },
+      {
+        "title": "An dein Konto gebunden",
+        "body": "Einträge werden mit deinem Konto synchronisiert, damit sie ein verlorenes Handy überstehen. Der Server speichert sie, ohne sie zu lesen. Ende-zu-Ende-Verschlüsselung behaupten wir nicht."
+      },
+      {
+        "title": "Nachrichten bleiben auf dem Handy",
+        "body": "Banknachrichten werden auf deinem Gerät ausgewertet. Der Text aus dem Posteingang wird weder behalten noch synchronisiert oder für Analysen gesendet."
+      },
+      {
+        "title": "Auszüge werden vorher gekürzt",
+        "body": "Namen, Adressen und IDs werden weggelassen und Kontonummern maskiert, bevor eine KI den Auszug liest. Ein PDF-Passwort wird nur auf deinem Handy verwendet, und nichts wird aufbewahrt."
+      },
+      {
+        "title": "Belege gehören nur dir",
+        "body": "Belegfotos liegen in einem privaten Speicher, auf den nur du Zugriff hast, und werden mit dem Eintrag gelöscht."
+      },
+      {
+        "title": "„Only me“, auch im gemeinsamen Zuhause",
+        "body": "Markiere in einem Family-Bereich einen Eintrag als „Only me“ (nur ich). Die Familie sieht ihn nicht, und er wird in deinem „Personal“ gespeichert."
+      }
+    ],
+    "privacyLink": "Ganze Datenschutzseite lesen",
+    "videos": {
+      "hero": "Ein kurzer Film: Aus einer Banknachricht wird eine Ausgabe, und ein Budgetbalken füllt sich",
+      "spending": "Ein kurzer Film: Die Ausgaben eines Monats nach Kategorien",
+      "budgets": "Ein kurzer Film: Ein Budgetbalken füllt sich mit neuen Ausgaben",
+      "loans": "Ein kurzer Film: Ein Kredit wird vergeben, teilweise bezahlt und beglichen",
+      "recurring": "Ein kurzer Film: Eine Rechnung wiederholt sich jeden Monat",
+      "transactions": "Ein kurzer Film: alle Einträge, neueste zuerst, nach Einnahmen gefiltert, dann durchsucht",
+      "sms": "Ein kurzer Film: Aus einer Banknachricht wird ein Ausgabenentwurf",
+      "statement": "Ein kurzer Film: Zeilen eines Auszugs werden angehakt und hinzugefügt",
+      "voice": "Ein kurzer Film: Ein gesprochener Satz wird zur Ausgabe",
+      "receipt": "Ein kurzer Film: Ein Belegfoto wird an einen Eintrag angehängt"
+    }
+  },
+  "whoFor": {
+    "eyebrow": "Für wen",
+    "title": "Eine App, drei Arten, sie zu nutzen",
+    "items": [
+      {
+        "title": "Freunde, WG und Reisen",
+        "body": "Rechnung eintragen, beliebig aufteilen und zum Zahlen deine Bezahl-App öffnen. Einladen per Link, QR oder in der App.",
+        "cta": "Erste Rechnung teilen",
+        "href": "#download"
+      },
+      {
+        "title": "Familien und dein eigenes Geld",
+        "body": "Führt den Haushalt in einem Topf mit Budget und Rechnungen und halte deine eigenen Ausgaben, Budgets und Kredite daneben privat.",
+        "cta": "Waves fürs Zuhause ansehen",
+        "href": "/family"
+      },
+      {
+        "title": "Läden, Handwerker und Baustellenteams",
+        "body": "Mitarbeitende erfassen Ausgaben mit Foto, du gibst sie mit einem Tipp frei. Anwesenheit, Aufgaben, Löhne, Vorschüsse und Rechnungen an einem Ort.",
+        "cta": "Waves für Unternehmen ansehen",
+        "href": "/business"
+      }
+    ]
+  },
+  "openSource": {
+    "eyebrow": "Open Source",
+    "title": "Open Source, damit du uns prüfen kannst.",
+    "body": "Die gesamte Waves-App ist unter der Lizenz AGPL-3.0 Open Source. Du musst uns nicht einfach glauben – sieh dir den Code an, lerne, wie er funktioniert, und baue darauf auf.",
+    "points": [
+      {
+        "title": "Sieh, wie es funktioniert",
+        "body": "Lies im Code selbst, wie mit Geld, Daten und Synchronisierung umgegangen wird."
+      },
+      {
+        "title": "Prüfe unsere Aussagen",
+        "body": "Forschende und Nutzer können nachprüfen, was wir sagen, statt uns zu vertrauen."
+      },
+      {
+        "title": "Jede Änderung verfolgen",
+        "body": "Änderungen passieren offen, in einem öffentlichen Verlauf, den jeder verfolgen kann."
+      },
+      {
+        "title": "Frei zum Weiterbauen",
+        "body": "Unter AGPL-3.0: frei zu lesen, auszuführen und weiterzuentwickeln."
+      }
+    ],
+    "cta": "Code auf GitHub ansehen",
+    "license": "Lizenz lesen"
+  },
+  "homeBand": {
+    "eyebrow": "Waves für Familien",
+    "title": "Ein Topf für das ganze Zuhause.",
+    "body": "Leg einen Family-Bereich für zwei oder mehr Personen an, ohne Größenlimit. Er funktioniert wie ein gemeinsamer „Personal“-Bereich: Rechnungen, Budget und Einnahmen an einem Ort, und niemand schuldet etwas.",
+    "points": [
+      "„Share it“: ein Topf, keine Schuldscheine. Oder aufteilen, wenn ihr wollt",
+      "Ein Haushaltsbudget und was diesen Monat übrig ist",
+      "Anstehende Rechnungen, mit wer zahlt und wann",
+      "Eintrag als „Only me“ (nur ich) markieren, und der Rest sieht ihn nie"
+    ],
+    "cta": "Waves fürs Zuhause ansehen",
+    "availability": "In der Handy-App, auf iPhone und Android."
+  },
+  "homePage": {
+    "metaTitle": "Haushaltsbuch-App fürs Familienbudget",
+    "metaDescription": "Führt euer Haushaltsgeld gemeinsam. Familienbudget, anstehende Rechnungen und Einnahmen an einem Ort, private Einträge bleiben privat. iPhone und Android.",
+    "eyebrow": "Familien",
+    "titleStart": "Euer Haushaltsgeld,",
+    "titleAccent": "geteilt wie ein Chat.",
+    "subtitle": "Ein Family-Bereich für zwei oder mehr Personen, ohne Größenlimit. Er funktioniert wie ein gemeinsamer „Personal“-Bereich: ein Topf, ein Haushaltsbudget, wiederkehrende Rechnungen und Einnahmen in einem Kontobuch.",
+    "ctaPrimary": "Waves holen",
+    "ctaSecondary": "Sieh, was es kann",
+    "modesTitle": "Aufteilen oder teilen",
+    "modesLead": "Legst du eine Family- oder andere Gruppe an, stellt Waves eine Frage. Du kannst das später in den Einstellungen ändern.",
+    "modes": [
+      {
+        "title": "„Split it“ (aufteilen)",
+        "body": "Festhalten, wer bezahlt hat und wer was schuldet. Ideal für WG und Reisen.",
+        "points": [
+          "Salden zwischen Personen",
+          "Ausgleichen mit einer Bezahl-App, die du schon nutzt"
+        ]
+      },
+      {
+        "title": "„Share it“ (teilen)",
+        "body": "Ein Topf fürs Zuhause. Niemand schuldet etwas.",
+        "points": ["Rechnungen und Budget gemeinsam erfassen", "Hier beginnt ein Family-Bereich"]
+      }
+    ],
+    "featuresTitle": "Was ein Haushalt bekommt",
+    "features": [
+      {
+        "title": "Ein Haushaltsbudget",
+        "body": "Legt fest, was ihr im Monat ausgeben wollt, und seht, was übrig ist oder wie weit ihr drüber seid."
+      },
+      {
+        "title": "Anstehende Rechnungen",
+        "body": "Miete, Nebenkosten und wiederkehrende Abos. Jede zeigt, wer wann zahlt, und du kannst sie als bezahlt markieren."
+      },
+      {
+        "title": "Einnahmenpläne",
+        "body": "Trag die Einnahmen jeder Person ein, dann steht der Monatsplan neben den Rechnungen."
+      },
+      {
+        "title": "Wer hat bezahlt",
+        "body": "Seht Monat für Monat, was jede Person beigetragen hat."
+      },
+      {
+        "title": "Only me (nur ich)",
+        "body": "Halte einen Eintrag privat. Dein Partner oder deine Partnerin sieht ihn nicht, und er wird in deinem „Personal“ gespeichert."
+      },
+      {
+        "title": "Ins Zuhause verschieben",
+        "body": "Etwas aus deinem „Personal“ bezahlt? Verschieb es ins Zuhause. Dein „Personal“ bleibt privat."
+      },
+      {
+        "title": "Jede Währung, offline",
+        "body": "Einträge werden erst auf deinem Handy gespeichert und synchronisiert, wenn du wieder online bist."
+      },
+      {
+        "title": "Erinnerungen",
+        "body": "Ein Hinweis drei Tage vor Fälligkeit und noch einmal am Tag selbst."
+      }
+    ],
+    "availTitle": "Wo es läuft",
+    "availText": "In der Waves-Handy-App auf iPhone und Android. Alle im Haushalt brauchen ein kostenloses Konto.",
+    "privacyTitle": "Privat, wo es sein soll",
+    "privacyBody": "Ein gemeinsames Zuhause ist kein gemeinsames Leben. Dein eigenes Geld unter „Personal“, deine Budgets und Kredite bleiben deine, und du entscheidest, was in den Topf kommt.",
+    "privacyLink": "So geht Waves mit Datenschutz um",
+    "personalLink": "Waves für dein eigenes Geld ansehen"
+  },
+  "announce": {
+    "text": "Neu: Kredite mit Raten und Tilgungsplan, ein Family-Bereich für alle und Arbeitsspesen als PDF.",
+    "cta": "Sieh, wie es funktioniert",
+    "href": "#showcase"
+  },
+  "proof": {
+    "eyebrow": "Für überall gemacht",
+    "title": "Eine App für Geld zwischen Menschen.",
+    "lead": "Waves funktioniert in jeder Währung, Sprache und jedem Land gleich, sodass Reise, WG oder Team nie ein zweites Werkzeug brauchen.",
+    "stats": [
+      {
+        "value": 5,
+        "suffix": "",
+        "label": "Startmärkte",
+        "body": "USA, Großbritannien, VAE, Australien und Indien."
+      },
+      {
+        "value": 4,
+        "suffix": "",
+        "label": "Sprachen",
+        "body": "Die App gibt es auf Englisch, Hindi, Tamil und Arabisch, jeweils mit Spracheingabe."
+      },
+      {
+        "value": 15,
+        "suffix": " Tage",
+        "label": "Pro geschenkt",
+        "body": "Jedes neue Konto startet mit der vollen App. Ohne Karte."
+      },
+      {
+        "value": 0,
+        "suffix": "",
+        "label": "Kosten zum Start",
+        "body": "Gruppen, Aufteilen und Ausgleichen sind immer gratis."
+      }
+    ],
+    "getOn": {
+      "label": "Waves holen für",
+      "web": "Web-App",
+      "watch": "Apple Watch",
+      "wear": "Wear OS",
+      "ai": "In ChatGPT & Claude",
+      "soon": "Bald verfügbar"
+    }
+  },
+  "showcase": {
+    "eyebrow": "In Aktion erleben",
+    "title": "Von der Rechnung zum Ausgleich, in wenigen Tipps.",
+    "lead": "Sieh, wer dir Geld schuldet, erinnere mit einem Tipp und scanne die Rechnung.",
+    "items": [
+      {
+        "title": "Sieh, was du bekommst",
+        "body": "Ein Startbildschirm zeigt, was du einziehen und was du zahlen musst, samt den Personen hinter jeder Zahl.",
+        "alt": "Waves-Startbildschirm mit offenen Forderungen und Zahlungen und den Personen, die dir Geld schulden"
+      },
+      {
+        "title": "Mit einem Tipp erinnern",
+        "body": "Erinnere Freunde mit Nachricht und Link. Sie brauchen die App nicht, um die Aufteilung zu sehen und zu zahlen.",
+        "alt": "Waves-Freundebildschirm mit geteiltem Abendessen, „Remind“-Knopf und einer Nachricht an eine Person"
+      },
+      {
+        "title": "Rechnung scannen, deins antippen",
+        "body": "Fotografiere den Kassenbon, hake deine Posten an, Steuer und Trinkgeld werden mitverteilt. Niemand zahlt für den Nachbartisch.",
+        "alt": "Waves-Scanbildschirm mit den Posten eines Belegs und bestätigtem eigenem Anteil"
+      }
+    ]
+  },
+  "story": {
+    "title": "Waves, Schritt für Schritt",
+    "screenLabel": "Auf dem Bildschirm:",
+    "askMock": {
+      "header": "Dein Assistent",
+      "tool": "Waves"
+    },
+    "beats": [
+      {
+        "id": "meet",
+        "chapter": "Das ist Waves",
+        "title": "Geld zwischen Menschen, ganz einfach.",
+        "chips": ["Was du bekommst", "Was du schuldest", "Mit wem"],
+        "caption": "Ein Startbildschirm zeigt, was du einziehen und zahlen musst, und die Personen hinter jeder Zahl.",
+        "alt": "Waves-Startbildschirm: 142,50 $ von drei Personen zu bekommen, 38 $ zu zahlen, und ein „Remind“-Knopf neben Sam, Priya und Omar."
+      },
+      {
+        "id": "voice",
+        "chapter": "Weniger Aufwand",
+        "title": "Sag es einfach.",
+        "chips": [
+          "„Dinner 84 dollars, Lisbon trip, split four ways“",
+          "Waves rechnet",
+          "Englisch, Hindi, Tamil oder Arabisch"
+        ],
+        "caption": "Sprich eine Ausgabe so, wie du sie einem Freund sagen würdest. Waves füllt Betrag, Gruppe und Aufteilung aus, und du prüfst sie, bevor sie hinzugefügt wird.",
+        "alt": "Ausgabe einsprechen: Aus dem Satz wird Abendessen 84 $, von dir bezahlt, zu gleichen Teilen auf 4 Personen der Lissabon-Reise, dann „Added $84.00“ mit „Undo“."
+      },
+      {
+        "id": "scan",
+        "chapter": "Weniger Aufwand",
+        "title": "Rechnung scannen. Deins antippen.",
+        "chips": ["Steuer und Trinkgeld mitverteilt", "Niemand zahlt für den Nachbartisch"],
+        "caption": "Fotografiere den Beleg, tippe deine Posten an, und dein Anteil wird ausgerechnet.",
+        "alt": "„Tap what’s yours“ bei Luigi’s Kitchen: Pizza, Salat und geteiltes Knoblauchbrot angehakt, dein Anteil 38,50 $, und „Confirm my share“."
+      },
+      {
+        "id": "split",
+        "chapter": "Gemeinsam",
+        "title": "Teile, wie du willst.",
+        "chips": [
+          "Gleich, genau oder prozentual",
+          "Reisen, WG und Essen",
+          "Salden aktualisieren sich für alle"
+        ],
+        "caption": "In die Gruppe eintragen, und alle Salden ändern sich sofort. Keine Tabelle, kein Rechnen im Chat.",
+        "alt": "Die Gruppe Lissabon-Reise: Du bekommst 63 $, ein Abendessen über 84 $, das du bezahlt hast, und eine per Sprache erfasste Ausgabe wartet auf Prüfung."
+      },
+      {
+        "id": "nudge",
+        "chapter": "Gemeinsam",
+        "title": "Sieh, wer schuldet. Erinnere per Tipp.",
+        "chips": ["Nachricht und Link", "Freunde brauchen die App nicht"],
+        "caption": "Erinnere mit einer freundlichen Nachricht. Der Link zeigt die Aufteilung, und man kann ohne Anmeldung zahlen.",
+        "alt": "Freunde: 142,50 $ noch offen, „Remind“-Knöpfe für Sam und Priya, eine Erinnerung an Sam gesendet, und Omar hat dir 32 $ gezahlt."
+      },
+      {
+        "id": "settle",
+        "chapter": "Gemeinsam",
+        "title": "Zahl in der App, die du schon nutzt.",
+        "chips": [
+          "Venmo, Zelle, Cash App oder andere",
+          "Erinnern oder ausgleichen, alles an einem Ort"
+        ],
+        "caption": "Zahle oder lass dich bezahlen in deiner gewohnten Bezahl-App, tippe dann auf „Settle up“ (ausgleichen), und Waves hält es fest.",
+        "alt": "Mayas Seite: Maya schuldet dir 21 $, mit „Remind“- und „Settle up“-Knopf und eurer gemeinsamen Lissabon-Reise."
+      },
+      {
+        "id": "personal",
+        "chapter": "Mehr als Aufteilen",
+        "title": "Dein eigenes Geld, nur für dich.",
+        "chips": ["Budgets, Rechnungen und Kredite", "Einnahmen und Ausgaben", "Nur für dich"],
+        "caption": "Ein privater Bereich für deine eigenen Ausgaben, direkt neben deinen Gruppen. Niemand in einer Gruppe sieht ihn.",
+        "alt": "Buchungen für November 2026: Einnahmen 4.250 $, Ausgaben 1.862 $, mit Freelance-Zahlung, Lebensmitteln, Stromrechnung und einem Abendessen."
+      },
+      {
+        "id": "ask",
+        "chapter": "Mehr als Aufteilen",
+        "title": "Frag deine KI. Sie führt Buch.",
+        "chips": ["Mit Claude, ChatGPT und mehr", "Von sich aus kann sie nie Geld bewegen"],
+        "caption": "Verbinde Waves mit dem Assistenten, den du schon nutzt, und frag, wer dir Geld schuldet, oder erfasse eine Ausgabe in eigenen Worten.",
+        "alt": "Chat mit einem KI-Assistenten: Auf „Who owes me in Lisbon Trip?“ antwortet er aus Waves: Sam 60 $, Maya 40 $."
+      },
+      {
+        "id": "offline",
+        "chapter": "Überall",
+        "title": "Kein Netz? Mach weiter.",
+        "chips": ["Erst auf deinem Handy gespeichert", "Synchronisiert von selbst"],
+        "caption": "Im Flugzeug oder auf dem Berg: trotzdem erfassen. Bist du wieder online, ziehen alle Salden nach.",
+        "alt": "Die Lissabon-Reise ohne Verbindung: Taxi nach Alfama, 26 $, auf dem Handy erfasst, dann dieselbe Liste nach der Synchronisierung."
+      },
+      {
+        "id": "watch",
+        "chapter": "Überall",
+        "title": "Sag es deinem Handgelenk.",
+        "chips": ["Apple Watch und Wear OS", "Dein Handy trägt es ein"],
+        "caption": "Tippe auf der Uhr auf „Speak an expense“, sag „Taxi 18“, und es landet auf deinem Handy.",
+        "alt": "Eine Uhr mit Waves: „Speak an expense“, das Mikrofon hört zu, dann „Added Taxi 18“."
+      },
+      {
+        "id": "free",
+        "chapter": "Gratis starten",
+        "title": "Gratis starten. Pro, wenn du willst.",
+        "chips": [
+          "0 $ zum Start",
+          "Keine Karte bei der Anmeldung",
+          "15 Tage Pro geschenkt",
+          "Open Source"
+        ],
+        "caption": "Gruppen, Aufteilen und Ausgleichen sind immer gratis. Jedes neue Konto startet mit 15 Tagen Pro.",
+        "alt": "Waves-Start: Schnellaktionen zum Erfassen, Scannen, Einsprechen oder KI-Fragen und Bereiche für persönliches Geld, Familie und Vermietung, Gruppen und eine Firma."
+      }
+    ]
+  },
+  "feedback": {
+    "kicker": "Feedback",
+    "title": "Was sollen wir als Nächstes bauen?",
+    "subtitle": "Wünsch dir eine Funktion, melde einen Fehler oder stimm für das, was dir am wichtigsten ist. Wir lesen jeden Beitrag, und Umgesetztes erscheint in der Roadmap und im Änderungsprotokoll.",
+    "metaTitle": "Waves Feedback: Funktionen wünschen und abstimmen",
+    "metaDescription": "Schlag eine Funktion vor, melde einen Fehler oder stimm ab, was Waves als Nächstes baut. Sieh, was geplant, in Arbeit und fertig ist.",
+    "search": "Beiträge suchen",
+    "sortLabel": "Sortieren",
+    "sort": {
+      "top": "Top",
+      "trending": "Im Trend",
+      "new": "Neu"
+    },
+    "categoryLabel": "Kategorie",
+    "allCategories": "Alle Kategorien",
+    "categories": {
+      "feature": "Funktionswunsch",
+      "improvement": "Verbesserung",
+      "bug": "Fehler",
+      "splitting": "Aufteilen & Gruppen",
+      "personal": "Eigenes & Familiengeld",
+      "voice": "Sprache & KI",
+      "web": "Web",
+      "other": "Sonstiges"
+    },
+    "statuses": {
+      "under_review": "Wird geprüft",
+      "planned": "Geplant",
+      "in_progress": "In Arbeit",
+      "shipped": "Umgesetzt",
+      "closed": "Geschlossen"
+    },
+    "votes": "Stimmen",
+    "vote": "Abstimmen",
+    "voted": "Abgestimmt",
+    "comments": "Kommentare",
+    "noPosts": "Noch nichts hier. Schreib den ersten Beitrag.",
+    "prev": "Zurück",
+    "next": "Weiter",
+    "page": "Seite {page} von {pages}",
+    "createPost": "Beitrag erstellen",
+    "postTitle": "Titel",
+    "postTitleHint": "Eine kurze Zeile, bis zu 120 Zeichen",
+    "postBody": "Details",
+    "postBodyHint": "Was willst du erreichen, und was steht im Weg? Bis zu 4000 Zeichen",
+    "postCategory": "Kategorie",
+    "submitPost": "Senden",
+    "guidelinesTitle": "Regeln für Beiträge",
+    "guidelines": [
+      "Such zuerst. Gibt es die Frage schon, stimm dafür, statt eine Kopie zu erstellen.",
+      "Eine Idee oder ein Fehler pro Beitrag, mit dem, was du erreichen wolltest.",
+      "Sei freundlich. Keine persönlichen Daten, kein Spam, keine Werbung. Beiträge dagegen werden entfernt.",
+      "Wir können keine Termine versprechen. Der Status zeigt, wo jeder Beitrag steht."
+    ],
+    "signInTo": "Melde dich mit deinem Waves-Konto an, um zu posten, abzustimmen oder zu kommentieren.",
+    "emailLabel": "E-Mail deines Waves-Kontos",
+    "sendCode": "Code per E-Mail senden",
+    "codeLabel": "6-stelliger Code aus der E-Mail",
+    "verifyCode": "Anmelden",
+    "codeSent": "Wir haben einen Code an {email} geschickt.",
+    "signedInAs": "Angemeldet",
+    "signOut": "Abmelden",
+    "comment": "Kommentieren",
+    "addComment": "Kommentar hinzufügen",
+    "commentPlaceholder": "Schreib einen Kommentar",
+    "delete": "Löschen",
+    "back": "Alle Beiträge",
+    "by": "von {name}",
+    "errors": {
+      "sign_in_required": "Bitte melde dich zuerst mit deinem Waves-Konto an.",
+      "invalid_input": "Bitte prüfe Titel, Details und Kategorie und versuch es noch einmal.",
+      "rate_limited": "Das machst du gerade sehr oft. Bitte versuch es gleich noch einmal.",
+      "not_found": "Diesen Beitrag gibt es nicht mehr.",
+      "has_votes": "Andere haben für diesen Beitrag gestimmt, deshalb können nur wir ihn entfernen.",
+      "no_account": "Zu dieser E-Mail gibt es kein Waves-Konto. Registriere dich zuerst in der App.",
+      "bad_code": "Der Code hat nicht funktioniert. Prüfe ihn und versuch es noch einmal.",
+      "unavailable": "Das Board ist gerade nicht erreichbar. Bitte versuch es bald wieder.",
+      "network": "Etwas ist schiefgelaufen. Bitte versuch es noch einmal."
+    },
+    "roadmapKicker": "Roadmap",
+    "roadmapTitle": "Woran wir arbeiten",
+    "roadmapSubtitle": "Beiträge, die wir geplant, begonnen oder umgesetzt haben, mit den Stimmen dahinter.",
+    "roadmapMetaTitle": "Waves Roadmap: geplant, in Arbeit und fertig",
+    "roadmapMetaDescription": "Was bei Waves geplant, in Arbeit und fertig ist, gesteuert von den Stimmen im Feedback-Board.",
+    "roadmapEmpty": "Noch nichts.",
+    "changelogKicker": "Änderungen",
+    "changelogTitle": "Neu in Waves",
+    "changelogSubtitle": "Jede Verbesserung, die neueste zuerst.",
+    "changelogMetaTitle": "Waves Änderungsprotokoll: Was ist neu",
+    "changelogMetaDescription": "Alle Waves-Updates, neueste zuerst: neue Funktionen, Verbesserungen und Korrekturen.",
+    "changelogEmpty": "Noch keine Updates.",
+    "shippedFrom": "Aus deinem Feedback umgesetzt",
+    "navFeedback": "Feedback",
+    "navRoadmap": "Roadmap",
+    "navChangelog": "Änderungen"
+  }
+}

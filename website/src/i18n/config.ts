@@ -1,6 +1,6 @@
 /**
- * The site speaks the same four languages the app does — en, ta, hi, ar — and
- * Arabic reads right to left. On the web that is one `dir` attribute on <html>
+ * The site speaks the app's four languages (en, ta, hi, ar) plus German and
+ * Indonesian, which the app does not have yet. Arabic reads right to left. On the web that is one `dir` attribute on <html>
  * rather than the native restart the app needs, so every locale is reachable
  * from every page and the switcher is a plain link.
  *
@@ -9,7 +9,7 @@
  * per locale is what lets the whole site prerender.
  */
 
-export const locales = ['en', 'ta', 'hi', 'ar'] as const;
+export const locales = ['en', 'ta', 'hi', 'ar', 'de', 'id'] as const;
 
 export type Locale = (typeof locales)[number];
 
@@ -36,6 +36,8 @@ export const languageNames: Record<Locale, { endonym: string; english: string }>
   ta: { endonym: 'தமிழ்', english: 'Tamil' },
   hi: { endonym: 'हिन्दी', english: 'Hindi' },
   ar: { endonym: 'العربية', english: 'Arabic' },
+  de: { endonym: 'Deutsch', english: 'German' },
+  id: { endonym: 'Bahasa Indonesia', english: 'Indonesian' },
 };
 
 /** BCP-47 tags for <html lang> and hreflang. */
@@ -44,6 +46,8 @@ export const htmlLang: Record<Locale, string> = {
   ta: 'ta',
   hi: 'hi',
   ar: 'ar',
+  de: 'de',
+  id: 'id',
 };
 
 /** Open Graph wants language_TERRITORY, not a bare BCP-47 tag. */
@@ -52,4 +56,6 @@ export const ogLocale: Record<Locale, string> = {
   ta: 'ta_IN',
   hi: 'hi_IN',
   ar: 'ar_AE',
+  de: 'de_DE',
+  id: 'id_ID',
 };

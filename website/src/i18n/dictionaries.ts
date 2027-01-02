@@ -21,6 +21,8 @@ const dictionaries: Record<Locale, () => Promise<Dictionary>> = {
   ta: () => import('./dictionaries/ta.json').then((m) => withEnglish(m.default)),
   hi: () => import('./dictionaries/hi.json').then((m) => withEnglish(m.default)),
   ar: () => import('./dictionaries/ar.json').then((m) => withEnglish(m.default)),
+  de: () => import('./dictionaries/de.json').then((m) => withEnglish(m.default)),
+  id: () => import('./dictionaries/id.json').then((m) => withEnglish(m.default)),
 };
 
 export function getDictionary(locale: Locale): Promise<Dictionary> {

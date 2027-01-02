@@ -88,7 +88,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         description: t.meta.description,
         url: absoluteUrl(`/${locale}`),
         priceCurrency: t.meta.priceCurrency,
-        inLanguage: locale,
+        // The phone app does not speak German or Indonesian yet; drop this line's condition when it does.
+        ...(locale === 'de' || locale === 'id' ? {} : { inLanguage: locale }),
       }),
       {
         '@type': 'FAQPage',
