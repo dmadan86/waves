@@ -17,9 +17,9 @@ describe('FamiliesEditor', () => {
         onChange={onChange}
       />,
     );
-    expect(document.body.textContent).toMatch(/Group people who travel and settle together/);
+    expect(document.body.textContent).toMatch(/Put people who pay together in one subgroup/);
     expect(screen.getAllByRole('button').length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole('button', { name: /new family/i }));
+    fireEvent.click(screen.getByRole('button', { name: /new subgroup/i }));
     const fields = screen.getAllByRole('textbox');
     fireEvent.change(fields[0]!, { target: { value: 'Household' } });
     fireEvent.click(screen.getByRole('button', { name: 'Ana' }));

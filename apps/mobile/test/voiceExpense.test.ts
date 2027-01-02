@@ -1625,6 +1625,16 @@ it('re-parses family splits with the destination group families', () => {
   ).toBe('equal');
 });
 
+it('reads the number in a subgroup name as its name, not as money', () => {
+  const read = parseVoiceExpenses('600 for dinner split by Room 2 subgroup', groups, {
+    currentGroupId: 'g-flat',
+    families: { r2: { name: 'Room 2', members: ['m-me', 'm-other'] } },
+  });
+  expect(read.items.map((item) => item.amountMajor)).toEqual([600]);
+  expect(read.items[0]?.note).toBe('dinner');
+  expect(read.intent?.familyNames).toEqual(['room 2']);
+});
+
 describe('digits in a group name are never money', () => {
   const groups = [{ id: 'g1', name: 'QA2dev26NovB', currency: 'INR' }] as never;
   it.each(['taxi 200 QA2dev26NovB', 'taxi 200 QA 2 dev 26 Nov B', 'taxi 200 in QA2dev26NovB'])(

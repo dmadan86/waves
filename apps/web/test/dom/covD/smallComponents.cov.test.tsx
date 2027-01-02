@@ -168,8 +168,8 @@ describe('FamiliesEditor', () => {
     FamiliesEditorRef = (await import('../../../src/components/FamiliesEditor'))
       .FamiliesEditor as never;
     mount(<Harness start={null} />);
-    fireEvent.click(screen.getByText('New family'));
-    const create = screen.getByText('Create family') as HTMLButtonElement;
+    fireEvent.click(screen.getByText('New subgroup'));
+    const create = screen.getByText('Create subgroup') as HTMLButtonElement;
     expect(create.disabled).toBe(true);
     fireEvent.change(screen.getByRole('textbox'), { target: { value: ' Sharmas ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Bo' }));
@@ -179,24 +179,24 @@ describe('FamiliesEditor', () => {
     fireEvent.click(create);
     const made = Object.values(units()!)[0]!;
     expect(made).toEqual({ name: 'Sharmas', members: ['m2', 'm4'], head: 'm2' });
-    fireEvent.click(screen.getByText('New family'));
+    fireEvent.click(screen.getByText('New subgroup'));
     fireEvent.click(screen.getByText('Cancel'));
-    expect(screen.queryByText('Create family')).toBeNull();
+    expect(screen.queryByText('Create subgroup')).toBeNull();
   });
 
   it('renames, changes head, moves people, and deletes a family', async () => {
     FamiliesEditorRef = (await import('../../../src/components/FamiliesEditor'))
       .FamiliesEditor as never;
     mount(<Harness start={{ f1: { name: 'Sharmas', members: ['m1', 'm2'], head: 'm1' } }} />);
-    expect(screen.getByText('Head')).toBeTruthy();
+    expect(screen.getByText('Settles for the subgroup')).toBeTruthy();
     expect(screen.getAllByText('On their own').length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByText('Rename'));
-    fireEvent.change(screen.getByLabelText('Family name'), { target: { value: ' Vermas ' } });
+    fireEvent.change(screen.getByLabelText('Subgroup name'), { target: { value: ' Vermas ' } });
     fireEvent.click(screen.getByText('Save'));
     expect(units()!.f1!.name).toBe('Vermas');
 
-    fireEvent.click(screen.getByText('Make head'));
+    fireEvent.click(screen.getByText('Make them settle for the subgroup'));
     expect(units()!.f1!.head).toBe('m2');
 
     fireEvent.change(screen.getByRole('combobox', { name: 'Cy' }), { target: { value: 'f1' } });
@@ -205,10 +205,10 @@ describe('FamiliesEditor', () => {
     expect(units()!.f1!.members).not.toContain('m3');
 
     vi.stubGlobal('confirm', () => false);
-    fireEvent.click(screen.getByText('Delete family'));
+    fireEvent.click(screen.getByText('Delete subgroup'));
     expect(units()!.f1).toBeTruthy();
     vi.stubGlobal('confirm', () => true);
-    fireEvent.click(screen.getByText('Delete family'));
+    fireEvent.click(screen.getByText('Delete subgroup'));
     expect(units()?.f1).toBeUndefined();
   });
 
@@ -216,7 +216,7 @@ describe('FamiliesEditor', () => {
     FamiliesEditorRef = (await import('../../../src/components/FamiliesEditor'))
       .FamiliesEditor as never;
     mount(<Harness canEdit={false} start={{ f1: { name: 'Sharmas', members: ['m1', 'm2'] } }} />);
-    expect(screen.getByText('Only an admin can change families.')).toBeTruthy();
+    expect(screen.getByText('Only an admin can change subgroups.')).toBeTruthy();
     expect(screen.queryByText('Rename')).toBeNull();
     expect(screen.queryAllByRole('combobox')).toHaveLength(0);
   });

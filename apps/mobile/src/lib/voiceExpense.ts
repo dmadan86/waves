@@ -37,6 +37,7 @@ import {
   resolveSpokenDollar,
   spokenNumberValue,
   unbindGroupNameNumbers,
+  unitCandidates,
   unmaskDigits,
   CategoryId,
   nameMatches,
@@ -2660,7 +2661,10 @@ function parseVoiceExpensesAsHeard(
   // A group's own digits ("QA 2 dev 26 Nov B") are not money or a date: lifted before masking.
   // A full numbered name ("testing1", "testing 1") is bound first, so it routes like any group.
   const unmasked = withoutGroupNames(
-    bindGroupNameNumbers(normalizeTranscript(transcript), groups),
+    bindGroupNameNumbers(normalizeTranscript(transcript), [
+      ...groups,
+      ...unitCandidates(context.families),
+    ]),
     groups,
     true,
   );
