@@ -92,7 +92,7 @@ export async function GET() {
     '',
     `- Free: $0. Ad-supported. ${voiceCommands.free} AI voice commands a month, then 1 credit each.`,
     `- Pro (US prices): $${usdPlans.pro.monthly} a month or $${usdPlans.pro.yearly} a year. No ads, ${voiceCommands.pro} AI voice commands a month. Bought inside the app; other countries see their local store price.`,
-    '- Markets: United States first, then the United Kingdom, the UAE, Australia and India.',
+    '- Markets: United States first, then the United Kingdom, Europe, the UAE, Australia, Indonesia and India. The app is in English, Hindi, Tamil and Arabic; this website is also in German and Indonesian.',
     ...t.pricing.plans
       .filter((p) => p.id === 'pro')
       .map((p) => `- Pro includes: ${p.features.join('; ')}.`),

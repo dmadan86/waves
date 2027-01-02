@@ -1620,6 +1620,323 @@ export const competitors: Competitor[] = [
     ],
     sources: [{ label: 'Waves pricing and features', url: 'https://openwaves.ai/en' }],
   },
+  {
+    slug: 'beem',
+    checkedOn: '3 January 2027',
+    name: 'Beem',
+    h1Tail: 'Any currency, and no card needed.',
+    blurb: 'Australian payments app with shared groups. Pays by debit card, in Australian dollars.',
+    seoTitle: 'Waves vs Beem: splitting bills in Australia',
+    seoDescription:
+      'Waves and Beem compared for share houses and trips: group tracking, payments, limits, currencies and offline use, with where Beem is the better choice.',
+    summary: [
+      'Beem (formerly Beem It) is an Australian app that moves money between people by debit card and keeps shared group tabs.',
+      'Waves tracks and splits costs in any currency, online or off, and leaves the payment to your own bank app, for example by PayID.',
+    ],
+    rows: [
+      {
+        feature: 'What it is',
+        waves: 'A dedicated expense-splitting app',
+        them: 'A payments app with group expense tracking',
+      },
+      {
+        feature: 'Price',
+        waves: W.price,
+        them: 'No fees charged by Beem at the time of its June 2026 disclosure statement; your card issuer may charge',
+      },
+      {
+        feature: 'Who can use it',
+        waves: 'Anyone with a free account, in any country',
+        them: 'People in Australia with an Australian address, aged 14 or over, with identity verified; paying needs an Australian Visa or Mastercard debit card',
+      },
+      {
+        feature: 'Settling up',
+        waves:
+          'You pay in your own app. Waves shows the PayID or bank details and the amount to copy. It never holds money',
+        them: 'Inside the app by debit card, or in cash outside it',
+      },
+      {
+        feature: 'Payment limits',
+        waves: 'None from Waves; your bank’s limits apply',
+        them: 'Pay up to $2,000 a day; send up to $10,000 a month',
+      },
+      { feature: 'Multi-currency', waves: W.currency, them: 'Payments in Australian dollars only' },
+      { feature: 'Works offline', waves: W.offline, them: 'Needs an internet connection' },
+      { feature: 'Receipt scanning', waves: W.receipts, them: NL },
+      { feature: 'Voice entry', waves: W.voice, them: NL },
+      { feature: 'Platforms', waves: W.platforms, them: 'iPhone and Android, plus a web wallet' },
+      { feature: 'Ads', waves: W.ads, them: NL },
+    ],
+    switchReasons: [
+      {
+        title: 'Trips outside Australia',
+        body: 'Add costs in rupiah, yen or euros, fix the rate you got, and settle in dollars when you are home.',
+      },
+      {
+        title: 'Housemates without an Australian card',
+        body: 'Someone who has just arrived can join the group and see what they owe before they have a local debit card.',
+      },
+      {
+        title: 'Uneven shares',
+        body: 'Split by exact amounts, shares, percentages, items or families, so the bigger room pays more rent.',
+      },
+    ],
+    theyAreBetter: [
+      {
+        title: 'It moves the money',
+        body: 'Beem pays your mate from your debit card in the same app, with no bank details to copy. Waves only records the payment.',
+      },
+      {
+        title: 'Payment requests and bills',
+        body: 'Beem has payment requests, QR codes, scheduled payments and BPAY. Waves has none of these as payments.',
+      },
+    ],
+    move: {
+      title: 'Use Waves alongside Beem',
+      steps: [
+        'Create a group in Waves and add the same people.',
+        'Add costs as they happen, in any currency, even with no signal.',
+        'When it is time to settle, pay the amount Waves shows with Beem, PayID or a bank transfer, then record it in Waves.',
+      ],
+    },
+    faq: [
+      {
+        q: 'Does Waves replace Beem?',
+        a: 'Not for paying. Waves keeps the running tab and works out who pays whom; you can still use Beem to send the money.',
+      },
+      {
+        q: 'Does Waves work with PayID?',
+        a: 'Waves can show the other person’s PayID and the exact amount to copy. You make the payment in your bank’s app.',
+      },
+      {
+        q: 'Which is better for a share house?',
+        a: 'If everyone has an Australian debit card and wants to pay inside one app, Beem is simpler. If you need uneven splits, other currencies or offline use, try Waves.',
+      },
+    ],
+    sources: [
+      {
+        label: 'Beem product disclosure statement and terms, June 2026 (PDF)',
+        url: 'https://a.storyblok.com/f/164765/x/e3aca60eed/beem_pds_tc-june-2026-final-v3-clean.pdf',
+      },
+      {
+        label: 'Beem on the App Store (Australia)',
+        url: 'https://apps.apple.com/au/app/beem-digital-wallet/id1363864739',
+      },
+      {
+        label: 'Beem on Google Play',
+        url: 'https://play.google.com/store/apps/details?id=it.beem.app',
+      },
+    ],
+  },
+  {
+    slug: 'gopay-split-bill',
+    checkedOn: '3 January 2027',
+    name: 'GoPay Split Bill',
+    h1Tail: 'A running tab for the whole trip.',
+    blurb: 'Split Bill inside Indonesia’s GoPay wallet. Scans a receipt and asks friends to pay.',
+    seoTitle: 'Waves vs GoPay Split Bill: trips and shared homes',
+    seoDescription:
+      'GoPay Split Bill and Waves compared: one-off bills or a running group tab, receipt scanning, payments, currencies and offline, and where GoPay is better.',
+    summary: [
+      'GoPay’s Split Bill turns one bill into payment requests inside the GoPay wallet in Indonesia, including from a photo of the receipt.',
+      'Waves keeps a running balance for a group across many bills and currencies. It does not connect to GoPay or move money.',
+    ],
+    rows: [
+      {
+        feature: 'What it is',
+        waves: 'A dedicated expense-splitting app',
+        them: 'A feature inside a payments app',
+      },
+      { feature: 'Price', waves: W.price, them: 'Free app; no split-specific fee listed' },
+      {
+        feature: 'Running group balance',
+        waves: 'Yes, across every expense in the group',
+        them: 'One bill at a time, with paid status and history; a running group balance is not listed',
+      },
+      {
+        feature: 'Settling up',
+        waves: 'You pay in your own app, then record it. Waves never holds money',
+        them: 'Friends pay inside GoPay from the request',
+      },
+      { feature: 'Receipt scanning', waves: W.receipts, them: 'Yes, from a photo of the receipt' },
+      {
+        feature: 'Uneven splits',
+        waves: 'Amounts, shares, percentages, items or families',
+        them: 'Equal or set amounts',
+      },
+      { feature: 'Multi-currency', waves: W.currency, them: NL },
+      { feature: 'Works offline', waves: W.offline, them: NL },
+      { feature: 'Data export', waves: W.export, them: NL },
+      {
+        feature: 'App languages',
+        waves: W.languages,
+        them: 'The App Store listing names English only',
+      },
+      { feature: 'Platforms', waves: W.platforms, them: 'iPhone and Android' },
+    ],
+    switchReasons: [
+      {
+        title: 'Many bills, one settle-up',
+        body: 'On a week in Bali or in a shared house, add everything to one group and pay each other once.',
+      },
+      {
+        title: 'Friends from abroad',
+        body: 'Anyone can join with a free account, and each cost keeps the currency it was paid in.',
+      },
+      {
+        title: 'No signal needed',
+        body: 'Add a cost on the boat or in the hills. It is saved on your phone and syncs later.',
+      },
+    ],
+    theyAreBetter: [
+      {
+        title: 'Paying is part of it',
+        body: 'GoPay sends the request, takes the payment and marks it as paid. In Waves you pay elsewhere and record it.',
+      },
+      {
+        title: 'One dinner with friends on GoPay',
+        body: 'For a single bill where everyone uses GoPay, its Split Bill is quicker.',
+      },
+    ],
+    move: {
+      title: 'Use Waves alongside GoPay',
+      steps: [
+        'Create a group in Waves for the trip or the house.',
+        'Add costs as they happen, in rupiah or any other currency.',
+        'At the end, send the amounts Waves shows with GoPay or a bank transfer, then record each payment.',
+      ],
+    },
+    faq: [
+      {
+        q: 'Does Waves connect to GoPay?',
+        a: 'No. Waves shows who pays whom and how much. You send the money in GoPay or any other app, then record it in Waves.',
+      },
+      {
+        q: 'Is GoPay Split Bill enough for a trip?',
+        a: 'For one or two bills it can be. For a week of costs paid by different people, a running balance saves you from settling every bill separately.',
+      },
+    ],
+    sources: [
+      {
+        label: 'GoPay: Split Bill in the GoPay app',
+        url: 'https://gopay.co.id/blog/split-bill-aplikasi-gopay',
+      },
+      {
+        label: 'GoPay: Split Bill from a receipt photo',
+        url: 'https://gopay.co.id/blog/patungan-pakai-fitur-split-bill-ai',
+      },
+      {
+        label: 'GoPay on the App Store (Indonesia)',
+        url: 'https://apps.apple.com/id/app/id6446321594',
+      },
+      {
+        label: 'GoPay on Google Play',
+        url: 'https://play.google.com/store/apps/details?id=com.gojek.gopay',
+      },
+    ],
+  },
+  {
+    slug: 'dana-split-bill',
+    checkedOn: '3 January 2027',
+    name: 'DANA Split Bill',
+    h1Tail: 'For costs that do not end with one bill.',
+    blurb: 'Split Bill inside Indonesia’s DANA wallet. Request shares and see who has paid.',
+    seoTitle: 'Waves vs DANA Split Bill: what each does',
+    seoDescription:
+      'DANA Split Bill and Waves compared: payment requests or a running group tab, splits, currencies, offline and languages, and where DANA is the better pick.',
+    summary: [
+      'DANA’s Split Bill, also called Patungan, asks friends for their share of a bill inside the DANA wallet in Indonesia and shows who has paid.',
+      'Waves keeps one balance for a group across all its costs, in any currency. It does not connect to DANA or move money.',
+    ],
+    rows: [
+      {
+        feature: 'What it is',
+        waves: 'A dedicated expense-splitting app',
+        them: 'A feature inside a payments app',
+      },
+      { feature: 'Price', waves: W.price, them: 'Free app; no split-specific fee listed' },
+      {
+        feature: 'Running group balance',
+        waves: 'Yes, across every expense in the group',
+        them: 'One bill at a time, showing who has paid; a running group balance is not listed',
+      },
+      {
+        feature: 'Settling up',
+        waves: 'You pay in your own app, then record it. Waves never holds money',
+        them: 'Friends pay inside DANA',
+      },
+      {
+        feature: 'Uneven splits',
+        waves: 'Amounts, shares, percentages, items or families',
+        them: 'Equal or an amount per person',
+      },
+      { feature: 'Receipt scanning', waves: W.receipts, them: NL },
+      { feature: 'Multi-currency', waves: W.currency, them: NL },
+      { feature: 'Works offline', waves: W.offline, them: NL },
+      { feature: 'App languages', waves: W.languages, them: 'English and Indonesian' },
+      { feature: 'Platforms', waves: W.platforms, them: 'iPhone and Android' },
+    ],
+    switchReasons: [
+      {
+        title: 'A home or a trip, not a single bill',
+        body: 'Waves adds up rent, groceries and outings over weeks, then suggests a short list of payments.',
+      },
+      {
+        title: 'More than one currency',
+        body: 'Each cost keeps its own currency and the rate you chose, which helps on trips abroad.',
+      },
+      {
+        title: 'Works without signal',
+        body: 'Costs are saved on your phone first and sync when you reconnect.',
+      },
+    ],
+    theyAreBetter: [
+      {
+        title: 'Requests and payment in one place',
+        body: 'DANA lets friends pay from the request and shows who has paid. Waves leaves the payment to another app.',
+      },
+      {
+        title: 'It speaks Indonesian',
+        body: 'DANA’s app is available in Indonesian. Check the Waves languages above before you choose.',
+      },
+    ],
+    move: {
+      title: 'Use Waves alongside DANA',
+      steps: [
+        'Create a group in Waves and add the same people.',
+        'Add each cost and who paid it.',
+        'When you settle, send the amounts Waves shows with DANA or a bank transfer, then record each payment.',
+      ],
+    },
+    faq: [
+      {
+        q: 'Does Waves connect to DANA?',
+        a: 'No. Waves works out the amounts; you pay in DANA or any other app and record it.',
+      },
+      {
+        q: 'When is DANA Split Bill the better choice?',
+        a: 'When it is one bill and everyone already uses DANA. The request and the payment happen in the same app.',
+      },
+    ],
+    sources: [
+      {
+        label: 'DANA help: Minta Uang, Split Bill and Patungan',
+        url: 'https://www.dana.id/help-center/article/bagaimana-cara-menggunakan-fitur-minta-uang-atau-split-bill-atau-patungan',
+      },
+      {
+        label: 'DANA: guide to Split Bill',
+        url: 'https://www.dana.id/blog/panduan-lengkap-cara-menggunakan-fitur-split-bill-di-aplikasi-dana/',
+      },
+      {
+        label: 'DANA on the App Store (Indonesia)',
+        url: 'https://apps.apple.com/id/app/id1437123008',
+      },
+      {
+        label: 'DANA on Google Play',
+        url: 'https://play.google.com/store/apps/details?id=id.dana',
+      },
+    ],
+  },
 ];
 
 export const bySlug = (slug: string) => competitors.find((c) => c.slug === slug);

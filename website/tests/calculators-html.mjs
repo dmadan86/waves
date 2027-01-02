@@ -108,7 +108,7 @@ for (const c of calculators) {
   if (!links.get(c.slug).includes('calculators')) problems.push(`${c.slug}: no link to the index`);
 }
 await Promise.all(
-  ['ta', 'hi', 'ar'].map(async (l) => {
+  ['ta', 'hi', 'ar', 'de', 'id'].map(async (l) => {
     const { status } = await get(`/${l}/rent-split-calculator`);
     if (status === 200) problems.push(`/${l} serves an English calculator`);
   }),

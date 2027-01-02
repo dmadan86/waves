@@ -19,7 +19,7 @@ export interface PvRow {
   locale: string | null;
 }
 
-const LOCALES = ['en', 'ta', 'hi', 'ar'];
+const LOCALES = ['en', 'ta', 'hi', 'ar', 'de', 'id'];
 const OWN_HOSTS = new Set(['wavs.co.in', 'www.wavs.co.in']);
 // The configured site host is ours too (NEXT_PUBLIC_SITE_URL moves the public domain).
 try {

@@ -375,7 +375,7 @@
       {
         "c": "money",
         "q": "Does Waves move money?",
-        "a": "No, and that is deliberate. Waves works out who pays whom and how much, then hands that to a payment app you already use — Venmo, Zelle, Cash App, PayPal, a bank transfer or cash, and UPI, Pix, SEPA or PayNow where you live. Your money never passes through us, and Waves is not a bank."
+        "a": "No, and that is deliberate. Waves works out who pays whom and how much, then hands that to a payment app you already use — Venmo, Zelle, Cash App, PayPal, a bank transfer or cash, and PayID, Aani, QRIS, UPI, Pix or PayNow where you live. Your money never passes through us, and Waves is not a bank."
       },
       {
         "c": "voice",
@@ -415,7 +415,7 @@
       {
         "c": "start",
         "q": "Where can I use it?",
-        "a": "Waves is not tied to a payment network or a banking licence, so there is nothing to roll out country by country — you can use it wherever you can install the app or open the web app. Venmo, Zelle, Cash App, PayPal, UPI and other payment apps all work the same way: Waves hands over the amount and you pay."
+        "a": "Waves is not tied to a payment network or a banking licence, so there is nothing to roll out country by country — you can use it wherever you can install the app or open the web app. Venmo, Zelle, PayPal, Wise, Revolut, PayID, UPI and other payment apps all work the same way: Waves hands over the amount and you pay."
       },
       {
         "c": "start",
@@ -470,7 +470,7 @@
       {
         "c": "money",
         "q": "How do I settle up?",
-        "a": "Open Settle up and Waves shows who pays whom, and how much. Tap to pay and Waves hands the amount to your payment app: Venmo, Zelle, Cash App or PayPal in the US, UPI in India, or the app you already use elsewhere. Paid in cash? Record it and the balance clears."
+        "a": "Open Settle up and Waves shows who pays whom, and how much. Tap to pay and Waves hands the amount to your payment app: Venmo, Zelle, Cash App or PayPal in the US, PayID in Australia, Aani in the UAE, QRIS in Indonesia, UPI in India, or a bank transfer, Wise or Revolut across Europe. Some apps open with the amount filled in; for the rest you copy the payee details. Paid in cash? Record it and the balance clears."
       },
       {
         "c": "money",

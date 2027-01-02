@@ -13,7 +13,7 @@ const copy: Copy[] = [
   {
     slug: 'split-bill-calculator',
     name: 'Split bill calculator',
-    title: 'Split bill calculator: equally, by shares or percent | Waves',
+    title: 'Free split bill calculator online: equal or by share | Waves',
     description:
       'Free bill splitter. Split a bill equally, by amounts, by shares or by percent, or item by item, in any currency. No sign-in, and totals add up exactly.',
     h1: 'Split bill calculator',
@@ -73,7 +73,7 @@ const copy: Copy[] = [
   {
     slug: 'trip-expense-calculator',
     name: 'Trip expense calculator',
-    title: 'Trip expense calculator: who owes whom | Waves',
+    title: 'Split trip expenses online free: who owes whom | Waves',
     description:
       'Free trip expense splitter. Enter who paid what on a group trip and get a short list of who pays whom. Any currency, no sign-in.',
     h1: 'Trip expense calculator',
@@ -106,7 +106,7 @@ const copy: Copy[] = [
   {
     slug: 'restaurant-bill-calculator',
     name: 'Restaurant bill calculator',
-    title: 'Restaurant bill calculator: tax, tip and split | Waves',
+    title: 'Free restaurant bill calculator: tax, tip, split | Waves',
     description:
       'Free restaurant bill splitter. Add tax and tip, then split the total equally or by what each person ordered. Any currency, no sign-in.',
     h1: 'Restaurant bill calculator',
