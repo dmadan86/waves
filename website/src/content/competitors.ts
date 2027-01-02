@@ -1652,7 +1652,7 @@ export const competitors: Competitor[] = [
       {
         feature: 'Settling up',
         waves:
-          'You pay in your own app. Waves shows the PayID or bank details and the amount to copy. It never holds money',
+          'You pay in your own app. The Waves phone app shows the PayID or bank details and the amount to copy. It never holds money',
         them: 'Inside the app by debit card, or in cash outside it',
       },
       {
@@ -1677,8 +1677,8 @@ export const competitors: Competitor[] = [
         body: 'Someone who has just arrived can join the group and see what they owe before they have a local debit card.',
       },
       {
-        title: 'Uneven shares',
-        body: 'Split by exact amounts, shares, percentages, items or families, so the bigger room pays more rent.',
+        title: 'No signal needed',
+        body: 'Add a cost offline. It is saved on your phone and syncs when you reconnect.',
       },
     ],
     theyAreBetter: [
@@ -1706,11 +1706,11 @@ export const competitors: Competitor[] = [
       },
       {
         q: 'Does Waves work with PayID?',
-        a: 'Waves can show the other person’s PayID and the exact amount to copy. You make the payment in your bank’s app.',
+        a: 'The Waves phone app can show the other person’s PayID and the exact amount to copy. You make the payment in your bank’s app.',
       },
       {
         q: 'Which is better for a share house?',
-        a: 'If everyone has an Australian debit card and wants to pay inside one app, Beem is simpler. If you need uneven splits, other currencies or offline use, try Waves.',
+        a: 'If everyone has an Australian debit card and wants to pay inside one app, Beem is simpler. If you need other currencies or offline use, try Waves.',
       },
     ],
     sources: [

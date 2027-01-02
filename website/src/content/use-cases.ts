@@ -660,7 +660,7 @@ export const useCases: UseCase[] = [
       },
       {
         title: 'Settle up by PayID',
-        body: 'Waves shows who pays whom, with the PayID and the amount to copy into your bank app. You make the payment there, then record it in Waves.',
+        body: 'The phone app shows who pays whom, with the PayID and the amount to copy into your bank app. You make the payment there, then record it in Waves.',
       },
     ],
     points: [
@@ -680,7 +680,7 @@ export const useCases: UseCase[] = [
     faq: [
       {
         q: 'Does Waves send the money by PayID?',
-        a: 'No. It shows your housemate’s PayID and the exact amount to copy, and you pay in your own bank app. Waves is not a bank and never holds your money.',
+        a: 'No. The phone app shows your housemate’s PayID and the exact amount to copy, and you pay in your own bank app. Waves is not a bank and never holds your money.',
       },
       {
         q: 'Rent is weekly but bills are quarterly. Does that work?',
@@ -712,7 +712,7 @@ export const useCases: UseCase[] = [
       },
       {
         title: 'Settle in the app you use',
-        body: 'Waves shows who pays whom. Copy your flatmate’s Aani number or bank details, pay in your own app, then record it. Cash works too.',
+        body: 'Waves shows who pays whom. Copy your flatmate’s Aani number or bank details from the phone app, pay in your own app, then record it. Cash works too.',
       },
     ],
     points: [
@@ -732,7 +732,7 @@ export const useCases: UseCase[] = [
     faq: [
       {
         q: 'Does Waves pay my flatmate through Aani?',
-        a: 'No. It shows the number registered with Aani and the amount to copy. You make the payment in your bank’s app or the Aani app. Waves never holds your money.',
+        a: 'No. The phone app shows the number registered with Aani and the amount to copy. You make the payment in your bank’s app or the Aani app. Waves never holds your money.',
       },
       {
         q: 'Is the app in Arabic?',
@@ -788,7 +788,7 @@ export const useCases: UseCase[] = [
       },
       {
         q: 'Can we settle with an IBAN?',
-        a: 'Yes. Waves can show the other person’s IBAN and the amount to copy. You make the transfer in your own bank app, then record it.',
+        a: 'Yes. The Waves phone app can show the other person’s IBAN and the amount to copy. You make the transfer in your own bank app, then record it.',
       },
       {
         q: 'Is the app in German, French or Spanish?',

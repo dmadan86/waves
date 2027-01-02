@@ -379,7 +379,7 @@
       {
         "c": "money",
         "q": "Überweist Waves Geld?",
-        "a": "Nein, und das ist Absicht. Waves rechnet aus, wer wem wie viel zahlt, und übergibt das an eine Bezahl-App, die du schon nutzt – Venmo, Zelle, Cash App, PayPal, Überweisung oder Bargeld, und je nach Wohnort PayID, Aani, QRIS, UPI, Pix oder PayNow. Dein Geld läuft nie über uns, und Waves ist keine Bank."
+        "a": "Nein, und das ist Absicht. Waves rechnet aus, wer wem wie viel zahlt, und du zahlst mit einer App, die du schon nutzt – Venmo, Zelle, Cash App, PayPal, Überweisung oder Bargeld, und je nach Wohnort PayID, Aani, QRIS, UPI, Pix oder PayNow. Dein Geld läuft nie über uns, und Waves ist keine Bank."
       },
       {
         "c": "voice",
@@ -419,7 +419,7 @@
       {
         "c": "start",
         "q": "Wo kann ich es nutzen?",
-        "a": "Waves hängt an keinem Zahlungsnetzwerk und keiner Banklizenz, es muss also nicht Land für Land eingeführt werden – du kannst es überall nutzen, wo du die App installieren oder die Web-App öffnen kannst. Venmo, Zelle, PayPal, Wise, Revolut, PayID, UPI und andere Bezahl-Apps funktionieren alle gleich: Waves übergibt den Betrag, und du zahlst."
+        "a": "Waves hängt an keinem Zahlungsnetzwerk und keiner Banklizenz, es muss also nicht Land für Land eingeführt werden – du kannst es überall nutzen, wo du die App installieren oder die Web-App öffnen kannst. Venmo, Zelle, PayPal, Wise, Revolut, PayID, UPI und andere Bezahl-Apps funktionieren alle gleich: Waves zeigt den Betrag, und du zahlst."
       },
       {
         "c": "start",
@@ -474,7 +474,7 @@
       {
         "c": "money",
         "q": "Wie gleiche ich aus?",
-        "a": "Öffne „Settle up“ (ausgleichen), und Waves zeigt, wer wem wie viel zahlt. Tippe auf Bezahlen, und Waves übergibt den Betrag an deine Bezahl-App: Venmo, Zelle, Cash App oder PayPal in den USA, PayID in Australien, Aani in den VAE, QRIS in Indonesien, UPI in Indien oder Überweisung, Wise oder Revolut in Europa. Manche Apps öffnen sich mit ausgefülltem Betrag; bei den anderen kopierst du die Empfängerdaten. Bar bezahlt? Trag es ein, und der Saldo ist ausgeglichen."
+        "a": "Öffne „Settle up“ (ausgleichen), und Waves zeigt, wer wem wie viel zahlt. Zahle mit der App, die du schon nutzt: Venmo, Zelle, Cash App oder PayPal in den USA, PayID in Australien, Aani in den VAE, QRIS in Indonesien, UPI in Indien oder Überweisung, Wise oder Revolut in Europa. Manche Apps öffnen sich mit ausgefülltem Betrag; bei den anderen zeigt dir die Handy-App die Empfängerdaten zum Kopieren. Bar bezahlt? Trag es ein, und der Saldo ist ausgeglichen."
       },
       {
         "c": "money",

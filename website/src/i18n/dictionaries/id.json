@@ -375,7 +375,7 @@
       {
         "c": "money",
         "q": "Apakah Waves memindahkan uang?",
-        "a": "Tidak, dan itu disengaja. Waves menghitung siapa membayar siapa dan berapa, lalu meneruskannya ke aplikasi pembayaran yang sudah kamu pakai — Venmo, Zelle, Cash App, PayPal, transfer bank atau tunai, serta PayID, Aani, QRIS, UPI, Pix, atau PayNow sesuai tempat tinggalmu. Uangmu tidak pernah lewat kami, dan Waves bukan bank."
+        "a": "Tidak, dan itu disengaja. Waves menghitung siapa membayar siapa dan berapa, lalu kamu membayar lewat aplikasi yang sudah kamu pakai — Venmo, Zelle, Cash App, PayPal, transfer bank atau tunai, serta PayID, Aani, QRIS, UPI, Pix, atau PayNow sesuai tempat tinggalmu. Uangmu tidak pernah lewat kami, dan Waves bukan bank."
       },
       {
         "c": "voice",
@@ -415,7 +415,7 @@
       {
         "c": "start",
         "q": "Di mana bisa dipakai?",
-        "a": "Waves tidak terikat jaringan pembayaran atau izin perbankan, jadi tidak perlu diluncurkan negara per negara — kamu bisa memakainya di mana pun kamu bisa memasang aplikasinya atau membuka aplikasi web. Venmo, Zelle, PayPal, Wise, Revolut, PayID, UPI, dan aplikasi pembayaran lain bekerja dengan cara yang sama: Waves meneruskan nominalnya dan kamu yang membayar."
+        "a": "Waves tidak terikat jaringan pembayaran atau izin perbankan, jadi tidak perlu diluncurkan negara per negara — kamu bisa memakainya di mana pun kamu bisa memasang aplikasinya atau membuka aplikasi web. Venmo, Zelle, PayPal, Wise, Revolut, PayID, UPI, dan aplikasi pembayaran lain bekerja dengan cara yang sama: Waves menampilkan nominalnya dan kamu yang membayar."
       },
       {
         "c": "start",
@@ -470,7 +470,7 @@
       {
         "c": "money",
         "q": "Bagaimana cara melunasi?",
-        "a": "Buka Settle up dan Waves menunjukkan siapa membayar siapa, dan berapa. Ketuk untuk membayar dan Waves meneruskan nominalnya ke aplikasi pembayaranmu: Venmo, Zelle, Cash App, atau PayPal di AS, PayID di Australia, Aani di Uni Emirat Arab, QRIS di Indonesia, UPI di India, atau transfer bank, Wise, atau Revolut di Eropa. Sebagian aplikasi terbuka dengan nominal sudah terisi; untuk lainnya kamu menyalin data penerima. Bayar tunai? Catat saja dan saldonya beres."
+        "a": "Buka Settle up dan Waves menunjukkan siapa membayar siapa, dan berapa. Bayar dengan aplikasi yang sudah kamu pakai: Venmo, Zelle, Cash App, atau PayPal di AS, PayID di Australia, Aani di Uni Emirat Arab, QRIS di Indonesia, UPI di India, atau transfer bank, Wise, atau Revolut di Eropa. Sebagian aplikasi terbuka dengan nominal sudah terisi; untuk lainnya, aplikasi di HP menampilkan data penerima untuk disalin. Bayar tunai? Catat saja dan saldonya beres."
       },
       {
         "c": "money",
@@ -961,22 +961,22 @@
       {
         "id": "watchos",
         "label": "Apple Watch",
-        "status": "tersedia"
+        "status": "available"
       },
       {
         "id": "ios",
         "label": "Widget iPhone",
-        "status": "tersedia"
+        "status": "available"
       },
       {
         "id": "android",
         "label": "Widget Android",
-        "status": "tersedia"
+        "status": "available"
       },
       {
         "id": "wear",
         "label": "Wear OS",
-        "status": "tersedia"
+        "status": "available"
       }
     ],
     "examples": [
@@ -1098,17 +1098,17 @@
       "items": [
         {
           "name": "Android",
-          "status": "tersedia",
+          "status": "available",
           "text": "Buat bisnis dan undang timmu hari ini."
         },
         {
           "name": "Aplikasi web",
-          "status": "tersedia",
+          "status": "available",
           "text": "Buat bisnis dan bekerja dari komputer juga."
         },
         {
           "name": "iPhone",
-          "status": "tersedia",
+          "status": "available",
           "text": "Unduh dari App Store."
         }
       ]

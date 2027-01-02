@@ -109,16 +109,166 @@ const u = (n = NS): TCell => ({ v: 'Unclear', n });
 export type TRow = {
   id: string;
   label: string;
-  /** The detailed section this row is repeated in. */
-  area: string;
+  /** Other words people type into "Find a feature". */
+  keywords?: string;
   cells: Record<string, TCell>;
 };
 
 export const rows: TRow[] = [
   {
+    id: 'offline',
+    label: 'Offline expenses',
+    keywords: 'no internet signal',
+    cells: {
+      waves: { v: 'Yes', n: W.offline + '.', s: [1] },
+      splitwise: { v: 'Yes', n: '"Support for offline entry" in the App Store listing.', s: [2] },
+      tricount: { v: 'Yes', n: 'Listed as available; the listing says "even offline".', s: [0, 2] },
+      'settle-up': { v: 'Yes', n: '"Works offline and syncs when you’re back."', s: [0] },
+      splid: { v: 'Yes', n: 'Works online and offline; sync is optional.', s: [0, 1] },
+      kittysplit: u(),
+      cashinator: {
+        v: 'Yes',
+        n: 'Adding works offline; joining, scanning and rate updates need internet.',
+        s: [2],
+      },
+    },
+  },
+  {
+    id: 'currencies',
+    label: 'Multiple currencies',
+    keywords: 'foreign exchange rate travel',
+    cells: {
+      waves: { v: 'Yes', n: W.currency + '.', s: [1] },
+      splitwise: { v: 'Partly', n: '100+ currencies; automatic conversion is Pro.', s: [0, 2] },
+      tricount: { v: 'Yes', n: 'Conversion listed as included.', s: [0, 2] },
+      'settle-up': { v: 'Yes', n: 'All currencies with real-time exchange rates.', s: [0] },
+      splid: { v: 'Yes', n: '150+ currencies with automatic conversion.', s: [0, 1] },
+      kittysplit: {
+        v: 'Partly',
+        n: 'Several currencies in one group need Super Kitty.',
+        s: [0, 1],
+      },
+      cashinator: { v: 'Yes', n: '160+ currencies at daily rates, own rate per expense.', s: [2] },
+    },
+  },
+  {
+    id: 'recurring',
+    label: 'Recurring bills',
+    keywords: 'repeat expenses rent',
+    cells: {
+      waves: {
+        v: 'Yes',
+        n: 'Repeat weekly, monthly or yearly, with pause and an end date.',
+        s: [1],
+      },
+      splitwise: {
+        v: 'Yes',
+        n: 'Bills can repeat weekly, fortnightly, monthly or yearly.',
+        s: [1, 2],
+      },
+      tricount: u('Not stated.'),
+      'settle-up': { v: 'Partly', n: 'Premium includes recurring and future expenses.', s: [0] },
+      splid: u('Not stated.'),
+      kittysplit: u('Not stated.'),
+      cashinator: { v: 'Yes', n: 'Added automatically at chosen times, at no extra cost.', s: [2] },
+    },
+  },
+  {
+    id: 'registration',
+    label: 'No account needed',
+    keywords: 'registration sign up login',
+    cells: {
+      waves: { v: 'No', n: W.signup + '.', s: [1] },
+      splitwise: u('The pages show Sign up and Log in; whether one is required is not stated.'),
+      tricount: { v: 'Partly', n: '"Try tricount without signing up."', s: [0] },
+      'settle-up': u(),
+      splid: { v: 'Yes', n: '"No sign-up required."', s: [0, 1] },
+      kittysplit: { v: 'Yes', n: 'Accounts are optional; the group link is enough.', s: [1] },
+      cashinator: { v: 'Yes', n: 'No login, no account.', s: [0] },
+    },
+  },
+  {
+    id: 'ads',
+    label: 'Ad-free',
+    keywords: 'no ads adverts',
+    cells: {
+      waves: {
+        v: 'Partly',
+        n: 'Free is ad-supported: banner ads on some screens, and short ads you can watch for credits. Non-personalised; Pro and the web app have none.',
+        s: [0, 1],
+      },
+      splitwise: {
+        v: 'Partly',
+        n: 'Pro lists "a totally ad-free experience", so Free has ads.',
+        s: [0],
+      },
+      tricount: { v: 'Yes', n: '"No ads. No limits."', s: [1] },
+      'settle-up': {
+        v: 'Partly',
+        n: 'Listing says it contains advertising; Premium is ad-free.',
+        s: [0],
+      },
+      splid: u('The listing does not say.'),
+      kittysplit: u(),
+      cashinator: { v: 'Yes', n: '"No Ads."', s: [0] },
+    },
+  },
+  {
+    id: 'receipts',
+    label: 'Receipt scanning',
+    keywords: 'photo bill camera',
+    cells: {
+      waves: {
+        v: 'Partly',
+        n: 'Scan a bill and split by item: 20 scans a month on Free, then 2 credits each; 300 on Pro. Receipt photos can be attached.',
+        s: [0, 1],
+      },
+      splitwise: { v: 'Partly', n: 'Receipt scanning and storage are Pro.', s: [0, 2] },
+      tricount: { v: 'Unclear', n: 'Expense photos are listed; scanning is not.', s: [2] },
+      'settle-up': {
+        v: 'Unclear',
+        n: 'Receipt photos on Premium; scanning is not listed.',
+        s: [0],
+      },
+      splid: u('Not stated as a feature.'),
+      kittysplit: {
+        v: 'Unclear',
+        n: 'Receipt and photo attachments need Super Kitty; scanning is not listed.',
+        s: [0],
+      },
+      cashinator: {
+        v: 'Partly',
+        n: 'Express Scan: 5 free, then paid packs; photo attachments.',
+        s: [1, 2],
+      },
+    },
+  },
+  {
+    id: 'browser',
+    label: 'Web access',
+    keywords: 'browser online no app',
+    cells: {
+      waves: {
+        v: 'Yes',
+        n: 'Web app with groups, balances, settling up and recurring; the Personal space is phone only.',
+        s: [1],
+      },
+      splitwise: { v: 'Yes', n: '"Free for iPhone, Android, and web."', s: [1] },
+      tricount: u('Web version not stated.'),
+      'settle-up': {
+        v: 'Partly',
+        n: 'Friends can view balances in a browser from a group link.',
+        s: [0],
+      },
+      splid: u('Web version not stated.'),
+      kittysplit: { v: 'Yes', n: 'Web version on any device.', s: [1] },
+      cashinator: { v: 'No', n: 'App only, per their comparison page.', s: [2] },
+    },
+  },
+  {
     id: 'cost',
-    label: 'Cost',
-    area: 'Cost and ads',
+    label: 'Free to use',
+    keywords: 'cost price paid subscription',
     cells: {
       waves: {
         v: 'Partly',
@@ -154,85 +304,9 @@ export const rows: TRow[] = [
     },
   },
   {
-    id: 'registration',
-    label: 'No account needed',
-    area: 'Access and platforms',
-    cells: {
-      waves: { v: 'No', n: W.signup + '.', s: [1] },
-      splitwise: u('The pages show Sign up and Log in; whether one is required is not stated.'),
-      tricount: { v: 'Partly', n: '"Try tricount without signing up."', s: [0] },
-      'settle-up': u(),
-      splid: { v: 'Yes', n: '"No sign-up required."', s: [0, 1] },
-      kittysplit: { v: 'Yes', n: 'Accounts are optional; the group link is enough.', s: [1] },
-      cashinator: { v: 'Yes', n: 'No login, no account.', s: [0] },
-    },
-  },
-  {
-    id: 'ads',
-    label: 'No ads',
-    area: 'Cost and ads',
-    cells: {
-      waves: {
-        v: 'Partly',
-        n: 'Free is ad-supported: banner ads on some screens, and short ads you can watch for credits. Non-personalised; Pro and the web app have none.',
-        s: [0, 1],
-      },
-      splitwise: {
-        v: 'Partly',
-        n: 'Pro lists "a totally ad-free experience", so Free has ads.',
-        s: [0],
-      },
-      tricount: { v: 'Yes', n: '"No ads. No limits."', s: [1] },
-      'settle-up': {
-        v: 'Partly',
-        n: 'Listing says it contains advertising; Premium is ad-free.',
-        s: [0],
-      },
-      splid: u('The listing does not say.'),
-      kittysplit: u(),
-      cashinator: { v: 'Yes', n: '"No Ads."', s: [0] },
-    },
-  },
-  {
-    id: 'offline',
-    label: 'Add expenses offline',
-    area: 'Adding expenses',
-    cells: {
-      waves: { v: 'Yes', n: W.offline + '.', s: [1] },
-      splitwise: { v: 'Yes', n: '"Support for offline entry" in the App Store listing.', s: [2] },
-      tricount: { v: 'Yes', n: 'Listed as available; the listing says "even offline".', s: [0, 2] },
-      'settle-up': { v: 'Yes', n: '"Works offline and syncs when you’re back."', s: [0] },
-      splid: { v: 'Yes', n: 'Works online and offline; sync is optional.', s: [0, 1] },
-      kittysplit: u(),
-      cashinator: {
-        v: 'Yes',
-        n: 'Adding works offline; joining, scanning and rate updates need internet.',
-        s: [2],
-      },
-    },
-  },
-  {
-    id: 'currencies',
-    label: 'Foreign currencies',
-    area: 'Currencies',
-    cells: {
-      waves: { v: 'Yes', n: W.currency + '.', s: [1] },
-      splitwise: { v: 'Partly', n: '100+ currencies; automatic conversion is Pro.', s: [0, 2] },
-      tricount: { v: 'Yes', n: 'Conversion listed as included.', s: [0, 2] },
-      'settle-up': { v: 'Yes', n: 'All currencies with real-time exchange rates.', s: [0] },
-      splid: { v: 'Yes', n: '150+ currencies with automatic conversion.', s: [0, 1] },
-      kittysplit: {
-        v: 'Partly',
-        n: 'Several currencies in one group need Super Kitty.',
-        s: [0, 1],
-      },
-      cashinator: { v: 'Yes', n: '160+ currencies at daily rates, own rate per expense.', s: [2] },
-    },
-  },
-  {
     id: 'splitting',
-    label: 'Splitting and households',
-    area: 'Splitting and settling',
+    label: 'Uneven and family splits',
+    keywords: 'shares percent exact household',
     cells: {
       waves: {
         v: 'Yes',
@@ -252,53 +326,9 @@ export const rows: TRow[] = [
     },
   },
   {
-    id: 'recurring',
-    label: 'Recurring expenses',
-    area: 'Adding expenses',
-    cells: {
-      waves: {
-        v: 'Yes',
-        n: 'Repeat weekly, monthly or yearly, with pause and an end date.',
-        s: [1],
-      },
-      splitwise: {
-        v: 'Yes',
-        n: 'Bills can repeat weekly, fortnightly, monthly or yearly.',
-        s: [1, 2],
-      },
-      tricount: u('Not stated.'),
-      'settle-up': { v: 'Partly', n: 'Premium includes recurring and future expenses.', s: [0] },
-      splid: u('Not stated.'),
-      kittysplit: u('Not stated.'),
-      cashinator: { v: 'Yes', n: 'Added automatically at chosen times, at no extra cost.', s: [2] },
-    },
-  },
-  {
-    id: 'receipts',
-    label: 'Receipts',
-    area: 'Adding expenses',
-    cells: {
-      waves: {
-        v: 'Partly',
-        n: 'Scan a bill and split by item: 20 scans a month on Free, then 2 credits each; 300 on Pro. Receipt photos can be attached.',
-        s: [0, 1],
-      },
-      splitwise: { v: 'Partly', n: 'Receipt scanning and storage are Pro.', s: [0, 2] },
-      tricount: { v: 'Partly', n: 'Expense photos; scanning not listed.', s: [2] },
-      'settle-up': { v: 'Partly', n: 'Receipt photos on Premium; scanning not listed.', s: [0] },
-      splid: u('Not stated as a feature.'),
-      kittysplit: { v: 'Partly', n: 'Receipt and photo attachments need Super Kitty.', s: [0] },
-      cashinator: {
-        v: 'Partly',
-        n: 'Express Scan: 5 free, then paid packs; photo attachments.',
-        s: [1, 2],
-      },
-    },
-  },
-  {
     id: 'export',
     label: 'Export',
-    area: 'Data and export',
+    keywords: 'csv pdf excel download',
     cells: {
       waves: {
         v: 'Partly',
@@ -323,8 +353,8 @@ export const rows: TRow[] = [
   },
   {
     id: 'permissions',
-    label: 'Permissions',
-    area: 'Access and platforms',
+    label: 'Few permissions',
+    keywords: 'camera contacts location privacy',
     cells: {
       waves: {
         v: 'Partly',
@@ -342,31 +372,9 @@ export const rows: TRow[] = [
     },
   },
   {
-    id: 'browser',
-    label: 'In the browser, no app',
-    area: 'Access and platforms',
-    cells: {
-      waves: {
-        v: 'Yes',
-        n: 'Web app with groups, balances, settling up and recurring; the Personal space is phone only.',
-        s: [1],
-      },
-      splitwise: { v: 'Yes', n: '"Free for iPhone, Android, and web."', s: [1] },
-      tricount: u('Web version not stated.'),
-      'settle-up': {
-        v: 'Partly',
-        n: 'Friends can view balances in a browser from a group link.',
-        s: [0],
-      },
-      splid: u('Web version not stated.'),
-      kittysplit: { v: 'Yes', n: 'Web version on any device.', s: [1] },
-      cashinator: { v: 'No', n: 'App only, per their comparison page.', s: [2] },
-    },
-  },
-  {
     id: 'voice',
     label: 'Voice entry',
-    area: 'Where Waves differs',
+    keywords: 'speak microphone',
     cells: {
       waves: { v: 'Yes', n: W.voice + '.', s: [0, 1] },
       splitwise: u(),
@@ -379,8 +387,8 @@ export const rows: TRow[] = [
   },
   {
     id: 'ask',
-    label: 'Ask-your-money assistant',
-    area: 'Where Waves differs',
+    label: 'Ask about your money',
+    keywords: 'ai assistant chat',
     cells: {
       waves: {
         v: 'Partly',
@@ -397,8 +405,8 @@ export const rows: TRow[] = [
   },
   {
     id: 'settle',
-    label: 'Settle via payment links / UPI',
-    area: 'Where Waves differs',
+    label: 'Payment links',
+    keywords: 'settle up upi pay',
     cells: {
       waves: { v: 'Yes', n: W.upi + '.', s: [1] },
       splitwise: u(),
@@ -412,7 +420,7 @@ export const rows: TRow[] = [
   {
     id: 'spaces',
     label: 'Family and business spaces',
-    area: 'Where Waves differs',
+    keywords: 'team couple',
     cells: {
       waves: {
         v: 'Yes',
@@ -430,7 +438,7 @@ export const rows: TRow[] = [
   {
     id: 'oss',
     label: 'Open source',
-    area: 'Where Waves differs',
+    keywords: 'code github',
     cells: {
       waves: { v: 'Yes', n: 'AGPL-3.0; the code is on GitHub.', s: [2] },
       splitwise: u(),
@@ -442,19 +450,3 @@ export const rows: TRow[] = [
     },
   },
 ];
-
-export const areas = [
-  [
-    'Access and platforms',
-    'Whether you need an account, what the app asks your phone for, and where it runs.',
-  ],
-  ['Cost and ads', 'What is free, what is paid, and whether ads sit in the free version.'],
-  ['Adding expenses', 'Offline entry, recurring bills and receipts.'],
-  ['Splitting and settling', 'Split types, households and how people pay each other back.'],
-  ['Currencies', 'Trips and households that cross borders.'],
-  ['Data and export', 'Getting your records out.'],
-  [
-    'Where Waves differs',
-    'Features we make that the other apps do not list in the pages we read. "Unclear" there means not listed, not missing.',
-  ],
-] as const;

@@ -7,7 +7,7 @@ export const post: Post = {
   description:
     'What Splitwise Pro costs in 2026, what the free plan limits, what Pro adds, and a free alternative with no daily cap on new expenses.',
   date: '2026-12-19',
-  updated: '2026-12-29',
+  updated: '2027-01-03',
   author: 'The Waves team',
   tags: ['splitwise', 'pricing', 'comparison'],
   takeaways: [
