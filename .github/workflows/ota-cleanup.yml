@@ -1,0 +1,56 @@
+name: OTA cleanup
+
+# Deletes the over-the-air updates of retired runtimes: every ota/<runtime>/ in R2 that is not
+# listed in apps/mobile/ota-runtimes.json. See "Retire a runtime" in docs/ops/ota-release.md.
+#
+# MANUAL ONLY. It only lists unless `delete` is ticked; deleting waits at the `ota-production`
+# approval gate.
+
+on:
+  workflow_dispatch:
+    inputs:
+      delete:
+        description: Really delete (off = only list)
+        type: boolean
+        default: false
+
+concurrency:
+  group: ota-cleanup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    name: ${{ inputs.delete && 'delete retired runtimes' || 'list retired runtimes' }}
+    environment: ${{ inputs.delete && 'ota-production' || 'ota-preview' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      # The runner's own AWS CLI and jq.
+      - name: Clean up R2
+        env:
+          DELETE: ${{ inputs.delete }}
+          BUCKET: ${{ secrets.OTA_R2_BUCKET }}
+          AWS_ENDPOINT_URL: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          set -euo pipefail
+          keep=$(jq -er 'keys[]' apps/mobile/ota-runtimes.json)
+          echo "keeping:" $keep
+          found=$(aws s3api list-objects-v2 --bucket "$BUCKET" --prefix ota/ --delimiter / \
+            --query 'CommonPrefixes[].Prefix' --output json | jq -r '.[]?')
+          while read -r prefix; do
+            runtime=$(basename "$prefix")
+            if [ -z "$runtime" ] || grep -qxF -- "$runtime" <<<"$keep"; then continue; fi
+            echo "$prefix" $(aws s3 ls "s3://$BUCKET/$prefix" --recursive --summarize --human-readable | tail -2)
+            if [ "$DELETE" = true ]; then
+              aws s3 rm "s3://$BUCKET/$prefix" --recursive --quiet
+              echo "  deleted"
+            fi
+          done <<<"$found"
