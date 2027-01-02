@@ -4,6 +4,7 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and each secti
 
 ## Unreleased
 
+- Families inside a group are now called subgroups: put a family, a couple or a room together under any name, and they split and settle as one. Groups of four or more get a small reminder that they can.
 - Offline voice on Android: download Tamil, Hindi or Arabic once in Settings, and Waves can hear it on the phone with no connection.
 - Fixed: on iPhone the amount box could hide the first digit while you typed, so 1200 looked like 200.
 - Invite links on app.openwaves.ai open the app (and the iPhone App Clip) straight away. Old links keep working.
