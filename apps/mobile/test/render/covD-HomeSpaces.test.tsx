@@ -139,6 +139,38 @@ describe('SpacesGrid', () => {
     await m.unmount();
   });
 
+  it('keeps family spaces out of the Groups list, in their own part', async () => {
+    const storedRow = (key: string, family: boolean) => ({
+      key,
+      title: `Group ${key}`,
+      memberLabel: '2',
+      amountText: '$1',
+      directionLabel: '',
+      family,
+    });
+    const stored = { groups: [storedRow('h1', true), storedRow('g1', false)] };
+    for (const over of [{}, { stored }]) {
+      const m = await mount(grid(over));
+      const order = [h.family, 'Group h1', h.spaces, 'Group g1'].map((s) => m.text().indexOf(s));
+      expect(order.every((at) => at >= 0)).toBe(true);
+      expect([...order].sort((a, b) => a - b)).toEqual(order);
+      await m.unmount();
+    }
+  });
+
+  it('draws only the part that has something in it', async () => {
+    const noFamily = await mount(grid({ groups: [group('g1')] }));
+    expect(noFamily.text()).not.toContain(h.family);
+    await noFamily.press(h.addSpace);
+    await noFamily.unmount();
+    const onNewSpace = vi.fn();
+    const onlyFamily = await mount(grid({ groups: [group('h1', { type: 'home' })], onNewSpace }));
+    expect(onlyFamily.text()).not.toContain(h.spaces);
+    await onlyFamily.press(h.addSpace);
+    expect(onNewSpace).toHaveBeenCalled();
+    await onlyFamily.unmount();
+  });
+
   it('new user: three starters', async () => {
     const onNewGroup = vi.fn();
     const m = await mount(grid({ newUser: true, onNewGroup }));

@@ -11,6 +11,7 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and each secti
 - Offline voice on Android: download Tamil, Hindi or Arabic once in Settings, and Waves can hear it on the phone with no connection.
 - Fixed: on iPhone the amount box could hide the first digit while you typed, so 1200 looked like 200.
 - Invite links on app.openwaves.ai open the app (and the iPhone App Clip) straight away. Old links keep working.
+- Home: family spaces have their own Family part and no longer sit in the Groups list.
 - A deleted business is now erased for good after 30 days, like any other group. Complaints about it and the moderation record are kept.
 - An owner can delete a business even after paying back a claim that has a photo.
 - Vendor orders: when a vendor does not use the app, the business can mark the order received.

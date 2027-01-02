@@ -185,6 +185,8 @@ export function SpacesGrid({
     />
   );
 
+  const storedRows = (inFamily: boolean): readonly SnapRow[] =>
+    stored?.groups.filter((row) => !!row.family === inFamily) ?? [];
   const card = {
     borderRadius: theme.radius.lg,
     borderWidth: 1,
@@ -192,9 +194,9 @@ export function SpacesGrid({
     backgroundColor: theme.color.surface,
     overflow: 'hidden',
   } as const;
-  const groupRows = (list: readonly GroupRow[]) =>
+  const groupRows = (list: readonly GroupRow[], inFamily: boolean) =>
     stored
-      ? stored.groups.map((row, index) => (
+      ? storedRows(inFamily).map((row, index) => (
           <GroupRowView
             key={row.key}
             row={row}
@@ -241,8 +243,13 @@ export function SpacesGrid({
       </Pressable>
     </TourTarget>
   );
-  // Family rows lead the Groups list (pinned first); no separate tile.
-  const sections = [{ title: h.spaces, rows: shown }];
+  // Family spaces have their own part, above Groups and never in it, as on the Groups tab.
+  const hasFamily = stored ? storedRows(true).length > 0 : family.length > 0;
+  const hasGroups = stored ? storedRows(false).length > 0 : recent.length > 0;
+  const sections = [
+    ...(hasFamily ? [{ title: h.family, rows: family, inFamily: true }] : []),
+    ...(hasGroups || !hasFamily ? [{ title: h.spaces, rows: recent, inFamily: false }] : []),
+  ];
 
   return (
     // testID: the e2e flows' "on Home" anchor (headings change; this does not).
@@ -269,7 +276,7 @@ export function SpacesGrid({
       ) : (
         sections.map((section, index) => (
           <View key={section.title} style={{ gap: theme.spacing.sm }}>
-            {index === 0 ? (
+            {index === sections.length - 1 ? (
               <CardTitle
                 title={section.title}
                 action={h.seeAll}
@@ -280,7 +287,7 @@ export function SpacesGrid({
             ) : (
               <CardTitle title={section.title} />
             )}
-            <View style={card}>{groupRows(section.rows)}</View>
+            <View style={card}>{groupRows(section.rows, section.inFamily)}</View>
           </View>
         ))
       )}
