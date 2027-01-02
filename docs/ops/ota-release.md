@@ -70,6 +70,11 @@ Pin tags are never moved. Existing: `ota-pin/native-5`, `ota-pin/native-2-androi
 When `app_releases.minimum_version` (per platform) passes the runtime's app version, nobody on it can open the
 app any more: delete its entry from `ota-runtimes.json` (keep the tag). Until then it stays in `all`.
 
+Then free its storage: Actions > "OTA cleanup" lists every runtime in R2 that is not in `ota-runtimes.json`; run it
+again with `delete` ticked to remove them (waits for the `ota-production` approval). This cannot be undone.
+
+Retired 2027-01-02, when the minimum became 1.5.0 on both stores: everything before `native-8`.
+
 ## Known limits
 
 - The first run of a runtime has no baseline for the source comparison (it warns).
