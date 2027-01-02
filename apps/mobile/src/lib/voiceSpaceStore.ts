@@ -59,28 +59,31 @@ export function profileStore<T>(prefix: string, empty: T) {
     }
   };
   /** Resolves once this person's value has been read from the phone. */
-  const ready = (profileId: string): Promise<void> => {
+  const ready = (profileId: string | null): Promise<void> => {
     if (owner !== profileId) reading = load(profileId);
     return reading;
   };
-  // Must be named like a hook: React Compiler caches a plain `store.use()` and skips it on the
-  // next render, which breaks the order of hooks and takes the whole screen down.
-  const useValue = (): readonly [T, (next: T) => void] => {
-    const profileId = useViewerId();
-    useEffect(() => {
-      if (profileId) void ready(profileId);
-      else void load(null);
-    }, [profileId]);
-    const current = useSyncExternalStore(
-      (fn) => {
-        subs.add(fn);
-        return () => void subs.delete(fn);
-      },
-      () => value,
-    );
-    return [current, set];
+  const subscribe = (fn: () => void): (() => void) => {
+    subs.add(fn);
+    return () => void subs.delete(fn);
   };
-  return { useValue, get: () => value, set, ready };
+  return { get: () => value, set, ready, subscribe };
+}
+
+/**
+ * Reads a `profileStore` from a component.
+ *
+ * Keep this at the top level, not inside `profileStore`. React Compiler lifts a hook's small inner
+ * functions to the top of the file, where the store's own variables do not exist.
+ */
+export function useProfileStore<T>(
+  store: ReturnType<typeof profileStore<T>>,
+): readonly [T, (next: T) => void] {
+  const profileId = useViewerId();
+  useEffect(() => {
+    void store.ready(profileId ?? null);
+  }, [store, profileId]);
+  return [useSyncExternalStore(store.subscribe, store.get), store.set];
 }
 
 // ───────────────────────────────────────────────────────── default space ──
@@ -97,7 +100,7 @@ export function useVoiceDefaultSpace(): {
   defaultId: string | null;
   setDefault: (id: string | null) => void;
 } {
-  const [saved, setSaved] = defaultStore.useValue();
+  const [saved, setSaved] = useProfileStore(defaultStore);
   const profileId = useViewerId();
 
   // Another device may have set it more recently: the newest `at` wins.
@@ -151,7 +154,7 @@ export function useVoiceAdded(): {
   markSeenNow: (groupId: string) => void;
   forget: (id: string) => void;
 } {
-  const [state, set] = addedStore.useValue();
+  const [state, set] = useProfileStore(addedStore);
   return {
     state,
     newIds: (groupId, live) => newVoiceIds(state, groupId, live),

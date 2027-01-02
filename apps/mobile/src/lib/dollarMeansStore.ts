@@ -13,7 +13,7 @@ import { effectiveDollarMeans, setDollarMeans, type DollarMeans } from '@waves/c
 import { useViewerId } from '@/lib/auth';
 import { useDefaultCurrency } from '@/lib/currency';
 import { patchUiPrefs, readUiPrefs } from '@/lib/uiPrefsStore';
-import { profileStore } from '@/lib/voiceSpaceStore';
+import { profileStore, useProfileStore } from '@/lib/voiceSpaceStore';
 
 interface Saved {
   means: string | null;
@@ -23,7 +23,7 @@ interface Saved {
 const store = profileStore<Saved>('waves.dollar_means', { means: null, at: 0 });
 
 export function useDollarMeans(): { means: DollarMeans; setMeans: (next: DollarMeans) => void } {
-  const [saved, setSaved] = store.useValue();
+  const [saved, setSaved] = useProfileStore(store);
   const profileId = useViewerId();
   const defaultCurrency = useDefaultCurrency();
   const means = effectiveDollarMeans(saved.means, defaultCurrency);
