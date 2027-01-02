@@ -244,7 +244,7 @@ export function GroupHero({
   // Every photo is busy or bright, so the ink is always light, over a scrim.
   const hero = useHomeHero();
   const darkInk = false;
-  const ink = theme.color.onBrand;
+  const ink = theme.color.fixedWhite;
   const pillInk = theme.color.brand;
   const shownMembers = members.slice(0, MAX_FACES);
   const extraMembers = Math.max(0, members.length - shownMembers.length);
@@ -375,7 +375,7 @@ export function GroupHero({
             </Row>
           </View>
         </Pressable>
-        <SyncStatusIcon onBrand={!darkInk} groupId={groupId} />
+        <SyncStatusIcon ink={ink} groupId={groupId} />
         {/* The group's activity, beside the menu. The dot says a payment claim is
             waiting on you. */}
         <Pressable
@@ -705,7 +705,7 @@ export function GroupHero({
           {pendingForMe.length === 1 &&
             pendingForMe.map((settlement) => (
               <View key={settlement.id} style={{ width: slideW, gap: theme.spacing.md }}>
-                <Text variant="caption" tone="onBrand" style={{ opacity: 0.85 }} numberOfLines={1}>
+                <Text variant="caption" style={{ color: ink, opacity: 0.85 }} numberOfLines={1}>
                   {fill(t.group.saysTheyPaidYouWindow, {
                     name: nameOf(settlement.from_member_id),
                     window: plural(
@@ -717,7 +717,7 @@ export function GroupHero({
                 </Text>
 
                 {masked ? (
-                  <Text variant="title" style={{ color: theme.color.onBrand }}>
+                  <Text variant="title" style={{ color: ink }}>
                     {BALANCE_MASK}
                   </Text>
                 ) : (
@@ -727,7 +727,7 @@ export function GroupHero({
                     locale={locale}
                     variant="title"
                     tone="default"
-                    style={{ color: theme.color.onBrand }}
+                    style={{ color: ink }}
                   />
                 )}
 
@@ -768,7 +768,7 @@ export function GroupHero({
                       opacity: pressed ? 0.7 : 1,
                     })}
                   >
-                    <Text variant="subheading" tone="onBrand" numberOfLines={1}>
+                    <Text variant="subheading" style={{ color: ink }} numberOfLines={1}>
                       {t.group.rejectSettlement}
                     </Text>
                   </Pressable>
@@ -788,16 +788,8 @@ export function GroupHero({
                     })}
                   >
                     <Row style={{ alignItems: 'center', gap: theme.spacing.xs }}>
-                      <Ionicons
-                        name="image-outline"
-                        size={iconSize.sm}
-                        color={theme.color.onBrand}
-                      />
-                      <Text
-                        variant="micro"
-                        tone="onBrand"
-                        style={{ textDecorationLine: 'underline' }}
-                      >
+                      <Ionicons name="image-outline" size={iconSize.sm} color={ink} />
+                      <Text variant="micro" style={{ color: ink, textDecorationLine: 'underline' }}>
                         {t.proof.view}
                       </Text>
                     </Row>
@@ -809,11 +801,11 @@ export function GroupHero({
           {/* Two or more: a summary that opens the full review list. */}
           {pendingForMe.length >= 2 ? (
             <View style={{ width: slideW, gap: theme.spacing.md }}>
-              <Text variant="caption" tone="onBrand" style={{ opacity: 0.85 }} numberOfLines={1}>
+              <Text variant="caption" style={{ color: ink, opacity: 0.85 }} numberOfLines={1}>
                 {plural(locale, pendingForMe.length, t.group.peopleSaidPaid)}
               </Text>
               {masked ? (
-                <Text variant="title" style={{ color: theme.color.onBrand }}>
+                <Text variant="title" style={{ color: ink }}>
                   {BALANCE_MASK}
                 </Text>
               ) : pendingForMe.some(
@@ -829,7 +821,7 @@ export function GroupHero({
                   locale={locale}
                   variant="title"
                   tone="default"
-                  style={{ color: theme.color.onBrand }}
+                  style={{ color: ink }}
                 />
               )}
               <Row style={{ alignItems: 'center', gap: theme.spacing.md }}>
@@ -853,7 +845,7 @@ export function GroupHero({
                   width: heroPage === index ? 18 : 6,
                   height: 6,
                   borderRadius: 3,
-                  backgroundColor: theme.color.onBrand,
+                  backgroundColor: ink,
                   opacity: heroPage === index ? 1 : 0.4,
                 }}
               />

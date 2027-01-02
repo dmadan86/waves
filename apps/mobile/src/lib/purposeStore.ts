@@ -20,7 +20,7 @@ import { useViewerId } from '@/lib/auth';
 import { COMPANIES_ENABLED } from '@/lib/companiesEnabled';
 import { patchUiPrefs, readUiPrefs } from '@/lib/uiPrefsStore';
 import { useViewerInCompany } from '@/lib/useCompanyTab';
-import { profileStore } from '@/lib/voiceSpaceStore';
+import { profileStore, useProfileStore } from '@/lib/voiceSpaceStore';
 
 const store = profileStore<PurposeAnswer>('waves.purposes', NO_PURPOSES);
 
@@ -51,7 +51,7 @@ export function usePurposes(): {
   skip: () => void;
   setPicks: (picks: readonly Purpose[]) => void;
 } {
-  const [saved, setSaved] = store.use();
+  const [saved, setSaved] = useProfileStore(store);
   const profileId = useViewerId();
   const checked = useSyncExternalStore(
     (fn) => {
@@ -84,7 +84,7 @@ export function usePurposes(): {
 
 /** Whether to offer business tools: they chose it, or they already belong to a business. */
 export function useShowBusiness(): boolean {
-  const [saved] = store.use();
+  const [saved] = useProfileStore(store);
   const inCompany = useViewerInCompany();
   return COMPANIES_ENABLED && showsBusiness(saved.picks, inCompany);
 }
@@ -94,7 +94,7 @@ export function useShowBusiness(): boolean {
  * offline. Runs again when the app comes back to the front, so an offline answer is not stuck.
  */
 export function PurposeSync(): null {
-  store.use();
+  useProfileStore(store);
   const profileId = useViewerId();
   useEffect(() => {
     if (!profileId) return;

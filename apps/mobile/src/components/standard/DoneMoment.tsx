@@ -117,6 +117,7 @@ export function SaveMomentButton({
   style,
   ...rest
 }: ButtonProps & { done: boolean; haptic?: boolean }) {
+  const theme = useTheme();
   const ink = variant === 'brand' ? 'onBrand' : 'onButtonPrimary';
   return (
     <Button
@@ -126,7 +127,7 @@ export function SaveMomentButton({
       variant={variant}
       style={{ ...style, gap: 0 }}
       icon={
-        <SaveMorph done={done} haptic={haptic}>
+        <SaveMorph done={done} haptic={haptic} color={theme.color[ink]}>
           <Text variant="subheading" tone={ink} numberOfLines={1}>
             {label}
           </Text>

@@ -1051,7 +1051,9 @@ function MyDatesSheetInner({ groupId, visible, onClose, memberId }: Props & { me
           <Button
             label={t.calendar.save}
             fullWidth
-            icon={<Ionicons name="checkmark" size={iconSize.base} color={theme.color.onBrand} />}
+            icon={
+              <Ionicons name="checkmark" size={iconSize.base} color={theme.color.onButtonPrimary} />
+            }
             disabled={suspended || !id || save.isPending}
             onPress={() => write()}
           />

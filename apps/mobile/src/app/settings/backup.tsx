@@ -1095,7 +1095,7 @@ export default function BackupSettingsScreen() {
                 fullWidth
                 icon={
                   running || pending === 'backup' || pending === 'scan' ? (
-                    <ActivityIndicator size="small" color={theme.color.onBrand} />
+                    <ActivityIndicator size="small" color={theme.color.onButtonPrimary} />
                   ) : (
                     <Ionicons
                       name={
@@ -1106,7 +1106,7 @@ export default function BackupSettingsScreen() {
                             : 'cloud-upload-outline'
                       }
                       size={iconSize.md}
-                      color={theme.color.onBrand}
+                      color={theme.color.onButtonPrimary}
                     />
                   )
                 }

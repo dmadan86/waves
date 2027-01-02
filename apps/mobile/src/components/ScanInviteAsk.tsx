@@ -349,8 +349,8 @@ export default function ScanInviteAsk({
               gap: theme.spacing.sm,
             }}
           >
-            <Ionicons name="camera" size={iconSize.md} color={theme.color.onBrand} />
-            <Text style={{ fontSize: 15, fontWeight: '700', color: theme.color.onBrand }}>
+            <Ionicons name="camera" size={iconSize.md} color={theme.color.fixedWhite} />
+            <Text style={{ fontSize: 15, fontWeight: '700', color: theme.color.fixedWhite }}>
               {t.misc.scanAskAllow}
             </Text>
           </Gradient>

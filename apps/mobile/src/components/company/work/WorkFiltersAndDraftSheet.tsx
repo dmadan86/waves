@@ -470,7 +470,9 @@ export function WorkFiltersAndDraftSheet({
             label={t.company.taskSave}
             fullWidth
             size="lg"
-            icon={<Ionicons name="checkmark" size={iconSize.md} color={theme.color.onBrand} />}
+            icon={
+              <Ionicons name="checkmark" size={iconSize.md} color={theme.color.onButtonPrimary} />
+            }
             disabled={
               busy ||
               !draft.title.trim() ||

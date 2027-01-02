@@ -935,7 +935,7 @@ function NewGroupScreen() {
         <View onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}>
           <NewGroupHeader
             title={cloning ? t.clone.duplicateTitle : t.newGroupForm.title}
-            ink={theme.color.onBrand}
+            ink={theme.color.fixedWhite}
           />
         </View>
 
@@ -1813,7 +1813,7 @@ function NewGroupHeader({ title, ink: headerInk }: { title: string; ink: string 
       }}
     >
       <TranslucentBackButton
-        dark={headerInk !== theme.color.onBrand}
+        dark={headerInk !== theme.color.fixedWhite}
         label={t.common.back}
         onPress={() => router.back()}
       />
