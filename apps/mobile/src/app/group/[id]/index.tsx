@@ -168,6 +168,7 @@ import { groupTabFromParam } from '@/lib/groupTab';
 import { showEmptyAddCta } from '@/lib/emptyAddCta';
 import { EmptyStateCta } from '@/components/EmptyStateCta';
 import { DepartedExpensesBanner } from '@/components/DepartedExpensesBanner';
+import { SubgroupPrompt } from '@/components/SubgroupPrompt';
 import { KeyChangedBanner } from '@/components/KeyChangedBanner';
 import { ImportProgressBanner } from '@/components/ImportProgressBanner';
 import { useImportProgress } from '@/lib/importProgress';
@@ -2135,6 +2136,9 @@ function LedgerGroupScreen() {
                   >
                     <DepartedExpensesBanner groupId={groupId} />
                     <KeyChangedBanner groupId={groupId} />
+                    {tab === Tab.Expenses ? (
+                      <SubgroupPrompt group={groupData} members={members.data ?? []} />
+                    ) : null}
                     <View style={{ gap: theme.spacing.xl }}>
                       <ImportProgressBanner groupId={groupId} />
                       {/* The demo trip says what it is before anything else on the

@@ -1297,12 +1297,20 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
    * Phrases that mean "split across families as units". Checked before the
    * normal name-list scanning so they are consumed first.
    *
-   * English:  "split by family", "per family", "family wise", "familywise",
+   * English:  "split by subgroup", "split by family", "per family", "family wise", "familywise",
    *           "between the families", "among families", "split between families"
    * Hindi:    "family ke hisab se", "parivaar ke anusaar"
    * Tamil:    "kudumba vaariyaaga", "kudumba vaari"
    */
-  const FAMILY_WORDS = new Set(['family', 'families', 'parivaar', 'kudumba', 'kutumba']);
+  const FAMILY_WORDS = new Set([
+    'family',
+    'families',
+    'subgroup',
+    'subgroups',
+    'parivaar',
+    'kudumba',
+    'kutumba',
+  ]);
   const FAMILY_WISE_WORDS = new Set(['wise', 'wari', 'vaariyaaga', 'vaari', 'anusaar']);
   const FAMILY_BY_PREPS = new Set(['by', 'per', 'ke', 'hisab', 'se', 'wari', 'vari']);
 
@@ -1362,7 +1370,7 @@ export function parseVoiceIntent(transcript: string, ctx: VoiceIntentContext = {
     const familyNames: string[] = [];
     for (let i = 0; i < n - 1; i += 1) {
       if (!free(i) || !free(i + 1)) continue;
-      if (at(i + 1) === 'family' && nameLike(i)) {
+      if ((at(i + 1) === 'family' || at(i + 1) === 'subgroup') && nameLike(i)) {
         familyNames.push(at(i));
         mark(i, i + 2);
         // skip "and"/"aur" separator

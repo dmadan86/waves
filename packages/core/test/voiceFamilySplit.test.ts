@@ -91,6 +91,9 @@ describe('parseVoiceIntent — family split phrase detection', () => {
     'i paid 600 between the families',
     'i paid 600 among families',
     'i paid 600 split between families',
+    'i paid 600 split by subgroup',
+    'i paid 600 per subgroup',
+    'i paid 600 between the subgroups',
   ];
 
   for (const say of phrases) {
@@ -124,6 +127,12 @@ describe('parseVoiceIntent — family split phrase detection', () => {
 describe('parseVoiceIntent — named families', () => {
   it('picks up "Sharma family and Patel family" and sets units mode', () => {
     const intent = parse('i paid 600 split between Sharma family and Patel family');
+    expect(intent.splitMode).toBe('units');
+    expect(intent.familyNames).toEqual(['sharma', 'patel']);
+  });
+
+  it('picks up named subgroups', () => {
+    const intent = parse('i paid 600 split between Sharma subgroup and Patel subgroup');
     expect(intent.splitMode).toBe('units');
     expect(intent.familyNames).toEqual(['sharma', 'patel']);
   });

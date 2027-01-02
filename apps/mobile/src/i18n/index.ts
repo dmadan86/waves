@@ -8631,7 +8631,7 @@ export interface UiStrings {
     noPlaceCount: PluralForms;
     stops: PluralForms;
   };
-  /** Families inside a group: the settings screen, the split choice, the balances lens. */
+  /** Subgroups inside a group ("families" in code): the settings screen, the split choice, the balances lens. */
   families: {
     countsAsChild: string;
     countsAsAdult: string;
@@ -8685,6 +8685,9 @@ export interface UiStrings {
     addTo: string;
     whoIsIn: string;
     create: string;
+    /** The card on a group of four or more that has no subgroups yet. */
+    promptTitle: string;
+    promptBody: string;
   };
   claims: {
     askToJoinAs: string;
@@ -15379,11 +15382,11 @@ const en: UiStrings = {
       budget: 'Set the budget to {amount}',
       budgetCleared: 'Cleared the budget',
       stops: 'Changed the trip stops',
-      families: 'Changed the families',
-      familiesSetup: 'Set up the families',
-      familiesAdded: 'Added a family',
-      familiesRemoved: 'Removed a family',
-      familiesCleared: 'Removed all families',
+      families: 'Changed the subgroups',
+      familiesSetup: 'Set up the subgroups',
+      familiesAdded: 'Added a subgroup',
+      familiesRemoved: 'Removed a subgroup',
+      familiesCleared: 'Removed all subgroups',
       changed: 'Changed the group settings',
       memberAdded: 'Added {name}',
       memberRemoved: 'Removed {name}',
@@ -17957,54 +17960,57 @@ const en: UiStrings = {
   families: {
     countsAsChild: 'Counts as a child (half share)',
     countsAsAdult: 'Counts as an adult (full share)',
-    empty: 'No families yet',
-    emptyBody: 'Put people who travel and settle together in one family. Tap + to start the first.',
-    eachFamilyPays: 'Each family pays',
+    empty: 'No subgroups yet',
+    emptyBody:
+      'Put people who pay together in one subgroup, like a family, a couple or a room. Name it anything you like. Tap + to start the first.',
+    eachFamilyPays: 'Each subgroup pays',
     same: 'Same',
     bySize: 'By size',
     shareStatement: 'Share statement',
-    shareStatementBody: 'Send this family their bill',
+    shareStatementBody: 'Send this subgroup their bill',
     couldNotShare: 'Could not share the statement.',
 
-    title: 'Families',
+    title: 'Subgroups',
     rowHint: 'People who settle together',
-    summary: { one: '{n} family', other: '{n} families' },
+    summary: { one: '{n} subgroup', other: '{n} subgroups' },
     people: { one: '{n} person', other: '{n} people' },
     onTheirOwn: 'On their own',
-    newFamily: 'New family',
-    namePlaceholder: 'e.g. Sharma family',
-    nameHint: 'A family or a household that pays as one.',
+    newFamily: 'New subgroup',
+    namePlaceholder: 'e.g. Sharma family, Room 2',
+    nameHint: 'A family, a couple, a room: any people who pay as one.',
     rename: 'Rename',
-    deleteFamily: 'Delete family',
+    deleteFamily: 'Delete subgroup',
     deleteBody: 'Nobody leaves the group — everyone in it is on their own again.',
-    addToFamily: 'Add to a family',
+    addToFamily: 'Add to a subgroup',
     moveTo: 'Move to {name}',
-    removeFromFamily: 'Take out of the family',
-    head: 'Settles for the family',
-    makeHead: 'Make them settle for the family',
+    removeFromFamily: 'Take out of the subgroup',
+    head: 'Settles for the subgroup',
+    makeHead: 'Make them settle for the subgroup',
     whoFor: '{name}',
-    adminOnly: 'Only a group admin can change the families.',
+    adminOnly: 'Only a group admin can change the subgroups.',
     splitBy: 'Split between',
     byPeople: 'People',
-    byFamilies: 'Families',
-    byFamily: 'By family',
-    settlesForYou: '{name} settles for your family',
-    familyOwes: 'Your family owes',
-    familyIsOwed: 'Your family is owed',
+    byFamilies: 'Subgroups',
+    byFamily: 'By subgroup',
+    settlesForYou: '{name} settles for your subgroup',
+    familyOwes: 'Your subgroup owes',
+    familyIsOwed: 'Your subgroup is owed',
     byPerson: 'By person',
-    partOf: 'Part of {name} — the family settles together',
-    couldNotSave: 'Could not save the families.',
+    partOf: 'Part of {name} — the subgroup settles together',
+    couldNotSave: 'Could not save the subgroups.',
     changedElsewhere:
-      'Someone else changed the families. Here are the latest — make your change again.',
-    subtitle: 'Manage your families and people',
+      'Someone else changed the subgroups. Here are the latest — make your change again.',
+    subtitle: 'People who pay as one',
     members: { one: '{n} member', other: '{n} members' },
     settlesWith: '{count} · Settles with {name}',
-    newFamilyBody: 'Create a new family and add {name}',
-    renameBody: 'Change the family name',
-    deleteRowBody: 'Permanently remove this family',
+    newFamilyBody: 'Create a new subgroup and add {name}',
+    renameBody: 'Change the subgroup name',
+    deleteRowBody: 'Permanently remove this subgroup',
     addTo: 'Add to {name}',
     whoIsIn: 'Who is in it?',
-    create: 'Create family',
+    create: 'Create subgroup',
+    promptTitle: 'Anyone here paying together?',
+    promptBody: 'Put a family, a couple or roommates in a subgroup. They split and settle as one.',
   },
   claims: {
     askToJoinAs: 'Ask to join as {name}',
