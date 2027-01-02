@@ -1409,9 +1409,9 @@ describe('network queries', () => {
     expect(opts(render(() => hooks.useReceipt(null))).enabled).toBe(false);
 
     const open = opts(render(() => hooks.useOpenReceipts('g-1')));
-    expect(open.queryKey).toEqual(['open-receipts', 'g-1']);
+    expect(open.queryKey).toEqual(['open-receipts', 'g-1', false]);
     await open.queryFn();
-    expect(api.fetchOpenReceipts).toHaveBeenCalledWith('g-1');
+    expect(api.fetchOpenReceipts).toHaveBeenCalledWith('g-1', false);
     expect(opts(render(() => hooks.useOpenReceipts(''))).enabled).toBe(false);
   });
 

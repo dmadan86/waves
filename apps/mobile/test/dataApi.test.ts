@@ -681,6 +681,14 @@ const rpcCases: [string, () => Promise<unknown>, string, unknown, unknown, unkno
     [{ id: 'r1' }],
   ],
   [
+    'fetchOpenReceipts (unshared scans too)',
+    () => api.fetchOpenReceipts('g1', true),
+    'waves_open_receipts',
+    { p_group_id: 'g1', p_include_unshared: true },
+    [{ id: 'r1' }],
+    [{ id: 'r1' }],
+  ],
+  [
     'publishReceiptItems',
     () => api.publishReceiptItems('r1', [{ label: 'Dosa', total: 120 }]),
     'waves_publish_receipt_items',

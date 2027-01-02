@@ -2413,10 +2413,19 @@ export interface OpenReceiptRow {
   items: number;
 }
 
-/** The bills scanned in this group that nobody has turned into an expense yet. */
-export async function fetchOpenReceipts(groupId: string): Promise<OpenReceiptRow[]> {
+/**
+ * The bills shared for splitting by item that are not an expense yet.
+ * `includeUnshared` adds scans nobody shared, which are not for showing to the group.
+ */
+export async function fetchOpenReceipts(
+  groupId: string,
+  includeUnshared = false,
+): Promise<OpenReceiptRow[]> {
   if (isDemoGroupId(groupId)) return [];
-  const { data, error } = await backend.rpc('waves_open_receipts', { p_group_id: groupId });
+  const { data, error } = await backend.rpc('waves_open_receipts', {
+    p_group_id: groupId,
+    ...(includeUnshared ? { p_include_unshared: true } : {}),
+  });
   if (error) throw new Error(error.message);
   return (data ?? []) as OpenReceiptRow[];
 }

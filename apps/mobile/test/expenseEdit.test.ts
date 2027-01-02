@@ -357,6 +357,14 @@ describe('expenseWritePayload', () => {
     expect(payload.payers).toEqual({ 'm-a': '100000' });
   });
 
+  it('links the scan that filled the form in, over an older one', () => {
+    const state = editStateFromVersion(version(), null);
+    const write = (editing: ReturnType<typeof version> | null) =>
+      expenseWritePayload({ expenseId: EXPENSE, state, editing, receiptId: 'scan-2' }).receiptId;
+    expect(write(null)).toBe('scan-2');
+    expect(write(version())).toBe('scan-2');
+  });
+
   it('seeds expectedShares with the expense id, as the server does', () => {
     const state = editStateFromVersion(version(), null);
     const payload = expenseWritePayload({ expenseId: EXPENSE, state, editing: version() });

@@ -260,7 +260,7 @@ describe('claiming for the friend who is not on Waves', () => {
 describe('finding the bill somebody else scanned', () => {
   beforeEach(async () => {
     await admin.query(`DELETE FROM receipt_item_claims WHERE receipt_id = $1`, [receiptId]);
-    await admin.query(`UPDATE receipts SET parsed = $2 WHERE id = $1`, [
+    await admin.query(`UPDATE receipts SET parsed = $2, shared_at = now() WHERE id = $1`, [
       receiptId,
       JSON.stringify({
         merchant: 'Anjappar',
@@ -289,6 +289,21 @@ describe('finding the bill somebody else scanned', () => {
     // Two people on one line is one line claimed, not two.
     expect(rows[0].claimed).toBe(1);
     expect(rows[0].items).toBe(2);
+  });
+
+  it('leaves an ordinary scan off the list until it is shared', async () => {
+    const list = async (args: string) =>
+      (await clients[1]!.query(`SELECT id FROM waves_open_receipts(${args})`, [group.groupId]))
+        .rows;
+    await admin.query(`UPDATE receipts SET shared_at = NULL WHERE id = $1`, [receiptId]);
+    expect(await list('$1')).toHaveLength(0);
+    expect(await list('$1, true')).toHaveLength(1);
+
+    await clients[0]!.query(
+      `SELECT waves_publish_receipt_items($1, '[{"label":"Biryani","total":32000}]'::jsonb)`,
+      [receiptId],
+    );
+    expect(await list('$1')).toHaveLength(1);
   });
 
   it('drops it from the list once it has become an expense', async () => {

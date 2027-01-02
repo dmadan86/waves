@@ -318,7 +318,10 @@ export function VoiceFollowUps({
   const [saved, setSaved] = useState<SavedState>(initial);
   // A bill already scanned for this group with the same total and its lines read:
   // the only case "Split by item" is offered.
-  const openReceipts = useOpenReceipts(initial.kind === 'group' ? (initial.groupId ?? '') : '');
+  const openReceipts = useOpenReceipts(
+    initial.kind === 'group' ? (initial.groupId ?? '') : '',
+    true,
+  );
   const [session, setSession] = useState<FollowUpSession>(NEW_SESSION);
   const [filled, setFilled] = useState<FilledKind[]>([]);
   // A saved bar is in use (a correction, an undo): the panel stays until Done.

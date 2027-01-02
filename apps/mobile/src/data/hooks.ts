@@ -3718,11 +3718,11 @@ export function useReceipt(receiptId: string | null) {
   });
 }
 
-/** The bills in this group that are scanned but not yet split. */
-export function useOpenReceipts(groupId: string) {
+/** The bills in this group that are shared but not yet split (see `fetchOpenReceipts`). */
+export function useOpenReceipts(groupId: string, includeUnshared = false) {
   return useQuery({
-    queryKey: ['open-receipts', groupId],
-    queryFn: () => fetchOpenReceipts(groupId),
+    queryKey: ['open-receipts', groupId, includeUnshared],
+    queryFn: () => fetchOpenReceipts(groupId, includeUnshared),
     enabled: groupId !== '' && !isDemoGroupId(groupId),
   });
 }
