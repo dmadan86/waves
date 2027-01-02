@@ -62,7 +62,7 @@ const parts: { id: string; heading: string; body: string[] }[] = [
     id: 'privacy',
     heading: 'Privacy and how Waves is paid for',
     body: [
-      'We never sell data. The ledger on your device is encrypted at rest, and receipt photos can stay on your device or in your own cloud storage. The shared ledger is on our server, because that is what lets several phones agree, and it is not end-to-end encrypted. We would rather say so plainly.',
+      'We never sell data. The ledger on your device is encrypted at rest, and receipt photos in Personal stay on your device unless you back them up to your own cloud storage. The shared ledger is on our server, because that is what lets several phones agree, and it is not end-to-end encrypted. We would rather say so plainly.',
       'The Free plan is ad-supported: banner ads show on some screens, never on the settle-up screen, and they are non-personalised. Pro has no ads and raises the monthly allowances. People, expenses, currencies, splits and settling up are unlimited on Free.',
     ],
   },

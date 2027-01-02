@@ -35,7 +35,7 @@ export const post: Post = {
     },
     {
       q: 'Is my data private?',
-      a: 'Waves never sells your data. The ledger on your device is encrypted at rest, and receipt photos can stay on your device or in your own cloud storage. The whole app is open source under the AGPL-3.0 license, so anyone can read how money, data and sync are handled.',
+      a: 'Waves never sells your data. The ledger on your device is encrypted at rest, and receipt photos in Personal stay on your device unless you back them up to your own cloud storage. The whole app is open source under the AGPL-3.0 license, so anyone can read how money, data and sync are handled.',
     },
   ],
   body: [

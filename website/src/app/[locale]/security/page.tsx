@@ -13,7 +13,7 @@ import { site } from '@/lib/site';
  * claim changes there, change it here and bump UPDATED. Where something could
  * not be verified it is left out rather than softened into a promise.
  */
-const UPDATED = '4 December 2026';
+const UPDATED = '3 January 2027';
 const title = 'Is Waves safe? Security at Waves';
 const description =
   'How Waves keeps shared money safe: open source, encrypted in transit and at rest, never holding your money, and plain about what is not end-to-end encrypted.';
@@ -59,7 +59,7 @@ const sections: LegalSection[] = [
     heading: 'Why not end-to-end encrypted?',
     body: [
       'Group and Personal data is not end-to-end encrypted, and we would rather say so than imply otherwise. Our servers can read it. That is what lets several phones agree on one shared ledger, lets you sign in on a new phone or the web app, and powers features such as voice entry, receipt scanning and AI assistant connectors.',
-      'The exception is couple and home rentals, which are end-to-end encrypted between the partners’ phones. Our servers hold only the encrypted message until the other phone collects it.',
+      'The exception is rentals, vehicles, kids’ records, loans, investments and goals kept in a Family space, which are end-to-end encrypted between the members’ phones. Our servers hold only the encrypted message until the other phone collects it.',
       'We have not had an independent third-party security audit yet. We have reviewed the database rules, server functions and storage ourselves, and the code is public for anyone else to do the same.',
     ],
   },

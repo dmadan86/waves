@@ -394,7 +394,7 @@
       {
         "c": "privacy",
         "q": "Was macht ihr mit meinen Daten?",
-        "a": "So wenig wie möglich. Das Kontobuch auf deinem Gerät ist verschlüsselt gespeichert, Belegfotos können auf deinem Gerät oder in deinem eigenen Cloud-Speicher bleiben, und wir verkaufen nie Daten. Der Gratis-Tarif finanziert sich durch Werbung, mit Bannern auf manchen Bildschirmen und kurzen Anzeigen für Credits; Pro hat keine. Das gemeinsame Kontobuch liegt auf unserem Server, damit mehrere Handys denselben Stand haben – es ist nicht Ende-zu-Ende-verschlüsselt, und das sagen wir lieber offen."
+        "a": "So wenig wie möglich. Das Kontobuch auf deinem Gerät ist verschlüsselt gespeichert, Belegfotos im privaten Bereich bleiben auf deinem Gerät, außer du sicherst sie in deinem eigenen Cloud-Speicher, und wir verkaufen nie Daten. Der Gratis-Tarif finanziert sich durch Werbung, mit Bannern auf manchen Bildschirmen und kurzen Anzeigen für Credits; Pro hat keine. Das gemeinsame Kontobuch liegt auf unserem Server, damit mehrere Handys denselben Stand haben – es ist nicht Ende-zu-Ende-verschlüsselt, und das sagen wir lieber offen."
       },
       {
         "c": "pricing",
@@ -1880,7 +1880,7 @@
       },
       {
         "title": "Belege gehören nur dir",
-        "body": "Belegfotos liegen in einem privaten Speicher, auf den nur du Zugriff hast, und werden mit dem Eintrag gelöscht."
+        "body": "Belegfotos im privaten Bereich bleiben auf deinem Handy. Sie verlassen es nur, wenn du einen Beleg scannst oder die Sicherung in deine eigene Cloud einschaltest."
       },
       {
         "title": "„Only me“, auch im gemeinsamen Zuhause",

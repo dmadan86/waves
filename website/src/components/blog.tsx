@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { LazyVideo } from '@/components/lazy-video';
 import { readingMinutes, type Block, type Post } from '@/content/blog';
 
 export const postDate = (iso: string) =>
@@ -111,6 +112,13 @@ export function PostBody({ body }: { body: Block[] }) {
                 {b.caption}
               </figcaption>
             ) : null}
+          </figure>
+        ) : 'film' in b ? (
+          <figure key={i} className="mt-8">
+            <LazyVideo name={b.film} label={b.name} className="aspect-video" />
+            <figcaption className="mt-2 text-[0.85rem] leading-[1.6] text-ink-3">
+              {b.caption}
+            </figcaption>
           </figure>
         ) : 'table' in b ? (
           <PostTable key={i} {...b.table} />

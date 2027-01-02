@@ -7,6 +7,8 @@ export type Block =
   | { table: { caption: string; head: string[]; rows: string[][] } }
   /** A paragraph that is one link: a page of this site ("/en/...") or a full URL. */
   | { link: string; text: string }
+  /** A short silent film from public/films (see LazyVideo), also sent as VideoObject structured data. */
+  | { film: string; name: string; seconds: number; caption: string }
   /** `phone` keeps a phone screen near its real size instead of the full column width. */
   | { img: string; alt: string; width: number; height: number; phone?: true; caption?: string };
 

@@ -390,7 +390,7 @@
       {
         "c": "privacy",
         "q": "Apa yang kalian lakukan dengan dataku?",
-        "a": "Sesedikit mungkin. Catatan di perangkatmu dienkripsi saat tersimpan, foto struk bisa tetap di perangkatmu atau di penyimpanan cloud milikmu, dan kami tidak pernah menjual data. Paket gratis didukung iklan, dengan iklan banner di beberapa layar dan iklan pendek yang bisa kamu tonton untuk kredit; Pro bebas iklan. Catatan bersama ada di server kami karena itulah yang membuat beberapa ponsel bisa sepakat — tidak dienkripsi end-to-end, dan kami lebih baik mengatakannya terus terang."
+        "a": "Sesedikit mungkin. Catatan di perangkatmu dienkripsi saat tersimpan, foto struk pribadi tetap di perangkatmu kecuali kamu mencadangkannya ke penyimpanan cloud milikmu, dan kami tidak pernah menjual data. Paket gratis didukung iklan, dengan iklan banner di beberapa layar dan iklan pendek yang bisa kamu tonton untuk kredit; Pro bebas iklan. Catatan bersama ada di server kami karena itulah yang membuat beberapa ponsel bisa sepakat — tidak dienkripsi end-to-end, dan kami lebih baik mengatakannya terus terang."
       },
       {
         "c": "pricing",
@@ -1873,7 +1873,7 @@
       },
       {
         "title": "Struk hanya milikmu",
-        "body": "Foto struk tersimpan di bucket privat yang aksesnya hanya untukmu, dan terhapus bersama entrinya."
+        "body": "Foto struk pribadi tetap di ponselmu. Foto itu keluar hanya jika kamu memindainya atau menyalakan cadangan ke cloud milikmu."
       },
       {
         "title": "Only me, di dalam rumah bersama",

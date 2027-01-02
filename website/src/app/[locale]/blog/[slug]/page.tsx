@@ -91,6 +91,23 @@ export default async function BlogPostPage({
           item: comparePageUrl(c.path),
         })),
       },
+      ...p.body.flatMap((b) =>
+        typeof b !== 'string' && 'film' in b
+          ? [
+              {
+                '@type': 'VideoObject',
+                '@id': `${url}#${b.film}`,
+                name: b.name,
+                description: b.caption,
+                thumbnailUrl: absoluteUrl(`/films/${b.film}-v2.jpg`),
+                contentUrl: absoluteUrl(`/films/${b.film}-v2.mp4`),
+                uploadDate: `${p.date}T00:00:00Z`,
+                duration: `PT${b.seconds}S`,
+                isPartOf: { '@id': `${url}#post` },
+              },
+            ]
+          : [],
+      ),
       ...(p.faq
         ? [
             {

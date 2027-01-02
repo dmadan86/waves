@@ -225,7 +225,8 @@ export function SiteHeader({
                 <a
                   key={link.href}
                   href={link.href}
-                  className="inline-flex h-10 items-center rounded-lg px-2 text-[0.86rem] whitespace-nowrap text-ink-2 transition-colors hover:bg-chip hover:text-ink"
+                  aria-current={link.href === pathname ? 'page' : undefined}
+                  className="inline-flex h-10 items-center rounded-lg px-2 text-[0.86rem] whitespace-nowrap text-ink-2 transition-colors hover:bg-chip hover:text-ink aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
                 >
                   {link.label}
                 </a>
