@@ -63,6 +63,7 @@ import {
   deviceLocale,
   isRtlLanguage,
   LanguageContext,
+  LANGUAGES,
   localeFor,
   setActiveLanguage,
   STRINGS_BY_LANGUAGE,
@@ -262,5 +263,5 @@ export function useLanguage(): LanguageValue {
 }
 
 function isLanguage(value: string | null): value is Language {
-  return value === 'en' || value === 'ta' || value === 'hi' || value === 'ar';
+  return LANGUAGES.some((language) => language === value);
 }

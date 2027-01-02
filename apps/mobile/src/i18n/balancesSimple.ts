@@ -94,9 +94,37 @@ export const balancesSimpleTa: BalancesSimpleStrings = {
   squareBody: 'இந்தக் குழுவில் யாரும் யாருக்கும் தர வேண்டியதில்லை.',
 };
 export const balancesSimpleHi: BalancesSimpleStrings = {
-  ...balancesSimpleEn,
+  youPay: 'आप {name} को देंगे',
+  paysYou: '{name} आपको देंगे',
   settlesEverything: 'इस ग्रुप में आपका पूरा बकाया चुक जाएगा',
+  notPaidYet: 'अभी भुगतान नहीं हुआ',
+  saysPaidOn: '{date} को चुकाया बताया · पुष्टि करें?',
+  payAmount: '{amount} चुकाएँ',
+  recordCash: 'नकद दर्ज करें',
+  remind: 'याद दिलाएँ',
+  markReceived: 'मिल गया चिह्नित करें',
+  confirm: 'पुष्टि करें',
+  confirmA11y: 'पुष्टि करें कि {name} ने आपको {amount} दिए',
   notReceivedA11y: 'बताएं कि {name} से {amount} नहीं मिला',
+  everyone: 'सभी',
+  youGetBack: 'वापस मिलेंगे',
+  youOwe: 'देने हैं',
+  getsBack: 'वापस मिलेंगे',
+  owes: 'देने हैं',
+  settled: 'हिसाब बराबर',
+  othersCount: {
+    one: 'दूसरों के बीच {n} भुगतान',
+    other: 'दूसरों के बीच {n} भुगतान',
+  },
+  show: 'दिखाएँ',
+  hide: 'छिपाएँ',
+  history: 'भुगतान का इतिहास',
+  historyNone: 'अभी कोई नहीं',
+  historyCount: {
+    one: '{n} भुगतान',
+    other: '{n} भुगतान',
+  },
+  squareTitle: 'सबका हिसाब बराबर',
   squareBody: 'इस ग्रुप में किसी का किसी पर कुछ बकाया नहीं है।',
 };
 export const balancesSimpleAr: BalancesSimpleStrings = {

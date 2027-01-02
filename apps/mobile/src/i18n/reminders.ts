@@ -1,6 +1,6 @@
 /**
  * Copy for Family reminders. English first (the feature is behind the `family_reminders` flag);
- * Tamil, Hindi and Arabic reuse it until the translation pass.
+ * Tamil and Arabic reuse it until their translation pass.
  */
 
 export interface ReminderStrings {
@@ -137,18 +137,71 @@ export const remindersTa: ReminderStrings = withEn({
   labs: { hint: 'இந்த தொலைபேசியில் குடும்ப நினைவூட்டல்கள்' },
 });
 
-export const remindersHi: ReminderStrings = withEn({
+export const remindersHi: ReminderStrings = {
+  title: 'रिमाइंडर',
   rowSub: 'दवा, स्कूल, यात्रा और बहुत कुछ',
+  rowSubCount: '{count} आने वाले',
+  add: 'जोड़ें',
+  newTitle: 'नया रिमाइंडर',
+  titleLabel: 'क्या याद रखना है',
   titlePlaceholder: 'दादी को उनकी गोली देनी है',
+  categoryLabel: 'प्रकार',
+  categories: {
+    medicine: 'दवा',
+    school: 'स्कूल',
+    exam: 'परीक्षा',
+    trip: 'यात्रा',
+    bill: 'बिल',
+    other: 'अन्य',
+  },
+  whenLabel: 'कब',
+  dateLabel: 'तारीख',
+  timeLabel: 'समय',
+  repeatLabel: 'दोहराएँ',
+  repeats: {
+    none: 'एक बार',
+    daily: 'रोज़',
+    weekly: 'हर हफ़्ते',
+    monthly: 'हर महीने',
+  },
+  weekdaysLabel: 'इन दिनों',
+  weekdays: ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि'],
+  noteLabel: 'नोट (वैकल्पिक)',
   notePlaceholder: 'खाने के बाद, पानी के साथ',
-  needAssignee: 'कम से कम एक व्यक्ति चुनें',
-  needTitle: 'क्या याद रखना है, यह जोड़ें',
+  assignLabel: 'किसे याद रखना है?',
   assignHint: 'आप सहित किसी को भी चुन सकते हैं',
+  me: 'आप',
+  save: 'रिमाइंडर सहेजें',
+  needTitle: 'क्या याद रखना है, यह जोड़ें',
+  needAssignee: 'कम से कम एक व्यक्ति चुनें',
+  today: 'आज',
+  upcoming: 'आने वाले',
+  done: 'हो गया',
+  emptyToday: 'आज कुछ बाकी नहीं',
+  emptyUpcoming: 'आगे कुछ नहीं है',
+  emptyDone: 'अभी कुछ पूरा नहीं हुआ',
+  accept: 'स्वीकार करें',
+  decline: 'मना करें',
+  markDone: 'पूरा हुआ',
+  status: {
+    pending: 'लंबित',
+    accepted: 'स्वीकृत',
+    declined: 'मना किया',
+    done: 'पूरा',
+    missed: 'छूट गया',
+  },
+  memberStatus: '{name}: {status}',
   offHint: 'परिवार के रिमाइंडर अभी चालू नहीं हैं',
+  labs: {
+    title: 'रिमाइंडर प्रीव्यू',
+    row: 'रिमाइंडर प्रीव्यू',
+    hint: 'इस फ़ोन पर परिवार के रिमाइंडर',
+    toggle: 'परिवार के रिमाइंडर दिखाएँ',
+  },
   local: 'सिर्फ़ इसी फ़ोन पर, और सिर्फ़ जाँच के लिए',
+  notifTitle: 'रिमाइंडर',
   syncNote: 'हर किसी का फ़ोन अगली बार सिंक होने पर रिमाइंडर उन तक पहुँचते हैं',
-  labs: { hint: 'इस फ़ोन पर परिवार के रिमाइंडर' },
-});
+};
 
 export const remindersAr: ReminderStrings = withEn({
   rowSub: 'الدواء والمدرسة والرحلات وغيرها',

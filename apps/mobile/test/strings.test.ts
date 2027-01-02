@@ -14,10 +14,10 @@ vi.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'en' }]
 
 const { STRINGS_BY_LANGUAGE, RTL_LANGUAGES } = await import('../src/i18n');
 
-const LANGUAGES = ['en', 'ta', 'hi', 'ar'] as const;
+const LANGUAGES = ['en', 'ta', 'hi', 'ar', 'de', 'id'] as const;
 
 describe('the string tables', () => {
-  it('has all four languages', () => {
+  it('has every language', () => {
     expect(Object.keys(STRINGS_BY_LANGUAGE).sort()).toEqual([...LANGUAGES].sort());
   });
 
@@ -134,6 +134,8 @@ describe('the string tables', () => {
       ta: 'எ.கா. அலெக்ஸ்',
       hi: 'जैसे एलेक्स',
       ar: 'مثال: أليكس',
+      de: 'z. B. Alex',
+      id: 'mis. Alex',
     } as const;
 
     for (const language of LANGUAGES) {
@@ -367,7 +369,7 @@ describe('translation hygiene', () => {
     [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
   const en = flatten(STRINGS_BY_LANGUAGE.en);
 
-  for (const language of ['ta', 'hi', 'ar'] as const) {
+  for (const language of ['ta', 'hi', 'ar', 'de', 'id'] as const) {
     const table = flatten(STRINGS_BY_LANGUAGE[language]);
 
     it(`${language} keeps every placeholder English has`, () => {

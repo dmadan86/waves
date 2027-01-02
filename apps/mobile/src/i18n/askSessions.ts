@@ -62,11 +62,21 @@ export const askSessionsTa: AskSessionsStrings = {
 };
 
 export const askSessionsHi: AskSessionsStrings = {
-  ...askSessionsEn,
+  title: 'पिछले सत्र',
   emptyTitle: 'अभी तक कोई पिछला सेशन नहीं',
   emptyBody: 'हर दिन नई चैट शुरू होती है। पिछले 14 दिन यहाँ, सिर्फ़ इसी फ़ोन पर रखे जाते हैं।',
+  yesterday: 'कल',
+  questions: {
+    one: '{n} सवाल',
+    other: '{n} सवाल',
+  },
   banner: '{date} से · जवाब उस समय के आपके डेटा पर आधारित थे',
+  backToToday: 'आज पर लौटें',
+  clearAll: 'सारा इतिहास हटाएँ',
+  clearAllTitle: 'सारा इतिहास हटाएँ?',
   clearAllBody: 'पिछले सभी सेशन इस फ़ोन से मिटा दिए जाएँगे। आज की चैट बनी रहेगी।',
+  deleteDay: 'हटाएँ',
+  deleteDayTitle: '{date} हटाएँ?',
   deleteDayBody: 'इस दिन के सवाल और जवाब इस फ़ोन से मिटा दिए जाएँगे।',
   footnote: 'सिर्फ़ इसी फ़ोन पर, 14 दिन तक रखा जाता है। कभी अपलोड नहीं होता।',
   rowHint: 'इस दिन को पढ़ने के लिए खोलता है। मिटाने के लिए देर तक दबाएँ।',

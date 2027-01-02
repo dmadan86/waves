@@ -53,6 +53,8 @@ const ALLOWLIST: Record<string, string> = {
   'i18n/ta.ts': 'String tables only; renders nothing.',
   'i18n/hi.ts': 'String tables only; renders nothing.',
   'i18n/ar.ts': 'String tables only; renders nothing.',
+  'i18n/de.ts': 'String tables only; renders nothing.',
+  'i18n/id.ts': 'String tables only; renders nothing.',
   'lib/eventDetailFacts.ts': 'Pure facts of saved data; the detail screen decides what to draw.',
   'lib/eventVendors.ts': 'Pure vendor list logic; mounted only by gated screens.',
   'lib/expenseEdit.ts': 'Seeds and builds the saved payload; the form screen is gated.',

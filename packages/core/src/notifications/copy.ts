@@ -1,21 +1,26 @@
 /**
- * Centralised notification + money copy (TDR §7.1), en / ta / hi / ar.
+ * Centralised notification + money copy (TDR §7.1), en / ta / hi / ar / de / id.
  * Tone rule from ADR-010: friendly vasool, never collection-agency.
  * `{placeholders}` are substituted by the caller.
  *
  * Arabic arrived in the app four screens before it arrived here, and the gap
  * was silent: `copyFor('ar')` fell through `?? en` and sent English to somebody
  * whose whole app was in Arabic. A fallback that cannot be seen from the call
- * site is a fallback that ships. The four tables are now the same four the app
- * speaks, and `LanguageCode` is what makes adding a fifth a compile error here
+ * site is a fallback that ships. The tables are the same ones the app
+ * speaks, and `LanguageCode` is what makes adding another a compile error here
  * rather than a surprise on somebody's lock screen.
  */
+
+import { de } from './copy.de';
+import { id } from './copy.id';
 
 export enum LanguageCode {
   En = 'en',
   Ta = 'ta',
   Hi = 'hi',
   Ar = 'ar',
+  De = 'de',
+  Id = 'id',
 }
 
 export enum NotificationKind {
@@ -1471,6 +1476,8 @@ export const COPY: Readonly<Record<LanguageCode, CopyStrings>> = {
   [LanguageCode.Ta]: ta,
   [LanguageCode.Hi]: hi,
   [LanguageCode.Ar]: ar,
+  [LanguageCode.De]: de,
+  [LanguageCode.Id]: id,
 };
 
 /** Which app a mail or push speaks for. Both use the same tables. */
